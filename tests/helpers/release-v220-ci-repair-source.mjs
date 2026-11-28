@@ -124,7 +124,119 @@ const reviewed=Object.freeze({
    ]
   }
  ]
-}
+},
+ "tests/official-background-build.test.mjs": {
+  "before": {
+   "sha256": "a51d09e84a86428663b134bd0f20281d26a6cb1404d143e40a1b4aed3257f976",
+   "gitBlob": "299813c16da5e9b94816321544db50d820208d30"
+  },
+  "after": {
+   "sha256": "024ec67509a2eacc8fa8725cb0f45c980f79152740c898ae01b08db9ade419e9",
+   "gitBlob": "6d865bb80d0f6bf4303730fac66448b25ad0b8c3"
+  },
+  "hunks": [
+   {
+    "at": 30,
+    "count": 22,
+    "before": []
+   },
+   {
+    "at": 123,
+    "count": 1,
+    "before": [
+     " const prior=beforeRewardBannerInk(approved);"
+    ]
+   },
+   {
+    "at": 127,
+    "count": 1,
+    "before": [
+     " const assertControls=controls=>assert.ok(isDeepStrictEqual(beforeRewardBannerInk(controls),prior),'approved controls/input and entrance groups remain exact apart from explicit empty artwork hosts');"
+    ]
+   },
+   {
+    "at": 142,
+    "count": 15,
+    "before": []
+   }
+  ]
+ },
+ "tests/native-ui-theme.test.mjs": {
+  "before": {
+   "sha256": "4b2e85deee4609f1d82a719ea47e581d6e01fb0dfda4f6a77f8569b3889a3eb3",
+   "gitBlob": "8a75183c5699ae1a0ecb690c743792daad1e7f5c"
+  },
+  "after": {
+   "sha256": "49eac3c7e56c2241b2ee8ac91941f94b910f7b3d96065306965c8a9b7cc4ce7f",
+   "gitBlob": "4cce9b9ad495f4a086cc69593c85a6daf41d235f"
+  },
+  "hunks": [
+   {
+    "at": 45,
+    "count": 8,
+    "before": [
+     "  const veils = [];",
+     "  walk(node, control => { if (control.name === 'veil') veils.push(control); });",
+     "  assert.equal(veils.length, 34, 'shop, legacy picker and twelve-card forge veils use the supported colour representation');",
+     "  for (const veil of veils) {"
+    ]
+   },
+   {
+    "at": 122,
+    "count": 1,
+    "before": []
+   },
+   {
+    "at": 167,
+    "count": 2,
+    "before": [
+     "  // Page/overlay roots still fill the canvas. The reward-return control is",
+     "  // a standalone button on the same stage, with its own themed touch region."
+    ]
+   },
+   {
+    "at": 171,
+    "count": 4,
+    "before": [
+     "  panels.filter(panel => panel !== rewardReturn).forEach(panel =>"
+    ]
+   },
+   {
+    "at": 176,
+    "count": 11,
+    "before": []
+   }
+  ]
+ },
+ "tests/helpers/develop-release-backflow-source.mjs": {
+  "before": {
+   "sha256": "1ef1001a3f7473408dfe3f4f20933d87797612575179834ea271f2cfec7181f2",
+   "gitBlob": "ee4d85d384d36c585216300dbcf4375d90646b17"
+  },
+  "after": {
+   "sha256": "11d963b4cec946627dfdcc246901d49b27ac13072151d9371f7bac935ac2a991",
+   "gitBlob": "d0b41dc7108de370d2857c6f62ec6bacf90a15da"
+  },
+  "hunks": [
+   {
+    "at": 18,
+    "count": 1,
+    "before": []
+   },
+   {
+    "at": 580,
+    "count": 1,
+    "before": [
+     " if(path===deckPath)source=beforeReleaseDeckPointer(path,source);"
+    ]
+   },
+   {
+    "at": 599,
+    "count": 17,
+    "before": []
+   }
+  ]
+ }
 });
 export function releaseCandidateCiPriorIdentity(path){
  return Object.hasOwn(reviewed,path)?reviewed[path].before:undefined;

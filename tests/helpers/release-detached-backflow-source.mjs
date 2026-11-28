@@ -3,6 +3,7 @@ import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeBossMapScroll} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
+import {beforeReleaseCandidateCiSource} from './release-v220-ci-repair-source.mjs';
 
 // The detached copy continues to execute its frozen Develop and Map Deck
 // helpers; the normal test process uses the current Release readers.
@@ -446,8 +447,21 @@ const previewLegacyClosureContinuation=Object.freeze({
   }
  ]
 });
-function beforePreviewLegacyClosureContinuation(path,raw){
- const proof=previewLegacyClosureContinuation;
+const previewThemeClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "4da37155ec3b05a0d8ce37f776a2055219d922240900e0532f55f5c0028bd1ac",
+ "afterSha256": "f33591f11ddf5d04387adf2a89d3c7ec7c4e0cc1cb9894e59461f74372a76a26",
+ "beforeBlob": "450b832c0553235390bd1b733c3137dbf92e75c5",
+ "afterBlob": "ea69e7c809623f2d705b35ecc46772aad81d9e7f",
+ "hunks": [
+  {
+   "at": 2375,
+   "before": " if(path==='tests/integration-source-epoch.test.mjs'||path==='scripts/node-ui-layout.mjs')raw=beforeReleaseCandidateCiSource(path,raw);",
+   "after": " if(path==='tests/integration-source-epoch.test.mjs'||path==='scripts/node-ui-layout.mjs'||\n    path==='tests/official-background-build.test.mjs'||path==='tests/native-ui-theme.test.mjs')\n  raw=beforeReleaseCandidateCiSource(path,raw);"
+  }
+ ]
+});
+function beforePreviewClosureContinuation(path,raw,proof){
  if(path!==proof.path)return raw;
  const source=raw.toString('utf8'),lf=source.replaceAll('\r\n','\n');
  if(!raw.equals(Buffer.from(source))||lf.includes('\r')||
@@ -463,6 +477,7 @@ function beforePreviewLegacyClosureContinuation(path,raw){
 // historical copier still restores the original immutable helpers.
 export const currentDetachedInputs=Object.freeze({
  ...detachedInputsBeforeReplayGuard,
+ 'tests/helpers/develop-release-backflow-source.mjs':'11d963b4cec946627dfdcc246901d49b27ac13072151d9371f7bac935ac2a991',
  'tests/helpers/power-shop-source-inverse.mjs':'bcf4358902fff59dfb345420541b6c4ac1a71e99fda18adb500c9f7496f19424',
  'tests/helpers/release-enemy-clearance-source.mjs':'86e9557adf8f8e556ae1b577f575ff7b3a614cdce4a9c90019ff29e584344752',
  'tests/helpers/chapter-battle-scene-source.mjs':'799040ad7eef63281029b16094e95292b14df23692208a00639cd4ce7d8113e2',
@@ -471,9 +486,9 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/release-sts-detail-source.mjs':'0e06e04e77d3dd59f62502fd4a9611f99a17647d0589b18921fea98196e00539',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
- [previewLegacyClosureContinuation.path]:previewLegacyClosureContinuation.afterSha256,
+ [previewThemeClosureContinuation.path]:previewThemeClosureContinuation.afterSha256,
  'tests/helpers/current-replay-fix-sources.mjs':linux4FixtureRepair['tests/helpers/current-replay-fix-sources.mjs'].afterSha256,
- 'tests/helpers/release-v220-ci-repair-source.mjs':'d235fe75d662265d44d0c106f4b48b71822bda2fc7c45d7b40c450d60a10bc95',
+ 'tests/helpers/release-v220-ci-repair-source.mjs':'8f3b635c7ea1de815b2e6e6a0a6d0aa53c5d653acf5d761ae6d945f8f5e2abfa',
  'tests/helpers/ui-selection-current-source.mjs':'b556a69783b337d386fd2b8b72cbb7b82e9172875f36efcdb172134b96830e69',
 });
 
@@ -734,7 +749,9 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
- raw=beforePreviewLegacyClosureContinuation(path,raw);
+ if(path==='tests/helpers/develop-release-backflow-source.mjs')raw=beforeReleaseCandidateCiSource(path,raw);
+ raw=beforePreviewClosureContinuation(path,raw,previewThemeClosureContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,previewLegacyClosureContinuation);
  raw=beforeSessionMenuClosureContinuation(path,beforeLinux4FixtureRepair(path,beforeApprovedEntranceMemoFixture(path,raw)));
  if(path===combinedDetailInventory.path){
   const source=raw.toString('utf8');

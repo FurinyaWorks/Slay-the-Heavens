@@ -16,6 +16,7 @@ import {beforeKnownMasterBackflowSource,beforeProductionReadingBackflow} from '.
 import {beforeReleaseVocabulary,isReleaseVocabularyPredecessor,releaseVocabularyOwns} from './develop-release-vocabulary-source.mjs';
 import {beforeRunHudDeckLabel} from './run-hud-successors.mjs';
 import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
+import {beforeStsDetailSource,readStsDetailOwners} from './release-sts-detail-source.mjs';
 import {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';
 import {hasReviewedStsStyleModules,reviewedStsStyleInventory,reviewedStsStyleRead} from './reviewed-selection-current-source.mjs';
 
@@ -577,7 +578,7 @@ function beforeSessionRelic(path,source,options){
  return source.includes('\r\n')?before.replaceAll('\n','\r\n'):before;
 }
 export function beforeDevelopBackflow(path,source,options){
- if(path===deckPath)source=beforeReleaseDeckPointer(path,source);
+ if(path===deckPath)source=beforeReleaseDeckPointer(path,beforeStsDetailSource(path,source));
  if(path===deckLayoutPath)source=beforeLinkedBackflow(path,beforeRunHudDeckLabel(source));
  source=beforeReleaseEntranceOwner(path,source);
  if(actorFocusOwners.includes(path))source=beforeVocabularyOwner(path,source);
@@ -596,6 +597,23 @@ export function assertCurrentSessionRelicOwner(path,source){
  }
 }
 export function authenticateDevelopBackflow(path,source,read,options){
+ // A current STS detail deck first authenticates its raw owner, then runs
+ // the same historical Lua/layout/skin validation as the older deck epochs.
+ if(path===deckPath||path===deckLayoutPath){
+  const prior=beforeStsDetailSource(path,source);
+  if(prior!==source){
+   const expected=source.replaceAll('\r\n','\n'),rawRead=read;
+   read=(owner,...args)=>{
+    const live=rawRead(owner,...args);
+    if(owner===path)assert(uniformSource(live)&&live.replaceAll('\r\n','\n')===expected,
+     'combined linked owner identity: '+path+' changed during STS deck detail validation');
+    return live;
+   };
+   readBackflowOwner(read,path);
+   source=prior;
+  }
+  read=readStsDetailOwners(read);
+ }
  ({source,read}=entrancePredecessor(path,source,read));
  return authenticateDevelopBackflowWithReaders(path,source,read,recentBackflowOwnerReader(read),options);
 }
