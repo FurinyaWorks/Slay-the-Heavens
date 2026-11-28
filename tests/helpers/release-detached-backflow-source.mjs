@@ -337,6 +337,35 @@ const detachedInputsBeforeReplayGuard=Object.freeze({
  'tests/helpers/visual-selection-source.mjs':'3066522a5ed048b3bff4bac6424c0368676955d2c458076a1093b323761119c1',
 });
 
+const sessionMenuClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "289dbb0f64df673d88909d620f3e204cd92a96d448eb62acd6347f91f4e39b23",
+ "afterSha256": "b6fa369ae871723e7efbc121958e74f089c9a82a025288d36fe085b71a2c2abe",
+ "beforeBlob": "48bea331e9508b49ea8bee42c828fc4260bd6795",
+ "afterBlob": "1c5811ace0261743777ec22249e3f18ad8f623e9",
+ "hunks": [
+  {
+   "at": 2256,
+   "count": 62,
+   "before": "\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n // Current integration authenticates the live delivery owner through its own archive."
+  }
+ ]
+});
+function beforeSessionMenuClosureContinuation(path,raw){
+ const proof=sessionMenuClosureContinuation;
+ if(path!==proof.path)return raw;
+ const source=raw.toString('utf8'),lf=source.replaceAll('\r\n','\n');
+ if(!raw.equals(Buffer.from(source))||lf.includes('\r')||
+  source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+  !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return raw;
+ const lines=lf.split('\n');
+ const hunks=proof.hunks.map(({at,count,before})=>({at,before,after:lines.slice(at,at+count).join('\n')}));
+ const prior=restoreExactFixtureHunks({...proof,hunks},path,lf);
+ assert(exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),
+  'exact prior release closure replay');
+ return Buffer.from(source===lf?prior:prior.replaceAll('\n','\r\n'));
+}
+
 // Current detached callers use the complete reviewed successors. The
 // historical copier still restores the original immutable helpers.
 export const currentDetachedInputs=Object.freeze({
@@ -349,7 +378,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/release-sts-detail-source.mjs':'0e06e04e77d3dd59f62502fd4a9611f99a17647d0589b18921fea98196e00539',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
- 'tests/helpers/release-closure-fixture-source.mjs':'289dbb0f64df673d88909d620f3e204cd92a96d448eb62acd6347f91f4e39b23',
+ 'tests/helpers/release-closure-fixture-source.mjs':sessionMenuClosureContinuation.afterSha256,
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -609,7 +638,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
- raw=beforeApprovedEntranceMemoFixture(path,raw);
+ raw=beforeSessionMenuClosureContinuation(path,beforeApprovedEntranceMemoFixture(path,raw));
  if(path===combinedDetailInventory.path){
   const source=raw.toString('utf8');
   if(!raw.equals(Buffer.from(source)))return raw;

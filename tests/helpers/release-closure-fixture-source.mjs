@@ -2255,7 +2255,66 @@ const backgroundBannerFixture=Object.freeze({
  ]
 });
 
+// This continuation repairs live Session Menu admission. Do not rewrite
+// the original fixture witness used by the older release cohorts.
+const sessionMenuHistoryRepair=Object.freeze({
+ "path": "tests/session-menu-navigation.test.mjs",
+ "beforeSha256": "26b72dbb78c945d991a18e00ce6c73653b41676f2855f05ae3e08856c778ebde",
+ "afterSha256": "04e16eea6d55b385c811060c4941ea7c36d210d7708705123779405a16842a9b",
+ "beforeBlob": "0af89cb251f99e534a2c17c4a4e863c673314a23",
+ "afterBlob": "dcc17499e85983eb0f8d59c5c7db0875163fae03",
+ "hunks": [
+  {
+   "at": 2,
+   "count": 5,
+   "before": "import {beforeCharacterPreparationSource} from './helpers/character-preparation-source.mjs';\nimport {entranceInventory} from './helpers/ui-entrance-source.mjs';"
+  },
+  {
+   "at": 14,
+   "count": 3,
+   "before": "import {readFileSync,writeFileSync,unlinkSync,readdirSync} from 'node:fs';\nimport {sourceEpoch as liveEpoch,sessionMenuSourceEpoch as sourceEpoch,releaseSourceEpoch} from './helpers/closeout-source-epoch.mjs';\nimport {toLua} from '../scripts/build-lua-data.mjs';"
+  },
+  {
+   "at": 24,
+   "count": 30,
+   "before": "const neowFeedbackPath='src/lua/abyss_node_ui_feedback.lua';\nconst readCurrentMenuPrior=liveEpoch.combinedReader(reviewedRenamedStsStyleRead(readLive),'v2RunMenuPrior');\nconst readPreStyle=actorFocusPreStyleReader(readLive);\nfunction readHistoricalMenu(path){\n if(path===neowFeedbackPath)return beforeCharacterPreparationSource(path,readLive(path),readLive);\n if(path===retiredControllerPath){\n  const restored=beforeInputRetirementReader(readLive)(path);\n  return liveEpoch.preCombinedSource(path,restored,{target:'v2RunMenuPrior',readSource:readLive});\n }"
+  },
+  {
+   "at": 173,
+   "count": 9,
+   "before": " const luaPaths=readdirSync('src/lua').filter(p=>p.endsWith('.lua')).map(p=>'src/lua/'+p).sort();\n assertActorFocusInventory(luaPaths,readLive);\n const paths=Object.keys(sourceEpoch.proof.current).sort();"
+  },
+  {
+   "at": 183,
+   "count": 4,
+   "before": " const later=['src/lua/abyss_power_membership.lua',...stasisUpgradeAddedPaths,...actorFocusAdded,...deckPagesAdded,pointerInputPath];\n const reviewed=reviewedStsStyleInventory(['config/architecture.json',...luaPaths],readLive);\n assert.deepEqual(entranceInventory(reviewed,readLive),[...paths.filter(path=>path!==retiredControllerPath),...later].sort());\n assert.throws(()=>readLive(retiredControllerPath),{code:'ENOENT'});"
+  },
+  {
+   "at": 221,
+   "count": 11,
+   "before": ""
+  }
+ ]
+});
+function beforeSessionMenuHistoryRepair(path,raw){
+ const proof=sessionMenuHistoryRepair;
+ if(path!==proof.path)return raw;
+ const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
+ if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+  !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return raw;
+ const lines=lf.split('\n');
+ const hunks=proof.hunks.map(({at,count,before})=>({at,before,after:lines.slice(at,at+count).join('\n')}));
+ const prior=restoreExactFixtureHunks({...proof,hunks},path,lf);
+ assert(exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),
+  'exact pre-repair session menu fixture');
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return buffered?Buffer.from(restored):restored;
+}
+
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeSessionMenuHistoryRepair(path,raw);
  // Current integration authenticates the live delivery owner through its own archive.
  if(path==='scripts/verify-delivery.mjs'&&!reviewedBuild)return raw;
  raw=beforeReleaseEnemyClearance(path,beforeReleaseMetadata(path,raw));
