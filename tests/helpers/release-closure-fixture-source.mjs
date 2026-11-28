@@ -2454,9 +2454,32 @@ const releaseInventoryReplayTests=Object.freeze({
   ]
  }
 });
-function beforeReleaseInventoryReplayTest(path,raw){
- const row=Object.hasOwn(releaseInventoryReplayTests,path)&&releaseInventoryReplayTests[path];
- if(!row)return raw;
+const releaseLuaInventoryReplayTest=Object.freeze({
+ "path": "tests/sts-style-source-epoch.test.mjs",
+ "beforeSha256": "089b8f5c2d6c60b75fbc130fbb8fdbc7bc3ee34aaf7c719f59f69309553bbf2d",
+ "beforeBlob": "70797267a5f96bc3b15b339a1683800dcea936ce",
+ "afterSha256": "2146550fcd64ee2e19bab94e1a5e7d24614097839f914a20a9879783b7fbba37",
+ "afterBlob": "3e086b70aca8ec0ac76f4fe7afcbe8104e2c3eb4",
+ "hunks": [
+  {
+   "at": 50,
+   "before": " const liveLuaAdditions=['tests/lua/battle_ui_publication.lua','tests/lua/card_body_catalog.lua',",
+   "after": " const stsDetailLuaAdditions=new Set(['tests/lua/event_option_preview.lua',\n  'tests/lua/sts_browse_keywords.lua','tests/lua/sts_forge_keywords.lua']);\n const liveLuaAdditions=[...stsDetailLuaAdditions,'tests/lua/battle_ui_publication.lua','tests/lua/card_body_catalog.lua',"
+  },
+  {
+   "at": 59,
+   "before": "  const prior=beforeShopEntryInventory(paths,'lua',read);",
+   "after": "  // The live check above requires every added file exactly once and authenticates\n  // its full source; only the old Shop Entry replay predates these three.\n  const prior=beforeShopEntryInventory(paths.filter(path=>!stsDetailLuaAdditions.has(path)),'lua',read);"
+  },
+  {
+   "at": 72,
+   "before": "   assert.throws(()=>historicalLua(rawLua,(file,encoding)=>file===path?foreign:readFileSync(file,encoding)),/fresh .*?(?:test|source)/);",
+   "after": "   assert.throws(()=>historicalLua(rawLua,(file,encoding)=>file===path?foreign:readFileSync(file,encoding)),\n    stsDetailLuaAdditions.has(path)?{message:'fresh STS detail Lua coverage: '+path}:/fresh .*?(?:test|source)/);"
+  }
+ ]
+});
+function beforeReleaseInventoryReplayTest(path,raw,row){
+ if(!row||path!==row.path)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
  if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;
  const lf=source.replaceAll('\r\n','\n');
@@ -2469,7 +2492,8 @@ function beforeReleaseInventoryReplayTest(path,raw){
 }
 
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
- raw=beforeReleaseInventoryReplayTest(path,raw);
+ raw=beforeReleaseInventoryReplayTest(path,raw,releaseLuaInventoryReplayTest);
+ raw=beforeReleaseInventoryReplayTest(path,raw,Object.hasOwn(releaseInventoryReplayTests,path)&&releaseInventoryReplayTests[path]);
  raw=beforeFormationReplayContinuation(path,raw);
  raw=beforeReleasePreviewLegacyConfigFixture(path,raw);
  if(path==='tests/integration-source-epoch.test.mjs'||path==='scripts/node-ui-layout.mjs'||

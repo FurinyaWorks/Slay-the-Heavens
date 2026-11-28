@@ -657,6 +657,25 @@ const releaseDetailInventoryContinuation=Object.freeze([
   ]
  }
 ]);
+const releaseLuaInventoryClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "2fadd8c9fe24f2371dea80eef9b5d59597cd64df051b7cc19623c77c448e98f4",
+ "beforeBlob": "c786519985570992c511b47b5dbdf99c334e7a42",
+ "afterSha256": "e559f0beaa5780c0858f034364c3b1d6ee9396471c15f37c5e8569291914076c",
+ "afterBlob": "4c7e6e7dbf6e4ccfaa159350235829b1620231ae",
+ "hunks": [
+  {
+   "at": 2456,
+   "before": "function beforeReleaseInventoryReplayTest(path,raw){\n const row=Object.hasOwn(releaseInventoryReplayTests,path)&&releaseInventoryReplayTests[path];\n if(!row)return raw;",
+   "after": "const releaseLuaInventoryReplayTest=Object.freeze({\n \"path\": \"tests/sts-style-source-epoch.test.mjs\",\n \"beforeSha256\": \"089b8f5c2d6c60b75fbc130fbb8fdbc7bc3ee34aaf7c719f59f69309553bbf2d\",\n \"beforeBlob\": \"70797267a5f96bc3b15b339a1683800dcea936ce\",\n \"afterSha256\": \"2146550fcd64ee2e19bab94e1a5e7d24614097839f914a20a9879783b7fbba37\",\n \"afterBlob\": \"3e086b70aca8ec0ac76f4fe7afcbe8104e2c3eb4\",\n \"hunks\": [\n  {\n   \"at\": 50,\n   \"before\": \" const liveLuaAdditions=['tests/lua/battle_ui_publication.lua','tests/lua/card_body_catalog.lua',\",\n   \"after\": \" const stsDetailLuaAdditions=new Set(['tests/lua/event_option_preview.lua',\\n  'tests/lua/sts_browse_keywords.lua','tests/lua/sts_forge_keywords.lua']);\\n const liveLuaAdditions=[...stsDetailLuaAdditions,'tests/lua/battle_ui_publication.lua','tests/lua/card_body_catalog.lua',\"\n  },\n  {\n   \"at\": 59,\n   \"before\": \"  const prior=beforeShopEntryInventory(paths,'lua',read);\",\n   \"after\": \"  // The live check above requires every added file exactly once and authenticates\\n  // its full source; only the old Shop Entry replay predates these three.\\n  const prior=beforeShopEntryInventory(paths.filter(path=>!stsDetailLuaAdditions.has(path)),'lua',read);\"\n  },\n  {\n   \"at\": 72,\n   \"before\": \"   assert.throws(()=>historicalLua(rawLua,(file,encoding)=>file===path?foreign:readFileSync(file,encoding)),/fresh .*?(?:test|source)/);\",\n   \"after\": \"   assert.throws(()=>historicalLua(rawLua,(file,encoding)=>file===path?foreign:readFileSync(file,encoding)),\\n    stsDetailLuaAdditions.has(path)?{message:'fresh STS detail Lua coverage: '+path}:/fresh .*?(?:test|source)/);\"\n  }\n ]\n});\nfunction beforeReleaseInventoryReplayTest(path,raw,row){\n if(!row||path!==row.path)return raw;"
+  },
+  {
+   "at": 2494,
+   "before": " raw=beforeReleaseInventoryReplayTest(path,raw);",
+   "after": " raw=beforeReleaseInventoryReplayTest(path,raw,releaseLuaInventoryReplayTest);\n raw=beforeReleaseInventoryReplayTest(path,raw,Object.hasOwn(releaseInventoryReplayTests,path)&&releaseInventoryReplayTests[path]);"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -674,6 +693,7 @@ export const currentDetachedInputs=Object.freeze({
  [defectClosureContinuation.path]:defectClosureContinuation.afterSha256,
  [formationClosureContinuation.path]:formationClosureContinuation.afterSha256,
  ...Object.fromEntries(releaseDetailInventoryContinuation.map(row=>[row.path,row.afterSha256])),
+ [releaseLuaInventoryClosureContinuation.path]:releaseLuaInventoryClosureContinuation.afterSha256,
  'tests/helpers/current-replay-fix-sources.mjs':linux4FixtureRepair['tests/helpers/current-replay-fix-sources.mjs'].afterSha256,
  'tests/helpers/release-v220-ci-repair-source.mjs':'ba50f87c06bcca059d5b3024e96dc0f15b3ec323e5f6fff993f54a9018430ab2',
  'tests/helpers/ui-selection-current-source.mjs':'b556a69783b337d386fd2b8b72cbb7b82e9172875f36efcdb172134b96830e69',
@@ -936,6 +956,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,releaseLuaInventoryClosureContinuation);
  for(const row of releaseDetailInventoryContinuation)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,actorPresenceConfigLayout);
  raw=beforePreviewClosureContinuation(path,raw,potionCallbackConfigLayout);

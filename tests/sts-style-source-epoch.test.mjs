@@ -48,14 +48,18 @@ test('release additions remain in raw Full and exact historical inventories reje
  assertIntegratedCurrent();
  const rawJs=discoverJs(),rawLua=readdirSync('tests/lua').filter(p=>p.endsWith('.lua')).map(p=>'tests/lua/'+p).sort();
  assertCurrentJsInventory(rawJs,integratedCiProof.inventory);
- const liveLuaAdditions=['tests/lua/battle_ui_publication.lua','tests/lua/card_body_catalog.lua',
+ const stsDetailLuaAdditions=new Set(['tests/lua/event_option_preview.lua',
+  'tests/lua/sts_browse_keywords.lua','tests/lua/sts_forge_keywords.lua']);
+ const liveLuaAdditions=[...stsDetailLuaAdditions,'tests/lua/battle_ui_publication.lua','tests/lua/card_body_catalog.lua',
   'tests/lua/card_body_focus.lua','tests/lua/detail_latency.lua','tests/lua/potion_management_visual.lua',
   'tests/lua/shop_dismiss.lua','tests/lua/shop_entry.lua','tests/lua/traveling_merchant_event_content.lua',
   'tests/lua/traveler_power_tooltip.lua'];
  const liveInventoryError=/missing live Release Lua inventory source:|unique live Lua discovery inventory|complete current raw discovery inventory \(Lua\)/;
  const historicalLua=(paths,read=readFileSync)=>{
   assertCurrentLuaInventory(paths,integratedCiProof.luaInventory,read);
-  const prior=beforeShopEntryInventory(paths,'lua',read);
+  // The live check above requires every added file exactly once and authenticates
+  // its full source; only the old Shop Entry replay predates these three.
+  const prior=beforeShopEntryInventory(paths.filter(path=>!stsDetailLuaAdditions.has(path)),'lua',read);
   assert.deepEqual(prior,integratedCiProof.luaInventory,'exact integrated Lua predecessor inventory');
   return prior;
  };
@@ -66,7 +70,8 @@ test('release additions remain in raw Full and exact historical inventories reje
   assert.throws(()=>historicalLua([...rawLua,path].sort()),liveInventoryError);
   const bytes=readFileSync(path,'utf8').replaceAll('\r\n','\n');
   for(const foreign of [null,bytes+'\n',bytes.replace('\n','\r\r\n')])
-   assert.throws(()=>historicalLua(rawLua,(file,encoding)=>file===path?foreign:readFileSync(file,encoding)),/fresh .*?(?:test|source)/);
+   assert.throws(()=>historicalLua(rawLua,(file,encoding)=>file===path?foreign:readFileSync(file,encoding)),
+    stsDetailLuaAdditions.has(path)?{message:'fresh STS detail Lua coverage: '+path}:/fresh .*?(?:test|source)/);
  }
  assert.throws(()=>historicalLua([...rawLua,'tests/lua/foreign.lua'].sort()),liveInventoryError);
  const newTest=rawJs.find(path=>!integratedCiProof.inventory.includes(path));
