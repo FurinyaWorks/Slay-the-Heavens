@@ -4,6 +4,25 @@
 import assert from 'node:assert/strict';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 const reviewed=Object.freeze({
+ "tests/defect-actor-boundary.test.mjs": {
+  "before": {
+   "sha256": "81122eb0471b51424fc805adff076ffb53aa574cfd66c5852e90eaf75fba1cc3",
+   "gitBlob": "8bc3e1e3b77e0859230f3b2f0f006083396ce66e"
+  },
+  "after": {
+   "sha256": "e8edeb97347a9833c93d30d936f12d66431846d7f8f25bb6cab8aa94536f7589",
+   "gitBlob": "0ab28f7821872dabffaa372bce287dcffcc18a03"
+  },
+  "hunks": [
+   {
+    "at": 180,
+    "count": 2,
+    "before": [
+     "  const raw=checked[path];"
+    ]
+   }
+  ]
+ },
  "tests/lua/relic_upgrade_feedback.lua": {
   "before": {
    "sha256": "082de54b3a1fa84cadb6ecb65b9d5ae905fe524acd38505f0325636999de92e0",
