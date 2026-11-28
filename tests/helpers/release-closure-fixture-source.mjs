@@ -2373,7 +2373,7 @@ function beforeReleasePreviewLegacyConfigFixture(path,raw){
 
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
  raw=beforeReleasePreviewLegacyConfigFixture(path,raw);
- if(path==='tests/integration-source-epoch.test.mjs')raw=beforeReleaseCandidateCiSource(path,raw);
+ if(path==='tests/integration-source-epoch.test.mjs'||path==='scripts/node-ui-layout.mjs')raw=beforeReleaseCandidateCiSource(path,raw);
  raw=beforeSessionMenuHistoryRepair(path,raw);
  // Current integration authenticates the live delivery owner through its own archive.
  if(path==='scripts/verify-delivery.mjs'&&!reviewedBuild)return raw;

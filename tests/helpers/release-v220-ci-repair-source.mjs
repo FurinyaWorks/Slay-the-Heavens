@@ -104,7 +104,27 @@ const reviewed=Object.freeze({
     ]
    }
   ]
- }
+ },
+ "scripts/node-ui-layout.mjs": {
+ "before": {
+  "sha256": "eaf5c1c093ea1516b896ef52a684f53dd42bde68a41c0551debd7049c7568c7c",
+  "gitBlob": "58a130b248e3669ebfdbe7136746c323d82f60f5"
+ },
+ "after": {
+  "sha256": "2666e44d2bcaf8a52cb3a35f45991fd6809215ee64e666b604659b4ebe0151f4",
+  "gitBlob": "7ed7e858a22130a530f7562de6766216d94b41de"
+ },
+ "hunks": [
+  {
+   "at": 190,
+   "count": 2,
+   "before": [
+    "    readable(text('name',[0,previewHeight/2-26,previewWidth-32,36],'',font.body,color.goldBright)),",
+    "    readable(text('description',[0,-18,previewWidth-32,124],'',20,color.text)),"
+   ]
+  }
+ ]
+}
 });
 export function releaseCandidateCiPriorIdentity(path){
  return Object.hasOwn(reviewed,path)?reviewed[path].before:undefined;
