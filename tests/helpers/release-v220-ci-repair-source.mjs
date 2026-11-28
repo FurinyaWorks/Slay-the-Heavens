@@ -4,6 +4,40 @@
 import assert from 'node:assert/strict';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 const reviewed=Object.freeze({
+ "tests/watcher-actor-boundary.test.mjs": {
+  "before": {
+   "sha256": "adb0dce04f7f675bb34fb08ae9409bcb740007d40cd2457f13361f3920b8fc4a",
+   "gitBlob": "9cf2f4beb97038b213edfc6f5488e353dc4ceb90"
+  },
+  "after": {
+   "sha256": "5d75d861d5df55119b7fa00ce806dbe7003df7060b0fadc2f8a20de8e23c16b7",
+   "gitBlob": "ebc3a61b3b0e1e53a23b5c95c2e5e0c1991c4266"
+  },
+  "hunks": [
+   {
+    "at": 17,
+    "count": 19,
+    "before": []
+   },
+   {
+    "at": 84,
+    "count": 14,
+    "before": [
+     " assertActorFocusInventory(Object.keys(raw),read);",
+     " const readRenamed=reviewedRenamedStsStyleRead(read);",
+     " const releaseInventory=reviewedStsStyleInventory(Object.keys(raw),read);"
+    ]
+   },
+   {
+    "at": 109,
+    "count": 2,
+    "before": [
+     " assert.equal(Object.keys(raw).length,releaseInventory.length+10,'complete raw current inventory');",
+     " const readPreStyle=actorFocusPreStyleReader(read);"
+    ]
+   }
+  ]
+ },
  "tests/golden-idol-responsibilities.test.mjs": {
   "before": {
    "sha256": "df4196edb1fd6394a03358e5d5de02f04ee6a90508ffe672d50bc3453d68b06f",

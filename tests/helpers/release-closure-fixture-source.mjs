@@ -2374,7 +2374,8 @@ function beforeReleasePreviewLegacyConfigFixture(path,raw){
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
  raw=beforeReleasePreviewLegacyConfigFixture(path,raw);
  if(path==='tests/integration-source-epoch.test.mjs'||path==='scripts/node-ui-layout.mjs'||
-    path==='tests/official-background-build.test.mjs'||path==='tests/native-ui-theme.test.mjs')
+    path==='tests/official-background-build.test.mjs'||path==='tests/native-ui-theme.test.mjs'||
+    path==='tests/watcher-actor-boundary.test.mjs')
   raw=beforeReleaseCandidateCiSource(path,raw);
  raw=beforeSessionMenuHistoryRepair(path,raw);
  // Current integration authenticates the live delivery owner through its own archive.

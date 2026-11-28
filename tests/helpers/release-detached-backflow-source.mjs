@@ -475,8 +475,46 @@ function beforePreviewClosureContinuation(path,raw,proof){
 
 // Current detached callers use the complete reviewed successors. The
 // historical copier still restores the original immutable helpers.
+const eventPreviewConfigLayoutHelper=Object.freeze({
+ "path": "tests/helpers/reward-current-source.mjs",
+ "current": {
+  "sha256": "4ac944b9dba9301c9c62ad78dd9f2b966876f230456132e76de152763ce57b89",
+  "gitBlob": "675dd39496305f29f9ca41f7fce9c9bd347857e1"
+ },
+ "previous": {
+  "sha256": "3b67c5b2cce6c6ab8c76610da98d3ceb3c96e6ccfb8f0c3b58754ac7ea9ff641",
+  "gitBlob": "5b3a77a64c6577c2aee3229f34bc06d31e603ec1"
+ },
+ "hunks": [
+  {
+   "at": 16,
+   "before": "});",
+   "after": "});\nconst eventPreviewConfig=Object.freeze({\n sha256:'4a622b868cadc22316cb7396ed31178bbe32ca58e15cbf6596f53cca4c755bf9',\n gitBlob:'7e5927ec6626673d9c06023bf1999b4ded03723d',\n});\nconst eventPreviewConfigTokens='c1ee54706a79c23ccfb712c291282a07203011e7f8c8551f0248aa370b33bbf3';"
+  },
+  {
+   "at": 158,
+   "before": " if(path!==config&&!Object.hasOwn(rewardHosts,path))return {source,read};",
+   "after": " if(path!==config&&!Object.hasOwn(rewardHosts,path))return {source,read};\n // Format tolerance belongs to the entry input only. Authenticate the live\n // #1080 owner before the combined replay projects it to older snapshots.\n if(path===config&&!exactJoinedRewardOwner(source,eventPreviewConfig)&&\n  sourceConfigLayoutMatches(source,eventPreviewConfigTokens)){\n  assert.equal(typeof read,'function','combined linked owner reader');\n  const raw=freshOwner(read,config);\n  assert(exactJoinedRewardOwner(raw,eventPreviewConfig),'combined linked owner identity: '+config);\n  return {source:raw,read(owner,...args){\n   const current=read(owner,...args);\n   if(owner===config)assert(exactJoinedRewardOwner(current,eventPreviewConfig),'combined linked owner identity: '+config);\n   return current;\n  }};\n }"
+  }
+ ]
+});
+const watcherClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "f33591f11ddf5d04387adf2a89d3c7ec7c4e0cc1cb9894e59461f74372a76a26",
+ "afterSha256": "ddf1a3081011ede9950d891ca3bd0b01971edc1f8be12e9a1aa41858776ea578",
+ "beforeBlob": "ea69e7c809623f2d705b35ecc46772aad81d9e7f",
+ "afterBlob": "c742aac182ece3934e3571226971f6c5d7846826",
+ "hunks": [
+  {
+   "at": 2376,
+   "before": "    path==='tests/official-background-build.test.mjs'||path==='tests/native-ui-theme.test.mjs')",
+   "after": "    path==='tests/official-background-build.test.mjs'||path==='tests/native-ui-theme.test.mjs'||\n    path==='tests/watcher-actor-boundary.test.mjs')"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
  ...detachedInputsBeforeReplayGuard,
+ [eventPreviewConfigLayoutHelper.path]:eventPreviewConfigLayoutHelper.current.sha256,
  'tests/helpers/develop-release-backflow-source.mjs':'11d963b4cec946627dfdcc246901d49b27ac13072151d9371f7bac935ac2a991',
  'tests/helpers/power-shop-source-inverse.mjs':'bcf4358902fff59dfb345420541b6c4ac1a71e99fda18adb500c9f7496f19424',
  'tests/helpers/release-enemy-clearance-source.mjs':'86e9557adf8f8e556ae1b577f575ff7b3a614cdce4a9c90019ff29e584344752',
@@ -486,9 +524,9 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/release-sts-detail-source.mjs':'0e06e04e77d3dd59f62502fd4a9611f99a17647d0589b18921fea98196e00539',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
- [previewThemeClosureContinuation.path]:previewThemeClosureContinuation.afterSha256,
+ [watcherClosureContinuation.path]:watcherClosureContinuation.afterSha256,
  'tests/helpers/current-replay-fix-sources.mjs':linux4FixtureRepair['tests/helpers/current-replay-fix-sources.mjs'].afterSha256,
- 'tests/helpers/release-v220-ci-repair-source.mjs':'8f3b635c7ea1de815b2e6e6a0a6d0aa53c5d653acf5d761ae6d945f8f5e2abfa',
+ 'tests/helpers/release-v220-ci-repair-source.mjs':'1e905387559ccac50fffb4c334d32177ad9cf5e53018b3fc2dce0045ffb8d142',
  'tests/helpers/ui-selection-current-source.mjs':'b556a69783b337d386fd2b8b72cbb7b82e9172875f36efcdb172134b96830e69',
 });
 
@@ -749,7 +787,19 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ if(path===eventPreviewConfigLayoutHelper.path){
+  const source=raw.toString('utf8'),lf=source.replaceAll('\r\n','\n');
+  const {current,previous,hunks}=eventPreviewConfigLayoutHelper;
+  if(exactSourceMatches(lf,current)){
+   assert(raw.equals(Buffer.from(source))&&!lf.includes('\r')&&
+    (source===lf||source===lf.replaceAll('\n','\r\n')),'uniform detached event preview config layout helper');
+   const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,lf);
+   assert(exactSourceMatches(prior,previous),'exact detached pre-event-preview config layout helper');
+   raw=Buffer.from(prior);
+  }
+ }
  if(path==='tests/helpers/develop-release-backflow-source.mjs')raw=beforeReleaseCandidateCiSource(path,raw);
+ raw=beforePreviewClosureContinuation(path,raw,watcherClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,previewThemeClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,previewLegacyClosureContinuation);
  raw=beforeSessionMenuClosureContinuation(path,beforeLinux4FixtureRepair(path,beforeApprovedEntranceMemoFixture(path,raw)));

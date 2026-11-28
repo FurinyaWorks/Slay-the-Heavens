@@ -15,6 +15,25 @@ import {actorFocusPreStyleReader} from './helpers/defect-actor-vm.mjs';
 import {reviewedRenamedStsStyleRead,reviewedStsStyleInventory} from './helpers/reviewed-selection-current-source.mjs';
 import {addedEntranceModules,entranceInventory} from './helpers/ui-entrance-source.mjs';
 import {actorFocusAdded,deckPagesAdded,assertActorFocusInventory,assertDevelopBackflowCurrent,assertStasisUpgradeAdded,stasisUpgradeAddedPaths} from './helpers/develop-release-backflow-source.mjs';
+import {readStsDetailOwners} from './helpers/release-sts-detail-source.mjs';
+import {exactSourceMatches} from './helpers/source-fingerprint.mjs';
+// Only the three UI modules admitted by #1080 are absent from the older
+// Actor/Focus graph. Authenticate their complete live bytes before omission.
+const detailUiOwners=Object.freeze({
+ 'src/lua/abyss_card_browse_preview.lua':{sha256:'e0d1d3262f93251bc47681cd25713a4532b2552d11f55cc6e3c2e8297d11c5bb',gitBlob:'54c7d8fb78276b57017e91470f3129be02ad1e29'},
+ 'src/lua/abyss_card_keyword_tip.lua':{sha256:'291991d574c7056c675ee90f217d81c3b546da865b56fc71fdaed3cfd60a1a9a',gitBlob:'fae7fb2fe4338beb16ef59180d0db7784e0d2a48'},
+ 'src/lua/abyss_node_ui_card_inspection.lua':{sha256:'51cc94804f4a33bdc43be23510a060e1c4acdaa222082e3ecafcc7fa268787ee',gitBlob:'1bcdf13d9ca0f434c23cd9a0a874b5a33953dfb1'},
+});
+function beforeDetailUiInventory(paths,read){
+ for(const [path,owner] of Object.entries(detailUiOwners)){
+  assert(paths.filter(current=>current===path).length===1,'complete live STS detail UI inventory: '+path);
+  const source=read(path);
+  assert.equal(typeof source,'string','fresh STS detail UI owner: '+path);
+  const lf=source.replaceAll('\r\n','\n');
+  assert((source===lf||source===lf.replaceAll('\n','\r\n'))&&exactSourceMatches(source,owner),'fresh STS detail UI owner: '+path);
+ }
+ return paths.filter(path=>!Object.hasOwn(detailUiOwners,path));
+}
 const file='src/lua/abyss_watcher_attack_cards.lua';
 const queued='src/lua/abyss_combat_queued_play.lua';
 const read=p=>readFileSync(p,'utf8').replaceAll('\r\n','\n');
@@ -63,9 +82,20 @@ test('pre-style Watcher planning retains the complete 346-module SCC contract wi
 
 test('current Watcher SCC analysis includes exact release additions and every original production module',()=>{
  const raw=discoverSources(),sources=Object.fromEntries(Object.entries(raw).map(([p,s])=>[p.split('/').at(-1).slice(0,-4),s]));
- assertActorFocusInventory(Object.keys(raw),read);
- const readRenamed=reviewedRenamedStsStyleRead(read);
- const releaseInventory=reviewedStsStyleInventory(Object.keys(raw),read);
+ const paths=Object.keys(raw),readBeforeDetails=readStsDetailOwners(read);
+ const readDetailOwner=path=>readFileSync(path,'utf8');
+ const beforeDetails=beforeDetailUiInventory(paths,readDetailOwner);
+ for(const path of Object.keys(detailUiOwners)){
+  assert.throws(()=>beforeDetailUiInventory(paths.filter(owner=>owner!==path),readDetailOwner),/complete live STS detail UI inventory/);
+  assert.throws(()=>beforeDetailUiInventory([...paths,path],readDetailOwner),/complete live STS detail UI inventory/);
+  const lf=read(path),crlf=lf.replaceAll('\n','\r\n'),mixed=lf.replace('\n','\r\n');
+  assert.deepEqual(beforeDetailUiInventory(paths,owner=>owner===path?crlf:readDetailOwner(owner)),beforeDetails);
+  for(const invalid of [null,lf+'\n',mixed])
+   assert.throws(()=>beforeDetailUiInventory(paths,owner=>owner===path?invalid:readDetailOwner(owner)),/fresh STS detail UI owner/);
+ }
+ assertActorFocusInventory(beforeDetails,readBeforeDetails);
+ const readRenamed=reviewedRenamedStsStyleRead(readBeforeDetails);
+ const releaseInventory=reviewedStsStyleInventory(beforeDetails,readBeforeDetails);
  const historical=[...entranceInventory(releaseInventory,readRenamed).filter(path=>path!==pointerInputPath),retiredControllerPath];
  const prior=Object.keys(ciRepairSourceEpoch.proof.current).filter(p=>p.startsWith('src/lua/')).sort();
  const added=historical.filter(p=>!Object.hasOwn(ciRepairSourceEpoch.proof.current,p)).sort();
@@ -77,8 +107,8 @@ test('current Watcher SCC analysis includes exact release additions and every or
  assert.equal(recorded.length,352,'complete predecessor inventory');
  assert.deepEqual([...historical].sort(),[...recorded,...stasisUpgradeAddedPaths,...actorFocusAdded,...deckPagesAdded].sort());
  assert.equal(releaseInventory.length,357+addedEntranceModules.length,'complete pre-release inventory');
- assert.equal(Object.keys(raw).length,releaseInventory.length+10,'complete raw current inventory');
- const readPreStyle=actorFocusPreStyleReader(read);
+ assert.equal(Object.keys(raw).length,releaseInventory.length+10+Object.keys(detailUiOwners).length,'complete raw current inventory');
+ const readPreStyle=actorFocusPreStyleReader(readBeforeDetails);
  for(const path of historical){
   if(deckPagesAdded.includes(path))continue; // Authenticated by the exact live inventory above.
   if(actorFocusAdded.includes(path)){
