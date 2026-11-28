@@ -391,12 +391,12 @@ export function assertDevelopBackflowCurrent(path,source){
 export function assertStasisUpgradeAdded(path,source){
  assert(Object.hasOwn(stasis.added,path)&&matches(source,stasis.added[path]),'fresh Stasis upgrade module: '+path);
 }
-export function assertActorFocusInventory(paths,read=path=>readFileSync(path,'utf8')){
+export function assertActorFocusInventory(paths,read=path=>readFileSync(path,'utf8'),options){
  const inventoryError='complete current Actor/Focus Lua module inventory';
  assert.equal(new Set(paths).size,paths.length,inventoryError);
  const releaseInventory=hasReviewedStsStyleModules(paths);
  const readDeck=releaseInventory?reviewedStsStyleRead(read):read;
- if(releaseInventory)paths=reviewedStsStyleInventory(paths,read);
+ if(releaseInventory)paths=reviewedStsStyleInventory(paths,read,options);
  paths=entranceInventory(paths,read);
  const expected=[...actorFocus.luaBefore,...actorFocusAdded,...deckPagesAdded];
  assert(expected.includes(retiredControllerPath),'exact controller predecessor in Actor/Focus Lua inventory');

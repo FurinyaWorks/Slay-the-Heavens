@@ -136,21 +136,21 @@ test('real style source retains the complete CI-repair and every older target wh
  const retired=readRetiredController(readOwner);
  assert.equal(retired.restored,true,'the live pointer authenticates an absent controller');
  const previous=Object.keys(p.current).filter(path=>path!==retiredControllerPath);
- const inventory=reviewedStsStyleInventory(actual,readProduction);
+ const inventory=reviewedStsStyleInventory(actual,readProduction,{releaseDetails:true});
  assert.deepEqual([...previous,...stasisUpgradeAddedPaths,...actorFocusAdded,...deckPagesAdded,pointerInputPath].sort(),entranceInventory(inventory,read));
  assertActorFocusInventory(inventory.filter(path=>path!=='config/architecture.json'),read);
  const inventoryError=/missing live (?:renamed )?StS runtime module|unique live StS runtime inventory/;
  const projectedPaths=actual.filter(path=>!inventory.includes(path));
  for(const path of projectedPaths){
-  assert.throws(()=>reviewedStsStyleInventory(actual.filter(owner=>owner!==path),readProduction),inventoryError);
-  assert.throws(()=>reviewedStsStyleInventory([...actual,path],readProduction),inventoryError);
+  assert.throws(()=>reviewedStsStyleInventory(actual.filter(owner=>owner!==path),readProduction,{releaseDetails:true}),inventoryError);
+  assert.throws(()=>reviewedStsStyleInventory([...actual,path],readProduction,{releaseDetails:true}),inventoryError);
   for(const invalid of [null,readProduction(path)+'\n'])
-   assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===path?invalid:readProduction(owner)),
+   assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===path?invalid:readProduction(owner),{releaseDetails:true}),
     /fresh (?:added StS runtime module|reviewed Selection production owner)/);
  }
  for(const retired of inventory.filter(path=>!actual.includes(path))){
-  assert.throws(()=>reviewedStsStyleInventory([...actual,retired],readProduction),/legacy StS runtime module must stay absent/);
-  assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===retired?'return {}':readProduction(owner)),/legacy Selection owner must stay absent/);
+  assert.throws(()=>reviewedStsStyleInventory([...actual,retired],readProduction,{releaseDetails:true}),/legacy StS runtime module must stay absent/);
+  assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===retired?'return {}':readProduction(owner),{releaseDetails:true}),/legacy Selection owner must stay absent/);
  }
  for(const [path,row]of Object.entries(before.current))assert.deepEqual(p.targets.stsStylePrior.files[path],row,path+' complete prior');
  for(const [name,target]of Object.entries(before.targets))for(const [path,row]of Object.entries(target.files))assert.deepEqual(p.targets[name].files[path],row,name+'/'+path);

@@ -583,6 +583,80 @@ const formationClosureContinuation=Object.freeze({
   }
  ]
 });
+const releaseDetailInventoryContinuation=Object.freeze([
+ {
+  "path": "tests/helpers/release-closure-fixture-source.mjs",
+  "beforeSha256": "046e64f919ed5640cab6eb2fe05436796f162994be4ac4b216384e0fbd7ab2c9",
+  "beforeBlob": "67f01238ca4c231c939c5819db826a614d897524",
+  "afterSha256": "2fadd8c9fe24f2371dea80eef9b5d59597cd64df051b7cc19623c77c448e98f4",
+  "afterBlob": "c786519985570992c511b47b5dbdf99c334e7a42",
+  "hunks": [
+   {
+    "at": 2405,
+    "before": "",
+    "after": "\nconst releaseInventoryReplayTests=Object.freeze({\n \"tests/room-ui-source-epoch.test.mjs\": {\n  \"path\": \"tests/room-ui-source-epoch.test.mjs\",\n  \"beforeSha256\": \"feb48d79e83e2bf0f0e3dc3c992b4247bb8f5ec9e626a7a6bfad530c76c7118f\",\n  \"beforeBlob\": \"64bb184b63bda96a35bb9c4fafe2986c3bd80543\",\n  \"afterSha256\": \"9b1541642cea6a63ef09393c2096a6e99c15f941d8d56f02b577acedae7a0e22\",\n  \"afterBlob\": \"dff1058fdcb4b2b579f4ce1e071d5b8759294a61\",\n  \"hunks\": [\n   {\n    \"at\": 78,\n    \"before\": \" assertActorFocusInventory(liveLua,currentRaw);\",\n    \"after\": \" assertActorFocusInventory(liveLua,currentRaw,{releaseDetails:true});\"\n   },\n   {\n    \"at\": 81,\n    \"before\": \" const reviewed=reviewedStsStyleInventory(['config/architecture.json',...liveLua],currentRaw);\",\n    \"after\": \" const reviewed=reviewedStsStyleInventory(['config/architecture.json',...liveLua],currentRaw,{releaseDetails:true});\"\n   }\n  ]\n },\n \"tests/sts-style-source-epoch.test.mjs\": {\n  \"path\": \"tests/sts-style-source-epoch.test.mjs\",\n  \"beforeSha256\": \"c63fff45f811b6c1e9abe11c29503b5cc6eb447abab0da044d07cc914c50841c\",\n  \"beforeBlob\": \"aea9ea1ede0a23d2ddfb8cae38b34aee239206e2\",\n  \"afterSha256\": \"089b8f5c2d6c60b75fbc130fbb8fdbc7bc3ee34aaf7c719f59f69309553bbf2d\",\n  \"afterBlob\": \"70797267a5f96bc3b15b339a1683800dcea936ce\",\n  \"hunks\": [\n   {\n    \"at\": 138,\n    \"before\": \" const inventory=reviewedStsStyleInventory(actual,readProduction);\",\n    \"after\": \" const inventory=reviewedStsStyleInventory(actual,readProduction,{releaseDetails:true});\"\n   },\n   {\n    \"at\": 144,\n    \"before\": \"  assert.throws(()=>reviewedStsStyleInventory(actual.filter(owner=>owner!==path),readProduction),inventoryError);\\n  assert.throws(()=>reviewedStsStyleInventory([...actual,path],readProduction),inventoryError);\",\n    \"after\": \"  assert.throws(()=>reviewedStsStyleInventory(actual.filter(owner=>owner!==path),readProduction,{releaseDetails:true}),inventoryError);\\n  assert.throws(()=>reviewedStsStyleInventory([...actual,path],readProduction,{releaseDetails:true}),inventoryError);\"\n   },\n   {\n    \"at\": 147,\n    \"before\": \"   assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===path?invalid:readProduction(owner)),\",\n    \"after\": \"   assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===path?invalid:readProduction(owner),{releaseDetails:true}),\"\n   },\n   {\n    \"at\": 151,\n    \"before\": \"  assert.throws(()=>reviewedStsStyleInventory([...actual,retired],readProduction),/legacy StS runtime module must stay absent/);\\n  assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===retired?'return {}':readProduction(owner)),/legacy Selection owner must stay absent/);\",\n    \"after\": \"  assert.throws(()=>reviewedStsStyleInventory([...actual,retired],readProduction,{releaseDetails:true}),/legacy StS runtime module must stay absent/);\\n  assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===retired?'return {}':readProduction(owner),{releaseDetails:true}),/legacy Selection owner must stay absent/);\"\n   }\n  ]\n }\n});\nfunction beforeReleaseInventoryReplayTest(path,raw){\n const row=Object.hasOwn(releaseInventoryReplayTests,path)&&releaseInventoryReplayTests[path];\n if(!row)return raw;\n const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;\n if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;\n const lf=source.replaceAll('\\r\\n','\\n');\n if(lf.includes('\\r')||source!==lf&&source!==lf.replaceAll('\\n','\\r\\n')||\n    !exactSourceMatches(lf,{sha256:row.afterSha256,gitBlob:row.afterBlob}))return raw;\n const prior=restoreExactFixtureHunks(row,path,lf);\n assert(exactSourceMatches(prior,{sha256:row.beforeSha256,gitBlob:row.beforeBlob}),'exact pre-preview release inventory test fixture');\n const restored=source===lf?prior:prior.replaceAll('\\n','\\r\\n');\n return buffered?Buffer.from(restored):restored;\n}\n"
+   },
+   {
+    "at": 2470,
+    "before": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){",
+    "after": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeReleaseInventoryReplayTest(path,raw);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/develop-release-backflow-source.mjs",
+  "beforeSha256": "11d963b4cec946627dfdcc246901d49b27ac13072151d9371f7bac935ac2a991",
+  "beforeBlob": "d0b41dc7108de370d2857c6f62ec6bacf90a15da",
+  "afterSha256": "069ad92228337934facf2beeece0d1e15534b44974a2178b23475bd0360ddbb4",
+  "afterBlob": "fc5b5f74f89c182b4e169ef14667af11d6902fe0",
+  "hunks": [
+   {
+    "at": 393,
+    "before": "export function assertActorFocusInventory(paths,read=path=>readFileSync(path,'utf8')){",
+    "after": "export function assertActorFocusInventory(paths,read=path=>readFileSync(path,'utf8'),options){"
+   },
+   {
+    "at": 398,
+    "before": " if(releaseInventory)paths=reviewedStsStyleInventory(paths,read);",
+    "after": " if(releaseInventory)paths=reviewedStsStyleInventory(paths,read,options);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/reviewed-selection-current-source.mjs",
+  "beforeSha256": "c98fb7605e578f1b909d51822729218fb9cbbf630db1f7b727c86ef5f6d24a64",
+  "beforeBlob": "98b039cfedbc21aa14aa6bae22fda7afb756d7c4",
+  "afterSha256": "2554762d30b68c49b60288f9866e7f56a9e4562e010fc8b5ef7a3bd90581be81",
+  "afterBlob": "1cacad326b3910a334f787796d0956839a9c56f2",
+  "hunks": [
+   {
+    "at": 165,
+    "before": "  const lf=typeof current==='string'&&current.replaceAll('\\r\\n','\\n');",
+    "after": "  const lf=typeof current==='string'&&current.replaceAll('\\r\\n','\\n');\n  const input=beforeKnownMasterBackflowSource(path,lf);"
+   },
+   {
+    "at": 168,
+    "before": "   &&exactSourceMatches(lf,{sha256:deckBrowser.afterSha256,gitBlob:deckBrowser.afterBlob}),",
+    "after": "   &&exactSourceMatches(input,{sha256:deckBrowser.afterSha256,gitBlob:deckBrowser.afterBlob}),"
+   },
+   {
+    "at": 170,
+    "before": "  const prior=restoreExactFixtureHunks(deckBrowser,path,lf);",
+    "after": "  const prior=restoreExactFixtureHunks(deckBrowser,path,input);"
+   },
+   {
+    "at": 179,
+    "before": "export function reviewedStsStyleInventory(paths,read=readFileSync){",
+    "after": "// The historical combined epoch predates only these three #1080 UI additions.\nconst releaseDetailInventoryOwners=Object.freeze({\n 'src/lua/abyss_card_browse_preview.lua':['e0d1d3262f93251bc47681cd25713a4532b2552d11f55cc6e3c2e8297d11c5bb','54c7d8fb78276b57017e91470f3129be02ad1e29'],\n 'src/lua/abyss_card_keyword_tip.lua':['291991d574c7056c675ee90f217d81c3b546da865b56fc71fdaed3cfd60a1a9a','fae7fb2fe4338beb16ef59180d0db7784e0d2a48'],\n 'src/lua/abyss_node_ui_card_inspection.lua':['51cc94804f4a33bdc43be23510a060e1c4acdaa222082e3ecafcc7fa268787ee','1bcdf13d9ca0f434c23cd9a0a874b5a33953dfb1'],\n});\nexport function reviewedStsStyleInventory(paths,read=readFileSync,{releaseDetails=false}={}){"
+   },
+   {
+    "at": 187,
+    "before": " assert.equal(current.size,paths.length,'unique live StS runtime inventory');",
+    "after": " assert.equal(current.size,paths.length,'unique live StS runtime inventory');\n if(releaseDetails)for(const [path,[sha256,gitBlob]] of Object.entries(releaseDetailInventoryOwners)){\n  assert(current.delete(path),'missing live StS runtime module: '+path);\n  const source=read(path,'utf8'),lf=typeof source==='string'&&source.replaceAll('\\r\\n','\\n');\n  assert(typeof lf==='string'&&!lf.includes('\\r')&&(source===lf||source===lf.replaceAll('\\n','\\r\\n'))\n   &&exactSourceMatches(lf,{sha256,gitBlob}),'fresh added StS runtime module: '+path);\n }"
+   }
+  ]
+ }
+]);
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -599,6 +673,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
  [defectClosureContinuation.path]:defectClosureContinuation.afterSha256,
  [formationClosureContinuation.path]:formationClosureContinuation.afterSha256,
+ ...Object.fromEntries(releaseDetailInventoryContinuation.map(row=>[row.path,row.afterSha256])),
  'tests/helpers/current-replay-fix-sources.mjs':linux4FixtureRepair['tests/helpers/current-replay-fix-sources.mjs'].afterSha256,
  'tests/helpers/release-v220-ci-repair-source.mjs':'ba50f87c06bcca059d5b3024e96dc0f15b3ec323e5f6fff993f54a9018430ab2',
  'tests/helpers/ui-selection-current-source.mjs':'b556a69783b337d386fd2b8b72cbb7b82e9172875f36efcdb172134b96830e69',
@@ -861,6 +936,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of releaseDetailInventoryContinuation)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,actorPresenceConfigLayout);
  raw=beforePreviewClosureContinuation(path,raw,potionCallbackConfigLayout);
  if(path===eventPreviewConfigLayoutHelper.path){

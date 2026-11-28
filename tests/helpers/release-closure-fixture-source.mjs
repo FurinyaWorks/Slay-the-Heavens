@@ -2404,7 +2404,72 @@ function beforeFormationReplayContinuation(path,raw){
  return buffered?Buffer.from(restored):restored;
 }
 
+const releaseInventoryReplayTests=Object.freeze({
+ "tests/room-ui-source-epoch.test.mjs": {
+  "path": "tests/room-ui-source-epoch.test.mjs",
+  "beforeSha256": "feb48d79e83e2bf0f0e3dc3c992b4247bb8f5ec9e626a7a6bfad530c76c7118f",
+  "beforeBlob": "64bb184b63bda96a35bb9c4fafe2986c3bd80543",
+  "afterSha256": "9b1541642cea6a63ef09393c2096a6e99c15f941d8d56f02b577acedae7a0e22",
+  "afterBlob": "dff1058fdcb4b2b579f4ce1e071d5b8759294a61",
+  "hunks": [
+   {
+    "at": 78,
+    "before": " assertActorFocusInventory(liveLua,currentRaw);",
+    "after": " assertActorFocusInventory(liveLua,currentRaw,{releaseDetails:true});"
+   },
+   {
+    "at": 81,
+    "before": " const reviewed=reviewedStsStyleInventory(['config/architecture.json',...liveLua],currentRaw);",
+    "after": " const reviewed=reviewedStsStyleInventory(['config/architecture.json',...liveLua],currentRaw,{releaseDetails:true});"
+   }
+  ]
+ },
+ "tests/sts-style-source-epoch.test.mjs": {
+  "path": "tests/sts-style-source-epoch.test.mjs",
+  "beforeSha256": "c63fff45f811b6c1e9abe11c29503b5cc6eb447abab0da044d07cc914c50841c",
+  "beforeBlob": "aea9ea1ede0a23d2ddfb8cae38b34aee239206e2",
+  "afterSha256": "089b8f5c2d6c60b75fbc130fbb8fdbc7bc3ee34aaf7c719f59f69309553bbf2d",
+  "afterBlob": "70797267a5f96bc3b15b339a1683800dcea936ce",
+  "hunks": [
+   {
+    "at": 138,
+    "before": " const inventory=reviewedStsStyleInventory(actual,readProduction);",
+    "after": " const inventory=reviewedStsStyleInventory(actual,readProduction,{releaseDetails:true});"
+   },
+   {
+    "at": 144,
+    "before": "  assert.throws(()=>reviewedStsStyleInventory(actual.filter(owner=>owner!==path),readProduction),inventoryError);\n  assert.throws(()=>reviewedStsStyleInventory([...actual,path],readProduction),inventoryError);",
+    "after": "  assert.throws(()=>reviewedStsStyleInventory(actual.filter(owner=>owner!==path),readProduction,{releaseDetails:true}),inventoryError);\n  assert.throws(()=>reviewedStsStyleInventory([...actual,path],readProduction,{releaseDetails:true}),inventoryError);"
+   },
+   {
+    "at": 147,
+    "before": "   assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===path?invalid:readProduction(owner)),",
+    "after": "   assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===path?invalid:readProduction(owner),{releaseDetails:true}),"
+   },
+   {
+    "at": 151,
+    "before": "  assert.throws(()=>reviewedStsStyleInventory([...actual,retired],readProduction),/legacy StS runtime module must stay absent/);\n  assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===retired?'return {}':readProduction(owner)),/legacy Selection owner must stay absent/);",
+    "after": "  assert.throws(()=>reviewedStsStyleInventory([...actual,retired],readProduction,{releaseDetails:true}),/legacy StS runtime module must stay absent/);\n  assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===retired?'return {}':readProduction(owner),{releaseDetails:true}),/legacy Selection owner must stay absent/);"
+   }
+  ]
+ }
+});
+function beforeReleaseInventoryReplayTest(path,raw){
+ const row=Object.hasOwn(releaseInventoryReplayTests,path)&&releaseInventoryReplayTests[path];
+ if(!row)return raw;
+ const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
+ if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+    !exactSourceMatches(lf,{sha256:row.afterSha256,gitBlob:row.afterBlob}))return raw;
+ const prior=restoreExactFixtureHunks(row,path,lf);
+ assert(exactSourceMatches(prior,{sha256:row.beforeSha256,gitBlob:row.beforeBlob}),'exact pre-preview release inventory test fixture');
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return buffered?Buffer.from(restored):restored;
+}
+
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeReleaseInventoryReplayTest(path,raw);
  raw=beforeFormationReplayContinuation(path,raw);
  raw=beforeReleasePreviewLegacyConfigFixture(path,raw);
  if(path==='tests/integration-source-epoch.test.mjs'||path==='scripts/node-ui-layout.mjs'||

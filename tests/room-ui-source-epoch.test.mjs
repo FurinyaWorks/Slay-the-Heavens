@@ -76,10 +76,10 @@ function prepareHistoricalRead(paths,createRead,readDisk=currentRaw){
 }
 function retainedPaths(historical){
  const liveLua=readdirSync('src/lua').filter(p=>p.endsWith('.lua')).map(p=>'src/lua/'+p);
- assertActorFocusInventory(liveLua,currentRaw);
+ assertActorFocusInventory(liveLua,currentRaw,{releaseDetails:true});
  const activeAdditions=[...actorFocusAdded,...stasisUpgradeAddedPaths,...deckPagesAdded,pointerInputPath];
  const historicalPaths=Object.keys(combinedCurrent.proof.current);
- const reviewed=reviewedStsStyleInventory(['config/architecture.json',...liveLua],currentRaw);
+ const reviewed=reviewedStsStyleInventory(['config/architecture.json',...liveLua],currentRaw,{releaseDetails:true});
  assert.deepEqual(entranceInventory(reviewed,currentRaw).sort(),
   [...historicalPaths.filter(p=>p!==retiredControllerPath),...activeAdditions].sort(),'complete live production inventory');
  assert.throws(()=>currentRaw(retiredControllerPath),{code:'ENOENT'});
