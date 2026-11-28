@@ -21,7 +21,7 @@ function M.start(view)
         local scene=scenes[index]
         if not scene then return end
         local deck={'strike','defend','iron_wave','twin_strike','body_slam'}
-        local s=Combat.new(Data,{deck=deck,enemies={'jaw_worm','cultist'}})
+        local s=Combat.new(Data,{deck=deck,enemies={'jaw_worm','raven_adept'}})
         view.run.phase,view.run.combat='combat',s
         local ui=view.battleUI
         ui.gesture,ui.selected=nil,nil
@@ -42,7 +42,7 @@ function M.start(view)
             local peer=EnemyView.geometry(s.enemies[1])
             -- Explicit diagnostic encounters use constructor positions. Their
             -- hitboxes overlap, so the target's centre also hits the first actor.
-            -- Aim inside Cultist's exclusive upper band instead of moving actors.
+            -- Aim inside Raven Adept's exclusive upper band instead of moving actors.
             local bottom,top=target.hitY-target.hitHeight/2,target.hitY+target.hitHeight/2
             local peerTop=peer.hitY+peer.hitHeight/2
             local aimX,aimY=target.hitX,(math.max(bottom,peerTop)+top)/2
