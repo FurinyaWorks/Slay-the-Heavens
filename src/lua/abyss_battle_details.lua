@@ -61,7 +61,7 @@ function M.install(owner, ownership, host, dependencies)
         local passThrough = not info.kind and not pinnedEnemy or info.transient and info.kind == "card"
         owner.info = nil
         if isCard(info) then
-            if not preserveHover and owner.hover==info.slot then owner.hover,owner.handHover=nil,nil end
+            if not preserveHover and owner.hover==info.slot then owner:setHover(nil) end
             if owner.help and owner.help.source==info.source then owner.help=nil end
         end
         dependencies.child("statusInfo"):SetVisible(false)
@@ -178,8 +178,10 @@ function M.install(owner, ownership, host, dependencies)
         if owner.info and owner.info.press then return end
         local battle, actor = helpContext(spec)
         if not actor then return end
+        local handHover=not held and spec.kind=="card" and owner.handHover
+        if not held and spec.kind=="card" and (not handHover or handHover.uid~=spec.uid) then return end
         owner.help={spec=spec,source=source,held=held,touch=touch,t=0,run=owner.run,battle=battle,
-            turn=battle.turn,actor=actor,card=card}
+            turn=battle.turn,actor=actor,card=card,handHover=handHover}
     end
     function owner.cardHelpSpec(_,slot)
         local run=owner.run

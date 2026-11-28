@@ -152,7 +152,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
         rewardScreen=services.rewardScreen, bindPotionControls=services.bindPotionControls, bindCardControls=services.bindCardControls, bindEnemyControl=services.bindEnemyControl, unbindEnemyControl=services.unbindEnemyControl,
         bindEnemyPowerControl=services.bindEnemyPowerControl, unbindEnemyPowerControl=services.unbindEnemyPowerControl,
         bindEnemyDetailControls=services.bindEnemyDetailControls, unbindEnemyDetailControls=services.unbindEnemyDetailControls, bindDetailControls=services.bindDetailControls,
-        potionDragTarget=services.potionDragTarget,
+        potionDragTarget=services.potionDragTarget, handHoverReady=services.handHoverReady, renderPlayArea=services.renderPlayArea,
         down=services.down, swallowed=services.swallowed,
         cancelCardInputs=services.cancelCardInputs, cancelActionInputs=services.cancelActionInputs,
         cancelPotionInputs=services.cancelPotionInputs, consumeReleasedDragClick=services.consumeReleasedDragClick
@@ -228,7 +228,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
         child = services.child, show = services.show, ink = services.ink, tint = services.tint, picture = services.picture, platform = host.platform,
         placeCard = services.placeCard, placeReward = services.placeReward,
         dragTarget = services.dragTarget, dragPose = services.dragPose, enemyPosition = services.enemyPosition,
-        renderAimActors = services.renderEnemies,
+        renderAimActors = services.renderEnemies, handHoverReady = services.handHoverReady, renderPlayArea=services.renderPlayArea,
         potionTarget = services.potionDragTarget,
     })
     self.feedback = Feedback.new(host.stage, host.platform, function(battle, acting)
