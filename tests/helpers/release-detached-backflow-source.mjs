@@ -545,7 +545,27 @@ const actorPresenceConfigLayout=Object.freeze({
   }
  ]
 });
+const potionCallbackConfigLayout=Object.freeze({
+ "path": "tests/helpers/potion-callback-source-inverse.mjs",
+ "beforeSha256": "7164f8e40e7a9d014c1eac7759095442b4c4c187bbce62bdd0823100d9a67b4f",
+ "beforeBlob": "9be4f6c119845c5115840f8e851882deb69b7a71",
+ "afterSha256": "dbe10f2f55ded5f3264b9ef09158b4a9c92b84f620cb6883704965d0f425630f",
+ "afterBlob": "f8acedf98c21c525dbcc5d556417c4bb2176079f",
+ "hunks": [
+  {
+   "at": 4,
+   "before": "import {readFileSync} from 'node:fs';",
+   "after": "import {readFileSync} from 'node:fs';\nimport assert from 'node:assert/strict';\nimport {exactSourceMatches,sourceConfigLayoutMatches} from './source-fingerprint.mjs';\nconst config='config/architecture.json';\n// Potion Callback admits only primary-input layout for this exact #1080 owner.\nconst releaseConfig=Object.freeze({\n sha256:'4a622b868cadc22316cb7396ed31178bbe32ca58e15cbf6596f53cca4c755bf9',\n gitBlob:'7e5927ec6626673d9c06023bf1999b4ded03723d',\n});\nconst releaseConfigTokens='c1ee54706a79c23ccfb712c291282a07203011e7f8c8551f0248aa370b33bbf3';\nfunction exactReleaseConfig(raw){\n if(!exactSourceMatches(raw,releaseConfig))return false;\n const lf=raw.replaceAll('\\r\\n','\\n');\n return raw===lf||raw===lf.replaceAll('\\n','\\r\\n');\n}"
+  },
+  {
+   "at": 21,
+   "before": " readSource=readers.get(readSource)??readSource;",
+   "after": " readSource=readers.get(readSource)??readSource;\n if(path===config&&!exactReleaseConfig(source)&&sourceConfigLayoutMatches(source,releaseConfigTokens)){\n  assert.equal(typeof readSource,'function','combined linked owner reader');\n  const read=readSource;\n  readSource=(owner,...args)=>{\n   const raw=read(owner,...args);\n   if(owner===config)assert(exactReleaseConfig(raw),'combined linked owner identity: '+config);\n   return raw;\n  };\n  source=readSource(config);\n }"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
+ [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
  ...detachedInputsBeforeReplayGuard,
  [eventPreviewConfigLayoutHelper.path]:eventPreviewConfigLayoutHelper.current.sha256,
@@ -822,6 +842,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 
 export function beforeDetachedReleaseBackflow(path,raw){
  raw=beforePreviewClosureContinuation(path,raw,actorPresenceConfigLayout);
+ raw=beforePreviewClosureContinuation(path,raw,potionCallbackConfigLayout);
  if(path===eventPreviewConfigLayoutHelper.path){
   const source=raw.toString('utf8'),lf=source.replaceAll('\r\n','\n');
   const {current,previous,hunks}=eventPreviewConfigLayoutHelper;
