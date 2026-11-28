@@ -501,14 +501,28 @@ const eventPreviewConfigLayoutHelper=Object.freeze({
 const watcherClosureContinuation=Object.freeze({
  "path": "tests/helpers/release-closure-fixture-source.mjs",
  "beforeSha256": "f33591f11ddf5d04387adf2a89d3c7ec7c4e0cc1cb9894e59461f74372a76a26",
- "afterSha256": "d21eefdc58581cb2f388c51ea0739d025cafd30c2e5d41b9e4983f8996a6d275",
+ "afterSha256": "ddf1a3081011ede9950d891ca3bd0b01971edc1f8be12e9a1aa41858776ea578",
  "beforeBlob": "ea69e7c809623f2d705b35ecc46772aad81d9e7f",
- "afterBlob": "93fd41e323f02081929d11d51ff359254835247f",
+ "afterBlob": "c742aac182ece3934e3571226971f6c5d7846826",
  "hunks": [
   {
    "at": 2376,
    "before": "    path==='tests/official-background-build.test.mjs'||path==='tests/native-ui-theme.test.mjs')",
-   "after": "    path==='tests/official-background-build.test.mjs'||path==='tests/native-ui-theme.test.mjs'||\n    path==='tests/watcher-actor-boundary.test.mjs'||path==='tests/defect-actor-boundary.test.mjs')"
+   "after": "    path==='tests/official-background-build.test.mjs'||path==='tests/native-ui-theme.test.mjs'||\n    path==='tests/watcher-actor-boundary.test.mjs')"
+  }
+ ]
+});
+const defectClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "ddf1a3081011ede9950d891ca3bd0b01971edc1f8be12e9a1aa41858776ea578",
+ "afterSha256": "d21eefdc58581cb2f388c51ea0739d025cafd30c2e5d41b9e4983f8996a6d275",
+ "beforeBlob": "c742aac182ece3934e3571226971f6c5d7846826",
+ "afterBlob": "93fd41e323f02081929d11d51ff359254835247f",
+ "hunks": [
+  {
+   "at": 2377,
+   "before": "    path==='tests/watcher-actor-boundary.test.mjs')",
+   "after": "    path==='tests/watcher-actor-boundary.test.mjs'||path==='tests/defect-actor-boundary.test.mjs')"
   }
  ]
 });
@@ -544,7 +558,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/release-sts-detail-source.mjs':'0e06e04e77d3dd59f62502fd4a9611f99a17647d0589b18921fea98196e00539',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
- [watcherClosureContinuation.path]:watcherClosureContinuation.afterSha256,
+ [defectClosureContinuation.path]:defectClosureContinuation.afterSha256,
  'tests/helpers/current-replay-fix-sources.mjs':linux4FixtureRepair['tests/helpers/current-replay-fix-sources.mjs'].afterSha256,
  'tests/helpers/release-v220-ci-repair-source.mjs':'ba50f87c06bcca059d5b3024e96dc0f15b3ec323e5f6fff993f54a9018430ab2',
  'tests/helpers/ui-selection-current-source.mjs':'b556a69783b337d386fd2b8b72cbb7b82e9172875f36efcdb172134b96830e69',
@@ -820,6 +834,7 @@ export function beforeDetachedReleaseBackflow(path,raw){
   }
  }
  if(path==='tests/helpers/develop-release-backflow-source.mjs')raw=beforeReleaseCandidateCiSource(path,raw);
+ raw=beforePreviewClosureContinuation(path,raw,defectClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,watcherClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,previewThemeClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,previewLegacyClosureContinuation);
