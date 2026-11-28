@@ -133,16 +133,6 @@ test('native text boxes use the verified 40-unit line height and the readable mi
   });
 });
 
-test('event relic preview keeps its title and description separated within the panel', () => {
-  const event = find(panel.children, 'eventView');
-  const preview = find(event.children, 'previewRelic');
-  const title = bounds(find(preview.children, 'name'));
-  const description = bounds(find(preview.children, 'description'));
-  assert.ok(title.bottom - description.top >= 2, 'relic title leaves a gap above its description');
-  assert.ok(preview.size[1] / 2 - title.top >= 7, 'title stays inside the top padding');
-  assert.ok(description.bottom + preview.size[1] / 2 >= 7, 'description stays inside the bottom padding');
-});
-
 test('shop ports five colored cards above two colorless cards, with prices and service beside them', () => {
   const shop = find(panel.children, 'shopView').children;
   const cards = [1, 2, 3, 4, 5, 6, 7].map(i => find(shop, `card${i}`));

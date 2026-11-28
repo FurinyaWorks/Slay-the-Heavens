@@ -30,6 +30,28 @@ function removeMenuEdgePlates(controls) {
  menu.children.splice(scene+1,2);
 }
 
+// Check the #1080 preview additions (including the repaired 40-unit relic
+// title) before stripping only those four subtrees for the historical oracle.
+function beforeEventPreviewHosts(controls) {
+ const prior=structuredClone(controls);
+ const one=(nodes,name)=>{const hits=nodes.filter(node=>node.name===name);assert.equal(hits.length,1,name);return hits[0];};
+ const nodes=one(prior,'nodePanel').children;
+ const events=one(nodes,'eventView').children;
+ const remove=(list,name,previous,next,expected)=>{
+  const host=one(list,name), index=list.indexOf(host);
+  assert.equal(list[index-1]?.name,previous,name+' previous layer');
+  assert.equal(list[index+1]?.name,next,name+' next layer');
+  assert.equal(digest(host),expected,name+' must keep exact geometry, content and input');
+  list.splice(index,1);
+ };
+ const keyword='29877e460a626a2e99393dec911b61c63ee0c810731de40085586c1c2d3236c7';
+ remove(prior,'cardKeywordTip','choicePanel','prologuePanel',keyword);
+ remove(nodes,'cardKeywordTip','merchant','back',keyword);
+ remove(events,'previewRelic','previewCard',undefined,'4c256a26ad409b9f112e05573ea0ca3f85e1e69ce5078cf1b9a8eed87593df74');
+ remove(events,'previewCard','option4',undefined,'e8480e65c46d1cdde618ace6ba585df7541bee649814c5cc9336094bbb418e13');
+ return prior;
+}
+
 // Keep the archived full-tree oracle while checking the two approved #1066
 // title inks before their test-only inverse. All other values remain live.
 const rewardTitles=[['rewardList','#ECE6DA'],['rewardStage','#F5D79A']];
@@ -99,11 +121,11 @@ test('real UI build registers one shared hidden background host and one native i
  for(const name of ['confirm','cancel'])character.children.find(n=>n.name===name).visible=false;
  // Pin the original full-tree identities before and after #1007; reverse
  // only the authenticated #1066 title ink on a copy.
- const prior=beforeRewardBannerInk(approved);
+ const prior=beforeRewardBannerInk(beforeEventPreviewHosts(approved));
  assert.equal(digest(prior),'1ceab50aded5e448e38de47cba984f74c9bedc8eaa1213ce943968165d082983');
  anchorBattlePeriphery({children:prior},1280,false);
  assert.equal(digest(prior),'c127761d9ef7021f65f8f91528c60ae87e918b1419cbc01fb351c659468a0d13');
- const assertControls=controls=>assert.ok(isDeepStrictEqual(beforeRewardBannerInk(controls),prior),'approved controls/input and entrance groups remain exact apart from explicit empty artwork hosts');
+ const assertControls=controls=>assert.ok(isDeepStrictEqual(beforeRewardBannerInk(beforeEventPreviewHosts(controls)),prior),'approved controls/input and entrance groups remain exact apart from explicit empty artwork hosts');
  removeMenuEdgePlates(original);
  strip(original);
  assertControls(original);
@@ -118,6 +140,21 @@ test('real UI build registers one shared hidden background host and one native i
   const drift=changed(c=>{rewardTitle(c,host).position[0]++;});
   removeMenuEdgePlates(drift);strip(drift);
   assert.throws(()=>assertControls(drift),assert.AssertionError,host+' position must stay exact');
+ }
+ const eventOf=c=>c.find(n=>n.name==='nodePanel').children.find(n=>n.name==='eventView').children;
+ const relicOf=c=>eventOf(c).find(n=>n.name==='previewRelic');
+ for(const mutate of [
+  c=>{relicOf(c).children.find(n=>n.name==='name').size[1]=36;},
+  c=>{relicOf(c).children.find(n=>n.name==='description').position[1]++;},
+  c=>{relicOf(c).raycastTarget=true;},
+  c=>{const nodes=eventOf(c);nodes.unshift(nodes.pop());},
+  c=>{c.push(structuredClone(c.find(n=>n.name==='cardKeywordTip')));},
+  c=>{const nodes=c.find(n=>n.name==='nodePanel').children;
+    nodes.splice(nodes.findIndex(n=>n.name==='cardKeywordTip'),1);},
+ ]) {
+  const drift=changed(mutate);removeMenuEdgePlates(drift);strip(drift);
+  assert.throws(()=>assertControls(drift),assert.AssertionError,
+   'only the exact approved passive preview hosts and layers may be reversed');
  }
  const menuOf=c=>c.find(n=>n.name==='menuPanel');
  const edgeOf=c=>menuOf(c).children.find(n=>n.name==='sceneEdgeLeft');
