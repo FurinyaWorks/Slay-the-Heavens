@@ -2334,7 +2334,45 @@ function beforeSessionMenuHistoryRepair(path,raw){
  return buffered?Buffer.from(restored):restored;
 }
 
+const releasePreviewLegacyConfigFixture=Object.freeze({
+ "path": "tests/helpers/pr323-accepted-source-inverse.mjs",
+ "previous": {
+  "sha256": "09a393bb0cac34f4f6ea319905486f36ccb3ce39468c712c195bbbfd512b118b",
+  "gitBlob": "ebaedb48d3128518a3a1654c5990b8dbed8d958c"
+ },
+ "current": {
+  "sha256": "fec784918feba80f80d9ffed3f0b0f81c97dc08973eb148503ef12e65b111aae",
+  "gitBlob": "534ced0ae03e0f1119863d5549eb5908dea93b30"
+ },
+ "hunks": [
+  {
+   "at": 136,
+   "before": "export function preAcceptedPr323Source(path,source){",
+   "after": "// #1080 registers the event reward preview owner in Release architecture.\nconst releasePreviewArchitecture={\n sha256:'4a622b868cadc22316cb7396ed31178bbe32ca58e15cbf6596f53cca4c755bf9',\n gitBlob:'7e5927ec6626673d9c06023bf1999b4ded03723d',\n};\nfunction matchesReleasePreviewArchitecture(source){\n if(typeof source!=='string')return false;\n const lf=normalize(source);\n return !lf.includes('\\r')&&(source===lf||source===lf.replaceAll('\\n','\\r\\n'))&&\n  exactSourceMatches(lf,releasePreviewArchitecture);\n}\nexport function preAcceptedPr323Source(path,source){"
+  },
+  {
+   "at": 149,
+   "before": " if(path==='config/architecture.json'&&exactSourceMatches(source,releaseArchitecture))return source;",
+   "after": " if(path==='config/architecture.json'&&\n  (exactSourceMatches(source,releaseArchitecture)||matchesReleasePreviewArchitecture(source)))return source;"
+  }
+ ]
+});
+function beforeReleasePreviewLegacyConfigFixture(path,raw){
+ const {path:owner,current,previous,hunks}=releasePreviewLegacyConfigFixture;
+ if(path!==owner)return raw;
+ const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
+ if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+  !exactSourceMatches(lf,current))return raw;
+ const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,lf);
+ assert(exactSourceMatches(prior,previous),'exact pre-preview PR323 legacy adapter');
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return buffered?Buffer.from(restored):restored;
+}
+
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeReleasePreviewLegacyConfigFixture(path,raw);
  if(path==='tests/integration-source-epoch.test.mjs')raw=beforeReleaseCandidateCiSource(path,raw);
  raw=beforeSessionMenuHistoryRepair(path,raw);
  // Current integration authenticates the live delivery owner through its own archive.

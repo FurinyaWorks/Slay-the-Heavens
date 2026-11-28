@@ -427,6 +427,38 @@ function beforeLinux4FixtureRepair(path,raw){
  return Buffer.from(restored);
 }
 
+const previewLegacyClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "1dba5ce088b8fa64e069fa329cdc07f0d0d3b08aa1d4bc2d008a7299572d871d",
+ "afterSha256": "1b9b8e83bf78ba8733cc513d9c6e2ef6718d5cdbf4917f71fdd45687143ecfd4",
+ "beforeBlob": "c55e0da758c388437d6c8fcd13f67777562cf790",
+ "afterBlob": "32cfe44098441237ffd0563f3b6dead8ecf7b096",
+ "hunks": [
+  {
+   "at": 2336,
+   "before": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){",
+   "after": "const releasePreviewLegacyConfigFixture=Object.freeze({\n \"path\": \"tests/helpers/pr323-accepted-source-inverse.mjs\",\n \"previous\": {\n  \"sha256\": \"09a393bb0cac34f4f6ea319905486f36ccb3ce39468c712c195bbbfd512b118b\",\n  \"gitBlob\": \"ebaedb48d3128518a3a1654c5990b8dbed8d958c\"\n },\n \"current\": {\n  \"sha256\": \"fec784918feba80f80d9ffed3f0b0f81c97dc08973eb148503ef12e65b111aae\",\n  \"gitBlob\": \"534ced0ae03e0f1119863d5549eb5908dea93b30\"\n },\n \"hunks\": [\n  {\n   \"at\": 136,\n   \"before\": \"export function preAcceptedPr323Source(path,source){\",\n   \"after\": \"// #1080 registers the event reward preview owner in Release architecture.\\nconst releasePreviewArchitecture={\\n sha256:'4a622b868cadc22316cb7396ed31178bbe32ca58e15cbf6596f53cca4c755bf9',\\n gitBlob:'7e5927ec6626673d9c06023bf1999b4ded03723d',\\n};\\nfunction matchesReleasePreviewArchitecture(source){\\n if(typeof source!=='string')return false;\\n const lf=normalize(source);\\n return !lf.includes('\\\\r')&&(source===lf||source===lf.replaceAll('\\\\n','\\\\r\\\\n'))&&\\n  exactSourceMatches(lf,releasePreviewArchitecture);\\n}\\nexport function preAcceptedPr323Source(path,source){\"\n  },\n  {\n   \"at\": 149,\n   \"before\": \" if(path==='config/architecture.json'&&exactSourceMatches(source,releaseArchitecture))return source;\",\n   \"after\": \" if(path==='config/architecture.json'&&\\n  (exactSourceMatches(source,releaseArchitecture)||matchesReleasePreviewArchitecture(source)))return source;\"\n  }\n ]\n});\nfunction beforeReleasePreviewLegacyConfigFixture(path,raw){\n const {path:owner,current,previous,hunks}=releasePreviewLegacyConfigFixture;\n if(path!==owner)return raw;\n const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;\n if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;\n const lf=source.replaceAll('\\r\\n','\\n');\n if(lf.includes('\\r')||source!==lf&&source!==lf.replaceAll('\\n','\\r\\n')||\n  !exactSourceMatches(lf,current))return raw;\n const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,lf);\n assert(exactSourceMatches(prior,previous),'exact pre-preview PR323 legacy adapter');\n const restored=source===lf?prior:prior.replaceAll('\\n','\\r\\n');\n return buffered?Buffer.from(restored):restored;\n}\n\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){"
+  },
+  {
+   "at": 2374,
+   "before": " if(path==='tests/integration-source-epoch.test.mjs')raw=beforeReleaseCandidateCiSource(path,raw);",
+   "after": " raw=beforeReleasePreviewLegacyConfigFixture(path,raw);\n if(path==='tests/integration-source-epoch.test.mjs')raw=beforeReleaseCandidateCiSource(path,raw);"
+  }
+ ]
+});
+function beforePreviewLegacyClosureContinuation(path,raw){
+ const proof=previewLegacyClosureContinuation;
+ if(path!==proof.path)return raw;
+ const source=raw.toString('utf8'),lf=source.replaceAll('\r\n','\n');
+ if(!raw.equals(Buffer.from(source))||lf.includes('\r')||
+  source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+  !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return raw;
+ const prior=restoreExactFixtureHunks(proof,path,lf);
+ assert(exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),
+  'exact pre-preview legacy Release closure');
+ return Buffer.from(source===lf?prior:prior.replaceAll('\n','\r\n'));
+}
+
 // Current detached callers use the complete reviewed successors. The
 // historical copier still restores the original immutable helpers.
 export const currentDetachedInputs=Object.freeze({
@@ -439,7 +471,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/release-sts-detail-source.mjs':'0e06e04e77d3dd59f62502fd4a9611f99a17647d0589b18921fea98196e00539',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
- 'tests/helpers/release-closure-fixture-source.mjs':linux4FixtureRepair['tests/helpers/release-closure-fixture-source.mjs'].afterSha256,
+ [previewLegacyClosureContinuation.path]:previewLegacyClosureContinuation.afterSha256,
  'tests/helpers/current-replay-fix-sources.mjs':linux4FixtureRepair['tests/helpers/current-replay-fix-sources.mjs'].afterSha256,
  'tests/helpers/release-v220-ci-repair-source.mjs':'81110969196ec92edc291eccdff5a2b5470a583f0b1b48a0d4d5a7de0cef0c8e',
  'tests/helpers/ui-selection-current-source.mjs':'b556a69783b337d386fd2b8b72cbb7b82e9172875f36efcdb172134b96830e69',
@@ -702,6 +734,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewLegacyClosureContinuation(path,raw);
  raw=beforeSessionMenuClosureContinuation(path,beforeLinux4FixtureRepair(path,beforeApprovedEntranceMemoFixture(path,raw)));
  if(path===combinedDetailInventory.path){
   const source=raw.toString('utf8');
