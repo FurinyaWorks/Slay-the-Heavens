@@ -5,6 +5,7 @@ import {beforeReleaseMetadata} from './release-metadata-source.mjs';
 import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
 import {beforeBossMapScroll} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
+import {beforeReleaseCandidateCiSource} from './release-v220-ci-repair-source.mjs';
 
 export const selectionRawEntranceReplay=Object.freeze({
  "current": {
@@ -2296,8 +2297,28 @@ const sessionMenuHistoryRepair=Object.freeze({
   }
  ]
 });
+// The seven-refactor fixture shares the Release-backed Boss map reader.
+const sevenRefactorMapRepair=Object.freeze({
+ "path": "tests/seven-refactor-source-epoch.test.mjs",
+ "beforeSha256": "fec46a900fac83aa67ce2975bb4f93dd3a633f0ed30c5251e7bcc27705386803",
+ "afterSha256": "19e9094628032f3453d63337ba224a6dd14e8d10fbc1cbfbdd77afeeafba8690",
+ "beforeBlob": "5c6e73f8335fd05a346e0b615d96bee81e47bfc1",
+ "afterBlob": "679fe5f5fc9ad9c6db501a663672f0bb81b78938",
+ "hunks": [
+  {
+   "at": 7,
+   "count": 3,
+   "before": "import {beforeCurrentProductionSource} from './helpers/character-preparation-source.mjs';\n// Original assertions retain their explicit frozen source view."
+  },
+  {
+   "at": 13,
+   "count": 6,
+   "before": "const beforePointerRead=p=>{\n const current=currentRaw(p),prior=noncombatPriorRead(p);\n const source=prior===current&&p.startsWith('src/lua/')?beforeCurrentProductionSource(p,current,currentRaw):prior;"
+  }
+ ]
+});
 function beforeSessionMenuHistoryRepair(path,raw){
- const proof=sessionMenuHistoryRepair;
+ const proof=path===sevenRefactorMapRepair.path?sevenRefactorMapRepair:sessionMenuHistoryRepair;
  if(path!==proof.path)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
  if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;
@@ -2314,6 +2335,7 @@ function beforeSessionMenuHistoryRepair(path,raw){
 }
 
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ if(path==='tests/integration-source-epoch.test.mjs')raw=beforeReleaseCandidateCiSource(path,raw);
  raw=beforeSessionMenuHistoryRepair(path,raw);
  // Current integration authenticates the live delivery owner through its own archive.
  if(path==='scripts/verify-delivery.mjs'&&!reviewedBuild)return raw;

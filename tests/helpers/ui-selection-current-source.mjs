@@ -730,7 +730,43 @@ const sharedRuntimeReuseCopier=Object.freeze({
   }
  ]
 });
+const starterBrowserThemePath='tests/sts-character-browser.test.mjs';
+// Match only the reviewed generated-theme fixture before continuing the older
+// browser receipt chain; no archived fixture or source hash is replaced.
+const starterBrowserThemeReceipt=Object.freeze({
+ "current": {
+  "sha256": "67b32254da9cd9a30b664f1b4073fb60d933e5952dfbbf8a54590f1097e8afe6",
+  "gitBlob": "cc8366a85c7bd6137fb2f8a502710594618a5488"
+ },
+ "previous": {
+  "sha256": "9002e0dc243f5066d44ef427b3d339b9bec0dce89ef3ef0aac2b1b2ccb982b76",
+  "gitBlob": "1844bf41e423038edbaff69ce6174ffaf5d6e935"
+ },
+ "hunks": [
+  {
+   "at": 6,
+   "before": "import {buildLuaData,luaString,toLua} from '../scripts/build-lua-data.mjs';",
+   "after": "import {buildLuaData,luaString} from '../scripts/build-lua-data.mjs';"
+  },
+  {
+   "at": 8,
+   "before": "import {nativeTheme} from '../scripts/native-ui-theme.mjs';",
+   "after": "import {buildUiTheme} from '../scripts/build-ui-theme.mjs';"
+  },
+  {
+   "at": 25,
+   "before": " const out=temporary(t);",
+   "after": " const out=temporary(t),theme=join(out,'abyss_theme.lua');\n buildUiTheme(undefined,undefined,theme);"
+  },
+  {
+   "at": 28,
+   "before": "package.preload.abyss_theme=function()return ${toLua(nativeTheme)} end",
+   "after": "package.preload.abyss_theme=assert(loadfile(${luaString(theme.replaceAll('\\\\','/'))}))"
+  }
+ ]
+});
 function activeReceipt(path){
+ if(path===starterBrowserThemePath)return starterBrowserThemeReceipt;
  if(path===mapRouteIconFixturePath)return rewardTitleSources[path];
  if(path===selectionLayoutPath)return releaseSelectionOverlay;
  if(path===copierPath)return sharedRuntimeReuseCopier;
@@ -750,6 +786,7 @@ function beforeReceipt(path,source,binding){
 }
 
 export function beforeSelectionReceiptSource(path,source){
+ if(path===starterBrowserThemePath)source=beforeReceipt(path,source,starterBrowserThemeReceipt);
  if(path===mapRouteIconFixturePath)source=beforeReleaseClosureFixture(path,source);
  if(path===selectionLayoutPath)source=beforeReceipt(path,source,releaseSelectionOverlay);
  if(path===selectionLayoutPath)source=beforeReceipt(path,source,selectionLayoutCurrent);

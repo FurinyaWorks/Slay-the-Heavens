@@ -8,6 +8,26 @@ import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {gunzipSync} from 'node:zlib';
 import {luaString} from '../scripts/build-lua-data.mjs';
+import {readStsDetailOwners} from './helpers/release-sts-detail-source.mjs';
+import {exactSourceMatches} from './helpers/source-fingerprint.mjs';
+
+const laterPreviewModules=Object.freeze({
+ 'src/lua/abyss_card_browse_preview.lua':{sha256:'e0d1d3262f93251bc47681cd25713a4532b2552d11f55cc6e3c2e8297d11c5bb',gitBlob:'54c7d8fb78276b57017e91470f3129be02ad1e29'},
+ 'src/lua/abyss_card_keyword_tip.lua':{sha256:'291991d574c7056c675ee90f217d81c3b546da865b56fc71fdaed3cfd60a1a9a',gitBlob:'fae7fb2fe4338beb16ef59180d0db7784e0d2a48'},
+ 'src/lua/abyss_node_ui_card_inspection.lua':{sha256:'51cc94804f4a33bdc43be23510a060e1c4acdaa222082e3ecafcc7fa268787ee',gitBlob:'1bcdf13d9ca0f434c23cd9a0a874b5a33953dfb1'},
+});
+function actorFocusPaths(paths,read){
+ const seen=new Set(paths);
+ assert.equal(seen.size,paths.length,'complete current Actor/Focus Lua module inventory');
+ for(const [path,binding] of Object.entries(laterPreviewModules)){
+  assert(seen.delete(path),'missing later STS detail owner: '+path);
+  const raw=read(path),lf=typeof raw==='string'&&raw.replaceAll('\r\n','\n');
+  assert(lf&&!lf.includes('\r')&&(raw===lf||raw===lf.replaceAll('\n','\r\n'))&&exactSourceMatches(lf,binding),
+   'fresh later STS detail owner: '+path);
+ }
+ return [...seen].sort();
+}
+
 import {assertActorFocusInventory,assertDevelopBackflowCurrent,authenticateDevelopBackflow,beforeDevelopBackflow} from './helpers/develop-release-backflow-source.mjs';
 
 test('Actor damage pipeline retains modifiers, reaction order and original object rollback',()=>{
@@ -19,8 +39,17 @@ test('Actor and Focus replay exact predecessor bytes and reject changed linked o
   const archive=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/develop-actor-focus-source.json.gz',import.meta.url))));
   const stasis=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/develop-stasis-upgrade-boundary-source.json.gz',import.meta.url))));
   const config='config/architecture.json';
-  const read=path=>readFileSync(path,'utf8').replaceAll('\r\n','\n');
-  const paths=readdirSync('src/lua').filter(path=>path.endsWith('.lua')).map(path=>'src/lua/'+path);
+  const readRaw=path=>readFileSync(path,'utf8');
+  const readDetailPrior=readStsDetailOwners(readRaw);
+  const read=path=>readDetailPrior(path).replaceAll('\r\n','\n');
+  const livePaths=readdirSync('src/lua').filter(path=>path.endsWith('.lua')).map(path=>'src/lua/'+path);
+  const paths=actorFocusPaths(livePaths,readRaw);
+  for(const owner of Object.keys(laterPreviewModules)){
+    assert.throws(()=>actorFocusPaths(livePaths.filter(path=>path!==owner),readRaw),/missing later STS detail owner/);
+    assert.throws(()=>actorFocusPaths([...livePaths,owner],readRaw),/complete current Actor\/Focus Lua module inventory/);
+    for(const bad of [null,readRaw(owner)+'\n',readRaw(owner).replace('\n','\r\r\n')])
+      assert.throws(()=>actorFocusPaths(livePaths,path=>path===owner?bad:readRaw(path)),/fresh later STS detail owner/);
+  }
   assertActorFocusInventory(paths,read);
   assert.throws(()=>assertActorFocusInventory([...paths,'src/lua/foreign.lua'],read),/complete current Actor\/Focus Lua module inventory/);
   for(const added of Object.keys(archive.added)){

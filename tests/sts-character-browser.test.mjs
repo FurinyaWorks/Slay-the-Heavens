@@ -4,9 +4,9 @@ import {mkdtempSync,mkdirSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
-import {buildLuaData,luaString,toLua} from '../scripts/build-lua-data.mjs';
+import {buildLuaData,luaString} from '../scripts/build-lua-data.mjs';
 import {buildUI} from '../scripts/build-ui.mjs';
-import {nativeTheme} from '../scripts/native-ui-theme.mjs';
+import {buildUiTheme} from '../scripts/build-ui-theme.mjs';
 import {lowpolySelectLiterals} from '../scripts/official-portraits.mjs';
 const require=createRequire(import.meta.url);
 
@@ -23,9 +23,10 @@ function lua(out,body){
 }
 
 test('starter projection owns copied definitions/display and local deterministic IDs without creating a Run or RNG',t=>{
- const out=temporary(t);
+ const out=temporary(t),theme=join(out,'abyss_theme.lua');
+ buildUiTheme(undefined,undefined,theme);
  lua(out,`package.path='src/lua/?.lua;'..package.path
-package.preload.abyss_theme=function()return ${toLua(nativeTheme)} end
+package.preload.abyss_theme=assert(loadfile(${luaString(theme.replaceAll('\\','/'))}))
 local Deck=require('abyss_deck_ui');local C=require('abyss_combat')
 package.loaded.abyss_run={new=function()error('preview created Run')end}
 package.loaded.abyss_rng={new=function()error('preview created RNG')end}

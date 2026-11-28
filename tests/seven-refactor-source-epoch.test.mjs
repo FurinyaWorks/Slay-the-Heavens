@@ -6,12 +6,16 @@ import {preDefectActorSource} from './helpers/defect-actor-source-epoch.mjs';
 import {beforePc13ThenV2UiHudSource} from './helpers/pc13-reward-cover-source.mjs';
 import {beforePotionPointerSource} from './helpers/potion-pointer-source.mjs';
 import {beforeCurrentProductionSource} from './helpers/character-preparation-source.mjs';
+import {sourceSlice} from './helpers/closeout-source-epoch.mjs';
 // Original assertions retain their explicit frozen source view.
 const currentRaw=p=>nativeReadFileSync(p,'utf8');
 const noncombatPriorRead=currentSourceEpoch.combinedReader(currentRaw,'noncombatPrior');
 // Even a same-target owner can have a newer source outside this historical view.
 const beforePointerRead=p=>{
- const current=currentRaw(p),prior=noncombatPriorRead(p);
+ const current=currentRaw(p);
+ // This map owning #1077 is newer than both the shared Boss layout and
+ // noncombat receipt; the common Release slice authenticates each exact inverse.
+ const prior=p==='src/lua/abyss_map_ui.lua'?sourceSlice(p,current,'noncombatPrior',currentRaw):noncombatPriorRead(p);
  const source=prior===current&&p.startsWith('src/lua/')?beforeCurrentProductionSource(p,current,currentRaw):prior;
  return beforePotionPointerSource(p,source,currentRaw);
 };

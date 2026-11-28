@@ -2787,9 +2787,45 @@ function beforeGameUiPortraitTrace(path,source){
  return source===current?prior:prior.replaceAll('\n','\r\n');
 }
 
+// The #1080 additions are admitted only in the Actor test's current view.
+const actorFocusDetailRepair=Object.freeze({
+ "path": "tests/actor-damage-pipeline.test.mjs",
+ "beforeSha256": "52fe8390ef0c92d7a81647fb8201dfdb069a7ccd4d4e6088e6f8991bd9bc3bac",
+ "afterSha256": "495bd982edd16efc5e2b38f92b03f0f17a6099e34d5ad6452081d3de53db9d34",
+ "beforeBlob": "fefdd9d1fd478bacd04498b9528d20e19ee9bdf9",
+ "afterBlob": "a570d5e533baf777ac11a89cf245ff7fa8a42dbe",
+ "hunks": [
+  {
+   "at": 9,
+   "count": 22,
+   "before": "import {luaString} from '../scripts/build-lua-data.mjs';\nimport {assertActorFocusInventory,assertDevelopBackflowCurrent,authenticateDevelopBackflow,beforeDevelopBackflow} from './helpers/develop-release-backflow-source.mjs';"
+  },
+  {
+   "at": 40,
+   "count": 13,
+   "before": "  const config='config/architecture.json';\n  const read=path=>readFileSync(path,'utf8').replaceAll('\\r\\n','\\n');\n  const paths=readdirSync('src/lua').filter(path=>path.endsWith('.lua')).map(path=>'src/lua/'+path);\n  assertActorFocusInventory(paths,read);"
+  }
+ ]
+});
+function beforeActorFocusDetailRepair(path,raw){
+ const proof=actorFocusDetailRepair;
+ if(path!==proof.path||typeof raw!=='string')return raw;
+ const source=raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+  !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return raw;
+ const lines=lf.split('\n');
+ const hunks=proof.hunks.map(({at,count,before})=>({at,before,after:lines.slice(at,at+count).join('\n')}));
+ const prior=restoreExactFixtureHunks({...proof,hunks},path,lf);
+ if(!exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}))throw Error('invalid exact fixture predecessor: '+path);
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return restored;
+}
+
 // Retain at most one verified byte-for-byte projection per declared path.
 const lastVerifiedProjection=new Map();
 export function beforeCurrentReplayFixes(path, source){
+ source=beforeActorFocusDetailRepair(path,source);
  source=beforeGameUiPortraitTrace(path,source);
  source=beforeCombinedCharacterBackflow(path,source);
  source=beforeOfficialCharacterBackflow(path,beforeApprovedUiEntrance(path,source));

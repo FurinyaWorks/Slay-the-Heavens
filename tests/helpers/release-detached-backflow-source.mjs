@@ -366,6 +366,67 @@ function beforeSessionMenuClosureContinuation(path,raw){
  return Buffer.from(source===lf?prior:prior.replaceAll('\n','\r\n'));
 }
 
+const linux4FixtureRepair=Object.freeze({
+ "tests/helpers/release-closure-fixture-source.mjs": {
+  "path": "tests/helpers/release-closure-fixture-source.mjs",
+  "beforeSha256": "b6fa369ae871723e7efbc121958e74f089c9a82a025288d36fe085b71a2c2abe",
+  "afterSha256": "1dba5ce088b8fa64e069fa329cdc07f0d0d3b08aa1d4bc2d008a7299572d871d",
+  "beforeBlob": "1c5811ace0261743777ec22249e3f18ad8f623e9",
+  "afterBlob": "c55e0da758c388437d6c8fcd13f67777562cf790",
+  "hunks": [
+   {
+    "at": 6,
+    "count": 3,
+    "before": "import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';\n"
+   },
+   {
+    "at": 2298,
+    "count": 24,
+    "before": "});\nfunction beforeSessionMenuHistoryRepair(path,raw){\n const proof=sessionMenuHistoryRepair;\n if(path!==proof.path)return raw;"
+   },
+   {
+    "at": 2336,
+    "count": 3,
+    "before": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeSessionMenuHistoryRepair(path,raw);"
+   }
+  ]
+ },
+ "tests/helpers/current-replay-fix-sources.mjs": {
+  "path": "tests/helpers/current-replay-fix-sources.mjs",
+  "beforeSha256": "2e8050508d63ccfeccec116268d56ec6d8dee9b01b82103135310c0f22d70470",
+  "afterSha256": "6a50b2110845cbe83890011318174a6c09a219153b76a89c7ac627d41b27c6cc",
+  "beforeBlob": "e427ffcab3ec496e7b691314116307eea68d104f",
+  "afterBlob": "1463531378f37fd8fb1d854ef9c339d17f57bdf5",
+  "hunks": [
+   {
+    "at": 2788,
+    "count": 37,
+    "before": "\n// Retain at most one verified byte-for-byte projection per declared path."
+   },
+   {
+    "at": 2826,
+    "count": 3,
+    "before": "export function beforeCurrentReplayFixes(path, source){\n source=beforeGameUiPortraitTrace(path,source);"
+   }
+  ]
+ }
+});
+function beforeLinux4FixtureRepair(path,raw){
+ const proof=Object.hasOwn(linux4FixtureRepair,path)&&linux4FixtureRepair[path];
+ if(!proof)return raw;
+ const source=raw.toString('utf8');
+ if(!raw.equals(Buffer.from(source)))return raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+  !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return raw;
+ const lines=lf.split('\n');
+ const hunks=proof.hunks.map(({at,count,before})=>({at,before,after:lines.slice(at,at+count).join('\n')}));
+ const prior=restoreExactFixtureHunks({...proof,hunks},path,lf);
+ if(!exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}))throw Error('invalid exact fixture predecessor: '+path);
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return Buffer.from(restored);
+}
+
 // Current detached callers use the complete reviewed successors. The
 // historical copier still restores the original immutable helpers.
 export const currentDetachedInputs=Object.freeze({
@@ -378,7 +439,10 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/release-sts-detail-source.mjs':'0e06e04e77d3dd59f62502fd4a9611f99a17647d0589b18921fea98196e00539',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
- 'tests/helpers/release-closure-fixture-source.mjs':sessionMenuClosureContinuation.afterSha256,
+ 'tests/helpers/release-closure-fixture-source.mjs':linux4FixtureRepair['tests/helpers/release-closure-fixture-source.mjs'].afterSha256,
+ 'tests/helpers/current-replay-fix-sources.mjs':linux4FixtureRepair['tests/helpers/current-replay-fix-sources.mjs'].afterSha256,
+ 'tests/helpers/release-v220-ci-repair-source.mjs':'81110969196ec92edc291eccdff5a2b5470a583f0b1b48a0d4d5a7de0cef0c8e',
+ 'tests/helpers/ui-selection-current-source.mjs':'b556a69783b337d386fd2b8b72cbb7b82e9172875f36efcdb172134b96830e69',
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -638,7 +702,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
- raw=beforeSessionMenuClosureContinuation(path,beforeApprovedEntranceMemoFixture(path,raw));
+ raw=beforeSessionMenuClosureContinuation(path,beforeLinux4FixtureRepair(path,beforeApprovedEntranceMemoFixture(path,raw)));
  if(path===combinedDetailInventory.path){
   const source=raw.toString('utf8');
   if(!raw.equals(Buffer.from(source)))return raw;

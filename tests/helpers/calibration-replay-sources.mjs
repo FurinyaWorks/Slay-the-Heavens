@@ -1,5 +1,6 @@
 import {beforeMapRoomReplayCohort} from './develop-replay-merge-source.mjs';
 import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay} from './release-detached-backflow-source.mjs';
+import {beforeReleaseCandidateCiSource,releaseCandidateCiPriorIdentity} from './release-v220-ci-repair-source.mjs';
 import {readStsDetailOwners} from './release-sts-detail-source.mjs';
 import {beforeMapNodeVisualsLineEndings} from './input-retirement-sts-binding.mjs';
 import {readCloseoutLuaVocabularyReceipt} from './closeout-lua-vocabulary-source.mjs';
@@ -717,6 +718,11 @@ function readCapacityMaskReceipt(path,digest,readCurrent){
  return prior;
 }
 export function readCalibrationReceiptInput(path,digest,read,readCurrent=readFileSync){
+ if(path==='tests/helpers/power-shop-source-inverse.mjs'&&digest===releaseCandidateCiPriorIdentity(path)?.sha256){
+  const prior=beforeReleaseCandidateCiSource(path,readCurrent(path,'utf8'));
+  assert(matches(prior,releaseCandidateCiPriorIdentity(path)),'current Power Shop receipt source changed: '+path);
+  return prior.replaceAll('\r\n','\n');
+ }
  const capacity=readCapacityMaskReceipt(path,digest,readCurrent);
  if(capacity!==undefined)return capacity;
  const phaseFour=readContinuingVocabularyReceipt(path,digest,readCurrent);
