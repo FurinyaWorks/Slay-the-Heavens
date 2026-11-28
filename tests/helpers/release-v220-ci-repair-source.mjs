@@ -4,6 +4,25 @@
 import assert from 'node:assert/strict';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 const reviewed=Object.freeze({
+ "tests/lua/relic_upgrade_feedback.lua": {
+  "before": {
+   "sha256": "082de54b3a1fa84cadb6ecb65b9d5ae905fe524acd38505f0325636999de92e0",
+   "gitBlob": "448b297b3bfa73b8eff7ffec1fda31b7997d8fcb"
+  },
+  "after": {
+   "sha256": "fdd15b8cfdae7913143618eae39ac72347b3255b61e8fb053418f085add69b45",
+   "gitBlob": "e62dae1694698e131d1f0ab3899c7407ffcc34d1"
+  },
+  "hunks": [
+   {
+    "at": 7,
+    "count": 3,
+    "before": [
+     " local ctx={self=self,options={},roomMotion={start=function()end}}"
+    ]
+   }
+  ]
+ },
  "tests/watcher-actor-boundary.test.mjs": {
   "before": {
    "sha256": "adb0dce04f7f675bb34fb08ae9409bcb740007d40cd2457f13361f3920b8fc4a",

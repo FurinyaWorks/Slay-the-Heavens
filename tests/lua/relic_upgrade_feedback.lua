@@ -5,7 +5,9 @@ local presentation=require('abyss_presentation')
 local Names=require('abyss_relic_names')
 local function nodeContext(run)
  local self={run=run,presentation=presentation,view={node=run.nodeFlow},notice='',render=function()end}
- local ctx={self=self,options={},roomMotion={start=function()end}}
+ -- This standalone node owns its own render and has no map host to yield to.
+ local ctx={self=self,options={},roomMotion={start=function()end},
+  hostRendersEvent=function()return false end,hostLeavesForMap=function()return false end}
  require('abyss_node_ui_lifecycle').install(ctx)
  return ctx,self
 end

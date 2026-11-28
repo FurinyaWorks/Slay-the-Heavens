@@ -77,7 +77,8 @@ export function readCloseoutLuaVocabularyReceipt(path,digest,readCurrent){
  if(sourcePath!==path)assert.throws(()=>readCurrent(path,'utf8'),{code:'ENOENT'},'renamed closeout Lua receipt input reappeared: '+path);
  const current={sha256:row.afterSha256,gitBlob:row.afterBlob};
  let live=beforeReleaseClosureFixture(sourcePath,readCurrent(sourcePath,'utf8'));
- if(sourcePath==='tests/lua/card_help_release.lua'&&current.gitBlob===releaseCandidateCiPriorIdentity(sourcePath)?.gitBlob)
+ if((sourcePath==='tests/lua/card_help_release.lua'||sourcePath==='tests/lua/relic_upgrade_feedback.lua')&&
+    current.gitBlob===releaseCandidateCiPriorIdentity(sourcePath)?.gitBlob)
   live=beforeReleaseCandidateCiSource(sourcePath,live);
  // Relic fixture history and the copier share the same authenticated inverse.
  if(sourcePath==='tests/helpers/relic-query-source-inverse.mjs'&&typeof live==='string')

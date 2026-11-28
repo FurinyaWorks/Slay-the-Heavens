@@ -512,7 +512,27 @@ const watcherClosureContinuation=Object.freeze({
   }
  ]
 });
+const actorPresenceConfigLayout=Object.freeze({
+ "path": "tests/helpers/actor-presence-source-inverse.mjs",
+ "beforeSha256": "9f90f6908fe07fffa80dc254723f64e5e64162e4197ef0651c51d21483babb28",
+ "beforeBlob": "b69bba93b9f1e8a450212e97a7487afb78f422cc",
+ "afterSha256": "c23911ba7de2ff5959b5ba9b83a650288eb11198fe77c476b5c91d267f2bf64e",
+ "afterBlob": "ce604a030e09e12d4670039cfa0cfe51826ecbe0",
+ "hunks": [
+  {
+   "at": 4,
+   "before": "import {readFileSync} from 'node:fs';",
+   "after": "import {readFileSync} from 'node:fs';\nimport assert from 'node:assert/strict';\nimport {exactSourceMatches,sourceConfigLayoutMatches} from './source-fingerprint.mjs';\nconst config='config/architecture.json';\n// Actor Presence admits only primary-input layout for this exact #1080 owner.\nconst releaseConfig=Object.freeze({\n sha256:'4a622b868cadc22316cb7396ed31178bbe32ca58e15cbf6596f53cca4c755bf9',\n gitBlob:'7e5927ec6626673d9c06023bf1999b4ded03723d',\n});\nconst releaseConfigTokens='c1ee54706a79c23ccfb712c291282a07203011e7f8c8551f0248aa370b33bbf3';\nfunction exactReleaseConfig(raw){\n if(!exactSourceMatches(raw,releaseConfig))return false;\n const lf=raw.replaceAll('\\r\\n','\\n');\n return raw===lf||raw===lf.replaceAll('\\n','\\r\\n');\n}"
+  },
+  {
+   "at": 21,
+   "before": " readSource=readers.get(readSource)??readSource;",
+   "after": " readSource=readers.get(readSource)??readSource;\n if(path===config&&!exactReleaseConfig(source)&&sourceConfigLayoutMatches(source,releaseConfigTokens)){\n  assert.equal(typeof readSource,'function','combined linked owner reader');\n  const read=readSource;\n  readSource=(owner,...args)=>{\n   const raw=read(owner,...args);\n   if(owner===config)assert(exactReleaseConfig(raw),'combined linked owner identity: '+config);\n   return raw;\n  };\n  source=readSource(config);\n }"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
+ [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
  ...detachedInputsBeforeReplayGuard,
  [eventPreviewConfigLayoutHelper.path]:eventPreviewConfigLayoutHelper.current.sha256,
  'tests/helpers/develop-release-backflow-source.mjs':'11d963b4cec946627dfdcc246901d49b27ac13072151d9371f7bac935ac2a991',
@@ -526,7 +546,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
  [watcherClosureContinuation.path]:watcherClosureContinuation.afterSha256,
  'tests/helpers/current-replay-fix-sources.mjs':linux4FixtureRepair['tests/helpers/current-replay-fix-sources.mjs'].afterSha256,
- 'tests/helpers/release-v220-ci-repair-source.mjs':'1e905387559ccac50fffb4c334d32177ad9cf5e53018b3fc2dce0045ffb8d142',
+ 'tests/helpers/release-v220-ci-repair-source.mjs':'a0f6e2b5d8258058ba19b75bc1fda7f60116a3d1ee6d50b279ce07679df3c377',
  'tests/helpers/ui-selection-current-source.mjs':'b556a69783b337d386fd2b8b72cbb7b82e9172875f36efcdb172134b96830e69',
 });
 
@@ -787,6 +807,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,actorPresenceConfigLayout);
  if(path===eventPreviewConfigLayoutHelper.path){
   const source=raw.toString('utf8'),lf=source.replaceAll('\r\n','\n');
   const {current,previous,hunks}=eventPreviewConfigLayoutHelper;
