@@ -564,6 +564,25 @@ const potionCallbackConfigLayout=Object.freeze({
   }
  ]
 });
+const formationClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "d21eefdc58581cb2f388c51ea0739d025cafd30c2e5d41b9e4983f8996a6d275",
+ "beforeBlob": "93fd41e323f02081929d11d51ff359254835247f",
+ "afterSha256": "046e64f919ed5640cab6eb2fe05436796f162994be4ac4b216384e0fbd7ab2c9",
+ "afterBlob": "67f01238ca4c231c939c5819db826a614d897524",
+ "hunks": [
+  {
+   "at": 2372,
+   "before": "",
+   "after": "\nconst formationReplayContinuation=Object.freeze({\n \"path\": \"tests/encounter-formation-source-epoch.test.mjs\",\n \"beforeSha256\": \"b272d2bed86eea32b1db4e0627990b57f2497e940a0094ac65cbd63b29fd5f0d\",\n \"beforeBlob\": \"1680aa396a2188621c444bbdfb3891e9a8555eae\",\n \"afterSha256\": \"c1cccb61e7c3211494d19cdfc45e7c758badb2f6a2a889a7e45e9bda1ad35e5a\",\n \"afterBlob\": \"1379e8453b0e53d39d3462db5eb6695e5e7c5e83\",\n \"hunks\": [\n  {\n   \"at\": 8,\n   \"before\": \"import {exactSourceMatches} from './helpers/source-fingerprint.mjs';\",\n   \"after\": \"import {exactSourceMatches} from './helpers/source-fingerprint.mjs';\\nimport {beforeReleaseEnemyClearance} from './helpers/release-enemy-clearance-source.mjs';\"\n  },\n  {\n   \"at\": 224,\n   \"before\": \"  assert((raw===lf||raw===lf.replaceAll('\\\\n','\\\\r\\\\n'))&&exactSourceMatches(lf,releaseRepairOwners[file]),\",\n   \"after\": \"  const input=beforeReleaseEnemyClearance(file,lf);\\n  assert((raw===lf||raw===lf.replaceAll('\\\\n','\\\\r\\\\n'))&&exactSourceMatches(input,releaseRepairOwners[file]),\"\n  }\n ]\n});\nfunction beforeFormationReplayContinuation(path,raw){\n const row=formationReplayContinuation;\n if(path!==row.path)return raw;\n const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;\n if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;\n const lf=source.replaceAll('\\r\\n','\\n');\n if(lf.includes('\\r')||source!==lf&&source!==lf.replaceAll('\\n','\\r\\n')||\n    !exactSourceMatches(lf,{sha256:row.afterSha256,gitBlob:row.afterBlob}))return raw;\n const prior=restoreExactFixtureHunks(row,path,lf);\n assert(exactSourceMatches(prior,{sha256:row.beforeSha256,gitBlob:row.beforeBlob}),'exact pre-clearance Formation test fixture');\n const restored=source===lf?prior:prior.replaceAll('\\n','\\r\\n');\n return buffered?Buffer.from(restored):restored;\n}\n"
+  },
+  {
+   "at": 2406,
+   "before": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){",
+   "after": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeFormationReplayContinuation(path,raw);"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -579,6 +598,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
  [defectClosureContinuation.path]:defectClosureContinuation.afterSha256,
+ [formationClosureContinuation.path]:formationClosureContinuation.afterSha256,
  'tests/helpers/current-replay-fix-sources.mjs':linux4FixtureRepair['tests/helpers/current-replay-fix-sources.mjs'].afterSha256,
  'tests/helpers/release-v220-ci-repair-source.mjs':'ba50f87c06bcca059d5b3024e96dc0f15b3ec323e5f6fff993f54a9018430ab2',
  'tests/helpers/ui-selection-current-source.mjs':'b556a69783b337d386fd2b8b72cbb7b82e9172875f36efcdb172134b96830e69',
@@ -855,6 +875,7 @@ export function beforeDetachedReleaseBackflow(path,raw){
   }
  }
  if(path==='tests/helpers/develop-release-backflow-source.mjs')raw=beforeReleaseCandidateCiSource(path,raw);
+ raw=beforePreviewClosureContinuation(path,raw,formationClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,defectClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,watcherClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,previewThemeClosureContinuation);

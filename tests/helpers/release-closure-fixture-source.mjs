@@ -2371,7 +2371,41 @@ function beforeReleasePreviewLegacyConfigFixture(path,raw){
  return buffered?Buffer.from(restored):restored;
 }
 
+const formationReplayContinuation=Object.freeze({
+ "path": "tests/encounter-formation-source-epoch.test.mjs",
+ "beforeSha256": "b272d2bed86eea32b1db4e0627990b57f2497e940a0094ac65cbd63b29fd5f0d",
+ "beforeBlob": "1680aa396a2188621c444bbdfb3891e9a8555eae",
+ "afterSha256": "c1cccb61e7c3211494d19cdfc45e7c758badb2f6a2a889a7e45e9bda1ad35e5a",
+ "afterBlob": "1379e8453b0e53d39d3462db5eb6695e5e7c5e83",
+ "hunks": [
+  {
+   "at": 8,
+   "before": "import {exactSourceMatches} from './helpers/source-fingerprint.mjs';",
+   "after": "import {exactSourceMatches} from './helpers/source-fingerprint.mjs';\nimport {beforeReleaseEnemyClearance} from './helpers/release-enemy-clearance-source.mjs';"
+  },
+  {
+   "at": 224,
+   "before": "  assert((raw===lf||raw===lf.replaceAll('\\n','\\r\\n'))&&exactSourceMatches(lf,releaseRepairOwners[file]),",
+   "after": "  const input=beforeReleaseEnemyClearance(file,lf);\n  assert((raw===lf||raw===lf.replaceAll('\\n','\\r\\n'))&&exactSourceMatches(input,releaseRepairOwners[file]),"
+  }
+ ]
+});
+function beforeFormationReplayContinuation(path,raw){
+ const row=formationReplayContinuation;
+ if(path!==row.path)return raw;
+ const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
+ if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+    !exactSourceMatches(lf,{sha256:row.afterSha256,gitBlob:row.afterBlob}))return raw;
+ const prior=restoreExactFixtureHunks(row,path,lf);
+ assert(exactSourceMatches(prior,{sha256:row.beforeSha256,gitBlob:row.beforeBlob}),'exact pre-clearance Formation test fixture');
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return buffered?Buffer.from(restored):restored;
+}
+
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeFormationReplayContinuation(path,raw);
  raw=beforeReleasePreviewLegacyConfigFixture(path,raw);
  if(path==='tests/integration-source-epoch.test.mjs'||path==='scripts/node-ui-layout.mjs'||
     path==='tests/official-background-build.test.mjs'||path==='tests/native-ui-theme.test.mjs'||

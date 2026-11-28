@@ -7,6 +7,7 @@ import {officialUiRepairProof,preOfficialUiRepairSource} from './helpers/officia
 import {preOfficialUiRepairEpoch} from './helpers/combined-epoch/source-epoch.mjs';
 import {closeoutCiProof,closeoutRead} from './helpers/closeout-ci-source.mjs';
 import {exactSourceMatches} from './helpers/source-fingerprint.mjs';
+import {beforeReleaseEnemyClearance} from './helpers/release-enemy-clearance-source.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync as diskReadFileSync,mkdtempSync,rmSync,writeFileSync,unlinkSync} from 'node:fs';
@@ -221,7 +222,8 @@ test('official repair adds exact complete-file identities without rewriting the 
  function authenticateReleaseOwner(file){
   if(!Object.hasOwn(releaseRepairOwners,file))return false;
   const raw=rawCurrent(file),lf=raw.replaceAll('\r\n','\n');
-  assert((raw===lf||raw===lf.replaceAll('\n','\r\n'))&&exactSourceMatches(lf,releaseRepairOwners[file]),
+  const input=beforeReleaseEnemyClearance(file,lf);
+  assert((raw===lf||raw===lf.replaceAll('\n','\r\n'))&&exactSourceMatches(input,releaseRepairOwners[file]),
    'fresh Release repair replay owner: '+file);
   return true;
  }
