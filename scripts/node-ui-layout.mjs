@@ -188,8 +188,8 @@ export function nodeLayout(theme = nativeTheme) {
   const previewWidth = theme.layout.statusInfo.cardHoverWidth, previewHeight = 180;
   eventControls.push(previewCard, hidden({name:'previewRelic',kind:'container',position:[0,0],size:[previewWidth,previewHeight],children:[
     ...compactPopupSurface(theme,[previewWidth,previewHeight],{face:'panel',readOnly:true}),
-    readable(text('name',[0,previewHeight/2-26,previewWidth-32,36],'',font.body,color.goldBright)),
-    readable(text('description',[0,-18,previewWidth-32,124],'',20,color.text)),
+    readable(text('name',[0,previewHeight/2-27,previewWidth-32,lineHeight],'',font.body,color.goldBright)),
+    readable(text('description',[0,-21,previewWidth-32,124],'',20,color.text)),
   ]}));
 
   const chest = layout.treasure;
