@@ -2,6 +2,7 @@
 -- Availability never changes these class boundaries or queue/RNG histories.
 local Run,D,P,R,C=require('abyss_run'),require('abyss_data'),require('abyss_relic_pool'),require('abyss_sts_random'),require('abyss_combat')
 local Shop,Rewards,T=require('abyss_shop'),require('abyss_relic_rewards'),require('abyss_treasure')
+local current=dofile('tests/lua/support/current_class_relic_pool_vectors.lua')
 local vectors=dofile('tests/fixtures/sts1-class-relic-pool-vectors.lua')
 local function same(a,b)
  assert(type(a)==type(b),'type mismatch')
@@ -15,11 +16,10 @@ return function(character)
  local count=0
  for _,case in ipairs(vectors[character].cases)do
   local r=Run.new(D,case.seed,{experimental=true,character=character})
-  same(r.relicPool.queues,case.queues);assert(r.relicPool.rng.counter==case.relicRngCounterAfter)
+  current.assertVector(r,case)
   assert(r.data.relicSource.character==character and r.relicPool.catalog.character==character)
   local seen={};for _,q in pairs(r.relicPool.queues)do for _,id in ipairs(q)do assert(not red[id],id);seen[id]=true end end
   assert(seen[marker[character]],'class relic missing')
-  same(P.restore(P.snapshot(r.relicPool),r.data.relicSource).queues,case.queues)
   count=count+1
  end
  -- Existing prepared-profile ABI must select the same source without mutating
