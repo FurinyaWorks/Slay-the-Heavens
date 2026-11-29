@@ -2332,6 +2332,37 @@ const legacySourceReaderFixtureContinuation=Object.freeze({
  ]
 });
 
+const gameUiRetirementContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/release-closure-fixture-source.mjs",
+  "beforeSha256": "3777afacde0253880efdaa70e4a3392928aa0244726804e6ec326dc5ec3ad373",
+  "beforeBlob": "3bc07c87f573771890ea51b0f989c25014a2eac8",
+  "afterSha256": "03a5fb722631aa4c0ddeb4eae7da2cb10d172c9d25d13ddaf6e71656aa775682",
+  "afterBlob": "e6226b389e5c4e3b21480d4c8a721aa4a7e9c493",
+  "hunks": [
+   {
+    "at": 2743,
+    "before": "\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n for(const row of legacySourceReaderContinuations)raw=beforeReleaseInventoryReplayTest(path,raw,row);",
+    "after": "\nconst gameUiAtomicRetirementTest=Object.freeze({\n \"path\": \"tests/game-ui-extraction-source-inverse.test.mjs\",\n \"beforeSha256\": \"1f34a6ccb4daed6a6da58aa8b2aa9384d11d1ebeb5c0c3ce713ad82c03aaf97e\",\n \"beforeBlob\": \"5ce98641788d97fed5a2662888053cb8ddb4d096\",\n \"afterSha256\": \"dc0ce6719ebd6840485e46750d138d888f9c635413825ed835531f52eb21440c\",\n \"afterBlob\": \"a20073c0d95acc692b99681c19e7085e1b79d5bb\",\n \"hunks\": [\n  {\n   \"at\": 279,\n   \"before\": \"\\ntest('combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>{\",\n   \"after\": \"\\ntest('retirement refuses a disappeared prepared destination without deleting any remaining module',t=>{\\n const root=mkdtempSync(join(tmpdir(),'game-ui-prepared-missing-'));\\n t.after(()=>rmSync(root,{recursive:true,force:true}));\\n for(const path of added){\\n  const target=join(root,path),accepted=sourceEpoch.proof.targets.develop.files[path];\\n  assert.equal(accepted.sha256,proof.files[path].afterSha256,'reviewed retirement fixture: '+path);\\n  mkdirSync(dirname(target),{recursive:true});writeFileSync(target,accepted.source);\\n }\\n const cleanup=prepare(root),missing=added[0];rmSync(join(root,missing));\\n assert.throws(cleanup,/retirement module missing after preparation/);\\n for(const path of added.slice(1))assert.doesNotThrow(()=>readFileSync(join(root,path)),'no partial retirement after a prepared destination disappears');\\n // An independently prepared absent destination remains a legitimate scope.\\n prepare(root)();for(const path of added)assert.throws(()=>readFileSync(join(root,path)),/ENOENT/);\\n});\\n\\ntest('combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>{\"\n  }\n ]\n});\n\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeReleaseInventoryReplayTest(path,raw,gameUiAtomicRetirementTest);\n for(const row of legacySourceReaderContinuations)raw=beforeReleaseInventoryReplayTest(path,raw,row);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/game-ui-extraction-source-inverse.mjs",
+  "beforeSha256": "2289fc74eb6d0948182080709e12d0e1f497a9c7b845dcbdeb704b6bd191be1a",
+  "beforeBlob": "c79a4718c24d72ad776d5f7b637ddddc4d8526bb",
+  "afterSha256": "86c86904b62d28cdd3f98de2f392d475df262721fb5834d1bc092e2b2c1ad6fa",
+  "afterBlob": "aaa9e06d2d9aed05d456dd7d0e8d8a1bf20b2176",
+  "hunks": [
+   {
+    "at": 70,
+    "before": "  for(const path of gameUiExtractionAddedPaths){\n   const target=join(directory,path);if(!existsSync(target))continue;\n   const actual=realpathSync.native(target),info=statSync(actual);",
+    "after": "  for(const path of gameUiExtractionAddedPaths){\n   const target=join(directory,path);\n   if(!existsSync(target)){\n    assert(preparing||!initial.has(path),'GameUI extraction retirement module missing after preparation: '+path);\n    continue;\n   }\n   const actual=realpathSync.native(target),info=statSync(actual);"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2402,6 +2433,7 @@ export const currentDetachedInputs=Object.freeze({
  [rewardHostPublicationReplay.path]:rewardHostPublicationReplay.afterSha256,
  ...Object.fromEntries(choiceOwnershipReplayContinuations.map(row=>[row.path,row.afterSha256])),
  [legacySourceReaderFixtureContinuation.path]:legacySourceReaderFixtureContinuation.afterSha256,
+ ...Object.fromEntries(gameUiRetirementContinuations.map(row=>[row.path,row.afterSha256])),
  'tests/helpers/hotfix-choice-ownership-source.mjs':'5dd5032eaf8fcccb3d28dd72886aa2de575d59ef3ee16c677aaf1903f128e3f6',
 });
 
@@ -2662,6 +2694,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of gameUiRetirementContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,legacySourceReaderFixtureContinuation);
  raw=beforeHotfixChoiceOwnership(path,raw);
  for(const row of choiceOwnershipReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);

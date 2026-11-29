@@ -2742,7 +2742,23 @@ const legacySourceReaderContinuations=Object.freeze([
  }
 ]);
 
+const gameUiAtomicRetirementTest=Object.freeze({
+ "path": "tests/game-ui-extraction-source-inverse.test.mjs",
+ "beforeSha256": "1f34a6ccb4daed6a6da58aa8b2aa9384d11d1ebeb5c0c3ce713ad82c03aaf97e",
+ "beforeBlob": "5ce98641788d97fed5a2662888053cb8ddb4d096",
+ "afterSha256": "dc0ce6719ebd6840485e46750d138d888f9c635413825ed835531f52eb21440c",
+ "afterBlob": "a20073c0d95acc692b99681c19e7085e1b79d5bb",
+ "hunks": [
+  {
+   "at": 279,
+   "before": "\ntest('combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>{",
+   "after": "\ntest('retirement refuses a disappeared prepared destination without deleting any remaining module',t=>{\n const root=mkdtempSync(join(tmpdir(),'game-ui-prepared-missing-'));\n t.after(()=>rmSync(root,{recursive:true,force:true}));\n for(const path of added){\n  const target=join(root,path),accepted=sourceEpoch.proof.targets.develop.files[path];\n  assert.equal(accepted.sha256,proof.files[path].afterSha256,'reviewed retirement fixture: '+path);\n  mkdirSync(dirname(target),{recursive:true});writeFileSync(target,accepted.source);\n }\n const cleanup=prepare(root),missing=added[0];rmSync(join(root,missing));\n assert.throws(cleanup,/retirement module missing after preparation/);\n for(const path of added.slice(1))assert.doesNotThrow(()=>readFileSync(join(root,path)),'no partial retirement after a prepared destination disappears');\n // An independently prepared absent destination remains a legitimate scope.\n prepare(root)();for(const path of added)assert.throws(()=>readFileSync(join(root,path)),/ENOENT/);\n});\n\ntest('combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>{"
+  }
+ ]
+});
+
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeReleaseInventoryReplayTest(path,raw,gameUiAtomicRetirementTest);
  for(const row of legacySourceReaderContinuations)raw=beforeReleaseInventoryReplayTest(path,raw,row);
  raw=beforeHotfixChoiceOwnership(path,raw);
  raw=beforeIntentVisibilityComparison(path,raw);
