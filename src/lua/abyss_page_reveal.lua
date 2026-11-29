@@ -389,10 +389,10 @@ function M.new(cover,ready,onIntent,frames,motion)
         trace(entry,'native_preparation_end',intent.page)
         if gate.entry==entry then trace(entry,'page_ready',intent.page)end
     end
-    local function enableEntry(intent)
+    local function enableEntry(intent,preparedOpening)
         local entry=gate.entry;gate.entry=nil
         trace(entry,'input_enabled',intent.page)
-        return true,not entry
+        return true,not (entry or preparedOpening)
     end
     local function finishMapRoom(self,intent,ticket)
         local value,reason=readiness(ready,intent)
@@ -611,6 +611,12 @@ function M.new(cover,ready,onIntent,frames,motion)
         local localReady=(gate.localFrame or gate.localOnly) and not needsSchedulerConfirmation(intent)
         return localReady or gate.armed and gate.armed.epoch==ticket and gate.armed.tick<gate.tick
     end
+    local function preparedDeckOpening(intent)
+        local previous=gate.published
+        -- Uncover the prepared deck without repainting its already current base.
+        return intent.deckPaged and gate.localFrame~=nil and previous and previous.page~=intent.page
+            and previous.phase==intent.phase and sameBase(intent,previous)
+    end
     local function publishReadyPage(intent,ticket,narrating)
         if not hasConfirmedPublication(intent,ticket)then
             gate.state='ready';gate.armed={epoch=ticket,tick=gate.tick};return false
@@ -618,6 +624,7 @@ function M.new(cover,ready,onIntent,frames,motion)
         if narrating then return false end
         local mapReturn=gate.mapReturnPainted==ticket
         local immediateMap=isMapOverlayChange(gate.published,intent)
+        local preparedOpening=preparedDeckOpening(intent)
         gate.published=intent;gate.roomEntry=nil;gate.armed=nil;gate.error=nil
         if mapReturn then onMapReturn()end
         if ticket~=gate.epoch then return false end
@@ -626,7 +633,7 @@ function M.new(cover,ready,onIntent,frames,motion)
         if ticket~=gate.epoch then return false end
         cover:SetVisible(gate:covered())
         if ticket~=gate.epoch then return false end
-        if gate.state=='visible' then logVisible(intent,ticket);return enableEntry(intent)end
+        if gate.state=='visible' then logVisible(intent,ticket);return enableEntry(intent,preparedOpening)end
         return true,not gate.entry
     end
     function gate:step(intent,dt)

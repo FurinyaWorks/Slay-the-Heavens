@@ -2387,6 +2387,52 @@ const byrdScaleReceiptReplay=Object.freeze({
   }
  ]
 });
+const deckOpeningContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/hotfix-choice-retry-source.mjs",
+  "beforeSha256": "7daa3d963dab3c86a447020236af4824a76c70201b2ca1f6b382971c557e0b97",
+  "beforeBlob": "06b36be0f6b4f8c01d5c452671fabf9bf79b01a9",
+  "afterSha256": "fc0aa519519095fb048ded8bb8d1bbcfc970e045227e5b1343fc24776fd54d0b",
+  "afterBlob": "29e5fff50dac2898814f771236b15be6bb639b28",
+  "hunks": [
+   {
+    "at": 132,
+    "before": "\nfunction beforeRewardPublication(path,raw){",
+    "after": "\nconst deckOpeningSources=Object.freeze({\n \"src/lua/abyss_page_reveal.lua\": {\n  \"path\": \"src/lua/abyss_page_reveal.lua\",\n  \"beforeSha256\": \"f903f2f28df430154ddf9d4ed6ce8a10841a94fbbc543c46d63e70f09ed0612d\",\n  \"beforeBlob\": \"bb951abcb4c808e2777d7c0d063a31c1b65faeab\",\n  \"afterSha256\": \"4701fddd1a25feffb3d95c45858fb8f1669b3e7fad7f9944ebd06894048f2414\",\n  \"afterBlob\": \"40fe53b62d9cc2d18f51df590780fff157e4469f\",\n  \"hunks\": [\n   {\n    \"at\": 390,\n    \"before\": \"    end\\n    local function enableEntry(intent)\\n        local entry=gate.entry;gate.entry=nil\\n        trace(entry,'input_enabled',intent.page)\\n        return true,not entry\\n    end\",\n    \"after\": \"    end\\n    local function enableEntry(intent,preparedOpening)\\n        local entry=gate.entry;gate.entry=nil\\n        trace(entry,'input_enabled',intent.page)\\n        return true,not (entry or preparedOpening)\\n    end\"\n   },\n   {\n    \"at\": 612,\n    \"before\": \"    end\\n    local function publishReadyPage(intent,ticket,narrating)\",\n    \"after\": \"    end\\n    local function preparedDeckOpening(intent)\\n        local previous=gate.published\\n        -- Uncover the prepared deck without repainting its already current base.\\n        return intent.deckPaged and gate.localFrame~=nil and previous and previous.page~=intent.page\\n            and previous.phase==intent.phase and sameBase(intent,previous)\\n    end\\n    local function publishReadyPage(intent,ticket,narrating)\"\n   },\n   {\n    \"at\": 625,\n    \"before\": \"        local immediateMap=isMapOverlayChange(gate.published,intent)\\n        gate.published=intent;gate.roomEntry=nil;gate.armed=nil;gate.error=nil\",\n    \"after\": \"        local immediateMap=isMapOverlayChange(gate.published,intent)\\n        local preparedOpening=preparedDeckOpening(intent)\\n        gate.published=intent;gate.roomEntry=nil;gate.armed=nil;gate.error=nil\"\n   },\n   {\n    \"at\": 634,\n    \"before\": \"        if ticket~=gate.epoch then return false end\\n        if gate.state=='visible' then logVisible(intent,ticket);return enableEntry(intent)end\\n        return true,not gate.entry\",\n    \"after\": \"        if ticket~=gate.epoch then return false end\\n        if gate.state=='visible' then logVisible(intent,ticket);return enableEntry(intent,preparedOpening)end\\n        return true,not gate.entry\"\n   }\n  ]\n },\n \"tests/lua/support/deck_browser_cases.lua\": {\n  \"path\": \"tests/lua/support/deck_browser_cases.lua\",\n  \"beforeSha256\": \"d286540913007aceaa37851bc32bef8430fbc237dca7944a05193b1c025e37a8\",\n  \"beforeBlob\": \"91724dec421aa067d37140aeaed1897b1e59c18a\",\n  \"afterSha256\": \"9ace7b7ce90bb55a6176bb14ee4fa60daf61d63360b28db5519e6befd455fd62\",\n  \"afterBlob\": \"bdc39149e8ff8b4b05fe77faa7703d7590a9f65c\",\n  \"hunks\": [\n   {\n    \"at\": 111,\n    \"before\": \"\\nlocal function verifyWarmModels()\\n    local original,definitions=F.Combat.cardDefinition,0\",\n    \"after\": \"\\nlocal function trackHostRefresh()\\n    local refresh,count=host.refresh,0\\n    function host:refresh(...)\\n        count=count+1\\n        return refresh(self,...)\\n    end\\n    return function()\\n        host.refresh=refresh\\n        return count\\n    end\\nend\\n\\nlocal function verifyWarmModels()\\n    local openRefreshes=trackHostRefresh()\\n    local original,definitions=F.Combat.cardDefinition,0\"\n   },\n   {\n    \"at\": 138,\n    \"before\": \"    assert(definitions==0,'warm permanent pages recomputed card definitions')\\n    stale.listeners.up({touchId=30})\",\n    \"after\": \"    assert(definitions==0,'warm permanent pages recomputed card definitions')\\n    assert(openRefreshes()==20,'uncovering a prepared deck repainted the Host')\\n    stale.listeners.up({touchId=30})\"\n   },\n   {\n    \"at\": 233,\n    \"before\": \"host:refresh();settle()\\nassert(host:openDeck('draw'));settle()\\nassert(deck.cards[1].uid==1020 and run.combat.draw[1].uid==1001)\",\n    \"after\": \"host:refresh();settle()\\nlocal drawOpenRefreshes=trackHostRefresh()\\nassert(host:openDeck('draw'));settle()\\nassert(drawOpenRefreshes()==1,'uncovering a prepared combat pile repainted the Host')\\nassert(deck.cards[1].uid==1020 and run.combat.draw[1].uid==1001)\"\n   }\n  ]\n }\n});\n\nexport function beforeHotfixDeckOpeningPublication(path,raw){\n return restoreChoiceRetry(path,raw,Object.hasOwn(deckOpeningSources,path)?deckOpeningSources[path]:undefined);\n}\n\nfunction beforeRewardPublication(path,raw){"
+   },
+   {
+    "at": 197,
+    "before": "export function beforeHotfixChoiceRetry(path,raw){\n return restoreChoiceRetry(path,beforeRewardPublication(path,raw),bindings.get(path));\n}",
+    "after": "export function beforeHotfixChoiceRetry(path,raw){\n return restoreChoiceRetry(path,beforeRewardPublication(path,beforeHotfixDeckOpeningPublication(path,raw)),bindings.get(path));\n}"
+   },
+   {
+    "at": 201,
+    "before": "export function beforeCurrentHotfixChoiceRetry(path,raw,message='fresh current production owner: '){\n const published=beforeRewardPublication(path,raw);\n if(path===rewardPublication.path)assert.notEqual(published,raw,message+path);\n const prior=restoreChoiceRetry(path,published,bindings.get(path));",
+    "after": "export function beforeCurrentHotfixChoiceRetry(path,raw,message='fresh current production owner: '){\n const opening=beforeHotfixDeckOpeningPublication(path,raw);\n if(path===rewardPublication.path)assert.notEqual(opening,raw,message+path);\n const published=beforeRewardPublication(path,opening);\n if(path===rewardPublication.path)assert.notEqual(published,opening,message+path);\n const prior=restoreChoiceRetry(path,published,bindings.get(path));"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/hotfix-retirement-source.mjs",
+  "beforeSha256": "23943919f715bd83050ba822585d8b706e1c6122ab5f309f3a52fc18c3fd005a",
+  "beforeBlob": "34f264cfe3452c71d82e0ac2588abc8e3a1b7374",
+  "afterSha256": "31fecad9e8245b5bb4a646d08e888dc74828b3b9dd5d4774204e78249cba92ae",
+  "afterBlob": "ea9896e26e8565efbfe9f9a34aa264476d311178",
+  "hunks": [
+   {
+    "at": 1,
+    "before": "import assert from 'node:assert/strict';\nimport {beforeCurrentHotfixChoiceRetry,beforeHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';",
+    "after": "import assert from 'node:assert/strict';\nimport {beforeCurrentHotfixChoiceRetry,beforeHotfixChoiceRetry,beforeHotfixDeckOpeningPublication} from './hotfix-choice-retry-source.mjs';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';"
+   },
+   {
+    "at": 633,
+    "before": "export function beforeHotfixDeckModelSource(path,raw){\n return restoreRetirementSource(path,raw,Object.hasOwn(deckModelSources,path)&&deckModelSources[path]);",
+    "after": "export function beforeHotfixDeckModelSource(path,raw){\n if(path==='tests/lua/support/deck_browser_cases.lua')raw=beforeHotfixDeckOpeningPublication(path,raw);\n return restoreRetirementSource(path,raw,Object.hasOwn(deckModelSources,path)&&deckModelSources[path]);"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2460,6 +2506,7 @@ export const currentDetachedInputs=Object.freeze({
  ...Object.fromEntries(gameUiRetirementContinuations.map(row=>[row.path,row.afterSha256])),
  'tests/helpers/hotfix-choice-ownership-source.mjs':'5dd5032eaf8fcccb3d28dd72886aa2de575d59ef3ee16c677aaf1903f128e3f6',
  [byrdScaleReceiptReplay.path]:byrdScaleReceiptReplay.afterSha256,
+ ...Object.fromEntries(deckOpeningContinuations.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2719,6 +2766,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of deckOpeningContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,byrdScaleReceiptReplay);
  for(const row of gameUiRetirementContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,legacySourceReaderFixtureContinuation);
