@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 09:30'
+updated_date: '2026-11-29 09:50'
 labels:
   - 待验
   - delivery-verify
@@ -71,6 +71,8 @@ Figma map native spike 独立片基于实际 cfb35869：先原样复现两场真
 2026-11-29 Owner授权布局数量片，目标 hotfix/v2.1.2，基线 e7b73281：复用 lightweight 原62!=61红和 relic-view 完整5过2红，按 #864/6438b65c 新增 cardFocus 的单一49装饰控件增量保留原61/2940/2989基线；按 #928/332d5192 将12个遗物槽和2个分页按钮精确区分，保留原槽位/画布/HUD/相邻点击区/真实地图检查及原重叠、越界负控。单独核分页模板结构；已发现默认profile实际 previous 点击区左侧超画布1px，另报协调者，不以槽位回归通过宣称该边界已修。不开宽容阈值，不改生产。
 
 2026-11-29 Owner授权单独修默认遗物分页1px真实越界，目标 hotfix/v2.1.2，基线4d629da2：先以实际生成默认/official nativePageLifecycle profile和真实renderBar首中末页实测，保留1280x720画布、12默认容量与原38x44点击区；在既有relic_view_input加入当前native位置/尺寸、画布和相邻点击区断言，原触点翻页/首尾/旧token失效断言不动，先红后只作最小位置修正。正式25槽与mobile11槽同步核查，不改点击尺寸、玩法、资源或预算；源码独审后等最终同GIL100Run和设备验收。
+
+保留 e558 为 quality 合入前的固定证据，以 #1169 b44daff 为起点接回原7个 runtime 边界和2个既有测试。保留 QualityRoots 的 cacheKey/managed/实际 root 读回、A/B/C 几何与槽位工厂、遮挡退休、handPaint 与选中动作归属；重验原 default/official help、原移动端5种释放，补真实生成 A/B/C 工厂、动态原生提示文本及菜单返回继续后的 C 档。root 单独负责基线 scope 与正式计时边界，不改质量阈值、资源门槛或正式 phase。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -147,4 +149,8 @@ Figma map native spike 已实证收口：cfb35869 原入口在两场真实胜利
 v2.1.2 默认遗物翻页几何已收敛：真实 renderBar 的 previous 在第2/3页左缘 -641 越过1280画布 -640；仅将 ui_theme 的 layout.relicView.bar.origin[0] 从 -584 改为 -583，保留12槽、38步进及38×44触点，正式桌面/移动独立origin不变。新增原 relic_view_input 几何断言先红（默认1失败、正式1通过），修复后原输入/拥有遗物/布局3文件共10/10通过；实际默认/正式桌面/正式移动首中末9组均无越界或重叠，正式两profile与修前逐值相同。原生正例与回退坐标、缩小目标、扩画布、单挪箭头4个变异均按预期通过或拒绝；原触点、陈旧touch、末槽tray、地图HUD/点击带断言保留。最终源码基于 b7778be151d2c408a6285633952b3fd1ccb01d88；4d629到该基线 src/scripts/data 相同，证据在 memory-capacity/relic-paging-*。本记录仅说明本片离线验证，最终同SHA Hosted Full、正式有声GIL读回及同包100Run仍待完成，官方容量和设备实测保持待验。
 
 2026-11-29 root 收口复核 #1169 b44daff932a2a63c15b34bfbe5c70172b0441340：实跑现行工程门禁，发现 camp 构造函数 >350 行、GameUI visibility callback complexity20>15、battle info 构造函数 >350 行。仅提取原 camp preview、battleActivation、powerAnchor 为同模块具名辅助函数；原计算、参数、顺序与 native 调用保留，三处 AST 对照通过。原 node-ui-materials 完整 1/1 及 native visibility failure/reentry、AUD01 cold route deck、camp rest provenance、relic camp 4/4 通过。card_layout/card_view 的基线工程问题由并行 card-help ownership 切片接续；本片不声称完整候选工程或 Hosted Full 通过。阈值、任务状态和 AC 未改，发布保持 BLOCKED，待独立复审及最终同 SHA 组合验证。
+
+2026-11-29 card-help 接续 #1166/#1169：基于 b44daff932a2a63c15b34bfbe5c70172b0441340 保留真实 quality factory、Roots cacheKey/managed/live-root、分档 geometry、handPaint 与遮挡退休；复用现有 selectionCurrent 鉴权，普通当前 help 仅凭同 info/Run/Battle/turn/UID 获局部刷新权限，native 读写失效显式 obsolete 退出。旧 press 先消费，新 touch82 可接管而旧81尾事件不关闭新 reader；合法当前 owner 的牌面失效仍完整重绘。7生产358 changed lines，原 writer 同模块提取后构造器345行，原函数AST对照记录。b44同入口6项先红；当前原零full断言与default14/official19/真实A-B-C15场景、4个guard变异完整JS 6/6通过，原AUD02/AUD04及手牌几何/焦点/运动/help/hit原生7/7通过，上游quality-native/slots 4/4。原card_body_focus.lua未改，在实际quality/tips/native pages原样texlua和Fengari13.64秒通过（原30秒上限，含全部五种释放/变更face fallback/耗尽touch断言）。check:syntax及release-text1334通过；完整engineering待root同scope3组合，original official JS仍被旧静态48提示框前置断言挡住，已登记下一独立tests-only适配，不拿scratch重放冒充该JS通过。证据 latency-audit/card-help/quality；原e558冻结证据保留且不覆盖#1169。最终同SHA Hosted Full、GIL/容量、100Run与设备仍待完成，任务状态/AC不变。
+
+card-help 已组合实际 #1172/d64de93b；冻结9个行为文件逐SHA未变，TASK保留全部上游记录并经CLI追加。组合原生 default/A普通help、B移动关闭重入及原 card_body_focus 全正文4/4通过，精确 d64→f9aa58bd 质量棘轮7 Lua/0新增违规通过。候选完整engineering仍真实失败：370模块/2061边/7067测量后，未改动的 abyss_node_ui_shop.lua:142 ctx.paintShop 复杂度18>15；该文件与b44逐字相同，root另片接续。本片不声称候选全部门禁通过，保留原48静态提示框JS前置红供后继夹具适配。
 <!-- SECTION:NOTES:END -->

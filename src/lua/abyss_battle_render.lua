@@ -36,8 +36,15 @@ function M.install(owner, _ownership, host, dependencies)
     end
     function owner:renderCardReadClose(info)
         local view=host.cardView
-        local current=self:cardHelpReady(info) and view and view.selectionCurrent(info.battle)
-        return self:renderDetailsOnly(not current, true)
+        local run,battle,revision=self.run,self.run and self.run.combat,self.rewardRender
+        local function current()
+            return self.info==nil and self.run==run and run.combat==battle and self.rewardRender==revision
+        end
+        if not run or not current() then return end
+        local ready,obsolete
+        if self:cardHelpReady(info) and view then ready,obsolete=view.selectionCurrent(info.battle,nil,current) end
+        if obsolete or not current() then return end
+        return self:renderDetailsOnly(not ready, true)
     end
     function owner:render(presentationOnly, deckCoversHand)
         local run = dependencies.prepareRenderInputs(self, presentationOnly)
