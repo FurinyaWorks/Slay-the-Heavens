@@ -68,5 +68,15 @@
     "caseName": "Haste HealAction captures signed amount at takeTurn rather than forcing half HP at resolution",
     "marker": "[ABYSS_ASSERT time-eater-inactive-haste:inactive actor cannot heal]",
     "assertionSource": "assert(e.hp==lifecycle.hp,"
+  },
+  {
+    "id": "event-start-rollback",
+    "source": "src/lua/abyss_event_combat.lua",
+    "before": "if not called or not ok then return false,called and reason or 'event_combat_unavailable'end",
+    "after": "-- mutation: continue after event battle setup fails",
+    "test": "tests/lua/event_combat_bridge.lua",
+    "caseName": "event battle setup refusal restores published owners",
+    "marker": "[ABYSS_ASSERT event-start-rollback:failed setup stays rejected]",
+    "assertionSource": "assert(not ok and why==expected,"
   }
 ]

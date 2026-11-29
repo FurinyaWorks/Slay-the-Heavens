@@ -1,3 +1,36 @@
+local function expectSetupDeclined(ok,why,expected)
+ assert(not ok and why==expected,'[ABYSS_ASSERT event-start-rollback:failed setup stays rejected] '..tostring(why))
+end
+
+local mutationCase=rawget(_G,'ABYSS_MUTATION_CASE')
+if mutationCase then
+ assert(mutationCase=='event battle setup refusal restores published owners','unknown event combat mutation case')
+ local Run,C,R=require('abyss_run'),require('abyss_combat'),require('abyss_sts_random')
+ local run={phase='node',act=1,floor=7,runSeed='42',relics={},relicPool={},miscRng=R.fromSeed('42'),
+  data={rules={player={drawPerTurn=5,energyPerTurn=3}},relics={relics={{id='odd_mushroom',rarity='special'}}}}}
+ local room=Run.roomStreams(run,run.floor)
+ local source='The Mushroom Lair'
+ local prepared={version=1,source=source,floor=run.floor,runSeed=run.runSeed,roomSeed=room.seed,
+  prepared={monsterHpRng=R.snapshot(room.monsterHpRng)}}
+ local flow={type='event',event={id='mushrooms',preparedCombat=prepared,
+  combatRequest={roomClass='event',sourceEncounter=source,gold=20,fixedRelicId='odd_mushroom'}}}
+ run.nodeFlow=flow
+ local miscellaneous,relicPool=run.miscRng,run.relicPool
+ local original,reached=C.new,false
+ local refusal='event constructor refused setup'
+ C.new=function(_,options)
+  assert(options.preparedEncounter and options.roomSeed==room.seed,'real EventRoom startup must carry its prepared encounter')
+  reached=true
+  return nil,refusal
+ end
+ local ok,why=Run.startEventCombat(run);C.new=original
+ assert(reached,'fixture must reach combat construction')
+ expectSetupDeclined(ok,why,refusal)
+ assert(run.phase=='node' and run.nodeFlow==flow and flow.event.preparedCombat==prepared)
+ assert(run.miscRng==miscellaneous and run.relicPool==relicPool and not run.combat and not run.eventCombat)
+ return
+end
+
 local F=dofile('tests/lua/support/sensory_stone_fixture.lua')
 local Run,Nodes,C,R=F.Run,F.Nodes,F.C,F.R
 assert(type(Run.prepareEventEncounter)=='function','missing real event constructor boundary')
@@ -23,6 +56,30 @@ local function finish(run)
  assert(Run.finishCombat(run));assert(run.phase=='reward')
 end
 local function owned(run,id)for _,held in ipairs(run.relics)do if held==id then return true end end;return false end
+local function eventStartRollback()
+ local run,map=sphere();local snapshot=C.copy(run,{[run.data]=run.data})
+ local flow,deck,prepared=run.nodeFlow,run.deck,run.nodeFlow.event.preparedCombat
+ local original=C.new
+ local failure='late event battle setup fault'
+ local modes={{throws=false,reason=failure},{throws=true,reason='event_combat_unavailable'}}
+ for _,mode in ipairs(modes)do
+  local reached=false
+  C.new=function(...)
+   if mode.throws then assert(original(...)) end
+   reached=true
+   if mode.throws then error(failure) end
+   return nil,failure
+  end
+  local ok,why=Nodes.chooseEvent(run,'fight');C.new=original
+  assert(reached,'fault requires real battle setup')
+  expectSetupDeclined(ok,why,mode.reason)
+  F.same(run,snapshot)
+  assert(run.nodeFlow==flow and run.deck==deck and run.nodeFlow.event.preparedCombat==prepared)
+ end
+ assert(Nodes.chooseEvent(run,'fight'));assert(run.combat.monsterHpRng.counter==4)
+ assert(not Nodes.completeCombat(run,map))
+end
+
 
 do
  local run,map=enter('mysterious_sphere')
@@ -70,17 +127,7 @@ do
  assert(Nodes.enter(run,map,nextId));assert(not run.eventCombat,'normal room must replace the prior event owner')
  finish(run);assert(run.rewards.cards and run.victories==2)
 end
-do
- local run,map=sphere();local snapshot=C.copy(run,{[run.data]=run.data})
- local flow,deck,prepared=run.nodeFlow,run.deck,run.nodeFlow.event.preparedCombat
- local original,reached=C.new,false
- C.new=function(...)original(...);reached=true;error('late event battle setup fault')end
- local ok=Nodes.chooseEvent(run,'fight');C.new=original
- assert(not ok and reached);F.same(run,snapshot)
- assert(run.nodeFlow==flow and run.deck==deck and run.nodeFlow.event.preparedCombat==prepared)
- assert(Nodes.chooseEvent(run,'fight'));assert(run.combat.monsterHpRng.counter==4)
- assert(not Nodes.completeCombat(run,map))
-end
+eventStartRollback()
 do
  local run=enter('mind_bloom');local queue=F.Q.snapshot(run.encounters)
  assert(Nodes.chooseEvent(run,'fight'))
