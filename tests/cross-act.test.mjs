@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { toLua } from '../scripts/build-lua-data.mjs';
+import { currentSourceEncounter } from './helpers/released-encounter-identities.mjs';
 
 test('real chapter maps, source RNG boundaries, resource migration and ending gates', () => {
   const result=runLua('tests/lua/cross_act.lua');
@@ -23,6 +24,11 @@ test('chapter queues and boss shuffle retain independent pinned-source input and
 
 test('consecutive chapter queues, full-unlock boss shuffles and card counter states match independent integer vectors', () => {
   const vectors=JSON.parse(readFileSync('tests/fixtures/sts1-chapter-queues.json','utf8'));
+  // Of these later chapter queues, only Act 2 labels changed in #949. Keep the
+  // independently generated names on disk and compare live queues in exact order.
+  const currentCases=vectors.cases.map(v=>({...v,acts:v.acts.map(a=>a.act===2?{
+    ...a,normal:a.normal.map(currentSourceEncounter),elite:a.elite.map(currentSourceEncounter),
+  }:a)}));
   const dir=mkdtempSync(join(tmpdir(),'abyss-chapter-vectors-'));
   try {
     const file=join(dir,'check.lua');
@@ -36,7 +42,7 @@ local function same(a,b,path)
  for k,v in pairs(a)do same(v,b[k],path..'.'..tostring(k))end
  for k in pairs(b)do assert(a[k]~=nil,path..' missing '..tostring(k))end
 end
-for _,v in ipairs(${toLua(vectors.cases)})do
+for _,v in ipairs(${toLua(currentCases)})do
  local prior=Q.new(v.seed)
  for _,a in ipairs(v.acts)do
   same(R.snapshot(prior.monsterRng),a.before)
