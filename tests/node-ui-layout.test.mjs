@@ -13,6 +13,13 @@ test('retired node callbacks release the old state and stop before accessing nat
  assert.match(result.stdout,/AUD15_NODE_REENTRY_PASS/);
 });
 
+test('reused node controls discard old terminal touches and retain current swipes',()=> {
+ const result=runLua('tests/lua/support/hotfix_aud15_reused_pointer.lua');
+ assert.equal(result.status,0,result.stdout+result.stderr);
+ assert.match(result.stdout,/AUD15_REUSED_NODE_POINTER_PASS/);
+ assert.match(result.stdout,/AUD15_CURRENT_CROSS_CELL_SWIPE_PASS/);
+});
+
 test('live node entry points stop when native feedback destroys their owner',()=> {
  const result=runLua('tests/lua/support/node_retirement_entrypoints.lua');
  assert.equal(result.status,0,result.stdout+result.stderr);

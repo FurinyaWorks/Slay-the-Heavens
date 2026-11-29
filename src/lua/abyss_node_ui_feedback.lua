@@ -258,15 +258,15 @@ function M.install(ctx)
     ctx.swipe, ctx.swallow = nil, nil
 
     local function clearGestures()
-        ctx.buttonHover,ctx.buttonPress,ctx.swipe,ctx.swallow=nil,nil,nil,nil
+        ctx.buttonHover,ctx.hoverTouch,ctx.buttonPress,ctx.swipe,ctx.swallow=nil,nil,nil,nil,nil
         ctx.self.inspectPress=nil
-        for _,input in pairs(ctx.buttonInputs)do input.active,input.released={},nil end
+        for _,input in pairs(ctx.buttonInputs)do input.active,input.released,input.enteredTouch={},nil,nil end
     end
 
     function ctx.retireFeedback()
         clearGestures()
         buttonLooks={}
-        ctx.buttonInputs,ctx.actionInputs,ctx.dispatch={},{},{}
+        ctx.buttonInputs,ctx.actionInputs,ctx.pointerInputs,ctx.dispatch={},{},{},{}
         ctx.rewardDetail.records,ctx.rewardDetail.held,ctx.rewardDetail.swallow={},nil,nil
     end
 

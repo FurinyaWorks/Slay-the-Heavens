@@ -449,6 +449,87 @@ export function beforeHotfixMobileShop(path,raw){
  return restoreNodeSource(path,raw,Object.hasOwn(mobileShopReceipts,path)?mobileShopReceipts[path]:undefined);
 }
 
+// #1154 adds terminal pointer ownership to the existing native teardown.
+const pointerReceipts=Object.freeze({
+ "src/lua/abyss_node_ui_feedback.lua": {
+  "path": "src/lua/abyss_node_ui_feedback.lua",
+  "beforeSha256": "c87986f3b68118e912a6966a8c632b096473fc6dca4003faa9a9cea090ec866f",
+  "beforeBlob": "e53f5f4dbf55c8904c89477bf7ebd3be76c8d57d",
+  "afterSha256": "251b4c96ebeed00c3334120cff27598e42953eae5d328dd7778ab42200cf0eed",
+  "afterBlob": "0b63e6ef3b59d229aebe0d159ebbc02e8aa1fa53",
+  "hunks": [
+   {
+    "at": 259,
+    "before": "    local function clearGestures()\n        ctx.buttonHover,ctx.buttonPress,ctx.swipe,ctx.swallow=nil,nil,nil,nil\n        ctx.self.inspectPress=nil\n        for _,input in pairs(ctx.buttonInputs)do input.active,input.released={},nil end\n    end",
+    "after": "    local function clearGestures()\n        ctx.buttonHover,ctx.hoverTouch,ctx.buttonPress,ctx.swipe,ctx.swallow=nil,nil,nil,nil,nil\n        ctx.self.inspectPress=nil\n        for _,input in pairs(ctx.buttonInputs)do input.active,input.released,input.enteredTouch={},nil,nil end\n    end"
+   },
+   {
+    "at": 267,
+    "before": "        buttonLooks={}\n        ctx.buttonInputs,ctx.actionInputs,ctx.dispatch={},{},{}\n        ctx.rewardDetail.records,ctx.rewardDetail.held,ctx.rewardDetail.swallow={},nil,nil",
+    "after": "        buttonLooks={}\n        ctx.buttonInputs,ctx.actionInputs,ctx.pointerInputs,ctx.dispatch={},{},{},{}\n        ctx.rewardDetail.records,ctx.rewardDetail.held,ctx.rewardDetail.swallow={},nil,nil"
+   }
+  ]
+ },
+ "src/lua/abyss_node_ui_input.lua": {
+  "path": "src/lua/abyss_node_ui_input.lua",
+  "beforeSha256": "de1a4a3ae4acd0ac21f798823ae04a7385670c536f82227cc0a002f15db732a9",
+  "beforeBlob": "21867371de6e83a46602ba07eb4bf40c1d0b3942",
+  "afterSha256": "ca9b9870e822e9b535228d30cc85b39a4b247b5ef5a646537b421e0c7ec74534",
+  "afterBlob": "7bc01d57c0cb1c7b87fa3ba711170de98b30d393",
+  "hunks": [
+   {
+    "at": 6,
+    "before": "local M = {}\n",
+    "after": "local M = {}\n\nlocal noTouch = {} -- hosts without touch IDs still own one pointer sequence\nlocal function touchKey(event) return event and event.touchId or noTouch end\n\nlocal function ownsCrossControlUp(ctx,event)\n    -- The row can still own the swipe after leaving the source button.\n    if ctx.swipe and ctx.swipe.touch==(event and event.touchId) then return true end\n    local touch=touchKey(event)\n    for _,input in pairs(ctx.buttonInputs) do\n        if input.active[touch] then return true end\n    end\n    return false\nend\n\nlocal function ownsTerminalInput(ctx,hit,kind,event)\n    if kind~=ctx.cursor.CursorUp and kind~=ctx.cursor.CursorExit then return true end\n    local input=ctx.pointerInputs[hit]\n    if not input then return true end\n    local touch=touchKey(event)\n    if input.active[touch] then return true end\n    if kind==ctx.cursor.CursorUp then return ownsCrossControlUp(ctx,event) end\n    return input.enteredTouch==touch or ctx.buttonHover==input.box and ctx.hoverTouch==touch\n        or input.released and input.released.touch==(event and event.touchId)\nend\n"
+   },
+   {
+    "at": 69,
+    "before": "    ctx.dispatch = setmetatable({}, {__mode='k'})\n",
+    "after": "    ctx.dispatch = setmetatable({}, {__mode='k'})\n    ctx.pointerInputs = setmetatable({}, {__mode='k'})\n"
+   },
+   {
+    "at": 79,
+    "before": "            hit:AddCursorEventListener(event,function(e)\n                for _,callback in ipairs(list)do",
+    "after": "            hit:AddCursorEventListener(event,function(e)\n                -- Check the owning pointer before reading the reused native controls.\n                if not ownsTerminalInput(ctx,hit,event,e) then return end\n                for _,callback in ipairs(list)do"
+   },
+   {
+    "at": 189,
+    "before": "                    -- history of touch IDs. Render/hide and terminal events clear them.\n                    input = {active={}}\n                    ctx.buttonInputs[box] = input\n                    local noTouch = {} -- supports a complete pointer sequence without IDs\n                    local function touchKey(event) return event and event.touchId or noTouch end\n                    local function cancelInput(event)",
+    "after": "                    -- history of touch IDs. Render/hide and terminal events clear them.\n                    input = {active={},box=box}\n                    ctx.buttonInputs[box],ctx.pointerInputs[hit] = input,input\n                    local function cancelInput(event)"
+   },
+   {
+    "at": 223,
+    "before": "                        ctx.buttonPress = nil\n                        if not available() then ctx.buttonHover = nil end\n                        ctx.paintButton(box)\n                    end\n                    ctx.listen(hit, ctx.cursor.CursorEnter, function()\n                        if not available() or ctx.buttonPress and ctx.buttonPress.box ~= box then return end\n                        local previous = ctx.buttonHover\n                        ctx.buttonHover = box\n                        if previous and previous ~= box then ctx.paintButton(previous) end",
+    "after": "                        ctx.buttonPress = nil\n                        if not available() then ctx.buttonHover,ctx.hoverTouch=nil,nil end\n                        ctx.paintButton(box)\n                    end\n                    ctx.listen(hit, ctx.cursor.CursorEnter, function(event)\n                        input.enteredTouch=touchKey(event)\n                        if not available() or ctx.buttonPress and not owned(event) then return end\n                        local previous = ctx.buttonHover\n                        ctx.buttonHover,ctx.hoverTouch=box,input.enteredTouch\n                        if previous and previous ~= box then ctx.paintButton(previous) end"
+   },
+   {
+    "at": 247,
+    "before": "                        cancelInput(event)\n                        if ctx.buttonPress and not owned(event) then return end\n                        if ctx.buttonHover == box then ctx.buttonHover = nil end\n                        if owned(event) then ctx.buttonPress = nil end",
+    "after": "                        cancelInput(event)\n                        local touch=touchKey(event)\n                        if input.enteredTouch==touch then input.enteredTouch=nil end\n                        if ctx.buttonPress and not owned(event) then return end\n                        if ctx.buttonHover==box and ctx.hoverTouch==touch then ctx.buttonHover,ctx.hoverTouch=nil,nil end\n                        if owned(event) then ctx.buttonPress = nil end"
+   },
+   {
+    "at": 265,
+    "before": "                        if not owned(event) then return end\n                        ctx.buttonPress, ctx.buttonHover = nil, nil\n                        ctx.paintButton(box)",
+    "after": "                        if not owned(event) then return end\n                        ctx.buttonPress,ctx.buttonHover,ctx.hoverTouch,input.enteredTouch=nil,nil,nil,nil\n                        ctx.paintButton(box)"
+   }
+  ]
+ },
+ "tests/node-ui-layout.test.mjs": {
+  "path": "tests/node-ui-layout.test.mjs",
+  "beforeSha256": "40227b706247871db29e9b0b5c77877f3fd2976e096c6218b96c0b150dba4e59",
+  "beforeBlob": "e1b8934f77b3e64fc6040725e85b8d761fcc0f34",
+  "afterSha256": "4f66319c9e4e39ce13b19a7d8731c86165b00130718308023e307fe64d5c85f6",
+  "afterBlob": "86dddeeeccd55a6c259fa80240fc3d8853e62ad9",
+  "hunks": [
+   {
+    "at": 12,
+    "before": " assert.match(result.stdout,/AUD15_NODE_REENTRY_PASS/);\n});",
+    "after": " assert.match(result.stdout,/AUD15_NODE_REENTRY_PASS/);\n});\n\ntest('reused node controls discard old terminal touches and retain current swipes',()=> {\n const result=runLua('tests/lua/support/hotfix_aud15_reused_pointer.lua');\n assert.equal(result.status,0,result.stdout+result.stderr);\n assert.match(result.stdout,/AUD15_REUSED_NODE_POINTER_PASS/);\n assert.match(result.stdout,/AUD15_CURRENT_CROSS_CELL_SWIPE_PASS/);\n});"
+   }
+  ]
+ }
+});
+
 function restoreNodeSource(path,raw,row){
  if(!row)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
@@ -463,8 +544,13 @@ function restoreNodeSource(path,raw,row){
  return buffered?Buffer.from(restored):restored;
 }
 
+function beforeCurrentNodePointer(path,raw){
+ return restoreNodeSource(path,raw,Object.hasOwn(pointerReceipts,path)?pointerReceipts[path]:undefined);
+}
+
 export function beforeHotfixNodeDestroy(path,raw){
- const mobile=beforeHotfixMobileShop(path,raw);
+ const beforePointer=beforeCurrentNodePointer(path,raw);
+ const mobile=beforeHotfixMobileShop(path,beforePointer);
  return restoreNodeSource(path,mobile,Object.hasOwn(receipts,path)?receipts[path]:undefined);
 }
 
@@ -472,9 +558,11 @@ export function readCurrentNodeDestroy(read){
  return (path,...args)=>{
   const raw=read(path,...args);
   if(!path.startsWith('src/lua/'))return raw;
-  const current=beforeHotfixMobileShop(path,raw);
+  const beforePointer=beforeCurrentNodePointer(path,raw);
+  if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,raw,'fresh current production owner: '+path+' (reused pointer source)');
+  const current=beforeHotfixMobileShop(path,beforePointer);
   if(Object.hasOwn(mobileShopReceipts,path))
-   assert.notStrictEqual(current,raw,'fresh current production owner: '+path+' (mobile shop)');
+   assert.notStrictEqual(current,beforePointer,'fresh current production owner: '+path+' (mobile shop)');
   if(!Object.hasOwn(receipts,path))return current;
   const prior=restoreNodeSource(path,current,receipts[path]);
   assert.notStrictEqual(prior,current,'fresh current production owner: '+path+' (production source)');
