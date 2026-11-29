@@ -4,14 +4,17 @@ import {spawnSync} from 'node:child_process';
 import {resolve,join,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {currentFullQualityJobs,qualityWorkflowPath,checkoutReceipt,receiptErrors} from './verify-delivery.mjs';
+import {isIntegrationPrTarget} from './pr-quality-evidence.mjs';
 
 export const fullQualityContext='full-quality';
 const currentRun=e=>e.run?.id===e.runId&&e.run.run_attempt===e.attempt&&
  e.latestRun?.id===e.runId&&e.latestRun.run_attempt===e.attempt&&e.run.head_sha===e.head&&
  e.run.repository?.full_name===e.repo&&e.run.path===qualityWorkflowPath&&e.run.event==='pull_request'&&
- e.run.pull_requests?.some(p=>p.number===e.number);
+ e.run.pull_requests?.some(p=>p.number===e.number&&(p.base?.ref??'develop')===(e.baseRef??'develop'))&&
+ e.pr?.base?.ref===(e.baseRef??'develop')&&
+ ((e.baseRef??'develop')==='develop'||e.pr.merge_commit_sha===e.tested);
 export function fullGateErrors(e,{metadataOnly=false}={}){
- const errors=[],sha=value=>/^[a-f0-9]{40}$/.test(value??'');
+ const errors=[],sha=value=>/^[a-f0-9]{40}$/.test(value??''),baseRef=e.baseRef??'develop';
  if(e.mode!=='full')errors.push('Fast is feedback, not Full validation; request ci:full');
  for(const name of ['impact','rules','presentation','engineering-posix'])
   if(e.needs?.[name]?.result!=='success')errors.push('Full dependency is not successful: '+name);
@@ -19,10 +22,10 @@ export function fullGateErrors(e,{metadataOnly=false}={}){
  if(!Number.isSafeInteger(e.runId)||e.runId<1||!Number.isSafeInteger(e.attempt)||e.attempt<1||
   e.run?.id!==e.runId||e.run.run_attempt!==e.attempt||e.run.head_sha!==e.head||
   e.run.event!=='pull_request'||e.run.path!==qualityWorkflowPath||e.run.status!=='in_progress'||
-  e.run.repository?.full_name!==e.repo||!e.run.pull_requests?.some(p=>p.number===e.number)||
+  e.run.repository?.full_name!==e.repo||!e.run.pull_requests?.some(p=>p.number===e.number&&(p.base?.ref??'develop')===baseRef)||
   e.latestRun?.id!==e.runId||e.latestRun.run_attempt!==e.attempt)errors.push('Stale or invalid Full run/attempt');
  if(!sha(e.head)||!sha(e.base)||!sha(e.tested)||e.pr?.number!==e.number||e.pr.state!=='open'||e.pr.merged||
-  e.pr.head?.sha!==e.head||e.pr.head.repo?.full_name!==e.repo||e.pr.base?.ref!=='develop'||
+  e.pr.head?.sha!==e.head||e.pr.head.repo?.full_name!==e.repo||!isIntegrationPrTarget(baseRef)||e.pr.base?.ref!==baseRef||
   e.pr.base.sha!==e.base||e.target!==e.base||e.pr.merge_commit_sha!==e.tested||
   e.commit?.sha!==e.tested||JSON.stringify(e.commit.parents?.map(p=>p.sha))!==JSON.stringify([e.base,e.head]))
   errors.push('Full tested merge differs from current HEAD/BASE');
@@ -60,7 +63,8 @@ export function publishFullQuality(e,query,context=fullQualityContext){
  return {state,errors};
 }
 function publishStatus(e,state,description,query,context=fullQualityContext){
- const result=JSON.parse(query('api','--method','POST',`repos/${e.repo}/statuses/${e.head}`,
+ const statusSha=(e.baseRef??'develop')==='develop'?e.head:e.tested;
+ const result=JSON.parse(query('api','--method','POST',`repos/${e.repo}/statuses/${statusSha}`,
   '-f','state='+state,'-f','context='+context,'-f','description='+
   description,
   '-f',`target_url=https://github.com/${e.repo}/actions/runs/${e.runId}`));
@@ -87,7 +91,8 @@ function obtainReceipt(repo,run,jobs,query){
 }
 export function main(env=process.env,query=gh,{pending=false,loadCheckout,context=fullQualityContext}={}){
  const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8')),prEvent=event.pull_request;
- if(env.GITHUB_EVENT_NAME!=='pull_request'||prEvent?.base?.ref!=='develop'||prEvent?.head?.repo?.full_name!==env.GITHUB_REPOSITORY)return;
+ const baseRef=prEvent?.base?.ref;
+ if(env.GITHUB_EVENT_NAME!=='pull_request'||!isIntegrationPrTarget(baseRef)||(context===fullQualityContext&&baseRef!=='develop')||prEvent.head?.repo?.full_name!==env.GITHUB_REPOSITORY)return;
  const repo=env.GITHUB_REPOSITORY,head=prEvent.head.sha,base=prEvent.base.sha,tested=env.GITHUB_SHA;
  const get=endpoint=>JSON.parse(query('api',`repos/${repo}/${endpoint}`));
  const pages=(endpoint,key)=>JSON.parse(query('api','--paginate','--slurp',`repos/${repo}/${endpoint}`)).flatMap(p=>p[key]);
@@ -96,10 +101,10 @@ export function main(env=process.env,query=gh,{pending=false,loadCheckout,contex
  const latest=()=>pages(`actions/workflows/quality.yml/runs?event=pull_request&head_sha=${head}&per_page=100`,'workflow_runs')
   .filter(r=>r.head_sha===head&&r.pull_requests?.some(p=>p.number===number)).sort((a,b)=>b.id-a.id)[0];
  const latestRun=latest();
- if(pending){console.log(JSON.stringify(beginFullQuality({repo,head,runId,attempt,number,run,latestRun,pr:get('pulls/'+number)},query,context)));return;}
+ if(pending){console.log(JSON.stringify(beginFullQuality({repo,head,baseRef,tested,runId,attempt,number,run,latestRun,pr:get('pulls/'+number)},query,context)));return;}
  const jobs=pages(`actions/runs/${runId}/jobs?filter=all&per_page=100`,'jobs');
- const evidence={repo,head,base,tested,runId,attempt,number,mode:env.FULL_MODE,needs:JSON.parse(env.FULL_NEEDS),
-  run,jobs,latestRun,pr:get('pulls/'+number),target:get('git/ref/heads/develop').object?.sha,commit:get('commits/'+tested)};
+ const evidence={repo,head,baseRef,base,tested,runId,attempt,number,mode:env.FULL_MODE,needs:JSON.parse(env.FULL_NEEDS),
+  run,jobs,latestRun,pr:get('pulls/'+number),target:get('git/ref/heads/'+baseRef).object?.sha,commit:get('commits/'+tested)};
  if(currentRun(evidence)&&fullGateErrors(evidence,{metadataOnly:true}).length===0){
   try{Object.assign(evidence,(loadCheckout??((r,j)=>obtainReceipt(repo,r,j,query)))(run,jobs));}
   catch(error){evidence.receiptError=error.message;}
@@ -109,7 +114,7 @@ export function main(env=process.env,query=gh,{pending=false,loadCheckout,contex
  evidence.latestRun=latest();
  evidence.run=get('actions/runs/'+runId);
  evidence.pr=get('pulls/'+number);
- evidence.target=get('git/ref/heads/develop').object?.sha;
+ evidence.target=get('git/ref/heads/'+baseRef).object?.sha;
  const result=publishFullQuality(evidence,query,context);console.log(JSON.stringify(result));
  // A Fast result is expected feedback. Its original required checks keep their
  // meaning, but the separate Full status cannot authorize automatic merging.

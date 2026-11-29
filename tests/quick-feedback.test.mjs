@@ -337,7 +337,7 @@ test('formal Quality retains required jobs and runs independently of Fork dispat
 
 test('combined Release routing retains frozen publication Full and manual-only Fork preflight',async()=>{
  const workflow=beforeForkPush('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml','utf8')).replaceAll('\r\n','\n');
- const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\r\n','\n');
+ const licenses=beforeForkPush('.github/workflows/licenses.yml',readFileSync('.github/workflows/licenses.yml','utf8')).replaceAll('\r\n','\n');
  for(const source of [workflow,licenses])assert.match(source,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*'\]/);
  const publication=workflow.indexOf('run: node scripts/release-ci.mjs verify-pr');
  assert.doesNotMatch(workflow+licenses,/node scripts\/fork-preflight\.mjs/);

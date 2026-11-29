@@ -1,7 +1,7 @@
 name: Licenses
 on:
   pull_request:
-    branches: [develop, master, 'release/**']
+    branches: [develop, master, 'release/**', 'hotfix/**']
     types: [opened, synchronize, reopened, ready_for_review]
   pull_request_target:
     branches: [develop]
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       ai_review_pr:
-        description: 'Existing develop PR number; blank runs the normal license audit'
+        description: 'Existing develop, release, or hotfix PR number; blank runs the normal license audit'
         type: string
       ai_review_head:
         description: 'Exact reviewed PR HEAD'

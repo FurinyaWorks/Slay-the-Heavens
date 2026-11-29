@@ -229,7 +229,9 @@ test('Full publication reuses existing jobs and grants status writes only to pla
 });
 test('reviewed workflow inverse rejects partial wiring and preserves original arbitrary source drift',()=>{
  const physical=readFileSync('.github/workflows/quality.yml','utf8').replaceAll('\r\n','\n');
- assert.match(physical,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*'\]/);
+ const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\r\n','\n');
+ for(const source of [physical,licenses])
+  assert.match(source,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*', 'hotfix\/\*\*'\]/);
  assert.match(physical,/permissions:\n  contents: read/);
  assert.match(physical,/  merge_group:\n    types: \[checks_requested\]\n    branches: \[develop\]/);
  assert(physical.includes('run: node scripts/publish-full-quality.mjs'));

@@ -114,7 +114,20 @@ assert.equal(hash(forkPushBytes),'d8f0cb25d3884387b232a67ce8a99bf6570bdb50dcbecb
 const forkPushPacket=JSON.parse(gunzipSync(forkPushBytes));
 assert.equal(forkPushPacket.baseCommit,'73c21489efaab409d4c0c46bee517d410d3427fc');
 for(const row of Object.values(forkPushPacket.files))assert.equal(hash(row.before),row.beforeSha256);
+// Keep A/B provenance of the unchanged historical CI checks when replaying
+// the exact version status and workflow changes. Foreign bytes still reach the
+// original hash guards.
+const integrationPrSources=new Map(JSON.parse(readFileSync(new URL('./integration-pr-targets-source.json',import.meta.url))).map(proof=>[proof.path,proof]));
+function beforeIntegrationPrTargets(path,source){
+ const proof=integrationPrSources.get(path);
+ if(!proof||typeof source!=='string')return source;
+ const lf=normalize(source);
+ if(source!==lf&&source!==lf.replaceAll('\n','\r\n'))return source;
+ const prior=restoreExactFixtureHunks(proof,path,lf);
+ return prior===lf?source:source===lf?prior:prior.replaceAll('\n','\r\n');
+}
 export function beforeForkPush(path,source){
+ source=beforeIntegrationPrTargets(path,source);
  source=prePosix16ReceiptSource(path,source);
  if(path==='.github/workflows/quality.yml'&&typeof source==='string')source=beforeHotfixPublicationGate(source);
  const row=Object.hasOwn(forkPushPacket.files,path)?forkPushPacket.files[path]:undefined;

@@ -216,7 +216,7 @@ function lifecycle({full=false,legacy=false}={}) {
   const endpoint=args.includes('--method')?args.find(a=>a.startsWith('repos/')):args.at(-1);
   if(args.includes('POST')){
    if(endpoint.endsWith('/dispatches'))return '';
-   const status={id:++statusId,state:args.find(a=>a.startsWith('state=')).slice(6),context:args.find(a=>a.startsWith('context=')).slice(8),
+   const status={id:++statusId,commitEndpoint:endpoint,state:args.find(a=>a.startsWith('state=')).slice(6),context:args.find(a=>a.startsWith('context=')).slice(8),
     description:args.find(a=>a.startsWith('description='))?.slice(12)};
    writes.push(status);state.statuses.push(status);return JSON.stringify(status);
   }
@@ -227,7 +227,7 @@ function lifecycle({full=false,legacy=false}={}) {
   if(endpoint.endsWith('/rulesets/25870651'))return JSON.stringify(ruleset);
   if(endpoint.endsWith('/pulls/'+e.number))return JSON.stringify({...e.pr,
    ...(state.merged?{state:'closed',merged:true,merge_commit_sha:sha('e')}:{auto_merge:state.armed?{merge_method:'squash'}:null})});
-  if(endpoint.endsWith('/git/ref/heads/develop'))return JSON.stringify({ref:'refs/heads/develop',object:{type:'commit',sha:e.target}});
+  if(endpoint.includes('/git/ref/heads/'))return JSON.stringify({ref:`refs/${endpoint.slice(endpoint.indexOf('heads/'))}`,object:{type:'commit',sha:e.target}});
   if(endpoint.endsWith('/commits/'+e.tested))return JSON.stringify(e.commit);
   if(endpoint.endsWith('/commits/'+sha('e')))return JSON.stringify({sha:sha('e'),parents:[{sha:e.base}],commit:{tree:{sha:sha('f')}}});
   if(endpoint.includes('/statuses?')){
@@ -259,12 +259,12 @@ function lifecycle({full=false,legacy=false}={}) {
   return run.id===7&&!full?collectFastCheckout(repo,run,jobs,subdir,query,{allowRunningAggregate:run.status==='in_progress'}):
    checkoutReceipt(repo,run,jobs,subdir,query,3,{allowRunningAggregate:run.status==='in_progress'});
  };
- state.publish=()=>{
+ state.publish=({pending=false}={})=>{
   const eventFile=join(dir,'event.json');writeFileSync(eventFile,JSON.stringify({pull_request:e.pr}));
   return publishPrQuality({GITHUB_EVENT_PATH:eventFile,GITHUB_EVENT_NAME:'pull_request',GITHUB_REPOSITORY:repo,
    GITHUB_SHA:e.tested,GITHUB_RUN_ID:'7',GITHUB_RUN_ATTEMPT:'1',FULL_MODE:full?'full':'fast',FULL_NEEDS:JSON.stringify({
     impact:{result:'success'},rules:{result:full?'success':'skipped'},fast:{result:full?'skipped':'success'},
-    presentation:{result:'success'},'engineering-posix':{result:'success'}})},query,{loadCheckout:state.load});
+    presentation:{result:'success'},'engineering-posix':{result:'success'}})},query,{pending,loadCheckout:state.load});
  };
  state.running=()=>{e.run.status='in_progress';e.run.conclusion=null;Object.assign(e.jobs.find(j=>j.name==='check'),{status:'in_progress',conclusion:null});};
  state.complete=()=>{e.run.status='completed';e.run.conclusion='success';Object.assign(e.jobs.find(j=>j.name==='check'),{status:'completed',conclusion:'success'});};
@@ -294,6 +294,35 @@ test('actual Fast publisher, immutable collector, native auto request and queue/
   const evidence=collectMergedDelivery(repo,m.e.number,proof,m.query,m.load);
   delete evidence.queueFull;assert.equal(verifyMergedDelivery(evidence).state,'merged_pending');
  }finally{m.cleanup();}
+});
+
+test('release and hotfix pending, Fast and Full statuses bind the exact tested merge',()=>{
+ for(const baseRef of ['release/v2.2.0','hotfix/v2.1.2'])for(const full of [false,true]){
+  const m=lifecycle({full});
+  try{
+   m.e.pr.base.ref=baseRef;
+   m.e.run.pull_requests[0].base={ref:baseRef};
+   m.running();m.publish({pending:true});m.publish();
+   assert.deepEqual(m.writes.map(status=>[status.state,status.context,status.commitEndpoint]),[
+    ['pending','pr-quality-version',`repos/${repo}/statuses/${m.e.tested}`],
+    ['success','pr-quality-version',`repos/${repo}/statuses/${m.e.tested}`],
+   ]);
+  }finally{m.cleanup();}
+ }
+});
+
+test('a retargeted or unlinked version run cannot publish success on the same HEAD and BASE SHAs',()=>{
+ for(const full of [false,true])for(const mismatch of ['retarget','unlinked']){
+  const m=lifecycle({full});
+  try{
+   m.e.pr.base.ref='release/v2.2.0';
+   m.e.run.pull_requests[0].base={ref:mismatch==='retarget'?m.e.pr.base.ref:'hotfix/v2.1.2'};
+   if(mismatch==='retarget')m.afterDownload=()=>{m.e.pr.base.ref='hotfix/v2.1.2';};
+   m.running();
+   try{m.publish();}catch(error){assert.match(error.message,/Stale or invalid/);}
+   assert(!m.writes.some(status=>status.state==='success'),`${mismatch} ${full?'Full':'Fast'}`);
+  }finally{m.cleanup();}
+ }
 });
 
 test('direct schema7 Fast delivery also requires the actual queue Full before merged_passed',()=>{

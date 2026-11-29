@@ -1,0 +1,247 @@
+[
+  {
+    "path": ".github/workflows/quality.yml",
+    "beforeSha256": "280d7e3f58ddb88935cbd2e0b0f1e1bdc74ceff1858f5a3b0b03f48b8152aef1",
+    "afterSha256": "40dba264265bc1f753eab53e10aec3e68ca9bb07ceab75859741c70c6ce74ff7",
+    "hunks": [
+      {
+        "at": 3,
+        "before": "  pull_request:\n    branches: [develop, master, 'release/**']\n    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]",
+        "after": "  pull_request:\n    branches: [develop, master, 'release/**', 'hotfix/**']\n    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]"
+      },
+      {
+        "at": 56,
+        "before": "      - name: Invalidate previous PR admission status\n        if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository\n        env:",
+        "after": "      - name: Invalidate previous PR admission status\n        if: github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'develop' || startsWith(github.event.pull_request.base.ref, 'release/') || startsWith(github.event.pull_request.base.ref, 'hotfix/')) && github.event.pull_request.head.repo.full_name == github.repository\n        env:"
+      },
+      {
+        "at": 487,
+        "before": "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\n        if: always() && (github.event_name == 'merge_group' || (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository))\n        with:",
+        "after": "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\n        if: always() && (github.event_name == 'merge_group' || (github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'develop' || startsWith(github.event.pull_request.base.ref, 'release/') || startsWith(github.event.pull_request.base.ref, 'hotfix/')) && github.event.pull_request.head.repo.full_name == github.repository))\n        with:"
+      },
+      {
+        "at": 491,
+        "before": "      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n        if: always() && (github.event_name == 'merge_group' || (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository))\n        with:",
+        "after": "      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n        if: always() && (github.event_name == 'merge_group' || (github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'develop' || startsWith(github.event.pull_request.base.ref, 'release/') || startsWith(github.event.pull_request.base.ref, 'hotfix/')) && github.event.pull_request.head.repo.full_name == github.repository))\n        with:"
+      },
+      {
+        "at": 502,
+        "before": "      - name: Publish exact PR admission status\n        if: always() && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository\n        env:",
+        "after": "      - name: Publish exact PR admission status\n        if: always() && github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'develop' || startsWith(github.event.pull_request.base.ref, 'release/') || startsWith(github.event.pull_request.base.ref, 'hotfix/')) && github.event.pull_request.head.repo.full_name == github.repository\n        env:"
+      }
+    ]
+  },
+  {
+    "path": ".github/workflows/licenses.yml",
+    "beforeSha256": "a27f39914855cbecebf6ee7285ff9744fa394d0a85b5fb89dfcc915e83b55d8d",
+    "afterSha256": "d8587a8a6e16359748537ba59d22505c2e7a368b323e1e977a97183972c28c1c",
+    "hunks": [
+      {
+        "at": 2,
+        "before": "  pull_request:\n    branches: [develop, master, 'release/**']\n    types: [opened, synchronize, reopened, ready_for_review]",
+        "after": "  pull_request:\n    branches: [develop, master, 'release/**', 'hotfix/**']\n    types: [opened, synchronize, reopened, ready_for_review]"
+      },
+      {
+        "at": 18,
+        "before": "      ai_review_pr:\n        description: 'Existing develop PR number; blank runs the normal license audit'\n        type: string",
+        "after": "      ai_review_pr:\n        description: 'Existing develop, release, or hotfix PR number; blank runs the normal license audit'\n        type: string"
+      }
+    ]
+  },
+  {
+    "path": "scripts/ci-impact.mjs",
+    "beforeSha256": "87dfdb1166cf6b0bab59164b472ee580a3fa3651b5d137d6b569ff0da03d57c9",
+    "afterSha256": "91f23258b22e1fd46cc86613aa9b517539ae0cf56ca831415e2bfc772f55adbc",
+    "hunks": [
+      {
+        "at": 5,
+        "before": "import { selectTests, parseGitChanges } from './test-affected.mjs';\nconst architectureLayers = JSON.parse(readFileSync(new URL('../config/architecture.json', import.meta.url), 'utf8')).layers;",
+        "after": "import { selectTests, parseGitChanges } from './test-affected.mjs';\nimport { isIntegrationPrTarget } from './pr-quality-evidence.mjs';\nconst architectureLayers = JSON.parse(readFileSync(new URL('../config/architecture.json', import.meta.url), 'utf8')).layers;"
+      },
+      {
+        "at": 20,
+        "before": "  const release = /^release\\/[\\w][\\w./-]*$/.test(event.base ?? '');\n  if (event.eventName !== 'pull_request' || event.base !== 'develop' && !release || event.forceFull) return full('Integration or explicit full validation');\n  if (!changed.length) return full('Empty comparison');",
+        "after": "  const release = /^release\\/[\\w][\\w./-]*$/.test(event.base ?? '');\n  if (event.eventName !== 'pull_request' || !isIntegrationPrTarget(event.base) || event.forceFull) return full('Integration or explicit full validation');\n  if (!changed.length) return full('Empty comparison');"
+      },
+      {
+        "at": 26,
+        "before": "  if (!active.length) return { mode: 'fast', reason: 'Prose only; governance gates still run', changed, js: [], lua: [] };\n  // develop keeps conservative core Full; Release fixes use proven affected tests.\n  if (active.some(path => highRisk(path, release))) return full('High risk or shared infrastructure');",
+        "after": "  if (!active.length) return { mode: 'fast', reason: 'Prose only; governance gates still run', changed, js: [], lua: [] };\n  // Develop and hotfix keep conservative core Full; Release retains its affected route.\n  if (active.some(path => highRisk(path, release))) return full('High risk or shared infrastructure');"
+      }
+    ]
+  },
+  {
+    "path": "scripts/pr-quality-evidence.mjs",
+    "beforeSha256": "96d436f81ff21859bec550cdd63ea504d8ae3635036fddfdcb84eef3dd31a61a",
+    "afterSha256": "07ab9bc34c511cc5d1749dc0cf2daf4bad7f3af340a7d8ae1a5d1e29cc8a48a0",
+    "hunks": [
+      {
+        "at": 6,
+        "before": "export const qualityPendingStatusJob='status-pending';\n",
+        "after": "export const qualityPendingStatusJob='status-pending';\nexport const isIntegrationPrTarget=ref=>ref==='develop'||/^(?:release|hotfix)\\/[\\w][\\w./-]*$/.test(ref??'');\n"
+      },
+      {
+        "at": 19,
+        "before": "  const target=pr?.base?.ref??baseRef??run.pull_requests?.[0]?.base?.ref;\n  if(headRepository?.full_name===run.repository?.full_name&&target==='develop')expected='success';\n  else if(!headRepository?.full_name||!target&&headRepository.full_name===run.repository?.full_name)expected=undefined;",
+        "after": "  const target=pr?.base?.ref??baseRef??run.pull_requests?.[0]?.base?.ref;\n  if(headRepository?.full_name===run.repository?.full_name&&isIntegrationPrTarget(target))expected='success';\n  else if(!headRepository?.full_name||!target&&headRepository.full_name===run.repository?.full_name)expected=undefined;"
+      },
+      {
+        "at": 76,
+        "before": " if(!e||typeof e!=='object')return ['Missing Fast PR evidence'];\n const errors=[],run=e.run;\n const running=allowRunningAggregate&&run?.status==='in_progress'&&run.conclusion==null;",
+        "after": " if(!e||typeof e!=='object')return ['Missing Fast PR evidence'];\n const errors=[],run=e.run,baseRef=e.baseRef??'develop';\n const running=allowRunningAggregate&&run?.status==='in_progress'&&run.conclusion==null;"
+      },
+      {
+        "at": 82,
+        "before": "  run?.repository?.full_name!==e.repo||!Array.isArray(run?.pull_requests)||\n  !run.pull_requests.some(p=>p?.number===e.number)||\n  !running&&(run?.status!=='completed'||run?.conclusion!=='success')||",
+        "after": "  run?.repository?.full_name!==e.repo||!Array.isArray(run?.pull_requests)||\n  !run.pull_requests.some(p=>p?.number===e.number&&(p.base?.ref??'develop')===baseRef)||\n  !running&&(run?.status!=='completed'||run?.conclusion!=='success')||"
+      },
+      {
+        "at": 90,
+        "before": "  pr.head?.sha!==e.head||pr.head.repo?.full_name!==e.repo||\n  pr.base?.ref!=='develop'||pr.base.sha!==e.base||e.target!==e.base||\n  pr.merge_commit_sha!==e.tested||e.commit?.sha!==e.tested||",
+        "after": "  pr.head?.sha!==e.head||pr.head.repo?.full_name!==e.repo||\n  !isIntegrationPrTarget(baseRef)||pr.base?.ref!==baseRef||pr.base.sha!==e.base||e.target!==e.base||\n  pr.merge_commit_sha!==e.tested||e.commit?.sha!==e.tested||"
+      }
+    ]
+  },
+  {
+    "path": "scripts/publish-full-quality.mjs",
+    "beforeSha256": "2aaeba6e5a41a9f33ce5d00dc015405f92a72efc6bb71b9e8171640a3d07f2d5",
+    "afterSha256": "559329c14acdeff7b4e316c5d1e3ff2d5d4356525ca8be9deaf5cb065f5ff192",
+    "hunks": [
+      {
+        "at": 5,
+        "before": "import {currentFullQualityJobs,qualityWorkflowPath,checkoutReceipt,receiptErrors} from './verify-delivery.mjs';\n",
+        "after": "import {currentFullQualityJobs,qualityWorkflowPath,checkoutReceipt,receiptErrors} from './verify-delivery.mjs';\nimport {isIntegrationPrTarget} from './pr-quality-evidence.mjs';\n"
+      },
+      {
+        "at": 11,
+        "before": " e.run.repository?.full_name===e.repo&&e.run.path===qualityWorkflowPath&&e.run.event==='pull_request'&&\n e.run.pull_requests?.some(p=>p.number===e.number);\nexport function fullGateErrors(e,{metadataOnly=false}={}){\n const errors=[],sha=value=>/^[a-f0-9]{40}$/.test(value??'');\n if(e.mode!=='full')errors.push('Fast is feedback, not Full validation; request ci:full');",
+        "after": " e.run.repository?.full_name===e.repo&&e.run.path===qualityWorkflowPath&&e.run.event==='pull_request'&&\n e.run.pull_requests?.some(p=>p.number===e.number&&(p.base?.ref??'develop')===(e.baseRef??'develop'))&&\n e.pr?.base?.ref===(e.baseRef??'develop')&&\n ((e.baseRef??'develop')==='develop'||e.pr.merge_commit_sha===e.tested);\nexport function fullGateErrors(e,{metadataOnly=false}={}){\n const errors=[],sha=value=>/^[a-f0-9]{40}$/.test(value??''),baseRef=e.baseRef??'develop';\n if(e.mode!=='full')errors.push('Fast is feedback, not Full validation; request ci:full');"
+      },
+      {
+        "at": 23,
+        "before": "  e.run.event!=='pull_request'||e.run.path!==qualityWorkflowPath||e.run.status!=='in_progress'||\n  e.run.repository?.full_name!==e.repo||!e.run.pull_requests?.some(p=>p.number===e.number)||\n  e.latestRun?.id!==e.runId||e.latestRun.run_attempt!==e.attempt)errors.push('Stale or invalid Full run/attempt');\n if(!sha(e.head)||!sha(e.base)||!sha(e.tested)||e.pr?.number!==e.number||e.pr.state!=='open'||e.pr.merged||\n  e.pr.head?.sha!==e.head||e.pr.head.repo?.full_name!==e.repo||e.pr.base?.ref!=='develop'||\n  e.pr.base.sha!==e.base||e.target!==e.base||e.pr.merge_commit_sha!==e.tested||",
+        "after": "  e.run.event!=='pull_request'||e.run.path!==qualityWorkflowPath||e.run.status!=='in_progress'||\n  e.run.repository?.full_name!==e.repo||!e.run.pull_requests?.some(p=>p.number===e.number&&(p.base?.ref??'develop')===baseRef)||\n  e.latestRun?.id!==e.runId||e.latestRun.run_attempt!==e.attempt)errors.push('Stale or invalid Full run/attempt');\n if(!sha(e.head)||!sha(e.base)||!sha(e.tested)||e.pr?.number!==e.number||e.pr.state!=='open'||e.pr.merged||\n  e.pr.head?.sha!==e.head||e.pr.head.repo?.full_name!==e.repo||!isIntegrationPrTarget(baseRef)||e.pr.base?.ref!==baseRef||\n  e.pr.base.sha!==e.base||e.target!==e.base||e.pr.merge_commit_sha!==e.tested||"
+      },
+      {
+        "at": 64,
+        "before": "function publishStatus(e,state,description,query,context=fullQualityContext){\n const result=JSON.parse(query('api','--method','POST',`repos/${e.repo}/statuses/${e.head}`,\n  '-f','state='+state,'-f','context='+context,'-f','description='+",
+        "after": "function publishStatus(e,state,description,query,context=fullQualityContext){\n const statusSha=(e.baseRef??'develop')==='develop'?e.head:e.tested;\n const result=JSON.parse(query('api','--method','POST',`repos/${e.repo}/statuses/${statusSha}`,\n  '-f','state='+state,'-f','context='+context,'-f','description='+"
+      },
+      {
+        "at": 92,
+        "before": " const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8')),prEvent=event.pull_request;\n if(env.GITHUB_EVENT_NAME!=='pull_request'||prEvent?.base?.ref!=='develop'||prEvent?.head?.repo?.full_name!==env.GITHUB_REPOSITORY)return;\n const repo=env.GITHUB_REPOSITORY,head=prEvent.head.sha,base=prEvent.base.sha,tested=env.GITHUB_SHA;",
+        "after": " const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8')),prEvent=event.pull_request;\n const baseRef=prEvent?.base?.ref;\n if(env.GITHUB_EVENT_NAME!=='pull_request'||!isIntegrationPrTarget(baseRef)||(context===fullQualityContext&&baseRef!=='develop')||prEvent.head?.repo?.full_name!==env.GITHUB_REPOSITORY)return;\n const repo=env.GITHUB_REPOSITORY,head=prEvent.head.sha,base=prEvent.base.sha,tested=env.GITHUB_SHA;"
+      },
+      {
+        "at": 102,
+        "before": " const latestRun=latest();\n if(pending){console.log(JSON.stringify(beginFullQuality({repo,head,runId,attempt,number,run,latestRun,pr:get('pulls/'+number)},query,context)));return;}\n const jobs=pages(`actions/runs/${runId}/jobs?filter=all&per_page=100`,'jobs');\n const evidence={repo,head,base,tested,runId,attempt,number,mode:env.FULL_MODE,needs:JSON.parse(env.FULL_NEEDS),\n  run,jobs,latestRun,pr:get('pulls/'+number),target:get('git/ref/heads/develop').object?.sha,commit:get('commits/'+tested)};\n if(currentRun(evidence)&&fullGateErrors(evidence,{metadataOnly:true}).length===0){",
+        "after": " const latestRun=latest();\n if(pending){console.log(JSON.stringify(beginFullQuality({repo,head,baseRef,tested,runId,attempt,number,run,latestRun,pr:get('pulls/'+number)},query,context)));return;}\n const jobs=pages(`actions/runs/${runId}/jobs?filter=all&per_page=100`,'jobs');\n const evidence={repo,head,baseRef,base,tested,runId,attempt,number,mode:env.FULL_MODE,needs:JSON.parse(env.FULL_NEEDS),\n  run,jobs,latestRun,pr:get('pulls/'+number),target:get('git/ref/heads/'+baseRef).object?.sha,commit:get('commits/'+tested)};\n if(currentRun(evidence)&&fullGateErrors(evidence,{metadataOnly:true}).length===0){"
+      },
+      {
+        "at": 115,
+        "before": " evidence.pr=get('pulls/'+number);\n evidence.target=get('git/ref/heads/develop').object?.sha;\n const result=publishFullQuality(evidence,query,context);console.log(JSON.stringify(result));",
+        "after": " evidence.pr=get('pulls/'+number);\n evidence.target=get('git/ref/heads/'+baseRef).object?.sha;\n const result=publishFullQuality(evidence,query,context);console.log(JSON.stringify(result));"
+      }
+    ]
+  },
+  {
+    "path": "scripts/publish-pr-quality.mjs",
+    "beforeSha256": "e918f7bb12474f60a5272e72d285e22bb207765e098847ff726cb54621b277f7",
+    "afterSha256": "ec8873d6b94a72255bce712e90458984f477ba404c47377dd8e9bc813ffea2a6",
+    "hunks": [
+      {
+        "at": 10,
+        "before": "import {main as fullMain,beginFullQuality} from './publish-full-quality.mjs';\nimport {prFastErrors,collectFastCheckout} from './pr-quality-evidence.mjs';\n\nexport const prQualityContext='pr-quality';\nfunction gh(...args){",
+        "after": "import {main as fullMain,beginFullQuality} from './publish-full-quality.mjs';\nimport {prFastErrors,collectFastCheckout,isIntegrationPrTarget} from './pr-quality-evidence.mjs';\n\nexport const prQualityContext='pr-quality';\nconst versionPrQualityContext='pr-quality-version';\nfunction gh(...args){"
+      },
+      {
+        "at": 38,
+        "before": " const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8')),pr=event.pull_request;\n if(env.GITHUB_EVENT_NAME!=='pull_request'||pr?.base?.ref!=='develop'||pr.head?.repo?.full_name!==env.GITHUB_REPOSITORY)return;\n if(!pending&&env.FULL_MODE==='full')return fullMain(env,query,{context:prQualityContext,loadCheckout});\n const repo=env.GITHUB_REPOSITORY,head=pr.head.sha,number=pr.number,runId=Number(env.GITHUB_RUN_ID),attempt=Number(env.GITHUB_RUN_ATTEMPT);",
+        "after": " const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8')),pr=event.pull_request;\n const baseRef=pr?.base?.ref;\n if(env.GITHUB_EVENT_NAME!=='pull_request'||!isIntegrationPrTarget(baseRef)||pr.head?.repo?.full_name!==env.GITHUB_REPOSITORY)return;\n const context=baseRef==='develop'?prQualityContext:versionPrQualityContext;\n if(!pending&&env.FULL_MODE==='full')return fullMain(env,query,{context,loadCheckout});\n const repo=env.GITHUB_REPOSITORY,head=pr.head.sha,number=pr.number,runId=Number(env.GITHUB_RUN_ID),attempt=Number(env.GITHUB_RUN_ATTEMPT);"
+      },
+      {
+        "at": 48,
+        "before": " const run=get('actions/runs/'+runId),latestRun=latest();\n if(pending)return beginFullQuality({repo,head,number,runId,attempt,run,latestRun,pr:get('pulls/'+number)},query,prQualityContext);\n const current=()=>{",
+        "after": " const run=get('actions/runs/'+runId),latestRun=latest();\n if(pending)return beginFullQuality({repo,head,baseRef,tested:env.GITHUB_SHA,number,runId,attempt,run,latestRun,pr:get('pulls/'+number)},query,context);\n const current=()=>{"
+      },
+      {
+        "at": 55,
+        "before": " if(!current())return {state:'superseded'};\n const evidence={repo,head,number,base:pr.base.sha,tested:env.GITHUB_SHA,runId,attempt,run,latestRun,\n  mode:env.FULL_MODE,needs:JSON.parse(env.FULL_NEEDS),jobs:pages(`actions/runs/${runId}/jobs?filter=all&per_page=100`,'jobs'),\n  pr:get('pulls/'+number),target:get('git/ref/heads/develop').object?.sha,commit:get('commits/'+env.GITHUB_SHA)};\n let errors=env.FULL_MODE==='fast'?[]:['Unknown PR Quality mode'];",
+        "after": " if(!current())return {state:'superseded'};\n const evidence={repo,head,baseRef,number,base:pr.base.sha,tested:env.GITHUB_SHA,runId,attempt,run,latestRun,\n  mode:env.FULL_MODE,needs:JSON.parse(env.FULL_NEEDS),jobs:pages(`actions/runs/${runId}/jobs?filter=all&per_page=100`,'jobs'),\n  pr:get('pulls/'+number),target:get('git/ref/heads/'+baseRef).object?.sha,commit:get('commits/'+env.GITHUB_SHA)};\n let errors=env.FULL_MODE==='fast'?[]:['Unknown PR Quality mode'];"
+      },
+      {
+        "at": 67,
+        "before": " if(!current())return {state:'superseded'};\n evidence.run=get('actions/runs/'+runId);evidence.latestRun=latest();evidence.pr=get('pulls/'+number);evidence.target=get('git/ref/heads/develop').object?.sha;\n errors.push(...prFastErrors(evidence,{allowRunningAggregate:true}));\n const state=errors.length?'failure':'success';\n const written=JSON.parse(query('api','--method','POST',`repos/${repo}/statuses/${head}`,\n  '-f','state='+state,'-f','context='+prQualityContext,\n  '-f','description='+(errors.length?'PR quality unavailable: '+errors[0].slice(0,110):`Exact dual-platform Fast run ${runId}, attempt ${attempt}`),\n  '-f',`target_url=https://github.com/${repo}/actions/runs/${runId}`));\n if(written.state!==state||written.context!==prQualityContext)throw Error('PR quality status write readback differs');\n if(errors.length)throw Error(errors.join('\\n'));",
+        "after": " if(!current())return {state:'superseded'};\n evidence.run=get('actions/runs/'+runId);evidence.latestRun=latest();evidence.pr=get('pulls/'+number);evidence.target=get('git/ref/heads/'+baseRef).object?.sha;\n if(evidence.pr.base?.ref!==baseRef||baseRef!=='develop'&&evidence.pr.merge_commit_sha!==evidence.tested)return {state:'superseded'};\n errors.push(...prFastErrors(evidence,{allowRunningAggregate:true}));\n const state=errors.length?'failure':'success';\n // Version rules use the tested merge identity to avoid reusing a HEAD\n // status from a PR that targets a different branch.\n const statusSha=baseRef==='develop'?head:evidence.tested;\n const written=JSON.parse(query('api','--method','POST',`repos/${repo}/statuses/${statusSha}`,\n  '-f','state='+state,'-f','context='+context,\n  '-f','description='+(errors.length?'PR quality unavailable: '+errors[0].slice(0,110):`Exact dual-platform Fast run ${runId}, attempt ${attempt}`),\n  '-f',`target_url=https://github.com/${repo}/actions/runs/${runId}`));\n if(written.state!==state||written.context!==context)throw Error('PR quality status write readback differs');\n if(errors.length)throw Error(errors.join('\\n'));"
+      }
+    ]
+  },
+  {
+    "path": "tests/ci-impact.test.mjs",
+    "beforeSha256": "f0d58ccffc4236a6099ea118901acd2079cc7091b9bb8c9461dc5c486e3ccc93",
+    "afterSha256": "a79e5b5ec5348649410205d85ac07e4f3aa4010c9ff9aeb1f6a5f91d1a42f877",
+    "hunks": [
+      {
+        "at": 19,
+        "before": "  assert.deepEqual(impact(['scripts/value.mjs'], () => sources, event, timing).js, ['tests/value.test.mjs']);\n});",
+        "after": "  assert.deepEqual(impact(['scripts/value.mjs'], () => sources, event, timing).js, ['tests/value.test.mjs']);\n});\n\ntest('low-risk changes use Fast on develop, release and hotfix targets', () => {\n  for (const base of ['develop', 'release/v2.2.0', 'hotfix/v2.1.2']) {\n    assert.equal(impact(['scripts/value.mjs'], sources, {...event, base}, timing).mode, 'fast', base);\n    assert.equal(impact(['.github/workflows/quality.yml'], sources, {...event, base}, timing).mode, 'full', base);\n    assert.equal(impact(['scripts/value.mjs'], sources, {...event, base, forceFull: true}, timing).mode, 'full', base);\n  }\n  assert.equal(impact(['scripts/value.mjs'], sources, {...event, base: 'master'}, timing).mode, 'full');\n});"
+      }
+    ]
+  },
+  {
+    "path": "tests/full-quality.test.mjs",
+    "beforeSha256": "fbde3453f819e66953c18dd963d4e56ecea667c80e26f2ba4837878a574bc5ef",
+    "afterSha256": "d3b0523afed987cdb8ed4e2e83cb359e3d324b86314b3d0225ac0e015e4dbbbb",
+    "hunks": [
+      {
+        "at": 230,
+        "before": " const physical=readFileSync('.github/workflows/quality.yml','utf8').replaceAll('\\r\\n','\\n');\n assert.match(physical,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n assert.match(physical,/permissions:\\n  contents: read/);",
+        "after": " const physical=readFileSync('.github/workflows/quality.yml','utf8').replaceAll('\\r\\n','\\n');\n const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\\r\\n','\\n');\n for(const source of [physical,licenses])\n  assert.match(source,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*', 'hotfix\\/\\*\\*'\\]/);\n assert.match(physical,/permissions:\\n  contents: read/);"
+      }
+    ]
+  },
+  {
+    "path": "tests/pr-quality-evidence.test.mjs",
+    "beforeSha256": "cd94791ae4a0349f17c23229b42e2488659a36d45d3de282e2ee49b140925279",
+    "afterSha256": "a33f27c617a4327c030499d24f7d7f968dc2c9b412e344aaae689c173b374b17",
+    "hunks": [
+      {
+        "at": 217,
+        "before": "   if(endpoint.endsWith('/dispatches'))return '';\n   const status={id:++statusId,state:args.find(a=>a.startsWith('state=')).slice(6),context:args.find(a=>a.startsWith('context=')).slice(8),\n    description:args.find(a=>a.startsWith('description='))?.slice(12)};",
+        "after": "   if(endpoint.endsWith('/dispatches'))return '';\n   const status={id:++statusId,commitEndpoint:endpoint,state:args.find(a=>a.startsWith('state=')).slice(6),context:args.find(a=>a.startsWith('context=')).slice(8),\n    description:args.find(a=>a.startsWith('description='))?.slice(12)};"
+      },
+      {
+        "at": 228,
+        "before": "   ...(state.merged?{state:'closed',merged:true,merge_commit_sha:sha('e')}:{auto_merge:state.armed?{merge_method:'squash'}:null})});\n  if(endpoint.endsWith('/git/ref/heads/develop'))return JSON.stringify({ref:'refs/heads/develop',object:{type:'commit',sha:e.target}});\n  if(endpoint.endsWith('/commits/'+e.tested))return JSON.stringify(e.commit);",
+        "after": "   ...(state.merged?{state:'closed',merged:true,merge_commit_sha:sha('e')}:{auto_merge:state.armed?{merge_method:'squash'}:null})});\n  if(endpoint.includes('/git/ref/heads/'))return JSON.stringify({ref:`refs/${endpoint.slice(endpoint.indexOf('heads/'))}`,object:{type:'commit',sha:e.target}});\n  if(endpoint.endsWith('/commits/'+e.tested))return JSON.stringify(e.commit);"
+      },
+      {
+        "at": 260,
+        "before": " };\n state.publish=()=>{\n  const eventFile=join(dir,'event.json');writeFileSync(eventFile,JSON.stringify({pull_request:e.pr}));",
+        "after": " };\n state.publish=({pending=false}={})=>{\n  const eventFile=join(dir,'event.json');writeFileSync(eventFile,JSON.stringify({pull_request:e.pr}));"
+      },
+      {
+        "at": 265,
+        "before": "    impact:{result:'success'},rules:{result:full?'success':'skipped'},fast:{result:full?'skipped':'success'},\n    presentation:{result:'success'},'engineering-posix':{result:'success'}})},query,{loadCheckout:state.load});\n };",
+        "after": "    impact:{result:'success'},rules:{result:full?'success':'skipped'},fast:{result:full?'skipped':'success'},\n    presentation:{result:'success'},'engineering-posix':{result:'success'}})},query,{pending,loadCheckout:state.load});\n };"
+      },
+      {
+        "at": 295,
+        "before": " }finally{m.cleanup();}\n});",
+        "after": " }finally{m.cleanup();}\n});\n\ntest('release and hotfix pending, Fast and Full statuses bind the exact tested merge',()=>{\n for(const baseRef of ['release/v2.2.0','hotfix/v2.1.2'])for(const full of [false,true]){\n  const m=lifecycle({full});\n  try{\n   m.e.pr.base.ref=baseRef;\n   m.e.run.pull_requests[0].base={ref:baseRef};\n   m.running();m.publish({pending:true});m.publish();\n   assert.deepEqual(m.writes.map(status=>[status.state,status.context,status.commitEndpoint]),[\n    ['pending','pr-quality-version',`repos/${repo}/statuses/${m.e.tested}`],\n    ['success','pr-quality-version',`repos/${repo}/statuses/${m.e.tested}`],\n   ]);\n  }finally{m.cleanup();}\n }\n});\n\ntest('a retargeted or unlinked version run cannot publish success on the same HEAD and BASE SHAs',()=>{\n for(const full of [false,true])for(const mismatch of ['retarget','unlinked']){\n  const m=lifecycle({full});\n  try{\n   m.e.pr.base.ref='release/v2.2.0';\n   m.e.run.pull_requests[0].base={ref:mismatch==='retarget'?m.e.pr.base.ref:'hotfix/v2.1.2'};\n   if(mismatch==='retarget')m.afterDownload=()=>{m.e.pr.base.ref='hotfix/v2.1.2';};\n   m.running();\n   try{m.publish();}catch(error){assert.match(error.message,/Stale or invalid/);}\n   assert(!m.writes.some(status=>status.state==='success'),`${mismatch} ${full?'Full':'Fast'}`);\n  }finally{m.cleanup();}\n }\n});"
+      }
+    ]
+  },
+  {
+    "path": "tests/quick-feedback.test.mjs",
+    "beforeSha256": "150a0789fa8497ec777f037c4f78d24781149fa67945bebb11c46ed578f69951",
+    "afterSha256": "de761151e2917899019c2c66b69bc8981b98f52d694bc8752029aa443aa8d27d",
+    "hunks": [
+      {
+        "at": 338,
+        "before": " const workflow=beforeForkPush('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml','utf8')).replaceAll('\\r\\n','\\n');\n const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\\r\\n','\\n');\n for(const source of [workflow,licenses])assert.match(source,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);",
+        "after": " const workflow=beforeForkPush('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml','utf8')).replaceAll('\\r\\n','\\n');\n const licenses=beforeForkPush('.github/workflows/licenses.yml',readFileSync('.github/workflows/licenses.yml','utf8')).replaceAll('\\r\\n','\\n');\n for(const source of [workflow,licenses])assert.match(source,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);"
+      }
+    ]
+  }
+]
