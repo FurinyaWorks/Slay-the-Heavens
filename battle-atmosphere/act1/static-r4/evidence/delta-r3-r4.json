@@ -1,0 +1,294 @@
+{
+  "1280": {
+    "frameSha256": {
+      "A": "375cd9b9f3a7c47afd54470022d7bb0d504cc854742827a8c28e01c00e625338",
+      "R3": "3d2a8f564830fb22647321e0f51e5e4cdba921e629e13eb14e6da0392709e4b5",
+      "R4": "527c1c5a3fef9405739aad19d8cbf93fa3de54bc597ddccbddb6d8f6ce62d8c4"
+    },
+    "pinnedSameForeground": "b7a3b3af800dd6458e0af0a5894643c3db79e05307317e416bb586067a75e8d1",
+    "existingCandidateSlotsRefinedR3toR4": [
+      "FarSlopeWest",
+      "FarSlopeEast",
+      "LeftBackJamb",
+      "RightBackJamb",
+      "BackPortalCap",
+      "CapShoulderWest",
+      "CapShoulderEast",
+      "RoofBreak",
+      "ArchDarkVoid",
+      "ArchHalfWest",
+      "ArchHalfEast",
+      "InnerWestFace",
+      "RightDeepJoint",
+      "WestOuterFoundation",
+      "WestStoneLip",
+      "WestUpperCourse",
+      "EastStoneInterior",
+      "EastNarrowPier",
+      "EastUpperLedge",
+      "EastMidOuterStone",
+      "EastMidDarkSeam",
+      "EastFootTrim",
+      "EastFootCorner",
+      "WarmSocketFace",
+      "WestStoneBandFoot",
+      "AwaySpillLowLedge",
+      "AwaySpillSeam"
+    ],
+    "newlyRepurposedExistingSlots": [
+      {
+        "slot": "paintSlot113",
+        "priorAuthored": "WestMasonry",
+        "experiment": "WestBrokenThickBeam"
+      },
+      {
+        "slot": "paintSlot114",
+        "priorAuthored": "WestMasonryShade",
+        "experiment": "WestBeamFracture"
+      },
+      {
+        "slot": "paintSlot125",
+        "priorAuthored": "EastMasonry",
+        "experiment": "EastRakedLintel"
+      },
+      {
+        "slot": "paintSlot126",
+        "priorAuthored": "EastMasonryShade",
+        "experiment": "EastStoneEaveShadow"
+      },
+      {
+        "slot": "paintSlot232",
+        "priorAuthored": "WestBreak0",
+        "experiment": "WestLowStoneBite"
+      },
+      {
+        "slot": "paintSlot233",
+        "priorAuthored": "WestBreak1",
+        "experiment": "WestLowStoneFacet"
+      },
+      {
+        "slot": "paintSlot235",
+        "priorAuthored": "EastBreak0",
+        "experiment": "EastLowStoneBite"
+      },
+      {
+        "slot": "paintSlot236",
+        "priorAuthored": "EastBreak1",
+        "experiment": "EastLowStoneFacet"
+      }
+    ],
+    "certifiedZeroDiffRegions": {
+      "playerBodyAndFeet": [
+        275,
+        285,
+        363,
+        437
+      ],
+      "redLouseIntentAndBody": [
+        932,
+        197,
+        1010,
+        437
+      ],
+      "activeFloor": [
+        220,
+        437,
+        1048,
+        599
+      ],
+      "allBottomCards": [
+        0,
+        599,
+        1280,
+        720
+      ]
+    },
+    "fixedControlInventory": {
+      "sceneVisibleImageRows": 229,
+      "sharedSlots": 250,
+      "existingTotal": 256,
+      "newAllocated": 0
+    },
+    "stats": {
+      "A->R3": {
+        "changedPixels": 189614,
+        "delta5OrMore": 170474,
+        "bounds": [
+          0,
+          43,
+          1280,
+          431
+        ],
+        "maxChannelDelta": 118
+      },
+      "A->R4": {
+        "changedPixels": 204666,
+        "delta5OrMore": 181874,
+        "bounds": [
+          0,
+          43,
+          1280,
+          557
+        ],
+        "maxChannelDelta": 118
+      },
+      "R3->R4": {
+        "changedPixels": 114024,
+        "delta5OrMore": 87250,
+        "bounds": [
+          0,
+          111,
+          1280,
+          557
+        ],
+        "maxChannelDelta": 45
+      }
+    }
+  },
+  "1560": {
+    "frameSha256": {
+      "A": "d1cf9903989f859cdf85924ffedacc3fb74694eb727b8d1aa486fca37aad6329",
+      "R3": "d5d2467e8dc5413e301d48d88140bb2eb8d2ece4de382f603e87940a42e38665",
+      "R4": "c15f82771de94aa722d8f2f9c2991d39e6dc50746c9844a6ec3b4523c2323af9"
+    },
+    "pinnedSameForeground": "255d0b846958a9ef389b5308183206ccee346bea7cdeff929ef88495dadcc855",
+    "existingCandidateSlotsRefinedR3toR4": [
+      "FarSlopeWest",
+      "FarSlopeEast",
+      "LeftBackJamb",
+      "RightBackJamb",
+      "BackPortalCap",
+      "CapShoulderWest",
+      "CapShoulderEast",
+      "RoofBreak",
+      "ArchDarkVoid",
+      "ArchHalfWest",
+      "ArchHalfEast",
+      "InnerWestFace",
+      "RightDeepJoint",
+      "WestOuterFoundation",
+      "WestStoneLip",
+      "WestUpperCourse",
+      "EastStoneInterior",
+      "EastNarrowPier",
+      "EastUpperLedge",
+      "EastMidOuterStone",
+      "EastMidDarkSeam",
+      "EastFootTrim",
+      "EastFootCorner",
+      "WarmSocketFace",
+      "WestStoneBandFoot",
+      "AwaySpillLowLedge",
+      "AwaySpillSeam"
+    ],
+    "newlyRepurposedExistingSlots": [
+      {
+        "slot": "paintSlot113",
+        "priorAuthored": "WestMasonry",
+        "experiment": "WestBrokenThickBeam"
+      },
+      {
+        "slot": "paintSlot114",
+        "priorAuthored": "WestMasonryShade",
+        "experiment": "WestBeamFracture"
+      },
+      {
+        "slot": "paintSlot125",
+        "priorAuthored": "EastMasonry",
+        "experiment": "EastRakedLintel"
+      },
+      {
+        "slot": "paintSlot126",
+        "priorAuthored": "EastMasonryShade",
+        "experiment": "EastStoneEaveShadow"
+      },
+      {
+        "slot": "paintSlot232",
+        "priorAuthored": "WestBreak0",
+        "experiment": "WestLowStoneBite"
+      },
+      {
+        "slot": "paintSlot233",
+        "priorAuthored": "WestBreak1",
+        "experiment": "WestLowStoneFacet"
+      },
+      {
+        "slot": "paintSlot235",
+        "priorAuthored": "EastBreak0",
+        "experiment": "EastLowStoneBite"
+      },
+      {
+        "slot": "paintSlot236",
+        "priorAuthored": "EastBreak1",
+        "experiment": "EastLowStoneFacet"
+      }
+    ],
+    "certifiedZeroDiffRegions": {
+      "playerBodyAndFeet": [
+        415,
+        285,
+        503,
+        437
+      ],
+      "redLouseIntentAndBody": [
+        1072,
+        197,
+        1150,
+        437
+      ],
+      "activeFloor": [
+        360,
+        437,
+        1188,
+        599
+      ],
+      "allBottomCards": [
+        0,
+        599,
+        1560,
+        720
+      ]
+    },
+    "fixedControlInventory": {
+      "sceneVisibleImageRows": 229,
+      "sharedSlots": 250,
+      "existingTotal": 256,
+      "newAllocated": 0
+    },
+    "stats": {
+      "A->R3": {
+        "changedPixels": 271909,
+        "delta5OrMore": 249023,
+        "bounds": [
+          0,
+          20,
+          1560,
+          431
+        ],
+        "maxChannelDelta": 118
+      },
+      "A->R4": {
+        "changedPixels": 288930,
+        "delta5OrMore": 263834,
+        "bounds": [
+          0,
+          20,
+          1560,
+          577
+        ],
+        "maxChannelDelta": 118
+      },
+      "R3->R4": {
+        "changedPixels": 162091,
+        "delta5OrMore": 134631,
+        "bounds": [
+          0,
+          111,
+          1560,
+          577
+        ],
+        "maxChannelDelta": 45
+      }
+    }
+  }
+}
