@@ -747,9 +747,11 @@ function M.new(root, map, onChoose, clickEvent, options)
         assert(type(enabled) == "boolean", "navigation enabled must be boolean")
         if not enabled then
             cancelDrag()
-            -- A covering deck already gates all map input and retains the map's
-            -- drawing. Repaint the navigation state when the map is uncovered.
-            if retainBackdrop and not self.visible then self.navigationEnabled=false;return end
+            -- Hidden maps and retained backdrops repaint when shown again.
+            if not self.visible and (retainBackdrop or not root.visible) then
+                self.navigationEnabled=false
+                return
+            end
         end
         -- An explicit coordinator grant acknowledges any external map advance.
         if not chapterFor(self.map) then self:render() return false,"invalid_map_context" end
@@ -769,6 +771,12 @@ function M.new(root, map, onChoose, clickEvent, options)
         -- A modal suspends navigation but retains its already mounted backdrop.
         self.visible = visible root:SetVisible(visible or retainPage==true)
         if visible and not (retainPosition and atPaintedPosition()) then self:focusCurrent(false, renderByHost) end
+    end
+    function self.retireMap(_)
+        self:setVisible(false)
+        self.map,self.observedMap,self.observedContext=nil,nil,nil
+        self.observedNodeId,self.observedFloor,self.entryError=nil,nil,nil
+        self.navigationEnabled,self.slots,self.breathing,self.activeFx=false,{},{},{}
     end
     function self.matchesEntryContext(_,context)
         local current = self.map

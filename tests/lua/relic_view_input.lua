@@ -16,18 +16,48 @@ local function tap(hit,id)
     return hit.click(touch)
 end
 local bar=root:GetChild('relicBar')
+local Theme=require('abyss_theme')
+local official=Theme.presentationProfile=='official-assets-first'
+assert(capacity==(official and 25 or 12),'approved relic slot capacity changed')
+assert(Theme.canvas.base[1]==1280 and Theme.canvas.base[2]==720,'approved canvas changed')
+local geometryChecks=0
+local function assertStripGeometry()
+    local names={'previous','next'}
+    for i=1,capacity do names[#names+1]='slot'..i end
+    local frames={}
+    for _,name in ipairs(names)do
+        local control=assert(bar:GetChild(name))
+        if control.visible then
+            local hit=assert(control:GetChild('hit'));assert(hit.parent==control)
+            local w,h=hit.sizeDeltaX or hit.size[1],hit.sizeDeltaY or hit.size[2]
+            assert(w==(official and 44 or 38) and h==44,'relic click target size changed')
+            local x,y=control.x+(hit.x or 0),control.y+(hit.y or 0)
+            assert(math.abs(x)+w/2<=640 and math.abs(y)+h/2<=360,'rendered relic hit stays on canvas: '..name)
+            for _,old in ipairs(frames)do
+                assert(math.abs(x-old[1])>=(w+old[3])/2 or math.abs(y-old[2])>=(h+old[4])/2,
+                    'rendered relic hit overlaps '..old[5]..': '..name)
+            end
+            frames[#frames+1]={x,y,w,h,name}
+        end
+    end
+    geometryChecks=geometryChecks+1
+end
 local previous,next=bar:GetChild('previous'):GetChild('hit'),bar:GetChild('next'):GetChild('hit')
 local slot=bar:GetChild('slot1'):GetChild('hit')
 local panel=root:GetChild('relicPanel')
+assertStripGeometry()
 assert(not tap(previous,1) and h.relicUI.barPage==1,'owned strip must stop at its first page')
 assert(tap(next,2) and h.relicUI.barPage==2)
+assertStripGeometry()
 local staleSlot={touchId=3}
 slot.listeners.down(staleSlot)
 assert(tap(next,4) and h.relicUI.barPage==3)
+assertStripGeometry()
 slot.listeners.up(staleSlot)
 assert(not slot.click(staleSlot) and opens==0,'old slot touch selected an item on another page')
 assert(not tap(next,5) and h.relicUI.barPage==3,'owned strip must stop at its last page')
 assert(tap(previous,6) and h.relicUI.barPage==2)
+assertStripGeometry()
 assert(tap(slot,7) and opens==1 and h.relicUI.selectedIndex==capacity+1)
 assert(panel:GetChild('single').visible and not panel:GetChild('row1').visible)
 assert(tap(panel:GetChild('next'):GetChild('hit'),8) and h.relicUI.selectedIndex==capacity+2)
@@ -43,6 +73,8 @@ assert(not closeHit.click(staleClose) and closes==1 and h.deckUI.visible,'stale 
 assert(close(h))
 assert(tap(slot,12) and h.relicUI.selectedIndex==capacity+1 and opens==2)
 assert(tap(closeHit,13));assert(closes==2 and not h.deckUI.visible and not h.relicUI.visible)
+assert(geometryChecks==4)
+print('RELIC_PAGING_GEOMETRY_PASS '..capacity..' slots '..geometryChecks..' painted pages')
 print('RELIC_POINTER_PASS next previous close bar')
 
 -- Combat details also select the exact owned identity.

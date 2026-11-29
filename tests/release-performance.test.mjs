@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
 import {resourceResultStatus} from '../scripts/runtime-baseline/resource-receipt.mjs';
@@ -10,10 +11,72 @@ import {verifyGilBgmSource} from '../scripts/runtime-baseline/gil-inputs.mjs';
 import {resolvePublishedBaseline} from '../scripts/runtime-baseline/published-baseline.mjs';
 import {frozenReleaseVersion, verifyAuditedBuild, verifyResourceReport as verifyFormalReport} from '../scripts/runtime-baseline/verify-release-performance.mjs';
 
+import {performanceLayout, verifyPerformanceLayoutSource, verifyNativePerformanceLayout} from '../scripts/runtime-baseline/release-performance-layout.mjs';
 import {head, tree, published, sha256, receipt, reportFixture} from './helpers/release-performance-fixture.mjs';
 
+const shared = JSON.parse(readFileSync(new URL('./fixtures/release-performance-v211-shared-scene.json', import.meta.url)));
+// Match the formal verifier's committed Git bytes, not checkout line endings.
+const gitSource = (ref, path) => execFileSync('git', ['--no-replace-objects', 'show', ref + ':' + path],
+  {cwd:fileURLToPath(new URL('..', import.meta.url))});
+const legacySource = gitSource('HEAD', 'scripts/v25-battle-scene.mjs');
+const readLegacy = path => {assert.equal(path, 'scripts/v25-battle-scene.mjs'); return legacySource;};
+
+test('accepts the approved v2.1 shared scene from the published GIL and frozen source', () => {
+  const contract = verifyPerformanceLayoutSource('2.1.2', readLegacy);
+  assert.equal(contract.sceneSlots, 0);
+  assert.deepEqual(verifyNativePerformanceLayout([{name:'battlePanel', children:[shared]}], ['abyss_ui'], '2.1.2'), {
+    version:'2.1.2', sceneHost:'v25BattleScene', sceneSlots:0,
+    sceneSha256:'6bc039381e84ac25117741f2d1968ac963d2ddedb96df2a26471250afd6fdc92',
+  });
+});
+
+test('rejects absent, forged or duplicate legacy backgrounds even when their report would claim zero slots', () => {
+  for (const scenes of [[], [{name:'v25BattleScene',kind:'container',children:[]}], [shared, shared]]) {
+    assert.throws(() => verifyNativePerformanceLayout([{name:'battlePanel',children:scenes}], ['abyss_ui'], '2.1.2'), /approved|ambiguous/);
+  }
+  const altered = structuredClone(shared); altered.position[0] += 1;
+  assert.throws(() => verifyNativePerformanceLayout([{name:'battlePanel',children:[altered]}], ['abyss_ui'], '2.1.2'), /approved/);
+  assert.throws(() => verifyNativePerformanceLayout([{name:'battlePanel',children:[shared]}], ['abyss_ui','abyss_chapter_battle_scene_data'], '2.1.2'), /chapter/);
+  assert.throws(() => verifyPerformanceLayoutSource('2.1.2', () => Buffer.concat([legacySource, Buffer.from(' ')])), /approved.*source/);
+});
+
+test('v2.2 keeps the chapter-scene contract and cannot claim the historical shared layout', () => {
+  assert.equal(performanceLayout('2.2.0').sceneSlots, 249);
+  assert.throws(() => verifyNativePerformanceLayout([{name:'battlePanel',children:[shared]}], ['abyss_ui'], '2.2.0'), /chapter/);
+  assert.throws(() => verifyNativePerformanceLayout([{name:'battlePanel',children:[{name:'chapterBattleScene'}]}], ['abyss_ui'], '2.2.0'), /paint data/);
+});
+
+test('authenticates the chapter scene and geometry delivered by the Release backflow', () => {
+  const committedSource = path => gitSource('HEAD', path);
+  assert.equal(verifyPerformanceLayoutSource('2.2.0', committedSource).sceneSlots, 249);
+  const changedGeometry = path => path.endsWith('geometry.mjs')
+    ? Buffer.concat([committedSource(path), Buffer.from(' ')])
+    : committedSource(path);
+  assert.throws(() => verifyPerformanceLayoutSource('2.2.0', changedGeometry), /approved.*source/);
+});
+
+test('no missing or unreviewed version receives a weaker layout by default', () => {
+  for (const version of [undefined, '', '2.0.9', '2.3.0', '3.0.0', '2.01.2', 'v2.1.2', '2.1.2-rc']) {
+    assert.throws(() => performanceLayout(version), /approved.*version/);
+  }
+});
+
 const verifyResourceReport = (report, sourceCommit, sourceTree, reference, build) =>
-  verifyFormalReport(report, sourceCommit, sourceTree, reference, build, sha256);
+  verifyFormalReport(report, sourceCommit, sourceTree, reference, build, sha256, '2.2.0');
+
+test('frozen v2.1.2 accepts its shared Act II scene without skipping any tier or recovery', () => {
+  const report = reportFixture('2.1.2');
+  assert.deepEqual(verifyFormalReport(report, head, tree, published, receipt, sha256, '2.1.2'), {});
+});
+
+test('frozen version rejects unknown layout contracts and a chapter scene relabelled as a patch', () => {
+  for (const version of ['2.0.9', '2.3.0', '3.0.0', 'v2.1.2', '2.1.2-rc', undefined]) {
+    assert.throws(() => verifyFormalReport(reportFixture(), head, tree, published, receipt, sha256, version),
+      /approved.*(version|layout)|layout.*version/);
+  }
+  assert.throws(() => verifyFormalReport(reportFixture(), head, tree, published, receipt, sha256, '2.1.2'),
+    /approved slot count|frozen engineering version/);
+});
 
 test('accepts six formal paired tiers from the exact release and published builds', () => {
   assert.deepEqual(verifyResourceReport(reportFixture(), head, tree, published, receipt), {});
@@ -60,11 +123,10 @@ test('requires the approved V3 scene for the candidate and recovery, and still a
       assert.throws(() => verifyResourceReport(report, head, tree, published, receipt), /scene differs from approved slot count/);
     }
   }
-  const modernBaseline = reportFixture();
-  for (const tier of Object.values(modernBaseline.results)) {
-    for (const sample of tier.baseline.samples) sample.act2.scenario.sceneSlots = 249;
-  }
-  assert.deepEqual(verifyResourceReport(modernBaseline, head, tree, published, receipt), {});
+  const modernBaseline = reportFixture('2.2.1', '2.2.0');
+  assert.deepEqual(verifyFormalReport(modernBaseline, head, tree, {...published, version:'2.2.0'}, receipt, sha256, '2.2.1'), {});
+  assert.throws(() => verifyFormalReport(modernBaseline, head, tree, published, receipt, sha256, '2.2.1'),
+    /frozen engineering version/);
 });
 
 test('rejects the wrong published source, release tree, missing tier, or changed art profile', () => {
@@ -115,6 +177,19 @@ test('rejects weaker limits and cleared performance signals', () => {
   const cleared = reportFixture();
   for (const sample of cleared.results.stress.candidate.samples) sample.rows[1].elapsedMs *= 2;
   assert.throws(() => verifyResourceReport(cleared, head, tree, published, receipt), /signals differ from samples/);
+});
+
+test('recomputes a real review-required signal and rejects falsified summary statuses', () => {
+  const report = reportFixture();
+  const signal = {phase:'begin', metric:'elapsedMs', before:{p50:1,p95:1,p99:1}, after:{p50:1.5,p95:1.5,p99:1.5}};
+  for (const sample of report.results.stress.candidate.samples) sample.rows[0].elapsedMs = 1.5;
+  report.results.stress.signals = [signal];
+  report.status = 'REVIEW_REQUIRED';
+  assert.deepEqual(verifyResourceReport(report, head, tree, published, receipt), {stress:[signal]});
+  report.status = 'PASS';
+  assert.throws(() => verifyResourceReport(report, head, tree, published, receipt), /status differs from measured signals/);
+  const fakeReview = reportFixture(); fakeReview.status = 'REVIEW_REQUIRED';
+  assert.throws(() => verifyResourceReport(fakeReview, head, tree, published, receipt), /status differs from measured signals/);
 });
 
 test('binds strict audio audit to the frozen receipt and downloaded bytes', () => {

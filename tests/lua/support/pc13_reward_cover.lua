@@ -1,10 +1,15 @@
+dofile('tests/lua/support/hotfix_aud12_reward_reveal.lua')
 local GameUI=require('abyss_game_ui')
 local make=GameUI.new
 local held
+local onRewardReady
 GameUI.new=function(root,data,presentation,event,platform)
  platform.controllerApi={events={Confirm='navConfirm',Cancel='navCancel'},directions={Left='left',Right='right'},modes={Specified='specified'},
   isController=function()return false end,getFocus=function()end,setFocus=function()end}
- platform.presentationReady=function(intent)return not (held and intent.page=='battlePanel')end
+ platform.presentationReady=function(intent)
+  if onRewardReady and intent.phase=='reward' then return onRewardReady(intent)end
+  return not (held and intent.page=='battlePanel')
+ end
  return make(root,data,presentation,event,platform)
 end
 local F=dofile('tests/lua/support/game_ui_fixture.lua')
@@ -82,6 +87,21 @@ assert(host.battleUI.rewardScreen=='cards' and not cover.visible)
 assert(host.battleUI:cancelAim() and not cover.visible)
 assert(list.visible and not battle:GetChild('rewardStage').visible)
 assert(title.localScaleX==1 and shade.imageColor.a==alpha)
+
+run.phase='map';assert(Run.startCombat(run,'raven_adept_solo'))
+run.combat=F.Combat.new(run.data,{enemies={'acid_slime_s'},deck={'bludgeon'}})
+host:refresh();settle()
+assert(host.battleUI.rewardScreen==nil)
+assert(Run.play(run,run.combat.hand[1].uid,1))
+assert(run.phase=='reward')
+onRewardReady=function(intent)
+ assert(intent.rewards=='list' and list.visible,'readiness must see the painted reward list')
+ host:onEngineDestroy()
+ cover.GetChild=function()error('reward readiness used the cover after host teardown',0)end
+ return true
+end
+host:refresh();onRewardReady=nil
+assert(host.disabled and host.pageReveal.state=='abandoned' and not host.pageReveal.published)
 
 -- Defect's remaining Frost orbs resolve after Lightning kills the last foe.
 local orbHost,orbRoot=F.fixture(nil,function()return true end)

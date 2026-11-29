@@ -1,3 +1,10 @@
+import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
+import {beforeHotfixAbandonedMatchSource} from './hotfix-retirement-source.mjs';
+import {beforeHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
+import {beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
+import {beforeHotfixCardReadingSource} from './hotfix-card-reading-source.mjs';
+import {beforeHotfixDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
+import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';
 import {beforeMapRoomReplayCohort} from './develop-replay-merge-source.mjs';
 import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay} from './release-detached-backflow-source.mjs';
 import {beforeReleaseCandidateCiSource,releaseCandidateCiPriorIdentity} from './release-v220-ci-repair-source.mjs';
@@ -18,7 +25,7 @@ import {beforeUiEntranceWitness} from './ui-entrance-source.mjs';
 import {stsStylePriorRuntime} from './sts-style-prior-runtime.mjs';
 import {stsStyleCiBytes} from './sts-style-ci-binding.mjs';
 import {componentUiCiSourceProof} from './component-ui-ci-source-inverse.mjs';
-import {beforeSelectionReceiptSource,selectionCopierReceipt} from './ui-selection-current-source.mjs';
+import {beforeCandleCopier,beforeSelectionReceiptSource,selectionCopierReceipt} from './ui-selection-current-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {beforeRunHudDeckLabel} from './run-hud-successors.mjs';
 import {beforeCardReadingScope} from './chapter-battle-scene-source.mjs';
@@ -241,6 +248,7 @@ export function beforeCurrentReplayCopier(path,source){
   assert.equal(hash(prior),'f606b9a16cf0800cdec7f8a781aaab7deca6f05e08937a3488fef86a54b6742b','exact entrance copier predecessor');
   source=source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
  }
+ source=beforeCandleCopier(path,source);
  if(path!==copierPath||!(matches(source,{
   sha256:'f606b9a16cf0800cdec7f8a781aaab7deca6f05e08937a3488fef86a54b6742b',gitBlob:'a796a1ddf69bd0a3c19e21eb7be78d21f498e720',
  })||matches(source,{
@@ -260,6 +268,7 @@ export function beforeCurrentReplayCopier(path,source){
 // Match's live #1080 Lua test uses the real inspection adapter. Preserve
 // earlier receipts' exact fixture bytes without changing today's live test.
 function beforeMatchInspectionReceipt(path,source){
+ source=beforeHotfixAbandonedMatchSource(path,source);
  if(path!=='tests/lua/match_event_ui.lua'||!matches(source,{
   sha256:'b7325016afe3b49d1ce43a8c1e9ba8923ab172247b964a6cebaf020247625c4e',
   gitBlob:'99cefe643462eb5dd65d1e1e8344f04e24634227',
@@ -729,6 +738,25 @@ const layoutCalibrationReceipts=Object.freeze({
  },
 });
 export function readCalibrationReceiptInput(path,digest,read,readCurrent=readFileSync){
+ if(typeof digest==='string'&&digest===hotfixHandFocusPriorSha256(path)){
+  const raw=readCurrent(path,'utf8');
+  const detail=beforeHotfixDetailReentrySource(path,beforeHotfixRewardAnimation(path,raw));
+  const source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,detail)));
+  assert(typeof source==='string','current hand focus calibration source: '+path);
+  const normalized=lf(source);
+  assert((source===normalized||source===normalized.replaceAll('\n','\r\n'))&&hash(normalized)===digest,
+   'exact historical hand focus calibration input: '+path);
+  return normalized;
+ }
+ if(path===bgmResumeReceipt.path&&digest===bgmResumeReceipt.before.sha256){
+  const source=readCurrent(path,'utf8');
+  assert(typeof source==='string','current BGM calibration receipt changed: '+path);
+  const normalized=lf(source);
+  assert(source===normalized||source===normalized.replaceAll('\n','\r\n'),'mixed BGM calibration source line endings');
+  const prior=beforeHotfixBgmResume(path,source);
+  assert(matches(prior,bgmResumeReceipt.before),'exact historical BGM calibration receipt: '+path);
+  return lf(prior);
+ }
  const layout=Object.hasOwn(layoutCalibrationReceipts,path)&&layoutCalibrationReceipts[path];
  if(layout&&digest===layout.prior.sha256){
   const raw=readCurrent(path,'utf8'),normalized=typeof raw==='string'&&lf(raw);

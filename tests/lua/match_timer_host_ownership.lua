@@ -1,5 +1,5 @@
 local H=dofile('tests/helpers/act2_event_ui.lua')
-for _,variant in ipairs({'host','root','reparent-render','nested-host-swap','host-reparent','host-root-swap','host-panel-reparent'})do
+for _,variant in ipairs({'host','root','reparent-render','nested-host-swap','host-reparent','host-root-swap','host-panel-reparent','reentrant-render'})do
 local r,m=H.fixture('match_game');local ui,get,shown,click,changes,root,host=H.setup(r,m)
 assert(click('eventView/option1'));assert(click('eventView/option1'))
 local pair
@@ -7,6 +7,21 @@ for i,a in ipairs(r.nodeFlow.event.board)do for j,b in ipairs(r.nodeFlow.event.b
 assert(pair);assert(click('pickerView/forgeGrid/card'..pair[1]));assert(click('pickerView/forgeGrid/card'..pair[2]))
 local before=H.snapshot(r);local n=#r.deck
 local panel=root:GetChild('pickerView')
+if variant=='reentrant-render'then
+ local original=root.GetChild
+ local reentered=0
+ root.GetChild=function(owner,name)
+  local child=original(owner,name)
+  if name=='pickerView'then
+   root.GetChild=original;reentered=reentered+1;ui:render()
+  end
+  return child
+ end
+ ui:update(2);H.eq(reentered,1);H.same(r,before)
+ ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)
+ ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)
+ goto finished
+end
 if variant=='host'then host.children.nodePanel=H.control({name='nodePanel',children={}},host)
 elseif variant=='root'then ui.root={}
 elseif variant=='reparent-render'then
@@ -37,5 +52,6 @@ ui:update(2);H.same(r,before)
 host.children.nodePanel=root;ui.root=root;root.parent=host;panel.parent=root;ui:update(2);H.same(r,before)
 ui:render();ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)
 ui:update(2);H.eq(#r.deck,n+1)
+::finished::
 end
 print('MATCH_TIMER_HOST_PASS')
