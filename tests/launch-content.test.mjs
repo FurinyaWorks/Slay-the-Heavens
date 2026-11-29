@@ -38,7 +38,11 @@ test('launch inventory names every formal source binding rather than the legacy 
   const manifest = fresh();
   const vectors = JSON.parse(readFileSync('tests/fixtures/sts1-encounter-runtime-vectors.json', 'utf8'));
   const sourceNames = [...new Set(vectors.cases.map(row => row.source))].sort();
-  assert.deepEqual(manifest.encounters.map(row => row.sourceName).sort(), sourceNames);
+  // The immutable source vectors retain original labels. #949 changed only
+  // these three public runtime names, not their formations or queue positions.
+  const renamed=new Map([['Cultist','Raven Adept'],['Blue Slaver','Blue Guard'],['Red Slaver','Red Guard']]);
+  for(const source of renamed.keys())assert(sourceNames.includes(source),'original source vector missing: '+source);
+  assert.deepEqual(manifest.encounters.map(row => row.sourceName).sort(), sourceNames.map(name=>renamed.get(name)??name).sort());
   for (const id of ['large_slime', 'lots_of_slimes', 'exordium_thugs'])
     assert.ok(manifest.encounters.some(row => row.runtimeId === id), `formal runtime binding missing: ${id}`);
   for (const id of ['medium_slimes', 'large_acid', 'large_spike'])

@@ -13,8 +13,17 @@ test('current launch ledger validates all production relics and both special cur
  const added=["raven_mask","face_of_cleric","gremlin_mask","nloths_mask","ssserpent_head","nloths_gift","bloody_idol","augmentation_core","necronomicon","enchiridion","nilrys_codex"];
  const prior=definitions.filter(row=>!added.includes(row.id));
  assert.equal(prior.length,142);
- // Exact original 1fcd321 ID inventory, checked directly against current data, not projected.
- assert.equal(createHash('sha256').update(JSON.stringify(prior.map(row=>row.id).sort())).digest('hex'),'4cbcf542495317a582b33fe066f1f77f39023099ea6998a37e11db8a10db7758');
+ // #949 renamed exactly two prior IDs. Keep the original 1fcd321 inventory
+ // digest after checking those complete current bindings; all live rows below
+ // still enter the real production inventory validator unchanged.
+ const aliases=new Map([['tactical_badge','gambling_chip'],['arena_collar','slavers_collar']]);
+ const currentIds=prior.map(row=>row.id);
+ for(const [current,original]of aliases){
+  assert.equal(currentIds.filter(id=>id===current).length,1,'approved current relic identity: '+current);
+  assert(!currentIds.includes(original),'retired relic identity returned: '+original);
+ }
+ const originalIds=currentIds.map(id=>aliases.get(id)??id).sort();
+ assert.equal(createHash('sha256').update(JSON.stringify(originalIds)).digest('hex'),'4cbcf542495317a582b33fe066f1f77f39023099ea6998a37e11db8a10db7758');
  const queues=JSON.parse(readFileSync('data/catalogs/sts1-relic-queues.json','utf8')).queues;
  const ordinary=['common','uncommon','rare','shop','boss'].flatMap(tier=>queues[tier]);
  assert.equal(ordinary.length,130);assert.equal(new Set(ordinary).size,130);

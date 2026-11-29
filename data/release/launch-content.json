@@ -2077,8 +2077,8 @@
       "profile": "enemies",
       "tier": "normal",
       "channels": [
-        "encounter:raven_adept_solo",
-        "encounter:exordium_thugs"
+        "encounter:exordium_thugs",
+        "encounter:raven_adept_solo"
       ],
       "aiEntry": "src/lua/abyss_enemy_ai.lua"
     },
@@ -2619,11 +2619,11 @@
       "memberIds": [
         "acid_slime_m",
         "blue_guard",
-        "raven_adept",
         "green_louse",
         "looter",
-        "red_louse",
+        "raven_adept",
         "red_guard",
+        "red_louse",
         "spike_slime_m"
       ],
       "source": "src/lua/abyss_room_encounters.lua#Exordium Thugs",
@@ -2931,12 +2931,12 @@
       "id": "golden_wing",
       "originalId": "Golden Wing",
       "choices": [
-        "sacrifice",
+        "endure_damage",
         "purge",
         "take_gold",
         "leave"
       ],
-      "eligibility": "take_gold requires a base damage effect >= 10; purge follows sacrifice",
+      "eligibility": "take_gold requires a base damage effect >= 10; purge follows endure_damage",
       "source": "src/lua/abyss_event_pool.lua#contentId",
       "profile": "events",
       "channels": [
@@ -3518,8 +3518,8 @@
       "originalId": "The Joust",
       "choices": [
         "continue",
-        "back_favorite",
-        "back_challenger",
+        "support_challenger",
+        "support_owner",
         "leave"
       ],
       "stages": [

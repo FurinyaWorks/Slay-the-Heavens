@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 06:39'
+updated_date: '2026-11-29 06:54'
 labels:
   - 待验
   - delivery-verify
@@ -89,4 +89,8 @@ v2.1.2 正式性能兼容：在固定 develop 32a15219aecd145c59cb1b2fcf477e5556
 最终运行时独立评审在未上传的候选 4ea3f322 发现同 NodeUI 二次 Match 翻牌文字不可见：弃局误丢活控件的 masks/headers 恢复元数据。已补先红后绿的同界面新局翻牌回归；弃局仍清 epoch/clock/retry 所持旧 Run/Map/flow，仅引擎销毁才丢控件恢复元数据，同时保留失败结算临时遮挡重试、严格弱引用回收检查。旧候选不作为发布证据。
 
 Host/UI Full 夹具收口（基线 412de116，fix/v212-host-ui-contracts）：Windows CRLF 让 current Host 多行观察点注入在执行前失败；仅在测试驱动读取处统一换行，LF/CRLF 同输出与缺失/重复锚点拒绝均通过，生产完整源身份核对不变。官方两项药水夹具接回已合 #908/64b74fc 的点瓶→Use→点敌人合同，保留拖拽取消、无战斗模拟、实时HP与pendingChoice变更后的资格重验。两项牌组夹具按 #1093/a8c44cdc 的父容器隐藏和卡面复用验整条可见链，继续断言隐藏hit退役、迟到点击拒绝和Run/地图/RNG不变。强制选牌按 #930/39ba96 拒绝设置且保留同token，完成选择后恢复原菜单往返；奖励选择原往返不动。官方4项、session1项Fengari通过；Host原输入对照1项通过，strength八项完整覆盖，首次最后一项历史VM固定30秒超时保留，独占按原阈值复跑通过。三个原生负控（恢复拖瓶使用、隐藏hit仍收输入、强制选牌允许菜单）均被断言抓住，原四个Host语义变异仍被拒绝。syntax/1320源文本通过；本片只改测试与本记录，不改产品Lua或门禁阈值。历史source-epoch五项由并行history片接续，最终组合Hosted Full/Licenses/GIL/正式性能及官方设备验收继续待验。
+
+正式 Full 46229601798 暴露 v2.1.1 已批准 #949 命名整改的库存声明与回归输入未同步：raven_adept 渠道和 exordium_thugs 成员排序、Golden Wing/Joust 真实选项、Black Star Boss 队列命名。当前修复只同步库存/核验器/测试，游戏数值和资源不变；保留旧 142 遗物 ID 与完整来源目录摘要，通过精确已批准名称映射核验。实际 Lua 库存命令已通过，四份定向套件正在执行；整包 Full 和最终发布凭证仍待完整收口。
+
+2026-11-29 /root：实际 Hosted Full 46229601798 的 launch/content 红项已按 #949 的批准身份重命名修复。正式库存命令 PASS；Black Star/current ledger/louse 定向24项通过。首次 launch 套件因未物化原 LFS 归档在导入期失败，按原 oid/size 补齐8项后原套件38/38通过；最终 two-act-selection 全套6/6通过，含无交易假成功、禁用奖励两项原负控。原142遗物ID哈希、完整Boss队列、原catalog哈希、独立RNG/向量保持；实际库存仍直接校验当前原数据。只修库存声明和测试/验证器，游戏行为数据不变。待独审、精确合入及最终同SHA Hosted Full/Licenses/GIL/正式性能。发布仍BLOCKED。
 <!-- SECTION:NOTES:END -->
