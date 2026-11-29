@@ -1998,6 +1998,52 @@ const deckVisibilityReplayContinuations=Object.freeze([
  }
 ]);
 
+const abandonedMatchReplayContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/hotfix-retirement-source.mjs",
+  "beforeSha256": "07d21f41c3092a11b32841eb961aba439c41fe4d99fddf3992cd8abae00ed6d1",
+  "beforeBlob": "71168acc286e7f37775a8e144ef7817bf65089ca",
+  "afterSha256": "33a3b3525a3e4a4efbf9d7831a60be8d7838ed3036d4885a57615ac483e84206",
+  "afterBlob": "e8830b12f3df46483410df2e82ce8a6d3f79d9c6",
+  "hunks": [
+   {
+    "at": 436,
+    "before": "export function beforeHotfixRetirementSource(path,raw){",
+    "after": "const abandonedMatchSources=Object.freeze({\n \"src/lua/abyss_match_event_ui.lua\": {\n  \"before\": {\n   \"sha256\": \"4da4c26d8eb5c17571ce85602342d7d7ce793d495094cace76a247eafaae016d\",\n   \"gitBlob\": \"61b19f1d977e7269b5cab6307f0acdeff408a3de\"\n  },\n  \"after\": {\n   \"sha256\": \"829d985596f71990e0bd9b7774f09ec5460b0da3d4f932191416d514ef3eba9c\",\n   \"gitBlob\": \"60c04fe914cee4e386d62c0e45620c3f1e73793d\"\n  },\n  \"hunks\": [\n   {\n    \"at\": 28,\n    \"before\": \" local hit=box and box:GetChild('hit')\",\n    \"after\": \" local boxName=box and box.name\\n local hit=box and box:GetChild('hit')\"\n   },\n   {\n    \"at\": 31,\n    \"before\": \" local function hostLinks(owner)\",\n    \"after\": \" local function alive()return ctx.nativeAlive(hit or panel)end\\n local function sameChild(owner,name,child)\\n  return alive()and ctx.nativeAlive(owner)and owner:GetChild(name)==child\\n end\\n local function expectedTree(owner)\\n  if not sameChild(root,'pickerView',panel)then return false end\\n  if grid and not sameChild(panel,'forgeGrid',grid)then return false end\\n  if box and (not sameChild(owner,boxName,box)or not sameChild(box,'hit',hit))then return false end\\n  return not parent or sameChild(parent,'nodePanel',root)\\n end\\n local function hostLinks(owner)\"\n   },\n   {\n    \"at\": 55,\n    \"before\": \"  local attached=root:GetChild('pickerView')==panel\\n  if grid then attached=panel:GetChild('forgeGrid')==grid and attached end\",\n    \"after\": \"  if not self.visible or self.run~=run then retired=true;return false end\"\n   },\n   {\n    \"at\": 57,\n    \"before\": \"  if box then\\n   local actualBox,actualHit=owner:GetChild(box.name),box:GetChild('hit')\\n   attached=actualBox==box and actualHit==hit and attached\\n  end\\n  -- Native reads may reenter. Check the immutable host last, then all captured\\n  -- parent links and mutable owners after that final native call.\\n  local hostAttached=not parent or parent:GetChild('nodePanel')==root\\n  local linked=hostLinks(owner)\\n  local valid=attached and hostAttached and linked and contextValid() and flowValid()\",\n    \"after\": \"  -- Native reads may reenter. Check liveness and ownership again after the last lookup.\\n  local valid=expectedTree(owner)and alive()and hostLinks(owner)and contextValid()and flowValid()\"\n   }\n  ]\n },\n \"tests/lua/match_event_ui.lua\": {\n  \"before\": {\n   \"sha256\": \"b7325016afe3b49d1ce43a8c1e9ba8923ab172247b964a6cebaf020247625c4e\",\n   \"gitBlob\": \"99cefe643462eb5dd65d1e1e8344f04e24634227\"\n  },\n  \"after\": {\n   \"sha256\": \"23ced4df125edb68a6fabb5918bbb39fc1fdc86491112ddcbba307b84d0b7100\",\n   \"gitBlob\": \"bf05a359372c029b81b60667a041dd11b5c07e84\"\n  },\n  \"hunks\": [\n   {\n    \"at\": 3,\n    \"before\": \"local control=dofile('tests/lua/support/game_ui_fixture.lua').control\",\n    \"after\": \"local fixture=dofile('tests/lua/support/game_ui_fixture.lua')\\nlocal control=fixture.control\"\n   },\n   {\n    \"at\": 10,\n    \"before\": \"local Layout=assert(ABYSS_MATCH_LAYOUT or find(require('abyss_ui_layout')),'Match test must use the generated native layout')\",\n    \"after\": \"local function rejectLookup()error('retired Match callback attempted a native lookup',0)end\\nlocal Layout=assert(ABYSS_MATCH_LAYOUT or find(require('abyss_ui_layout')),'Match test must use the generated native layout')\"\n   },\n   {\n    \"at\": 32,\n    \"before\": \" ctx.self.presentation=require('abyss_presentation')\",\n    \"after\": \" -- This isolated Match/Camp installer fixture supplies the NodeUI liveness contract.\\n function ctx.nativeAlive(box)\\n  if self.destroyed or root.alive==false then return false end\\n  while box do\\n   if box.alive==false then return false end\\n   box=box.parent\\n  end\\n  return true\\n end\\n ctx.self.presentation=require('abyss_presentation')\"\n   },\n   {\n    \"at\": 109,\n    \"before\": \"  if kind=='hidden'then ctx.self.visible=false elseif kind=='map'then ctx.self.map={}\",\n    \"after\": \"  local getChild=ctx.root.GetChild\\n  if kind=='hidden'then ctx.self.visible=false elseif kind=='map'then ctx.self.map={}\"\n   },\n   {\n    \"at\": 112,\n    \"before\": \"  eq(action(),false);same(r,before);ctx.self.visible=true;ctx.self.map=map;ctx.self.run=r\",\n    \"after\": \"  if kind=='hidden'or kind=='run'then ctx.root.GetChild=rejectLookup end\\n  eq(action(),false);same(r,before);ctx.self.visible=true;ctx.self.map=map;ctx.self.run=r\"\n   },\n   {\n    \"at\": 116,\n    \"before\": \" end\",\n    \"after\": \"  ctx.root.GetChild=getChild\\n end\"\n   },\n   {\n    \"at\": 118,\n    \"before\": \"end)\",\n    \"after\": \"end)\\ntest('a destroyed but still linked native hit cannot flip a Match card',function()\\n local r=H.play(H.fixture());local ctx,get=setup(r)\\n local path='pickerView/forgeGrid/card1';local box=get(path);local hit=get(path..'/hit')\\n local action=ctx.self.actions[path].handler;local before=H.C.copy(r)\\n -- Use the shared engine fixture to destroy the handle, then simulate a native\\n -- child lookup still returning it without treating that as proof of liveness.\\n fixture.monsterActors().destroy(hit);box.children.hit=hit\\n eq(box:GetChild('hit'),hit);eq(hit.parent,box);eq(hit.alive,false)\\n ctx.root.GetChild=rejectLookup\\n eq(action(),false);same(r,before)\\nend)\\ntest('a lookup which destroys a Match card cannot read its native name',function()\\n local r=H.play(H.fixture());local ctx,get=setup(r)\\n local panel=get('pickerView');local grid=get('pickerView/forgeGrid')\\n local path='pickerView/forgeGrid/card1';local box=get(path)\\n local action=ctx.self.actions[path].handler;local before=H.C.copy(r)\\n local lookup=panel.GetChild\\n local mt={};for key,value in pairs(getmetatable(box))do mt[key]=value end\\n local prior=mt.__index\\n mt.__index=function(control,key)\\n  assert(key~='name','native name read on destroyed Match box')\\n  return prior(control,key)\\n end\\n panel.GetChild=function(control,key)\\n  if key~='forgeGrid'then return lookup(control,key)end\\n  panel.GetChild=lookup\\n  fixture.monsterActors().destroy(box)\\n  rawset(box,'name',nil);setmetatable(box,mt)\\n  return grid\\n end\\n eq(action(),false);eq(box.alive,false);same(r,before)\\n ctx.root.GetChild=rejectLookup\\n eq(action(),false);same(r,before)\\nend)\"\n   }\n  ]\n }\n});\n\nexport function beforeHotfixAbandonedMatchSource(path,raw){\n const receipt=Object.hasOwn(abandonedMatchSources,path)&&abandonedMatchSources[path];\n return receipt?restoreRetirementSource(path,raw,receipt):raw;\n}\n\nexport function beforeHotfixRetirementSource(path,raw){"
+   },
+   {
+    "at": 524,
+    "before": " raw=beforeHotfixDeckVisibility(path,raw);",
+    "after": " raw=beforeHotfixAbandonedMatchSource(path,raw);\n raw=beforeHotfixDeckVisibility(path,raw);"
+   },
+   {
+    "at": 533,
+    "before": "  const raw=beforeCurrentDeckVisibility(path,read(path,...args));",
+    "after": "  const live=read(path,...args);\n  const match=beforeHotfixAbandonedMatchSource(path,live);\n  if(Object.hasOwn(abandonedMatchSources,path))\n   assert.notStrictEqual(match,live,'fresh current production owner: '+path);\n  const raw=beforeCurrentDeckVisibility(path,match);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/release-closure-fixture-source.mjs",
+  "beforeSha256": "c88009ffc60525bb6b7d35dad803f27f4556857aa49bda43567665ca0252df25",
+  "beforeBlob": "1348d5f485a3f3abe40b4c502e12ac13b63e534a",
+  "afterSha256": "0dbf2322b363b77b177f6c2b31fe49c95f71214451f09cc32f04bfd6a307ecb2",
+  "afterBlob": "d76a5b0a7f4027b27c178261c6fccdb970a56d1f",
+  "hunks": [
+   {
+    "at": 14,
+    "before": "import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';",
+    "after": "import {beforeHotfixAbandonedMatchSource,beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';"
+   },
+   {
+    "at": 2604,
+    "before": " raw=beforeHotfixDeckVisibility(path,raw);",
+    "after": " raw=beforeHotfixAbandonedMatchSource(path,raw);\n raw=beforeHotfixDeckVisibility(path,raw);"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2061,6 +2107,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/hotfix-choice-retry-source.mjs':'e6d9f58824cb9ad99764f0e9eeb7a3ee63cab41efd945e1d39f53b8220750330',
  ...Object.fromEntries(deckVisibilityReplayContinuations.map(row=>[row.path,row.afterSha256])),
  'tests/helpers/hotfix-deck-visibility-source.mjs':'24dfbc009742fde3b15c3631e9d8f46485a4666f34f8953dd234065e355ccea2',
+ ...Object.fromEntries(abandonedMatchReplayContinuations.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2320,6 +2367,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of abandonedMatchReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforeHotfixDeckVisibility(path,raw);
  for(const row of deckVisibilityReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,choiceClosureContinuation);
