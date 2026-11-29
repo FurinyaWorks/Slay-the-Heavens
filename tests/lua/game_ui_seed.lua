@@ -100,6 +100,14 @@ test("native OnStart rereads wall and CPU time after script and module recreatio
     game={GetUICanvasSize=function()return 1280,720 end,
         GetCursorUIPos=function()return 0,0 end,GetDevice=function()return 'desktop'end,
         InstantiateClientUIControl=actors.instantiate,DestroyClientUIControl=actors.destroy}
+    local function awaitNativePage(host)
+        for _=1,80 do
+            if not host.starting and not(host.prologue and host.prologue:covering())
+                and not host.pageReveal:covered()then assert(not host.disabled);return end
+            OnUpdate(0.05)
+        end
+        error('native seed page did not become ready')
+    end
     for i=1,2 do
         os.clock=function()return 120.123456+i*0.03125 end
         package.loaded.abyss_new_run_seed=nil -- Rechallenge may recreate the Lua module world.
@@ -107,16 +115,17 @@ test("native OnStart rereads wall and CPU time after script and module recreatio
         script={object=canvas,EnableUpdate=function(self,v)self.updating=v end}
         dofile("src/lua/abyss_ui.lua");OnStart();OnStart()
         assert(#seen==i and script.updating)
-        assert(seen[i]:start())
-        assert(seen[i].run==nil, "opening character selection must not allocate a run or seed")
-        assert(F.confirmStart(seen[i],"traveler"))
-        for _=1,80 do
-            local host=seen[i]
-            if not host.starting and not(host.prologue and host.prologue:covering())
-                and not(host.pageReveal and host.pageReveal:covered())then break end
-            OnUpdate(0.05)
-        end
-        assert(seen[i].run and not seen[i].starting,'native seed opening did not finish')
+        local host,root=seen[i],canvas:GetChild('stage')
+        awaitNativePage(host)
+        assert(F.click(root,'menuPanel','start'))
+        assert(host.run==nil, "opening character selection must not allocate a run or seed")
+        awaitNativePage(host)
+        assert(F.click(root,'characterPanel','traveler'))
+        awaitNativePage(host)
+        assert(host.run==nil, "selecting a character must not allocate a run or seed")
+        assert(F.click(root,'characterPanel','confirm'))
+        awaitNativePage(host)
+        assert(host.run and not host.starting,'native seed opening did not finish')
     end
     assert(seen[1].run.seed~=seen[2].run.seed,
         "same-second platform reconstruction systematically replayed the fixed seed")
