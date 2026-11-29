@@ -63,6 +63,7 @@ function M.intent(owner)
         nodePage=node.page,pickPage=node.pickPage,relicPage=node.relicPage,complete=flow.complete,
         rewards=run.phase=='reward' and battle.rewardScreen or nil,
         overlayRevision=revision,details=details,detailPage=detailPage,overlayContent=content,
+        mandatoryChoice=page=='choicePanel' or page=='deckPanel' and owner.deckUI.choiceToken~=nil,
         deckBrowser=page=='deckPanel' and owner.deckUI.browserShell==true and not details,
         deckPaged=page=='deckPanel' and owner.deckUI.paged==true and not details}
 end
@@ -178,7 +179,8 @@ local function waitForPreparation(gate,dt,progress)
     return false
 end
 local function needsRecovery(gate)
-    return gate.timedOut or gate.projectionError or gate.entry and gate.state=='failed'
+    return gate.timedOut or gate.projectionError
+        or gate.state=='failed' and (gate.entry or gate.intent.mandatoryChoice)
 end
 function M.new(cover,ready,onIntent,frames,motion)
     assert(cover and type(ready)=='function','page reveal requires cover and readiness source')
@@ -226,6 +228,11 @@ function M.new(cover,ready,onIntent,frames,motion)
         elseif needsRecovery(self)then
             self.state='preparing';self.error=nil;resetWait(self)
         end
+    end
+    function gate:retryChoice(intent)
+        if self.state~='failed' or not self.intent.mandatoryChoice or not same(self.intent,intent) then return false end
+        self:retryPreparation()
+        return self:paint(true)
     end
     function gate:takeProjectionRetry()
         if not self.retryProjection then return false end
@@ -459,18 +466,31 @@ function M.new(cover,ready,onIntent,frames,motion)
         if not subtitle.visible then subtitle:SetVisible(true) end
         return gate.epoch==ticket
     end
+    local defaultRecoveryLabel
     local function paintRecovery(self,failed,ticket,narration)
+        local retry=failed and self.intent.mandatoryChoice
         local message=cover:GetChild('message')
         if self.epoch~=ticket then return false end
         if message then
             local show=failed or not narration and self.state=='preparing' and self.wait>=slowWait
-            local text=failed and '画面暂未准备完成，可返回。' or '正在准备画面…'
+            local text=retry and '画面暂未准备完成，可重试。'
+                or failed and '画面暂未准备完成，可返回。' or '正在准备画面…'
             if message.visible~=show then message:SetVisible(show)end
             if self.epoch~=ticket then return false end
             if message.text~=text then message.text=text end
         end
         local recovery=cover:GetChild('cancel')
         if self.epoch~=ticket then return false end
+        if recovery and failed and (retry or defaultRecoveryLabel) then
+            local label=recovery:GetChild('label')
+            if self.epoch~=ticket then return false end
+            if label then
+                defaultRecoveryLabel=defaultRecoveryLabel or label.text
+                local text=retry and '重试' or defaultRecoveryLabel
+                if label.text~=text then label.text=text end
+                if self.epoch~=ticket then return false end
+            end
+        end
         if recovery and recovery.visible~=failed then recovery:SetVisible(failed)end
         return self.epoch==ticket
     end

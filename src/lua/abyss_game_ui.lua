@@ -84,14 +84,8 @@ function M.new(root, data, presentation, clickEvent, platform)
         cover.disableCursorEventPassthrough=true
         cover:GetChild('blocker'):AddCursorEventListener(clickEvent,function()return true end)
         local cancel=cover:GetChild('cancel'):GetChild('hit')
-        local function canRecover()return self.pageReveal.state=='failed' and (not self.exitOpen or self.routeOpen) end
-        function self.recoverPage(_)
-            if not canRecover()then return false end
-            if self.routeOpen then return self:closeExit() end
-            if self.deckUI.paged then return self:closeDeck() end
-            return self:openMenu()
-        end
-        local function recover()return self:recoverPage()end
+        local function recover()return Navigation.recoverPage(self)end
+        self.recoverPage=recover
         cancel:AddCursorEventListener(clickEvent,recover)
     end
     local newSeed = platform.newSeed or function() return require("abyss_new_run_seed").next() end

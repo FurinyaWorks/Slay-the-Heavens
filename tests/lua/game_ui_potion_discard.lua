@@ -2,6 +2,7 @@ local testStart=dofile('tests/lua/support/game_ui_fixture.lua').start
 package.path='src/lua/?.lua;build/lua/?.lua;'..package.path
 local F=dofile('tests/lua/support/game_ui_fixture.lua')
 local Run,Map=require('abyss_run'),require('abyss_map')
+local advanceShop=dofile('tests/lua/support/shop_timeline.lua')
 local count,failures=0,{}
 local function test(name,fn)local ok,why=pcall(fn);if ok then count=count+1;print('ok discard UI '..count..' - '..name)
 else failures[#failures+1]=name..': '..tostring(why);print('not ok - '..failures[#failures])end end
@@ -87,6 +88,10 @@ test('shop counter allows replacing a full belt without bypassing purchase price
     for i=1,#path-1 do assert(Map.choose(h.map,path[i]))end
     assert(F.Nodes.enter(h.run,h.map,path[#path]))
     h.run.gold=1000;h:refresh()
+    local node=r:GetChild('nodePanel')
+    assert(node:GetChild('merchant'):GetChild('talk'):GetChild('hit').click())
+    advanceShop(h)
+    assert(h.nodeUI.shopOpen and node:GetChild('shopView').visible)
     local offer
     for _,p in ipairs(h.run.nodeFlow.potions)do if not p.unavailable then offer=p;break end end
     assert(offer);local gold=h.run.gold

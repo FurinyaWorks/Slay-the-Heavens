@@ -89,6 +89,15 @@ end
 function M.routeAllowsMenu(self)
     return not self.routeOpen or Theme.presentationProfile=='official-assets-first'
 end
+function M.recoverPage(self)
+    local gate=self.pageReveal
+    if gate.state~='failed' or self.exitOpen and not self.routeOpen then return false end
+    if gate.intent.mandatoryChoice then return gate:retryChoice(PageReveal.intent(self)) end
+    if self.routeOpen then return self:closeExit() end
+    if self.deckUI.paged then return self:closeDeck() end
+    return self:openMenu()
+end
+
 function M.canOpenMenu(self)
     if not M.routeAllowsMenu(self) then return false end
     if self.deckUI.visible or self.potionUI.visible or self.choiceUI and self.choiceUI.visible then return false end
