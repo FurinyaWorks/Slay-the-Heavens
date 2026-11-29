@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 10:35'
+updated_date: '2026-11-29 11:16'
 labels:
   - 待验
   - delivery-verify
@@ -163,4 +163,8 @@ card-help 已组合实际 #1172/d64de93b；冻结9个行为文件逐SHA未变，
 v2.1.2 正式 Full 46243646506 新暴露 native-page-lifecycle 单元 owner 缺当前 View 必需的 deckUI/retireSupersededActors 端口；仅补闭合 deck 与无旧投影端口，逆替换证明原测试全文其余字节相同，原断言/错误身份/重入/只读校验/时限均未改。12 单元原6红→12绿，完整19入口默认 Node 19/19（8.67秒，含真实构建标志与实际 Warcry Host）；244 LFS 输入按已核验 oid 物化并恢复。仅测试修复，生产0行；待独立评审。最终容量、Hosted/GIL/正式性能与设备仍待验，Task状态及AC不变。
 
 v2.1.2 当前 quality 原生夹具已组合 #1176/9764，生产0行。显式opt-in按实际候选模板id/name接质量、标题、提示、遗物、奖励和节点材料，原已提供port保持；动态power tips读取真实copy/尺寸/位置，旧48静态构型及实际模板逐字段等值断言保留。字体目录先进入seed42真实商店并完成merchant/timeline后使用已创建卡面，368卡/2944版本/9568检查全部保留。原6个refined+1个非refined入口组合7/7（96.226秒，单Lua原30秒限制），当前STS closeout native/Fengari完整通过；默认原详细提示2/2、原native合同5/5、syntax/release-text1334与M1-M4变异通过。6份Lua原215个assert按顺序全保留，official测试正文逐字相同；实际copy错误/1x1几何/错绑定3负控被原断言拒绝。root预审指出native adapter强索引可能留动态parent，真实149节点房间模板销毁后先证父残留，再仅将order/parents变弱键，原生GC父/子全回收；Fengari弱表限制不作生产泄漏结论。两张素材按已核SHA物化后恢复原LFS指针，当前默认调用和STS_UI_BASELINE分支保持；等待独审/实际集成与最终Hosted、同GIL容量及正式性能/设备验收，不冒称发布PASS。
+
+2026-11-29 hotfix/v2.1.2 Potion 完整图流兼容收口：原冻结 2ad07111 与真实 extraction after 11042528 的 333→334 Lua 全库存逐项核对 Git；after 保留真实4项源码差分（含同期 catalog 拆分），不拼混合 revision、不过滤或重命名 graph 字段。原图/字节/日志/RNG/队列/身份/回滚断言完整保留；新增 raw current 全契约31图流入口，3个当前语义 mutant 和3个冷加载/双向 slot 替换入口保持原样。默认 Node 原完整测试11/11、54.02秒，子VM原1024MiB/30秒限制未改。独立短分支 fix/v212-potion-graph，源码0生产变更；独立评审与PR交付待验，发布仍BLOCKED，TASK-100状态及AC不变。
+
+Potion 补强：当前31个未过滤完整图hash、字节数、对象定义数及日志固定为既有原始失败回放的当前侧，运行时不从候选重生成期望；全部358处字符串差分逐项对应#906/#939/#949真实Git hunk，共11类批准名称/标点。与真实11042528历史pair分开验证，当前路径仍读取全部370份原始Lua。最终原完整11项默认Node再次全绿（55.75秒），原VM 1024MiB/30秒不变，生产源码和数据不变。
 <!-- SECTION:NOTES:END -->
