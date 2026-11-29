@@ -135,10 +135,13 @@ function M.bindRecovery(self,hit,clickEvent,cursor)
         if press and press.touch==touch(event) then press.released=true end
     end)
     local function cancel(event)
-        if press and press.touch==touch(event) then press=nil end
+        local id=touch(event)
+        if press and (id==nil or press.touch==id) then press=nil end
     end
     for _,event in pairs({cursor.CursorExit,cursor.CursorEndDrag}) do hit:AddCursorEventListener(event,cancel) end
     hit:AddCursorEventListener(clickEvent,function(event)
+        -- Normal back/exit recovery still supports the original Click-only entry.
+        if gate.state~='failed' or not gate.intent.mandatoryChoice then return recover() end
         local id=touch(event)
         if press and press.touch==id then
             local token=press;press=nil

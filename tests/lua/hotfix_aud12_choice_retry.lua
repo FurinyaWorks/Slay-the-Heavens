@@ -147,13 +147,24 @@ local function test(kind)
             hit.listeners.down(freshPointer)
             hit.listeners.up(freshPointer)
         end
+        for _,name in ipairs({'exit','endDrag'}) do
+            for _,anonymous in ipairs({false,{}}) do
+                hit.listeners.down(freshPointer)
+                hit.listeners[name](anonymous or nil)
+                hit.listeners.up(freshPointer)
+                assert(not hit.click(freshPointer) and gate.state=='failed','anonymous '..name..' did not retire the recovery gesture')
+            end
+        end
         local combat=run.combat
         press()
         run.combatGeneration=run.combatGeneration+1
         assert(not hit.click(freshPointer) and gate.state=='failed','retry accepted a retired combat generation')
         run.combatGeneration=replacement.combatGeneration
-        press()
-        assert(hit.click(freshPointer) and gate.state=='preparing')
+        hit.listeners.down(freshPointer)
+        hit.listeners.exit({touchId=99})
+        hit.listeners.endDrag({touchId=99})
+        hit.listeners.up(freshPointer)
+        assert(hit.click(freshPointer) and gate.state=='preparing','unrelated pointer canceled the current owner')
         -- Keep the native preparation blocked, then retire the choice through its
         -- public Run command while the previously published UI is still present.
         untilFailed()
@@ -177,7 +188,15 @@ local function anonymousMenuRecovery()
     host:refresh()
     local cancel=root:GetChild('pageReveal'):GetChild('cancel')
     assert(host.pageReveal.state=='failed' and cancel.visible and not host.exitOpen)
-    assert(cancel:GetChild('hit').click({}) and host.exitOpen,'anonymous menu recovery failed')
+    local hit=cancel:GetChild('hit')
+    hit.listeners.down({})
+    hit.listeners.up({})
+    assert(hit.click({}) and host.exitOpen,'ordinary mouse recovery failed')
+    host:closeExit()
+    host.pageReveal:step(Reveal.intent(host),1)
+    host:refresh()
+    assert(host.pageReveal.state=='failed' and cancel.visible and not host.exitOpen)
+    assert(hit.click({}) and host.exitOpen,'anonymous menu recovery failed after a mouse sequence')
 end
 
 anonymousMenuRecovery()
