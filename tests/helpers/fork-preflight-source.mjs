@@ -2,7 +2,7 @@ import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeShared
 import {beforeBossMapScroll,beforeMapOwnerExtractionConfig} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance,beforeStsDetailInput} from './release-enemy-clearance-source.mjs';
 import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';
-import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
+import {beforeIntentVisibilityComparison,beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
 import {beforePosixDeadlineWorkflow,beforeWindowsDeadlineWorkflow} from './auto-merge-workflow.mjs';
 import {beforeHotfixPublicationGate} from './release-ci-workflow.mjs';
 import {beforePerformanceBackflow,currentPerformancePredecessor} from './release-performance-backflow-source.mjs';
@@ -1596,6 +1596,7 @@ const bossMaskRecordedOwners=new Set(['scripts/native-ui-encoder.mjs','tests/nat
 const v25DeadlineIntegratedSuccessor=['2f7542fdeebd2b7fa58080883efa3d40f52bfc59199bc5a6f6711c86a6df76b0', '88a42e54559e7fe5c900d0f00439755a9cd57d64'];
 const v25DeadlineIntegratedPredecessor=['9c84837be60110e8d91ed0c7ddf8df465cff11b23295fec04d71b1cf0dd6cbcf', '04548b60bcde99259cd999c6f1a8cf838ad11e2d'];
 function beforeV25DeadlineIntegrated(path,source){
+ if(path===integratedFixture)source=beforeIntentVisibilityComparison(path,source);
  if(path!==integratedFixture||!exactCheckoutSource(source,v25DeadlineIntegratedSuccessor))return source;
  const owner="sha256:'c2406175c4de2016e35de7fa87bef7f91316fba7b2d0747af8a6f95ee9e64407',gitBlob:'dc140e606011c4e4b0948544373f113deb7b6d8b',";
  const priorOwner="sha256:'f94b0534b4bd8468bf1a6bc76936b7d0264d8ce0e96d635f13a9d213034d04bb',gitBlob:'f8f3e90f9924902353cbe8c159b26f6123994745',";

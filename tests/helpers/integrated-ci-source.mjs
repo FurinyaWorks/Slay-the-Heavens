@@ -104,7 +104,7 @@ const integratedEvidenceSuccessors=Object.freeze({
  },
  'tests/deck-browser-reveal-reuse.test.mjs':jsInventorySuccessors['tests/deck-browser-reveal-reuse.test.mjs'],
  'tests/helpers/intent-visibility-vm.mjs':{
-  sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',
+  sha256:'7af31468e561f257c14cd6989f8e423c5d4d060933a60197355f6fb0a86026f5',gitBlob:'75774b4947b1a5e7fa23dfbc90da8c8007484a0b',
  },
  'tests/lua/game_ui_classes.lua':{
   sha256:'09f1df83661ccabd3f90e47d39b7fe2aa9899bcd649f9b2598fc43a01f4312c3',gitBlob:'9f2452c15c29c69a93f150352d87d74dff8a4bd1',
@@ -140,7 +140,8 @@ export function assertIntegratedLuaFixturesCurrent(read){
 }
 function matchesIntegratedEvidence(path,source,binding){
  if(!exactSourceMatches(source,binding))return false;
- if(path!==relicCloseoutOwner&&path!=='.release-please-manifest.json'&&path!=='scripts/verify-delivery.mjs')return true;
+ if(path!==relicCloseoutOwner&&path!=='.release-please-manifest.json'&&path!=='scripts/verify-delivery.mjs'
+   &&path!=='tests/helpers/intent-visibility-vm.mjs')return true;
  const lf=norm(source);
  return source===lf||source===lf.replaceAll('\n','\r\n');
 }
