@@ -1,3 +1,4 @@
+import {beforeHotfixChoiceOwnership} from './hotfix-choice-ownership-source.mjs';
 import {beforeHotfixDeckVisibility} from './hotfix-deck-visibility-source.mjs';
 import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import assert from 'node:assert/strict';
@@ -1159,6 +1160,56 @@ const cardReadingReplayContinuations=Object.freeze([
  }
 ]);
 
+const shopChoiceOwnershipReplay=Object.freeze({
+ "path": "tests/helpers/hotfix-node-destroy-source.mjs",
+ "beforeSha256": "0edbab94bd1c76e18a52fda3b828680f6d36ef89cec0f7d5dc03a7a545c9031c",
+ "beforeBlob": "599a91be912ab210755df031a5ccd7f5697785e0",
+ "afterSha256": "fe3bc0227634455a3e84980b631090702d1d1105087a384a19d15dca2838486b",
+ "afterBlob": "aa1f948d2be48de83a65a974b8f72f76ab9e479c",
+ "hunks": [
+  {
+   "at": 546,
+   "before": "\nfunction beforeCurrentNodePointer(path,raw){",
+   "after": "\n// Prior Node/shop receipts predate the relic backdrop Buy ownership check.\nconst relicBackdropReceipts=Object.freeze({\n \"src/lua/abyss_node_ui_input.lua\": {\n  \"path\": \"src/lua/abyss_node_ui_input.lua\",\n  \"beforeSha256\": \"ca9b9870e822e9b535228d30cc85b39a4b247b5ef5a646537b421e0c7ec74534\",\n  \"beforeBlob\": \"7bc01d57c0cb1c7b87fa3ba711170de98b30d393\",\n  \"afterSha256\": \"1b71b033ef210cffb31ab757dd5e04e9b5ebdfdcdaba7bfbba4293af0af386fc\",\n  \"afterBlob\": \"95d27b85defc472a2533aae11aa4be9d1ea551a1\",\n  \"hunks\": [\n   {\n    \"at\": 147,\n    \"before\": \"            if not ctx.nativeAlive(hit) then return false end\\n            ctx.shopSelection.foregroundClick(event)\",\n    \"after\": \"            if not ctx.nativeAlive(hit) then return false end\\n            if name=='confirm' and ctx.self.shopOpen and ctx.self.mode=='main'\\n                and ctx.options.touchScreen and ctx.options.touchScreen()==true\\n                and ctx.shopSelection.ownsOutsideRelicTouch(event) then return false,'stale_action' end\\n            ctx.shopSelection.foregroundClick(event)\"\n   }\n  ]\n },\n \"src/lua/abyss_shop_selection.lua\": {\n  \"path\": \"src/lua/abyss_shop_selection.lua\",\n  \"beforeSha256\": \"c0d42caa7da2f28dc6b9628d1046f9cdd1a2966f7693306aee6b5d500ccec508\",\n  \"beforeBlob\": \"84eeaa59e3046d0b665ec51bb5b769c345ea01bb\",\n  \"afterSha256\": \"206ea808bf9172fcb6b6bb385ca1bcea1431cdfee40ee9bd445379b18daab9fa\",\n  \"afterBlob\": \"a7dea5a6f1cd155c9651cc7f5e19578f530ef1ea\",\n  \"hunks\": [\n   {\n    \"at\": 9,\n    \"before\": \"    local active,foreground,released,observed={},{},nil,false\\n    local noTouch={}\",\n    \"after\": \"    local active,foreground,released,observed={},{},nil,false\\n    local relicTouches,relicFlow={},nil\\n    local noTouch={}\"\n   },\n   {\n    \"at\": 17,\n    \"before\": \"    local function matches(token,event) return token and token.touch==(event and event.touchId) end\\n    local function cancel(event)\",\n    \"after\": \"    local function matches(token,event) return token and token.touch==(event and event.touchId) end\\n    local function sameRelicShop()\\n        return relicFlow and owner.run and owner.run.nodeFlow==relicFlow and not relicFlow.complete\\n    end\\n    local function cancel(event)\"\n   },\n   {\n    \"at\": 25,\n    \"before\": \"    end\\n    state.resetOutside=function() active,foreground,released={},{},nil end\\n    state.foregroundDown=function(event)\\n        observed=true\\n        foreground[key(event)]=true;cancel(event)\",\n    \"after\": \"    end\\n    state.resetOutside=function()\\n        active,foreground,released={},{},nil\\n        if relicFlow and not sameRelicShop() then relicTouches,relicFlow={},nil end\\n    end\\n    state.ownsOutsideRelicTouch=function(event)\\n        local touch=event and event.touchId\\n        return touch~=nil and sameRelicShop() and relicTouches[touch]==true\\n    end\\n    state.foregroundDown=function(event)\\n        observed=true\\n        relicTouches[key(event)]=nil\\n        foreground[key(event)]=true;cancel(event)\"\n   },\n   {\n    \"at\": 53,\n    \"before\": \"            observed=true\\n            if foreground[key(event)] then return true end\",\n    \"after\": \"            observed=true\\n            relicTouches[key(event)]=nil\\n            if foreground[key(event)] then return true end\"\n   },\n   {\n    \"at\": 57,\n    \"before\": \"            local token={selection=state.selected,touch=event and event.touchId}\\n            if not ready(token) then token.selection=nil end\\n            active[key(event)]=token\",\n    \"after\": \"            local token={selection=state.selected,touch=event and event.touchId}\\n            if not ready(token) then token.selection=nil\\n            elseif token.touch~=nil and token.selection.category=='relics' then\\n                -- Quote changes, cancellation and read-only covers still belong to this shop.\\n                if not sameRelicShop() then relicTouches,relicFlow={},token.selection.flow end\\n                relicTouches[token.touch]=true\\n            end\\n            active[key(event)]=token\"\n   },\n   {\n    \"at\": 175,\n    \"before\": \"            local prior=owner.actions[key]\\n            local invoke,observe=callbacks(key,quote.identity)\\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and observe)\\n        end\",\n    \"after\": \"            local prior=owner.actions[key]\\n            local invoke,ownsQuote=callbacks(key,quote.identity)\\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and ownsQuote)\\n        end\"\n   }\n  ]\n }\n});\nexport function beforeShopRelicBackdrop(path,raw){\n return restoreNodeSource(path,raw,Object.hasOwn(relicBackdropReceipts,path)?relicBackdropReceipts[path]:undefined);\n}\n\nfunction beforeCurrentNodePointer(path,raw){"
+  },
+  {
+   "at": 612,
+   "before": " raw=beforeHotfixChoiceOwnership(path,raw);\n const beforePointer=beforeCurrentNodePointer(path,raw);\n const mobile=beforeHotfixMobileShop(path,beforePointer);",
+   "after": " raw=beforeHotfixChoiceOwnership(path,raw);\n const beforePointer=beforeCurrentNodePointer(path,beforeShopRelicBackdrop(path,raw));\n const mobile=beforeHotfixMobileShop(path,beforePointer);"
+  },
+  {
+   "at": 621,
+   "before": "  if(!path.startsWith('src/lua/'))return raw;\n  const beforePointer=beforeCurrentNodePointer(path,raw);\n  if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,raw,'fresh current production owner: '+path+' (reused pointer source)');\n  const current=beforeHotfixMobileShop(path,beforePointer);",
+   "after": "  if(!path.startsWith('src/lua/'))return raw;\n  const beforeBackdrop=beforeShopRelicBackdrop(path,raw);\n  if(Object.hasOwn(relicBackdropReceipts,path))assert.notStrictEqual(beforeBackdrop,raw,'fresh current production owner: '+path+' (relic backdrop)');\n  const beforePointer=beforeCurrentNodePointer(path,beforeBackdrop);\n  if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,beforeBackdrop,'fresh current production owner: '+path+' (reused pointer source)');\n  const current=beforeHotfixMobileShop(path,beforePointer);"
+  }
+ ]
+});
+
+const relicBackdropReplayContinuation=Object.freeze({
+ "path": "tests/helpers/hotfix-node-destroy-source.mjs",
+ "beforeSha256": "9732a361a8314ab89b9e88b251e0e984cac521158dea6cdc64a4bc374be3effd",
+ "beforeBlob": "cc318f4a829df21ce297569603f3575d36b991ae",
+ "afterSha256": "de5ad5b2cc2375723987ca5a056ca6eeb1729a733a0d69277defeb0cb1682533",
+ "afterBlob": "b50cb7b8b0a2c2b77610338b71242d355537943c",
+ "hunks": [
+  {
+   "at": 545,
+   "before": "\nfunction beforeCurrentNodePointer(path,raw){",
+   "after": "\n// Prior Node/shop receipts predate the relic backdrop Buy ownership check.\nconst relicBackdropReceipts=Object.freeze({\n \"src/lua/abyss_node_ui_input.lua\": {\n  \"path\": \"src/lua/abyss_node_ui_input.lua\",\n  \"beforeSha256\": \"ca9b9870e822e9b535228d30cc85b39a4b247b5ef5a646537b421e0c7ec74534\",\n  \"beforeBlob\": \"7bc01d57c0cb1c7b87fa3ba711170de98b30d393\",\n  \"afterSha256\": \"1b71b033ef210cffb31ab757dd5e04e9b5ebdfdcdaba7bfbba4293af0af386fc\",\n  \"afterBlob\": \"95d27b85defc472a2533aae11aa4be9d1ea551a1\",\n  \"hunks\": [\n   {\n    \"at\": 147,\n    \"before\": \"            if not ctx.nativeAlive(hit) then return false end\\n            ctx.shopSelection.foregroundClick(event)\",\n    \"after\": \"            if not ctx.nativeAlive(hit) then return false end\\n            if name=='confirm' and ctx.self.shopOpen and ctx.self.mode=='main'\\n                and ctx.options.touchScreen and ctx.options.touchScreen()==true\\n                and ctx.shopSelection.ownsOutsideRelicTouch(event) then return false,'stale_action' end\\n            ctx.shopSelection.foregroundClick(event)\"\n   }\n  ]\n },\n \"src/lua/abyss_shop_selection.lua\": {\n  \"path\": \"src/lua/abyss_shop_selection.lua\",\n  \"beforeSha256\": \"c0d42caa7da2f28dc6b9628d1046f9cdd1a2966f7693306aee6b5d500ccec508\",\n  \"beforeBlob\": \"84eeaa59e3046d0b665ec51bb5b769c345ea01bb\",\n  \"afterSha256\": \"206ea808bf9172fcb6b6bb385ca1bcea1431cdfee40ee9bd445379b18daab9fa\",\n  \"afterBlob\": \"a7dea5a6f1cd155c9651cc7f5e19578f530ef1ea\",\n  \"hunks\": [\n   {\n    \"at\": 9,\n    \"before\": \"    local active,foreground,released,observed={},{},nil,false\\n    local noTouch={}\",\n    \"after\": \"    local active,foreground,released,observed={},{},nil,false\\n    local relicTouches,relicFlow={},nil\\n    local noTouch={}\"\n   },\n   {\n    \"at\": 17,\n    \"before\": \"    local function matches(token,event) return token and token.touch==(event and event.touchId) end\\n    local function cancel(event)\",\n    \"after\": \"    local function matches(token,event) return token and token.touch==(event and event.touchId) end\\n    local function sameRelicShop()\\n        return relicFlow and owner.run and owner.run.nodeFlow==relicFlow and not relicFlow.complete\\n    end\\n    local function cancel(event)\"\n   },\n   {\n    \"at\": 25,\n    \"before\": \"    end\\n    state.resetOutside=function() active,foreground,released={},{},nil end\\n    state.foregroundDown=function(event)\\n        observed=true\\n        foreground[key(event)]=true;cancel(event)\",\n    \"after\": \"    end\\n    state.resetOutside=function()\\n        active,foreground,released={},{},nil\\n        if relicFlow and not sameRelicShop() then relicTouches,relicFlow={},nil end\\n    end\\n    state.ownsOutsideRelicTouch=function(event)\\n        local touch=event and event.touchId\\n        return touch~=nil and sameRelicShop() and relicTouches[touch]==true\\n    end\\n    state.foregroundDown=function(event)\\n        observed=true\\n        relicTouches[key(event)]=nil\\n        foreground[key(event)]=true;cancel(event)\"\n   },\n   {\n    \"at\": 53,\n    \"before\": \"            observed=true\\n            if foreground[key(event)] then return true end\",\n    \"after\": \"            observed=true\\n            relicTouches[key(event)]=nil\\n            if foreground[key(event)] then return true end\"\n   },\n   {\n    \"at\": 57,\n    \"before\": \"            local token={selection=state.selected,touch=event and event.touchId}\\n            if not ready(token) then token.selection=nil end\\n            active[key(event)]=token\",\n    \"after\": \"            local token={selection=state.selected,touch=event and event.touchId}\\n            if not ready(token) then token.selection=nil\\n            elseif token.touch~=nil and token.selection.category=='relics' then\\n                -- Quote changes, cancellation and read-only covers still belong to this shop.\\n                if not sameRelicShop() then relicTouches,relicFlow={},token.selection.flow end\\n                relicTouches[token.touch]=true\\n            end\\n            active[key(event)]=token\"\n   },\n   {\n    \"at\": 175,\n    \"before\": \"            local prior=owner.actions[key]\\n            local invoke,observe=callbacks(key,quote.identity)\\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and observe)\\n        end\",\n    \"after\": \"            local prior=owner.actions[key]\\n            local invoke,ownsQuote=callbacks(key,quote.identity)\\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and ownsQuote)\\n        end\"\n   }\n  ]\n }\n});\nexport function beforeShopRelicBackdrop(path,raw){\n return restoreNodeSource(path,raw,Object.hasOwn(relicBackdropReceipts,path)?relicBackdropReceipts[path]:undefined);\n}\n\nfunction beforeCurrentNodePointer(path,raw){"
+  },
+  {
+   "at": 610,
+   "before": "export function beforeHotfixNodeDestroy(path,raw){\n const beforePointer=beforeCurrentNodePointer(path,raw);\n const mobile=beforeHotfixMobileShop(path,beforePointer);",
+   "after": "export function beforeHotfixNodeDestroy(path,raw){\n const beforePointer=beforeCurrentNodePointer(path,beforeShopRelicBackdrop(path,raw));\n const mobile=beforeHotfixMobileShop(path,beforePointer);"
+  },
+  {
+   "at": 619,
+   "before": "  if(!path.startsWith('src/lua/'))return raw;\n  const beforePointer=beforeCurrentNodePointer(path,raw);\n  if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,raw,'fresh current production owner: '+path+' (reused pointer source)');\n  const current=beforeHotfixMobileShop(path,beforePointer);",
+   "after": "  if(!path.startsWith('src/lua/'))return raw;\n  const beforeBackdrop=beforeShopRelicBackdrop(path,raw);\n  if(Object.hasOwn(relicBackdropReceipts,path))assert.notStrictEqual(beforeBackdrop,raw,'fresh current production owner: '+path+' (relic backdrop)');\n  const beforePointer=beforeCurrentNodePointer(path,beforeBackdrop);\n  if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,beforeBackdrop,'fresh current production owner: '+path+' (reused pointer source)');\n  const current=beforeHotfixMobileShop(path,beforePointer);"
+  }
+ ]
+});
+
 const nodePointerReplayContinuation=Object.freeze({
  "path": "tests/helpers/hotfix-node-destroy-source.mjs",
  "beforeSha256": "b995818d5e17a0ccb5484b37206c7b75eb5e6ac99ce4ded86910c9798148f2f8",
@@ -2089,6 +2140,375 @@ const deckActivationReplayContinuation=Object.freeze({
  ]
 });
 
+const intentVisibilityReplay=Object.freeze([
+ {
+  "path": "tests/helpers/release-closure-fixture-source.mjs",
+  "beforeSha256": "0dbf2322b363b77b177f6c2b31fe49c95f71214451f09cc32f04bfd6a307ecb2",
+  "beforeBlob": "d76a5b0a7f4027b27c178261c6fccdb970a56d1f",
+  "afterSha256": "ad42445db762ea3067b79baab50a5ee195828c4dc1ea4109a6ffd5cb77cbdc16",
+  "afterBlob": "50890e52ed5c50a81653eca8a0e13e639a9ee5b1",
+  "hunks": [
+   {
+    "at": 2602,
+    "before": "}\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixAbandonedMatchSource(path,raw);",
+    "after": "}\nconst intentVisibilityComparisonBackflow=Object.freeze([\n {\n  \"path\": \"tests/helpers/intent-visibility-vm.mjs\",\n  \"beforeSha256\": \"873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597\",\n  \"beforeBlob\": \"1fb0be4b656c01c50bb421678b673cdd493983d9\",\n  \"afterSha256\": \"7af31468e561f257c14cd6989f8e423c5d4d060933a60197355f6fb0a86026f5\",\n  \"afterBlob\": \"75774b4947b1a5e7fa23dfbc90da8c8007484a0b\",\n  \"hunks\": [\n   {\n    \"at\": 12,\n    \"before\": \"const execute=source=>{if(lauxlib.luaL_dostring(L,to_luastring(source))!==lua.LUA_OK)throw Error(to_jsstring(lua.lua_tostring(L,-1)));};\\nif(baseline){\",\n    \"after\": \"const execute=source=>{if(lauxlib.luaL_dostring(L,to_luastring(source))!==lua.LUA_OK)throw Error(to_jsstring(lua.lua_tostring(L,-1)));};\\nconst actorPath='src/lua/abyss_battle_render_actors.lua';\\nconst source=readFileSync(actorPath,'utf8');\\nlet sampledSource=source;\\nif(baseline){\"\n   },\n   {\n    \"at\": 18,\n    \"before\": \" if(createHash('sha256').update(before.replaceAll('\\\\r\\\\n','\\\\n')).digest('hex')!=='f535f2d14b15e8af3fe49bf3e3af45900b4cae4fcc8f8ccb29a407cf6fdcc6d9')throw Error('baseline source identity changed');\\n // Keep the immutable pre-cache algorithm, but match the integrated renderer's\\n // exact current art and room dependencies so the workload remains comparable.\\n const sharedDependencies=['local Acts = require(\\\"abyss_acts\\\")',\\\"local LowCostArt=require('abyss_lowcost_art')\\\"];\\n const integrated=readFileSync('src/lua/abyss_battle_render_actors.lua','utf8');\\n for(const dependency of sharedDependencies){\\n  if(integrated.split(dependency).length!==2||before.includes(dependency))throw Error('integrated dependency changed: '+dependency);\\n }\\n const integratedBefore=sharedDependencies.join('\\\\n')+'\\\\n'+before;\\n execute(`package.preload.abyss_battle_render_actors=assert(load(${JSON.stringify(integratedBefore)},'@visibility-before'))`);\\n}\\nconst fixture=readFileSync('tests/lua/support/game_ui_fixture.lua','utf8');\",\n    \"after\": \" if(createHash('sha256').update(before.replaceAll('\\\\r\\\\n','\\\\n')).digest('hex')!=='f535f2d14b15e8af3fe49bf3e3af45900b4cae4fcc8f8ccb29a407cf6fdcc6d9')throw Error('baseline source identity changed');\\n // Both samples need the current actor ports. Disable only the cache hit on the before side.\\n const gate='    if saved and saved.binding==binding and saved.value==value and control.alive~=false then return end';\\n if(source.split(gate).length!==2)throw Error('integrated intent-visibility cache guard changed');\\n sampledSource=source.replace(gate,'    -- Baseline: always submit the native visibility write.');\\n}\\nlua.lua_getglobal(L,to_luastring('package'));\\nlua.lua_getfield(L,-1,to_luastring('preload'));\\nconst bytes=to_luastring(sampledSource);\\nif(lauxlib.luaL_loadbuffer(L,bytes,bytes.length,to_luastring('@'+actorPath))!==lua.LUA_OK)\\n throw Error(to_jsstring(lua.lua_tostring(L,-1)));\\nlua.lua_setfield(L,-2,to_luastring('abyss_battle_render_actors'));\\nlua.lua_pop(L,2);\\nconsole.log('VISIBILITY_SOURCE '+createHash('sha256').update(sampledSource).digest('hex'));\\nconst fixture=readFileSync('tests/lua/support/game_ui_fixture.lua','utf8');\"\n   },\n   {\n    \"at\": 34,\n    \"before\": \"lua.lua_pushstring(L,to_luastring(fixture.replace(needle,'ABYSS_HOST_CONTROL(self); '+needle)));lua.lua_setglobal(L,to_luastring('BASELINE_FIXTURE'));\\nconst rows=[];let previous=[0,0,0,0,0],previousProperties={};\\nlua.lua_pushjsfunction(L,state=>{\\n const current=previous.map((_,i)=>lua.lua_tonumber(state,i+2));\\n const properties={};lua.lua_pushnil(state);\",\n    \"after\": \"lua.lua_pushstring(L,to_luastring(fixture.replace(needle,'ABYSS_HOST_CONTROL(self); '+needle)));lua.lua_setglobal(L,to_luastring('BASELINE_FIXTURE'));\\nconst rows=[];let previous=[0,0,0,0,0],previousProperties={},previousVisibleCalls=0;\\nlua.lua_pushjsfunction(L,state=>{\\n const current=previous.map((_,i)=>lua.lua_tonumber(state,i+2));\\n lua.lua_getfield(state,7,to_luastring('SetVisible'));\\n const visibleCalls=lua.lua_tonumber(state,-1);lua.lua_pop(state,1);\\n const properties={};lua.lua_pushnil(state);\"\n   },\n   {\n    \"at\": 42,\n    \"before\": \" rows.push({phase:to_jsstring(lua.lua_tostring(state,1)),counts:current.map((value,i)=>value-previous[i]),\\n  properties:Object.fromEntries(Object.entries(properties).map(([key,value])=>[key,value-(previousProperties[key]??0)]))});\\n previous=current;previousProperties=properties;return 0;\\n});lua.lua_setglobal(L,to_luastring('BASELINE_MARK'));\",\n    \"after\": \" rows.push({phase:to_jsstring(lua.lua_tostring(state,1)),counts:current.map((value,i)=>value-previous[i]),\\n  visibility:[visibleCalls-previousVisibleCalls,(properties.visible??0)-(previousProperties.visible??0)],\\n  properties:Object.fromEntries(Object.entries(properties).map(([key,value])=>[key,value-(previousProperties[key]??0)]))});\\n previous=current;previousProperties=properties;previousVisibleCalls=visibleCalls;return 0;\\n});lua.lua_setglobal(L,to_luastring('BASELINE_MARK'));\"\n   }\n  ]\n },\n {\n  \"path\": \"tests/intent-visibility-cache.test.mjs\",\n  \"beforeSha256\": \"f06867480117cd768d2eb072af89f3e2faaabfdc395023eab053fa7b08b2cbf1\",\n  \"beforeBlob\": \"acf7d9073e4ec212c498933ed668debc75d2b67a\",\n  \"afterSha256\": \"588d6236310e872b3ba91fad17d47af3ba049938c58cb4af79ff8c661cb59b78\",\n  \"afterBlob\": \"185bd563fbf9fceee214bb70bae733628e2f4b48\",\n  \"hunks\": [\n   {\n    \"at\": 36,\n    \"before\": \"  const counts=r.stdout.split('\\\\n').filter(line=>line.startsWith('VISIBILITY_COUNTS '));assert.equal(counts.length,1);\\n  return {side,graph:graphs[0],counts:JSON.parse(counts[0].slice('VISIBILITY_COUNTS '.length))};\\n });\\n assert.equal(samples[1].graph,samples[0].graph,'complete final Host/run/native graph changed');\\n const idle=samples.map(s=>s.counts.find(row=>row.phase==='idle-300'));\\n // Entrance assertions now require the fixture to mirror each position write\\n // into anchoredPositionX/Y, which are measured separately below.\\n // The enemy name visibility guard saves one setter and property write per idle frame.\\n const anchorMirrors=idle.map(row=>(row.properties.anchoredPositionX??0)+(row.properties.anchoredPositionY??0));\\n assert.deepEqual(anchorMirrors,[1800,1800]);\\n assert.deepEqual(idle.map((row,i)=>row.counts.map((count,index)=>index===3?count-anchorMirrors[i]:count)),\\n  [[900,0,3600,7200,0],[900,0,1500,5100,0]]);\\n for(let i=0;i<samples[0].counts.length;i++)for(const index of [0,1,4])assert.equal(samples[0].counts[i].counts[index],samples[1].counts[i].counts[index],'require/load/snapshot workload changed');\\n mkdirSync('build/intent-visibility',{recursive:true});\\n writeFileSync('build/intent-visibility/equivalence.json',JSON.stringify({\\n  beforeSource:createHash('sha256').update(readFileSync('tests/fixtures/intent-visibility/before.lua')).digest('hex'),\\n  afterSource:createHash('sha256').update(readFileSync('src/lua/abyss_battle_render_actors.lua')).digest('hex'),\\n  graphBytes:Buffer.byteLength(samples[0].graph),graphSha256:createHash('sha256').update(samples[0].graph).digest('hex'),\",\n    \"after\": \"  const counts=r.stdout.split('\\\\n').filter(line=>line.startsWith('VISIBILITY_COUNTS '));assert.equal(counts.length,1);\\n  const source=r.stdout.match(/^VISIBILITY_SOURCE ([a-f0-9]{64})\\\\r?$/m);\\n  assert.ok(source,'missing measured actor source digest');\\n  return {side,source:source[1],graph:graphs[0],counts:JSON.parse(counts[0].slice('VISIBILITY_COUNTS '.length))};\\n });\\n const [before,after]=samples;\\n const actorSource=createHash('sha256').update(readFileSync('src/lua/abyss_battle_render_actors.lua')).digest('hex');\\n assert.equal(after.source,actorSource,'after sample must run exact production actor source');\\n assert.notEqual(before.source,actorSource,'before sample must disable cache hits');\\n assert.equal(after.graph,before.graph,'complete final Host/run/native graph changed');\\n assert.deepEqual(before.counts.map(row=>row.phase),after.counts.map(row=>row.phase));\\n const idle=samples.map(s=>s.counts.find(row=>row.phase==='idle-300'));\\n // The shared fixture mirrors each position write into anchoredPositionX/Y.\\n const anchorMirrors=idle.map(row=>(row.properties.anchoredPositionX??0)+(row.properties.anchoredPositionY??0));\\n assert.deepEqual(anchorMirrors,[1800,1800]);\\n assert.deepEqual(idle.map(row=>row.counts),[[900,0,3300,8700,0],[900,0,1500,6900,0]]);\\n assert.deepEqual(idle.map(row=>row.visibility),[[1800,1800],[0,0]]);\\n for(let i=0;i<before.counts.length;i++){\\n  const a=before.counts[i],b=after.counts[i];\\n  for(const index of [0,1,4])assert.equal(a.counts[index],b.counts[index],'require/load/snapshot workload changed');\\n  assert.equal(a.counts[2]-a.visibility[0],b.counts[2]-b.visibility[0],`${a.phase}: non-visibility native calls changed`);\\n  assert.equal(a.counts[3]-a.visibility[1],b.counts[3]-b.visibility[1],`${a.phase}: non-visibility writes changed`);\\n }\\n mkdirSync('build/intent-visibility',{recursive:true});\\n writeFileSync('build/intent-visibility/equivalence.json',JSON.stringify({\\n  beforeSource:before.source,afterSource:after.source,\\n  historicalBeforeSource:createHash('sha256').update(readFileSync('tests/fixtures/intent-visibility/before.lua')).digest('hex'),\\n  graphBytes:Buffer.byteLength(samples[0].graph),graphSha256:createHash('sha256').update(samples[0].graph).digest('hex'),\"\n   }\n  ]\n },\n {\n  \"path\": \"tests/helpers/integrated-ci-source.mjs\",\n  \"beforeSha256\": \"2f7542fdeebd2b7fa58080883efa3d40f52bfc59199bc5a6f6711c86a6df76b0\",\n  \"beforeBlob\": \"88a42e54559e7fe5c900d0f00439755a9cd57d64\",\n  \"afterSha256\": \"f923c4a636bea1d1da7ea5711e31907bef8d39a15a69646077ea6a468636f209\",\n  \"afterBlob\": \"98d3b98c771512ddd396ab594d9d182b8ca05d32\",\n  \"hunks\": [\n   {\n    \"at\": 58,\n    \"before\": \"const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\\nconst integratedEvidenceSuccessors=Object.freeze({\",\n    \"after\": \"const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\\nconst integratedEvidenceSuccessors=Object.freeze({\"\n   },\n   {\n    \"at\": 105,\n    \"before\": \" 'tests/deck-browser-reveal-reuse.test.mjs':jsInventorySuccessors['tests/deck-browser-reveal-reuse.test.mjs'],\\n 'tests/helpers/intent-visibility-vm.mjs':{\\n  sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',\\n },\",\n    \"after\": \" 'tests/deck-browser-reveal-reuse.test.mjs':jsInventorySuccessors['tests/deck-browser-reveal-reuse.test.mjs'],\\n [intentVisibilityVm]:{\\n  sha256:'7af31468e561f257c14cd6989f8e423c5d4d060933a60197355f6fb0a86026f5',gitBlob:'75774b4947b1a5e7fa23dfbc90da8c8007484a0b',\\n },\"\n   },\n   {\n    \"at\": 142,\n    \"before\": \" if(!exactSourceMatches(source,binding))return false;\\n if(path!==relicCloseoutOwner&&path!=='.release-please-manifest.json'&&path!=='scripts/verify-delivery.mjs')return true;\\n const lf=norm(source);\",\n    \"after\": \" if(!exactSourceMatches(source,binding))return false;\\n if(path!==relicCloseoutOwner&&path!=='.release-please-manifest.json'&&path!=='scripts/verify-delivery.mjs'\\n   &&path!==intentVisibilityVm)return true;\\n const lf=norm(source);\"\n   },\n   {\n    \"at\": 184,\n    \"before\": \"export function assertIntegratedCurrent(read=readFileSync){\\n const rawRead=assertReleaseBootstrapCiCurrent(read);\",\n    \"after\": \"export function assertIntegratedCurrent(read=readFileSync){\\n const readLive=read;\\n const rawRead=assertReleaseBootstrapCiCurrent(read);\"\n   },\n   {\n    \"at\": 189,\n    \"before\": \"  const binding=integratedEvidenceSuccessors[path];\\n  const raw=binding?rawRead(path,'utf8'):read(path,'utf8');\\n  let source=path==='package.json'?checkedActorAlphaBuildPredecessor(path,raw):raw;\",\n    \"after\": \"  const binding=integratedEvidenceSuccessors[path];\\n  const current=binding?rawRead:read;\\n  const raw=(path===intentVisibilityVm?readLive:current)(path,'utf8');\\n  let source=path==='package.json'?checkedActorAlphaBuildPredecessor(path,raw):raw;\"\n   }\n  ]\n }\n]);\nexport function beforeIntentVisibilityComparison(path,raw){\n const row=intentVisibilityComparisonBackflow.find(owner=>owner.path===path);\n return beforeReleaseInventoryReplayTest(path,raw,row);\n}\n\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeIntentVisibilityComparison(path,raw);\n raw=beforeHotfixAbandonedMatchSource(path,raw);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/fork-preflight-source.mjs",
+  "beforeSha256": "75637efab02643cc97c3cdd5c8e55d2e0d6b978c2521280822a4c2ff48446fa2",
+  "beforeBlob": "36fd4134c0e41057ca31e440742c749bbb3a6543",
+  "afterSha256": "ed431ceafbb0de48d92bf8cd797cbc017bb1c2d3bd7dead9cca5067918e309ca",
+  "afterBlob": "6a04061358af2284175676f53afd8936c5b0d374",
+  "hunks": [
+   {
+    "at": 3,
+    "before": "import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';\nimport {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';\nimport {beforePosixDeadlineWorkflow,beforeWindowsDeadlineWorkflow} from './auto-merge-workflow.mjs';",
+    "after": "import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';\nimport {beforeIntentVisibilityComparison,beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';\nimport {beforePosixDeadlineWorkflow,beforeWindowsDeadlineWorkflow} from './auto-merge-workflow.mjs';"
+   },
+   {
+    "at": 1348,
+    "before": "function beforeCalibrationReplayOwner(path,source){\n if(path==='tests/lore-v2.test.mjs'||path==='tests/act1-choice-responsibilities.test.mjs'",
+    "after": "function beforeCalibrationReplayOwner(path,source){\n source=beforeIntentVisibilityComparison(path,source);\n if(path==='tests/lore-v2.test.mjs'||path==='tests/act1-choice-responsibilities.test.mjs'"
+   },
+   {
+    "at": 1598,
+    "before": "function beforeV25DeadlineIntegrated(path,source){\n if(path!==integratedFixture||!exactCheckoutSource(source,v25DeadlineIntegratedSuccessor))return source;",
+    "after": "function beforeV25DeadlineIntegrated(path,source){\n if(path===integratedFixture)source=beforeIntentVisibilityComparison(path,source);\n if(path!==integratedFixture||!exactCheckoutSource(source,v25DeadlineIntegratedSuccessor))return source;"
+   }
+  ]
+ }
+]);
+
+const candleSelectionContinuation=Object.freeze({
+ path:'tests/helpers/ui-selection-current-source.mjs',
+ beforeSha256:choiceEntranceContinuation.afterSha256,
+ beforeBlob:choiceEntranceContinuation.afterBlob,
+ afterSha256:'b580dd4aa4fa7fd7ef558b2b2ac268775279c08d7f7c40dc22eca4a526d63c81',
+ afterBlob:'1187511be19e386e8deda5caae31010c7bfb749d',
+ hunks:[
+  {at:740,
+   before:" ]\n});\nconst starterBrowserThemePath='tests/sts-character-browser.test.mjs';\n// Match only the reviewed generated-theme fixture before continuing the older",
+   after:" ]\n});\nconst candleCopierReceipt=Object.freeze({\n current:{sha256:'bdf626ff3d3014338161c8b2fe4a5ccc10281c595adbffc8f7f9e38775994ae9',gitBlob:'e7b13408a49b15cfe111dc84bb7d8cde83ac8833'},\n previous:sharedRuntimeReuseCopier.current,\n hunks:[\n  {at:977,\n   before:\" ]\\n});\\nfunction beforeReleaseReplayReader(path,raw){\\n if(path===runtime)return beforeSharedReleaseRuntimeReplay(path,raw);\",\n   after:\" ]\\n});\\nconst candleReplayReaders=Object.freeze({\\n 'tests/helpers/master-backflow-source.mjs':{\\n  current:{sha256:'300fb3041f0fdcba312af79edc0e43964ee8367a4296399cdba23577687e3ad7',gitBlob:'6fb1cb4821f8d64fc4fbaf87852ea19cf539f5de'},\\n  previous:{sha256:'6014caac1014eae826148c7da3c2d7d3d3bb585ea7c168e247d974c5503d7b67',gitBlob:'a8d83792b7dbe0ae780c97469b2882d0114c732a'},\\n  hunks:[{\\n   at:41,\\n   before:\\\"  ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],\\\",\\n   after:\\\"  ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],\\\\n  ['src/lua/abyss_lowcost_art.lua', ['db6f8a788780df28d37e4256579660796f72881ccd6c7a6994f2aeaf1ec7fa4f', '5857b7b5842e9013ba42c0c0f5f4776bb1fae197']],\\\",\\n  }],\\n },\\n 'tests/helpers/input-retirement-source.mjs':{\\n  current:{sha256:'a117d223920ac42e574208779e4bd4ad4f86a40befe2298a0bcc19e0476c88db',gitBlob:'3f4a9e4c3a128ab2f5e71147eac7eb9d9d7a63c4'},\\n  previous:{sha256:'e52b313959cd8834b1769546603f0d1212563d4b1c9d8592f970abf6f3afc4ba',gitBlob:'7aeedadf169523e27bc697d9db7aa44821847733'},\\n  hunks:[{\\n   at:290,\\n   before:'}\\\\n\\\\nexport function beforeInputRetirementStsSuite(paths,read,trustSuccessors){',\\n   after:\\\"}\\\\n\\\\nconst relicViewInputPath='tests/relic-view-input.test.mjs';\\\\nconst relicViewInputWithCandle=Object.freeze({\\\\n sha256:'885ca727f1333013e0975b1cb7a4eb6a099436265d6fd588d980f348abf7c607',\\\\n gitBlob:'469a2f02ab8b3611346c06a9bd73fff47eac97ba',\\\\n});\\\\nexport function beforeInputRetirementStsSuite(paths,read,trustSuccessors){\\\",\\n  },{\\n   at:303,\\n   before:\\\"  assert(names.delete(path)&&matches(read(path,'utf8'),identity),'fresh new StS inventory source: '+path);\\\",\\n   after:\\\"  const message='fresh new StS inventory source: '+path;\\\\n  assert(names.delete(path),message);\\\\n  const source=read(path,'utf8');\\\\n  const exact=matches(source,identity)||path===relicViewInputPath&&matches(source,relicViewInputWithCandle);\\\\n  assert(exact,message);\\\",\\n  }],\\n },\\n});\\nfunction beforeExactReplayReader(path,raw,readers){\\n if(!Object.hasOwn(readers,path))return raw;\\n const {current,previous,hunks}=readers[path];\\n const text=integrationClosureBytes(path,raw).toString('utf8');\\n if(!exactSourceMatches(text,current))return raw;\\n const crlf=text.replaceAll('\\\\n','\\\\r\\\\n');\\n assert(raw.equals(Buffer.from(text))||raw.equals(Buffer.from(crlf)),'uniform release replay owner: '+path);\\n const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,text);\\n assert(exactSourceMatches(prior,previous),'exact release replay owner predecessor: '+path);\\n return Buffer.from(prior);\\n}\\nfunction beforeReleaseReplayReader(path,raw){\\n if(path===runtime)return beforeSharedReleaseRuntimeReplay(path,raw);\",\n  },\n  {at:1026,\n   before:\"  }\\n }\\n if(!Object.hasOwn(releaseReplayReaders,path))return raw;\\n const {current,previous,hunks}=releaseReplayReaders[path];\\n const text=integrationClosureBytes(path,raw).toString('utf8');\\n if(!exactSourceMatches(text,current))return raw;\\n const crlf=text.replaceAll('\\\\n','\\\\r\\\\n');\\n assert(raw.equals(Buffer.from(text))||raw.equals(Buffer.from(crlf)),'uniform release replay owner: '+path);\\n const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,text);\\n assert(exactSourceMatches(prior,previous),'exact release replay owner predecessor: '+path);\\n return Buffer.from(prior);\\n}\\nfunction beforeReviewedCopySource(path,raw){\",\n   after:\"  }\\n }\\n return beforeExactReplayReader(path,raw,releaseReplayReaders);\\n}\\nfunction beforeReviewedCopySource(path,raw){\",\n  },\n  {at:1054,\n   before:\"  assert((path.startsWith('tests/helpers/')||path.startsWith('tests/fixtures/'))&&!path.split('/').includes('..'),'fixed helper path');\\n  const source=join(sourceDirectory,path),bytes=readFileSync(source);\\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bytes):bytes;\\n  let prior=raw;\\n  if(exactRelease){\",\n   after:\"  assert((path.startsWith('tests/helpers/')||path.startsWith('tests/fixtures/'))&&!path.split('/').includes('..'),'fixed helper path');\\n  const source=join(sourceDirectory,path),bytes=readFileSync(source);\\n  const bound=liveSource?beforeExactReplayReader(path,bytes,candleReplayReaders):bytes;\\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bound):bound;\\n  let prior=raw;\\n  if(exactRelease){\",\n  },\n ],\n});\nconst starterBrowserThemePath='tests/sts-character-browser.test.mjs';\n// Match only the reviewed generated-theme fixture before continuing the older",
+  },
+  {at:797,
+   before:" if(path===mapRouteIconFixturePath)return rewardTitleSources[path];\n if(path===selectionLayoutPath)return releaseSelectionOverlay;\n if(path===copierPath)return sharedRuntimeReuseCopier;\n if(path===returnedReadingReplayPath)return selectionRawEntranceReplay;\n return combinedReceipt(path)??receipt(path);",
+   after:" if(path===mapRouteIconFixturePath)return rewardTitleSources[path];\n if(path===selectionLayoutPath)return releaseSelectionOverlay;\n if(path===copierPath)return candleCopierReceipt;\n if(path===returnedReadingReplayPath)return selectionRawEntranceReplay;\n return combinedReceipt(path)??receipt(path);",
+  },
+  {at:813,
+   before:"}\n\nexport function beforeSelectionReceiptSource(path,source){\n if(path===starterBrowserThemePath)source=beforeReceipt(path,source,starterBrowserThemeReceipt);",
+   after:"}\n\nexport function beforeCandleCopier(path,source){\n return path===copierPath?beforeReceipt(path,source,candleCopierReceipt):source;\n}\n\nexport function beforeSelectionReceiptSource(path,source){\n if(path===starterBrowserThemePath)source=beforeReceipt(path,source,starterBrowserThemeReceipt);",
+  },
+  {at:826,
+   before:"  source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);\n }\n if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);\n if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,currentDetachedCopier),tinyHouseTraceCopier);\n if(path===copierPath)source=beforeReceipt(path,source,releaseDetachedBackflowCopier);",
+   after:"  source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);\n }\n if(path===copierPath){\n  source=beforeCandleCopier(path,source);\n  source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);\n }\n if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,currentDetachedCopier),tinyHouseTraceCopier);\n if(path===copierPath)source=beforeReceipt(path,source,releaseDetachedBackflowCopier);",
+  },
+ ],
+});
+
+const deckActorFailureReplay=Object.freeze({
+ "path": "tests/helpers/hotfix-deck-visibility-source.mjs",
+ "beforeSha256": "84107f35285a6f8e9db382bef3d097dd5725ab552e52948185330c68ed59f199",
+ "beforeBlob": "1159d5b05040fd2a2a3b21d45695576c555ec96d",
+ "afterSha256": "8acd4a105958cdf0c335b67fab37b2dd5118534a4b2166fc53dbf532ea874e1c",
+ "afterBlob": "6c92e70280d789ec81e3ed638c34c3a0e79a312b",
+ "hunks": [
+  {
+   "at": 135,
+   "before": "const activationReceipt=path=>Object.hasOwn(activationReceipts,path)?activationReceipts[path]:undefined;\n\nfunction restoreDeckVisibility(path,raw,row){\n if(!row)return raw;",
+   "after": "const activationReceipt=path=>Object.hasOwn(activationReceipts,path)?activationReceipts[path]:undefined;\n\n// #1111 native actor failure follows the retained activation proof.\nconst actorFailureReceipt=Object.freeze({\n \"path\": \"src/lua/abyss_battle_render_actors.lua\",\n \"beforeSha256\": \"ec132fafa212b9a57cbaaa7ce340aec31d2a50d6b91a08b5733718ae6d8fb7a2\",\n \"beforeBlob\": \"3f3674458bc5d740a339a2b5314d0dc3e21cb93d\",\n \"afterSha256\": \"4324e743fe30f9633163653918f4a62b6199e93c4e967ac81f37204bea2811d5\",\n \"afterBlob\": \"7ad93b4a5cf6fdb170946a13b5e8d5345202f902\",\n \"hunks\": [\n  {\n   \"at\": 355,\n   \"before\": \"    end\\n    local function suspendEnemies(rows)\\n        local ok,why=pcall(function()\\n            host.monsterSurfaces:select(rows,owner.run.combat)\",\n   \"after\": \"    end\\n    local function suspendEnemies(rows)\\n        local revision=owner.rewardRender\\n        local ok,why=pcall(function()\\n            host.monsterSurfaces:select(rows,owner.run.combat)\"\n  },\n  {\n   \"at\": 365,\n   \"before\": \"        end)\\n        if not ok then\\n            local cleaned,reason=pcall(owner.releaseMonsterSurfaces,owner)\\n            error(tostring(why)..(cleaned and '' or '; cleanup: '..tostring(reason)))\\n        end\\n    end\",\n   \"after\": \"        end)\\n        if not ok then\\n            -- A native callback can synchronously publish a newer render.\\n            if owner.rewardRender==revision or owner.completedRender~=owner.rewardRender then\\n                pcall(owner.releaseMonsterSurfaces,owner)\\n            end\\n            error(why,0)\\n        end\\n    end\"\n  }\n ]\n});\nconst actorFailure=path=>path===actorFailureReceipt.path?actorFailureReceipt:undefined;\n\nfunction restoreDeckVisibility(path,raw,row){\n if(!row)return raw;"
+  },
+  {
+   "at": 172,
+   "before": "\nexport function beforeHotfixDeckVisibility(path,raw){\n const prior=restoreDeckVisibility(path,raw,activationReceipt(path));\n return restoreDeckVisibility(path,prior,receipt(path));\n}\n\nexport function beforeCurrentDeckVisibility(path,raw){\n const activation=activationReceipt(path);\n const prior=restoreDeckVisibility(path,raw,activation);\n if(path.startsWith('src/lua/')&&activation)\n  assert.notStrictEqual(prior,raw,'fresh current production owner: '+path+' (production source)');\n const previous=restoreDeckVisibility(path,prior,receipt(path));\n if(path.startsWith('src/lua/')&&receipt(path))",
+   "after": "\nexport function beforeHotfixDeckVisibility(path,raw){\n const actor=restoreDeckVisibility(path,raw,actorFailure(path));\n const prior=restoreDeckVisibility(path,actor,activationReceipt(path));\n return restoreDeckVisibility(path,prior,receipt(path));\n}\n\nexport function beforeCurrentDeckVisibility(path,raw){\n const actor=restoreDeckVisibility(path,raw,actorFailure(path));\n if(actorFailure(path))\n  assert.notStrictEqual(actor,raw,'fresh current production owner: '+path+' (production source)');\n const activation=activationReceipt(path);\n const prior=restoreDeckVisibility(path,actor,activation);\n if(path.startsWith('src/lua/')&&activation)\n  assert.notStrictEqual(prior,actor,'fresh current production owner: '+path+' (production source)');\n const previous=restoreDeckVisibility(path,prior,receipt(path));\n if(path.startsWith('src/lua/')&&receipt(path))"
+  },
+  {
+   "at": 192,
+   "before": "\nexport function hotfixDeckVisibilityIdentity(path,raw){\n const activation=activationReceipt(path);\n const prior=restoreDeckVisibility(path,raw,activation);",
+   "after": "\nexport function hotfixDeckVisibilityIdentity(path,raw){\n const actor=actorFailure(path);\n if(actor&&restoreDeckVisibility(path,raw,actor)!==raw)return {sha256:actor.afterSha256,gitBlob:actor.afterBlob};\n const activation=activationReceipt(path);\n const prior=restoreDeckVisibility(path,raw,activation);"
+  }
+ ]
+});
+const intentVisibilityIntegrationReplay=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "ad42445db762ea3067b79baab50a5ee195828c4dc1ea4109a6ffd5cb77cbdc16",
+ "beforeBlob": "50890e52ed5c50a81653eca8a0e13e639a9ee5b1",
+ "afterSha256": "8ab229504fef07a7c313655fb51363987d29d83725f3bfc87ee873b8aa628760",
+ "afterBlob": "768ed76c5ef2fa4036befb88e00aa985245363ed",
+ "hunks": [
+  {
+   "at": 2680,
+   "before": " }\n]);\nexport function beforeIntentVisibilityComparison(path,raw){\n const row=intentVisibilityComparisonBackflow.find(owner=>owner.path===path);\n return beforeReleaseInventoryReplayTest(path,raw,row);",
+   "after": " }\n]);\nconst intentVisibilityIntegratedInputContinuation=Object.freeze({\n \"path\": \"tests/helpers/integrated-ci-source.mjs\",\n \"beforeSha256\": \"f923c4a636bea1d1da7ea5711e31907bef8d39a15a69646077ea6a468636f209\",\n \"beforeBlob\": \"98d3b98c771512ddd396ab594d9d182b8ca05d32\",\n \"afterSha256\": \"7cbfa460bd749d564678cf192532326cf70398cba8de5e050c67142ba337609a\",\n \"afterBlob\": \"b23cdea72c9671a2ddd4c97b57f0b471da1f0e6e\",\n \"hunks\": [\n  {\n   \"at\": 58,\n   \"before\": \"const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\\nconst integratedEvidenceSuccessors=Object.freeze({\\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow.\",\n   \"after\": \"const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\\nconst priorIntentVisibilityVm=Object.freeze({\\n sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',\\n});\\nconst integratedEvidenceSuccessors=Object.freeze({\\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow.\"\n  },\n  {\n   \"at\": 152,\n   \"before\": \" const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]\\n  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\\n if(!binding||!matchesIntegratedEvidence(path,source,binding))return source;\\n const prior=integratedCiProof.files[path].current.source;\\n return source.includes('\\\\r\\\\n')?prior.replaceAll('\\\\n','\\\\r\\\\n'):prior;\",\n   \"after\": \" const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]\\n  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\\n    (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;\\n const prior=integratedCiProof.files[path].current.source;\\n return source.includes('\\\\r\\\\n')?prior.replaceAll('\\\\n','\\\\r\\\\n'):prior;\"\n  }\n ]\n});\nexport function beforeIntentVisibilityComparison(path,raw){\n raw=beforeReleaseInventoryReplayTest(path,raw,intentVisibilityIntegratedInputContinuation);\n const row=intentVisibilityComparisonBackflow.find(owner=>owner.path===path);\n return beforeReleaseInventoryReplayTest(path,raw,row);"
+  }
+ ]
+});
+const coveredHandHelperReplay={
+ "path": "tests/helpers/hotfix-deck-visibility-source.mjs",
+ "beforeSha256": "8acd4a105958cdf0c335b67fab37b2dd5118534a4b2166fc53dbf532ea874e1c",
+ "beforeBlob": "6c92e70280d789ec81e3ed638c34c3a0e79a312b",
+ "afterSha256": "5bf31048c09b45375c6e46c417f069158f9a3a1b945ba9dee437ae3b9b7e42aa",
+ "afterBlob": "6421e9c0d38eb49984b804347abab6df67c6482d",
+ "hunks": [
+  {
+   "at": 173,
+   "before": "export function beforeHotfixDeckVisibility(path,raw){",
+   "after": "const coveredHandReplay=Object.freeze([\n {\n  \"path\": \"src/lua/abyss_battle_card_glow.lua\",\n  \"beforeSha256\": \"7da4b18179429741a680bf8ad3277f77857127817ff7138c1faf0cd59bbe9097\",\n  \"beforeBlob\": \"dc793fd0b7a67b693dcaa67cdc6fc2bfe2a63cc9\",\n  \"afterSha256\": \"a98ca07fabe1f86061c98376f71bb63d0e73ce0bb0ac9bbcfface125a6dc711e\",\n  \"afterBlob\": \"1b9e630f56ca572c73e24f7e9580ef541ad2f3ea\",\n  \"hunks\": [\n   {\n    \"at\": 24,\n    \"before\": \"function M.clear(box)\",\n    \"after\": \"local function clearCurrent(current)return not current or current()end\\nlocal function hideClearedPart(control,current)\\n    if not clearCurrent(current) then return false end\\n    if not control or control.alive==false then return true end\\n    local accepted=control:SetVisible(false)\\n    return clearCurrent(current) and (not current or accepted~=false)\\nend\\nfunction M.clear(box,current)\\n    if not clearCurrent(current) then return false end\"\n   },\n   {\n    \"at\": 34,\n    \"before\": \"    if not state then return end\",\n    \"after\": \"    if not state then return true end\"\n   },\n   {\n    \"at\": 38,\n    \"before\": \"    if box.alive==false then return end\",\n    \"after\": \"    if not clearCurrent(current) then return false end\\n    if box.alive==false then return end\"\n   },\n   {\n    \"at\": 41,\n    \"before\": \"    if not rim or rim.alive==false then return end\",\n    \"after\": \"    if not clearCurrent(current) then return false end\\n    if not rim or rim.alive==false then return end\"\n   },\n   {\n    \"at\": 44,\n    \"before\": \"    if soft and soft.alive~=false then soft:SetVisible(false)end\",\n    \"after\": \"    if not hideClearedPart(soft,current) then return false end\"\n   },\n   {\n    \"at\": 47,\n    \"before\": \"        if pulse and pulse.alive~=false then pulse:SetVisible(false)end\",\n    \"after\": \"        if not hideClearedPart(pulse,current) then return false end\"\n   },\n   {\n    \"at\": 49,\n    \"before\": \"end\",\n    \"after\": \"    return true\\nend\"\n   }\n  ]\n },\n {\n  \"path\": \"src/lua/abyss_battle_card_view.lua\",\n  \"beforeSha256\": \"3f988c7bd597c7b8fe73d870ee478c0b82a7baf019b83574288bfa93c9ac583b\",\n  \"beforeBlob\": \"88efabc14be85370cf5b5b8cf1f186c806623619\",\n  \"afterSha256\": \"de29fb6d9d681ad30a72581452b81b3dc0d53e1595a5b6ca42496c8f6f702bbb\",\n  \"afterBlob\": \"226d423b6436bce3afdea628a82e1d08ce717e78\",\n  \"hunks\": [\n   {\n    \"at\": 296,\n    \"before\": \"local function releaseCoveredHand(child)\",\n    \"after\": \"local function releaseCoveredHand(child,current)\"\n   },\n   {\n    \"at\": 299,\n    \"before\": \"        local box=child('card'..i)\",\n    \"after\": \"        if not current() then return false end\\n        local box=child('card'..i)\"\n   },\n   {\n    \"at\": 301,\n    \"before\": \"        CardGlow.clear(box)\\n        local hidden=box:GetChild('nativePlayableRim'):SetVisible(false)~=false\\n        local _,released=CardDisplay.clearNativeArt(box)\\n        cleared=hidden and released and cleared\",\n    \"after\": \"        if not current() then return false end\\n        local glow=CardGlow.clear(box,current)\\n        if not current() then return false end\\n        local rim=box:GetChild('nativePlayableRim')\\n        if not current() then return false end\\n        local hidden=rim:SetVisible(false)~=false\\n        if not current() then return false end\\n        local _,released=CardDisplay.clearNativeArt(box,nil,current)\\n        if not current() then return false end\\n        cleared=glow~=false and hidden and released and cleared\"\n   },\n   {\n    \"at\": 533,\n    \"before\": \"    local function suspendHand()\",\n    \"after\": \"    local function suspendHand(current)\"\n   },\n   {\n    \"at\": 536,\n    \"before\": \"        if not handSuspended then handSuspended=releaseCoveredHand(child) end\",\n    \"after\": \"        local paint=handPaint\\n        local function valid()return handPaint==paint and (not current or current())end\\n        if not handSuspended then\\n            local accepted=releaseCoveredHand(child,valid)\\n            if not valid() then return false end\\n            if current then assert(accepted,'suspended hand retirement rejected') end\\n            handSuspended=accepted\\n        end\\n        return valid()\"\n   }\n  ]\n },\n {\n  \"path\": \"src/lua/abyss_battle_render.lua\",\n  \"beforeSha256\": \"4835fda2fdb55457425ef71c3daad8f0f7074495f998a37949e8042b8c61b5ba\",\n  \"beforeBlob\": \"8f6b02d0c1a4137bce08297e566e8a714086c462\",\n  \"afterSha256\": \"cb36425b617c63837877c6fba1c7fc30a59cba82b1ef5beef0aa64ba8f04dfd3\",\n  \"afterBlob\": \"0b72b395883206f8074069da880c432e4fb65cfa\",\n  \"hunks\": [\n   {\n    \"at\": 53,\n    \"before\": \"            host.cardView.suspendHand()\",\n    \"after\": \"            local function current()\\n                return self.rewardRender==revision and self.run==run and run.combat==frame.battle\\n                    and run.phase=='combat' and not self.active and self.suspendedBattle==frame.battle\\n                    and not host.monsterSurfaces.engineDestroyed\\n            end\\n            if not current() or not host.cardView.suspendHand(current) then return end\"\n   }\n  ]\n },\n {\n  \"path\": \"src/lua/abyss_card_display.lua\",\n  \"beforeSha256\": \"0632a0de96a618aebe803efa099d08011460ae283fddd6ebb290da125171cdc4\",\n  \"beforeBlob\": \"eb83a38755daa39bf9676b5740b901d0a16762b8\",\n  \"afterSha256\": \"9f9033cc8ff6f8b5cdf9d1d48cc295b787e4f0131407e5b3b40d30d75f4979fe\",\n  \"afterBlob\": \"39de4f668f2a0c8ab3dc73c851894ae5b0005d4e\",\n  \"hunks\": [\n   {\n    \"at\": 100,\n    \"before\": \"function M.clearNativeArt(box,fallback)\",\n    \"after\": \"local function clearAppliedArt(box,pool,intent,current)\\n    if not intent then hideNative(pool)end\\n    if current and not current() then return false end\\n    local previous=appliedArt[pool]\\n    if previous then\\n        local clean=true\\n        for _,control in ipairs(previous.controls)do\\n            if not hideNative(control)then clean=false end\\n            if current and not current() then return false end\\n            if intent and not NativeArtRuntime.owns(intent)then\\n                invalidateStatic(box,pool,previous.controls);return false\\n            end\\n        end\\n        if not clean then invalidateStatic(box,pool,previous.controls);return false end\\n    end\\n    appliedArt[pool]=nil\\n    return true\\nend\\nfunction M.clearNativeArt(box,fallback,current)\\n    if current and not current() then return nil,false end\"\n   },\n   {\n    \"at\": 121,\n    \"before\": \"    local intent=NativeArtRuntime.release(box,fallback,pool)\",\n    \"after\": \"    if current and not current() then return nil,false end\\n    local intent=NativeArtRuntime.release(box,fallback,pool)\"\n   },\n   {\n    \"at\": 123,\n    \"before\": \"    if box.alive==false or intent and not NativeArtRuntime.owns(intent) then return intent,false end\",\n    \"after\": \"    if current and not current() then return intent,false end\\n    if box.alive==false or intent and not NativeArtRuntime.owns(intent) then return intent,false end\"\n   },\n   {\n    \"at\": 125,\n    \"before\": \"    if pool then\\n        if not intent then hideNative(pool)end\\n        local previous=appliedArt[pool]\\n        if previous then\\n            local clean=true\\n            for _,control in ipairs(previous.controls)do\\n                if not hideNative(control)then clean=false end\\n                if intent and not NativeArtRuntime.owns(intent)then\\n                    invalidateStatic(box,pool,previous.controls);return intent,false\\n                end\\n            end\\n            if not clean then invalidateStatic(box,pool,previous.controls);return intent,false end\\n        end\\n        appliedArt[pool]=nil\\n    end\",\n    \"after\": \"    if pool and not clearAppliedArt(box,pool,intent,current) then return intent,false end\"\n   }\n  ]\n },\n {\n  \"path\": \"tests/deck-browser-reveal-reuse.test.mjs\",\n  \"beforeSha256\": \"973b72c3b2c05beb5cbce0aa8bbda5b8c6036fcd629f62f6b62ff4c527dd568a\",\n  \"beforeBlob\": \"8c14778f76559328546bdb4a19c4c9ea8b5e4ee7\",\n  \"afterSha256\": \"8d05cbcb9cbf6c5c23b6b18c9c1f2f65fecb92f1fd762a9270a5fd29e268e888\",\n  \"afterBlob\": \"c3ef7bdc334334d59f90afc262969cc828a69a8e\",\n  \"hunks\": [\n   {\n    \"at\": 2,\n    \"before\": \"import {mkdtempSync,mkdirSync,readdirSync,rmSync,writeFileSync} from 'node:fs';\",\n    \"after\": \"import {mkdtempSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';\"\n   },\n   {\n    \"at\": 14,\n    \"before\": \"test('post-paint fast publication is limited to existing deck content and Neow text, and never trusts pre-paint readiness',()=>{\",\n    \"after\": \"test('official deck cover cannot retire a newer hand glow or native art lease',async t=>{\\n const base=resolve('.artifacts/test-tmp');mkdirSync(base,{recursive:true});const out=mkdtempSync(join(base,'deck-covered-hand-'));\\n t.after(()=>rmSync(out,{recursive:true,force:true}));\\n buildLuaData('data',join(out,'abyss_data.lua'));buildUI(out,undefined,{officialAssets:true});\\n const preloads=readdirSync(out).filter(name=>name.endsWith('.lua')).map(name=>\\n  `package.preload[${luaString(name.slice(0,-4))}]=assert(loadfile(${luaString(join(out,name).replaceAll('\\\\\\\\','/'))}))`).join('\\\\n');\\n const body=(name,prelude='')=>`package.path='src/lua/?.lua;'..package.path\\n${preloads}\\n${prelude}\\nABYSS_COVER_CASE=${luaString(name)};dofile('tests/lua/support/hotfix_deck_covered_hand.lua')`;\\n for(const name of ['reentry-read','reentry-glow','reentry-art','reentry-hand','reject-hand'])\\n  await t.test(name,()=>lua(body(name)));\\n const mutants=[\\n  ['abyss_battle_card_view','local function valid()return handPaint==paint and (not current or current())end',\\n   'local function valid()return true end','reentry-glow',/old hand cleanup hid the newer playable glow/],\\n  ['abyss_card_display',\\\"    if current and not current() then return nil,false end\\\\n    local intent=NativeArtRuntime.release\\\",\\n   '    local intent=NativeArtRuntime.release','reentry-art',/old covered cleanup destroyed the new active art lease/],\\n ];\\n for(const [name,anchor,replacement,scenario,failure]of mutants)await t.test(`rejects ${scenario} without its ownership check`,()=>{\\n  const source=readFileSync(`src/lua/${name}.lua`,'utf8').replaceAll('\\\\r\\\\n','\\\\n');\\n  assert.equal(source.split(anchor).length,2);\\n  const prelude=`package.preload[${luaString(name)}]=assert(load(${luaString(source.replace(anchor,replacement))},'@cover-mutant'))`;\\n  const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body(scenario,prelude)],\\n   {encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});\\n  assert.ifError(result.error);assert.notEqual(result.status,0,'mutant survived');assert.match(result.stdout+result.stderr,failure);\\n });\\n});\\ntest('post-paint fast publication is limited to existing deck content and Neow text, and never trusts pre-paint readiness',()=>{\"\n   }\n  ]\n }\n]);\nconst coveredHandReceipt=path=>coveredHandReplay.find(row=>row.path===path);\n\nexport function beforeHotfixCoveredHandSource(path,raw){\n return restoreDeckVisibility(path,raw,coveredHandReceipt(path));\n}\n\nexport function beforeHotfixDeckVisibility(path,raw){"
+  },
+  {
+   "at": 322,
+   "before": " const actor=restoreDeckVisibility(path,raw,actorFailure(path));",
+   "after": " raw=beforeHotfixCoveredHandSource(path,raw);\n const actor=restoreDeckVisibility(path,raw,actorFailure(path));"
+  },
+  {
+   "at": 329,
+   "before": " const actor=restoreDeckVisibility(path,raw,actorFailure(path));",
+   "after": " const covered=beforeHotfixCoveredHandSource(path,raw);\n if(path.startsWith('src/lua/')&&coveredHandReceipt(path))\n  assert.notStrictEqual(covered,raw,'fresh current production owner: '+path+' (covered hand)');\n raw=covered;\n const actor=restoreDeckVisibility(path,raw,actorFailure(path));"
+  },
+  {
+   "at": 347,
+   "before": " const actor=actorFailure(path);",
+   "after": " const hand=coveredHandReceipt(path);\n if(hand&&beforeHotfixCoveredHandSource(path,raw)!==raw)return {sha256:hand.afterSha256,gitBlob:hand.afterBlob};\n const actor=actorFailure(path);"
+  }
+ ]
+};
+
+const rewardPublicationReplay=Object.freeze({
+ "path": "tests/helpers/hotfix-choice-retry-source.mjs",
+ "beforeSha256": "e6d9f58824cb9ad99764f0e9eeb7a3ee63cab41efd945e1d39f53b8220750330",
+ "beforeBlob": "4f6a82d8a5e03c1b9ba3f445a16d952f91bbd847",
+ "afterSha256": "7daa3d963dab3c86a447020236af4824a76c70201b2ca1f6b382971c557e0b97",
+ "afterBlob": "06b36be0f6b4f8c01d5c452671fabf9bf79b01a9",
+ "hunks": [
+  {
+   "at": 96,
+   "before": " }\n];\nconst bindings=new Map(rows.map(row=>[row.path,row]));\nfunction choiceRetryBinding(path,raw){\n const proof=bindings.get(path);\n if(!proof)return;\n const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;",
+   "after": " }\n];\nconst rewardPublication=Object.freeze({\n \"path\": \"src/lua/abyss_page_reveal.lua\",\n \"beforeSha256\": \"efe6c8601f2c29e1476a7087d1192aef72e8734bfd4ba85d9ec920fdde3f5da7\",\n \"beforeBlob\": \"fe525ca1d398f1c66d44fa37cc23a989e66a953a\",\n \"afterSha256\": \"f903f2f28df430154ddf9d4ed6ce8a10841a94fbbc543c46d63e70f09ed0612d\",\n \"afterBlob\": \"bb951abcb4c808e2777d7c0d063a31c1b65faeab\",\n \"hunks\": [\n  {\n   \"at\": 16,\n   \"before\": \"    local before=ticket.intent\\n    if same(before,intent) then return true end\\n    if not roomPainted or not ticket.fast or before.page~='nodePanel'\\n        or before.nodeType~='event' or not before.event then return false end\\n    local painted={}\\n    for key,value in pairs(before)do painted[key]=value end\",\n   \"after\": \"    local before=ticket.intent\\n    if same(before,intent) then return true end\\n    if not roomPainted or not ticket.fast then return false end\\n    -- A reward paint can initialize the list on the battle already on screen.\\n    if before.page=='battlePanel' and before.battle and before.phase=='reward' and before.rewards==nil\\n        and intent.rewards=='list' and same(before,intent,'rewards') then\\n        ticket.changed=true\\n        return true\\n    end\\n    if before.page~='nodePanel' or before.nodeType~='event' or not before.event then return false end\\n    local painted={}\\n    for key,value in pairs(before)do painted[key]=value end\"\n  }\n ]\n});\nconst bindings=new Map(rows.map(row=>[row.path,row]));\nfunction choiceRetryBinding(raw,proof){\n if(!proof)return;\n const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;"
+  },
+  {
+   "at": 118,
+   "before": " if(source!==lf&&source!==lf.replaceAll('\\n','\\r\\n'))return;\n const identity={sha256:proof.afterSha256,gitBlob:proof.afterBlob};\n if(exactSourceMatches(lf,identity))return {proof,lf,source,buffered};\n}\nexport function beforeHotfixChoiceRetry(path,raw){\n const binding=choiceRetryBinding(path,raw);\n if(!binding)return raw;\n const {proof,lf,source,buffered}=binding;\n const restored=restoreExactFixtureHunks(proof,path,lf);\n assert(exactSourceMatches(restored,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),\n  'complete mandatory choice recovery predecessor: '+path);\n const output=source===lf?restored:restored.replaceAll('\\n','\\r\\n');\n return buffered?Buffer.from(output):output;\n}\n\nexport function beforeCurrentHotfixChoiceRetry(path,raw,message='fresh current production owner: '){\n const prior=beforeHotfixChoiceRetry(path,raw);\n if(bindings.has(path))assert.notEqual(prior,raw,message+path);\n return prior;\n}",
+   "after": " if(source!==lf&&source!==lf.replaceAll('\\n','\\r\\n'))return;\n const identity={sha256:proof.afterSha256,gitBlob:proof.afterBlob};\n if(exactSourceMatches(lf,identity))return {lf,source,buffered};\n}\nfunction restoreChoiceRetry(path,raw,proof){\n const binding=choiceRetryBinding(raw,proof);\n if(!binding)return raw;\n const {lf,source,buffered}=binding;\n const restored=restoreExactFixtureHunks(proof,path,lf);\n assert(exactSourceMatches(restored,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),\n  'complete choice recovery or reward publication predecessor: '+path);\n const output=source===lf?restored:restored.replaceAll('\\n','\\r\\n');\n return buffered?Buffer.from(output):output;\n}\n\nfunction beforeRewardPublication(path,raw){\n return path===rewardPublication.path?restoreChoiceRetry(path,raw,rewardPublication):raw;\n}\n\nexport function beforeHotfixChoiceRetry(path,raw){\n return restoreChoiceRetry(path,beforeRewardPublication(path,raw),bindings.get(path));\n}\n\nexport function beforeCurrentHotfixChoiceRetry(path,raw,message='fresh current production owner: '){\n const published=beforeRewardPublication(path,raw);\n if(path===rewardPublication.path)assert.notEqual(published,raw,message+path);\n const prior=restoreChoiceRetry(path,published,bindings.get(path));\n if(bindings.has(path))assert.notEqual(prior,published,message+path);\n return prior;\n}"
+  }
+ ]
+});
+const rewardHostPublicationReplay=Object.freeze({
+ "path": "tests/helpers/hotfix-deck-visibility-source.mjs",
+ "beforeSha256": "5bf31048c09b45375c6e46c417f069158f9a3a1b945ba9dee437ae3b9b7e42aa",
+ "beforeBlob": "6421e9c0d38eb49984b804347abab6df67c6482d",
+ "afterSha256": "44af639312a2d1fe2dca550cafa4f2778d67078cdde9ac7c9abe53153d1de72c",
+ "afterBlob": "06bfbc30c37e0d0b41c143244001d017354a47e5",
+ "hunks": [
+  {
+   "at": 319,
+   "before": "}\n\nexport function beforeHotfixDeckVisibility(path,raw){\n raw=beforeHotfixCoveredHandSource(path,raw);\n const actor=restoreDeckVisibility(path,raw,actorFailure(path));",
+   "after": "}\n\nconst rewardPublication=Object.freeze({\n \"path\": \"src/lua/abyss_game_ui_view.lua\",\n \"beforeSha256\": \"d00340c182019d4cfceb9927c0cde357ff9c6db751a0a0a1eb95e9c1d80c6140\",\n \"beforeBlob\": \"3d49108b1c24b5c996b498b4f2dd7faf24e2938b\",\n \"afterSha256\": \"066ce107c0338db3dfbabb21f6a865000233f1caa164b3855441a0c1bea2d1a8\",\n \"afterBlob\": \"6a9e97935ca3da97eda076a06a3050ac105d4b32\",\n \"hunks\": [\n  {\n   \"at\": 712,\n   \"before\": \"end\\nlocal function finishReveal(self,platform,roomPainted)\\n    local intent=PageReveal.intent(self)\\n    PageReveal.registerSource(platform,intent.page)\\n    if self.pageReveal then\\n        self.pageReveal:finish(intent,roomPainted)\\n        if not self.selectionMotion and self.pageReveal.localOnly and self.pageReveal:covered()then\\n            CharacterView.render(self.root:GetChild('characterPanel'),self.characterSelection,platform,false)\\n        end\\n    end\\nend\\nlocal function publishCharacter(self,platform,syncPortraits,retained)\",\n   \"after\": \"end\\nlocal function finishReveal(self,platform,roomPainted)\\n    if self.disabled then return false end\\n    local intent=PageReveal.intent(self)\\n    PageReveal.registerSource(platform,intent.page)\\n    if self.pageReveal then\\n        self.pageReveal:finish(intent,roomPainted)\\n        if self.disabled then return false end\\n        if not self.selectionMotion and self.pageReveal.localOnly and self.pageReveal:covered()then\\n            CharacterView.render(self.root:GetChild('characterPanel'),self.characterSelection,platform,false)\\n        end\\n    end\\nend\\nlocal function revealPainted(self,run,battle,render)\\n    if self.mode~='battle' then return self.nodeUI.visible and not self.nodeUI.pendingOwner end\\n    local view=self.battleUI\\n    return battle and visibilityRunCurrent(self,run,battle) and run.phase=='reward'\\n        and view.active and view.viewRun==run and view.viewBattle==battle and view.rewardScreen=='list'\\n        and view.rewardRender==render and view.completedRender==render\\nend\\nlocal function publishCharacter(self,platform,syncPortraits,retained)\"\n  },\n  {\n   \"at\": 839,\n   \"before\": \"            local coveredPaint,recoverBattle,current=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)\\n            if current==false then return end\\n            renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,coveredPaint,recoverBattle)\\n            bgm:update(self.settlementRequested and \\\"stop\\\" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))\",\n   \"after\": \"            local coveredPaint,recoverBattle,current=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)\\n            if current==false then return end\\n            local battle,render=run and run.combat,(self.battleUI.rewardRender or 0)+1\\n            renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,coveredPaint,recoverBattle)\\n            bgm:update(self.settlementRequested and \\\"stop\\\" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))\"\n  },\n  {\n   \"at\": 847,\n   \"before\": \"            local retained=syncPortraits()\\n            CardSkin.endFrame(surfaceFrame,surfaceScopes(self))\\n            finishReveal(self,platform,self.nodeUI.visible and not self.nodeUI.pendingOwner)\\n            publishCharacter(self,platform,syncPortraits,retained)\\n            paintReveal(self)\",\n   \"after\": \"            local retained=syncPortraits()\\n            CardSkin.endFrame(surfaceFrame,surfaceScopes(self))\\n            if finishReveal(self,platform,revealPainted(self,run,battle,render))==false then return end\\n            publishCharacter(self,platform,syncPortraits,retained)\\n            paintReveal(self)\"\n  }\n ]\n});\nconst rewardPublicationReceipt=path=>path===rewardPublication.path?rewardPublication:undefined;\n\nexport function beforeHotfixDeckVisibility(path,raw){\n raw=restoreDeckVisibility(path,raw,rewardPublicationReceipt(path));\n raw=beforeHotfixCoveredHandSource(path,raw);\n const actor=restoreDeckVisibility(path,raw,actorFailure(path));"
+  },
+  {
+   "at": 354,
+   "before": "\nexport function beforeCurrentDeckVisibility(path,raw){\n const covered=beforeHotfixCoveredHandSource(path,raw);\n if(path.startsWith('src/lua/')&&coveredHandReceipt(path))",
+   "after": "\nexport function beforeCurrentDeckVisibility(path,raw){\n const reward=restoreDeckVisibility(path,raw,rewardPublicationReceipt(path));\n if(rewardPublicationReceipt(path))\n  assert.notStrictEqual(reward,raw,'fresh current production owner: '+path+' (production source)');\n raw=reward;\n const covered=beforeHotfixCoveredHandSource(path,raw);\n if(path.startsWith('src/lua/')&&coveredHandReceipt(path))"
+  },
+  {
+   "at": 376,
+   "before": "\nexport function hotfixDeckVisibilityIdentity(path,raw){\n const hand=coveredHandReceipt(path);\n if(hand&&beforeHotfixCoveredHandSource(path,raw)!==raw)return {sha256:hand.afterSha256,gitBlob:hand.afterBlob};",
+   "after": "\nexport function hotfixDeckVisibilityIdentity(path,raw){\n const reward=rewardPublicationReceipt(path);\n if(reward&&restoreDeckVisibility(path,raw,reward)!==raw)return {sha256:reward.afterSha256,gitBlob:reward.afterBlob};\n const hand=coveredHandReceipt(path);\n if(hand&&beforeHotfixCoveredHandSource(path,raw)!==raw)return {sha256:hand.afterSha256,gitBlob:hand.afterBlob};"
+  }
+ ]
+});
+const choiceOwnershipReplayContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/hotfix-node-destroy-source.mjs",
+  "beforeSha256": "9732a361a8314ab89b9e88b251e0e984cac521158dea6cdc64a4bc374be3effd",
+  "beforeBlob": "cc318f4a829df21ce297569603f3575d36b991ae",
+  "afterSha256": "0edbab94bd1c76e18a52fda3b828680f6d36ef89cec0f7d5dc03a7a545c9031c",
+  "afterBlob": "599a91be912ab210755df031a5ccd7f5697785e0",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import assert from 'node:assert/strict';",
+    "after": "import {beforeHotfixChoiceOwnership,beforeCurrentChoiceOwnership} from './hotfix-choice-ownership-source.mjs';\nimport assert from 'node:assert/strict';"
+   },
+   {
+    "at": 551,
+    "before": "export function beforeHotfixNodeDestroy(path,raw){\n const beforePointer=beforeCurrentNodePointer(path,raw);",
+    "after": "export function beforeHotfixNodeDestroy(path,raw){\n raw=beforeHotfixChoiceOwnership(path,raw);\n const beforePointer=beforeCurrentNodePointer(path,raw);"
+   },
+   {
+    "at": 559,
+    "before": " return (path,...args)=>{\n  const raw=read(path,...args);\n  if(!path.startsWith('src/lua/'))return raw;",
+    "after": " return (path,...args)=>{\n  const raw=beforeCurrentChoiceOwnership(path,read(path,...args));\n  if(!path.startsWith('src/lua/'))return raw;"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/release-closure-fixture-source.mjs",
+  "beforeSha256": "8ab229504fef07a7c313655fb51363987d29d83725f3bfc87ee873b8aa628760",
+  "beforeBlob": "768ed76c5ef2fa4036befb88e00aa985245363ed",
+  "afterSha256": "b73e09b8a481e87994acd0454894a2fcfb7565a30d403751c28681753b1ce336",
+  "afterBlob": "ef60699207a517fd4ef0477b0e5761b1fd8f38e7",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import {beforeHotfixDeckVisibility} from './hotfix-deck-visibility-source.mjs';",
+    "after": "import {beforeHotfixChoiceOwnership} from './hotfix-choice-ownership-source.mjs';\nimport {beforeHotfixDeckVisibility} from './hotfix-deck-visibility-source.mjs';"
+   },
+   {
+    "at": 2708,
+    "before": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeIntentVisibilityComparison(path,raw);",
+    "after": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixChoiceOwnership(path,raw);\n raw=beforeIntentVisibilityComparison(path,raw);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/release-enemy-clearance-source.mjs",
+  "beforeSha256": "1e11f2ed8a5027c0e9ea3a1573ca14971500389cf314b58a7f9fc4c890bb96e2",
+  "beforeBlob": "697b1ff99a3796b551d7b5fee08a577e3680a6d5",
+  "afterSha256": "6e142f244e270b6c90c68afb3ded5f8d492685cf4ec1c10f946c2f90f2799c66",
+  "afterBlob": "c91d395b826bb23528ce7d92283b1fdcea5e6ac6",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import {beforeHotfixDeckVisibility,hotfixDeckVisibilityIdentity} from './hotfix-deck-visibility-source.mjs';",
+    "after": "import {beforeHotfixChoiceOwnership,hotfixChoiceOwnershipIdentity} from './hotfix-choice-ownership-source.mjs';\nimport {beforeHotfixDeckVisibility,hotfixDeckVisibilityIdentity} from './hotfix-deck-visibility-source.mjs';"
+   },
+   {
+    "at": 530,
+    "before": "export function releaseEnemyClearanceIdentity(path,source) {\n const visibility=hotfixDeckVisibilityIdentity(path,source);",
+    "after": "export function releaseEnemyClearanceIdentity(path,source) {\n const choiceOwner=hotfixChoiceOwnershipIdentity(path,source);\n if(choiceOwner)return choiceOwner;\n const visibility=hotfixDeckVisibilityIdentity(path,source);"
+   },
+   {
+    "at": 545,
+    "before": "export function releaseEnemyClearanceStage(path,source) {\n source=beforeHotfixDeckVisibility(path,source);",
+    "after": "export function releaseEnemyClearanceStage(path,source) {\n source=beforeHotfixChoiceOwnership(path,source);\n source=beforeHotfixDeckVisibility(path,source);"
+   },
+   {
+    "at": 759,
+    "before": "export function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeHotfixDeckVisibility(path,raw);",
+    "after": "export function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeHotfixChoiceOwnership(path,raw);\n raw=beforeHotfixDeckVisibility(path,raw);"
+   }
+  ]
+ }
+]);
+
+const legacySourceReaderFixtureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "b73e09b8a481e87994acd0454894a2fcfb7565a30d403751c28681753b1ce336",
+ "beforeBlob": "ef60699207a517fd4ef0477b0e5761b1fd8f38e7",
+ "afterSha256": "3777afacde0253880efdaa70e4a3392928aa0244726804e6ec326dc5ec3ad373",
+ "afterBlob": "3bc07c87f573771890ea51b0f989c25014a2eac8",
+ "hunks": [
+  {
+   "at": 2707,
+   "before": "\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixChoiceOwnership(path,raw);",
+   "after": "\nconst legacySourceReaderContinuations=Object.freeze([\n {\n  \"path\": \"tests/menu-red-source-proof.cases.mjs\",\n  \"beforeSha256\": \"a0b255cfc44d8cfc0925d54f4d1f8aa41b0134b0ec9d1281421365bfa942e3a6\",\n  \"beforeBlob\": \"8e7afe826a4a9445f61e7e0d8b404a73f606381d\",\n  \"afterSha256\": \"5d340407695a5469d701010f388775f7d165efd4448ce450b4d47dadb3d44728\",\n  \"afterBlob\": \"9b2dc668e630ca466cf571ff1e17f1946bf6a043\",\n  \"hunks\": [\n   {\n    \"at\": 14,\n    \"before\": \"import {assertMenuRedCiCurrent,preMenuRedCiSource,menuRedCiProof,renderMenuRedCiBinding} from './helpers/menu-red-ci-source.mjs';\\nconst readCurrent=readSelectionProductionOwners(readFileSync,reviewedSelectionRead());\\nconst raw=path=>{\\n const source=readCurrent(path,'utf8');\\n const history=uiEntranceOwns(path)?beforeBattlePeriphery(path,beforeChapterBattleScene(path,source)):source;\",\n    \"after\": \"import {assertMenuRedCiCurrent,preMenuRedCiSource,menuRedCiProof,renderMenuRedCiBinding} from './helpers/menu-red-ci-source.mjs';\\nimport {productionReadingBackflowOwns} from './helpers/master-backflow-source.mjs';\\nconst reviewed=reviewedSelectionRead();\\nconst readCurrent=readSelectionProductionOwners(readFileSync,reviewed);\\nconst raw=path=>{\\n const source=(productionReadingBackflowOwns(path)?reviewed:readCurrent)(path,'utf8');\\n const history=uiEntranceOwns(path)?beforeBattlePeriphery(path,beforeChapterBattleScene(path,source)):source;\"\n   }\n  ]\n },\n {\n  \"path\": \"tests/integration-source-epoch.test.mjs\",\n  \"beforeSha256\": \"414ac94797e5fd35e8fa1e18dc0973c8d475d92809022e30c218a11e047131ce\",\n  \"beforeBlob\": \"8f977698ebd95509371abade3aeb47138ff8b2e0\",\n  \"afterSha256\": \"d6133316dde3a6f225ca8590664eabcd953fe6025c914e547bf770aac2cfd0a3\",\n  \"afterBlob\": \"056b899f8f56776ed9c254710c7e3b1574593447\",\n  \"hunks\": [\n   {\n    \"at\": 6,\n    \"before\": \"import {beforePc13RewardCover,pc13RewardCoverSourcePaths} from './helpers/pc13-reward-cover-source.mjs';\\nimport {authorizeReleaseUiRestore,beforeAuthenticatedReleaseUiRestore,beforeReleaseControlsGuideRemoval,releaseControlsGuideRemovalSourcePaths} from './helpers/release-ui-restore-source.mjs';\",\n    \"after\": \"import {beforePc13RewardCover,pc13RewardCoverSourcePaths} from './helpers/pc13-reward-cover-source.mjs';\\nimport {readCurrentNodeDestroy} from './helpers/hotfix-node-destroy-source.mjs';\\nimport {readCurrentRetirementSource} from './helpers/hotfix-retirement-source.mjs';\\nimport {authorizeReleaseUiRestore,beforeAuthenticatedReleaseUiRestore,beforeReleaseControlsGuideRemoval,releaseControlsGuideRemovalSourcePaths} from './helpers/release-ui-restore-source.mjs';\"\n   },\n   {\n    \"at\": 392,\n    \"before\": \" const live=readSelectionProductionOwners(disk,reviewed);\\n const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(disk));\\n const readMapPrior=owner=>beforeSts1MapSource(owner,beforeRebasedCi(owner,read(owner)));\",\n    \"after\": \" const live=readSelectionProductionOwners(disk,reviewed);\\n const lifecycle='src/lua/abyss_node_ui_lifecycle.lua';\\n const readLifecycle=readCurrentRetirementSource(readCurrentNodeDestroy(disk));\\n const readPc13=path=>path===lifecycle?readLifecycle(path):disk(path);\\n const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(readPc13));\\n const readMapPrior=owner=>beforeSts1MapSource(owner,beforeRebasedCi(owner,read(owner)));\"\n   }\n  ]\n }\n]);\n\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n for(const row of legacySourceReaderContinuations)raw=beforeReleaseInventoryReplayTest(path,raw,row);\n raw=beforeHotfixChoiceOwnership(path,raw);"
+  }
+ ]
+});
+
+const gameUiRetirementContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/release-closure-fixture-source.mjs",
+  "beforeSha256": "3777afacde0253880efdaa70e4a3392928aa0244726804e6ec326dc5ec3ad373",
+  "beforeBlob": "3bc07c87f573771890ea51b0f989c25014a2eac8",
+  "afterSha256": "03a5fb722631aa4c0ddeb4eae7da2cb10d172c9d25d13ddaf6e71656aa775682",
+  "afterBlob": "e6226b389e5c4e3b21480d4c8a721aa4a7e9c493",
+  "hunks": [
+   {
+    "at": 2743,
+    "before": "\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n for(const row of legacySourceReaderContinuations)raw=beforeReleaseInventoryReplayTest(path,raw,row);",
+    "after": "\nconst gameUiAtomicRetirementTest=Object.freeze({\n \"path\": \"tests/game-ui-extraction-source-inverse.test.mjs\",\n \"beforeSha256\": \"1f34a6ccb4daed6a6da58aa8b2aa9384d11d1ebeb5c0c3ce713ad82c03aaf97e\",\n \"beforeBlob\": \"5ce98641788d97fed5a2662888053cb8ddb4d096\",\n \"afterSha256\": \"dc0ce6719ebd6840485e46750d138d888f9c635413825ed835531f52eb21440c\",\n \"afterBlob\": \"a20073c0d95acc692b99681c19e7085e1b79d5bb\",\n \"hunks\": [\n  {\n   \"at\": 279,\n   \"before\": \"\\ntest('combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>{\",\n   \"after\": \"\\ntest('retirement refuses a disappeared prepared destination without deleting any remaining module',t=>{\\n const root=mkdtempSync(join(tmpdir(),'game-ui-prepared-missing-'));\\n t.after(()=>rmSync(root,{recursive:true,force:true}));\\n for(const path of added){\\n  const target=join(root,path),accepted=sourceEpoch.proof.targets.develop.files[path];\\n  assert.equal(accepted.sha256,proof.files[path].afterSha256,'reviewed retirement fixture: '+path);\\n  mkdirSync(dirname(target),{recursive:true});writeFileSync(target,accepted.source);\\n }\\n const cleanup=prepare(root),missing=added[0];rmSync(join(root,missing));\\n assert.throws(cleanup,/retirement module missing after preparation/);\\n for(const path of added.slice(1))assert.doesNotThrow(()=>readFileSync(join(root,path)),'no partial retirement after a prepared destination disappears');\\n // An independently prepared absent destination remains a legitimate scope.\\n prepare(root)();for(const path of added)assert.throws(()=>readFileSync(join(root,path)),/ENOENT/);\\n});\\n\\ntest('combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>{\"\n  }\n ]\n});\n\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeReleaseInventoryReplayTest(path,raw,gameUiAtomicRetirementTest);\n for(const row of legacySourceReaderContinuations)raw=beforeReleaseInventoryReplayTest(path,raw,row);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/game-ui-extraction-source-inverse.mjs",
+  "beforeSha256": "2289fc74eb6d0948182080709e12d0e1f497a9c7b845dcbdeb704b6bd191be1a",
+  "beforeBlob": "c79a4718c24d72ad776d5f7b637ddddc4d8526bb",
+  "afterSha256": "86c86904b62d28cdd3f98de2f392d475df262721fb5834d1bc092e2b2c1ad6fa",
+  "afterBlob": "aaa9e06d2d9aed05d456dd7d0e8d8a1bf20b2176",
+  "hunks": [
+   {
+    "at": 70,
+    "before": "  for(const path of gameUiExtractionAddedPaths){\n   const target=join(directory,path);if(!existsSync(target))continue;\n   const actual=realpathSync.native(target),info=statSync(actual);",
+    "after": "  for(const path of gameUiExtractionAddedPaths){\n   const target=join(directory,path);\n   if(!existsSync(target)){\n    assert(preparing||!initial.has(path),'GameUI extraction retirement module missing after preparation: '+path);\n    continue;\n   }\n   const actual=realpathSync.native(target),info=statSync(actual);"
+   }
+  ]
+ }
+]);
+
+const byrdScaleReceiptReplay=Object.freeze({
+ "path": "tests/helpers/release-enemy-clearance-source.mjs",
+ "beforeSha256": "6e142f244e270b6c90c68afb3ded5f8d492685cf4ec1c10f946c2f90f2799c66",
+ "beforeBlob": "c91d395b826bb23528ce7d92283b1fdcea5e6ac6",
+ "afterSha256": "639e23e4ec52595d0aacdfb126612cc7f5818982e934642a9beb360314d0af57",
+ "afterBlob": "aab1663fc357fed3fddde758d4f79d4a939f2f72",
+ "hunks": [
+  {
+   "at": 528,
+   "before": "};\n\nexport function releaseEnemyClearanceIdentity(path,source) {\n const choiceOwner=hotfixChoiceOwnershipIdentity(path,source);\n if(choiceOwner)return choiceOwner;",
+   "after": "};\n\nconst byrdScaleRetry=Object.freeze({\n \"path\": \"src/lua/abyss_monster_art.lua\",\n \"current\": {\n  \"sha256\": \"4bc9ec7743327b9d7f3178184efc53a40cd68858adee68de04d5099a469f019a\",\n  \"gitBlob\": \"20d7843e2b72299b2f8d4310be195606c3ea2299\"\n },\n \"previous\": {\n  \"sha256\": \"1bea2bfbcedc92c59c730cafe86e4696d7751b3c10d09d4231e64605c99190cd\",\n  \"gitBlob\": \"d3abf4c68d070314d7c363902c076b8da2029e93\"\n },\n \"hunks\": [\n  {\n   \"at\": 138,\n   \"count\": 1,\n   \"before\": \"  if not self.samples or self.sampleScale~=scale then pool:SetLocalScale(scale,scale,1);self.sampleScale=scale end\"\n  }\n ]\n});\nfunction beforeByrdScaleRetry(path,raw){\n return path===byrdScaleRetry.path?restoreReleaseInput(path,raw,byrdScaleRetry):raw;\n}\n\nexport function releaseEnemyClearanceIdentity(path,source) {\n if(beforeByrdScaleRetry(path,source)!==source)return byrdScaleRetry.current;\n const choiceOwner=hotfixChoiceOwnershipIdentity(path,source);\n if(choiceOwner)return choiceOwner;"
+  },
+  {
+   "at": 567,
+   "before": "\nexport function releaseEnemyClearanceStage(path,source) {\n source=beforeHotfixChoiceOwnership(path,source);\n source=beforeHotfixDeckVisibility(path,source);",
+   "after": "\nexport function releaseEnemyClearanceStage(path,source) {\n source=beforeByrdScaleRetry(path,source);\n source=beforeHotfixChoiceOwnership(path,source);\n source=beforeHotfixDeckVisibility(path,source);"
+  },
+  {
+   "at": 776,
+   "before": "]);\nexport function assertHotfixPortraitFeedbackCurrent(path,raw){\n if(portraitFeedbackOwners.has(path))\n  assert.notEqual(restoreReleaseInput(path,raw,successorInputs[path]),raw,'fresh current production owner: '+path);\n return raw;\n}\n\nexport function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeHotfixChoiceOwnership(path,raw);\n raw=beforeHotfixDeckVisibility(path,raw);",
+   "after": "]);\nexport function assertHotfixPortraitFeedbackCurrent(path,raw){\n const prior=beforeByrdScaleRetry(path,raw);\n if(path===byrdScaleRetry.path)assert.notEqual(prior,raw,'fresh current production owner: '+path);\n if(portraitFeedbackOwners.has(path))\n  assert.notEqual(restoreReleaseInput(path,prior,successorInputs[path]),prior,'fresh current production owner: '+path);\n return raw;\n}\n\nexport function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeByrdScaleRetry(path,raw);\n raw=beforeHotfixChoiceOwnership(path,raw);\n raw=beforeHotfixDeckVisibility(path,raw);"
+  }
+ ]
+});
+const deckOpeningContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/hotfix-choice-retry-source.mjs",
+  "beforeSha256": "7daa3d963dab3c86a447020236af4824a76c70201b2ca1f6b382971c557e0b97",
+  "beforeBlob": "06b36be0f6b4f8c01d5c452671fabf9bf79b01a9",
+  "afterSha256": "fc0aa519519095fb048ded8bb8d1bbcfc970e045227e5b1343fc24776fd54d0b",
+  "afterBlob": "29e5fff50dac2898814f771236b15be6bb639b28",
+  "hunks": [
+   {
+    "at": 132,
+    "before": "\nfunction beforeRewardPublication(path,raw){",
+    "after": "\nconst deckOpeningSources=Object.freeze({\n \"src/lua/abyss_page_reveal.lua\": {\n  \"path\": \"src/lua/abyss_page_reveal.lua\",\n  \"beforeSha256\": \"f903f2f28df430154ddf9d4ed6ce8a10841a94fbbc543c46d63e70f09ed0612d\",\n  \"beforeBlob\": \"bb951abcb4c808e2777d7c0d063a31c1b65faeab\",\n  \"afterSha256\": \"4701fddd1a25feffb3d95c45858fb8f1669b3e7fad7f9944ebd06894048f2414\",\n  \"afterBlob\": \"40fe53b62d9cc2d18f51df590780fff157e4469f\",\n  \"hunks\": [\n   {\n    \"at\": 390,\n    \"before\": \"    end\\n    local function enableEntry(intent)\\n        local entry=gate.entry;gate.entry=nil\\n        trace(entry,'input_enabled',intent.page)\\n        return true,not entry\\n    end\",\n    \"after\": \"    end\\n    local function enableEntry(intent,preparedOpening)\\n        local entry=gate.entry;gate.entry=nil\\n        trace(entry,'input_enabled',intent.page)\\n        return true,not (entry or preparedOpening)\\n    end\"\n   },\n   {\n    \"at\": 612,\n    \"before\": \"    end\\n    local function publishReadyPage(intent,ticket,narrating)\",\n    \"after\": \"    end\\n    local function preparedDeckOpening(intent)\\n        local previous=gate.published\\n        -- Uncover the prepared deck without repainting its already current base.\\n        return intent.deckPaged and gate.localFrame~=nil and previous and previous.page~=intent.page\\n            and previous.phase==intent.phase and sameBase(intent,previous)\\n    end\\n    local function publishReadyPage(intent,ticket,narrating)\"\n   },\n   {\n    \"at\": 625,\n    \"before\": \"        local immediateMap=isMapOverlayChange(gate.published,intent)\\n        gate.published=intent;gate.roomEntry=nil;gate.armed=nil;gate.error=nil\",\n    \"after\": \"        local immediateMap=isMapOverlayChange(gate.published,intent)\\n        local preparedOpening=preparedDeckOpening(intent)\\n        gate.published=intent;gate.roomEntry=nil;gate.armed=nil;gate.error=nil\"\n   },\n   {\n    \"at\": 634,\n    \"before\": \"        if ticket~=gate.epoch then return false end\\n        if gate.state=='visible' then logVisible(intent,ticket);return enableEntry(intent)end\\n        return true,not gate.entry\",\n    \"after\": \"        if ticket~=gate.epoch then return false end\\n        if gate.state=='visible' then logVisible(intent,ticket);return enableEntry(intent,preparedOpening)end\\n        return true,not gate.entry\"\n   }\n  ]\n },\n \"tests/lua/support/deck_browser_cases.lua\": {\n  \"path\": \"tests/lua/support/deck_browser_cases.lua\",\n  \"beforeSha256\": \"d286540913007aceaa37851bc32bef8430fbc237dca7944a05193b1c025e37a8\",\n  \"beforeBlob\": \"91724dec421aa067d37140aeaed1897b1e59c18a\",\n  \"afterSha256\": \"9ace7b7ce90bb55a6176bb14ee4fa60daf61d63360b28db5519e6befd455fd62\",\n  \"afterBlob\": \"bdc39149e8ff8b4b05fe77faa7703d7590a9f65c\",\n  \"hunks\": [\n   {\n    \"at\": 111,\n    \"before\": \"\\nlocal function verifyWarmModels()\\n    local original,definitions=F.Combat.cardDefinition,0\",\n    \"after\": \"\\nlocal function trackHostRefresh()\\n    local refresh,count=host.refresh,0\\n    function host:refresh(...)\\n        count=count+1\\n        return refresh(self,...)\\n    end\\n    return function()\\n        host.refresh=refresh\\n        return count\\n    end\\nend\\n\\nlocal function verifyWarmModels()\\n    local openRefreshes=trackHostRefresh()\\n    local original,definitions=F.Combat.cardDefinition,0\"\n   },\n   {\n    \"at\": 138,\n    \"before\": \"    assert(definitions==0,'warm permanent pages recomputed card definitions')\\n    stale.listeners.up({touchId=30})\",\n    \"after\": \"    assert(definitions==0,'warm permanent pages recomputed card definitions')\\n    assert(openRefreshes()==20,'uncovering a prepared deck repainted the Host')\\n    stale.listeners.up({touchId=30})\"\n   },\n   {\n    \"at\": 233,\n    \"before\": \"host:refresh();settle()\\nassert(host:openDeck('draw'));settle()\\nassert(deck.cards[1].uid==1020 and run.combat.draw[1].uid==1001)\",\n    \"after\": \"host:refresh();settle()\\nlocal drawOpenRefreshes=trackHostRefresh()\\nassert(host:openDeck('draw'));settle()\\nassert(drawOpenRefreshes()==1,'uncovering a prepared combat pile repainted the Host')\\nassert(deck.cards[1].uid==1020 and run.combat.draw[1].uid==1001)\"\n   }\n  ]\n }\n});\n\nexport function beforeHotfixDeckOpeningPublication(path,raw){\n return restoreChoiceRetry(path,raw,Object.hasOwn(deckOpeningSources,path)?deckOpeningSources[path]:undefined);\n}\n\nfunction beforeRewardPublication(path,raw){"
+   },
+   {
+    "at": 197,
+    "before": "export function beforeHotfixChoiceRetry(path,raw){\n return restoreChoiceRetry(path,beforeRewardPublication(path,raw),bindings.get(path));\n}",
+    "after": "export function beforeHotfixChoiceRetry(path,raw){\n return restoreChoiceRetry(path,beforeRewardPublication(path,beforeHotfixDeckOpeningPublication(path,raw)),bindings.get(path));\n}"
+   },
+   {
+    "at": 201,
+    "before": "export function beforeCurrentHotfixChoiceRetry(path,raw,message='fresh current production owner: '){\n const published=beforeRewardPublication(path,raw);\n if(path===rewardPublication.path)assert.notEqual(published,raw,message+path);\n const prior=restoreChoiceRetry(path,published,bindings.get(path));",
+    "after": "export function beforeCurrentHotfixChoiceRetry(path,raw,message='fresh current production owner: '){\n const opening=beforeHotfixDeckOpeningPublication(path,raw);\n if(path===rewardPublication.path)assert.notEqual(opening,raw,message+path);\n const published=beforeRewardPublication(path,opening);\n if(path===rewardPublication.path)assert.notEqual(published,opening,message+path);\n const prior=restoreChoiceRetry(path,published,bindings.get(path));"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/hotfix-retirement-source.mjs",
+  "beforeSha256": "23943919f715bd83050ba822585d8b706e1c6122ab5f309f3a52fc18c3fd005a",
+  "beforeBlob": "34f264cfe3452c71d82e0ac2588abc8e3a1b7374",
+  "afterSha256": "31fecad9e8245b5bb4a646d08e888dc74828b3b9dd5d4774204e78249cba92ae",
+  "afterBlob": "ea9896e26e8565efbfe9f9a34aa264476d311178",
+  "hunks": [
+   {
+    "at": 1,
+    "before": "import assert from 'node:assert/strict';\nimport {beforeCurrentHotfixChoiceRetry,beforeHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';",
+    "after": "import assert from 'node:assert/strict';\nimport {beforeCurrentHotfixChoiceRetry,beforeHotfixChoiceRetry,beforeHotfixDeckOpeningPublication} from './hotfix-choice-retry-source.mjs';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';"
+   },
+   {
+    "at": 633,
+    "before": "export function beforeHotfixDeckModelSource(path,raw){\n return restoreRetirementSource(path,raw,Object.hasOwn(deckModelSources,path)&&deckModelSources[path]);",
+    "after": "export function beforeHotfixDeckModelSource(path,raw){\n if(path==='tests/lua/support/deck_browser_cases.lua')raw=beforeHotfixDeckOpeningPublication(path,raw);\n return restoreRetirementSource(path,raw,Object.hasOwn(deckModelSources,path)&&deckModelSources[path]);"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2143,17 +2563,27 @@ export const currentDetachedInputs=Object.freeze({
  [rewardClearanceContinuation.path]:rewardClearanceContinuation.afterSha256,
  [rewardEntranceContinuation.path]:rewardEntranceContinuation.afterSha256,
  'tests/helpers/hotfix-reward-animation-source.mjs':'d952a6ad5120990f20a1d4e5c2924f3c098311260a2a4867ba304f29f5ee2df2',
- [nodePointerReplayContinuation.path]:nodePointerReplayContinuation.afterSha256,
  'tests/helpers/hotfix-card-choice-source.mjs':'77a0ef474a8bd90f5b37ff0be1b9cbfe1c95b95eb66a42bb3baacdb3f5cf75cf',
  ...Object.fromEntries(cardChoiceReplayContinuations.map(row=>[row.path,row.afterSha256])),
  [choiceSelectionContinuation.path]:choiceSelectionContinuation.afterSha256,
  [choiceEntranceContinuation.path]:choiceEntranceContinuation.afterSha256,
  [choiceRetirementContinuation.path]:choiceRetirementContinuation.afterSha256,
- 'tests/helpers/hotfix-choice-retry-source.mjs':'e6d9f58824cb9ad99764f0e9eeb7a3ee63cab41efd945e1d39f53b8220750330',
+ [rewardPublicationReplay.path]:rewardPublicationReplay.afterSha256,
  ...Object.fromEntries(deckVisibilityReplayContinuations.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(abandonedMatchReplayContinuations.map(row=>[row.path,row.afterSha256])),
  [deckModelContinuation.path]:deckModelContinuation.afterSha256,
- [deckActivationReplayContinuation.path]:deckActivationReplayContinuation.afterSha256,
+ [deckActorFailureReplay.path]:deckActorFailureReplay.afterSha256,
+ ...Object.fromEntries(intentVisibilityReplay.map(row=>[row.path,row.afterSha256])),
+ [candleSelectionContinuation.path]:candleSelectionContinuation.afterSha256,
+ [intentVisibilityIntegrationReplay.path]:intentVisibilityIntegrationReplay.afterSha256,
+ [rewardHostPublicationReplay.path]:rewardHostPublicationReplay.afterSha256,
+ ...Object.fromEntries(choiceOwnershipReplayContinuations.map(row=>[row.path,row.afterSha256])),
+ [shopChoiceOwnershipReplay.path]:shopChoiceOwnershipReplay.afterSha256,
+ [legacySourceReaderFixtureContinuation.path]:legacySourceReaderFixtureContinuation.afterSha256,
+ ...Object.fromEntries(gameUiRetirementContinuations.map(row=>[row.path,row.afterSha256])),
+ 'tests/helpers/hotfix-choice-ownership-source.mjs':'5dd5032eaf8fcccb3d28dd72886aa2de575d59ef3ee16c677aaf1903f128e3f6',
+ [byrdScaleReceiptReplay.path]:byrdScaleReceiptReplay.afterSha256,
+ ...Object.fromEntries(deckOpeningContinuations.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2413,6 +2843,20 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of deckOpeningContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
+ raw=beforePreviewClosureContinuation(path,raw,byrdScaleReceiptReplay);
+ for(const row of gameUiRetirementContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
+ raw=beforePreviewClosureContinuation(path,raw,legacySourceReaderFixtureContinuation);
+ raw=beforeHotfixChoiceOwnership(path,raw);
+ raw=beforePreviewClosureContinuation(path,raw,shopChoiceOwnershipReplay);
+ for(const row of choiceOwnershipReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
+ raw=beforePreviewClosureContinuation(path,raw,rewardPublicationReplay);
+ raw=beforePreviewClosureContinuation(path,raw,rewardHostPublicationReplay);
+ raw=beforePreviewClosureContinuation(path,raw,candleSelectionContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,coveredHandHelperReplay);
+ raw=beforePreviewClosureContinuation(path,raw,intentVisibilityIntegrationReplay);
+ raw=beforePreviewClosureContinuation(path,raw,deckActorFailureReplay);
+ for(const row of intentVisibilityReplay)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,deckActivationReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,deckModelContinuation);
  for(const row of abandonedMatchReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
@@ -2423,6 +2867,7 @@ export function beforeDetachedReleaseBackflow(path,raw){
  raw=beforePreviewClosureContinuation(path,raw,choiceEntranceContinuation);
  raw=beforePreviewClosureContinuation(path,raw,choiceRetirementContinuation);
  for(const row of cardChoiceReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
+ raw=beforePreviewClosureContinuation(path,raw,relicBackdropReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,nodePointerReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,mobileShopNodeContinuation);
  raw=beforePreviewClosureContinuation(path,raw,rewardClosureContinuation);

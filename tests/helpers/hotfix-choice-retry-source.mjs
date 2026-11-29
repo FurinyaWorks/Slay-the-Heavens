@@ -96,30 +96,115 @@ const rows=[
   ]
  }
 ];
+const rewardPublication=Object.freeze({
+ "path": "src/lua/abyss_page_reveal.lua",
+ "beforeSha256": "efe6c8601f2c29e1476a7087d1192aef72e8734bfd4ba85d9ec920fdde3f5da7",
+ "beforeBlob": "fe525ca1d398f1c66d44fa37cc23a989e66a953a",
+ "afterSha256": "f903f2f28df430154ddf9d4ed6ce8a10841a94fbbc543c46d63e70f09ed0612d",
+ "afterBlob": "bb951abcb4c808e2777d7c0d063a31c1b65faeab",
+ "hunks": [
+  {
+   "at": 16,
+   "before": "    local before=ticket.intent\n    if same(before,intent) then return true end\n    if not roomPainted or not ticket.fast or before.page~='nodePanel'\n        or before.nodeType~='event' or not before.event then return false end\n    local painted={}\n    for key,value in pairs(before)do painted[key]=value end",
+   "after": "    local before=ticket.intent\n    if same(before,intent) then return true end\n    if not roomPainted or not ticket.fast then return false end\n    -- A reward paint can initialize the list on the battle already on screen.\n    if before.page=='battlePanel' and before.battle and before.phase=='reward' and before.rewards==nil\n        and intent.rewards=='list' and same(before,intent,'rewards') then\n        ticket.changed=true\n        return true\n    end\n    if before.page~='nodePanel' or before.nodeType~='event' or not before.event then return false end\n    local painted={}\n    for key,value in pairs(before)do painted[key]=value end"
+  }
+ ]
+});
 const bindings=new Map(rows.map(row=>[row.path,row]));
-function choiceRetryBinding(path,raw){
- const proof=bindings.get(path);
+function choiceRetryBinding(raw,proof){
  if(!proof)return;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
  if(typeof source!=='string'||buffered&&!Buffer.from(source).equals(raw))return;
  const lf=source.replaceAll('\r\n','\n');
  if(source!==lf&&source!==lf.replaceAll('\n','\r\n'))return;
  const identity={sha256:proof.afterSha256,gitBlob:proof.afterBlob};
- if(exactSourceMatches(lf,identity))return {proof,lf,source,buffered};
+ if(exactSourceMatches(lf,identity))return {lf,source,buffered};
 }
-export function beforeHotfixChoiceRetry(path,raw){
- const binding=choiceRetryBinding(path,raw);
+function restoreChoiceRetry(path,raw,proof){
+ const binding=choiceRetryBinding(raw,proof);
  if(!binding)return raw;
- const {proof,lf,source,buffered}=binding;
+ const {lf,source,buffered}=binding;
  const restored=restoreExactFixtureHunks(proof,path,lf);
  assert(exactSourceMatches(restored,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),
-  'complete mandatory choice recovery predecessor: '+path);
+  'complete choice recovery or reward publication predecessor: '+path);
  const output=source===lf?restored:restored.replaceAll('\n','\r\n');
  return buffered?Buffer.from(output):output;
 }
 
+const deckOpeningSources=Object.freeze({
+ "src/lua/abyss_page_reveal.lua": {
+  "path": "src/lua/abyss_page_reveal.lua",
+  "beforeSha256": "f903f2f28df430154ddf9d4ed6ce8a10841a94fbbc543c46d63e70f09ed0612d",
+  "beforeBlob": "bb951abcb4c808e2777d7c0d063a31c1b65faeab",
+  "afterSha256": "4701fddd1a25feffb3d95c45858fb8f1669b3e7fad7f9944ebd06894048f2414",
+  "afterBlob": "40fe53b62d9cc2d18f51df590780fff157e4469f",
+  "hunks": [
+   {
+    "at": 390,
+    "before": "    end\n    local function enableEntry(intent)\n        local entry=gate.entry;gate.entry=nil\n        trace(entry,'input_enabled',intent.page)\n        return true,not entry\n    end",
+    "after": "    end\n    local function enableEntry(intent,preparedOpening)\n        local entry=gate.entry;gate.entry=nil\n        trace(entry,'input_enabled',intent.page)\n        return true,not (entry or preparedOpening)\n    end"
+   },
+   {
+    "at": 612,
+    "before": "    end\n    local function publishReadyPage(intent,ticket,narrating)",
+    "after": "    end\n    local function preparedDeckOpening(intent)\n        local previous=gate.published\n        -- Uncover the prepared deck without repainting its already current base.\n        return intent.deckPaged and gate.localFrame~=nil and previous and previous.page~=intent.page\n            and previous.phase==intent.phase and sameBase(intent,previous)\n    end\n    local function publishReadyPage(intent,ticket,narrating)"
+   },
+   {
+    "at": 625,
+    "before": "        local immediateMap=isMapOverlayChange(gate.published,intent)\n        gate.published=intent;gate.roomEntry=nil;gate.armed=nil;gate.error=nil",
+    "after": "        local immediateMap=isMapOverlayChange(gate.published,intent)\n        local preparedOpening=preparedDeckOpening(intent)\n        gate.published=intent;gate.roomEntry=nil;gate.armed=nil;gate.error=nil"
+   },
+   {
+    "at": 634,
+    "before": "        if ticket~=gate.epoch then return false end\n        if gate.state=='visible' then logVisible(intent,ticket);return enableEntry(intent)end\n        return true,not gate.entry",
+    "after": "        if ticket~=gate.epoch then return false end\n        if gate.state=='visible' then logVisible(intent,ticket);return enableEntry(intent,preparedOpening)end\n        return true,not gate.entry"
+   }
+  ]
+ },
+ "tests/lua/support/deck_browser_cases.lua": {
+  "path": "tests/lua/support/deck_browser_cases.lua",
+  "beforeSha256": "d286540913007aceaa37851bc32bef8430fbc237dca7944a05193b1c025e37a8",
+  "beforeBlob": "91724dec421aa067d37140aeaed1897b1e59c18a",
+  "afterSha256": "9ace7b7ce90bb55a6176bb14ee4fa60daf61d63360b28db5519e6befd455fd62",
+  "afterBlob": "bdc39149e8ff8b4b05fe77faa7703d7590a9f65c",
+  "hunks": [
+   {
+    "at": 111,
+    "before": "\nlocal function verifyWarmModels()\n    local original,definitions=F.Combat.cardDefinition,0",
+    "after": "\nlocal function trackHostRefresh()\n    local refresh,count=host.refresh,0\n    function host:refresh(...)\n        count=count+1\n        return refresh(self,...)\n    end\n    return function()\n        host.refresh=refresh\n        return count\n    end\nend\n\nlocal function verifyWarmModels()\n    local openRefreshes=trackHostRefresh()\n    local original,definitions=F.Combat.cardDefinition,0"
+   },
+   {
+    "at": 138,
+    "before": "    assert(definitions==0,'warm permanent pages recomputed card definitions')\n    stale.listeners.up({touchId=30})",
+    "after": "    assert(definitions==0,'warm permanent pages recomputed card definitions')\n    assert(openRefreshes()==20,'uncovering a prepared deck repainted the Host')\n    stale.listeners.up({touchId=30})"
+   },
+   {
+    "at": 233,
+    "before": "host:refresh();settle()\nassert(host:openDeck('draw'));settle()\nassert(deck.cards[1].uid==1020 and run.combat.draw[1].uid==1001)",
+    "after": "host:refresh();settle()\nlocal drawOpenRefreshes=trackHostRefresh()\nassert(host:openDeck('draw'));settle()\nassert(drawOpenRefreshes()==1,'uncovering a prepared combat pile repainted the Host')\nassert(deck.cards[1].uid==1020 and run.combat.draw[1].uid==1001)"
+   }
+  ]
+ }
+});
+
+export function beforeHotfixDeckOpeningPublication(path,raw){
+ return restoreChoiceRetry(path,raw,Object.hasOwn(deckOpeningSources,path)?deckOpeningSources[path]:undefined);
+}
+
+function beforeRewardPublication(path,raw){
+ return path===rewardPublication.path?restoreChoiceRetry(path,raw,rewardPublication):raw;
+}
+
+export function beforeHotfixChoiceRetry(path,raw){
+ return restoreChoiceRetry(path,beforeRewardPublication(path,beforeHotfixDeckOpeningPublication(path,raw)),bindings.get(path));
+}
+
 export function beforeCurrentHotfixChoiceRetry(path,raw,message='fresh current production owner: '){
- const prior=beforeHotfixChoiceRetry(path,raw);
- if(bindings.has(path))assert.notEqual(prior,raw,message+path);
+ const opening=beforeHotfixDeckOpeningPublication(path,raw);
+ if(path===rewardPublication.path)assert.notEqual(opening,raw,message+path);
+ const published=beforeRewardPublication(path,opening);
+ if(path===rewardPublication.path)assert.notEqual(published,opening,message+path);
+ const prior=restoreChoiceRetry(path,published,bindings.get(path));
+ if(bindings.has(path))assert.notEqual(prior,published,message+path);
  return prior;
 }

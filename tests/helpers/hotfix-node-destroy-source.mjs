@@ -1,3 +1,4 @@
+import {beforeHotfixChoiceOwnership,beforeCurrentChoiceOwnership} from './hotfix-choice-ownership-source.mjs';
 import assert from 'node:assert/strict';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
@@ -544,22 +545,85 @@ function restoreNodeSource(path,raw,row){
  return buffered?Buffer.from(restored):restored;
 }
 
+// Prior Node/shop receipts predate the relic backdrop Buy ownership check.
+const relicBackdropReceipts=Object.freeze({
+ "src/lua/abyss_node_ui_input.lua": {
+  "path": "src/lua/abyss_node_ui_input.lua",
+  "beforeSha256": "ca9b9870e822e9b535228d30cc85b39a4b247b5ef5a646537b421e0c7ec74534",
+  "beforeBlob": "7bc01d57c0cb1c7b87fa3ba711170de98b30d393",
+  "afterSha256": "1b71b033ef210cffb31ab757dd5e04e9b5ebdfdcdaba7bfbba4293af0af386fc",
+  "afterBlob": "95d27b85defc472a2533aae11aa4be9d1ea551a1",
+  "hunks": [
+   {
+    "at": 147,
+    "before": "            if not ctx.nativeAlive(hit) then return false end\n            ctx.shopSelection.foregroundClick(event)",
+    "after": "            if not ctx.nativeAlive(hit) then return false end\n            if name=='confirm' and ctx.self.shopOpen and ctx.self.mode=='main'\n                and ctx.options.touchScreen and ctx.options.touchScreen()==true\n                and ctx.shopSelection.ownsOutsideRelicTouch(event) then return false,'stale_action' end\n            ctx.shopSelection.foregroundClick(event)"
+   }
+  ]
+ },
+ "src/lua/abyss_shop_selection.lua": {
+  "path": "src/lua/abyss_shop_selection.lua",
+  "beforeSha256": "c0d42caa7da2f28dc6b9628d1046f9cdd1a2966f7693306aee6b5d500ccec508",
+  "beforeBlob": "84eeaa59e3046d0b665ec51bb5b769c345ea01bb",
+  "afterSha256": "206ea808bf9172fcb6b6bb385ca1bcea1431cdfee40ee9bd445379b18daab9fa",
+  "afterBlob": "a7dea5a6f1cd155c9651cc7f5e19578f530ef1ea",
+  "hunks": [
+   {
+    "at": 9,
+    "before": "    local active,foreground,released,observed={},{},nil,false\n    local noTouch={}",
+    "after": "    local active,foreground,released,observed={},{},nil,false\n    local relicTouches,relicFlow={},nil\n    local noTouch={}"
+   },
+   {
+    "at": 17,
+    "before": "    local function matches(token,event) return token and token.touch==(event and event.touchId) end\n    local function cancel(event)",
+    "after": "    local function matches(token,event) return token and token.touch==(event and event.touchId) end\n    local function sameRelicShop()\n        return relicFlow and owner.run and owner.run.nodeFlow==relicFlow and not relicFlow.complete\n    end\n    local function cancel(event)"
+   },
+   {
+    "at": 25,
+    "before": "    end\n    state.resetOutside=function() active,foreground,released={},{},nil end\n    state.foregroundDown=function(event)\n        observed=true\n        foreground[key(event)]=true;cancel(event)",
+    "after": "    end\n    state.resetOutside=function()\n        active,foreground,released={},{},nil\n        if relicFlow and not sameRelicShop() then relicTouches,relicFlow={},nil end\n    end\n    state.ownsOutsideRelicTouch=function(event)\n        local touch=event and event.touchId\n        return touch~=nil and sameRelicShop() and relicTouches[touch]==true\n    end\n    state.foregroundDown=function(event)\n        observed=true\n        relicTouches[key(event)]=nil\n        foreground[key(event)]=true;cancel(event)"
+   },
+   {
+    "at": 53,
+    "before": "            observed=true\n            if foreground[key(event)] then return true end",
+    "after": "            observed=true\n            relicTouches[key(event)]=nil\n            if foreground[key(event)] then return true end"
+   },
+   {
+    "at": 57,
+    "before": "            local token={selection=state.selected,touch=event and event.touchId}\n            if not ready(token) then token.selection=nil end\n            active[key(event)]=token",
+    "after": "            local token={selection=state.selected,touch=event and event.touchId}\n            if not ready(token) then token.selection=nil\n            elseif token.touch~=nil and token.selection.category=='relics' then\n                -- Quote changes, cancellation and read-only covers still belong to this shop.\n                if not sameRelicShop() then relicTouches,relicFlow={},token.selection.flow end\n                relicTouches[token.touch]=true\n            end\n            active[key(event)]=token"
+   },
+   {
+    "at": 175,
+    "before": "            local prior=owner.actions[key]\n            local invoke,observe=callbacks(key,quote.identity)\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and observe)\n        end",
+    "after": "            local prior=owner.actions[key]\n            local invoke,ownsQuote=callbacks(key,quote.identity)\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and ownsQuote)\n        end"
+   }
+  ]
+ }
+});
+export function beforeShopRelicBackdrop(path,raw){
+ return restoreNodeSource(path,raw,Object.hasOwn(relicBackdropReceipts,path)?relicBackdropReceipts[path]:undefined);
+}
+
 function beforeCurrentNodePointer(path,raw){
  return restoreNodeSource(path,raw,Object.hasOwn(pointerReceipts,path)?pointerReceipts[path]:undefined);
 }
 
 export function beforeHotfixNodeDestroy(path,raw){
- const beforePointer=beforeCurrentNodePointer(path,raw);
+ raw=beforeHotfixChoiceOwnership(path,raw);
+ const beforePointer=beforeCurrentNodePointer(path,beforeShopRelicBackdrop(path,raw));
  const mobile=beforeHotfixMobileShop(path,beforePointer);
  return restoreNodeSource(path,mobile,Object.hasOwn(receipts,path)?receipts[path]:undefined);
 }
 
 export function readCurrentNodeDestroy(read){
  return (path,...args)=>{
-  const raw=read(path,...args);
+  const raw=beforeCurrentChoiceOwnership(path,read(path,...args));
   if(!path.startsWith('src/lua/'))return raw;
-  const beforePointer=beforeCurrentNodePointer(path,raw);
-  if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,raw,'fresh current production owner: '+path+' (reused pointer source)');
+  const beforeBackdrop=beforeShopRelicBackdrop(path,raw);
+  if(Object.hasOwn(relicBackdropReceipts,path))assert.notStrictEqual(beforeBackdrop,raw,'fresh current production owner: '+path+' (relic backdrop)');
+  const beforePointer=beforeCurrentNodePointer(path,beforeBackdrop);
+  if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,beforeBackdrop,'fresh current production owner: '+path+' (reused pointer source)');
   const current=beforeHotfixMobileShop(path,beforePointer);
   if(Object.hasOwn(mobileShopReceipts,path))
    assert.notStrictEqual(current,beforePointer,'fresh current production owner: '+path+' (mobile shop)');

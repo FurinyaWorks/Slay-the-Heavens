@@ -25,7 +25,7 @@ import {beforeUiEntranceWitness} from './ui-entrance-source.mjs';
 import {stsStylePriorRuntime} from './sts-style-prior-runtime.mjs';
 import {stsStyleCiBytes} from './sts-style-ci-binding.mjs';
 import {componentUiCiSourceProof} from './component-ui-ci-source-inverse.mjs';
-import {beforeSelectionReceiptSource,selectionCopierReceipt} from './ui-selection-current-source.mjs';
+import {beforeCandleCopier,beforeSelectionReceiptSource,selectionCopierReceipt} from './ui-selection-current-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {beforeRunHudDeckLabel} from './run-hud-successors.mjs';
 import {beforeCardReadingScope} from './chapter-battle-scene-source.mjs';
@@ -248,6 +248,7 @@ export function beforeCurrentReplayCopier(path,source){
   assert.equal(hash(prior),'f606b9a16cf0800cdec7f8a781aaab7deca6f05e08937a3488fef86a54b6742b','exact entrance copier predecessor');
   source=source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
  }
+ source=beforeCandleCopier(path,source);
  if(path!==copierPath||!(matches(source,{
   sha256:'f606b9a16cf0800cdec7f8a781aaab7deca6f05e08937a3488fef86a54b6742b',gitBlob:'a796a1ddf69bd0a3c19e21eb7be78d21f498e720',
  })||matches(source,{

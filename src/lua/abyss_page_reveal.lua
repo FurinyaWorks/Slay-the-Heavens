@@ -16,8 +16,14 @@ end
 local function acceptPaintedIntent(ticket, intent, roomPainted)
     local before=ticket.intent
     if same(before,intent) then return true end
-    if not roomPainted or not ticket.fast or before.page~='nodePanel'
-        or before.nodeType~='event' or not before.event then return false end
+    if not roomPainted or not ticket.fast then return false end
+    -- A reward paint can initialize the list on the battle already on screen.
+    if before.page=='battlePanel' and before.battle and before.phase=='reward' and before.rewards==nil
+        and intent.rewards=='list' and same(before,intent,'rewards') then
+        ticket.changed=true
+        return true
+    end
+    if before.page~='nodePanel' or before.nodeType~='event' or not before.event then return false end
     local painted={}
     for key,value in pairs(before)do painted[key]=value end
     -- Event rendering may select or clamp its picker while drawing the new
@@ -383,10 +389,10 @@ function M.new(cover,ready,onIntent,frames,motion)
         trace(entry,'native_preparation_end',intent.page)
         if gate.entry==entry then trace(entry,'page_ready',intent.page)end
     end
-    local function enableEntry(intent)
+    local function enableEntry(intent,preparedOpening)
         local entry=gate.entry;gate.entry=nil
         trace(entry,'input_enabled',intent.page)
-        return true,not entry
+        return true,not (entry or preparedOpening)
     end
     local function finishMapRoom(self,intent,ticket)
         local value,reason=readiness(ready,intent)
@@ -605,6 +611,12 @@ function M.new(cover,ready,onIntent,frames,motion)
         local localReady=(gate.localFrame or gate.localOnly) and not needsSchedulerConfirmation(intent)
         return localReady or gate.armed and gate.armed.epoch==ticket and gate.armed.tick<gate.tick
     end
+    local function preparedDeckOpening(intent)
+        local previous=gate.published
+        -- Uncover the prepared deck without repainting its already current base.
+        return intent.deckPaged and gate.localFrame~=nil and previous and previous.page~=intent.page
+            and previous.phase==intent.phase and sameBase(intent,previous)
+    end
     local function publishReadyPage(intent,ticket,narrating)
         if not hasConfirmedPublication(intent,ticket)then
             gate.state='ready';gate.armed={epoch=ticket,tick=gate.tick};return false
@@ -612,6 +624,7 @@ function M.new(cover,ready,onIntent,frames,motion)
         if narrating then return false end
         local mapReturn=gate.mapReturnPainted==ticket
         local immediateMap=isMapOverlayChange(gate.published,intent)
+        local preparedOpening=preparedDeckOpening(intent)
         gate.published=intent;gate.roomEntry=nil;gate.armed=nil;gate.error=nil
         if mapReturn then onMapReturn()end
         if ticket~=gate.epoch then return false end
@@ -620,7 +633,7 @@ function M.new(cover,ready,onIntent,frames,motion)
         if ticket~=gate.epoch then return false end
         cover:SetVisible(gate:covered())
         if ticket~=gate.epoch then return false end
-        if gate.state=='visible' then logVisible(intent,ticket);return enableEntry(intent)end
+        if gate.state=='visible' then logVisible(intent,ticket);return enableEntry(intent,preparedOpening)end
         return true,not gate.entry
     end
     function gate:step(intent,dt)
