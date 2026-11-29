@@ -266,12 +266,9 @@ end
 
 function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResources,nativePageLifecycle)
     local syncNative=nativePageLifecycle==true and NativePages.new(child,self) or nil
-    local coveredMapRun
     local function refreshMapVisibility(run,deckOpen,blocked)
         local onMap=self.mode=="map"
-        local returningFromDeck=coveredMapRun~=nil and coveredMapRun==run
-        coveredMapRun=onMap and deckOpen and run or nil
-        self.mapUI:setVisible(onMap and not deckOpen and not blocked,onMap,returningFromDeck,true)
+        self.mapUI:setVisible(onMap and not deckOpen and not blocked,onMap,true,true)
         if self.sessionPaused and self.mapUI.navigationEnabled then self.mapUI:setNavigationEnabled(false) end
         child("mapPanel"):SetVisible(onMap)
         refreshMapResources(run)
@@ -440,7 +437,7 @@ function M.refreshForeground(characterPanel,self,platform,exitEntry,exitEntryVis
     local function routeForeground()
             if self.routeOpen then
                 self.mapUI.map = self.map
-                self.mapUI:setVisible(true,false,false,true)
+                self.mapUI:setVisible(true,false,true,true)
                 self.mapUI:setNavigationEnabled(false)
                 if self.deckUI.visible or self.potionUI.visible or self.menuOpen then return end
                 child('mapPanel'):SetAsLastSibling()
