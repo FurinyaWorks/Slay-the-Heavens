@@ -1,3 +1,4 @@
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import assert from 'node:assert/strict';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
@@ -1157,6 +1158,104 @@ const cardReadingReplayContinuations=Object.freeze([
  }
 ]);
 
+const nodeDestroyReplayContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/release-closure-fixture-source.mjs",
+  "beforeSha256": "98be527e12cff440da70614239647b355aa8b93a82d0323c42291286a1dcd7be",
+  "beforeBlob": "a965595e3778b89ac8a9bb0e98a00030e7abdfe0",
+  "afterSha256": "89e5cfe12596715c911218402fa1ce07548f17534f16e79f9593a5ec6c90198d",
+  "afterBlob": "9dda7e50e6771993fdc34d0577d12d84e06b1f50",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import assert from 'node:assert/strict';",
+    "after": "import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport assert from 'node:assert/strict';"
+   },
+   {
+    "at": 2600,
+    "before": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixFeedbackPublication(path,raw);",
+    "after": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixNodeDestroy(path,raw);\n raw=beforeHotfixFeedbackPublication(path,raw);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/release-entrance-owner-source.mjs",
+  "beforeSha256": "98b8369fb8724d2a512bf76cafae8a1d32a5a885e5f0262401f9f8193e601154",
+  "beforeBlob": "c66e54d79372f69798ec463d3801848097931a2f",
+  "afterSha256": "dc5728bf11fa0a157aa864d3a29b78bda988024cc13fc6c69b0fec1ebaf7518f",
+  "afterBlob": "89e42ef721b65de6a11c3fa1a0a612d354f14e93",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import assert from 'node:assert/strict';",
+    "after": "import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport assert from 'node:assert/strict';"
+   },
+   {
+    "at": 109,
+    "before": "function entranceSource(path,raw){\n const text=beforeStsDetailSource(path,uniformText(raw));\n return path==='src/lua/abyss_traveler_portraits.lua'?beforeReleaseEnemyClearance(path,text):text;",
+    "after": "function entranceSource(path,raw){\n const text=beforeStsDetailSource(path,uniformText(beforeHotfixNodeDestroy(path,raw)));\n return path==='src/lua/abyss_traveler_portraits.lua'?beforeReleaseEnemyClearance(path,text):text;"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/reviewed-selection-current-source.mjs",
+  "beforeSha256": "ad8ec431fdd2bb7682847d2017b84713be998084f5bc7729e93539467071509d",
+  "beforeBlob": "031928523289e681dd7f8f6e6ae7f02f89f95516",
+  "afterSha256": "45894eaab59735f65157d0e6a29881a21d2ad6603cc471ac1871e1adac5c306d",
+  "afterBlob": "4aac2ca34dbfc7ee1647a93dddfdafd4297641a4",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';",
+    "after": "import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';"
+   },
+   {
+    "at": 74,
+    "before": "export function reviewedSelectionRead(read=readFileSync){\n const readOriginal=readCurrentRetirementSource(read);\n read=(path,...args)=>{",
+    "after": "export function reviewedSelectionRead(read=readFileSync){\n const readOriginal=readCurrentRetirementSource(readCurrentNodeDestroy(read));\n read=(path,...args)=>{"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/replay-reviewed-selection.mjs",
+  "beforeSha256": "11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d",
+  "beforeBlob": "d1d2fc39ca847a6335c0bfdfe74b8d89c28091b5",
+  "afterSha256": "feab866888dfc583417e08914d2c2b6b72df2a4204240e887acab9b9e4395950",
+  "afterBlob": "56132dfd15d96258319c7d0bd51c592a288e2cd7",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import assert from 'node:assert/strict';",
+    "after": "import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport assert from 'node:assert/strict';"
+   },
+   {
+    "at": 32,
+    "before": "export function readSelectionProductionOwners(read,readOwner){\n read=readCurrentNeowSource(readCurrentRetirementSource(read));\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{",
+    "after": "export function readSelectionProductionOwners(read,readOwner){\n read=readCurrentNeowSource(readCurrentRetirementSource(readCurrentNodeDestroy(read)));\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/ui-selection-current-source.mjs",
+  "beforeSha256": "79cec7a62f06138a36446e7f1e280f16ef63202929c18921035eb4d61d84bb52",
+  "beforeBlob": "18cfdae3ce53e9a57b9b6352437363e7d3aa96b3",
+  "afterSha256": "e1b7edb6cab517ea15ba0111c1eace5d35addfafc81d25ed6fbc57ddb527a6a4",
+  "afterBlob": "0d2ba8d38afb6b08f9154fd120d05da08b629c10",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import assert from 'node:assert/strict';",
+    "after": "import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport assert from 'node:assert/strict';"
+   },
+   {
+    "at": 900,
+    "before": " if(path!==selectionNodeNoticePath)return raw;\n const source=beforeHotfixRetirementSource(path,decodedSelectionSource(raw));\n const prior=beforeReceipt(path,source,combinedNodeNotice);",
+    "after": " if(path!==selectionNodeNoticePath)return raw;\n const source=beforeHotfixRetirementSource(path,beforeHotfixNodeDestroy(path,decodedSelectionSource(raw)));\n const prior=beforeReceipt(path,source,combinedNodeNotice);"
+   }
+  ]
+ }
+]);
+
 const retirementReplayContinuations=Object.freeze([
  {
   "path": "tests/helpers/ui-selection-current-source.mjs",
@@ -1456,6 +1555,8 @@ export const currentDetachedInputs=Object.freeze({
  [feedbackClearanceContinuation.path]:feedbackClearanceContinuation.afterSha256,
  [feedbackEntranceContinuation.path]:feedbackEntranceContinuation.afterSha256,
  'tests/helpers/hotfix-feedback-publication-source.mjs':'81422fdfa0283434b243c6431cf56d62fab2993a794de6908fa13986c1ea513d',
+ 'tests/helpers/hotfix-node-destroy-source.mjs':'62a330e8325f16175447ad421c6498ef25a1e11512a360620c8a879bb7db8042',
+ ...Object.fromEntries(nodeDestroyReplayContinuations.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -1715,6 +1816,8 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforeHotfixNodeDestroy(path,raw);
+ for(const row of nodeDestroyReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  for(const row of hudDeckReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,feedbackClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,feedbackSelectionContinuation);

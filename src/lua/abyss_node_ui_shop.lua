@@ -19,6 +19,7 @@ function M.install(ctx)
     function ctx.bindShopEntry(cursor)
         if cursor and cursor.CursorDown and cursor.CursorUp then
             hit:AddCursorEventListener(cursor.CursorDown,function(event)
+                if not ctx.nativeAlive(hit) then return end
                 observed=true;released=nil
                 held={touch=event and event.touchId,epoch=ctx.shopEpoch,run=ctx.self.run,map=ctx.self.map,actions=ctx.self.actions}
                 if not ctx.self.visible or ctx.self.shopBusy or ctx.self.shopOpen
@@ -37,6 +38,7 @@ function M.install(ctx)
             end
         end
         hit:AddCursorEventListener(ctx.clickEvent,function(event)
+            if not ctx.nativeAlive(hit) then return false end
             if observed then
                 if not valid(released) then return false end
                 local touch=event and event.touchId
@@ -138,6 +140,15 @@ function M.install(ctx)
         ctx.invalidateShopVisuals()
         visible(shade, false)
     end
+    function ctx.retireShop()
+        ctx.shopEpoch=(ctx.shopEpoch or 0)+1
+        held,released,ctx.shopPointerOpened=nil,nil,nil
+        ctx.self.shopBusy,ctx.self.shopOpen=nil,false
+        local selection=ctx.shopSelection
+        if selection.resetOutside then selection.resetOutside() end
+        selection.entries,selection.selected,selection.focus={},nil,nil
+        ctx.invalidateShopVisuals()
+    end
     function ctx.shopBackRetiring() return closing end
     function ctx.openShop(pointer)
         if not ctx.current() or not inShop() or ctx.self.mode ~= 'main' or ctx.self.shopOpen then return false end
@@ -145,7 +156,7 @@ function M.install(ctx)
             ctx.self:render()
             if not ctx.current() or not ctx.shopQuoteCurrent() then return false end
         end
-        ctx.resetButtons()
+        if not ctx.resetButtons() then return false,'panel_hidden' end
         ctx.self.shopOpen, elapsed, rug, closing = true, 0, height(), false
         ctx.shopPointerOpened = pointer == true
         setEntryEnabled(false)
@@ -167,7 +178,7 @@ function M.install(ctx)
             return ctx.commit('leaveShop', nil, function() return '' end)
         end
         ctx.shopSelection:clear()
-        ctx.resetButtons()
+        if not ctx.resetButtons() then return false,'panel_hidden' end
         ctx.shopEpoch = ctx.shopEpoch + 1
         held, released, ctx.shopPointerOpened = nil, nil, nil
         ctx.self.shopOpen, elapsed, closing = false, nil, true

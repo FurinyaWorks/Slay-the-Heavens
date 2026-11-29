@@ -77,6 +77,15 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
     ctx.self = { root = ctx.root, run = run, map = map, presentation = presentation or {},
         visible = run ~= nil and map ~= nil, page = 1, relicPage = 1, mode = "main", actions = {}, notice = "" }
 
+    function ctx.nativeAlive(control)
+        if ctx.self.destroyed or ctx.root.alive==false then return false end
+        while control do
+            if control.alive==false then return false end
+            control=control.parent
+        end
+        return true
+    end
+
     function ctx.child(name) return assert(ctx.root:GetChild(name), "missing node UI control " .. name) end
 
     function ctx.path(key)
@@ -335,17 +344,28 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         return Nodes.view(self.run,self.map)
     end
 
+    local function beginNodeRender(self)
+        local sourceRun,sourceMap=self.run,self.map
+        if not ctx.resetButtons() then return false,'panel_hidden' end
+        if self.run~=sourceRun or self.map~=sourceMap then return false,'stale_action' end
+        local previousArt=ctx.artFaces
+        ctx.artFaces,ctx.inspectCards={},{}
+        return previousArt
+    end
+
     function ctx.self:render()
+        if not ctx.nativeAlive() then return false,'panel_hidden' end
         if not self.run then ctx.root:SetVisible(false);return false, "node_unbound" end
         if reuseShopRender(self) then return end
-        ctx.resetButtons();local previousArt=ctx.artFaces;ctx.artFaces={}
-        ctx.inspectCards={}
+        local previousArt,why=beginNodeRender(self)
+        if not previousArt then return false,why end
         if ctx.renderRelicPending()then ctx.campUI:hide();ctx.clearUnusedNativeArt(previousArt);return true end
         local view = projectNode(self)
         local node = view.node
         ctx.syncNodeIdentity(node)
         ctx.syncShop()
         self.renderRun, self.renderMap, self.nodeId = self.run, self.map, node and node.id
+        ctx.retireActions()
         self.view, self.actions = view, {}
         local result = self:holding() and self.result or nil
         local active = activeNode(view)

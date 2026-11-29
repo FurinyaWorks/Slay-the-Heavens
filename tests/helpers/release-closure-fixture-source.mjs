@@ -1,3 +1,4 @@
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import assert from 'node:assert/strict';
 import {beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
@@ -2598,6 +2599,7 @@ export function assertCurrentMatchTimerSource(path,raw){
  if(row)assert.notEqual(beforeReleaseInventoryReplayTest(path,raw,row),raw,'fresh current production owner: '+path);
 }
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeHotfixNodeDestroy(path,raw);
  raw=beforeHotfixFeedbackPublication(path,raw);
  for(const row of matchTimerBackflow)if(row.path===path)
   raw=beforeReleaseInventoryReplayTest(path,beforeHotfixRetirementSource(path,raw),row);

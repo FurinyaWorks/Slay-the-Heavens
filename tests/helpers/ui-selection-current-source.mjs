@@ -1,3 +1,4 @@
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import assert from 'node:assert/strict';
 import {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
@@ -898,7 +899,7 @@ const combinedNodeNotice=Object.freeze({
 });
 export function beforeSelectionNodeNoticeSource(path,raw){
  if(path!==selectionNodeNoticePath)return raw;
- const source=beforeHotfixRetirementSource(path,decodedSelectionSource(raw));
+ const source=beforeHotfixRetirementSource(path,beforeHotfixNodeDestroy(path,decodedSelectionSource(raw)));
  const prior=beforeReceipt(path,source,combinedNodeNotice);
  assert(prior!==source,'combined linked owner identity: '+path);
  return Buffer.isBuffer(raw)?Buffer.from(prior):prior;

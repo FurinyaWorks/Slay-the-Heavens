@@ -10,85 +10,182 @@ local function currentNodeFlow(ui)
     if ui.run then return ui.run.nodeFlow end
 end
 
-local function neowChoiceChrome(ctx, box, look, hover, pressed)
-    local chrome = box:GetChild('stsNeowChrome')
-    if not chrome then return end
-    -- Hiding/resetting the page also runs after navigation retires its Run.
-    local flow = currentNodeFlow(ctx.self)
-    local active = flow and flow.event and flow.event.id == 'neow'
-    chrome:SetVisible(active == true)
+-- Every native lookup or write can return after its button owner has retired.
+-- Keep one ownership check across the complete paint, including nested chrome.
+local Paint = {}
+Paint.__index = Paint
+function Paint:current(control)
+    return self.owns() and self.ctx.nativeAlive(control)
+end
+function Paint:child(box,name)
+    if not box or not self:current(box) then return end
+    local child=box:GetChild(name)
+    if self:current(box) and self:current(child) then return child end
+end
+function Paint:page(name)
+    local page=self:child(self.ctx.root,name)
+    if self:current() then return assert(page,'missing node UI control '..name) end
+end
+function Paint:children(box)
+    if not self:current(box) then return end
+    local children=box:GetChildren()
+    if self:current(box) then return children end
+end
+function Paint:show(control,visible)
+    if not self:current(control) then return false end
+    control:SetVisible(visible)
+    return self:current(control)
+end
+function Paint:colour(control,key,token)
+    if not self:current(control) then return false end
+    if not self.ctx.options.color then return true end
+    local ink=self.ctx.options.color(token.r,token.g,token.b,token.a)
+    if not self:current(control) then return false end
+    control[key]=ink
+    return self:current(control)
+end
+function Paint:tint(control,token) return self:colour(control,'imageColor',token) end
+function Paint:ink(control,token) return self:colour(control,'fontColor',token) end
+
+local function showNeowMaterials(box,active,paint)
     for _,name in ipairs({'v25BaseMaterial','v25StateChrome','v25Corner0_0','v25Corner0_1','v25Corner1_0','v25Corner1_1'})do
-        local part=box:GetChild(name);if part then part:SetVisible(not active)end
+        local part=paint:child(box,name)
+        if part and not paint:show(part,not active) then return false end
     end
-    if not active then return end
-    for _, name in ipairs({'border','normal','hover','pressed','disabled','selected'}) do box:GetChild(name):SetVisible(false) end
-    local token = layout.event.neow.stsChoice
-    local face = not look.enabled and token.disabled or pressed and token.pressed or hover and token.hover or token.face
-    for _, part in ipairs(chrome:GetChild('face'):GetChildren()) do ctx.tint(part, face) end
+    return paint:current()
 end
 
-local function paintLegacyRounded(ctx,chrome,look,state)
-    local style=Theme.officialAssets.actionButton
-    local role=look.primary and style.primary or style.secondary
-    local colours=state=='disabled' and style.disabled or state=='emphasized' and role.selected or role[state]
-    for _,part in ipairs(chrome:GetChild('rim'):GetChildren())do ctx.tint(part,colours[1]) end
-    for _,part in ipairs(chrome:GetChild('cloth'):GetChildren())do ctx.tint(part,colours[2]) end
-end
-local function paintRoundedButton(ctx,box,look,hover,pressed)
-    local chrome=box:GetChild('roundedButton')
-    if not chrome then return end
-    local neow=box:GetChild('stsNeowChrome')
-    chrome:SetVisible(not neow or not neow.visible)
-    for _,state in ipairs({'border','normal','hover','pressed','disabled','selected'})do
-        box:GetChild(state):SetVisible(false)
+local function paintNeowFace(box,chrome,look,hover,pressed,paint)
+    for _,name in ipairs({'border','normal','hover','pressed','disabled','selected'})do
+        if not paint:show(paint:child(box,name),false) then return false end
     end
-    local palettes=Theme.officialAssets.roundedButtonPalettes
+    local token=layout.event.neow.stsChoice
+    local face=not look.enabled and token.disabled or pressed and token.pressed or hover and token.hover or token.face
+    local parts=paint:children(paint:child(chrome,'face'))
+    if not parts then return false end
+    for _,part in ipairs(parts)do
+        if not paint:tint(part,face) then return false end
+    end
+    return paint:current()
+end
+
+local function neowChoiceChrome(ctx,box,look,hover,pressed,paint)
+    local chrome=paint:child(box,'stsNeowChrome')
+    if not chrome then return paint:current() end
+    -- Hiding/resetting the page also runs after navigation retires its Run.
+    local flow=currentNodeFlow(ctx.self)
+    local active=flow and flow.event and flow.event.id=='neow'
+    if not paint:show(chrome,active==true) or not showNeowMaterials(box,active,paint) then return false end
+    if not active then return paint:current() end
+    return paintNeowFace(box,chrome,look,hover,pressed,paint)
+end
+
+local function roundedPalette(look,state)
+    local assets=Theme.officialAssets
+    if assets.roundedButtonPalettes then return assets.roundedButtonPalettes.neutral[state] end
+    local style=assets.actionButton
+    local role=look.primary and style.primary or style.secondary
+    return state=='disabled' and style.disabled or state=='emphasized' and role.selected or role[state]
+end
+
+local function paintRoundedButton(ctx,box,look,hover,pressed,paint)
+    local chrome=paint:child(box,'roundedButton')
+    if not chrome then return paint:current() end
+    local neow=paint:child(box,'stsNeowChrome')
+    if not paint:show(chrome,not neow or not neow.visible) then return false end
+    for _,state in ipairs({'border','normal','hover','pressed','disabled','selected'})do
+        if not paint:show(paint:child(box,state),false) then return false end
+    end
     local state=not look.enabled and 'disabled' or pressed and 'pressed' or hover and 'hover'
         or (look.primary or look.selected) and 'emphasized' or 'normal'
-    if palettes then
-        RoundedButton.paint(chrome,palettes.neutral[state],ctx.options.color)
-    else
-        paintLegacyRounded(ctx,chrome,look,state)
-    end
+    RoundedButton.paint(chrome,roundedPalette(look,state),ctx.options.color,paint.owns)
+    return paint:current()
 end
 
-local function referenceCamp(ctx, box)
-    local reference, camp = layout.camp.reference, ctx.child('campView')
-    if not reference or box.parent ~= camp then return end
-    local rest, forge = camp:GetChild('rest'), camp:GetChild('forge')
-    local focus = ctx.buttonHover == forge or ctx.buttonPress and ctx.buttonPress.box == forge
-    rest:GetChild('description'):SetVisible(not focus);forge:GetChild('description'):SetVisible(focus == true)
-    ctx.tint(box:GetChild('border'), box == rest and reference.restEdge or reference.forgeEdge)
-    ctx.tint(box:GetChild('hover'), box == rest and reference.restHover or reference.forgeHover)
+local function referenceCamp(ctx,box,paint)
+    local reference,camp=layout.camp.reference,paint:page('campView')
+    if not paint:current(box) then return false end
+    if not reference or box.parent~=camp then return paint:current() end
+    local rest,forge=paint:child(camp,'rest'),paint:child(camp,'forge')
+    if not paint:current() then return false end
+    local focus=ctx.buttonHover==forge or ctx.buttonPress and ctx.buttonPress.box==forge
+    return paint:show(paint:child(rest,'description'),not focus)
+        and paint:show(paint:child(forge,'description'),focus==true)
+        and paint:tint(paint:child(box,'border'),box==rest and reference.restEdge or reference.forgeEdge)
+        and paint:tint(paint:child(box,'hover'),box==rest and reference.restHover or reference.forgeHover)
 end
 
-local function referenceShop(ctx, box, look, hover)
-    if layout.shop.referenceBareGoods and box:GetChild('v25BareGoods') then
-        for _, state in ipairs({'normal','hover','pressed','disabled','selected'}) do box:GetChild(state):SetVisible(false) end
-        box:GetChild('v25GoodsFocus'):SetVisible(hover or look.selected == true)
+local function referenceShop(box,look,hover,paint)
+    if layout.shop.referenceBareGoods and paint:child(box,'v25BareGoods') then
+        for _,state in ipairs({'normal','hover','pressed','disabled','selected'})do
+            if not paint:show(paint:child(box,state),false) then return false end
+        end
+        if not paint:show(paint:child(box,'v25GoodsFocus'),hover or look.selected==true) then return false end
     end
-    if layout.shop.referenceRemovalBorder and box == ctx.shopControl('removal') then
-        ctx.tint(box:GetChild('border'), layout.shop.referenceRemovalBorder)
+    if layout.shop.referenceRemovalBorder then
+        local shop=paint:page('shopView')
+        local removal=paint:child(shop,'removal') or paint:child(paint:child(shop,'goods'),'removal')
+        if box==removal then return paint:tint(paint:child(box,'border'),layout.shop.referenceRemovalBorder) end
     end
+    return paint:current()
 end
 
-local function referenceChrome(ctx, box, look, hover)
-    local reference = layout.event.reference
-    if reference and box.parent == ctx.child('eventView') then
-        ctx.tint(box:GetChild('hover'), reference.hover)
-        ctx.tint(box:GetChild('pressed'), reference.pressed)
-        ctx.tint(box:GetChild('border'), hover and reference.hoverBorder or reference.border)
+local function referenceCaption(ctx,box,look,buttons,paint)
+    local label=paint:child(box,'label')
+    if not label then return paint:current() end
+    local palette=box.parent==ctx.root and buttons.flag or buttons.choice
+    return paint:tint(paint:child(box,'hover'),palette.hover)
+        and paint:tint(paint:child(box,'pressed'),palette.pressed)
+        and paint:ink(label,look.enabled and buttons.ink or buttons.disabledInk)
+end
+
+local function referenceChrome(ctx,box,look,hover,paint)
+    local reference=layout.event.reference
+    if reference and box.parent==paint:page('eventView') then
+        if not paint:tint(paint:child(box,'hover'),reference.hover)
+            or not paint:tint(paint:child(box,'pressed'),reference.pressed)
+            or not paint:tint(paint:child(box,'border'),hover and reference.hoverBorder or reference.border) then return false end
     end
-    local buttons = layout.referenceButtons
-    if not buttons then return end
-    local label = box:GetChild('label')
-    if label then
-        local palette = box.parent == ctx.root and buttons.flag or buttons.choice
-        ctx.tint(box:GetChild('hover'), palette.hover);ctx.tint(box:GetChild('pressed'), palette.pressed)
-        ctx.ink(label, look.enabled and buttons.ink or buttons.disabledInk)
+    local buttons=layout.referenceButtons
+    if not buttons then return paint:current() end
+    return referenceCaption(ctx,box,look,buttons,paint)
+        and referenceCamp(ctx,box,paint) and referenceShop(box,look,hover,paint)
+end
+
+local function paintButtonLabel(box,look,pressed,paint)
+    local label=paint:child(box,'label')
+    if not label then return paint:current() end
+    if not paint:ink(label,not look.enabled and C.textMuted or pressed and C.buttonPressedText
+        or look.selected and C.goldBright or look.primary and C.textOnLight or C.goldBright) then return false end
+    -- The official material stays dark in every state.
+    if Theme.presentationProfile=='official-assets-first' then
+        return paint:ink(label,look.enabled and Theme.officialAssets.buttonInk or C.textMuted)
     end
-    referenceCamp(ctx, box)
-    referenceShop(ctx, box, look, hover)
+    return paint:current()
+end
+
+local function paintButtonFrame(box,look,hover,pressed,paint)
+    return paint:tint(paint:child(box,'hover'),look.primary and C.goldBright or C.buttonHover)
+        and paint:tint(paint:child(box,'pressed'),C.buttonPressedFill)
+        and paint:tint(paint:child(box,'border'),look.selected and C.goldBright or not look.enabled and C.line
+            or (pressed or hover or look.primary) and C.goldBright or C.gold)
+        and paintButtonLabel(box,look,pressed,paint)
+end
+
+local function showButtonState(box,look,hover,pressed,paint)
+    return paint:show(paint:child(box,'normal'),look.enabled and not look.selected and not pressed and not hover)
+        and paint:show(paint:child(box,'hover'),hover==true)
+        and paint:show(paint:child(box,'pressed'),pressed==true)
+        and paint:show(paint:child(box,'disabled'),not look.enabled)
+        and paint:show(paint:child(box,'selected'),look.selected==true)
+end
+
+local function paintButtonLayers(ctx,box,look,hover,pressed,paint)
+    return showButtonState(box,look,hover,pressed,paint)
+        and paintButtonFrame(box,look,hover,pressed,paint)
+        and referenceChrome(ctx,box,look,hover,paint)
+        and neowChoiceChrome(ctx,box,look,hover,pressed,paint)
+        and paintRoundedButton(ctx,box,look,hover,pressed,paint)
 end
 
 local function nativeId(box) return box.id end
@@ -113,44 +210,20 @@ function M.install(ctx)
     end
 
     function ctx.paintButton(box)
-        local look = ctx.buttonLook(box)
-        if not look then return end -- a never-shown view can still receive a late native exit
-        local enabled = look.enabled and not look.selected
-        local pressed = enabled and ctx.buttonPress and ctx.buttonPress.box == box
-        local hover = enabled and ctx.buttonHover == box and not pressed
-        local function showButtonState()
-            box:GetChild("normal"):SetVisible(look.enabled and not look.selected and not pressed and not hover)
-            box:GetChild("hover"):SetVisible(hover == true)
-            box:GetChild("pressed"):SetVisible(pressed == true)
-            box:GetChild("disabled"):SetVisible(not look.enabled)
-            box:GetChild("selected"):SetVisible(look.selected == true)
+        if not ctx.nativeAlive(box) then return end
+        local key=buttonKey(box)
+        local look=buttonLooks[key]
+        if not look or look.box~=box then return end
+        local enabled=look.enabled and not look.selected
+        local pressed=enabled and ctx.buttonPress and ctx.buttonPress.box==box
+        local hover=enabled and ctx.buttonHover==box and not pressed
+        local function owned()
+            return ctx.nativeAlive(box) and buttonLooks[key]==look
         end
-        showButtonState()
-        local function paintButtonFrame()
-            ctx.tint(box:GetChild("hover"), look.primary and C.goldBright or C.buttonHover)
-            ctx.tint(box:GetChild("pressed"), C.buttonPressedFill)
-            ctx.tint(box:GetChild("border"), look.selected and C.goldBright or not look.enabled and C.line
-                or (pressed or hover or look.primary) and C.goldBright or C.gold)
-            local function paintButtonLabel()
-                local label = box:GetChild("label")
-                if label then ctx.ink(label, not look.enabled and C.textMuted or pressed and C.buttonPressedText
-                        or look.selected and C.goldBright or look.primary and C.textOnLight or C.goldBright) end
-                -- The official material is dark in every state. Its shared ink
-                -- must survive render/hover/press instead of inheriting the old
-                -- light-primary-button contract from the unskinned node page.
-                if label and Theme.presentationProfile=='official-assets-first' then
-                    ctx.ink(label,look.enabled and Theme.officialAssets.buttonInk or C.textMuted)
-                end
-            end
-            paintButtonLabel()
-
-        end
-        paintButtonFrame()
-        referenceChrome(ctx, box, look, hover)
-        neowChoiceChrome(ctx, box, look, hover, pressed)
-        paintRoundedButton(ctx,box,look,hover,pressed)
-        local scale = pressed and layout.buttonStates.pressedScale or layout.buttonStates.normalScale
-        box:SetLocalScale(scale, scale, 1)
+        local paint=setmetatable({ctx=ctx,owns=owned},Paint)
+        if not paintButtonLayers(ctx,box,look,hover,pressed,paint) then return end
+        local scale=pressed and layout.buttonStates.pressedScale or layout.buttonStates.normalScale
+        box:SetLocalScale(scale,scale,1)
     end
 
     ctx.buttonInputs, ctx.actionInputs = {}, {}
@@ -162,6 +235,10 @@ function M.install(ctx)
             for _, gesture in pairs(input.active) do if gesture.action == entry then gesture.action = nil end end
             if input.released and input.released.action == entry then input.released.action = nil end
         end
+    end
+
+    function ctx.retireActions()
+        for _,entry in pairs(ctx.self.actions)do ctx.retireAction(entry)end
     end
 
     function ctx.observeAction(entry)
@@ -180,12 +257,27 @@ function M.install(ctx)
 
     ctx.swipe, ctx.swallow = nil, nil
 
+    local function clearGestures()
+        ctx.buttonHover,ctx.buttonPress,ctx.swipe,ctx.swallow=nil,nil,nil,nil
+        ctx.self.inspectPress=nil
+        for _,input in pairs(ctx.buttonInputs)do input.active,input.released={},nil end
+    end
+
+    function ctx.retireFeedback()
+        clearGestures()
+        buttonLooks={}
+        ctx.buttonInputs,ctx.actionInputs,ctx.dispatch={},{},{}
+        ctx.rewardDetail.records,ctx.rewardDetail.held,ctx.rewardDetail.swallow={},nil,nil
+    end
+
     function ctx.resetButtons()
+        if not ctx.nativeAlive() then return false end
         ctx.rewardDetail:reset()
-        ctx.buttonHover, ctx.buttonPress, ctx.swipe = nil, nil, nil
+        if not ctx.nativeAlive() then return false end
+        clearGestures()
         ctx.cardInspection:reset()
-        for _, input in pairs(ctx.buttonInputs) do input.active, input.released = {}, nil end
         for _, look in pairs(buttonLooks) do ctx.paintButton(look.box) end
+        return ctx.nativeAlive()
     end
 
     function ctx.state(box, enabled, selected, primary)
