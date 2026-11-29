@@ -1,0 +1,119 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第一幕｜封印刻纹微亮 R2</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;color:#eee;background:#12151a}body{margin:0}main{max-width:1440px;margin:auto;padding:clamp(15px,4vw,50px)}h1{font-size:clamp(27px,4vw,50px);margin:0}.eyebrow{font-size:12px;letter-spacing:.12em;color:#e2c18c}.intro{color:#b8bfc6}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel{border:1px solid #404047;background:#1b2027;border-radius:8px;overflow:hidden}.panel h2{font-size:16px;margin:12px}.toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:18px 0}button,select{font:inherit;padding:6px 12px;color:#eee;background:#262d37;border:1px solid #707782;border-radius:5px}button[aria-pressed=true]{background:#56432a}.pane{position:relative}canvas{width:100%;height:auto;display:block}output{color:#e2c18c;font-weight:650}.note{padding:12px 0;color:#b8bfc6}.note strong{color:#e6e5e0}@media(max-width:690px){.grid{grid-template-columns:1fr}}
+</style>
+<main><div class="eyebrow">STH 第一幕 · 环境微动试验 R2</div><h1>遗迹里的刻纹</h1><p class="intro">同一张现有底图。封印底座原有反光维持不变；右边只测试在看得见的刻纹上增加一小点暖光。</p>
+<div class="toolbar"><button id="toggle" type="button" aria-pressed="false">开启动效</button><label>其他占用（模拟） <select id="other"><option>0</option><option>20</option><option>26</option><option>27</option><option>28</option></select></label><output id="meter" aria-live="polite">正在加载</output></div>
+<section class="grid"><article class="panel"><h2>A · 原有静景</h2><div class="pane"><canvas id="a" width="1280" height="720" aria-label="第一幕静态背景"></canvas></div></article><article class="panel"><h2>B · 刻纹一点暖光</h2><div class="pane"><canvas id="b" width="1280" height="720" aria-label="第一幕刻纹微亮实验"></canvas></div></article></section>
+<p class="note"><strong>看画面正中石碑的刻纹，不是整个洞口。</strong> 只用一张现有原生图集精灵，小幅非匀速微亮，无位移或全场调色。默认关闭，模拟 28 个共用名额已满时画面退回 A。现有底图 229 行；B 开启时原型额外画 1 枚，不代表产品已接入或已验证运行预算。这里只画环境，非实机。</p>
+<p id="preview-hint" class="note">第一版整条底座反光正弦的最大 RGB 差仅 3，手机缩画面几乎看不出；R2 待独立盲看，不预设更好。</p><noscript>这份离线原型需要 JavaScript。</noscript></main>
+<script>
+'use strict';
+const cfg=__CONFIG__, $=s=>document.getElementById(s), A=$('a').getContext('2d'),B=$('b').getContext('2d');
+const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+const alphaByte=(n)=>Math.round(255*n)/255;
+const RAD=Math.PI/180;
+const anchor=Object.freeze({name:'SealCarvingAmbientR2',image:106057,position:[2,8],size:[18,24],colour:'#DCAD66',opacity:0});
+const period=6200;
+// Fixed local emphasis, asymmetric shoulder/fall and varying intervals.
+// The two source clips motivate independence only; these are authored timings.
+const keyFrames=[[0,0],[220,0],[600,.09],[875,.25],[1120,.11],[1570,.065],
+ [2070,.128],[2270,.51],[2415,.38],[2620,.18],[2990,.072],
+ [3590,.104],[3790,.34],[4210,.14],[4820,.05],[5110,.17],[5350,.27],[5730,.08],[6200,0]];
+const assets={},tinted={};
+const base=make(1280,720);
+const dirty=Object.freeze([632,317,20,26]);
+let ready=false,enabled=false,other=0,raf=0,origin=0,phaseAlpha=0,frame=0,lastByte=0;
+function axis(source,first,last,dest){
+ const edge=Math.min(1,dest/(first+last||1));
+ const S=[0,first,source-last,source],D=[0,first*edge,dest-last*edge,dest];
+ return Array.from({length:dest},(_,i)=>{
+  const x=i+.5,k=x<D[1]?0:x<D[2]?1:2;
+  return Math.max(0,Math.min(source-1,(D[k+1]===D[k]?S[k]:S[k]+(x-D[k])/(D[k+1]-D[k])*(S[k+1]-S[k]))-.5));
+ });
+}
+function atlasPaint(row){
+ // Original whitelisted sprite, tint and documented border stretch. No gradient or custom image input.
+ const data=assets[row.image], token=[row.image,row.size,row.colour].join('|');
+ if(tinted[token])return tinted[token];
+ const [width,height]=row.size.map(Math.round), {w,h,rgba,border}=data;
+ const cx=axis(w,border.X,border.Z,width),cy=axis(h,border.W,border.Y,height),result=make(width,height), c=result.getContext('2d');
+ const out=c.createImageData(width,height), t=[1,3,5].map(i=>parseInt(row.colour.slice(i,i+2),16)/255);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const fx=cx[x],fy=cy[y], ix=Math.floor(fx),iy=Math.floor(fy),u=fx-ix,v=fy-iy;
+  const I=((iy*w+ix)*4),dX=ix<w-1?4:0,dY=iy<h-1?w*4:0;
+  const l=(1-u)*(1-v)*rgba[I+3], r=u*(1-v)*rgba[I+dX+3],
+        k=(1-u)*v*rgba[I+dY+3], m=u*v*rgba[I+dY+dX+3], aa=l+r+k+m;
+  const at=(y*width+x)*4;
+  if(aa>0){for(let ch=0;ch<3;ch++)out.data[at+ch]=t[ch]*(rgba[I+ch]*l+rgba[I+dX+ch]*r+rgba[I+dY+ch]*k+rgba[I+dY+dX+ch]*m)/aa;}
+  out.data[at+3]=aa;
+ }
+ c.putImageData(out,0,0);tinted[token]=result;return result;
+}
+function paint(c,r,opacity=r.opacity){
+ const [x,y]=r.position,[w,h]=r.size;
+ c.save();c.globalAlpha=alphaByte(opacity);c.fillStyle=r.colour;
+ c.translate(640+x,338-y);if(r.rotation)c.rotate(-r.rotation*RAD);
+ if(r.image===100001)c.fillRect(-w/2,-h/2,w,h);
+ else if(r.image===100003){
+  const sy=r.scale?.[1]??1;c.scale(w/2,-sy*h);
+  c.beginPath();c.moveTo(0,0);c.lineTo(1,0);c.lineTo(0,1);c.closePath();c.fill();
+ }else{c.drawImage(atlasPaint(r),-w/2,-h/2,w,h);}
+ c.restore();
+}
+function envelope(elapsed){
+ const ms=((elapsed%period)+period)%period;
+ const n=keyFrames.findIndex(([t])=>t>ms);
+ const [start,a]=keyFrames[n-1], [end,b]=keyFrames[n];
+ const u=(ms-start)/(end-start);
+ const eased=u*u*(3-2*u);
+ return a+(b-a)*eased;
+}
+function active(){return ready&&enabled&&other<28&&!document.hidden;}
+function update(ms){
+ raf=0;
+ const on=active();
+ const next=on?Math.round(255*envelope(ms-origin)):0;
+ phaseAlpha=next/255;
+ if(next!==lastByte){
+  const [x,y,w,h]=dirty;
+  B.clearRect(x,y,w,h);B.drawImage(base,x,y,w,h,x,y,w,h);
+  if(next)paint(B,anchor,phaseAlpha);
+  lastByte=next;frame++;
+ }
+ if(on)raf=requestAnimationFrame(update);
+}
+function restart(){
+ if(raf)cancelAnimationFrame(raf);
+ raf=0;origin=performance.now();
+ $('toggle').setAttribute('aria-pressed',String(enabled));
+ $('toggle').textContent=enabled?'关闭动效':'开启动效';
+ const leased=Number(active());
+ $('meter').textContent='环境租用 '+leased+' ｜ 模拟同屏 '+(other+leased)+' / 28 ｜ 活跃环境行 '+(229+leased);
+ if(ready)update(origin);
+}
+$('toggle').onclick=()=>{enabled=!enabled;restart();};
+$('other').onchange=()=>{other=Number($('other').value);restart();};
+document.addEventListener('visibilitychange',restart);
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{if(e.matches){enabled=false;restart();}});
+Object.defineProperty(window,'ambientSnapshot',{value:()=>{
+ const lease=active()?1:0;
+ return {ready,enabled,other,lease,frame,alpha:phaseAlpha,
+  backgroundRows:cfg.rows.length,activeRows:cfg.rows.length+lease,actualDraw:phaseAlpha>0?1:0,
+  load:other+lease,pendingRaf:Boolean(raf),period,anchor:anchor.name,
+  originalReflectionOpacity:cfg.rows.find(r=>r.name==='paintSlot169')?.opacity};
+}});
+Promise.all(Object.entries(cfg.assets).map(async ([id,item])=>{
+ const p=new Image();p.src=item.uri;await p.decode();
+ const c=make(p.width,p.height).getContext('2d');c.drawImage(p,0,0);
+ assets[id]={w:p.width,h:p.height,rgba:c.getImageData(0,0,p.width,p.height).data,border:item.border};
+})).then(()=>{
+ const reflection=cfg.rows.find(r=>r.name==='paintSlot169');
+ if(cfg.rows.length!==229||!reflection||reflection.image!==106057||reflection.opacity!==.18)throw Error('source scene mismatch');
+ if(cfg.rows.filter(r=>[106057,106095].includes(r.image)).length!==4)throw Error('incomplete original assets');
+ const c=base.getContext('2d');cfg.rows.forEach(r=>paint(c,r));
+ atlasPaint(anchor);
+ A.drawImage(base,0,0);B.drawImage(base,0,0);
+ ready=true;restart();
+}).catch(e=>{$('meter').textContent='素材没能载入';throw e;});
+</script></html>

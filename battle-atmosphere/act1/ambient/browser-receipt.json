@@ -1,0 +1,33 @@
+{
+  "pixelDelta": {
+    "n": 10077,
+    "max": 3,
+    "box": [
+      574,
+      326,
+      716,
+      436
+    ]
+  },
+  "contexts": [
+    1440,
+    390
+  ],
+  "saturation": true,
+  "staticEquality": true,
+  "errors": [],
+  "external": [],
+  "render": {
+    "ready": true,
+    "enabled": true,
+    "other": 28,
+    "lease": 0,
+    "frame": 37,
+    "alpha": 0.1803921568627451,
+    "backgroundRows": 229,
+    "addedControls": 0,
+    "period": 3200,
+    "amplitude": 0.045,
+    "anchor": "paintSlot169"
+  }
+}

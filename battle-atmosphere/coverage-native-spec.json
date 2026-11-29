@@ -1,0 +1,1369 @@
+{
+  "schema_version": 1,
+  "status": "DESIGN_ONLY_NOT_IMPLEMENTED",
+  "source_scope": {
+    "observed": "Pinned CFR community decompilation only; mechanisms, not authenticated distribution or original pixel parity.",
+    "sts_commit": "319009d5df0a82d9fb0f23cc22322286c6a87ec0",
+    "comparison_release_commit": "1f1349ca0d46531e4c7ce9dc06f1ca615282c6e4",
+    "exclusions": [
+      "attack/impact/cast",
+      "intent particles",
+      "HUD",
+      "actor motion",
+      "new gameplay/content",
+      "production editor UI",
+      "BGM/ambient audio implementation"
+    ]
+  },
+  "approvals": {
+    "nativeIntegration": false,
+    "coverageClaimComplete": false,
+    "showReadyReferenceOnly": true
+  },
+  "palette": {
+    "100001": {
+      "usage": "official basic rect; authored modules only"
+    },
+    "100003": {
+      "usage": "official basic triangle; authored modules, dust grain, flame or abstract prop"
+    },
+    "100006": {
+      "usage": "verified STH ring primitive in other use; proposed only, not assumed permitted by user or proven match to WOBBLY_ORB_VFX",
+      "admissibility": "UNKNOWN_OUTSIDE_EXPLICIT_RECT_TRI_SCOPE"
+    },
+    "106057": {
+      "usage": "verified raw atlas radial glow, not original smoke/torch/trail",
+      "sha256": "dc2484a8c1dc677deb2f7f28ca33932a83abf7c88ed320d69da903d37c11b963",
+      "renderer": "Stretch, preserve 96px slices and zero-center seam correctly"
+    },
+    "106095": {
+      "usage": "verified authored fade; existing fixed scene shading or explicitly anchored static recipe, not a new full-screen ambience actor",
+      "sha256": "6def3884d9f9de3654c673136661ec994be3d63a6520356d9094c2ed4bf7eebb",
+      "renderer": "Stretch, preserve L/B/R/T 2/2/2/1"
+    },
+    "tailTexture": {
+      "status": "UNKNOWN_EXACT_ORIGINAL_OR_OFFICIAL_TAIL_ASSET",
+      "proxy": 106057
+    }
+  },
+  "draw_order": [
+    "FAR_AFTER_BASE_BEFORE_MID",
+    "ROOM_BG_ANCHORED_BEFORE_ACTORS",
+    "ROOM_BG_FLOAT_AFTER_ICE_BEFORE_ACTORS",
+    "GENERIC_BEHIND_ACTORS",
+    "EXISTING_ROOM_AND_ACTORS",
+    "SCENE_FOREGROUND_BEFORE_FIXED_FOREGROUND",
+    "EXISTING_FIXED_FOREGROUND_AND_BOUNDARY",
+    "GENERIC_AFTER_FIXED_FOREGROUND_AND_BOUNDARY",
+    "EXISTING_OVERLAYS_AND_HUD"
+  ],
+  "budget": {
+    "hard_max_native_slots": 4,
+    "tracks": [
+      "reserved-not-published",
+      "visible",
+      "hidden-resident",
+      "attach-in-flight",
+      "native-destroy-unconfirmed"
+    ],
+    "count": "Maximum of union of all four room-owned slot IDs including prior generation dirty residency. Not just visible count.",
+    "staticVariantSlots": 0,
+    "backgroundReference": {
+      "actualResident": 256,
+      "ceiling": 261,
+      "availableRoomForSlotsAndNewParents": 5
+    },
+    "newParentBudgetAtMaximum": 1,
+    "existingCombatOwnersBorrowed": 0,
+    "noAssumeReparent": true,
+    "gate": "A native proof must establish existing clear drawing anchors for all required z/material roles and at most one NEW parent if all four slots count with the chapter tree. Do not attach a rear glow to a generic top overlay. If any lane cannot be proven with same pool, leave family blocked and keep static release unmodified.",
+    "ownershipKey": [
+      "runIdentity",
+      "committedRoomGeneration",
+      "viewLifetime",
+      "slotId",
+      "leaseGeneration"
+    ],
+    "atomicity": "Allocate each bundle collectively from the cap or deny it. Preflight same-lane same-family reuse first. A role/material/lane change waits on hide + verified native destruction (or verified borrowed neutral art row relinquishment), then mount into approved lane; preserve order and do not use assumed SetParent. No new slot at 4 until confirmed retired even after native destroy false; tombstone counts remotely; wholly rollback publication on reentry/failed setters. Existing safety/no-allocation design takes priority over effect replication.",
+    "slot_reuse": "Borrow zero combat slots. Prefer same-family same-lane image reuse, write only changes. Confirm no allocation/disposal per animation frame. Changed-role mounting can run at max one bundle every 250 ms and not during turn/action if it interferes; use fixture/payload proof before claiming runtime. Role families: 100001/100003 basic; 106057/106095 sprite; no implicit conversion.",
+    "scheduler": {
+      "clock": "Dedicated cosmetic smooth monotonic clock, independently seeded by room identity and visual salt; no shared rules/RNG/events. Clamp catch-up work, don't synthesize / replay all missed emissions.",
+      "order": "Sort eligible offers by descending priority, stable family + local serial for ties. A colliding offer either admits whole or is dropped; optionally retire a lower-priority temporary bundle only if verified release and no core owner, never split a bundle. On a full cap use drops, not delayed catch-up; no queues beyond next future scheduled attempt.",
+      "cover": "Stop new publication and render while occluded; on same committed room uncover resume current ownership safely or reconstruct from scratch without rerolling persistent room variant. Source-specific notes identify differences.",
+      "release": "Hide then retire verified leases; clear texture identity, tint/alpha, fill/mask, pivot, scale, rotation, position, timing, pointer history & owner; none may leak into successor. No RaycastTarget/focus/dispatch registrations universally.",
+      "static": "Baked static scene variants and existing public transitions are not additional runtime slots. Public room swap uses retire-before-publish; at no point overlap two full scene arena sets."
+    }
+  },
+  "peak_cases": [
+    {
+      "route": "Act I NORMAL",
+      "slots": 4,
+      "bundles": [
+        [
+          "exordium.rear_fog",
+          1
+        ],
+        [
+          "exordium.front_dust",
+          1
+        ],
+        [
+          "exordium.fixed_torch_flame_flare",
+          2
+        ]
+      ]
+    },
+    {
+      "route": "Act II NORMAL",
+      "slots": 4,
+      "bundles": [
+        [
+          "city.anchored_window_mid_chain_glow",
+          1
+        ],
+        [
+          "city.firefly_head_and_tail",
+          2
+        ],
+        [
+          "city.ceiling_debris_cloud",
+          1
+        ]
+      ],
+      "exclusive": [
+        "one dynamic anchor chain or mid, one ceiling lane and shard OR cloud"
+      ]
+    },
+    {
+      "route": "Act III NORMAL",
+      "slots": 2,
+      "bundles": [
+        [
+          "beyond.independent_floaters",
+          2
+        ]
+      ]
+    },
+    {
+      "route": "Act IV NORMAL target, conditional on ring admissibility",
+      "slots": 4,
+      "bundles": [
+        [
+          "ending.wobbly_ring",
+          2
+        ],
+        [
+          "ending.crossed_sparkle",
+          2
+        ]
+      ],
+      "availableNow": "Sparkle can be trialed alone; ring unapproved, its two slots remain unspent."
+    },
+    {
+      "route": "public Rest I–III",
+      "slots": 1,
+      "bundles": [
+        [
+          "public.rest_anchored_glow",
+          1
+        ]
+      ]
+    },
+    {
+      "route": "Act IV rest / Event / TrueVictory new admission / transition cover",
+      "slots": 0,
+      "bundles": [],
+      "note": "0 new slots; retired/unconfirmed old handles still counted and block successor until proved gone."
+    }
+  ],
+  "families": [
+    {
+      "id": "exordium.room_variants",
+      "acts": [
+        1
+      ],
+      "observed_mechanism": {
+        "timing": "randomizeScene at nextRoom",
+        "wall": "solid/hollow/left flags",
+        "ceilingIndependentFlags": 6,
+        "tintRgb": [
+          [
+            0,
+            0.05
+          ],
+          [
+            0,
+            0.2
+          ],
+          [
+            0,
+            0.2
+          ]
+        ],
+        "torchMount": "S/M/L set follows wall combination; may be none; EventRoom/RestRoom clear mounts.",
+        "renderOrder": "bottom, fog, fixed mid, walls, ceiling modules, torch base, background-only tint pass; no new combat-room blocker"
+      },
+      "proposed_mapping": {
+        "trigger": "Committed visible room generation, once while covered",
+        "duration_ms": null,
+        "easing": "none; no camera movement",
+        "position": {
+          "space": "authored module roots",
+          "anchored": true
+        },
+        "alpha": {
+          "mode": "static"
+        },
+        "reset": "Swap descriptor atomically with its room generation; do not reroll on repaint or cover return.",
+        "priority": 100,
+        "slots": 0,
+        "fallback": "Keep approved Basalt scene; proof rows modular at enter only",
+        "mapping": "approved native rect/triangle/atlas shapes; wall art/tint as authored descriptors, not an overlay on actors"
+      },
+      "unproven_relation": "Original layout assets and GL_SRC_COLOR/GL_ONE response not established. No experimental module registered.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBottomScene.java#L119-L162",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBottomScene.java#L164-L240"
+      ]
+    },
+    {
+      "id": "exordium.rear_fog",
+      "acts": [
+        1
+      ],
+      "observed_mechanism": {
+        "pool": 50,
+        "maxNewPerSceneUpdate": 1,
+        "enabled": "effects enabled",
+        "duration_ms": [
+          10000,
+          12000
+        ],
+        "easing": "LibGDX fade for first 5000ms and last 5000ms; hold near peak between",
+        "position": {
+          "xSourceScaled": [
+            -200,
+            2120
+          ],
+          "yFromScreenMidScaled": [
+            60,
+            410
+          ],
+          "vxSourceScaledPerSecond": [
+            -200,
+            200
+          ],
+          "angularDegreesPerSecond": [
+            -10,
+            10
+          ],
+          "growthPerSecond": 0.3333333333333333
+        },
+        "alpha": {
+          "peak": 0.3
+        },
+        "layer": "inside background, after rear base before mid+walls",
+        "nextRoom": "find no explicit old fog clear in nextRoom"
+      },
+      "proposed_mapping": {
+        "trigger": "Act I NORMAL visible, first eligible bootstrap after 900–1800ms, then one independent gap 2200–3600ms after expiry; release build still unchanged",
+        "duration_ms": [
+          10000,
+          12000
+        ],
+        "easing": "fade5 on first and final 5000ms; straight drift",
+        "position": {
+          "space": "1280x720 y-down",
+          "safeAnchors": [
+            [
+              420,
+              246
+            ],
+            [
+              644,
+              241
+            ],
+            [
+              830,
+              240
+            ]
+          ],
+          "deltaXY": [
+            [
+              -34,
+              34
+            ],
+            [
+              -5,
+              5
+            ]
+          ],
+          "grow": [
+            1,
+            1.12
+          ],
+          "bounds": [
+            210,
+            110,
+            1010,
+            385
+          ]
+        },
+        "alpha": {
+          "peak": [
+            0.08,
+            0.13
+          ],
+          "clear": 0
+        },
+        "reset": "Clear on generation change/effects off; cancel under covered mode; never catch up spawns",
+        "priority": 80,
+        "slots": 1,
+        "layer": "FAR_AFTER_BASE_BEFORE_MID",
+        "assets": [
+          106057
+        ],
+        "bundle": "single soft anisotropic native sprite"
+      },
+      "unproven_relation": "Elliptical glow substitutes for three smoke sprite variants, not identical smoke texture, blending or density. Exact slot inside current flattened native batch unverified.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBottomScene.java#L96-L106",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBottomScene.java#L164-L196",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/BottomFogEffect.java#L26-L67"
+      ]
+    },
+    {
+      "id": "exordium.front_dust",
+      "acts": [
+        1
+      ],
+      "observed_mechanism": {
+        "pool": 96,
+        "maxNewPerSceneUpdate": 1,
+        "duration_ms": [
+          5000,
+          14000
+        ],
+        "easing": "LibGDX fade; first half source uses elapsed seconds rather than normalized ratio, second half uses remaining fraction",
+        "position": {
+          "vxSourceScaledPerSecond": [
+            -12,
+            12
+          ],
+          "vySourceScaledPerSecond": [
+            -12,
+            30
+          ],
+          "spinDegreesPerSecond": [
+            -120,
+            120
+          ],
+          "role": "foreground before fixed debris"
+        }
+      },
+      "proposed_mapping": {
+        "trigger": "Act I NORMAL visible + effects on; visual seeded sterile timer 2100–4400ms, no combat action linkage",
+        "duration_ms": [
+          5000,
+          14000
+        ],
+        "easing": "normalized fade5 in/out; slow linear drift, bounded rotation",
+        "position": {
+          "space": "1280x720 y-down",
+          "spawnEdgeLanes": [
+            [
+              42,
+              274
+            ],
+            [
+              70,
+              478
+            ],
+            [
+              1212,
+              458
+            ],
+            [
+              1240,
+              310
+            ]
+          ],
+          "deltaXY": [
+            [
+              -32,
+              32
+            ],
+            [
+              -32,
+              28
+            ]
+          ],
+          "sizePx": [
+            2,
+            5
+          ]
+        },
+        "alpha": {
+          "peak": [
+            0.11,
+            0.24
+          ],
+          "clear": 0
+        },
+        "reset": "Clear on leave or disable; out-of-lane drops never rebound, park at alpha 0",
+        "priority": 20,
+        "slots": 1,
+        "layer": "SCENE_FOREGROUND_BEFORE_FIXED_FOREGROUND",
+        "assets": [
+          100003
+        ],
+        "bundle": "one small stylized grain"
+      },
+      "unproven_relation": "Source dust variants, source exponential fade edge behavior, and source population not recreated.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBottomScene.java#L83-L94",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBottomScene.java#L242-L251",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/DustEffect.java#L27-L84"
+      ]
+    },
+    {
+      "id": "exordium.fixed_torch_flame_flare",
+      "acts": [
+        1
+      ],
+      "observed_mechanism": {
+        "activation": "Default on; deliberate hover-hitbox left click toggles. Rest/Event clear mounts. S/M/L source scale and offsets differ; scene writes green flags for M particle and M flare only.",
+        "emitEvery_ms": 100,
+        "flameDuration_ms": [
+          1500,
+          3000
+        ],
+        "flareDuration_ms": [
+          2000,
+          3000
+        ],
+        "alpha": {
+          "flamePeak": 0.75,
+          "flareReference": 0.2
+        },
+        "position": "anchored at wall S y-10*scale; M y; L y+14*scale in source y-up; emissive fire rises",
+        "layer": "all six S/M/L have renderBehind=true, generic behind-actor pass after complete background",
+        "blend": "source alpha/one additive for fire and flare"
+      },
+      "proposed_mapping": {
+        "trigger": "Named authored static wall fixture AND enabled effects AND lit; optional fixture-only on/off control receives intentional input outside native battle input, no extra hit surface",
+        "duration_ms": [
+          1500,
+          3000
+        ],
+        "easing": "persistent single flame envelope reuses sample windows; fade5 weighted decay + bounded seeded bar of intensity; flare low-amplitude sine",
+        "position": {
+          "space": "authored torch-mount pivot in 1280x720 y-down",
+          "suggestedAnchor": [
+            277,
+            253
+          ],
+          "flameRisePx": [
+            7,
+            20
+          ],
+          "localSwayPx": [
+            -3,
+            3
+          ],
+          "smlScale": [
+            0.6,
+            1,
+            1.4
+          ],
+          "flareRootLocked": true
+        },
+        "alpha": {
+          "flamePeak": [
+            0.24,
+            0.39
+          ],
+          "flarePeak": [
+            0.06,
+            0.18
+          ],
+          "lightOffFade_ms": 150
+        },
+        "reset": "When switch off stop emission, fade ≤150ms and clear. On enter initialize from fixture; no modal overlay or battle click consumption.",
+        "priority": 95,
+        "slots": 2,
+        "layer": "GENERIC_BEHIND_ACTORS",
+        "assets": [
+          100003,
+          106057
+        ],
+        "bundle": "atomic flame + local flare nested order flare then flame"
+      },
+      "unproven_relation": "No match to native S/M/L atlas, source roughly 10 overlapping emissions/s and additive look. No interactive production torch or new sound. Flame per episode is a proxy.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBottomScene.java#L119-L129",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBottomScene.java#L198-L240",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/InteractableTorchEffect.java#L26-L110",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/TorchParticleSEffect.java#L24-L35",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/LightFlareSEffect.java#L28-L37",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/TorchParticleMEffect.java#L24-L35",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/LightFlareMEffect.java#L28-L37",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/TorchParticleLEffect.java#L24-L35",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/LightFlareLEffect.java#L28-L37"
+      ]
+    },
+    {
+      "id": "city.room_variants",
+      "acts": [
+        2
+      ],
+      "observed_mechanism": {
+        "trigger": "nextRoom rerolls darkDay etc; fireflies clear; ceiling timer not set anew",
+        "darkDayProbability": 0.33,
+        "chainsRequireWall": true,
+        "bossWall": false,
+        "collectorOnlyThrone": true,
+        "midGlowQuirk": "dynamic flag not reassigned in alt-mid branch; genuine carry state",
+        "staticLayers": "base/light, alternate base/light, floor, ceiling, wall/chains, mid/pillars, Collector throne, fg plane",
+        "noise": "color affects individual layers, never full-screen motion"
+      },
+      "proposed_mapping": {
+        "trigger": "Committed visible room generation, once while covered",
+        "duration_ms": null,
+        "easing": "none; no camera movement",
+        "position": {
+          "space": "authored module roots",
+          "anchored": true
+        },
+        "alpha": {
+          "mode": "static"
+        },
+        "reset": "Swap descriptor atomically with its room generation; do not reroll on repaint or cover return.",
+        "priority": 100,
+        "slots": 0,
+        "mapping": "Restore selected authored rect/tri/static glow rows; preserve existing Jade and exact Collector-only 18 same-family replacements. Non-Collector boss never receives throne; not randomized on End Turn."
+      },
+      "unproven_relation": "The source's full alternate room architecture isn't admitted in release; prototype data set and controls budget must be validated separately.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheCityScene.java#L171-L209",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheCityScene.java#L211-L299",
+        "https://github.com/FurinyaWorks/Slay-the-Heavens/blob/1f1349ca0d46531e4c7ce9dc06f1ca615282c6e4/scripts/v220-chapter-battle-scenes.mjs#L121-L156"
+      ]
+    },
+    {
+      "id": "city.anchored_window_mid_chain_glow",
+      "acts": [
+        2
+      ],
+      "observed_mechanism": {
+        "windowAndForeground": "bgGlow/bg2Glow/fgGlow static additive passes; separate throneGlow; darkDay doubles bgGlow2",
+        "conditionalMidPeriod_ms": 3600,
+        "conditionalMidAlpha": [
+          0,
+          1
+        ],
+        "chainPeriod_ms": 360,
+        "chainAlpha": [
+          0.8,
+          1
+        ],
+        "chainDraws": 2,
+        "dynamicMidDraws": 2,
+        "clock": "System.currentTimeMillis; no relation to card/turn"
+      },
+      "proposed_mapping": {
+        "trigger": "City NORMAL + authored visible anchor; dynamic branch only when this room predicated on chains or mid-light; static windows and authored throne use their existing rows",
+        "duration_ms": null,
+        "easing": "1 + low amplitude cos (same conceptual cycle, slowed chains); one selected local emitter, alternating two anchors only at opacity minimum",
+        "position": {
+          "space": "room-local named lamp/window/mid fixture anchors",
+          "chainExample": [
+            161,
+            192
+          ],
+          "midExample": [
+            654,
+            238
+          ],
+          "backgroundLocked": true
+        },
+        "alpha": {
+          "chain": [
+            0.1,
+            0.19
+          ],
+          "mid": [
+            0.06,
+            0.16
+          ],
+          "windowStatic": [
+            0.05,
+            0.12
+          ],
+          "chainPeriod_ms": 900,
+          "midPeriod_ms": 3600
+        },
+        "reset": "Bind approved anchor once at room entry, clear if no eligible anchors; covered stops this prototype clock.",
+        "priority": 90,
+        "slots": 1,
+        "layer": "ROOM_BG_ANCHORED_BEFORE_ACTORS",
+        "assets": [
+          106057
+        ],
+        "bundle": "one sprite; chain and mid with exclusive dynamic group; foreground glow remains a static authored row"
+      },
+      "unproven_relation": "Not additive reproduction; no full-screen flicker. If both original chain and mid dynamic, project serializes or leaves secondary at stable authored baseline. Core visual read of original doubled additive pass not validated.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheCityScene.java#L171-L209",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheCityScene.java#L211-L252",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheCityScene.java#L280-L299"
+      ]
+    },
+    {
+      "id": "city.firefly_head_and_tail",
+      "acts": [
+        2
+      ],
+      "observed_mechanism": {
+        "trigger": "effects on, <9, 0.1 per scene update; rendered only hasFlies & !isCamp (room can update without drawing)",
+        "pool": 9,
+        "duration_ms": [
+          6000,
+          14000
+        ],
+        "trailStep_ms": 40,
+        "trailHistoryMax": 30,
+        "trailPerPositionAlphaRatio": 0.95,
+        "baseAlpha": 0.25,
+        "position": "horizontal ±18–90 source units/s with aX ±5, vertical drift + sinus and early retirement on exit",
+        "stage": "scene foreground before fixed foreground and foreground glow",
+        "roomColors": [
+          "blue",
+          "warm"
+        ]
+      },
+      "proposed_mapping": {
+        "trigger": "Room flag hasFlies and visible NORMAL; spawn one at sanitized side lane every seeded 7–16s eligible if two slots available",
+        "duration_ms": [
+          6000,
+          14000
+        ],
+        "easing": "fractional fade5 envelope; gentle measured wave; retained bounded phase history; tail alpha from actual past head positions",
+        "position": {
+          "space": "1280x720 y-down",
+          "safeLanes": [
+            [
+              80,
+              152,
+              375,
+              224
+            ],
+            [
+              904,
+              156,
+              1190,
+              228
+            ]
+          ],
+          "headVxPxPerSec": [
+            18,
+            32
+          ],
+          "waveAmplitudePx": [
+            3,
+            7
+          ],
+          "headSizePx": [
+            3,
+            5
+          ],
+          "tailHistoryMax": 30,
+          "tailLogicalStep_ms": 40,
+          "tailProject": [
+            "most recent accepted head position",
+            "weighted past point 160–480ms earlier"
+          ]
+        },
+        "alpha": {
+          "headPeak": [
+            0.14,
+            0.22
+          ],
+          "tailMaxRelative": 0.56,
+          "tailDecayWeight": 0.95
+        },
+        "reset": "Clear head + tail and history atomically on room changed, leave, overlay cancellation, or out-of-lane sample. No tail when head declined.",
+        "priority": 65,
+        "slots": 2,
+        "layer": "SCENE_FOREGROUND_BEFORE_FIXED_FOREGROUND",
+        "assets": [
+          106057,
+          106057
+        ],
+        "bundle": "atomic head then tail allocation; paint tail behind head (one flattened tapered sprite, history still tracked)"
+      },
+      "unproven_relation": "No verified exact official tail texture (source STRIKE_BLUR). One native tail is a projection of real history, not 30 original additive stamps. Scene phase/occlusion still needs proof.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheCityScene.java#L106-L120",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheCityScene.java#L200-L209",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheCityScene.java#L286-L299",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/FireFlyEffect.java#L35-L94"
+      ]
+    },
+    {
+      "id": "city.ceiling_debris_cloud",
+      "acts": [
+        2
+      ],
+      "observed_mechanism": {
+        "trigger": "1000ms initial scene alarm; pause if Rest/Event, effects off; after expiry roll 1/2/3 emitters with respective 20/20/60%; rearm uniformly 500–60000ms; room change does not reset timer",
+        "emitters": {
+          "1": 0.2,
+          "2": 0.2,
+          "3": 0.6
+        },
+        "duration_ms": [
+          3000,
+          7000
+        ],
+        "decay_ms": 3000,
+        "positions": "origin floorY+640*Scale in source y-up; both falling particle/cloud set renderBehind from randY<0, not global fixed depth",
+        "subtypes": "falling grains begin at source alpha .8–.9, cloud .1–.2; cloud may accompany each grain with .8 probability; cloud expands",
+        "sourceAudio": "three sizes trigger distinct dust/boom, large case is foreground-only; retained as unimplemented evidence"
+      },
+      "proposed_mapping": {
+        "trigger": "City normal scene eligible timer (starts 1000ms on City generation), uses exact proposed 500–60000ms rearm independent of combat; suppressed on Rest/Event, paused with preserved remainder across City rooms",
+        "duration_ms": [
+          3000,
+          7000
+        ],
+        "easing": "downward accelerating grain or slower widening haze; fade5 over last 3000ms",
+        "position": {
+          "space": "1280x720 y-down",
+          "ceilingOriginLanes": [
+            [
+              209,
+              97
+            ],
+            [
+              1070,
+              97
+            ]
+          ],
+          "xDeltaPx": [
+            -16,
+            16
+          ],
+          "fallDistancePx": [
+            32,
+            120
+          ],
+          "modeVariants": [
+            "rear grain",
+            "rear puff",
+            "post grain",
+            "post puff"
+          ],
+          "roomEpochChoice": "fixed cosmetic seed, visits all four deterministic test cases"
+        },
+        "alpha": {
+          "grainV1": [
+            0.1,
+            0.19
+          ],
+          "cloudV1": [
+            0.06,
+            0.11
+          ],
+          "clear": 0
+        },
+        "reset": "Release previous room paint, keep only City scene alarm remaining; always record denied attempts as expired without replay.",
+        "priority": 76,
+        "slots": 1,
+        "layer": [
+          "GENERIC_BEHIND_ACTORS",
+          "GENERIC_AFTER_FIXED_FOREGROUND_AND_BOUNDARY"
+        ],
+        "assetsVariant": {
+          "grain": [
+            100003
+          ],
+          "cloud": [
+            106057
+          ]
+        },
+        "bundle": "one representative lane × shape per episode; subsequent episode may choose the alternate depth, never duplicate simultaneously"
+      },
+      "unproven_relation": "Original simultaneous grains/cloud population and depth mix not preserved; coverage requires testing both layer outcomes and both shapes, never calling sparsity exact. Post-scene native host must be proven.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheCityScene.java#L97-L169",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheCityScene.java#L200-L209",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/CeilingDustEffect.java#L16-L40",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/FallingDustEffect.java#L26-L79",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/CeilingDustCloudEffect.java#L27-L60"
+      ]
+    },
+    {
+      "id": "beyond.modular_room_variants",
+      "acts": [
+        3
+      ],
+      "observed_mechanism": {
+        "bg2Probability": 0.2,
+        "conditionalMGroupProbability": 0.8,
+        "m3M4MutuallyExclusive": true,
+        "emptyColumnProbability": 0.6,
+        "independentCategories": [
+          "ice",
+          "stalactites"
+        ],
+        "oneDrawPerRoom": true,
+        "darkTintOverlayAlpha": [
+          0,
+          0.2
+        ],
+        "tintBlend": "opaque base tint, later selective additive retint; floaters/FG use midpoint toward white",
+        "boss": "no different exclusive boss background in this class"
+      },
+      "proposed_mapping": {
+        "trigger": "Committed visible room generation, once while covered",
+        "duration_ms": null,
+        "easing": "none; no camera movement",
+        "position": {
+          "space": "authored module roots",
+          "anchored": true
+        },
+        "alpha": {
+          "mode": "static"
+        },
+        "reset": "Swap descriptor atomically with its room generation; do not reroll on repaint or cover return.",
+        "priority": 100,
+        "slots": 0,
+        "mapping": "separate authored slot recipes for chamber family, M modules, strata, crystals and stalactites. Use 100001/100003 only for new original draft and no composed full-screen translation.",
+        "boundary": "No STH Act III live scene demonstrated; draft-only room fixtures."
+      },
+      "unproven_relation": "Original atlas pixels/depth and exact modular exclusion visual quality not proven. Prospective fixed pool, no room release control or endgame mechanic added.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBeyondScene.java#L108-L204",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBeyondScene.java#L206-L304"
+      ]
+    },
+    {
+      "id": "beyond.independent_floaters",
+      "acts": [
+        3
+      ],
+      "observed_mechanism": {
+        "selection": "ordered f1 f2 first; f3–f5 only while fewer than two; per candidate .25, then .30 clear all or effects disabled",
+        "maxSimultaneous": 2,
+        "clock": "wall-clock paint per floater; no actor or camera motion",
+        "duration_ms": null,
+        "profiles": [
+          {
+            "id": "f1",
+            "xAmp": 40,
+            "yAmp": 20,
+            "xPeriod_ms": 64800,
+            "yPeriod_ms": 25920,
+            "zAmpDeg": 1,
+            "zPeriod_ms": 64800
+          },
+          {
+            "id": "f2",
+            "xAmp": 20,
+            "xPeriod_ms": 25920,
+            "zTurn_ms": 43200
+          },
+          {
+            "id": "f3",
+            "xOffsetSourceScaled": -80,
+            "yExpr": "cosDeg(epochMs+73)*10-90*scale; float epoch precision unverified",
+            "zExpr": "2*(floor(epochMs/1000)%360)"
+          },
+          {
+            "id": "f4",
+            "yAmp": 30,
+            "yPeriod_ms": 7200,
+            "zAmpDeg": 20,
+            "zPeriod_ms": 3600
+          },
+          {
+            "id": "f5",
+            "yAmp": 20,
+            "yPeriod_ms": 17280,
+            "zAmpDeg": 0
+          }
+        ]
+      },
+      "proposed_mapping": {
+        "trigger": "For committed Act III NORMAL variant, deterministic cosmetic choice using original ordered cap and clear fraction; no spawn while rooms covered or effects off",
+        "duration_ms": null,
+        "easing": "independent cosine and/or linear spin, no offset to substrate or HUD",
+        "position": {
+          "space": "1280x720 y-down visual-only upper side lanes",
+          "anchorCandidates": [
+            [
+              167,
+              205
+            ],
+            [
+              1044,
+              203
+            ],
+            [
+              1116,
+              169
+            ],
+            [
+              315,
+              180
+            ],
+            [
+              891,
+              189
+            ]
+          ],
+          "prototypeProfiles": [
+            {
+              "id": "f1",
+              "xAmplitudePx": 12,
+              "yAmplitudePx": 7,
+              "xPeriod_ms": 64800,
+              "yPeriod_ms": 25920,
+              "zAmplitudeDegrees": 1
+            },
+            {
+              "id": "f2",
+              "xAmplitudePx": 8,
+              "xPeriod_ms": 25920,
+              "zTurn_ms": 43200
+            },
+            {
+              "id": "f3",
+              "xOffsetPx": -16,
+              "yAmplitudePx": 4,
+              "yPeriod_ms": 14000,
+              "rotationDegreesPerSecond": 2,
+              "status": "substituted stable oscillation for unproven observed epoch waveform"
+            },
+            {
+              "id": "f4",
+              "yAmplitudePx": 11,
+              "yPeriod_ms": 7200,
+              "zAmplitudeDegrees": 12,
+              "zPeriod_ms": 3600
+            },
+            {
+              "id": "f5",
+              "yAmplitudePx": 8,
+              "yPeriod_ms": 17280,
+              "zAmplitudeDegrees": 0
+            }
+          ]
+        },
+        "alpha": {
+          "constant": [
+            0.32,
+            0.52
+          ]
+        },
+        "reset": "Generation changes rebind per-room roster/phase; cover pauses, effects off drains, no forward jump when uncovered.",
+        "priority": 85,
+        "slots": 1,
+        "maxInstances": 2,
+        "layer": "ROOM_BG_FLOAT_AFTER_ICE_BEFORE_ACTORS",
+        "assets": [
+          100003
+        ],
+        "bundle": "one stylized abstract prop per selected ID"
+      },
+      "unproven_relation": "Props only demonstrate engine-independent motion; original five object silhouettes and f3 waveform unverified. Not registered in STH release.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBeyondScene.java#L108-L163",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBeyondScene.java#L285-L304"
+      ]
+    },
+    {
+      "id": "ending.fixed_room_and_victory_admission",
+      "acts": [
+        4
+      ],
+      "observed_mechanism": {
+        "randomizeSceneEmpty": true,
+        "combatBackground": "white-tinted fixed bg, no random change or full drift",
+        "campfireBackground": "static separate campfire bg only; no shared campfireGlow call",
+        "nextRoomHasNoCircleClear": true,
+        "particleAdmittance": "No new particles in TrueVictoryRoom, disabled effects; already active age until expiry in update",
+        "normalRender": "foreground particles disabled in isCamp",
+        "path": [
+          "Rest",
+          "Shop",
+          "Elite",
+          "Boss",
+          "TrueVictory"
+        ]
+      },
+      "proposed_mapping": {
+        "trigger": "Committed visible room generation, once while covered",
+        "duration_ms": null,
+        "easing": "none; no camera movement",
+        "position": {
+          "space": "authored module roots",
+          "anchored": true
+        },
+        "alpha": {
+          "mode": "static"
+        },
+        "reset": "Swap descriptor atomically with its room generation; do not reroll on repaint or cover return.",
+        "priority": 100,
+        "slots": 0,
+        "mapping": "Design-only route, fixed stained-stone background authored without source art. Rest/Event reuse correct public view kind. TrueVictory admission closes always; don't add another Act IV room or move Story/UI arrival."
+      },
+      "unproven_relation": "No STH release Act IV route or coverage. Victory draws/age in nonbattle overlays not proven by static prototype.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheEndingScene.java#L26-L89",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/dungeons/TheEnding.java#L68-L124"
+      ]
+    },
+    {
+      "id": "ending.wobbly_ring",
+      "acts": [
+        4
+      ],
+      "observed_mechanism": {
+        "sourceImage": "WOBBLY_ORB_VFX actual contour not inspected",
+        "pool": 72,
+        "branchWeight": 0.8,
+        "duration_ms": [
+          2000,
+          3000
+        ],
+        "position": {
+          "vXScaledPerSecond": [
+            -72,
+            72
+          ],
+          "vYScaledPerSecond": [
+            -24,
+            24
+          ],
+          "repulsionRadiusSourceScaled": 200,
+          "sourceImageSide": 32
+        },
+        "alpha": {
+          "peakRandom": [
+            0.2,
+            0.4
+          ],
+          "easing": "LibGDX fade, asymmetric first-half elapsed seconds and normalized final half"
+        },
+        "blend": "foreground additive; behind UI"
+      },
+      "proposed_mapping": {
+        "trigger": "Act IV fixture NORMAL + effects on + not TrueVictory; scheduled decor choice uses 0.8 source branch weight, eligible low cadence only",
+        "duration_ms": [
+          2000,
+          3000
+        ],
+        "easing": "fade5 normalized halves; linear drift + spectator pointer avoidance using dt, no hit targets or pointer event consumption",
+        "position": {
+          "space": "1280x720 y-down",
+          "safeLanes": [
+            [
+              80,
+              157,
+              380,
+              303
+            ],
+            [
+              893,
+              147,
+              1198,
+              329
+            ]
+          ],
+          "vxPxPerSec": [
+            -22,
+            22
+          ],
+          "vyPxPerSec": [
+            -12,
+            12
+          ],
+          "screenRepelRadiusPx": 100,
+          "whenPointerUnavailable": "continue drift, no synthetic cursor"
+        },
+        "alpha": {
+          "peak": [
+            0.12,
+            0.24
+          ],
+          "clear": 0
+        },
+        "reset": "On TrueVictory suppress new; example with current visible safe room can drain already admitted release without delaying transition; forced cover/off invalidates paint promptly.",
+        "priority": 65,
+        "slots": 1,
+        "maxInstances": 2,
+        "layer": "SCENE_FOREGROUND_BEFORE_FIXED_FOREGROUND",
+        "assets": [],
+        "pendingAssets": [
+          100006
+        ],
+        "bundle": "one ring control only if permitted and visually approved; until then no ring claim or fallback opaque disc"
+      },
+      "unproven_relation": "Native 100006 geometric ring is verified in STH for other uses only; admission outside this experiment's confirmed rect/tri scope is UNKNOWN. Source orb contour and exact additive appearance are unverified; this family remains a HOLD even in visual coverage.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheEndingScene.java#L42-L83",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/WobblyCircleEffect.java#L26-L61",
+        "https://github.com/FurinyaWorks/Slay-the-Heavens/blob/1f1349ca0d46531e4c7ce9dc06f1ca615282c6e4/data/presentation/ui_theme.json#L585-L604"
+      ]
+    },
+    {
+      "id": "ending.crossed_sparkle",
+      "acts": [
+        4
+      ],
+      "observed_mechanism": {
+        "sourceImage": "WOBBLY_ORB_VFX cropped two draws",
+        "branchWeight": 0.2,
+        "duration_ms": [
+          1000,
+          2000
+        ],
+        "position": {
+          "vXScaledPerSecond": [
+            -24,
+            24
+          ],
+          "vYScaledPerSecond": [
+            -24,
+            36
+          ],
+          "axesDegrees": [
+            0,
+            90
+          ],
+          "widthJitterMultipliers": [
+            [
+              1,
+              1.2
+            ],
+            [
+              1,
+              1.5
+            ]
+          ],
+          "axisThicknessScale": 0.25
+        },
+        "alpha": {
+          "peakReference": 0.25,
+          "easing": "LibGDX fade; exact original first half not normalized"
+        },
+        "detail": "rotation field updates but render passes hard 0 and 90; axes jitter independently per draw"
+      },
+      "proposed_mapping": {
+        "trigger": "Act IV NORMAL fixture, not TrueVictory and effects on, rare constrained emission selectable through deterministic branch exercise",
+        "duration_ms": [
+          1000,
+          2000
+        ],
+        "easing": "fade5 envelope and independently sampled lightweight extent jitter each 80–120ms, drawn at fixed 0°/90°",
+        "position": {
+          "space": "1280x720 y-down",
+          "safeLanes": [
+            [
+              112,
+              170,
+              350,
+              257
+            ],
+            [
+              937,
+              172,
+              1175,
+              291
+            ]
+          ],
+          "driftPxPerSec": [
+            [
+              -12,
+              12
+            ],
+            [
+              -9,
+              16
+            ]
+          ],
+          "shortExtentPx": [
+            2,
+            3
+          ],
+          "longExtentPx": [
+            8,
+            13
+          ],
+          "axesDegrees": [
+            0,
+            90
+          ]
+        },
+        "alpha": {
+          "peak": [
+            0.11,
+            0.18
+          ],
+          "clear": 0
+        },
+        "reset": "Retire both axes atomically at expiration/leave/off; immediately deny new in TrueVictory.",
+        "priority": 78,
+        "slots": 2,
+        "maxInstances": 1,
+        "layer": "SCENE_FOREGROUND_BEFORE_FIXED_FOREGROUND",
+        "assets": [
+          106057,
+          106057
+        ],
+        "bundle": "two orthogonal narrow native sprites at same shared anchor, not one rotating sprite"
+      },
+      "unproven_relation": "Official crossed-star source pixels/shader not inspected. Tint and axes mechanism are a source-inspired proxy, not additive parity.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheEndingScene.java#L42-L83",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/scene/ShinySparkleEffect.java#L25-L60"
+      ]
+    },
+    {
+      "id": "public.rest_anchored_glow",
+      "acts": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "observed_mechanism": {
+        "acts1to3": "RestRoom renderer replaces battle bg with campfire bg, adds quadruple-size additive campfireGlow if CampfireUI not hidden, then campfireKindling",
+        "period_ms": 1080,
+        "alpha": [
+          0.7,
+          0.9
+        ],
+        "act4": "campfire bg only",
+        "note": "not the combat torch pool; separate public route"
+      },
+      "proposed_mapping": {
+        "trigger": "Fixture tests only: public RestRoom reveal in Acts I–III with visible eligible campfire display; no glow spawn on Act IV or Event route",
+        "duration_ms": null,
+        "easing": "low amplitude anchored cosine 1080ms",
+        "position": {
+          "space": "same authored rest-room visual anchor, not UI",
+          "rotationDegrees": 0
+        },
+        "alpha": {
+          "range": [
+            0.06,
+            0.13
+          ],
+          "zeroWhenHidden": true
+        },
+        "reset": "Retire combat arena before entering rest. Hide on Campfire visibility change/leave. Existing campfire interaction and sound remain owners.",
+        "priority": 80,
+        "slots": 1,
+        "layer": "REST_BG_GLOW_BEFORE_KINDLING",
+        "assets": [
+          106057
+        ],
+        "bundle": "prototype of a local anchored light only"
+      },
+      "unproven_relation": "Production campfire asset ID, authored public stage z lane, and exact additive/quad-size effect not proven; no gameplay integration.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBottomScene.java#L253-L264",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheCityScene.java#L301-L312",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheBeyondScene.java#L306-L317",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/scenes/TheEndingScene.java#L86-L90"
+      ]
+    },
+    {
+      "id": "public.room_transition_and_cover",
+      "acts": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "observed_mechanism": {
+        "trigger": "Starting room and committed nextRoom, choose NORMAL/CAMPFIRE/EVENT, not every effect/render; source modal or non-interact screen governs main scene update separately from generic effects",
+        "duration_ms": {
+          "fadeOut": 800,
+          "fadeIn": 800,
+          "fastFadeOut": 1,
+          "fastFadeIn": 1
+        },
+        "drawOrder": "scene backgrounds → generic behind → room/actors → scene foreground → edge vignette → event text if relevant → generic front → overlay UI/black screen",
+        "sourceCaveat": "Independent ambience audio and UI black ease are not treated as environmental emitters. AbstractScene.bgOverlay .5 is not proof a visible permanent dim pass."
+      },
+      "proposed_mapping": {
+        "trigger": "Committed Run/room generation (existing STH page/navigation owner); a temporary overlay is not room entry",
+        "duration_ms": null,
+        "easing": "Reuse actual owner timing/easing; reference source timings only as fixture comparison; no independent transition timer",
+        "position": {
+          "space": "existing scene anchors and existing transition cover",
+          "extendVisualOnly": true
+        },
+        "alpha": {
+          "mode": "reuse existing transition cover, no new overlay and no full-screen pulse"
+        },
+        "reset": "On real replacement hide+retire old environment before revealing committed successor. Cancel/rapid re-entry never crosses generations. Public Rest/Event replaces combat group; TrueVictory closes source emission. Resume same visible generation without reroll. Bounds/light checks suppress when covered.",
+        "priority": 100,
+        "slots": 0,
+        "layer": "EXISTING_PUBLIC_PAGE_OWNER",
+        "assets": [],
+        "bundle": "cloned inspect-only fixture; no routing API addition"
+      },
+      "unproven_relation": "Same-candidate native acceptance and safe area absent. Temporary cover intentionally hides/pauses this prototype even if source generic effects continue; deliberate simplification, not exact.",
+      "shipping_status": "BLOCKED_PENDING_ART_LAYERS_AND_DEVICE",
+      "source_references": [
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/dungeons/AbstractDungeon.java#L1625-L1640",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/dungeons/AbstractDungeon.java#L1778-L1792",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/dungeons/AbstractDungeon.java#L1998-L2057",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/dungeons/AbstractDungeon.java#L2099-L2168",
+        "https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/dungeons/AbstractDungeon.java#L2524-L2539",
+        "https://github.com/FurinyaWorks/Slay-the-Heavens/blob/1f1349ca0d46531e4c7ce9dc06f1ca615282c6e4/src/lua/abyss_game_ui_navigation.lua#L40-L69"
+      ]
+    }
+  ],
+  "min_verification": [
+    {
+      "key": "identity",
+      "required": "Exact release baseline or independent local sandbox, identical stage, visible actor and HUD and underlying rules on fixed seeds; proof of real z order on 16:9, 19.5:9 and 21:9, not only isolated overlay screenshots."
+    },
+    {
+      "key": "sourceCoverage",
+      "required": "No source families marked covered on placeholders. Independent frame board must include Exordium on/off+fog/dust, City ordinary wall/chain/no-chain + Collector+sparse flyer and every ceiling depth/shape, Beyond no/one/two floaters across modular combinations, Ending no-room-reroll + rest/Elite/Boss/no-new TrueVictory; preserve users' expected phase and room type."
+    },
+    {
+      "key": "budgetAndCancellation",
+      "required": "Same-frame test full old room (4), commit rapid replacement or failure injected into removal or third write, verify native residency high-water≤4 (not just setVisible), no partial bundle, no obsolete generation writes, stale handles hidden and counted, clean explicit recovery; rerun same-room cover and effects off/on without replay catch-up."
+    },
+    {
+      "key": "mechanismVersusPixel",
+      "required": "Check no viewport or actor displacement, actual trigger/root/position and opacity trace; separately inspect visuals. Do not conflate additive art/tail pixel proof with an affine stretch preview, do not mark held ring covered."
+    },
+    {
+      "key": "productionGate",
+      "required": "No production integration, no assets admitted for Act III/IV. Real configured draw lanes, compiled candidate bounds/allocation, real input noninterference, device proof, and owner review remain required."
+    }
+  ]
+}
