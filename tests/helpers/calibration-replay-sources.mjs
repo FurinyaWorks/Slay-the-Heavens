@@ -1,4 +1,5 @@
 import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
+import {beforeHotfixAbandonedMatchSource} from './hotfix-retirement-source.mjs';
 import {beforeHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
 import {beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import {beforeHotfixCardReadingSource} from './hotfix-card-reading-source.mjs';
@@ -266,6 +267,7 @@ export function beforeCurrentReplayCopier(path,source){
 // Match's live #1080 Lua test uses the real inspection adapter. Preserve
 // earlier receipts' exact fixture bytes without changing today's live test.
 function beforeMatchInspectionReceipt(path,source){
+ source=beforeHotfixAbandonedMatchSource(path,source);
  if(path!=='tests/lua/match_event_ui.lua'||!matches(source,{
   sha256:'b7325016afe3b49d1ce43a8c1e9ba8923ab172247b964a6cebaf020247625c4e',
   gitBlob:'99cefe643462eb5dd65d1e1e8344f04e24634227',
