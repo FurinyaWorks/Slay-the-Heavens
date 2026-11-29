@@ -166,7 +166,10 @@ function M.install(ctx)
  function ctx.updateMatch(dt)
   local clock=ctx.matchClock
   if not clock then return end
-  if not clock.owned()then ctx.matchClock=nil;return end
+  local owned=clock.owned()
+  -- Native ownership lookups can synchronously publish a replacement clock.
+  if ctx.matchClock~=clock then return end
+  if not owned then ctx.matchClock=nil;return end
   if type(dt)~='number'or dt~=dt or dt<0 or dt==math.huge then return end
   clock.elapsed=clock.elapsed+dt
   if clock.elapsed<clock.seconds then return end
