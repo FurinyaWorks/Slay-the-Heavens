@@ -9,6 +9,12 @@ import { applyOfficialAssets, officialAssetsTheme } from '../scripts/official-as
 const frame = c => [...(c.position ?? [0, 0]), ...c.size];
 const clear = (a, b) => Math.abs(a[0] - b[0]) >= (a[2] + b[2]) / 2 ||
   Math.abs(a[1] - b[1]) >= (a[3] + b[3]) / 2;
+function barParts(bar) {
+  // #928/332d5192 restores two paging buttons without adding relic slots.
+  assert.deepEqual(bar.children.map(c => c.name), ['tray',
+    ...Array.from({length:12}, (_, i) => `slot${i + 1}`), 'previous', 'next']);
+  return {tray:bar.children[0], slots:bar.children.slice(1,13), paging:bar.children.slice(13)};
+}
 test('official relic surfaces reuse the battle information-window material and preserve controls',()=>{
   const layout=gameLayout(),t=officialAssetsTheme(theme),parts=n=>n.controls??n.children??[],child=(n,k)=>parts(n).find(c=>c.name===k);
   const panel=child(layout,'relicPanel'),bar=child(layout,'relicBar');
@@ -29,7 +35,7 @@ test('official relic surfaces reuse the battle information-window material and p
   }
 });
 function assertBarGeometry(t) {
-  const [bar] = relicViewControls(t), [tray, ...slots] = bar.children;
+  const [bar] = relicViewControls(t), {tray, slots} = barParts(bar);
   const obstacles = Object.values(t.layout.nativeNode.topBar);
   // Final battle controls use a different top-row height from node/map HUDs.
   const battle = gameLayout(t).controls.find(c => c.name === 'battlePanel');
@@ -60,12 +66,20 @@ function assertBarGeometry(t) {
 test('owned relics use disc art slots in the top bar and detail rows', () => {
   const [bar, panel] = relicViewControls(theme), v = theme.layout.relicView;
   assert.equal(bar.name, 'relicBar');
-  const [tray, ...slots] = bar.children;
+  const {tray, slots, paging} = barParts(bar);
   assert.equal(tray.name, 'tray');
   assert.equal(slots.length, v.bar.count);
   // Relics now occupy a second row; preserve separation in both axes, not X alone.
   assert.equal(slots.length, 12);
   assertBarGeometry(theme);
+  // Production renderBar positions/resizes these before showing a page.
+  // Keep their approved initial templates explicit, separate from disc geometry.
+  assert.deepEqual(paging.map(frame), [[-624,292,32,44], [610,292,32,44]]);
+  for (const control of paging) {
+    const hit=control.children.find(c => c.name==='hit');
+    assert.equal(hit.kind,'presetButton');assert.deepEqual(hit.size,[32,44]);
+    assert.deepEqual(Object.keys(hit.states),['normal','hover','pressed','disabled']);
+  }
   slots.forEach((slot, i) => {
     assert.ok(Math.abs(slot.position[0] - v.bar.tray[0]) + v.bar.disc / 2 <= v.bar.tray[2] / 2, 'disc inside tray');
     assert.deepEqual(slot.position, [v.bar.origin[0] + v.bar.step * i, v.bar.origin[1]]);

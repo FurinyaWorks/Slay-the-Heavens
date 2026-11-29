@@ -25,9 +25,13 @@ const groups=face=>[
 test('only the opt-in transform removes decoration, preserving every text/input/icon and semantic parent',()=>{
  const layout=gameLayout(),templates=[deckCardTemplate()],source=structuredClone(layout),before=count(layout);
  const prior=paths(layout),templateBefore=count(templates[0]);
+ // #864/6438b65c adds exactly one retained card face for detail/upgrade focus.
+ const focus=child(child(layout,'deckPanel'),'cardFocus'),focusBefore=count(focus);
+ assert.deepEqual(children(focus).map(node=>node.name),['face']);
  const result=compactBoundedCardFaces(layout,templates);
- assert.equal(result.cardHosts,61);assert.equal(before-count(layout),2940);
- assert.equal(templateBefore-count(templates[0]),49);assert.equal(result.removedControls,2989);
+ const focusRemoved=focusBefore-count(focus);assert.equal(focusRemoved,49);
+ assert.equal(result.cardHosts-1,61);assert.equal(before-count(layout)-focusRemoved,2940);
+ assert.equal(templateBefore-count(templates[0]),49);assert.equal(result.removedControls-focusRemoved,2989);
  const after=paths(layout);
  for(const[path,node]of Object.entries(prior))if(node.kind==='text'||['cursorArea','presetButton','grid'].includes(node.kind)
    ||/\/(?:roleMark|costDisc|costHalo|blockedLock|art(?:_|$))/.test('/'+path))assert.deepEqual(after[path],node,path);

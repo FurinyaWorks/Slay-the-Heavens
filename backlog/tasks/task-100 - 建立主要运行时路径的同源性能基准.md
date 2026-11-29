@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 08:19'
+updated_date: '2026-11-29 08:22'
 labels:
   - 待验
   - delivery-verify
@@ -67,6 +67,8 @@ Figma map native spike 独立片基于实际 cfb35869：先原样复现两场真
 2026-11-29 Owner授权 Full 查漏命名片，目标 hotfix/v2.1.2，基线 e7b73281：先复用或运行原样红例，按 #949 精确 Git 改名合同对齐 cross-act 固定队列预期、Prismatic full320 固定卡名、Boss 组件队列和责任复杂度 helper 名；按 #796 核怒气图标映射。仅更新有限预期/夹具，不改生产、原始向量、oracle/hash、完整 RNG/失败回滚和复杂度负控。数量/分页另片处理；定向红绿后独审，最终 Hosted/GIL/同包100Run及设备仍待验。
 
 本片 Boss 原样实跑越过旧源名后，第5组继续发现 #931/ce9fb628 已批准的首领宝箱标题差异；只更新该固定 expected 为首领宝箱奖励 · 3 项，保留完整7组真实领取/过期手势/重启/空池 Circlet/缺定义原子拒绝断言，并交 history 对真实新 Git 字节登记旧来源。
+
+2026-11-29 Owner授权布局数量片，目标 hotfix/v2.1.2，基线 e7b73281：复用 lightweight 原62!=61红和 relic-view 完整5过2红，按 #864/6438b65c 新增 cardFocus 的单一49装饰控件增量保留原61/2940/2989基线；按 #928/332d5192 将12个遗物槽和2个分页按钮精确区分，保留原槽位/画布/HUD/相邻点击区/真实地图检查及原重叠、越界负控。单独核分页模板结构；已发现默认profile实际 previous 点击区左侧超画布1px，另报协调者，不以槽位回归通过宣称该边界已修。不开宽容阈值，不改生产。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -137,4 +139,6 @@ Figma map native spike 已实证收口：cfb35869 原入口在两场真实胜利
 2026-11-29 并行复用：已实读 #1155/1392ddc0，cross-act 与 released-encounter-identities 两文件由其原样提供，本片删除重复修改并保留原红/三变异证据，最终在新基线上重绑。剩余命名片仅 Prismatic expected pool、Boss队列/标题、Angry图标、责任helper名单五代码文件和TASK；布局另片。
 
 2026-11-29 再次复用已合后继：#1160/3c96e2ff 已按 #796 将Angry expected精确改为102044，本片删除该重复文件并原样继承；现余 Prismatic expected pool、Boss队列/标题、责任helper名单四代码+TASK。先前43项和原始负控证据保留，root独立37JS/Boss7已绿。后续4d629基线新增运行时恢复修复由root独审，最终同GIL100Run需实际覆盖，未以旧离线样本代替。
+
+2026-11-29 布局数量片定向14/14通过，原重叠行/越界点击区两负控、真实4幕地图滚动与焦点检查保留。新增cardFocus恰移除49装饰控件，扣除此批准增量后旧61 hosts/2940 layout/2989 total断言不变，所有文本/输入/图标逐项同值及幂等检查保持。遗物栏严格12槽+previous/next，无额外未知控件；独立新增牌面与未知分页控件两变异均拒绝。生产未改；默认真实renderBar左箭头1px边界已向协调者报告并获授权另片修，不把本片14项通过当作该问题解决。最终Hosted/GIL、同包100Run和设备仍待验，TASK状态/AC不变。
 <!-- SECTION:NOTES:END -->
