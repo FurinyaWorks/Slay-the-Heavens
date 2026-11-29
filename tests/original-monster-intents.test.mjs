@@ -14,6 +14,7 @@ test('all 42 current species and 130 runtime moves bind to exact inspected setMo
  ...evidence.act2.mappings.map(r=>[r.enemy_id,r.runtime_move_id,r.intent_enum])]
  .map(currentEnemyIntentCase);
  assert.equal(new Set(rows.map(r=>r[0])).size,42);assert.equal(rows.length,130);
+ assert.equal(new Set(rows.map(([enemy,move])=>enemy+'/'+move)).size,130);
  for(const enemy of ['cultist_extra','blue_slaver_1','red_slaver_solo','Cultist','constructor'])
   assert.equal(currentEnemyId(enemy),enemy,'unapproved enemy ID cannot be aliased');
  for(const pair of [['cultist','cultist_3'],['cultist','cultist_1_extra'],['blue_slaver','blue_slaver_3'],

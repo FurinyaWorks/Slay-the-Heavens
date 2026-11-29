@@ -28,6 +28,7 @@ local function currentQueues(queues)
  for tier in pairs(renames) do assert(changed[tier],'missing historical migration in '..tier) end
  return expected
 end
+M.currentQueues=currentQueues
 function M.assertVector(run,case)
  local pool=run.relicPool
  local original=C.copy(case.queues)

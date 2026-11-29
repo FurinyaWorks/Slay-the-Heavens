@@ -7,6 +7,35 @@ import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 const hash=source=>createHash('sha256').update(source).digest('hex');
 const blob=source=>createHash('sha1').update(`blob ${Buffer.byteLength(source)}\0`).update(source).digest('hex');
 const rows={
+ "tests/lua/library_event_rng.lua": {
+  "path": "tests/lua/library_event_rng.lua",
+  "beforeSha256": "ad4cb9658539a64f00897a083a3a98ad0a55c821f256f2107f43a94878de9a9e",
+  "beforeBlob": "a549b0c6c83888814a58f71aba4a6de56e96b678",
+  "afterSha256": "b358d9b455aa4fd96603b7e2ca8f3457cee72e64783767c28eac6466cc6dd214",
+  "afterBlob": "d5f8fa89f83d72be19d3239a821b0f01055011d0",
+  "hunks": [
+   {
+    "at": 5,
+    "before": "H.test('all four complete source-ordered reward rarity buckets and actual canonical capabilities',function()",
+    "after": "local function checkSourceIdentity(actual,expected,localId)\n -- The frozen Library oracle keeps the registered name; #949 renamed that same slot.\n if expected=='Calculated Gamble' then\n  eq(actual,'Calculated Exchange')\n  if localId then eq(localId,'calculated_exchange')end\n else eq(actual,expected)end\nend\nH.test('all four complete source-ordered reward rarity buckets and actual canonical capabilities',function()"
+   },
+   {
+    "at": 20,
+    "before": "    local d=assert(definition(r,id));eq(d.sourceId,wanted[rarity][i]);eq(d.rarity,rarity)",
+    "after": "    local expected=wanted[rarity][i]\n    if expected=='Calculated Gamble' then\n     eq(character,'silent');eq(rarity,'uncommon');eq(i,13)\n    end\n    local d=assert(definition(r,id));checkSourceIdentity(d.sourceId,expected,id);eq(d.rarity,rarity)"
+   },
+   {
+    "at": 52,
+    "before": "   if attempt.accepted then previewIndex=previewIndex+1;eq(preview[previewIndex],attempt.sourceId)end",
+    "after": "   if attempt.accepted then previewIndex=previewIndex+1;checkSourceIdentity(preview[previewIndex],attempt.sourceId)end"
+   },
+   {
+    "at": 55,
+    "before": "   eq(card.sourceCardId,case.offers[i]);eq(card.uid,nil);eq(card.upgraded,false)",
+    "after": "   checkSourceIdentity(card.sourceCardId,case.offers[i],assert(card.cardId));eq(card.uid,nil);eq(card.upgraded,false)"
+   }
+  ]
+ },
  "tests/lua/class_relic_pool_default.lua": {
   "path": "tests/lua/class_relic_pool_default.lua",
   "beforeSha256": "ee386b22060e8b2a28a97e44a0e6ce75ee361f6e04d1db650209fb451b94fb83",
@@ -100,7 +129,7 @@ export function beforeHotfixV212RelicFixtureSource(path,source){
  if(lf.includes('\r')||(source!==lf&&source!==lf.replaceAll('\n','\r\n'))
    ||hash(lf)!==row.afterSha256||blob(lf)!==row.afterBlob)return source;
  const prior=restoreExactFixtureHunks(row,path,lf);
- assert.equal(hash(prior),row.beforeSha256,'exact original class relic fixture: '+path);
- assert.equal(blob(prior),row.beforeBlob,'exact original class relic fixture Git blob: '+path);
+ assert.equal(hash(prior),row.beforeSha256,'exact original #949 fixture: '+path);
+ assert.equal(blob(prior),row.beforeBlob,'exact original #949 fixture Git blob: '+path);
  return source===lf?prior:prior.replaceAll('\n','\r\n');
 }

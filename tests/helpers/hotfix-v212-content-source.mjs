@@ -28,6 +28,28 @@ for(const [path,row] of Object.entries(packet.files)){
  assert.notEqual(row.beforeSha256,row.afterSha256);
 }
 
+// Exact #1132 browser viewport/footer evidence in the live test. The current
+// geometry assertions are not executed or rewritten by this read adapter.
+const deckBrowserSuccessor=Object.freeze({
+ "path": "tests/official-assets.test.mjs",
+ "beforeSha256": "c26e7e514e5894208c16f4dceea918003fc7a24bc3bad7ccada6776602db66ad",
+ "beforeBlob": "99f2e35ccd1149717801ce6e7ecf8bf5c9dd55b9",
+ "afterSha256": "9a92ca3b7e83313abf1c169e30d833048194d157d061b97e5c4a4618d9eff3c5",
+ "afterBlob": "76cefa90a5f320f245f4812b6801d6df772c4060",
+ "hunks": [
+  {
+   "at": 252,
+   "before": "   }",
+   "after": "   }\n   if(path==='/SlayTheAbyss/deckPanel/pileGrid'){\n    assert.deepEqual(theme.layout.deckView.pileViewport,[0,-75.5,918,557],'approved official browser viewport');\n    const expected={...before,position:[0,-75.5],size:[918,557]};\n    for(const key of Object.keys(before))assert.deepEqual(node[key],expected[key],path+' approved browser '+key);\n    continue;\n   }\n   const footer=/^\\/SlayTheAbyss\\/deckPanel\\/(previous|next)$/.exec(path);\n   if(footer){\n    const frame=[footer[1]==='previous'?-330:330,-316,200,48];\n    assert.deepEqual(theme.layout.deckView.browser.footer[footer[1]],frame,'approved official browser footer');\n    const expected={...before,position:frame.slice(0,2),size:frame.slice(2)};\n    for(const key of Object.keys(before))assert.deepEqual(node[key],expected[key],path+' approved browser footer '+key);\n    continue;\n   }"
+  }
+ ]
+});
+const deckBrowserPrevious=packet.files[deckBrowserSuccessor.path];
+assert.equal(deckBrowserSuccessor.beforeSha256,deckBrowserPrevious.afterSha256,'exact #1132 fixture cohort predecessor');
+assert.equal(deckBrowserSuccessor.beforeBlob,deckBrowserPrevious.afterBlob,'exact #1132 fixture cohort predecessor blob');
+const isDeckBrowserSuccessor=(path,source)=>path===deckBrowserSuccessor.path&&
+ hash(source)===deckBrowserSuccessor.afterSha256&&blob(source)===deckBrowserSuccessor.afterBlob;
+
 function uniformLf(source){
  if(typeof source!=='string')return null;
  const lf=source.replaceAll('\r\n','\n');
@@ -35,7 +57,8 @@ function uniformLf(source){
 }
 function current(path,source){
  const lf=uniformLf(source),row=packet.files[path];
- assert(lf!==null&&hash(lf)===row.afterSha256&&blob(lf)===row.afterBlob,'fresh linked v2.1.2 content source: '+path);
+ assert(lf!==null&&(isDeckBrowserSuccessor(path,lf)||hash(lf)===row.afterSha256&&blob(lf)===row.afterBlob),
+  'fresh linked v2.1.2 content source: '+path);
  return lf;
 }
 
@@ -50,7 +73,10 @@ export function hotfixV212ContentPriorRead(read,rawRead,currentHotfix){
   // The linked owners must still be current, not only the one being projected.
   for(const [owner,expected] of sealed)
    assert.equal(current(owner,rawRead(owner,'utf8')),expected,'fresh linked v2.1.2 raw content source: '+owner);
-  const row=packet.files[path],prior=restoreExactFixtureHunks(row,path,lf);
+  const row=packet.files[path];
+  const fixture=isDeckBrowserSuccessor(path,lf)?restoreExactFixtureHunks(deckBrowserSuccessor,path,lf):lf;
+  assert.equal(blob(fixture),row.afterBlob,'exact before-browser fixture blob: '+path);
+  const prior=restoreExactFixtureHunks(row,path,fixture);
   assert.equal(hash(prior),row.beforeSha256,'exact earlier content source hash: '+path);
   assert.equal(blob(prior),row.beforeBlob,'exact earlier content source Git blob: '+path);
   return source===lf?prior:prior.replaceAll('\n','\r\n');
