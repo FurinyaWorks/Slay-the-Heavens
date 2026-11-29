@@ -40,6 +40,7 @@ const updatedSources = new Map([
   ['src/lua/abyss_game_ui_lifecycle.lua', ['6e3967351a581630c2c352742fdfc3fecc20fefbaf2c26c7ddc8f21e052b3e14', 'abf67a2ab3994df9058d32a3554420c6317d133c']],
   ['src/lua/abyss_game_ui_navigation.lua', ['89c0b1d90b00e97ca6bfaa5cffc13c7317064017e86da285d6792e56e726d477', 'a98e73313e33629917ca535933d35a79d91a287f']],
   ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],
+  ['src/lua/abyss_lowcost_art.lua', ['db6f8a788780df28d37e4256579660796f72881ccd6c7a6994f2aeaf1ec7fa4f', '5857b7b5842e9013ba42c0c0f5f4776bb1fae197']],
   ['src/lua/abyss_page_reveal.lua', ['e78b78ff3db4c173736839b87c9fdc001f5aa5e2f192f297f2ff46b9fce76485', '9ef23fdb2e68b008903ade8eef3575789bb651a8']],
   ['src/lua/abyss_shop_ui.lua', ['caa2a9e292c671e8caccda3c04905bad9f930b53bb5c52d14491452845b7cb1c', 'e7956c45a252b2595fb5af636b56e3a12d4a4581']],
   ['tests/ci-reviewed-lfs.test.mjs', ['2a9a520742fc514b7edfad5ae8b636caf5834cfd8e7c8cd49b971ea054a9c119', '0d61e4d967a2a9946cd2adb9d32762064215a73c']],

@@ -8,6 +8,7 @@ local integer=require('abyss_numbers').integer
 
 local function bindOutside(state, owner, hit, clickEvent, cursor, platform, current)
     local active,foreground,released,observed={},{},nil,false
+    local relicTouches,relicFlow={},nil
     local noTouch={}
     local function key(event) return event and event.touchId or noTouch end
     local function ready(token)
@@ -15,14 +16,25 @@ local function bindOutside(state, owner, hit, clickEvent, cursor, platform, curr
             and state.selected==token.selection and current(token.selection)
     end
     local function matches(token,event) return token and token.touch==(event and event.touchId) end
+    local function sameRelicShop()
+        return relicFlow and owner.run and owner.run.nodeFlow==relicFlow and not relicFlow.complete
+    end
     local function cancel(event)
         active[key(event)]=nil
         if matches(released,event) then released=nil end
         return true
     end
-    state.resetOutside=function() active,foreground,released={},{},nil end
+    state.resetOutside=function()
+        active,foreground,released={},{},nil
+        if relicFlow and not sameRelicShop() then relicTouches,relicFlow={},nil end
+    end
+    state.ownsOutsideRelicTouch=function(event)
+        local touch=event and event.touchId
+        return touch~=nil and sameRelicShop() and relicTouches[touch]==true
+    end
     state.foregroundDown=function(event)
         observed=true
+        relicTouches[key(event)]=nil
         foreground[key(event)]=true;cancel(event)
     end
     state.foregroundUp=function(event)
@@ -40,10 +52,16 @@ local function bindOutside(state, owner, hit, clickEvent, cursor, platform, curr
     if cursor and cursor.CursorDown and cursor.CursorUp then
         hit:AddCursorEventListener(cursor.CursorDown,function(event)
             observed=true
+            relicTouches[key(event)]=nil
             if foreground[key(event)] then return true end
             foreground[key(event)]=nil;released=nil
             local token={selection=state.selected,touch=event and event.touchId}
-            if not ready(token) then token.selection=nil end
+            if not ready(token) then token.selection=nil
+            elseif token.touch~=nil and token.selection.category=='relics' then
+                -- Quote changes, cancellation and read-only covers still belong to this shop.
+                if not sameRelicShop() then relicTouches,relicFlow={},token.selection.flow end
+                relicTouches[token.touch]=true
+            end
             active[key(event)]=token
             return true
         end)
@@ -156,8 +174,8 @@ function M.new(owner, root, options, refreshSelection)
         self.focus,self.dirty=nil,true
         for key,quote in pairs(self.entries) do
             local prior=owner.actions[key]
-            local invoke,observe=callbacks(key,quote.identity)
-            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and observe)
+            local invoke,ownsQuote=callbacks(key,quote.identity)
+            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and ownsQuote)
         end
         self:paint(0)
     end
