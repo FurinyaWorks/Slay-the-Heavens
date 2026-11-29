@@ -23,8 +23,8 @@ import {beforeReleaseUiCloseoutSource,ownsReleaseUiCloseoutSource,releaseUiClose
 import {readHistoricalReleaseCheckpoint} from './helpers/release-historical-source-checkpoints.mjs';
 import {beforeCurrentSelectionProductionSource,readReviewedSelectionSource,readSelectionProductionOwners} from './helpers/replay-reviewed-selection.mjs';
 import {reviewedSelectionRead,reviewedStsStyleInventory} from './helpers/reviewed-selection-current-source.mjs';
-import {beforeShopPurchaseOwner,shopPurchaseOwner} from './helpers/shop-deck-purchase-source.mjs';
-import {readBeforeMasterBackflowSource} from './helpers/master-backflow-source.mjs';
+import {shopPurchaseOwner} from './helpers/shop-deck-purchase-source.mjs';
+import {productionReadingBackflowOwns,readBeforeMasterBackflowSource} from './helpers/master-backflow-source.mjs';
 const sandbox=process.cwd();
 const {sourceEpoch}=await import('./helpers/combined-epoch/source-epoch.mjs');
 const proof=sourceEpoch.proof,raw=p=>proof.current[p]?.source??null;
@@ -32,7 +32,7 @@ const digest=source=>createHash('sha256').update(source).digest('hex');
 const shopDeckPaths=['src/lua/abyss_deck_ui.lua','src/lua/abyss_merchant.lua','src/lua/abyss_game_ui_input.lua','src/lua/abyss_node_ui_feedback.lua','src/lua/abyss_potion_discard_ui.lua'];
 function readShopDeckFixture(path){
  if(path!==shopPurchaseOwner)return Object.hasOwn(proof.current,path)?readReviewedSelectionSource(path):readFileSync(path,'utf8');
- const read=(owner,encoding='utf8')=>beforeShopPurchaseOwner(owner,readFileSync(owner,encoding));
+ const read=(owner,encoding='utf8')=>readFileSync(owner,encoding);
  const reviewed=reviewedSelectionRead(read);
  const source=beforeCurrentSelectionProductionSource(path,readSelectionProductionOwners(read,reviewed),reviewed);
  assert.equal(digest(source.replaceAll('\r\n','\n')),proof.current[path].sha256,'exact historical purchase owner');
@@ -53,11 +53,11 @@ function replayRebasedInput(path,read){
 
 function integrationProductionReaders(read=readFileSync){
  const readOwner=reviewedSelectionRead(read);
- const readSelection=readSelectionProductionOwners(read,readOwner);
- const current=path=>beforeShopPurchaseOwner(path,readSelection(path));
+ const current=readSelectionProductionOwners(read,readOwner);
  // The earlier entrance receipt checks its original linked owners after the
  // audited chapter and periphery projections have authenticated their inputs.
- const entrance=path=>beforeBattlePeriphery(path,beforeChapterBattleScene(path,current(path)));
+ const entrance=path=>productionReadingBackflowOwns(path)||['src/lua/abyss_battle_card_layout.lua','src/lua/abyss_viewport.lua'].includes(path)
+  ?readOwner(path):beforeBattlePeriphery(path,beforeChapterBattleScene(path,current(path)));
  return {current,entrance,readOwner};
 }
 
@@ -265,9 +265,26 @@ test('compound intent owners replay the exact Release predecessor and reject a p
   }
  }
 });
+// The historical combined epoch predates only these three #1080 UI additions.
+const releaseDetailInventoryOwners=Object.freeze({
+ 'src/lua/abyss_card_browse_preview.lua':['e0d1d3262f93251bc47681cd25713a4532b2552d11f55cc6e3c2e8297d11c5bb','54c7d8fb78276b57017e91470f3129be02ad1e29'],
+ 'src/lua/abyss_card_keyword_tip.lua':['291991d574c7056c675ee90f217d81c3b546da865b56fc71fdaed3cfd60a1a9a','fae7fb2fe4338beb16ef59180d0db7784e0d2a48'],
+ 'src/lua/abyss_node_ui_card_inspection.lua':['51cc94804f4a33bdc43be23510a060e1c4acdaa222082e3ecafcc7fa268787ee','1bcdf13d9ca0f434c23cd9a0a874b5a33953dfb1'],
+});
+function beforeReleaseDetailInventory(paths,read=path=>readFileSync(path,'utf8')){
+ for(const [path,[sha256,blob]] of Object.entries(releaseDetailInventoryOwners)){
+  assert.equal(paths.filter(owner=>owner===path).length,1,'complete Release detail UI inventory: '+path);
+  const text=read(path),lf=typeof text==='string'&&text.replaceAll('\r\n','\n');
+  assert(typeof lf==='string'&&!lf.includes('\r')&&(text===lf||text===lf.replaceAll('\n','\r\n'))
+   &&digest(lf)===sha256&&createHash('sha1').update(`blob ${Buffer.byteLength(lf)}\0`).update(lf).digest('hex')===blob,
+   'fresh Release detail UI inventory owner: '+path);
+ }
+ return paths.filter(owner=>!Object.hasOwn(releaseDetailInventoryOwners,owner));
+}
 test('combined epoch authenticates the complete current production tree',()=>{
  const live=['config/architecture.json',...readdirSync('src/lua').filter(p=>p.endsWith('.lua')).map(p=>'src/lua/'+p)].sort();
- const files=reviewedStsStyleInventory(live);
+ const preDetail=beforeReleaseDetailInventory(live);
+ const files=reviewedStsStyleInventory(preDetail);
  const recorded=Object.keys(proof.current).filter(path=>path!==retiredControllerPath&&proof.current[path]!==null).sort();
  const {current:read,entrance,readOwner}=integrationProductionReaders();
  assert.deepEqual(entranceInventory(files,entrance),[...recorded,...stasisUpgradeAddedPaths,...actorFocusAdded,...deckPagesAdded,pointerInputPath].sort());
@@ -307,6 +324,20 @@ test('combined epoch authenticates the complete current production tree',()=>{
   }
  }
 });
+test('Release detail inventory rejects missing, duplicate, and tampered current additions',()=>{
+ const names=Object.keys(releaseDetailInventoryOwners);
+ const foreign='src/lua/unknown_owner.lua';
+ const live=[...names,foreign];
+ const read=path=>readFileSync(path,'utf8');
+ assert.deepEqual(beforeReleaseDetailInventory(live),[foreign],'unregistered owners remain visible to the original full inventory');
+ for(const path of names){
+  assert.throws(()=>beforeReleaseDetailInventory(live.filter(owner=>owner!==path)),/complete Release detail UI inventory/);
+  assert.throws(()=>beforeReleaseDetailInventory([...live,path]),/complete Release detail UI inventory/);
+  const source=read(path).replaceAll('\r\n','\n');
+  assert.deepEqual(beforeReleaseDetailInventory(live,owner=>owner===path?source.replaceAll('\n','\r\n'):read(owner)),[foreign]);
+  for(const drift of [source+'\n',source.replace('\n','\r\n'),null])assert.throws(()=>beforeReleaseDetailInventory(live,owner=>owner===path?drift:read(owner)),{message:'fresh Release detail UI inventory owner: '+path});
+ }
+});
 test('entrance replay freshly checks the complete changed cohort and preserves foreign inputs',()=>{
  const config='config/architecture.json',{entrance:read}=integrationProductionReaders();
  const source=read(config),prior=beforeUiEntrance(config,source);
@@ -318,7 +349,7 @@ test('entrance replay freshly checks the complete changed cohort and preserves f
  const incomplete=live.filter(path=>!addedEntranceModules.includes(path));
  assert.throws(()=>entranceInventory(incomplete,read),/complete entrance module inventory/);
  assert.throws(()=>entranceInventory([...live,addedEntranceModules[0]],read),/complete entrance module inventory/);
- assert.throws(()=>assertActorFocusInventory(incomplete.filter(path=>path!==config),read),/complete entrance module inventory/);
+ assert.throws(()=>assertActorFocusInventory(incomplete.filter(path=>path!==config)),/complete entrance module inventory/);
  const project=input=>entrancePredecessor(config,source,input).source;
  assert.equal(project(read),prior);
  for(const changedPath of changed){
@@ -356,7 +387,8 @@ test('combined replay rejects a menu owner from before the controls guide remova
 });
 test('current PC13 facade rejects every exact immediate predecessor before older views or reads',()=>{
  const disk=path=>readFileSync(path,'utf8');
- const live=readSelectionProductionOwners(disk,reviewedSelectionRead(disk));
+ const reviewed=reviewedSelectionRead(disk);
+ const live=readSelectionProductionOwners(disk,reviewed);
  const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(disk));
  const readMapPrior=owner=>beforeSts1MapSource(owner,beforeRebasedCi(owner,read(owner)));
  const readPc13Prior=owner=>pc13RewardCoverSourcePaths.includes(owner)
@@ -382,7 +414,7 @@ test('current PC13 facade rejects every exact immediate predecessor before older
    /combined linked owner identity/,path);
  }
  const unrelated='src/lua/abyss_battle_ui.lua';
- assert.equal(beforeCurrentProductionSource(unrelated,live(unrelated),live).replaceAll('\r\n','\n'),raw(unrelated));
+ assert.equal(beforeCurrentSelectionProductionSource(unrelated,live,reviewed).replaceAll('\r\n','\n'),raw(unrelated));
 });
 const cases=[
  ['m7-core-final','preM7FinalSource','develop','abyss_original_v4'],

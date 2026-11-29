@@ -134,9 +134,21 @@ const releaseArchitecture={
  sha256:'cec427dcede62ac3efe295bfc976eb58cffb073a69bab7be12da02051de58dbe',
  gitBlob:'fc35277cdbd7809afbe934cfdb63b6ee0828abe5',
 };
+// #1080 registers the event reward preview owner in Release architecture.
+const releasePreviewArchitecture={
+ sha256:'4a622b868cadc22316cb7396ed31178bbe32ca58e15cbf6596f53cca4c755bf9',
+ gitBlob:'7e5927ec6626673d9c06023bf1999b4ded03723d',
+};
+function matchesReleasePreviewArchitecture(source){
+ if(typeof source!=='string')return false;
+ const lf=normalize(source);
+ return !lf.includes('\r')&&(source===lf||source===lf.replaceAll('\n','\r\n'))&&
+  exactSourceMatches(lf,releasePreviewArchitecture);
+}
 export function preAcceptedPr323Source(path,source){
  // The current Release config is admitted by the combined epoch with fresh owners.
- if(path==='config/architecture.json'&&exactSourceMatches(source,releaseArchitecture))return source;
+ if(path==='config/architecture.json'&&
+  (exactSourceMatches(source,releaseArchitecture)||matchesReleasePreviewArchitecture(source)))return source;
  return project(path,source,'accepted');
 }
 export function preOriginalPr323Source(path,source){return project(path,source,'original');}

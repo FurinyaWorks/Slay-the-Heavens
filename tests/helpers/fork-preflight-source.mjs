@@ -1,3 +1,6 @@
+import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';
+import {beforeBossMapScroll} from './boss-map-scroll-source.mjs';
+import {beforeReleaseEnemyClearance,beforeStsDetailInput} from './release-enemy-clearance-source.mjs';
 import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';
 import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
 import {beforePosixDeadlineWorkflow,beforeWindowsDeadlineWorkflow} from './auto-merge-workflow.mjs';
@@ -122,6 +125,33 @@ export function beforeForkPush(path,source){
 }
 // Receipt readers retain the actual Q1 current-source predecessor before their existing replay layers.
 for(const row of Object.values(forkPushPacket.receiptSuccessors??{}))assert.equal(hash(row.before),row.beforeSha256);
+// Preserve the exact #1061 receipt while closeout forecasts separate the epochs.
+const linuxCloseoutForecast=Object.freeze({
+ "path": "tests/ci-complete-calibration.test.mjs",
+ "beforeSha256": "6bb186af1cfa4f682246c244ccac839f86e9e61db8c014e0841f5a91906215a2",
+ "afterSha256": "bea8d6800b26d18f3787878af8214d0c128ee4162c56995485415ed0f19ccb78",
+ "hunks": [
+  {
+   "at": 73,
+   "before": "import {discoverJs as liveDiscoverJs,partition,jsShard as rawCurrentJsShard,jsPlanningWeights as rawCurrentJsPlanningWeights,timings as rawCurrentTimings} from '../scripts/ci-shards.mjs';",
+   "after": "import {discoverJs as liveDiscoverJs,partition,jsShard as rawCurrentJsShard,jsPlanningWeights as rawCurrentJsPlanningWeights,replayPlanningMinimumMs,timings as rawCurrentTimings} from '../scripts/ci-shards.mjs';"
+  },
+  {
+   "at": 1925,
+   "before": "function assertReplayForecasts(files,lua,count,platform,forecast,budget){\n const observed=rawCurrentTimings;\n const weights=Object.fromEntries(files.map(file=>[file,Math.max(observed.js[platform][file]??observed.unknownJsMs,observed.jsPlanning.localLowerBounds[file]?.durationMs??0)]));\n const historical=partition(files,`1/${count}`,weights,observed.unknownJsMs,Array.from({length:count},(_,i)=>i===0?observed.initialMs[platform][0]:0));\n const windows=platform==='win32';\n const originalLoads=windows?windowsFullLoads(lua,historical.loads):historical.loads;\n assert(Math.max(...originalLoads)+60000<budget,platform+' original planning target and reserve');\n assert(forecast<(windows?2700000:1800000),platform+' measured replay placement and reserve fit the unchanged job deadline');\n}",
+   "after": "function assertReplayForecasts(files,lua,count,platform,forecast,budget){\n // Historical budgets are claims about the authenticated pre-release timing\n // table. The live planner above must still consume every later observation.\n const observed=JSON.parse(nativeCloseoutRead('scripts/ci-test-timings.json','utf8'));\n const windows=platform==='win32';\n const weights=Object.fromEntries(files.map(file=>[file,Math.max(observed.js[platform][file]??observed.unknownJsMs,observed.jsPlanning.localLowerBounds[file]?.durationMs??0)]));\n const initial=Array.from({length:count},(_,i)=>i===0?observed.initialMs[platform][0]:0);\n const historical=partition(files,`1/${count}`,weights,observed.unknownJsMs,initial);\n const originalLoads=windows?windowsFullLoads(lua,historical.loads):historical.loads;\n assert(Math.max(...originalLoads)+60000<budget,platform+' original planning target and reserve');\n const replayWeights=Object.fromEntries(files.map(file=>[file,Math.max(weights[file],replayPlanningMinimumMs[platform][file.slice('tests/'.length)]??0)]));\n const replayLoads=windows?windowsFullLoads(lua,rawCurrentJsShard(files,`1/${count}`,platform).loads):\n  partition(files,`1/${count}`,replayWeights,observed.unknownJsMs,initial).loads;\n assert(Math.max(...replayLoads)+60000<(windows?2700000:1800000),platform+' archived measured placement and reserve fit its unchanged benchmark');\n assert(forecast<(windows?2700000:5400000),platform+' live measured placement and reserve fit the release execution guard');\n}"
+  }
+ ]
+});
+function beforeLinuxCloseoutForecast(path,source){
+ if(path!==linuxCloseoutForecast.path||typeof source!=='string')return source;
+ const lf=normalize(source);
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n'))return source;
+ if(!exactCheckoutSource(lf,[linuxCloseoutForecast.afterSha256,'4a4bb3edf6524f8bdb58acbaabdaabe3d1c33ce0']))return source;
+ const prior=restoreExactFixtureHunks(linuxCloseoutForecast,path,lf);
+ assert(exactCheckoutSource(prior,[linuxCloseoutForecast.beforeSha256,'9e60d6b7633ecf704adf266acd2ac2a1bc4d8f17']),'exact pre-closeout forecast test input');
+ return source===lf?prior:prior.replaceAll('\n','\r\n');
+}
 export function beforeForkReceiptSource(path,source){
  if(path===cursesReceiptFixture.path){
   const prior=beforeCursesReceiptFixture(path,source);
@@ -364,6 +394,7 @@ function beforeReleaseUiBuildSource(path,source,read=readFileSync){
  return source.includes('\r\n')?before.source.replaceAll('\n','\r\n'):before.source;
 }
 function releaseHistoricalInput(path,source){
+ if(path===battleSceneCopyClosure.path)source=beforeCalibrationReplayOwner(path,source);
  source=beforeCurrentReplayCopier(path,beforeActorAlphaBuildInput(path,source));
  return beforeRebasedCopier(path,source)!==source?historicalReleaseCopier(source):beforeRebasedRelease(path,source);
 }
@@ -680,6 +711,23 @@ function beforeFormalAct2ReleaseTest(path,source){
  assert(exactCheckoutSource(prior,formalAct2ReleaseTestBefore),'exact Act II performance test predecessor');
  return source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
 }
+// #1047 deliberately changes three live release tests and adds one. The
+// preceding inventory may omit the exact successor only in historical readers.
+const unifiedReleaseTestCurrent=Object.freeze({
+ [gilCandidateTest]:['a031bf41ba5383976a8ce3f15b70798042f363920fb8d03a14a108cf58952ec4','47cdb8b71e60a22ef0398172744fec302c7237d8'],
+ 'tests/release-metadata.test.mjs':['b135580afd1f333a3ff6d1456057f3f0679f36773b225550c69c123cda848a59','87cd6c5de06878932712cde01aa7b890dd8df8b2'],
+ 'tests/release-performance-artifacts.test.mjs':['ae395fc5c6635e7b555f3e7e6b34c14362bbf1af6ad56c38c47c2061e618296d','541fe7eb8b8a0446ca78c1d229fb40f0b392bd86'],
+});
+const unifiedArchiveTest='tests/release-archive.test.mjs';
+const unifiedArchiveBinding=['9b66cbebd92e9074939e6ba92179a63f15cd2474a867fe3c2c9c9feff29dab5c','cfe7c7416a1a02b4e7af76d51f514df3a978b573'];
+function beforeUnifiedReleaseInventory(paths,read){
+ const count=paths.filter(path=>path===unifiedArchiveTest).length;
+ const live=paths.includes(gilCandidateTest)&&exactCheckoutSource(read(gilCandidateTest,'utf8'),unifiedReleaseTestCurrent[gilCandidateTest]);
+ if(!count&&!live)return paths;
+ assert.equal(count,1,'complete current raw discovery inventory: '+unifiedArchiveTest);
+ assert(exactCheckoutSource(read(unifiedArchiveTest,'utf8'),unifiedArchiveBinding),'fresh added inventory source: '+unifiedArchiveTest);
+ return paths.filter(path=>path!==unifiedArchiveTest);
+}
 const gilCandidateTestBefore=[currentReleaseTests[gilCandidateTest],'471b3677151b3c77a5b9961bdde8deb83b2c5c8a'];
 const gilCandidateTestCurrent=['ebdd4dfc3b5254d7ee241064b0c60c76e460ef725a775b79b81e852ac5fc0059',
  'abe7edbe22347b8f7625f713a889a91dc05a26cc'];
@@ -806,12 +854,13 @@ function beforeMasterBackflowInventory(paths,bindings,changedTest,read){
  }
  for(const [path,binding] of Object.entries(bindings)){
   assert.equal(paths.filter(candidate=>candidate===path).length,1,'complete current raw discovery inventory: '+path);
-  assert(exactCheckoutSource(read(path,'utf8'),binding),'fresh added inventory source: '+path);
+  const source=beforeReleaseClosureFixture(path,read(path,'utf8'));
+  assert(exactCheckoutSource(source,binding),'fresh added inventory source: '+path);
  }
  return paths.filter(path=>!Object.hasOwn(bindings,path));
 }
 export function beforeReleaseAdditionalInventory(paths,kind,read=readFileSync){
- if(kind==='js')paths=beforeMasterBackflowInventory(paths,masterBackflowJsTests,gilCandidateTest,read);
+ if(kind==='js')paths=beforeMasterBackflowInventory(beforeUnifiedReleaseInventory(paths,read),masterBackflowJsTests,gilCandidateTest,read);
  paths=beforeM05BackflowInventory(paths,kind,(path,encoding)=>beforeCurrentReplayFixes(path,beforeUiEntranceWitness(path,read(path,encoding))));
  for(const [path,sha] of Object.entries(newerTests[kind])){
   const count=paths.filter(candidate=>candidate===path).length;
@@ -819,6 +868,8 @@ export function beforeReleaseAdditionalInventory(paths,kind,read=readFileSync){
   assert.equal(count,1,'single added Release test: '+path);
   const live=read(path,'utf8');
   if(kind==='lua'&&exactCurrentReleaseLuaFixture(path,live))continue;
+  if(kind==='js'&&path!==gilCandidateTest&&Object.hasOwn(unifiedReleaseTestCurrent,path)
+    &&exactCheckoutSource(live,unifiedReleaseTestCurrent[path]))continue;
   const predecessor=path===gilCandidateTest?beforeKnownMasterBackflowSource(path,live):live;
   const source=beforePublishedGilTest(path,beforeFormalAct2ReleaseTest(path,beforeDevelopBackflow(path,predecessor)));
   assert(typeof source==='string'&&!source.includes('\r\r\n')&&hash(normalize(source))===sha,'fresh added inventory source: '+path);
@@ -847,14 +898,13 @@ export function beforeShopEntryInventory(paths,kind,read=readFileSync){
 export function assertCurrentJsInventory(paths,preceding,read=readFileSync){
  // These tests remain mandatory in live Full. Only exact authenticated
  // successor paths can be omitted from the older replay inventory.
- for(const path of Object.keys(currentReleaseTests))
+ for(const path of [...Object.keys(currentReleaseTests),unifiedArchiveTest])
   assert.equal(paths.filter(candidate=>candidate===path).length,1,'complete current raw discovery inventory: '+path);
  const readCurrent=read;
  read=(path,...args)=>{
   const source=readCurrent(path,...args);
-  if(path===gilCandidateTest)
-   assert(exactCheckoutSource(source,['d5ec827fa24b3ad3ff33b304723efddc4205599dbc8e8c28141aa3d22d99c1c6','0e38620640049ad1f0e0a7a8a4c9a82b1f0a629b']),
-    'fresh current GIL test source: '+path);
+  if(Object.hasOwn(unifiedReleaseTestCurrent,path))
+   assert(exactCheckoutSource(source,unifiedReleaseTestCurrent[path]),'fresh current unified release test source: '+path);
   if(path===formalAct2ReleaseTest)
    assert(exactCheckoutSource(source,formalAct2ReleaseTestCurrent),'fresh current Release performance test source: '+path);
   return source;
@@ -864,7 +914,19 @@ export function assertCurrentJsInventory(paths,preceding,read=readFileSync){
  paths=beforeRefinedReleaseJsInventory(beforeShopEntryInventory(paths,'js',read),[...preceding,coopLabTest],read,true);
  assertCoopJsInventory(paths,preceding,read);
 }
+const stsDetailLuaFixtures=Object.freeze({
+ 'tests/lua/event_option_preview.lua':['0d32f9491fdad75fc31850d221df0a87857f2edfda2d63765fd5b5b6c9f9dd96','b0565d59039b99009fa1f9f4fc904f0d58957075'],
+ 'tests/lua/sts_browse_keywords.lua':['6aa39fb954ed259d28c8639a2a6115dff5b5ce8285aecee7889c29b53987c7d6','dd34d14da8912495ad29aec20c82d8c4ba81b4c7'],
+ 'tests/lua/sts_forge_keywords.lua':['ddebd1255693f021701c18ca208ee6bb456772a7e397727cfd88ff7a05bb2f70','ba5433f38c2f15725762717d248288637be7b03c'],
+});
 export function assertCurrentLuaInventory(paths,preceding,read=readFileSync){
+ // The live Full inventory must retain all new STS tests. Only the
+ // authenticated historical projection enters the frozen predecessor inventory.
+ for(const [path,identity] of Object.entries(stsDetailLuaFixtures)){
+  assert.equal(paths.filter(candidate=>candidate===path).length,1,'complete current raw discovery inventory (Lua): '+path);
+  assert(exactCheckoutSource(read(path,'utf8'),identity),'fresh STS detail Lua coverage: '+path);
+ }
+ paths=paths.filter(path=>!Object.hasOwn(stsDetailLuaFixtures,path));
  paths=beforeMasterBackflowInventory(paths,masterBackflowLuaTests,'tests/lua/battle_ui_publication.lua',read);
  paths=beforeChapterPoolFixtureInventory(paths,read,true);
  paths=beforeInputRetirementTestInventory(paths,'lua',read,{required:true,requireLive:true});
@@ -1282,10 +1344,13 @@ function beforeReviewedStsFeedbackFixture(path,source){
  return source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
 }
 function beforeCalibrationReplayOwner(path,source){
+ if(path==='tests/lore-v2.test.mjs'||path==='tests/act1-choice-responsibilities.test.mjs'
+  ||path==='tests/silent-final-source-epoch.test.mjs'||path==='tests/encounter-formation-source-epoch.test.mjs')
+  source=beforeReleaseClosureFixture(path,source);
  source=beforeReviewedStsFeedbackFixture(path,beforeReviewedStsStyleFixture(path,source));
  source=beforeReviewedOfficialAssetReplay(path,beforeSelectionReceiptSource(path,source));
  source=beforeBattleSceneCopyClosure(path,source);
- if(path===integratedFixture)source=beforeChapterBattleScene(path,beforeRelicCloseoutIntegratedFixture(path,source));
+ if(path===integratedFixture)source=beforeChapterBattleScene(path,beforeRelicCloseoutIntegratedFixture(path,beforeReleaseClosureFixture(path,beforeV25DeadlineIntegrated(path,source))));
  source=beforeVisualLegibility(path,source);
  if(!calibrationReplayPaths.includes(path))return source;
  if(!calibrationReplayPredecessor){
@@ -1308,6 +1373,7 @@ function beforeCalibrationReplayOwner(path,source){
  return calibrationReplayPredecessor.project(path,source);
 }
 function beforeIntegrationReplayTests(path,source){
+ source=beforeCombinedDetailInventory(path,source);
  if(path!=='tests/integration-source-epoch.test.mjs'||typeof source!=='string'||source.includes('\r\r\n'))return source;
  const current=normalize(source);
  if(hash(current)!=='54554c11d6514f5bf8b164fb30fe9b5538e39f550e9a22587514461ad9442587'||
@@ -1491,6 +1557,9 @@ function beforeReleaseScriptStaticGate(path,source){
  return source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
 }
 export function beforeReviewedBuildInput(path,source,read){
+ if(bossMaskRecordedOwners.has(path))source=beforeBossMapScroll(path,source);
+ if(path==='scripts/official-assets-campaign.lua'||path==='scripts/verify-delivery.mjs')
+  source=beforeReleaseClosureFixture(path,source,{reviewedBuild:true});
  source=beforeForkPush(path,source);
  const reviewed=(owner,raw)=>{
   if(owner.startsWith('src/')||owner==='config/architecture.json')return raw;
@@ -1512,31 +1581,51 @@ function beforeIntegrationSuccessor(path,source){
  return source.includes('\r\n')?prior.source.replaceAll('\n','\r\n'):prior.source;
 }
 // Verify the live replay helpers before restoring their reviewed predecessors.
+const clearanceChapterHelper='tests/helpers/chapter-battle-scene-source.mjs';
 const responsiveReplayHelpers=Object.freeze({
  [integratedFixture]:sessionMenuIntegratedIdentity,
  [relicCloseoutInventoryFixture.path]:relicCloseoutInventoryIdentity,
  'tests/helpers/chapter-battle-scene-source.mjs':['7888616f2fbc3f59b3545eb5441069380b453b91c80a7a3d4513e59193fa5696','28b2c25290691844c986dba49fb982eb326b8ba3'],
  'tests/helpers/rebased-release-source.mjs':['b1e42ded7f05f580fb25ab0417ccd8db45832f5e9e50db83a38d6aaa2767dc20','4b22a3e61459334c6d85b247ea188976313d549e'],
 });
+const bossMaskRecordedOwners=new Set(['scripts/native-ui-encoder.mjs','tests/native-candidate-audit.test.mjs','tests/native-client-check.test.mjs']);
+// The isolated Windows ownership replay has one updated test deadline.
+const v25DeadlineIntegratedSuccessor=['2f7542fdeebd2b7fa58080883efa3d40f52bfc59199bc5a6f6711c86a6df76b0', '88a42e54559e7fe5c900d0f00439755a9cd57d64'];
+const v25DeadlineIntegratedPredecessor=['9c84837be60110e8d91ed0c7ddf8df465cff11b23295fec04d71b1cf0dd6cbcf', '04548b60bcde99259cd999c6f1a8cf838ad11e2d'];
+function beforeV25DeadlineIntegrated(path,source){
+ if(path!==integratedFixture||!exactCheckoutSource(source,v25DeadlineIntegratedSuccessor))return source;
+ const owner="sha256:'c2406175c4de2016e35de7fa87bef7f91316fba7b2d0747af8a6f95ee9e64407',gitBlob:'dc140e606011c4e4b0948544373f113deb7b6d8b',";
+ const priorOwner="sha256:'f94b0534b4bd8468bf1a6bc76936b7d0264d8ce0e96d635f13a9d213034d04bb',gitBlob:'f8f3e90f9924902353cbe8c159b26f6123994745',";
+ assert.equal(source.split(owner).length,2,'exact V25 deadline evidence binding');
+ const prior=source.replace(owner,priorOwner);
+ assert(exactCheckoutSource(prior,v25DeadlineIntegratedPredecessor),'exact pre-deadline integration source');
+ return prior;
+}
 function responsiveReplayCurrentRead(read){
  return (path,...args)=>{
   const raw=read(path,...args);
+  if(bossMaskRecordedOwners.has(path))assert.notEqual(beforeBossMapScroll(path,raw),raw,'fresh Boss mask replay owner: '+path);
   if(Object.hasOwn(responsiveReplayHelpers,path)){
    const source=Buffer.isBuffer(raw)?raw.toString('utf8'):raw;
    const error=path===integratedFixture||path===relicCloseoutInventoryFixture.path
     ?'fresh complete integration source: ':'fresh responsive replay helper: ';
-   assert(exactCheckoutSource(source,responsiveReplayHelpers[path]),error+path);
+   const chapter=path===clearanceChapterHelper;
+   const clearancePrior=chapter?beforeReleaseEnemyClearance(path,source):source;
+   const predecessor=beforeV25DeadlineIntegrated(path,source);
+   const prior=chapter?beforeBossMapScroll(path,clearancePrior):path===integratedFixture?beforeReleaseClosureFixture(path,predecessor):source;
+   if(path===integratedFixture)assert(predecessor!==source,error+path);
+   assert((!chapter||clearancePrior!==source&&prior!==clearancePrior)&&exactCheckoutSource(prior,responsiveReplayHelpers[path]),error+path);
   }
   return raw;
  };
 }
 export function chapterEvidenceCurrentRead(read,copier){
- const currentRead=responsiveReplayCurrentRead(read);
+ const currentRead=responsiveReplayCurrentRead((path,...args)=>beforeStsDetailInput(path,read(path,...args)));
  const chapterRead=chapterSceneCurrentRead((path,encoding)=>{
   const raw=currentRead(path,encoding);
   if(path!==integratedFixture)return raw;
   const source=Buffer.isBuffer(raw)?raw.toString('utf8'):raw;
-  const prior=beforeRelicCloseoutIntegratedFixture(path,source);
+  const prior=beforeRelicCloseoutIntegratedFixture(path,beforeReleaseClosureFixture(path,beforeV25DeadlineIntegrated(path,source)));
   return Buffer.isBuffer(raw)?Buffer.from(prior):prior;
  },copier);
  return (path,...args)=>(path===integratedFixture?currentRead:chapterRead)(path,...args);
@@ -1549,7 +1638,8 @@ export function currentReviewedSelectionRead(read){
   try{
    const live=read(path,encoding);
    const text=Buffer.isBuffer(live)?live.toString('utf8'):live;
-   const selection=productionReadingBackflowOwns(path)||beforeSelectionReceiptSource(path,text)!==text||beforeOfficialCharacterBackflow(path,text)!==text;
+   // Check the live chapter receipt before the master reader can strip the clearance successor.
+   const selection=path===clearanceChapterHelper||productionReadingBackflowOwns(path)||beforeSelectionReceiptSource(path,text)!==text||beforeOfficialCharacterBackflow(path,text)!==text;
    source=selection?live:beforeMasterBackflowSource(path,live);
   }
   catch(cause){
@@ -1603,7 +1693,7 @@ const cursesReceiptSources=Object.freeze({
  'tests/helpers/curses-historical-custody.mjs':["a068636ba187c353f69d8ec19d432cb052ea99f455a58feb2f6973bd63e60aaa", "2ac231d4d269e8138cd1c0e6bf3fe77db576f4f0"],
 });
 function beforeCursesReceiptFixture(path,source){
- source=prePosix16ReceiptSource(path,source);
+ source=prePosix16ReceiptSource(path,beforeLinuxCloseoutForecast(path,source));
  if(path!==cursesReceiptFixture.path||!exactCheckoutSource(source,cursesReceiptSources[path]))return source;
  const prior=restoreExactFixtureHunks(cursesReceiptFixture,path,source);
  assert.equal(blob(prior),'5a8992502b7c5d1ebee37dd6d8eb26c439968695','exact Curses receipt fixture predecessor');
@@ -1614,15 +1704,35 @@ function cursesReceiptCurrentRead(read){
   const raw=read(path,...args);
   if(Object.hasOwn(cursesReceiptSources,path)){
    const source=Buffer.isBuffer(raw)?raw.toString('utf8'):raw;
-   assert(exactCheckoutSource(prePosix16ReceiptSource(path,source),cursesReceiptSources[path]),'fresh current Curses receipt source: '+path);
+   assert(exactCheckoutSource(prePosix16ReceiptSource(path,beforeLinuxCloseoutForecast(path,source)),cursesReceiptSources[path]),'fresh current Curses receipt source: '+path);
   }
   return raw;
  };
 }
 export function assertIntegrationSuccessorsCurrent(read=readFileSync){
+ const readRaw=read;
+ read=(path,...args)=>{
+  const input=readRaw(path,...args);
+  let raw=input;
+  if(path===officialAssetsFixture||path===officialLegibilityFixture){
+   raw=beforeStsDetailInput(path,input);
+   assert.notStrictEqual(raw,input,'fresh event preview fixture: '+path);
+  }
+  if(path===replayAssetLedger||path==='config/architecture.json'||path==='tests/helpers/menu-red-ci-source.mjs'){
+   const source=Buffer.isBuffer(raw)?raw.toString('utf8'):raw;
+   const identity=path===replayAssetLedger
+    ?['20a4b5307cd582a2fd592d04e78057de39189e643d9bcdb0c70eff247ffbe686','e7f2cc3ffd76953ec8de677723996be28e32bf15']
+    :path==='config/architecture.json'
+     ?['4a622b868cadc22316cb7396ed31178bbe32ca58e15cbf6596f53cca4c755bf9','7e5927ec6626673d9c06023bf1999b4ded03723d']
+     :['9a6b8c49884d22569429633f6bf26c352637f2dc7e2d3aafa27c95798249391a','f54bf1ee6a6b22d6628b5839437378e5814b6598'];
+   assert((!Buffer.isBuffer(raw)||Buffer.from(source).equals(raw))&&exactCheckoutSource(source,identity),
+    'fresh complete integration source: '+path);
+  }
+  return raw;
+ };
  const replayRead=cursesReceiptCurrentRead(responsiveReplayCurrentRead(currentAssetLedgerRead(currentReviewedSelectionRead(checkedSelectionReceiptRead(read)))));
  for(const path of Object.keys(cursesReceiptSources))replayRead(path,'utf8');
- for(const path of Object.keys(responsiveReplayHelpers))replayRead(path,'utf8');
+ for(const path of [...Object.keys(responsiveReplayHelpers),...bossMaskRecordedOwners])replayRead(path,'utf8');
  // The chapter guard consumes its exact reviewed predecessor. Current
  // consumers still read and authenticate the new fixture at every read.
  const rawRead=actorAlphaCurrentRead(chapterEvidenceCurrentRead(replayRead,selectionCopierReceipt));
@@ -1644,10 +1754,23 @@ export function assertIntegrationSuccessorsCurrent(read=readFileSync){
  assertNativeFixturesCurrent(liveRead);
  assertNativeFlowFixturesCurrent(liveRead);
  read=(path,encoding)=>{
-  const raw=liveRead(path,encoding);
+  let raw=liveRead(path,encoding);
   // Raw production owners reach their own fresh admission guard unchanged.
   // Only CI and helper receipts need the pure historical source projections.
   if(path.startsWith('src/')||path==='config/architecture.json')return raw;
+  if(path===epochReplayRuntimePath){
+   const verified=beforeDetachedReleaseBackflow(path,Buffer.from(raw,'utf8')).toString('utf8');
+   assert(isStsDetailRuntimeCurrent(raw)&&verified!==raw,'fresh Release runtime successor: '+path);
+   const prior=beforeSharedReleaseRuntimeReplay(path,raw);
+   assert.notEqual(raw,prior,'fresh complete integration source: '+path);
+   raw=prior;
+  }
+  if(path==='tests/helpers/closeout-source-epoch.mjs'){
+   const prior=beforeDetachedReleaseBackflow(path,Buffer.from(raw,'utf8')).toString('utf8');
+   assert(isStsDetailCloseoutCurrent(raw)&&prior!==raw,'fresh complete integration source: '+path);
+   raw=beforeReleaseClosureFixture(path,prior);
+   assert.notEqual(raw,prior,'fresh complete integration source: '+path);
+  }
   const historical=beforeBattlePeriphery(path,beforeChapterBattleScene(path,raw));
   return beforeCalibrationReplay(path,beforeCurrentReplayFixes(path,beforeUiEntranceWitness(path,beforeCurrentReplayCopier(path,historical))));
  };
@@ -1708,6 +1831,8 @@ export function assertIntegrationSuccessorsCurrent(read=readFileSync){
 // The live planner reads its measured Linux map directly. Historical CI views
 // restore each exact predecessor in reverse observation order.
 const v220HostedTimingEpochs = [
+ ['202934a32fd967511e16eb962f2da7799044e27211fdb09c3c7ea3704f09d35a','1a35c207f0a951a1907e78f31a7e203682a92368',
+  '71c31f96f9578bf8812a802597cd48db5fbbd0aea05999b15ded2f738b41163b','c38fc2ce439ca855b0ea05b795b8e6463b17b001'],
  ['71c31f96f9578bf8812a802597cd48db5fbbd0aea05999b15ded2f738b41163b','c38fc2ce439ca855b0ea05b795b8e6463b17b001',
   '6756697bac41f5e9081c49a95618f909628aba4ce31e300ae7e0006d16a5eeef','e7e9d43b598b8d91f70fe6b00843874b7702e1cb'],
  ['6756697bac41f5e9081c49a95618f909628aba4ce31e300ae7e0006d16a5eeef','e7e9d43b598b8d91f70fe6b00843874b7702e1cb',
@@ -1770,21 +1895,30 @@ export function beforePreflightSource(path,source,view='prior',read=readFileSync
  }
  // The checked Selection receipt owns its boundary. Other linked production
  // owners retain their live bytes for the scope that authenticates them.
+ // The approved mask encoder and its tests keep exact pre-scroll views.
+ if(bossMaskRecordedOwners.has(path))source=beforeBossMapScroll(path,source);
+ source=beforeStsDetailInput(path,source);
+ if(path===epochReplayRuntimePath)source=beforeSharedReleaseRuntimeReplay(path,source);
+ if(path==='tests/helpers/closeout-source-epoch.mjs'&&typeof source==='string'){
+  const prior=beforeDetachedReleaseBackflow(path,Buffer.from(source,'utf8')).toString('utf8');
+  source=beforeReleaseClosureFixture(path,prior);
+ }
  const selection=beforeSelectionReceiptSource(path,source);
  if(selection!==source)source=selection;
  else if(typeof path==='string'&&!path.startsWith('src/')&&path!=='config/architecture.json')
   source=beforeKnownMasterBackflowSource(path,source);
  source=beforeShopPotionFixture(path,beforeCursesReceiptFixture(path,source));
  source=beforeRelicCloseoutInventoryFixture(path,source);
- const integratedPrior=beforeRelicCloseoutIntegratedFixture(path,source);
+ const integratedPrior=beforeRelicCloseoutIntegratedFixture(path,beforeV25DeadlineIntegrated(path,source));
  if(integratedPrior!==source){
   source=integratedPrior;
   const liveRead=read;
   read=(owner,encoding)=>{
    const raw=liveRead(owner,encoding);
-   if(owner===integratedFixture)assert(exactCheckoutSource(raw,sessionMenuIntegratedIdentity),
-    'fresh complete integration source: '+owner);
-   return beforeRelicCloseoutIntegratedFixture(owner,raw);
+   if(owner!==integratedFixture)return raw;
+   const input=beforeReleaseClosureFixture(owner,beforeV25DeadlineIntegrated(owner,raw));
+   assert(exactCheckoutSource(input,sessionMenuIntegratedIdentity),'fresh complete integration source: '+owner);
+   return beforeRelicCloseoutIntegratedFixture(owner,input);
   };
  }
  source=beforeV220HostedTiming(path,source);

@@ -4,6 +4,7 @@ import {exactSourceMatches} from './source-fingerprint.mjs';
 import {uiEntranceOwns} from './ui-entrance-source.mjs';
 import {beforeNodeNoticeSource} from './reward-current-source.mjs';
 import {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';
+import {beforeReleaseClosureFixture,rewardTitleSources,selectionRawEntranceReplay} from './release-closure-fixture-source.mjs';
 
 // Replay the exact active fixture and copier predecessors without replacing prior receipts.
 const receipts=Object.freeze({
@@ -551,28 +552,6 @@ const releaseEntranceCopier=Object.freeze({
  ]
 });
 const mapRouteIconFixturePath='tests/official-assets.test.mjs';
-const mapRouteIconFixture=Object.freeze({
- "current": {
-  "sha256": "17fc945582ab9bda9c0fcba7d20396f3c02f089c18ab2b9be2913e35ddb595a6",
-  "gitBlob": "5b36083005174b20625b20f8c097faf5500cb5c5"
- },
- "previous": {
-  "sha256": "1984d8c172e465583f45d45821837733aa2befbe809e066025f0042784cb0ec5",
-  "gitBlob": "8e9b3f1d7559067512d96f7a545bf037277846f7"
- },
- "hunks": [
-  {
-   "at": 414,
-   "before": " const layout=gameLayout(),theme=officialAssetsTheme(nativeTheme);\n const before=new Map(paths(layout).filter(([,node])=>node.kind==='image').map(([path,node])=>[path,node.image]));\n applyOfficialAssets([layout],theme);\n const battle=child(layout,'battlePanel'),turn=child(battle,'endTurn');",
-   "after": " const layout=gameLayout(),theme=officialAssetsTheme(nativeTheme);\n const before=new Map(paths(layout).filter(([,node])=>node.kind==='image').map(([path,node])=>[path,node.image]));\n const replacements=new Map([\n  ['/SlayTheAbyss/nodePanel/eventView/art',theme.icon.eventArt.default],\n  ['/SlayTheAbyss/battlePanel/topBar/battleRoute/icon',theme.icon.map],\n  ['/SlayTheAbyss/mapPanel/mapRoute/icon',theme.icon.map],\n  ['/SlayTheAbyss/nodePanel/runRoute/icon',theme.icon.map],\n ]);\n applyOfficialAssets([layout],theme);\n const battle=child(layout,'battlePanel'),turn=child(battle,'endTurn');"
-  },
-  {
-   "at": 429,
-   "before": "  }\n for(const [path,node]of paths(layout))if(/\\/(portrait|intentIcon|intentBadge|intentExtra|hpIcon|goldIcon|blockedLock|art|art_attack|art_skill|art_power|icon)$/.test(path)&&node.kind==='image'){\n  const expected=path==='/SlayTheAbyss/nodePanel/eventView/art'?theme.icon.eventArt.default:\n   before.get(path)??(/^\\/SlayTheAbyss\\/relicBar\\/slot(?:1[3-9]|2[0-5])\\/icon$/.test(path)?before.get('/SlayTheAbyss/relicBar/slot1/icon'):undefined);\n  assert.equal(node.image,expected,path);\n }\n assert.equal(child(child(layout,'menuPanel'),'backdrop').image,nativeTheme.image.officialBackdrops.title);\n const menu=child(layout,'menuPanel'),result=child(menu,'result');",
-   "after": "  }\n for(const [path,node]of paths(layout))if(/\\/(portrait|intentIcon|intentBadge|intentExtra|hpIcon|goldIcon|blockedLock|art|art_attack|art_skill|art_power|icon)$/.test(path)&&node.kind==='image'){\n  const expected=replacements.get(path)??before.get(path)??\n   (/^\\/SlayTheAbyss\\/relicBar\\/slot(?:1[3-9]|2[0-5])\\/icon$/.test(path)?before.get('/SlayTheAbyss/relicBar/slot1/icon'):undefined);\n  assert.equal(node.image,expected,path);\n  replacements.delete(path);\n }\n assert.deepEqual([...replacements.keys()],[],'every substituted semantic icon must be present');\n assert.equal(child(child(layout,'menuPanel'),'backdrop').image,nativeTheme.image.officialBackdrops.title);\n const menu=child(layout,'menuPanel'),result=child(menu,'result');"
-  }
- ]
-});
 const cardReadingCopier=Object.freeze({
  "current": {
   "sha256": "6601d0b9ff0c1e9633efdf3fa2e8a8d498599f3ded3d0fab007e6ce918cd70e3",
@@ -612,11 +591,186 @@ const prologueEntranceCopier=Object.freeze({
   }
  ]
 });
+// #1051 restores the exact vocabulary witness only in detached replays.
+const releaseVocabularyCopier=Object.freeze({
+ "current": {
+  "sha256": "5eb4de29003a48b6640b16064585a962e34840de31c227f6b9e9a94f57eab606",
+  "gitBlob": "fb1cbdf4223edc7e67d7ed7dbca217c2fcab7dfb"
+ },
+ "previous": {
+  "sha256": "edf64f732310e44e83ae8ee17d0d9f494073fc0257fdc1b44f1138827ae20c4c",
+  "gitBlob": "804e700e80ada64cee4a92c5210fd890de42d4a8"
+ },
+ "hunks": [
+  {
+   "at": 919,
+   "before": "});\nfunction beforeReleaseReplayReader(path,raw){\n if(!Object.hasOwn(releaseReplayReaders,path))return raw;",
+   "after": "});\n\nconst releaseVocabularyReplay=Object.freeze({\n \"current\": {\n  \"sha256\": \"39c2ba9ecd776c5a7e3e485639c0d9a2acd1b9a8732e9621735fa99cd0466e56\",\n  \"gitBlob\": \"ef85a7a0559170947d4810cb777287404ae424db\"\n },\n \"previous\": {\n  \"sha256\": \"a70cfaf283d1c758fffa9a2035bec86e122afa871e4104c11e80ae7660c82727\",\n  \"gitBlob\": \"0ca4f24023d2fe9ed5af4fdeaf0b25a0b73ebbaf\"\n },\n \"hunks\": [\n  {\n   \"at\": 8,\n   \"before\": \" '2b3d606fc142f2c8c5cfaaff386c70f6e1f741f24fbc1879b78399b7c477e914','exact Release vocabulary continuation');\",\n   \"after\": \" '9377ea3fc9aa22e1e1afed2df671413df0e11403e0862b955b929b06abc33dad','exact Release vocabulary continuation');\"\n  }\n ]\n});\nconst vocabularyReplayArchive='tests/fixtures/develop-release-vocabulary-source.json.gz';\nfunction beforeReleaseVocabularyReplay(path,raw){\n if(path===vocabularyReplayArchive){\n  if(hash(raw)!=='9377ea3fc9aa22e1e1afed2df671413df0e11403e0862b955b929b06abc33dad')return raw;\n  const before=readFileSync(new URL('../fixtures/develop-release-vocabulary-prior.json.gz',import.meta.url));\n  assert.equal(hash(before),'2b3d606fc142f2c8c5cfaaff386c70f6e1f741f24fbc1879b78399b7c477e914','exact prior vocabulary replay archive');\n  return before;\n }\n if(path!=='tests/helpers/develop-release-vocabulary-source.mjs')return raw;\n const text=integrationClosureBytes(path,raw).toString('utf8');\n if(!exactSourceMatches(text,releaseVocabularyReplay.current))return raw;\n assert(raw.equals(Buffer.from(text))||raw.equals(Buffer.from(text.replaceAll('\\n','\\r\\n'))),'uniform vocabulary replay owner');\n const prior=restoreExactFixtureHunks({path,beforeSha256:releaseVocabularyReplay.previous.sha256,\n  afterSha256:releaseVocabularyReplay.current.sha256,hunks:releaseVocabularyReplay.hunks},path,text);\n assert(exactSourceMatches(prior,releaseVocabularyReplay.previous),'exact vocabulary replay owner predecessor');\n return Buffer.from(prior);\n}\nfunction beforeReleaseReplayReader(path,raw){\n raw=beforeReleaseVocabularyReplay(path,raw);\n if(!Object.hasOwn(releaseReplayReaders,path))return raw;"
+  }
+ ]
+});
+const releaseDetachedBackflowCopier=Object.freeze({
+ "current": {
+  "sha256": "028abbf63774ab7cdfb6bc20f35b97817e87b4c773b1f64bdb6c5fd390291e17",
+  "gitBlob": "37cb3814b5dd6c3f7eba01c00bda55f71aa989e6"
+ },
+ "previous": {
+  "sha256": "5eb4de29003a48b6640b16064585a962e34840de31c227f6b9e9a94f57eab606",
+  "gitBlob": "fb1cbdf4223edc7e67d7ed7dbca217c2fcab7dfb"
+ },
+ "hunks": [
+  {
+   "at": 2,
+   "before": "import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\n// Copies only immutable test helper dependencies; production owners remain explicit fixtures.",
+   "after": "import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {beforeDetachedReleaseBackflow} from './release-detached-backflow-source.mjs';\n// Copies only immutable test helper dependencies; production owners remain explicit fixtures."
+  },
+  {
+   "at": 956,
+   "before": "function beforeReleaseReplayReader(path,raw){\n raw=beforeReleaseVocabularyReplay(path,raw);\n if(!Object.hasOwn(releaseReplayReaders,path))return raw;",
+   "after": "function beforeReleaseReplayReader(path,raw){\n raw=beforeReleaseVocabularyReplay(path,beforeDetachedReleaseBackflow(path,raw));\n if(!Object.hasOwn(releaseReplayReaders,path))return raw;"
+  }
+ ]
+});
+const tinyHouseTraceCopier=Object.freeze({
+ "current": {
+  "sha256": "943774e7b3ed3f69f23a75facd64e66bd6c9bbef3a5a4d321a53eff3d2caeab7",
+  "gitBlob": "ec2a4796a957f036e3bcc504d40928f7f68a9d30"
+ },
+ "previous": {
+  "sha256": "028abbf63774ab7cdfb6bc20f35b97817e87b4c773b1f64bdb6c5fd390291e17",
+  "gitBlob": "37cb3814b5dd6c3f7eba01c00bda55f71aa989e6"
+ },
+ "hunks": [
+  {
+   "at": 955,
+   "before": "}\nfunction beforeReleaseReplayReader(path,raw){\n raw=beforeReleaseVocabularyReplay(path,beforeDetachedReleaseBackflow(path,raw));\n if(!Object.hasOwn(releaseReplayReaders,path))return raw;",
+   "after": "}\n// Keep the historical copier payload at the original helper identity.\nconst tinyHouseReplayHelper=Object.freeze({\n \"current\": {\n  \"sha256\": \"25c2c46d4ae3a6a4f9a4ef24fc2831f5a4f1f3b752b931e05f08cdf5e91f42a9\",\n  \"gitBlob\": \"23d879325a1ef0be02b0ad23b3836dfb8fd8b129\"\n },\n \"previous\": {\n  \"sha256\": \"b09df63dd432eaa4796047bd4ba8f64a3d224963eeab15e1bc90f7732c8afae2\",\n  \"gitBlob\": \"bb8df89c3ca48e98c48c31ae961d53fd76231fcc\"\n },\n \"hunks\": [\n  {\n   \"at\": 2722,\n   \"before\": \"\\n// Retain at most one verified byte-for-byte projection per declared path.\",\n   \"after\": \"\\n// The authoritative Tiny House trace and the capacity test share one fixture.\\nconst tinyHouseBackflowFixture=Object.freeze({\\n \\\"path\\\": \\\"tests/tiny-house-pending-ui.cases.mjs\\\",\\n \\\"beforeSha256\\\": \\\"ad5a77d379252e337e8421c8e8d2f784272371032f209145be51e0f2b71abab1\\\",\\n \\\"afterSha256\\\": \\\"24cbb7b9395d5c5e5666586ffb8a6cb476e62309af242c1077aa44eea3f0fd52\\\",\\n \\\"hunks\\\": [\\n  {\\n   \\\"at\\\": 32,\\n   \\\"before\\\": \\\" const {sourceEpoch}=await import('./helpers/closeout-source-epoch.mjs');\\\\n const {currentProductionRereads}=await import('./helpers/current-production-source-reads.mjs');\\\\n const {beforeTinyHouseUiSource}=await import('./helpers/tiny-house-ui-source.mjs');\\\",\\n   \\\"after\\\": \\\" const {sourceEpoch}=await import('./helpers/closeout-source-epoch.mjs');\\\\n const {currentProductionRereads,releaseArchitectureReadTrace}=await import('./helpers/current-production-source-reads.mjs');\\\\n const {beforeTinyHouseUiSource}=await import('./helpers/tiny-house-ui-source.mjs');\\\"\\n  },\\n  {\\n   \\\"at\\\": 50,\\n   \\\"before\\\": \\\" const expected=[...reads];\\\\n assert.equal(expected.length,480,'complete fresh raw closure size');\\\\n assert.equal(createHash('sha256').update(JSON.stringify(expected)).digest('hex'),\\\\n  'ad1c81a8f757224fa6520ca74d2a9b682f24925d2689141bc4b2eb1066d6a7fd','exact current admission order');\\\\n let position=-1;\\\",\\n   \\\"after\\\": \\\" const expected=[...reads];\\\\n assert.equal(expected.length,releaseArchitectureReadTrace.count,'complete fresh raw closure size');\\\\n assert.equal(createHash('sha256').update(JSON.stringify(expected)).digest('hex'),\\\\n  releaseArchitectureReadTrace.sha256,'exact current admission order');\\\\n let position=-1;\\\"\\n  },\\n  {\\n   \\\"at\\\": 59,\\n   \\\"before\\\": \\\" eventReread=expected.lastIndexOf(event)+1;\\\\n assert.equal(eventReread,480,'the event owner must be checked again after the initial scan');\\\\n assert.notEqual(expected.indexOf(event)+1,eventReread,'the injected failure belongs to a fresh repeat read');\\\",\\n   \\\"after\\\": \\\" eventReread=expected.lastIndexOf(event)+1;\\\\n assert.equal(eventReread,expected.length,'the event owner must be checked again after the initial scan');\\\\n assert.notEqual(expected.indexOf(event)+1,eventReread,'the injected failure belongs to a fresh repeat read');\\\"\\n  },\\n  {\\n   \\\"at\\\": 104,\\n   \\\"before\\\": \\\" const {beforeUiEntranceWitness}=await import('./helpers/ui-entrance-source.mjs');\\\\n const project=(path,source)=>beforeReleaseCapacitySource(path,beforeRebasedRelease(path,beforeDeckPagesSuiteSource(path,beforeUiEntranceWitness(path,source))));\\\\n const paths=['scripts/build-native-candidate.mjs','scripts/build-ui.mjs','scripts/monster-art.mjs',\\\",\\n   \\\"after\\\": \\\" const {beforeUiEntranceWitness}=await import('./helpers/ui-entrance-source.mjs');\\\\n const {beforeKnownMasterBackflowSource}=await import('./helpers/master-backflow-source.mjs');\\\\n const {beforeChapterBattleScene}=await import('./helpers/chapter-battle-scene-source.mjs');\\\\n const {beforeBattlePeriphery}=await import('./helpers/battle-periphery-source.mjs');\\\\n const project=(path,source)=>{\\\\n  const chapter=beforeBattlePeriphery(path,beforeChapterBattleScene(path,source));\\\\n  const backflow=beforeKnownMasterBackflowSource(path,chapter);\\\\n  const historical=beforeRebasedRelease(path,beforeDeckPagesSuiteSource(path,beforeUiEntranceWitness(path,backflow)));\\\\n  const prior=beforeReleaseCapacitySource(path,historical);\\\\n  return prior===historical?source:prior;\\\\n };\\\\n const paths=['scripts/build-native-candidate.mjs','scripts/build-ui.mjs','scripts/monster-art.mjs',\\\"\\n  }\\n ]\\n});\\n\\n// Retain at most one verified byte-for-byte projection per declared path.\"\n  },\n  {\n   \"at\": 2756,\n   \"before\": \" source=beforeOfficialCharacterBackflow(path,beforeApprovedUiEntrance(path,source));\\n const binding=bindings.get(path);\",\n   \"after\": \" source=beforeOfficialCharacterBackflow(path,beforeApprovedUiEntrance(path,source));\\n const tinyHousePrior=restoreExactFixtureHunks(tinyHouseBackflowFixture,path,source);\\n if(tinyHousePrior!==source)source=source.includes('\\\\r\\\\n')?tinyHousePrior.replaceAll('\\\\n','\\\\r\\\\n'):tinyHousePrior;\\n const binding=bindings.get(path);\"\n  }\n ]\n});\nfunction beforeReleaseReplayReader(path,raw){\n raw=beforeReleaseVocabularyReplay(path,beforeDetachedReleaseBackflow(path,raw));\n if(path==='tests/helpers/current-replay-fix-sources.mjs'){\n  const normalized=integrationClosureBytes(path,raw);\n  const source=normalized.toString('utf8');\n  const {current,previous,hunks}=tinyHouseReplayHelper;\n  if(exactSourceMatches(source,current)){\n   assert(raw.equals(normalized)||raw.equals(Buffer.from(source.replaceAll('\\n','\\r\\n'))),'uniform Tiny House replay helper');\n   const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,source);\n   assert(exactSourceMatches(prior,previous),'exact Tiny House replay helper predecessor');\n   raw=Buffer.from(prior);\n  }\n }\n if(!Object.hasOwn(releaseReplayReaders,path))return raw;"
+  }
+ ]
+});
+const currentDetachedCopier=Object.freeze({
+ "current": {
+  "sha256": "6b6b09d18f1705e4b1639b803dcb435c557be838e6220574ed1182cca0d9c4ed",
+  "gitBlob": "96c2beb318819293663a4933658ecca15b21e60d"
+ },
+ "previous": {
+  "sha256": "943774e7b3ed3f69f23a75facd64e66bd6c9bbef3a5a4d321a53eff3d2caeab7",
+  "gitBlob": "ec2a4796a957f036e3bcc504d40928f7f68a9d30"
+ },
+ "hunks": [
+  {
+   "at": 2,
+   "before": "import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {beforeDetachedReleaseBackflow} from './release-detached-backflow-source.mjs';\n// Copies only immutable test helper dependencies; production owners remain explicit fixtures.",
+   "after": "import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {beforeDetachedReleaseBackflow,currentDetachedInputs} from './release-detached-backflow-source.mjs';\n// Copies only immutable test helper dependencies; production owners remain explicit fixtures."
+  },
+  {
+   "at": 958,
+   "before": " \"current\": {\n  \"sha256\": \"25c2c46d4ae3a6a4f9a4ef24fc2831f5a4f1f3b752b931e05f08cdf5e91f42a9\",\n  \"gitBlob\": \"23d879325a1ef0be02b0ad23b3836dfb8fd8b129\"\n },",
+   "after": " \"current\": {\n  \"sha256\": \"2e8050508d63ccfeccec116268d56ec6d8dee9b01b82103135310c0f22d70470\",\n  \"gitBlob\": \"e427ffcab3ec496e7b691314116307eea68d104f\"\n },"
+  },
+  {
+   "at": 969,
+   "before": "   \"before\": \"\\n// Retain at most one verified byte-for-byte projection per declared path.\",\n   \"after\": \"\\n// The authoritative Tiny House trace and the capacity test share one fixture.\\nconst tinyHouseBackflowFixture=Object.freeze({\\n \\\"path\\\": \\\"tests/tiny-house-pending-ui.cases.mjs\\\",\\n \\\"beforeSha256\\\": \\\"ad5a77d379252e337e8421c8e8d2f784272371032f209145be51e0f2b71abab1\\\",\\n \\\"afterSha256\\\": \\\"24cbb7b9395d5c5e5666586ffb8a6cb476e62309af242c1077aa44eea3f0fd52\\\",\\n \\\"hunks\\\": [\\n  {\\n   \\\"at\\\": 32,\\n   \\\"before\\\": \\\" const {sourceEpoch}=await import('./helpers/closeout-source-epoch.mjs');\\\\n const {currentProductionRereads}=await import('./helpers/current-production-source-reads.mjs');\\\\n const {beforeTinyHouseUiSource}=await import('./helpers/tiny-house-ui-source.mjs');\\\",\\n   \\\"after\\\": \\\" const {sourceEpoch}=await import('./helpers/closeout-source-epoch.mjs');\\\\n const {currentProductionRereads,releaseArchitectureReadTrace}=await import('./helpers/current-production-source-reads.mjs');\\\\n const {beforeTinyHouseUiSource}=await import('./helpers/tiny-house-ui-source.mjs');\\\"\\n  },\\n  {\\n   \\\"at\\\": 50,\\n   \\\"before\\\": \\\" const expected=[...reads];\\\\n assert.equal(expected.length,480,'complete fresh raw closure size');\\\\n assert.equal(createHash('sha256').update(JSON.stringify(expected)).digest('hex'),\\\\n  'ad1c81a8f757224fa6520ca74d2a9b682f24925d2689141bc4b2eb1066d6a7fd','exact current admission order');\\\\n let position=-1;\\\",\\n   \\\"after\\\": \\\" const expected=[...reads];\\\\n assert.equal(expected.length,releaseArchitectureReadTrace.count,'complete fresh raw closure size');\\\\n assert.equal(createHash('sha256').update(JSON.stringify(expected)).digest('hex'),\\\\n  releaseArchitectureReadTrace.sha256,'exact current admission order');\\\\n let position=-1;\\\"\\n  },\\n  {\\n   \\\"at\\\": 59,\\n   \\\"before\\\": \\\" eventReread=expected.lastIndexOf(event)+1;\\\\n assert.equal(eventReread,480,'the event owner must be checked again after the initial scan');\\\\n assert.notEqual(expected.indexOf(event)+1,eventReread,'the injected failure belongs to a fresh repeat read');\\\",\\n   \\\"after\\\": \\\" eventReread=expected.lastIndexOf(event)+1;\\\\n assert.equal(eventReread,expected.length,'the event owner must be checked again after the initial scan');\\\\n assert.notEqual(expected.indexOf(event)+1,eventReread,'the injected failure belongs to a fresh repeat read');\\\"\\n  },\\n  {\\n   \\\"at\\\": 104,\\n   \\\"before\\\": \\\" const {beforeUiEntranceWitness}=await import('./helpers/ui-entrance-source.mjs');\\\\n const project=(path,source)=>beforeReleaseCapacitySource(path,beforeRebasedRelease(path,beforeDeckPagesSuiteSource(path,beforeUiEntranceWitness(path,source))));\\\\n const paths=['scripts/build-native-candidate.mjs','scripts/build-ui.mjs','scripts/monster-art.mjs',\\\",\\n   \\\"after\\\": \\\" const {beforeUiEntranceWitness}=await import('./helpers/ui-entrance-source.mjs');\\\\n const {beforeKnownMasterBackflowSource}=await import('./helpers/master-backflow-source.mjs');\\\\n const {beforeChapterBattleScene}=await import('./helpers/chapter-battle-scene-source.mjs');\\\\n const {beforeBattlePeriphery}=await import('./helpers/battle-periphery-source.mjs');\\\\n const project=(path,source)=>{\\\\n  const chapter=beforeBattlePeriphery(path,beforeChapterBattleScene(path,source));\\\\n  const backflow=beforeKnownMasterBackflowSource(path,chapter);\\\\n  const historical=beforeRebasedRelease(path,beforeDeckPagesSuiteSource(path,beforeUiEntranceWitness(path,backflow)));\\\\n  const prior=beforeReleaseCapacitySource(path,historical);\\\\n  return prior===historical?source:prior;\\\\n };\\\\n const paths=['scripts/build-native-candidate.mjs','scripts/build-ui.mjs','scripts/monster-art.mjs',\\\"\\n  }\\n ]\\n});\\n\\n// Retain at most one verified byte-for-byte projection per declared path.\"\n  },\n  {\n   \"at\": 2756,\n   \"before\": \" source=beforeOfficialCharacterBackflow(path,beforeApprovedUiEntrance(path,source));\\n const binding=bindings.get(path);\",\n   \"after\": \" source=beforeOfficialCharacterBackflow(path,beforeApprovedUiEntrance(path,source));\\n const tinyHousePrior=restoreExactFixtureHunks(tinyHouseBackflowFixture,path,source);\\n if(tinyHousePrior!==source)source=source.includes('\\\\r\\\\n')?tinyHousePrior.replaceAll('\\\\n','\\\\r\\\\n'):tinyHousePrior;\\n const binding=bindings.get(path);\"\n  }",
+   "after": "   \"before\": \"\\n// Retain at most one verified byte-for-byte projection per declared path.\",\n   \"after\": \"\\n// The authoritative Tiny House trace and the capacity test share one fixture.\\nconst tinyHouseBackflowFixture=Object.freeze({\\n \\\"path\\\": \\\"tests/tiny-house-pending-ui.cases.mjs\\\",\\n \\\"beforeSha256\\\": \\\"ad5a77d379252e337e8421c8e8d2f784272371032f209145be51e0f2b71abab1\\\",\\n \\\"afterSha256\\\": \\\"24cbb7b9395d5c5e5666586ffb8a6cb476e62309af242c1077aa44eea3f0fd52\\\",\\n \\\"hunks\\\": [\\n  {\\n   \\\"at\\\": 32,\\n   \\\"before\\\": \\\" const {sourceEpoch}=await import('./helpers/closeout-source-epoch.mjs');\\\\n const {currentProductionRereads}=await import('./helpers/current-production-source-reads.mjs');\\\\n const {beforeTinyHouseUiSource}=await import('./helpers/tiny-house-ui-source.mjs');\\\",\\n   \\\"after\\\": \\\" const {sourceEpoch}=await import('./helpers/closeout-source-epoch.mjs');\\\\n const {currentProductionRereads,releaseArchitectureReadTrace}=await import('./helpers/current-production-source-reads.mjs');\\\\n const {beforeTinyHouseUiSource}=await import('./helpers/tiny-house-ui-source.mjs');\\\"\\n  },\\n  {\\n   \\\"at\\\": 50,\\n   \\\"before\\\": \\\" const expected=[...reads];\\\\n assert.equal(expected.length,480,'complete fresh raw closure size');\\\\n assert.equal(createHash('sha256').update(JSON.stringify(expected)).digest('hex'),\\\\n  'ad1c81a8f757224fa6520ca74d2a9b682f24925d2689141bc4b2eb1066d6a7fd','exact current admission order');\\\\n let position=-1;\\\",\\n   \\\"after\\\": \\\" const expected=[...reads];\\\\n assert.equal(expected.length,releaseArchitectureReadTrace.count,'complete fresh raw closure size');\\\\n assert.equal(createHash('sha256').update(JSON.stringify(expected)).digest('hex'),\\\\n  releaseArchitectureReadTrace.sha256,'exact current admission order');\\\\n let position=-1;\\\"\\n  },\\n  {\\n   \\\"at\\\": 59,\\n   \\\"before\\\": \\\" eventReread=expected.lastIndexOf(event)+1;\\\\n assert.equal(eventReread,480,'the event owner must be checked again after the initial scan');\\\\n assert.notEqual(expected.indexOf(event)+1,eventReread,'the injected failure belongs to a fresh repeat read');\\\",\\n   \\\"after\\\": \\\" eventReread=expected.lastIndexOf(event)+1;\\\\n assert.equal(eventReread,expected.length,'the event owner must be checked again after the initial scan');\\\\n assert.notEqual(expected.indexOf(event)+1,eventReread,'the injected failure belongs to a fresh repeat read');\\\"\\n  },\\n  {\\n   \\\"at\\\": 104,\\n   \\\"before\\\": \\\" const {beforeUiEntranceWitness}=await import('./helpers/ui-entrance-source.mjs');\\\\n const project=(path,source)=>beforeReleaseCapacitySource(path,beforeRebasedRelease(path,beforeDeckPagesSuiteSource(path,beforeUiEntranceWitness(path,source))));\\\\n const paths=['scripts/build-native-candidate.mjs','scripts/build-ui.mjs','scripts/monster-art.mjs',\\\",\\n   \\\"after\\\": \\\" const {beforeUiEntranceWitness}=await import('./helpers/ui-entrance-source.mjs');\\\\n const {beforeKnownMasterBackflowSource}=await import('./helpers/master-backflow-source.mjs');\\\\n const {beforeChapterBattleScene}=await import('./helpers/chapter-battle-scene-source.mjs');\\\\n const {beforeBattlePeriphery}=await import('./helpers/battle-periphery-source.mjs');\\\\n const project=(path,source)=>{\\\\n  const chapter=beforeBattlePeriphery(path,beforeChapterBattleScene(path,source));\\\\n  const backflow=beforeKnownMasterBackflowSource(path,chapter);\\\\n  const historical=beforeRebasedRelease(path,beforeDeckPagesSuiteSource(path,beforeUiEntranceWitness(path,backflow)));\\\\n  const prior=beforeReleaseCapacitySource(path,historical);\\\\n  return prior===historical?source:prior;\\\\n };\\\\n const paths=['scripts/build-native-candidate.mjs','scripts/build-ui.mjs','scripts/monster-art.mjs',\\\"\\n  }\\n ]\\n});\\n// Preserve the exact older planning receipt while the live portrait trace advances.\\nconst gameUiPortraitTrace={\\n \\\"path\\\": \\\"tests/game-ui-extraction-source-inverse.test.mjs\\\",\\n \\\"beforeSha256\\\": \\\"baff968d896e057cb66763e7ffdf3c08ff4ea37b2174b0e6bbbb73eede88e031\\\",\\n \\\"afterSha256\\\": \\\"1f34a6ccb4daed6a6da58aa8b2aa9384d11d1ebeb5c0c3ce713ad82c03aaf97e\\\",\\n \\\"hunks\\\": [\\n  {\\n   \\\"at\\\": 36,\\n   \\\"before\\\": \\\"// The authenticated portrait continuation reads these linked owners after the frozen base scan.\\\\nconst portraitRereads=['battle_info_content','battle_render_hud','battle_card_glow','battle_render_hud','battle_render_hud']\\\\n .map(name=>'src/lua/abyss_'+name+'.lua');\\\",\\n   \\\"after\\\": \\\"// The authenticated portrait continuation rereads glow once after the base scan.\\\\n// Info content and the battle HUD belong to that scan and still reject raw drift.\\\\nconst portraitRereads=['src/lua/abyss_battle_card_glow.lua'];\\\\nconst portraitLinkedOwners=new Set([...portraitRereads,\\\\n 'src/lua/abyss_battle_info_content.lua','src/lua/abyss_battle_render_hud.lua']);\\\"\\n  },\\n  {\\n   \\\"at\\\": 47,\\n   \\\"before\\\": \\\" assert.equal(target.files[path].source,preNoncombatDemandEpoch.proof.current[path].source);\\\",\\n   \\\"after\\\": \\\" assert.equal(target.files[path].source,preNoncombatDemandEpoch.proof.current[path].source);\\\\n const expectedReads=[...sourceEpoch.proof.owners,...portraitRereads];\\\"\\n  },\\n  {\\n   \\\"at\\\": 52,\\n   \\\"before\\\": \\\"  assert.deepEqual(reads,[...sourceEpoch.proof.owners,...portraitRereads]);\\\",\\n   \\\"after\\\": \\\"  assert.deepEqual(reads,expectedReads);\\\"\\n  },\\n  {\\n   \\\"at\\\": 60,\\n   \\\"before\\\": \\\" for(const [index,owner] of portraitRereads.entries()){\\\\n  const occurrence=[...sourceEpoch.proof.owners,...portraitRereads.slice(0,index+1)].filter(path=>path===owner).length;\\\",\\n   \\\"after\\\": \\\" for(const [index,owner] of expectedReads.entries()){\\\\n  if(!portraitLinkedOwners.has(owner))continue;\\\\n  const occurrence=expectedReads.slice(0,index+1).filter(path=>path===owner).length;\\\"\\n  }\\n ]\\n};\\nfunction beforeGameUiPortraitTrace(path,source){\\n if(path!==gameUiPortraitTrace.path||typeof source!=='string')return source;\\n const current=source.replaceAll('\\\\r\\\\n','\\\\n');\\n if(source!==current&&source!==current.replaceAll('\\\\n','\\\\r\\\\n'))return source;\\n if(!exactSourceMatches(source,{sha256:gameUiPortraitTrace.afterSha256,gitBlob:'5ce98641788d97fed5a2662888053cb8ddb4d096'}))return source;\\n const prior=restoreExactFixtureHunks(gameUiPortraitTrace,path,current);\\n if(!exactSourceMatches(prior,{sha256:gameUiPortraitTrace.beforeSha256,gitBlob:'6c10f026571af5f05197141bfa9426df54649a68'}))throw Error('Invalid portrait trace predecessor: '+path);\\n return source===current?prior:prior.replaceAll('\\\\n','\\\\r\\\\n');\\n}\\n\\n// Retain at most one verified byte-for-byte projection per declared path.\"\n  },\n  {\n   \"at\": 2791,\n   \"before\": \"export function beforeCurrentReplayFixes(path, source){\\n source=beforeCombinedCharacterBackflow(path,source);\\n source=beforeOfficialCharacterBackflow(path,beforeApprovedUiEntrance(path,source));\\n const binding=bindings.get(path);\",\n   \"after\": \"export function beforeCurrentReplayFixes(path, source){\\n source=beforeGameUiPortraitTrace(path,source);\\n source=beforeCombinedCharacterBackflow(path,source);\\n source=beforeOfficialCharacterBackflow(path,beforeApprovedUiEntrance(path,source));\\n const tinyHousePrior=restoreExactFixtureHunks(tinyHouseBackflowFixture,path,source);\\n if(tinyHousePrior!==source)source=source.includes('\\\\r\\\\n')?tinyHousePrior.replaceAll('\\\\n','\\\\r\\\\n'):tinyHousePrior;\\n const binding=bindings.get(path);\"\n  }"
+  },
+  {
+   "at": 1021,
+   "before": " const liveSource=sourceDirectory===realpathSync.native(new URL('../../',import.meta.url));\n for(const [path,previousSha]of Object.entries(entranceFiles)){\n  const exactCurrent=currentProduction&&currentEntranceHelpers.has(path);\n  const sha=exactCurrent?reviewedCopySources[path].current.sha256:previousSha;",
+   "after": " const liveSource=sourceDirectory===realpathSync.native(new URL('../../',import.meta.url));\n for(const [path,previousSha]of Object.entries(currentProduction?{...entranceFiles,...currentDetachedInputs}:entranceFiles)){\n  const exactRelease=currentProduction&&Object.hasOwn(currentDetachedInputs,path);\n  const exactCurrent=currentProduction&&!exactRelease&&currentEntranceHelpers.has(path);\n  const sha=exactCurrent?reviewedCopySources[path].current.sha256:previousSha;"
+  },
+  {
+   "at": 1027,
+   "before": "  const source=join(sourceDirectory,path),bytes=readFileSync(source);\n  const raw=liveSource?beforeReleaseReplayReader(path,bytes):bytes;\n  let prior=raw;\n  if(exactCurrent){\n   const current=integrationClosureBytes(path,raw);",
+   "after": "  const source=join(sourceDirectory,path),bytes=readFileSync(source);\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bytes):bytes;\n  let prior=raw;\n  if(exactRelease){\n   const current=integrationClosureBytes(path,raw);\n   assert(raw.equals(current)||raw.equals(Buffer.from(current.toString('utf8').replaceAll('\\n','\\r\\n'))),\n    'uniform current detached owner: '+path);\n  }else if(exactCurrent){\n   const current=integrationClosureBytes(path,raw);"
+  }
+ ]
+});
+// The shared Reward/Map runtime continuation adds one exact copier replay owner.
+const sharedRuntimeCopier=Object.freeze({
+ "current": {
+  "sha256": "363fec902cc0f096a3bd2b85db23dc46313ca8ac55065b592c76114af33e2709",
+  "gitBlob": "26dbeb34768ac9e436a57516c873fcb1346e1a3f"
+ },
+ "previous": {
+  "sha256": "6b6b09d18f1705e4b1639b803dcb435c557be838e6220574ed1182cca0d9c4ed",
+  "gitBlob": "96c2beb318819293663a4933658ecca15b21e60d"
+ },
+ "hunks": [
+  {
+   "at": 687,
+   "before": " \"tests/helpers/master-backflow-source.mjs\": {",
+   "after": " \"tests/helpers/combined-epoch/source-epoch-runtime.mjs\": {\n  \"current\": {\n   \"sha256\": \"96e78e422e9135f5d947f21999b7e5476d4ef3fca16e50b91c75330a011552cf\",\n   \"gitBlob\": \"f04ceba33d70db52f2c845fd66fe8a46dcf0d4ff\"\n  },\n  \"previous\": {\n   \"sha256\": \"e4d3f37edd23a2040290b1091540d17776fe6f7f7a129f4c31e48e71a8f9a0c0\",\n   \"gitBlob\": \"24d1f5ce20b53e3b657abf0e1a2eb568abb108a1\"\n  },\n  \"hunks\": [\n   {\n    \"at\": 0,\n    \"before\": \"import { entrancePredecessor } from '../ui-entrance-source.mjs';\",\n    \"after\": \"import {beforeReleaseClosureFixture} from '../release-closure-fixture-source.mjs';\\nimport { entrancePredecessor } from '../ui-entrance-source.mjs';\"\n   },\n   {\n    \"at\": 55,\n    \"before\": \"const validPath=p=>p==='config/architecture.json'||/^src\\\\/lua\\\\/[A-Za-z0-9_-]+\\\\.lua$/.test(p);\",\n    \"after\": \"// Use the shared exact Release inverse only for the linked runtime owners\\n// whose v2.2 presentation successors postdate the frozen combined epoch.\\nconst releaseRuntimeOwner=path=>path==='src/lua/abyss_battle_reward_layout.lua'||path==='src/lua/abyss_map_ui.lua';\\nconst validPath=p=>p==='config/architecture.json'||/^src\\\\/lua\\\\/[A-Za-z0-9_-]+\\\\.lua$/.test(p);\"\n   },\n   {\n    \"at\": 143,\n    \"before\": \"  const projected=entrancePredecessor(path,source,rawReader(readSource),{allowConfigLayout});\",\n    \"after\": \"  const readRawInput=rawReader(readSource);\\n  // Track the actual raw owner before applying any inverse. An exact live\\n  // successor must not be swapped for its equally projectable predecessor\\n  // while a single combined read is in progress.\\n  const releaseObservations=new Map();\\n  const readReleaseOwner=owner=>{\\n   const raw=readRawInput(owner);\\n   if(!releaseRuntimeOwner(owner))return raw;\\n   const uniform=typeof raw==='string'&&\\n    (raw===normalize(raw)||raw===normalize(raw).replaceAll('\\\\n','\\\\r\\\\n'));\\n   const observed=uniform?normalize(raw):raw;\\n   if(releaseObservations.has(owner))\\n    assert(observed===releaseObservations.get(owner),'combined linked owner identity: '+owner+' changed during Release replay');\\n   else releaseObservations.set(owner,observed);\\n   return beforeReleaseClosureFixture(owner,raw);\\n  };\\n  const projected=entrancePredecessor(path,source,readReleaseOwner,{allowConfigLayout});\"\n   }\n  ]\n },\n \"tests/helpers/master-backflow-source.mjs\": {"
+  }
+ ]
+});
+const sharedRuntimeReuseCopier=Object.freeze({
+ "current": {
+  "sha256": "9474597b89473ac023f2ce0d0cccfa83f7a2e441bf62c0b08d5762293a424836",
+  "gitBlob": "0f2a345d40c2e122b6cb08534f55777fb45a6aa9"
+ },
+ "previous": {
+  "sha256": "363fec902cc0f096a3bd2b85db23dc46313ca8ac55065b592c76114af33e2709",
+  "gitBlob": "26dbeb34768ac9e436a57516c873fcb1346e1a3f"
+ },
+ "hunks": [
+  {
+   "at": 3,
+   "before": "import {beforeDetachedReleaseBackflow,currentDetachedInputs} from './release-detached-backflow-source.mjs';",
+   "after": "import {beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay,currentDetachedInputs} from './release-detached-backflow-source.mjs';"
+  },
+  {
+   "at": 687,
+   "before": " \"tests/helpers/combined-epoch/source-epoch-runtime.mjs\": {\n  \"current\": {\n   \"sha256\": \"96e78e422e9135f5d947f21999b7e5476d4ef3fca16e50b91c75330a011552cf\",\n   \"gitBlob\": \"f04ceba33d70db52f2c845fd66fe8a46dcf0d4ff\"\n  },\n  \"previous\": {\n   \"sha256\": \"e4d3f37edd23a2040290b1091540d17776fe6f7f7a129f4c31e48e71a8f9a0c0\",\n   \"gitBlob\": \"24d1f5ce20b53e3b657abf0e1a2eb568abb108a1\"\n  },\n  \"hunks\": [\n   {\n    \"at\": 0,\n    \"before\": \"import { entrancePredecessor } from '../ui-entrance-source.mjs';\",\n    \"after\": \"import {beforeReleaseClosureFixture} from '../release-closure-fixture-source.mjs';\\nimport { entrancePredecessor } from '../ui-entrance-source.mjs';\"\n   },\n   {\n    \"at\": 55,\n    \"before\": \"const validPath=p=>p==='config/architecture.json'||/^src\\\\/lua\\\\/[A-Za-z0-9_-]+\\\\.lua$/.test(p);\",\n    \"after\": \"// Use the shared exact Release inverse only for the linked runtime owners\\n// whose v2.2 presentation successors postdate the frozen combined epoch.\\nconst releaseRuntimeOwner=path=>path==='src/lua/abyss_battle_reward_layout.lua'||path==='src/lua/abyss_map_ui.lua';\\nconst validPath=p=>p==='config/architecture.json'||/^src\\\\/lua\\\\/[A-Za-z0-9_-]+\\\\.lua$/.test(p);\"\n   },\n   {\n    \"at\": 143,\n    \"before\": \"  const projected=entrancePredecessor(path,source,rawReader(readSource),{allowConfigLayout});\",\n    \"after\": \"  const readRawInput=rawReader(readSource);\\n  // Track the actual raw owner before applying any inverse. An exact live\\n  // successor must not be swapped for its equally projectable predecessor\\n  // while a single combined read is in progress.\\n  const releaseObservations=new Map();\\n  const readReleaseOwner=owner=>{\\n   const raw=readRawInput(owner);\\n   if(!releaseRuntimeOwner(owner))return raw;\\n   const uniform=typeof raw==='string'&&\\n    (raw===normalize(raw)||raw===normalize(raw).replaceAll('\\\\n','\\\\r\\\\n'));\\n   const observed=uniform?normalize(raw):raw;\\n   if(releaseObservations.has(owner))\\n    assert(observed===releaseObservations.get(owner),'combined linked owner identity: '+owner+' changed during Release replay');\\n   else releaseObservations.set(owner,observed);\\n   return beforeReleaseClosureFixture(owner,raw);\\n  };\\n  const projected=entrancePredecessor(path,source,readReleaseOwner,{allowConfigLayout});\"\n   }\n  ]\n },\n \"tests/helpers/master-backflow-source.mjs\": {",
+   "after": " \"tests/helpers/master-backflow-source.mjs\": {"
+  },
+  {
+   "at": 980,
+   "before": " raw=beforeReleaseVocabularyReplay(path,beforeDetachedReleaseBackflow(path,raw));",
+   "after": " if(path===runtime)return beforeSharedReleaseRuntimeReplay(path,raw);\n raw=beforeReleaseVocabularyReplay(path,beforeDetachedReleaseBackflow(path,raw));"
+  }
+ ]
+});
+const starterBrowserThemePath='tests/sts-character-browser.test.mjs';
+// Match only the reviewed generated-theme fixture before continuing the older
+// browser receipt chain; no archived fixture or source hash is replaced.
+const starterBrowserThemeReceipt=Object.freeze({
+ "current": {
+  "sha256": "67b32254da9cd9a30b664f1b4073fb60d933e5952dfbbf8a54590f1097e8afe6",
+  "gitBlob": "cc8366a85c7bd6137fb2f8a502710594618a5488"
+ },
+ "previous": {
+  "sha256": "9002e0dc243f5066d44ef427b3d339b9bec0dce89ef3ef0aac2b1b2ccb982b76",
+  "gitBlob": "1844bf41e423038edbaff69ce6174ffaf5d6e935"
+ },
+ "hunks": [
+  {
+   "at": 6,
+   "before": "import {buildLuaData,luaString,toLua} from '../scripts/build-lua-data.mjs';",
+   "after": "import {buildLuaData,luaString} from '../scripts/build-lua-data.mjs';"
+  },
+  {
+   "at": 8,
+   "before": "import {nativeTheme} from '../scripts/native-ui-theme.mjs';",
+   "after": "import {buildUiTheme} from '../scripts/build-ui-theme.mjs';"
+  },
+  {
+   "at": 25,
+   "before": " const out=temporary(t);",
+   "after": " const out=temporary(t),theme=join(out,'abyss_theme.lua');\n buildUiTheme(undefined,undefined,theme);"
+  },
+  {
+   "at": 28,
+   "before": "package.preload.abyss_theme=function()return ${toLua(nativeTheme)} end",
+   "after": "package.preload.abyss_theme=assert(loadfile(${luaString(theme.replaceAll('\\\\','/'))}))"
+  }
+ ]
+});
 function activeReceipt(path){
- if(path===mapRouteIconFixturePath)return mapRouteIconFixture;
+ if(path===starterBrowserThemePath)return starterBrowserThemeReceipt;
+ if(path===mapRouteIconFixturePath)return rewardTitleSources[path];
  if(path===selectionLayoutPath)return releaseSelectionOverlay;
- if(path===copierPath)return releaseEntranceCopier;
- if(path===returnedReadingReplayPath)return returnedReadingReplay;
+ if(path===copierPath)return sharedRuntimeReuseCopier;
+ if(path===returnedReadingReplayPath)return selectionRawEntranceReplay;
  return combinedReceipt(path)??receipt(path);
 }
 const currentCopier=activeReceipt(copierPath).current;
@@ -632,10 +786,15 @@ function beforeReceipt(path,source,binding){
 }
 
 export function beforeSelectionReceiptSource(path,source){
- if(path===mapRouteIconFixturePath)source=beforeReceipt(path,source,mapRouteIconFixture);
+ if(path===starterBrowserThemePath)source=beforeReceipt(path,source,starterBrowserThemeReceipt);
+ if(path===mapRouteIconFixturePath)source=beforeReleaseClosureFixture(path,source);
  if(path===selectionLayoutPath)source=beforeReceipt(path,source,releaseSelectionOverlay);
  if(path===selectionLayoutPath)source=beforeReceipt(path,source,selectionLayoutCurrent);
- if(path===returnedReadingReplayPath)source=beforeReceipt(path,source,returnedReadingReplay);
+ if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,source,selectionRawEntranceReplay),returnedReadingReplay);
+ if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);
+ if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,currentDetachedCopier),tinyHouseTraceCopier);
+ if(path===copierPath)source=beforeReceipt(path,source,releaseDetachedBackflowCopier);
+ if(path===copierPath)source=beforeReceipt(path,source,releaseVocabularyCopier);
  if(path===copierPath)source=beforeReceipt(path,source,releaseEntranceCopier);
  if(path===copierPath)source=beforeReceipt(path,source,currentBackflowCopier);
  if(path===copierPath)source=beforeReceipt(path,source,returnedCardReadingCopier);

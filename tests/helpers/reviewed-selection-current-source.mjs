@@ -150,6 +150,13 @@ const addedStsOwners=Object.freeze({
   "gitBlob": "fd762e787f64571ce8e0dc56f91b66744c8ef93f"
  }
 });
+const addedOrRenamedStsOwners=new Set([...Object.keys(addedStsOwners),...Object.values(renamedOwners)]);
+export const hasReviewedStsStyleModules=paths=>paths.some(path=>addedOrRenamedStsOwners.has(path));
+
+export function reviewedRenamedStsStyleRead(read=readFileSync){
+ const reviewed=reviewedSelectionRead(read);
+ return (path,encoding='utf8')=>Object.hasOwn(renamedOwners,path)?reviewed(path,encoding):read(path,encoding);
+}
 
 export function reviewedStsStyleRead(read=readFileSync){
  const selection=reviewedSelectionRead(read);
@@ -157,10 +164,11 @@ export function reviewedStsStyleRead(read=readFileSync){
   if(path!==deckBrowser.path)return selection(path);
   const current=read(path,'utf8');
   const lf=typeof current==='string'&&current.replaceAll('\r\n','\n');
+  const input=beforeKnownMasterBackflowSource(path,lf);
   assert(lf&&!lf.includes('\r')&&(current===lf||current===lf.replaceAll('\n','\r\n'))
-   &&exactSourceMatches(lf,{sha256:deckBrowser.afterSha256,gitBlob:deckBrowser.afterBlob}),
+   &&exactSourceMatches(input,{sha256:deckBrowser.afterSha256,gitBlob:deckBrowser.afterBlob}),
    'fresh StS deck browser source: '+path);
-  const prior=restoreExactFixtureHunks(deckBrowser,path,lf);
+  const prior=restoreExactFixtureHunks(deckBrowser,path,input);
   assert(exactSourceMatches(prior,{sha256:deckBrowser.beforeSha256,gitBlob:deckBrowser.beforeBlob}),
    'exact StS deck browser predecessor: '+path);
   return current===lf?prior:prior.replaceAll('\n','\r\n');
@@ -169,9 +177,21 @@ export function reviewedStsStyleRead(read=readFileSync){
  return reviewed;
 }
 
-export function reviewedStsStyleInventory(paths,read=readFileSync){
+// The historical combined epoch predates only these three #1080 UI additions.
+const releaseDetailInventoryOwners=Object.freeze({
+ 'src/lua/abyss_card_browse_preview.lua':['e0d1d3262f93251bc47681cd25713a4532b2552d11f55cc6e3c2e8297d11c5bb','54c7d8fb78276b57017e91470f3129be02ad1e29'],
+ 'src/lua/abyss_card_keyword_tip.lua':['291991d574c7056c675ee90f217d81c3b546da865b56fc71fdaed3cfd60a1a9a','fae7fb2fe4338beb16ef59180d0db7784e0d2a48'],
+ 'src/lua/abyss_node_ui_card_inspection.lua':['51cc94804f4a33bdc43be23510a060e1c4acdaa222082e3ecafcc7fa268787ee','1bcdf13d9ca0f434c23cd9a0a874b5a33953dfb1'],
+});
+export function reviewedStsStyleInventory(paths,read=readFileSync,{releaseDetails=false}={}){
  const current=new Set(paths);
  assert.equal(current.size,paths.length,'unique live StS runtime inventory');
+ if(releaseDetails)for(const [path,[sha256,gitBlob]] of Object.entries(releaseDetailInventoryOwners)){
+  assert(current.delete(path),'missing live StS runtime module: '+path);
+  const source=read(path,'utf8'),lf=typeof source==='string'&&source.replaceAll('\r\n','\n');
+  assert(typeof lf==='string'&&!lf.includes('\r')&&(source===lf||source===lf.replaceAll('\n','\r\n'))
+   &&exactSourceMatches(lf,{sha256,gitBlob}),'fresh added StS runtime module: '+path);
+ }
  for(const [path,identity] of Object.entries(addedStsOwners)){
   assert(current.delete(path),'missing live StS runtime module: '+path);
   const source=read(path,'utf8');

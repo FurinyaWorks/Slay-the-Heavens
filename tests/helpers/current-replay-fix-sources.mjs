@@ -2721,11 +2721,145 @@ export function beforeOfficialCharacterBackflow(path,source){
  return prior!==source&&source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
 }
 
+// The authoritative Tiny House trace and the capacity test share one fixture.
+const tinyHouseBackflowFixture=Object.freeze({
+ "path": "tests/tiny-house-pending-ui.cases.mjs",
+ "beforeSha256": "ad5a77d379252e337e8421c8e8d2f784272371032f209145be51e0f2b71abab1",
+ "afterSha256": "24cbb7b9395d5c5e5666586ffb8a6cb476e62309af242c1077aa44eea3f0fd52",
+ "hunks": [
+  {
+   "at": 32,
+   "before": " const {sourceEpoch}=await import('./helpers/closeout-source-epoch.mjs');\n const {currentProductionRereads}=await import('./helpers/current-production-source-reads.mjs');\n const {beforeTinyHouseUiSource}=await import('./helpers/tiny-house-ui-source.mjs');",
+   "after": " const {sourceEpoch}=await import('./helpers/closeout-source-epoch.mjs');\n const {currentProductionRereads,releaseArchitectureReadTrace}=await import('./helpers/current-production-source-reads.mjs');\n const {beforeTinyHouseUiSource}=await import('./helpers/tiny-house-ui-source.mjs');"
+  },
+  {
+   "at": 50,
+   "before": " const expected=[...reads];\n assert.equal(expected.length,480,'complete fresh raw closure size');\n assert.equal(createHash('sha256').update(JSON.stringify(expected)).digest('hex'),\n  'ad1c81a8f757224fa6520ca74d2a9b682f24925d2689141bc4b2eb1066d6a7fd','exact current admission order');\n let position=-1;",
+   "after": " const expected=[...reads];\n assert.equal(expected.length,releaseArchitectureReadTrace.count,'complete fresh raw closure size');\n assert.equal(createHash('sha256').update(JSON.stringify(expected)).digest('hex'),\n  releaseArchitectureReadTrace.sha256,'exact current admission order');\n let position=-1;"
+  },
+  {
+   "at": 59,
+   "before": " eventReread=expected.lastIndexOf(event)+1;\n assert.equal(eventReread,480,'the event owner must be checked again after the initial scan');\n assert.notEqual(expected.indexOf(event)+1,eventReread,'the injected failure belongs to a fresh repeat read');",
+   "after": " eventReread=expected.lastIndexOf(event)+1;\n assert.equal(eventReread,expected.length,'the event owner must be checked again after the initial scan');\n assert.notEqual(expected.indexOf(event)+1,eventReread,'the injected failure belongs to a fresh repeat read');"
+  },
+  {
+   "at": 104,
+   "before": " const {beforeUiEntranceWitness}=await import('./helpers/ui-entrance-source.mjs');\n const project=(path,source)=>beforeReleaseCapacitySource(path,beforeRebasedRelease(path,beforeDeckPagesSuiteSource(path,beforeUiEntranceWitness(path,source))));\n const paths=['scripts/build-native-candidate.mjs','scripts/build-ui.mjs','scripts/monster-art.mjs',",
+   "after": " const {beforeUiEntranceWitness}=await import('./helpers/ui-entrance-source.mjs');\n const {beforeKnownMasterBackflowSource}=await import('./helpers/master-backflow-source.mjs');\n const {beforeChapterBattleScene}=await import('./helpers/chapter-battle-scene-source.mjs');\n const {beforeBattlePeriphery}=await import('./helpers/battle-periphery-source.mjs');\n const project=(path,source)=>{\n  const chapter=beforeBattlePeriphery(path,beforeChapterBattleScene(path,source));\n  const backflow=beforeKnownMasterBackflowSource(path,chapter);\n  const historical=beforeRebasedRelease(path,beforeDeckPagesSuiteSource(path,beforeUiEntranceWitness(path,backflow)));\n  const prior=beforeReleaseCapacitySource(path,historical);\n  return prior===historical?source:prior;\n };\n const paths=['scripts/build-native-candidate.mjs','scripts/build-ui.mjs','scripts/monster-art.mjs',"
+  }
+ ]
+});
+// Preserve the exact older planning receipt while the live portrait trace advances.
+const gameUiPortraitTrace={
+ "path": "tests/game-ui-extraction-source-inverse.test.mjs",
+ "beforeSha256": "baff968d896e057cb66763e7ffdf3c08ff4ea37b2174b0e6bbbb73eede88e031",
+ "afterSha256": "1f34a6ccb4daed6a6da58aa8b2aa9384d11d1ebeb5c0c3ce713ad82c03aaf97e",
+ "hunks": [
+  {
+   "at": 36,
+   "before": "// The authenticated portrait continuation reads these linked owners after the frozen base scan.\nconst portraitRereads=['battle_info_content','battle_render_hud','battle_card_glow','battle_render_hud','battle_render_hud']\n .map(name=>'src/lua/abyss_'+name+'.lua');",
+   "after": "// The authenticated portrait continuation rereads glow once after the base scan.\n// Info content and the battle HUD belong to that scan and still reject raw drift.\nconst portraitRereads=['src/lua/abyss_battle_card_glow.lua'];\nconst portraitLinkedOwners=new Set([...portraitRereads,\n 'src/lua/abyss_battle_info_content.lua','src/lua/abyss_battle_render_hud.lua']);"
+  },
+  {
+   "at": 47,
+   "before": " assert.equal(target.files[path].source,preNoncombatDemandEpoch.proof.current[path].source);",
+   "after": " assert.equal(target.files[path].source,preNoncombatDemandEpoch.proof.current[path].source);\n const expectedReads=[...sourceEpoch.proof.owners,...portraitRereads];"
+  },
+  {
+   "at": 52,
+   "before": "  assert.deepEqual(reads,[...sourceEpoch.proof.owners,...portraitRereads]);",
+   "after": "  assert.deepEqual(reads,expectedReads);"
+  },
+  {
+   "at": 60,
+   "before": " for(const [index,owner] of portraitRereads.entries()){\n  const occurrence=[...sourceEpoch.proof.owners,...portraitRereads.slice(0,index+1)].filter(path=>path===owner).length;",
+   "after": " for(const [index,owner] of expectedReads.entries()){\n  if(!portraitLinkedOwners.has(owner))continue;\n  const occurrence=expectedReads.slice(0,index+1).filter(path=>path===owner).length;"
+  }
+ ]
+};
+function beforeGameUiPortraitTrace(path,source){
+ if(path!==gameUiPortraitTrace.path||typeof source!=='string')return source;
+ const current=source.replaceAll('\r\n','\n');
+ if(source!==current&&source!==current.replaceAll('\n','\r\n'))return source;
+ if(!exactSourceMatches(source,{sha256:gameUiPortraitTrace.afterSha256,gitBlob:'5ce98641788d97fed5a2662888053cb8ddb4d096'}))return source;
+ const prior=restoreExactFixtureHunks(gameUiPortraitTrace,path,current);
+ if(!exactSourceMatches(prior,{sha256:gameUiPortraitTrace.beforeSha256,gitBlob:'6c10f026571af5f05197141bfa9426df54649a68'}))throw Error('Invalid portrait trace predecessor: '+path);
+ return source===current?prior:prior.replaceAll('\n','\r\n');
+}
+
+// The #1080 additions are admitted only in the Actor test's current view.
+const actorFocusDetailRepair=Object.freeze({
+ "path": "tests/actor-damage-pipeline.test.mjs",
+ "beforeSha256": "52fe8390ef0c92d7a81647fb8201dfdb069a7ccd4d4e6088e6f8991bd9bc3bac",
+ "afterSha256": "495bd982edd16efc5e2b38f92b03f0f17a6099e34d5ad6452081d3de53db9d34",
+ "beforeBlob": "fefdd9d1fd478bacd04498b9528d20e19ee9bdf9",
+ "afterBlob": "a570d5e533baf777ac11a89cf245ff7fa8a42dbe",
+ "hunks": [
+  {
+   "at": 9,
+   "count": 22,
+   "before": "import {luaString} from '../scripts/build-lua-data.mjs';\nimport {assertActorFocusInventory,assertDevelopBackflowCurrent,authenticateDevelopBackflow,beforeDevelopBackflow} from './helpers/develop-release-backflow-source.mjs';"
+  },
+  {
+   "at": 40,
+   "count": 13,
+   "before": "  const config='config/architecture.json';\n  const read=path=>readFileSync(path,'utf8').replaceAll('\\r\\n','\\n');\n  const paths=readdirSync('src/lua').filter(path=>path.endsWith('.lua')).map(path=>'src/lua/'+path);\n  assertActorFocusInventory(paths,read);"
+  }
+ ]
+});
+function beforeActorFocusDetailRepair(path,raw){
+ const proof=actorFocusDetailRepair;
+ if(path!==proof.path||typeof raw!=='string')return raw;
+ const source=raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+  !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return raw;
+ const lines=lf.split('\n');
+ const hunks=proof.hunks.map(({at,count,before})=>({at,before,after:lines.slice(at,at+count).join('\n')}));
+ const prior=restoreExactFixtureHunks({...proof,hunks},path,lf);
+ if(!exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}))throw Error('invalid exact fixture predecessor: '+path);
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return restored;
+}
+
+const hostedRewardLaneFixture=Object.freeze({
+ "path": "tests/reward-query-boundary-source.test.mjs",
+ "beforeSha256": "2eacd8d9d134eebb67a15b93e929f9831af0061fdbfe2153ae2ba09efe5663a7",
+ "beforeBlob": "d9d594d52229da3e95b7759c64b040c64cfeaa77",
+ "afterSha256": "c0db3e2c9d0b366e899e13af9f5624f07caaeb5b58f4e337382b6ffd7ef21973",
+ "afterBlob": "a5542dc4357c37441eff79244d98ea5a646227af",
+ "hunks": [
+  {
+   "at": 196,
+   "before": "  hosts=paths.filter((_,position)=>position%2===index);\n }else if(process.platform==='win32'&&process.env.GITHUB_ACTIONS==='true'&&process.env.RUNNER_ENVIRONMENT==='github-hosted'\n  &&availableParallelism()>=2&&!hasTestNameFilter()){\n  // This case alone used over 35 minutes in Windows job 137628123978.\n  const outcomes=await Promise.allSettled([0,1].map(index=>runIsolatedTest(import.meta.url,",
+   "after": "  hosts=paths.filter((_,position)=>position%2===index);\n }else if((process.platform==='win32'||process.platform==='linux'&&availableParallelism()>=4)\n  &&process.env.GITHUB_ACTIONS==='true'&&process.env.RUNNER_ENVIRONMENT==='github-hosted'\n  &&availableParallelism()>=2&&!hasTestNameFilter()){\n  // Keep coverage and split the four hosts on supported hosted runners.\n  const outcomes=await Promise.allSettled([0,1].map(index=>runIsolatedTest(import.meta.url,"
+  }
+ ]
+});
+// The Linux executor changes only the live test; historical replay still sees
+// the exact prior test source before applying its existing bound inverse.
+function beforeHostedRewardLaneFixture(path,source){
+ const proof=hostedRewardLaneFixture;
+ if(path!==proof.path||typeof source!=='string')return source;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+    !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return source;
+ const prior=restoreExactFixtureHunks(proof,path,lf);
+ if(!exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}))
+  throw Error('invalid hosted Reward lane predecessor: '+path);
+ return source===lf?prior:prior.replaceAll('\n','\r\n');
+}
+
 // Retain at most one verified byte-for-byte projection per declared path.
 const lastVerifiedProjection=new Map();
 export function beforeCurrentReplayFixes(path, source){
+ source=beforeHostedRewardLaneFixture(path,source);
+ source=beforeActorFocusDetailRepair(path,source);
+ source=beforeGameUiPortraitTrace(path,source);
  source=beforeCombinedCharacterBackflow(path,source);
  source=beforeOfficialCharacterBackflow(path,beforeApprovedUiEntrance(path,source));
+ const tinyHousePrior=restoreExactFixtureHunks(tinyHouseBackflowFixture,path,source);
+ if(tinyHousePrior!==source)source=source.includes('\r\n')?tinyHousePrior.replaceAll('\n','\r\n'):tinyHousePrior;
  const binding=bindings.get(path);
  if(!binding)return source;
  const cached=lastVerifiedProjection.get(path);

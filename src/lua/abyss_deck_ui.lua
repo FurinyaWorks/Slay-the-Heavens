@@ -8,13 +8,80 @@ local CardKeywords = require('abyss_card_keywords')
 local OriginalDisplay = require('abyss_original_v4_display')
 local M = {}
 local Pointer = require('abyss_pointer_input')
+local RoundedButton = require('abyss_rounded_button')
 local Browser = require('abyss_deck_browser')
 local NativeArt = require('abyss_card_art_runtime')
+local BrowsePreview=require('abyss_card_browse_preview')
 local pileNames = {draw="抽牌堆",discard="弃牌堆",exhaust="消耗堆"}
 local rarityOrder = {basic=1,special=2,common=3,uncommon=4,rare=5,curse=6}
 local noPlayPreview = {}
 local NativeGrid = require('abyss_deck_grid')
 local typeNames = NativeGrid.typeNames
+
+local function bindPileReturn(deck, button, platform, cursor, clickEvent, revision)
+    local hit,art=button:GetChild('hit'),button:GetChild('art')
+    local chrome=art:GetChild('roundedButton')
+    local palette=Theme.officialAssets.pileReturnPalette
+    local held,released,observed,hovered
+    local painted='normal'
+    local function available()
+        return deck.visible and deck.browserShell and not deck.choiceToken and not deck.detailOnly
+    end
+    local function current(token)
+        return token and available() and token.generation==deck.generation and token.run==deck.run
+            and token.revision==revision()
+    end
+    local function paint(state)
+        if painted==state then return end
+        painted=state
+        RoundedButton.paint(chrome,palette[state],platform.color)
+        local scale=state=='pressed' and Theme.layout.deckView.pressedScale or 1
+        art:SetLocalScale(scale,scale,1)
+    end
+    local function reset()
+        held,released,hovered=nil,nil,nil
+        paint('normal')
+    end
+    local function touch(event) return event and event.touchId end
+    if cursor.CursorEnter then
+        hit:AddCursorEventListener(cursor.CursorEnter,function()
+            if not available() or Pointer.blocked(platform) then return end
+            hovered=true
+            if not held then paint('hover') end
+        end)
+    end
+    for _,kind in pairs({cursor.CursorExit,cursor.CursorEndDrag})do
+        hit:AddCursorEventListener(kind,function(event)
+            local owner=held or released
+            if not owner or not event or owner.touch==touch(event) then reset() end
+        end)
+    end
+    if cursor.CursorDown and cursor.CursorUp then
+        hit:AddCursorEventListener(cursor.CursorDown,function(event)
+            if current(held) and held.touch~=touch(event) then return end
+            observed,held,released=true,nil,nil
+            if not available() or Pointer.blocked(platform) then reset();return end
+            if touch(event)~=nil then hovered=nil end
+            held={generation=deck.generation,run=deck.run,revision=revision(),touch=touch(event)}
+            paint('pressed')
+        end)
+        hit:AddCursorEventListener(cursor.CursorUp,function(event)
+            if not held or held.touch~=touch(event) then return end
+            released,held=current(held) and held or nil,nil
+            paint(released and hovered and 'hover' or 'normal')
+        end)
+    end
+    hit:AddCursorEventListener(clickEvent,function(event)
+        if not available() or Pointer.blocked(platform) then return false end
+        if observed or cursor.CursorDown and cursor.CursorUp and touch(event)~=nil then
+            if not current(released) or released.touch~=touch(event) then return false end
+            released=nil
+        end
+        return deck:back()
+    end)
+    return reset
+end
+
 -- ClientUIGridScrollerControl: current item size/spacing, top/bottom padding,
 -- fixed columns and viewport determine visible rows, including clipped edges.
 -- Only those logical indices must be painted; virtual offscreen items may not exist.
@@ -173,6 +240,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     local pileReturn=official and root:GetChild('pileReturn')
     local titleControl=root:GetChild('title')
     local returnRevision=0
+    local resetPileReturn
     local indexBases=setmetatable({},{__mode='k'})
     self.browserWarmupPending=NativeGrid.canPrepare(official,platform,pileGrid)
     function self.prepareBrowser() NativeGrid.prepare(self,pileGrid,indexBases) end
@@ -193,6 +261,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     local detailFace=cardFocus:GetChild('face')
     local noteWidth,noteHeight=400,384
     local function inDetail()return self.detailPages~=nil or self.cardDetail~=nil end
+    local browsePreview=BrowsePreview.deck(self,platform,inDetail,function()return grid.scrollProgress end)
     local function closeLabel(value)
         for _,state in ipairs({'normal','hover','pressed','disabled'}) do
             root:GetChild('close'):GetChild('hit'):GetChild(state):GetChild('label').text=value
@@ -257,29 +326,9 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         details.text=self.detailPages[self.detailPage]..'\n\n点按正文翻页 · '..(self.browserShell and '左下角返回' or '右上角返回')
     end
     function self.showDetails(_,definition,upgraded)
-        if not self.visible or self.choiceToken or not definition.originalV4 then return false end
-        local raw=OriginalDisplay.describe(definition,upgraded)
-        local keywords=OriginalDisplay.keywordDefinitions(definition,upgraded)
-        if keywords~=''then raw=raw..'\n'..keywords end
-        return self:showText(definition.name..(upgraded and '+' or ''),raw)
-    end
-    local function paginate(raw,width,height)
-        -- Bound each page using the shared viewport/font, counting a CJK codepoint
-        -- as a full em. Do not truncate rules; every wrapped line stays reachable.
-        local columns=math.max(1,math.floor(width/Theme.font.reading)-2)
-        local rows=math.max(1,math.floor(height/Theme.layout.nativeText.lineHeight)-3)
-        local lines,line,n={},'',0
-        for ch in raw:gmatch('[%z\1-\127\194-\244][\128-\191]*') do
-            if ch=='\n' then lines[#lines+1]=line;line,n='',0
-            else line=line..ch;n=n+1;if n>=columns then lines[#lines+1]=line;line,n='',0 end end
-        end
-        if line~='' then lines[#lines+1]=line end
-        local pages={}
-        for i=1,#lines,rows do
-            local page={};for j=i,math.min(i+rows-1,#lines) do page[#page+1]=lines[j] end
-            pages[#pages+1]=table.concat(page,'\n')
-        end
-        return pages
+        if not self.visible or self.choiceToken then return false end
+        local title,raw=BrowsePreview.describeInspection(presentation[definition.id] or definition,self.run,definition,upgraded)
+        return title and self:showText(title,raw) or false
     end
     local function hideCardDetail()
         if not self.cardDetail then return end
@@ -289,6 +338,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     end
     function self.showText(_,title,raw)
         if not self.visible or self.choiceToken then return false end
+        browsePreview.clear(self)
         hideCardDetail()
         upgradePreview:SetVisible(false)
         for _,name in ipairs({'previous','next','pageHint'})do root:GetChild(name):SetVisible(false) end
@@ -297,7 +347,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             control:SetAnchoredPosition(viewport[1],viewport[2])
             control:SetSizeDelta(viewport[3],viewport[4])
         end
-        self.detailPages=paginate(raw,viewport[3],viewport[4])
+        self.detailPages=BrowsePreview.paginate(raw,viewport[3],viewport[4])
         self.generation=self.generation+1;self.pending=false;self.pendingGrid=false;self.gridReady=nil
         if self.paged then pool:cancel() end
         liveFaces(CardDisplay.clearNativeArt)
@@ -326,12 +376,11 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if not view:open(run,index)then self.visible,self.run,self.detailOnly,self.relicView=false,nil,nil,nil;return false end
         return true
     end
-    function self.inspect(_,run,definition,upgraded)
-        if self.visible or not definition.originalV4 then return false end
-        self.visible,self.run,self.detailOnly=true,run,true
-        self.generation=self.generation+1;root:SetVisible(true);root:SetAsLastSibling()
-        root:GetChild('close'):SetVisible(true);local close=root:GetChild('close'):GetChild('hit');close.interactable,close.raycastTarget=true,true
-        return self:showDetails(definition,upgraded)
+    function self.inspect(_,run,definition,upgraded,text)
+        if self.visible then return false end
+        local title,raw=BrowsePreview.describeInspection(presentation[definition.id] or definition,run,definition,upgraded,text)
+        if not title then return false end
+        return self:inspectText(run,title,raw)
     end
     local function colour(value) return platform.color(value.r, value.g, value.b, value.a) end
     local function picture(control,id) return control:SetImage(platform.imageSource,id) end
@@ -376,16 +425,20 @@ function M.new(root, presentation, clickEvent, platform, onClose)
                     or not self.battle.pendingChoice or self.battle.pendingChoice.token~=self.choiceToken then return end
                 return pickChoice(control,b,repaint)
             end
+            browsePreview.bindGrid(control,hit)
             hit:AddCursorEventListener(clickEvent,function(event)
+                if browsePreview.consume(hit,event) then return false end
                 if Pointer.blocked(platform) or Pointer.dragged(event, Theme.layout.cardDrag.threshold) then return false end
                 return pick()
             end)
         end
-        self.bindings[control].generation,self.bindings[control].uid=self.generation,instance.uid
+        local binding=self.bindings[control]
+        browsePreview.bindChoice(binding,hit)
+        binding.generation,binding.uid=self.generation,instance.uid
         -- Browser instances already belong to this read-only snapshot. Details
         -- make their own copy before calculating or previewing upgrades.
-        self.bindings[control].instance=instance
-        if self.browserShell then self.bindings[control].bodyText=bodyText end
+        binding.instance=instance
+        if self.browserShell then binding.bodyText=bodyText end
     end
     local function cardBody(display,definition,instance,battle)
         if not battle then return CardDisplay.permanentText(display,definition,instance) end
@@ -439,7 +492,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         end
         notes[#notes+1]=context.provenance
         local text=table.concat(notes,'\n'):gsub('^%s+',''):gsub('%s+$','')
-        local pages=paginate(text,noteWidth,noteHeight)
+        local pages=BrowsePreview.paginate(text,noteWidth,noteHeight)
         if #pages==1 then pages[1]=text end
         return pages
     end
@@ -494,6 +547,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         end
     end
     function self.showCardDetails(_,instance)
+        browsePreview.clear(self)
         if not self.visible or self.choiceToken or inDetail() then return false end
         local state=self.battle or {catalog=self.catalog}
         local current=Combat.copy(instance)
@@ -505,6 +559,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if not paintCardDetail(context,context.current) then return false end
         self.cardDetail=context
         returnRevision=returnRevision+1
+        if resetPileReturn then resetPileReturn() end
         invalidateDetailGrid()
         details:SetAnchoredPosition(360,30);details:SetSizeDelta(noteWidth,noteHeight)
         detailHit:SetAnchoredPosition(360,30);detailHit:SetSizeDelta(noteWidth,noteHeight)
@@ -587,6 +642,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         local viewport=official and Theme.layout.deckView.pileViewport or Theme.layout.deckView.viewport
         pool=Browser.new(pileGrid,platform.deckBrowser,platform,clickEvent,viewport[4]/2-123,browserModel,paintBrowser,
             function(instance)return self:showCardDetails(instance)end)
+        pool.preview=browsePreview.browser
     end
     function self.syncRun(_,run)
         if browserRun==run then return end
@@ -599,6 +655,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if pool then pool:release() end
     end
     function self.onEngineDestroy()
+        browsePreview.clear(self)
         if pool then pool:release(true) end
     end
     -- Pure presentation projection. The permanent deck and the three combat
@@ -768,6 +825,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     end
     function self.open(_, run, choice, onPick, pileKind)
         if self.visible then return false end
+        if resetPileReturn then resetPileReturn() end
         self.openSession=self.openSession+1
         self.generation = self.generation + 1
         local cards, catalog
@@ -859,6 +917,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         ready()
     end
     function self.update(_, dt)
+        browsePreview.update(self,dt)
         if self.focusRead and not self.focusCurrent() then return onClose() end
         if self.paged then
             if not inDetail() and self.pendingGrid then
@@ -895,6 +954,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     end
     function self.close(_)
         if not self.visible then return false end
+        browsePreview.clear(self)
         if self.paged then
             self.savedPage={entry=self.entry,battle=self.pileKind and self.battle,page=self.pageIndex}
             pool:cancel()
@@ -926,6 +986,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         self.pileView,self.browserShell=nil,nil;grid=browserGrid
         root:GetChild('veil'):SetVisible(true)
         if Theme.presentationProfile=='official-assets-first' then
+            resetPileReturn()
             for _,name in ipairs({'pileChrome','pileReturn'})do root:GetChild(name):SetVisible(false)end
         end
         paintBrowse()
@@ -987,6 +1048,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if self.focusRead then return onClose() end
         if self.cardDetail then
             returnRevision=returnRevision+1
+            if resetPileReturn then resetPileReturn() end
             local repaint=self.detailGridInvalidated
             self.detailGridInvalidated=nil
             hideCardDetail();details:SetVisible(false);detailHit:SetVisible(false);grid:SetVisible(not self.paged)
@@ -1040,35 +1102,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
                 return self.browserShell and self:setSort(mode) or false
             end)
         end
-        local hit=root:GetChild('pileReturn'):GetChild('hit')
-        local held,released,observed
-        local function available()
-            return self.visible and self.browserShell and not self.choiceToken and not self.detailOnly
-        end
-        local function current(token)
-            return token and available() and token.generation==self.generation and token.run==self.run
-                and token.revision==returnRevision
-        end
-        if cursor.CursorDown and cursor.CursorUp then
-            hit:AddCursorEventListener(cursor.CursorDown,function(event)
-                observed=true;held,released=nil,nil
-                if available() then held={generation=self.generation,run=self.run,revision=returnRevision,touch=event and event.touchId}end
-            end)
-            hit:AddCursorEventListener(cursor.CursorUp,function(event)
-                if held and held.touch==(event and event.touchId)then released=current(held) and held or nil;held=nil end
-            end)
-            for _,kind in pairs({cursor.CursorExit,cursor.CursorEndDrag})do
-                hit:AddCursorEventListener(kind,function()held,released=nil,nil end)
-            end
-        end
-        hit:AddCursorEventListener(clickEvent,function(event)
-            if not available() or Pointer.blocked(platform)then return false end
-            if observed or cursor.CursorDown and cursor.CursorUp and event and event.touchId~=nil then
-                local token=released;released=nil
-                if not current(token) or token.touch~=(event and event.touchId)then return false end
-            end
-            return self:back()
-        end)
+        resetPileReturn=bindPileReturn(self,pileReturn,platform,cursor,clickEvent,function()return returnRevision end)
     end
     bindOfficialBrowser()
     for _,name in ipairs({'previous','next'})do

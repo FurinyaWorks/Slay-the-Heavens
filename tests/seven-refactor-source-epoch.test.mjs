@@ -6,12 +6,16 @@ import {preDefectActorSource} from './helpers/defect-actor-source-epoch.mjs';
 import {beforePc13ThenV2UiHudSource} from './helpers/pc13-reward-cover-source.mjs';
 import {beforePotionPointerSource} from './helpers/potion-pointer-source.mjs';
 import {beforeCurrentProductionSource} from './helpers/character-preparation-source.mjs';
+import {sourceSlice} from './helpers/closeout-source-epoch.mjs';
 // Original assertions retain their explicit frozen source view.
 const currentRaw=p=>nativeReadFileSync(p,'utf8');
 const noncombatPriorRead=currentSourceEpoch.combinedReader(currentRaw,'noncombatPrior');
 // Even a same-target owner can have a newer source outside this historical view.
 const beforePointerRead=p=>{
- const current=currentRaw(p),prior=noncombatPriorRead(p);
+ const current=currentRaw(p);
+ // This map owning #1077 is newer than both the shared Boss layout and
+ // noncombat receipt; the common Release slice authenticates each exact inverse.
+ const prior=p==='src/lua/abyss_map_ui.lua'?sourceSlice(p,current,'noncombatPrior',currentRaw):noncombatPriorRead(p);
  const source=prior===current&&p.startsWith('src/lua/')?beforeCurrentProductionSource(p,current,currentRaw):prior;
  return beforePotionPointerSource(p,source,currentRaw);
 };
@@ -426,21 +430,22 @@ test('pure source calculations reuse exact strings but every projection freshly 
   const run=input=>project.preCombinedSource(path,input,{target:'prior',readSource:()=>{reads++;return actual;}});
   assert.equal(run(source),'{}\n');assert.equal(reads,1);
   assert.equal(run(source),'{}\n');assert.equal(reads,2);
-  // Entrance admission parses every input afresh; only the pure layout matcher memoizes.
-  assert.equal(parses,2,'two exact input calls each retain the fresh entrance syntax gate');
+  // Exact bytes need no layout parse. A new layout is syntax-checked before
+  // its pure token comparison is cached, while every admitted call reads owners.
+  assert.equal(parses,0,'exact input uses its verified byte identity');
   const layout='{ "cacheFreshness" : 1 }\n';
   const beforeLayout=parses;
-  assert.equal(run(layout),'{}\n');assert.equal(parses-beforeLayout,2,'fresh entrance plus first pure layout calculation');assert.equal(reads,3);
+  assert.equal(run(layout),'{}\n');assert.equal(parses-beforeLayout,1,'first layout calculation verifies syntax');assert.equal(reads,3);
   const beforeWarmLayout=parses;
-  assert.equal(run(layout),'{}\n');assert.equal(parses-beforeWarmLayout,1,'warm calculation still runs fresh entrance admission');assert.equal(reads,4);
+  assert.equal(run(layout),'{}\n');assert.equal(parses-beforeWarmLayout,0,'warm layout skips only pure syntax and token calculations');assert.equal(reads,4);
   actual=source.replace('1','2');assert.throws(()=>run(layout),/linked owner identity/);assert.equal(reads,5);
   actual=null;assert.throws(()=>run(layout),/linked owner identity/);assert.equal(reads,6);
   actual=source.replaceAll('\n','\r\n');assert.equal(run(layout),'{}\n');assert.equal(reads,7);
   assert.throws(()=>project.preCombinedSource(path,layout,{target:'prior',readSource:null}),/linked owner reader/);
   const foreign=layout.replace('1','2'),beforeForeign=parses;assert.equal(run(foreign),foreign);assert.equal(reads,7);
-  assert.equal(parses-beforeForeign,2,'foreign input runs entrance syntax and its first pure calculation');
+  assert.equal(parses-beforeForeign,1,'foreign layout is parsed before its first token comparison');
   const beforeWarmForeign=parses;
-  assert.equal(run(foreign),foreign);assert.equal(reads,7);assert.equal(parses-beforeWarmForeign,1,'foreign warm calculation is cached without caching admission');
+  assert.equal(run(foreign),foreign);assert.equal(reads,7);assert.equal(parses-beforeWarmForeign,0,'foreign pure calculation is reused while its result stays rejected');
  }finally{crypto.createHash=originalHash;JSON.parse=originalParse;syncBuiltinESMExports();}
 });
 

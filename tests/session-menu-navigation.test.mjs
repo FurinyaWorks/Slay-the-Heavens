@@ -1,14 +1,19 @@
 import {developReleaseBackflowRead} from './helpers/develop-release-backflow-predecessors.mjs';
 import {actorFocusAdded,assertActorFocusInventory,deckPagesAdded,stasisUpgradeAddedPaths} from './helpers/develop-release-backflow-source.mjs';
 import {beforeCharacterPreparationSource} from './helpers/character-preparation-source.mjs';
+import {beforeBossMapScroll} from './helpers/boss-map-scroll-source.mjs';
+import {readStsDetailOwners} from './helpers/release-sts-detail-source.mjs';
+import {exactSourceMatches} from './helpers/source-fingerprint.mjs';
 import {entranceInventory} from './helpers/ui-entrance-source.mjs';
+import {actorFocusPreStyleReader} from './helpers/defect-actor-vm.mjs';
+import {reviewedRenamedStsStyleRead,reviewedStsStyleInventory} from './helpers/reviewed-selection-current-source.mjs';
 import {beforeInputRetirementReader,pointerInputPath,retiredControllerPath} from './helpers/input-retirement-source.mjs';
 import {beforeAuthenticatedReleaseGuideSource,releaseGuideSourcePaths} from './helpers/release-guide-backflow-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runLua} from '../scripts/test-lua.mjs';
 import {readFileSync,writeFileSync,unlinkSync,readdirSync} from 'node:fs';
-import {sourceEpoch as liveEpoch,sessionMenuSourceEpoch as sourceEpoch,releaseSourceEpoch} from './helpers/closeout-source-epoch.mjs';
+import {sourceEpoch as liveEpoch,sessionMenuSourceEpoch as sourceEpoch,releaseSourceEpoch,sourceSlice} from './helpers/closeout-source-epoch.mjs';
 import {toLua} from '../scripts/build-lua-data.mjs';
 import {gameLayout} from '../scripts/game-ui-layout.mjs';
 import {applyV25MenuLayout,v25MenuRuntimeLayout} from '../scripts/v25-menu-layout.mjs';
@@ -18,12 +23,34 @@ import {gunzipSync,gzipSync} from 'node:zlib';
 import {assertOriginalSessionMenuWitness,assertNavigationRetirementPredecessor,extendNeowRetirementEpoch,assertNeowStaticPredecessor,extendNeowStaticEpoch} from './helpers/session-menu-source-epoch.mjs';
 const readLive = path => readFileSync(path,'utf8');
 const neowFeedbackPath='src/lua/abyss_node_ui_feedback.lua';
-const readCurrentMenuPrior=liveEpoch.combinedReader(readLive,'v2RunMenuPrior');
+const mapPath='src/lua/abyss_map_ui.lua';
+const menuReplayRead=readStsDetailOwners(path=>beforeBossMapScroll(path,readLive(path)));
+const readCurrentMenuPrior=liveEpoch.combinedReader(reviewedRenamedStsStyleRead(menuReplayRead),'v2RunMenuPrior');
+// The three #1080 preview modules postdate the complete Actor/Focus inventory.
+const previewAdded=Object.freeze({
+ 'src/lua/abyss_card_browse_preview.lua':{sha256:'e0d1d3262f93251bc47681cd25713a4532b2552d11f55cc6e3c2e8297d11c5bb',gitBlob:'54c7d8fb78276b57017e91470f3129be02ad1e29'},
+ 'src/lua/abyss_card_keyword_tip.lua':{sha256:'291991d574c7056c675ee90f217d81c3b546da865b56fc71fdaed3cfd60a1a9a',gitBlob:'fae7fb2fe4338beb16ef59180d0db7784e0d2a48'},
+ 'src/lua/abyss_node_ui_card_inspection.lua':{sha256:'51cc94804f4a33bdc43be23510a060e1c4acdaa222082e3ecafcc7fa268787ee',gitBlob:'1bcdf13d9ca0f434c23cd9a0a874b5a33953dfb1'},
+});
+function beforePreviewInventory(paths,read){
+ const current=new Set(paths);
+ assert.equal(current.size,paths.length,'unique live inventory before preview replay');
+ for(const [path,binding] of Object.entries(previewAdded)){
+  assert(current.delete(path),'missing STS preview module: '+path);
+  const source=read(path);
+  const lf=typeof source==='string'&&source.replaceAll('\r\n','\n');
+  assert(lf&&!lf.includes('\r')&&(source===lf||source===lf.replaceAll('\n','\r\n'))&&exactSourceMatches(lf,binding),
+   'fresh STS preview module: '+path);
+ }
+ return [...current].sort();
+}
+const readPreStyle=actorFocusPreStyleReader(readLive);
 function readHistoricalMenu(path){
- if(path===neowFeedbackPath)return beforeCharacterPreparationSource(path,readLive(path),readLive);
+ if(path===mapPath)return sourceSlice(path,readLive(path),'v2RunMenuPrior',readLive);
+ if(path===neowFeedbackPath)return beforeCharacterPreparationSource(path,menuReplayRead(path),menuReplayRead);
  if(path===retiredControllerPath){
-  const restored=beforeInputRetirementReader(readLive)(path);
-  return liveEpoch.preCombinedSource(path,restored,{target:'v2RunMenuPrior',readSource:readLive});
+  const restored=beforeInputRetirementReader(menuReplayRead)(path);
+  return liveEpoch.preCombinedSource(path,restored,{target:'v2RunMenuPrior',readSource:menuReplayRead});
  }
  return readCurrentMenuPrior(path);
 }
@@ -139,13 +166,24 @@ test('real V25 menu controls support controller round trips without overlapping 
 });
 
 test('menu source continuation retains the complete release corpus and rejects new owner drift',()=>{
- const read=p=>readHistoricalMenu(p).replaceAll('\r\n','\n');
+ const read=p=>{
+  const prior=readHistoricalMenu(p).replaceAll('\r\n','\n');
+  const expected=sourceEpoch.proof.current[p]?.source;
+  return expected&&prior!==expected?readPreStyle(p,expected):prior;
+ };
  const luaPaths=readdirSync('src/lua').filter(p=>p.endsWith('.lua')).map(p=>'src/lua/'+p).sort();
- assertActorFocusInventory(luaPaths,readLive);
+ const beforePreview=beforePreviewInventory(luaPaths,readLive);
+ for(const owner of Object.keys(previewAdded)){
+  assert.throws(()=>beforePreviewInventory(luaPaths.filter(path=>path!==owner),readLive),/missing STS preview module/);
+  for(const replacement of [null,readLive(owner)+'\n'])
+   assert.throws(()=>beforePreviewInventory(luaPaths,path=>path===owner?replacement:readLive(path)),/fresh STS preview module/);
+ }
+ assertActorFocusInventory(beforePreview,menuReplayRead);
  const paths=Object.keys(sourceEpoch.proof.current).sort();
  assert.equal(paths.length,352);
  const later=['src/lua/abyss_power_membership.lua',...stasisUpgradeAddedPaths,...actorFocusAdded,...deckPagesAdded,pointerInputPath];
- assert.deepEqual(entranceInventory(['config/architecture.json',...luaPaths].sort(),readLive),[...paths.filter(path=>path!==retiredControllerPath),...later].sort());
+ const reviewed=reviewedStsStyleInventory(['config/architecture.json',...beforePreview],menuReplayRead);
+ assert.deepEqual(entranceInventory(reviewed,menuReplayRead),[...paths.filter(path=>path!==retiredControllerPath),...later].sort());
  assert.throws(()=>readLive(retiredControllerPath),{code:'ENOENT'});
  const readCurrentInput=beforeInputRetirementReader(readLive);
  assert.ok(readCurrentInput(retiredControllerPath));
@@ -157,7 +195,7 @@ test('menu source continuation retains the complete release corpus and rejects n
  assert.equal(readLive(power).replaceAll('\r\n','\n'),liveEpoch.proof.current[power].source);
  const added=paths.filter(p=>!Object.hasOwn(releaseSourceEpoch.proof.current,p));
  assert.deepEqual(added,['src/lua/abyss_game_ui_navigation.lua','src/lua/abyss_game_ui_navigation_view.lua']);
- for(const p of paths)assert.equal(beforeCharacterPreparationSource(p,read(p)),sourceEpoch.proof.current[p].source,p);
+ for(const p of paths)assert.equal(read(p),sourceEpoch.proof.current[p].source,p);
  for(const p of added){
   assert.equal(sourceEpoch.proof.targets.sessionMenuPrior.files[p],null);
   assert.equal(JSON.parse(read('config/architecture.json')).layers[p.split('/').at(-1).slice(0,-4)],'ui');
@@ -174,9 +212,20 @@ test('v2 run menu continuation preserves the prior owner and rejects changed sib
  const changed=['src/lua/abyss_game_ui_input.lua','src/lua/abyss_game_ui_navigation.lua','src/lua/abyss_game_ui_navigation_view.lua'];
  for(const path of changed) {
   const raw=readLive(path);
-  assert.equal(beforeCharacterPreparationSource(path,raw,readLive).replaceAll('\r\n','\n'),liveEpoch.proof.current[path].source);
+  const current=liveEpoch.proof.current[path].source;
+  assert.equal(readPreStyle(path,current),current,path);
   assert.equal(liveEpoch.preCombinedSource(path,raw,{target:'v2RunMenuPrior',readSource:readLive}),sourceEpoch.proof.current[path].source);
   for(const missing of changed)assert.throws(()=>liveEpoch.preCombinedSource(path,raw,
    {target:'v2RunMenuPrior',readSource:p=>p===missing?null:readLive(p)}),/linked owner identity/);
  }
+});
+
+test('session-menu map replay only admits the exact current map owner',()=>{
+ const raw=readLive(mapPath);
+ assert.equal(readHistoricalMenu(mapPath),sourceEpoch.proof.current[mapPath].source);
+ for(const bad of [null,raw+'\n',raw+'\r\n',beforeBossMapScroll(mapPath,raw)]){
+  assert.throws(()=>sourceSlice(mapPath,raw,'v2RunMenuPrior',path=>path===mapPath?bad:readLive(path)),/fresh release layout source/);
+ }
+ const foreign=raw+'\n';
+ assert.equal(sourceSlice(mapPath,foreign,'v2RunMenuPrior',()=>assert.fail('Unknown map source cannot authorize owner reads')),foreign);
 });

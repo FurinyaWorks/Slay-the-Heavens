@@ -8,6 +8,9 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {beforeLoadingRecoverySource} from './loading-recovery-source.mjs';
 import {beforeHotfixMapDeckHelperSource} from './hotfix-map-deck-helper-source.mjs';
+import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
+import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
+import {beforeStsDetailSource} from './release-sts-detail-source.mjs';
 
 const hash=(bytes,algorithm='sha256')=>createHash(algorithm).update(bytes).digest('hex');
 const normalize=source=>source.replaceAll('\r\n','\n');
@@ -141,13 +144,22 @@ function uniformCurrent(source,binding){
   return source===lf||source===lf.replaceAll('\n','\r\n');
 }
 
+// #1065 only chooses the Collector throne for its encounter. Keep this exact
+// successor valid as a freshly read map/deck peer without reusing cached bytes.
+const collectorSceneView=Object.freeze({
+  sha256:'817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178',
+  gitBlob:'94addcbe13c7dd643469e0c1bf33062ed27a8a7a',
+});
 function assertProductionMapDeckOwners(path,source,read){
   if(!Object.hasOwn(productionMapDeckSources,path)||!uniformCurrent(source,productionMapDeckSources[path].after))return;
   for(const [name,{after}] of Object.entries(productionMapDeckSources)){
     let live;
     try{live=read(name,'utf8');}catch{assert.fail('map deck linked owner missing: '+name);}
-    assert(uniformCurrent(live,after),'map deck linked owner identity: '+name);
+    assert(uniformCurrent(live,after)||
+      (name==='src/lua/abyss_game_ui_view.lua'&&uniformCurrent(live,collectorSceneView)),
+      'map deck linked owner identity: '+name);
   }
+  return true;
 }
 
 function beforeProductionForethought(path,source,read){
@@ -175,7 +187,52 @@ export function beforeMapRoomSource(path,source){
 }
 
 export function beforeMapDeckSource(path,source,read){
-  assertProductionMapDeckOwners(path,source,read);
+ const deckPath='src/lua/abyss_deck_ui.lua';
+ const rawRead=read;
+ const mapPath='src/lua/abyss_map_ui.lua';
+ const beforeOwner=(owner,raw)=>owner===deckPath?beforeReleaseDeckPointer(owner,beforeStsDetailSource(owner,raw)):
+  owner===mapPath?beforeReleaseClosureFixture(owner,raw):raw;
+ // Remember exact linked deck samples before either inverse. The reviewed
+ // successor and its immediate predecessor must never be interchangeable reads.
+ let deckObserved;
+ const liveSource=source;
+ source=beforeOwner(path,source);
+ const productionPrimary=Object.hasOwn(productionMapDeckSources,path)&&
+  uniformCurrent(source,productionMapDeckSources[path].after);
+ const sampleOwner=(owner,...args)=>{
+  const raw=rawRead(owner,...args);
+  if(owner!==deckPath)return raw;
+  const lf=typeof raw==='string'?normalize(raw):raw;
+  const observation=typeof lf==='string'&&!lf.includes('\r')&&
+   (raw===lf||raw===lf.replaceAll('\n','\r\n'))?lf:raw;
+  if(deckObserved!==undefined)assert.equal(observation,deckObserved,'map deck linked owner identity: '+owner);
+  else deckObserved=observation;
+  // The unchanged card skin, view and map also occur in earlier complete
+  // inputs. A raw #1080 architecture distinguishes this live cohort.
+  if(productionPrimary&&beforeStsDetailSource(owner,raw)===raw&&
+   uniformCurrent(beforeReleaseDeckPointer(owner,raw),productionMapDeckSources[owner].after)){
+   const configPath='config/architecture.json';
+   const config=rawRead(configPath,'utf8');
+   assert(beforeStsDetailSource(configPath,config)===config,'map deck linked owner identity: '+owner);
+  }
+  return raw;
+ };
+ if(path===deckPath&&source!==liveSource){
+  const live=sampleOwner(path,'utf8');
+  assert(typeof live==='string'&&normalize(live)===normalize(liveSource)&&
+   (live===normalize(live)||live===normalize(live).replaceAll('\n','\r\n')),
+   'map deck linked owner identity: '+path);
+ }
+ if(path===mapPath&&source!==liveSource){
+  const live=rawRead(path,'utf8');
+  assert(typeof live==='string'&&live.replaceAll('\r\n','\n')===liveSource.replaceAll('\r\n','\n')
+   &&beforeOwner(path,live)!==live,'map deck linked owner identity: '+path);
+ }
+ read=(owner,...args)=>beforeOwner(owner,sampleOwner(owner,...args));
+  if(assertProductionMapDeckOwners(path,source,read)&&path==='src/lua/abyss_map_ui.lua'){
+    const prior=files[path].before.source;
+    return source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
+  }
   const forethoughtPrior=beforeProductionForethought(path,source,read);
   if(forethoughtPrior!==source)return forethoughtPrior;
   const readBackflow=read;

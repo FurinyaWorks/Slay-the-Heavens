@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {beforeReleaseCandidateCiSource} from './release-v220-ci-repair-source.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -180,6 +181,7 @@ function beforeAct1ReadWitness(path,source) {
 }
 
 export function beforeV2UiEvidence(path, source) {
+  if(path==='tests/golden-idol-responsibilities.test.mjs')source=beforeReleaseCandidateCiSource(path,source);
   source = beforeAct1ReadWitness(path,source);
   source = beforeTinyHouseCiSource(path,source);
   source = beforeExtractionWitness(path,source);

@@ -10,10 +10,30 @@ import {discoverSources,dependencyCycles} from '../scripts/lua-quality-metrics.m
 import {componentUiSourceEpoch} from './helpers/component-ui-source-epoch.mjs';
 import {sourceEpoch as currentEpoch} from './helpers/combined-epoch/source-epoch.mjs';
 import {ciRepairSourceEpoch} from './helpers/closeout-source-epoch.mjs';
-import {beforeInputRetirementReader,pointerInputPath,retiredControllerPath} from './helpers/input-retirement-source.mjs';
-import {beforeCurrentProductionSource} from './helpers/character-preparation-source.mjs';
+import {pointerInputPath,retiredControllerPath} from './helpers/input-retirement-source.mjs';
+import {actorFocusPreStyleReader} from './helpers/defect-actor-vm.mjs';
+import {reviewedRenamedStsStyleRead,reviewedStsStyleInventory} from './helpers/reviewed-selection-current-source.mjs';
 import {addedEntranceModules,entranceInventory} from './helpers/ui-entrance-source.mjs';
 import {actorFocusAdded,deckPagesAdded,assertActorFocusInventory,assertDevelopBackflowCurrent,assertStasisUpgradeAdded,stasisUpgradeAddedPaths} from './helpers/develop-release-backflow-source.mjs';
+import {readStsDetailOwners} from './helpers/release-sts-detail-source.mjs';
+import {exactSourceMatches} from './helpers/source-fingerprint.mjs';
+// Only the three UI modules admitted by #1080 are absent from the older
+// Actor/Focus graph. Authenticate their complete live bytes before omission.
+const detailUiOwners=Object.freeze({
+ 'src/lua/abyss_card_browse_preview.lua':{sha256:'e0d1d3262f93251bc47681cd25713a4532b2552d11f55cc6e3c2e8297d11c5bb',gitBlob:'54c7d8fb78276b57017e91470f3129be02ad1e29'},
+ 'src/lua/abyss_card_keyword_tip.lua':{sha256:'291991d574c7056c675ee90f217d81c3b546da865b56fc71fdaed3cfd60a1a9a',gitBlob:'fae7fb2fe4338beb16ef59180d0db7784e0d2a48'},
+ 'src/lua/abyss_node_ui_card_inspection.lua':{sha256:'51cc94804f4a33bdc43be23510a060e1c4acdaa222082e3ecafcc7fa268787ee',gitBlob:'1bcdf13d9ca0f434c23cd9a0a874b5a33953dfb1'},
+});
+function beforeDetailUiInventory(paths,read){
+ for(const [path,owner] of Object.entries(detailUiOwners)){
+  assert(paths.filter(current=>current===path).length===1,'complete live STS detail UI inventory: '+path);
+  const source=read(path);
+  assert.equal(typeof source,'string','fresh STS detail UI owner: '+path);
+  const lf=source.replaceAll('\r\n','\n');
+  assert((source===lf||source===lf.replaceAll('\n','\r\n'))&&exactSourceMatches(source,owner),'fresh STS detail UI owner: '+path);
+ }
+ return paths.filter(path=>!Object.hasOwn(detailUiOwners,path));
+}
 const file='src/lua/abyss_watcher_attack_cards.lua';
 const queued='src/lua/abyss_combat_queued_play.lua';
 const read=p=>readFileSync(p,'utf8').replaceAll('\r\n','\n');
@@ -62,34 +82,49 @@ test('pre-style Watcher planning retains the complete 346-module SCC contract wi
 
 test('current Watcher SCC analysis includes exact release additions and every original production module',()=>{
  const raw=discoverSources(),sources=Object.fromEntries(Object.entries(raw).map(([p,s])=>[p.split('/').at(-1).slice(0,-4),s]));
- assertActorFocusInventory(Object.keys(raw),read);
- const historicalRead=beforeInputRetirementReader(read);
- const historical=Object.fromEntries(entranceInventory(Object.keys(raw),read).map(path=>[path,raw[path]]));
- historical[retiredControllerPath]=historicalRead(retiredControllerPath);
- delete historical[pointerInputPath];
+ const paths=Object.keys(raw),readBeforeDetails=readStsDetailOwners(read);
+ const readDetailOwner=path=>readFileSync(path,'utf8');
+ const beforeDetails=beforeDetailUiInventory(paths,readDetailOwner);
+ for(const path of Object.keys(detailUiOwners)){
+  assert.throws(()=>beforeDetailUiInventory(paths.filter(owner=>owner!==path),readDetailOwner),/complete live STS detail UI inventory/);
+  assert.throws(()=>beforeDetailUiInventory([...paths,path],readDetailOwner),/complete live STS detail UI inventory/);
+  const lf=read(path),crlf=lf.replaceAll('\n','\r\n'),mixed=lf.replace('\n','\r\n');
+  assert.deepEqual(beforeDetailUiInventory(paths,owner=>owner===path?crlf:readDetailOwner(owner)),beforeDetails);
+  for(const invalid of [null,lf+'\n',mixed])
+   assert.throws(()=>beforeDetailUiInventory(paths,owner=>owner===path?invalid:readDetailOwner(owner)),/fresh STS detail UI owner/);
+ }
+ assertActorFocusInventory(beforeDetails,readBeforeDetails);
+ const readRenamed=reviewedRenamedStsStyleRead(readBeforeDetails);
+ const releaseInventory=reviewedStsStyleInventory(beforeDetails,readBeforeDetails);
+ const historical=[...entranceInventory(releaseInventory,readRenamed).filter(path=>path!==pointerInputPath),retiredControllerPath];
  const prior=Object.keys(ciRepairSourceEpoch.proof.current).filter(p=>p.startsWith('src/lua/')).sort();
- const added=Object.keys(historical).filter(p=>!Object.hasOwn(ciRepairSourceEpoch.proof.current,p)).sort();
+ const added=historical.filter(p=>!Object.hasOwn(ciRepairSourceEpoch.proof.current,p)).sort();
  const uiAdded=['game_ui_navigation','game_ui_navigation_view','lowcost_art','merchant_pages','page_reveal'].map(name=>'src/lua/abyss_'+name+'.lua');
  const coreAdded=['src/lua/abyss_power_membership.lua',...stasisUpgradeAddedPaths,...actorFocusAdded];
  assert.deepEqual(added,[...uiAdded,...coreAdded,...deckPagesAdded].sort());
- assert.deepEqual(Object.keys(historical).filter(p=>!added.includes(p)).sort(),prior,'complete original 346-module corpus retained');
+ assert.deepEqual(historical.filter(p=>!added.includes(p)).sort(),prior,'complete original 346-module corpus retained');
  const recorded=Object.keys(currentEpoch.proof.current).filter(p=>p.startsWith('src/lua/'));
  assert.equal(recorded.length,352,'complete predecessor inventory');
- assert.deepEqual(Object.keys(historical).sort(),[...recorded,...stasisUpgradeAddedPaths,...actorFocusAdded,...deckPagesAdded].sort());
- assert.equal(Object.keys(raw).length,357+addedEntranceModules.length,'complete raw current inventory');
- for(const [path,source]of Object.entries(historical)){
+ assert.deepEqual([...historical].sort(),[...recorded,...stasisUpgradeAddedPaths,...actorFocusAdded,...deckPagesAdded].sort());
+ assert.equal(releaseInventory.length,357+addedEntranceModules.length,'complete pre-release inventory');
+ assert.equal(Object.keys(raw).length,releaseInventory.length+10+Object.keys(detailUiOwners).length,'complete raw current inventory');
+ const readPreStyle=actorFocusPreStyleReader(readBeforeDetails);
+ for(const path of historical){
   if(deckPagesAdded.includes(path))continue; // Authenticated by the exact live inventory above.
   if(actorFocusAdded.includes(path)){
+   const source=read(path);
    assertDevelopBackflowCurrent(path,source);
    assert.throws(()=>assertDevelopBackflowCurrent(path,source+'\n'),/fresh current production owner/);
    continue;
   }
   if(stasisUpgradeAddedPaths.includes(path)){
+   const source=read(path);
    assertStasisUpgradeAdded(path,source);
    assert.throws(()=>assertStasisUpgradeAdded(path,source+'\n'),/fresh Stasis upgrade module/);
    continue;
   }
-  assert.equal(beforeCurrentProductionSource(path,source,read).replaceAll('\r\n','\n'),currentEpoch.proof.current[path].source,path);
+  const expected=currentEpoch.proof.current[path].source;
+  assert.equal(readPreStyle(path,expected),expected,path);
  }
  const policy=JSON.parse(read('config/architecture.json'));
  assert.equal(policy.layers.abyss_pointer_input,'ui');
