@@ -15,17 +15,17 @@ const controllerSha = 'b'.repeat(40);
 const requestId = 'c'.repeat(64);
 const apiPrefix = '/repos/FurinyaWorks/Slay-the-Heavens';
 
-function fixture() {
+function fixture(targetRef = target) {
   const files = {'candidate.gil': Buffer.from('artifact fixture')};
   const candidate = {path:'candidate.gil', bytes:files['candidate.gil'].length, sha256:sha256(files['candidate.gil'])};
   const buildId = '29f48ea1-fa9d-4f76-b124-2bffc83f7594';
   const payloadDigest = 'd'.repeat(64);
   const workKey = 'release_220';
-  const version = 'v' + target.version;
-  const receipt = {receiptSchema:'github-actions-gil-v1', sourceCommit:head, sourceBranch:target.branch, sourceDirty:false,
+  const version = 'v' + targetRef.version;
+  const receipt = {receiptSchema:'github-actions-gil-v1', sourceCommit:head, sourceBranch:targetRef.branch, sourceDirty:false,
     candidate, buildId, payloadDigest, liveWriteEnabled:false, release:{version, workKey, notesSha256:'1'.repeat(64)},
     sha256:candidate.sha256, bgmGraphReadback:{id:123, status:'pass'}, staticCheck:'pass', moduleReadback:'pass', artFeatures:{flags:{}}};
-  const manifest = {sourceCommit:head, sourceBranch:target.branch, version, controllerSha, buildId, payloadDigest, candidate,
+  const manifest = {sourceCommit:head, sourceBranch:targetRef.branch, version, controllerSha, buildId, payloadDigest, candidate,
     nativeAudit:'pass', platformVersion:null, requestId, baseSha256:'3'.repeat(64), toolCommit:'4'.repeat(40), encoderSha256:'5'.repeat(64),
     receipts:{nativeSha256:'6'.repeat(64), audioSha256:'7'.repeat(64)},
     parameters:{releaseCandidate:true, liveWrite:false, nativePageLifecycle:true, profile:'official-assets-battle-v3', workKey},
@@ -38,7 +38,7 @@ function fixture() {
     workflow_run:{id:2, repository_id:id, head_repository_id:id, head_branch:'develop', head_sha:controllerSha}};
   const run = {id:2, run_attempt:3, repository:{id}, head_repository:{id}, path:'.github/workflows/gil-candidate.yml',
     event:'workflow_dispatch', head_branch:'develop', head_sha:controllerSha, status:'completed', conclusion:'success',
-    display_title:'GIL candidate / ' + target.branch + ' / ' + head};
+    display_title:'GIL candidate / ' + targetRef.branch + ' / ' + head};
   const attempt = {...run, run_started_at:'2026-11-25T12:00:00Z'};
   const jobs = [{head_sha:controllerSha, run_attempt:3, conclusion:'success',
     steps:[{name:'Verify the archived download', conclusion:'success'}]}];
@@ -148,6 +148,14 @@ test('uses the actual bytes from the trusted hosted native-audio artifact', asyn
   assert.equal(proof.binding.qualityCheckoutArtifact, 90);
   assert.equal(proof.binding.gilSha256, sha256(f.files['candidate.gil']));
   assert.deepEqual(proof.gilBytes, f.files['candidate.gil']);
+});
+
+test('v2.1.2 artifact custody binds its hotfix version and cannot borrow a different receipt version', async () => {
+  const frozen = {...target,branch:'hotfix/v2.1.2',version:'2.1.2'};
+  const proof = fixture(frozen);
+  const result = await verifyGilArtifact(proof.request, 1, frozen, proof.load);
+  assert.equal(result.receipt.release.version, 'v2.1.2');
+  await assert.rejects(verifyGilArtifact(proof.request, 1, {...frozen,version:'2.2.0'}, proof.load));
 });
 
 test('rejects a reused artifact from an older attempt or an untrusted controller', async () => {
