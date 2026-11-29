@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 
@@ -349,16 +351,31 @@ export function bossMapScrollIdentity(path) {
  return Object.hasOwn(changes,path) ? changes[path].current : undefined;
 }
 
+const splitMapPath='src/lua/abyss_map_ui.lua';
+const splitMapSource={
+ sha256:'2a657add7afe72b2b594aae78f2276542d07a38e6423e4757619f7bf35a39c27',
+ gitBlob:'6b7d1495f94b3b13f496575f71a74e076646bfea',
+};
+
+function beforeMapOwnerSplit(path,source) {
+ if(path!==splitMapPath||!exactSourceMatches(source,splitMapSource))return source;
+ const predecessor=gunzipSync(readFileSync(new URL('../fixtures/release-map-owner-before.lua.gz',import.meta.url))).toString('utf8');
+ assert(exactSourceMatches(predecessor,changes[path].current),'exact pre-extraction map owner');
+ return predecessor;
+}
+
 export function beforeBossMapScroll(path,raw) {
  if (!Object.hasOwn(changes,path)) return raw;
  const buffer=Buffer.isBuffer(raw),source=buffer ? raw.toString('utf8') : raw;
  const {current,previous,hunks}=changes[path];
- if (!exactSourceMatches(source,current) || buffer&&!Buffer.from(source).equals(raw)) return raw;
+ if (typeof source!=='string' || buffer&&!Buffer.from(source).equals(raw)) return raw;
  const lf=source.replaceAll('\r\n','\n');
  if (lf.includes('\r') || source!==lf && source!==lf.replaceAll('\n','\r\n')) return raw;
- const lines=lf.split('\n');
+ const owner=beforeMapOwnerSplit(path,lf);
+ if(!exactSourceMatches(owner,current))return raw;
+ const lines=owner.split('\n');
  const proof=hunks.map(({at,count,before})=>({at,before,after:lines.slice(at,at+count).join('\n')}));
- const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks:proof},path,lf);
+ const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks:proof},path,owner);
  assert(exactSourceMatches(prior,previous),'exact pre-scroll Boss map source: '+path);
  const text=source===lf ? prior : prior.replaceAll('\n','\r\n');
  return buffer ? Buffer.from(text) : text;

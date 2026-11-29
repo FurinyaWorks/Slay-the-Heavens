@@ -1,0 +1,211 @@
+-- Native presentation for fitted Boss art and route strokes. The map owner
+-- supplies its viewport and world positions and retains navigation state.
+local Layout = require('abyss_map_layout')
+local Theme = require('abyss_theme')
+local M = {}
+local function child(control, name) return assert(control:GetChild(name), 'missing map UI control ' .. name) end
+
+-- STS MapEdge/MapDot: sample the centreline from the destination back,
+-- with a fixed phase and small deterministic jitter on interior strokes.
+function M.bossRouteDashes(x1,y1,x2,y2,seed)
+    local style=Layout.bossRoute
+    local dx,dy=x1-x2,y1-y2
+    local length=math.sqrt(dx*dx+dy*dy)
+    local first=style.bossReserve+style.pitch*(seed%101)/200
+    local count=1+math.floor((length-style.sourceReserve-first)/style.pitch)
+    local dashes={}
+    local slope=math.atan(-dy,-dx)
+    for i=1,count do
+        local distance=first+(i-1)*style.pitch
+        local x,y=x2+dx*distance/length,y2+dy*distance/length
+        local angle=slope
+        if i>1 and i<count then
+            seed=(seed*31+17)%997
+            local offset=(seed%11-5)*.25
+            x,y=x-dy/length*offset,y+dx/length*offset
+            angle=angle+(seed%19-9)*math.pi/180
+        end
+        local half=style.length/2
+        dashes[i]={x=x,y=y,dx=half*math.cos(angle),dy=half*math.sin(angle),angle=angle*180/math.pi}
+    end
+    return dashes
+end
+-- Clip the straight dash chords in the existing world-to-viewport transform.
+function M.clipBossDash(x1,y1,x2,y2,left,bottom,right,top)
+    local first,last=0,1
+    local function clip(v,d,lo,hi)
+        if math.abs(d)<1e-9 then return v>=lo and v<=hi end
+        local a,b=(lo-v)/d,(hi-v)/d
+        if a>b then a,b=b,a end
+        first,last=math.max(first,a),math.min(last,b)
+        return last>first
+    end
+    local dx,dy=x2-x1,y2-y1
+    if not clip(x1,dx,left,right) or not clip(y1,dy,bottom,top) then return end
+    return x1+first*dx,y1+first*dy,x1+last*dx,y1+last*dy
+end
+local function visibleBossDash(mark,scroll,v,margin)
+    local x,y=mark.x,mark.y-scroll
+    local x1,y1,x2,y2=x-mark.dx,y-mark.dy,x+mark.dx,y+mark.dy
+    local left,bottom,right,top=v.left+margin,v.bottom+margin,v.right-margin,v.top-margin
+    local minX,maxX=math.min(x1,x2),math.max(x1,x2)
+    if maxX<left or minX>right or y2<bottom or y1>top then return end
+    if minX>=left and maxX<=right and y1>=bottom and y2<=top then return x1,y1,x2,y2 end
+    return M.clipBossDash(x1,y1,x2,y2,left,bottom,right,top)
+end
+function M.routeColours(mounted, defaults, pathColour)
+    if not mounted then return defaults end
+    -- MapRoomNode.java uses steady ink for all MapEdges after update.
+    local palette=Theme.color.mapCanvas
+    if not palette.available then palette=Theme.v25Battle.color.mapCanvas end
+    local active,locked=pathColour(palette.available,1),pathColour(palette.far,1)
+    return {taken=active,next=active,future=locked,far=locked}
+end
+
+function M.overlaps(fx, radius)
+    local v=Layout.viewport
+    local r=math.max(Layout.bossInk.size/2,radius or 0)
+    local x,y=fx.x,fx.y
+    return x+r>v.left and x-r<v.right and y+r>v.bottom and y-r<v.top
+end
+
+function M.new(panel,viewport,colour,imageSource,roomSeed)
+    local bossViewport = panel:GetChild("bossViewport")
+    local view = {mounted=bossViewport~=nil}
+    local bossHost, bossRing, bossOverflow, bossOriginX, bossOriginY
+    if bossViewport then
+        bossHost = child(bossViewport,"bossInkHost")
+        bossRing = child(bossViewport,"bossRing")
+        bossOverflow = child(panel,"bossRouteOverflow")
+        local v=viewport
+        bossOriginX,bossOriginY=(v.left+v.right)/2,(v.bottom+v.top)/2
+        bossViewport:SetAnchoredPosition(bossOriginX,bossOriginY)
+        bossViewport:SetSizeDelta(v.right-v.left,v.top-v.bottom)
+    end
+    function view.fittedRing() return bossRing end
+    function view.variant(bossName)
+        return bossHost and Layout.bossInk.variants[bossName]
+    end
+    local inkSlots, inkColours, paintedBossInk
+    local shown=false
+    function view.paint(art, fx)
+        if art ~= paintedBossInk then
+            if not inkSlots then
+                inkSlots, inkColours = {}, {}
+                for i = 1, Layout.bossInk.cap do
+                    inkSlots[i] = child(bossHost, string.format("ink%02d", i - 1))
+                end
+                for i, c in ipairs(Layout.bossInk.palette) do inkColours[i] = colour(c[1],c[2],c[3],255) end
+            end
+            for i, image in ipairs(inkSlots) do
+                local shape = art[i]
+                if shape then
+                    image:SetImage(imageSource,shape[1])
+                    image.imageColor = inkColours[shape[2]]
+                    image:SetAnchoredPosition(shape[3],shape[4])
+                    image:SetSizeDelta(shape[5],shape[6])
+                    image:SetLocalRotation(shape[7],shape[8],shape[9])
+                end
+                image:SetVisible(shape ~= nil)
+            end
+            paintedBossInk = art
+        end
+        bossHost:SetAnchoredPosition(fx.x-bossOriginX,fx.y-bossOriginY)
+        bossHost:SetVisible(true)
+        shown=true
+    end
+
+    local routeMarks, overflowSlots, overflowUsed = {}, {}, 0
+    function view.resetRoutes() routeMarks={} end
+    local function paintBossDash(dash,mark,ax,ay,bx,by,width,ink)
+        dash:SetAnchoredPosition((ax+bx)/2,(ay+by)/2)
+        dash:SetSizeDelta(math.sqrt((bx-ax)^2+(by-ay)^2),width)
+        dash.localRotationZ=mark.angle
+        dash.imageColor=ink
+        dash:SetVisible(true)
+    end
+    function view.finishRoutes(used)
+        for i=used+1,overflowUsed do overflowSlots[i]:SetVisible(false) end
+        overflowUsed=used
+    end
+    function view.paintRoute(control,source,target,width,ink,used,scroll,worldPosition)
+        local style,v=Layout.bossRoute,viewport
+        local x1,y1=worldPosition(source)
+        local x2,y2=worldPosition(target,style.lift)
+        if y2<v.bottom+scroll or y1>v.top+scroll then control:SetVisible(false);return used end
+        local key=source.id..":"..target.id
+        local marks=routeMarks[key]
+        if not marks then
+            marks=M.bossRouteDashes(x1,y1,x2,y2,roomSeed(key))
+            routeMarks[key]=marks
+        end
+        local slots=style.sharedSlots
+        local any=false
+        for i,mark in ipairs(marks) do
+            local ax,ay,bx,by=visibleBossDash(mark,scroll,v,width/2)
+            if i<=slots then
+                local dash=child(control,'routeInk'..i)
+                if ax then
+                    any=true
+                    paintBossDash(dash,mark,ax,ay,bx,by,width,ink)
+                else dash:SetVisible(false) end
+            elseif ax then
+                used=used+1
+                assert(used<=style.overflow,"map UI Boss route capacity exceeded")
+                local dash=overflowSlots[used] or child(bossOverflow,'dash'..used)
+                overflowSlots[used]=dash
+                paintBossDash(dash,mark,ax,ay,bx,by,width,ink)
+            end
+        end
+        if any then
+            for i=#marks+1,slots do child(control,'routeInk'..i):SetVisible(false) end
+            control:SetAnchoredPosition(0,0)
+            control:SetSizeDelta(1,width)
+            control.localRotationZ=0
+        end
+        control:SetVisible(any)
+        return used
+    end
+
+    function view.ring(ring, fx, fit, circled)
+        if fit then
+            ring:SetVisible(false)
+            ring=bossRing
+        end
+        ring:SetVisible(circled)
+        ring.localRotationZ = fx.angle
+        if circled and fit then ring:SetAnchoredPosition(fx.x-bossOriginX,fx.y-bossOriginY) end
+        return ring
+    end
+    local shiftedHits={}
+    local function fittedHit(hit,fx,size)
+        local v,r=viewport,size/2
+        local left,right=math.max(v.left,fx.x-r),math.min(v.right,fx.x+r)
+        local bottom,top=math.max(v.bottom,fx.y-r),math.min(v.top,fx.y+r)
+        if not (right>left and top>bottom) then return false end
+        local x,y=(left+right)/2-fx.x,(bottom+top)/2-fx.y
+        hit:SetAnchoredPosition(x,y)
+        hit:SetSizeDelta(right-left,top-bottom)
+        shiftedHits[hit]=(x~=0 or y~=0) and true or nil
+        return true
+    end
+    function view.placeHit(hit,fx,fit,size)
+        if fit then return fittedHit(hit,fx,size) end
+        if shiftedHits[hit] then hit:SetAnchoredPosition(0,0);shiftedHits[hit]=nil end
+        hit:SetSizeDelta(size,size)
+        return true
+    end
+    function view.beginRooms() shown=false end
+    function view.finishRooms()
+        if bossHost and not shown then bossHost:SetVisible(false);bossRing:SetVisible(false) end
+    end
+    function view.hide()
+        if not bossHost then return end
+        bossHost:SetVisible(false)
+        bossRing:SetVisible(false)
+        view.finishRoutes(0)
+    end
+    return view
+end
+
+return M
