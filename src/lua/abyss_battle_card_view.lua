@@ -305,6 +305,24 @@ local function releaseCoveredHand(child)
     end
     return cleared
 end
+
+local function rewardSlotReady(view,controls,face,id,upgrade,i)
+    local display=view.presentation[id]
+    return face and face.id==id and face.upgrade==upgrade and face.display==display
+        and face.nativeArt==(display and display.nativeArt)
+        and face.box==controls.child('card'..i) and face.box.alive~=false and face.box.visible~=false
+end
+local function rewardFacesReady(view,controls,page,options)
+    if page.width~=view.canvasWidth or page.height~=view.canvasHeight then return false end
+    if page.count~=#options or page.data~=view.data or page.presentation~=view.presentation
+        or page.imageSource~=controls.platform.imageSource then return false end
+    local upgrades=page.rewards.cardUpgrades or {}
+    for i,id in ipairs(options) do
+        if not rewardSlotReady(view,controls,page.cards[i].face,id,upgrades[i],i) then return false end
+    end
+    return true
+end
+
 function M.new(view, controls)
     local child, show = controls.child, controls.show
     local ink, tint, picture = controls.ink, controls.tint, controls.picture
@@ -391,7 +409,13 @@ function M.new(view, controls)
     local function place(box, card, context, i, hovered)
         local pose
         if context.reward and not context.fighting then
-            pose = placeReward(box, #context.rewards, i, view.rewardView.cards[i], view.hover == i)
+            local page=view.rewardView
+            local anim=page.cards[i]
+            anim.face={id=context.rewards[i],upgrade=card.upgraded,definition=card.definition,enabled=card.playable,
+                box=box,display=context.presentation[context.rewards[i]],nativeArt=card.display.nativeArt}
+            page.count,page.data,page.presentation,page.imageSource=#context.rewards,context.data,context.presentation,controls.platform.imageSource
+            page.focus,page.width,page.height=view.hover,view.canvasWidth,view.canvasHeight
+            pose = placeReward(box, page.count, i, anim, view.hover == i)
         else
             local count = context.fighting and #context.battle.hand or #context.rewards
             local hot=card.selected==true or hovered
@@ -460,6 +484,46 @@ function M.new(view, controls)
         return card, (card.selected or hovered) and box or nil
     end
 
+    local function paintRewardFocus(page,i,face,hot,current)
+        if hot or page.focus==i then
+            local glow=face.box:GetChild('glow')
+            if not current() then return end
+            glow:SetVisible(hot)
+            if not current() then return end
+            if not CardSkin.paintFocus(face.box,face.definition,hot,tint,current) and current() then
+                writeBorder(face.box,face.definition,face.enabled,hot,tint,current)
+            end
+        end
+        if not hot and current() then face.box:SetAsLastSibling() end
+    end
+    local function rewardPageReady(page)
+        local run=view.run
+        return view.active and not view.busy and run and run.phase=='reward' and page.rewards==run.rewards
+            and view.rewardScreen=='cards' and rewardFacesReady(view,controls,page,Run.rewardOptions(run))
+    end
+    local function refreshReward(page,moving)
+        local paint,run,hover=handPaint,view.run,view.hover
+        local function current()
+            return handPaint==paint and view.run==run and view.rewardView==page and view.hover==hover
+                and view.active and not view.busy
+        end
+        local ready=rewardPageReady(page)
+        -- A reentrant render has already painted the replacement page.
+        if not current() then return true,false end
+        if not ready then return false end
+        local focusChanged=page.focus~=hover
+        for i=1,page.count do
+            local anim=page.cards[i]
+            if moving and anim.moved then controls.moveReward(anim.face.box,page.count,i,anim,current) end
+            if not current() then return true,false end
+            if focusChanged then paintRewardFocus(page,i,anim.face,hover==i,current) end
+            if not current() then return true,false end
+        end
+        if focusChanged and hover then page.cards[hover].face.box:SetAsLastSibling() end
+        if not current() then return true,false end
+        page.focus=hover
+        return true,true
+    end
     local function suspendHand()
         handPaint=handPaint+1
         selectionFace=nil
@@ -769,7 +833,7 @@ function M.new(view, controls)
         glowBoxes={}
     end
     return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = renderDrag, refreshHover=refreshHover,
-        refreshSelection=refreshSelection, cardReadCurrent=cardReadCurrent,
+        refreshSelection=refreshSelection, cardReadCurrent=cardReadCurrent, refreshReward=refreshReward,
         refreshAim=refreshAim, refreshRetiredDrag=refreshRetiredDrag, update=update, destroy=destroy }
 end
 return M

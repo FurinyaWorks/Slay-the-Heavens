@@ -248,12 +248,13 @@ function M.install(owner, ownership, host, dependencies)
     local function animateRewardCards(view, dt)
         local k, moving = 1 - math.exp(-R.ease * dt), false
         for i, anim in ipairs(view.cards) do
+            anim.moved=false
             local scale, lift = dependencies.rewardTarget(i)
             for key, goal in pairs({scale = scale, lift = lift, rise = 0}) do
                 local gap = goal - anim[key]
                 if math.abs(gap) > 0.002 then
                     anim[key] = math.abs(gap) < 0.05 and goal or anim[key] + gap * k
-                    moving = true
+                    anim.moved,moving = true,true
                 end
             end
         end
@@ -262,7 +263,7 @@ function M.install(owner, ownership, host, dependencies)
     local function updateRewardCards(dt)
         local view = owner.rewardView
         if view and owner.active and not owner.busy and owner.run and owner.run.phase == "reward" and view.rewards == owner.run.rewards then
-            if animateRewardCards(view, dt) then owner:render(true) end
+            if animateRewardCards(view, dt) and not host.cardView.refreshReward(view,true) then owner:render(true) end
         end
     end
     function owner:update(dt)
