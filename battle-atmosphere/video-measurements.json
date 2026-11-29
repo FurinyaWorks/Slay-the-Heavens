@@ -1,0 +1,138 @@
+{
+  "sources": {
+    "player.mp4": {
+      "source": "https://interfaceingame.com/screenshots/slay-the-spire-player-turn/",
+      "sha256": "7ba9f5cf4858e3cecf6d519c09d94dd2b0c9ad23f4da355d400f8e51b4a8fda8",
+      "codec_name": "h264",
+      "width": 1920,
+      "height": 1080,
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "start_time": "0.000000",
+      "duration": "3.533333",
+      "nb_frames": "212"
+    },
+    "attack.mp4": {
+      "source": "https://interfaceingame.com/screenshots/slay-the-spire-attack-enemy-2/",
+      "sha256": "628d59b2c996b0349f04e385badfd2870375e2afe2d17ee69ad6bd0bbbb1f815",
+      "codec_name": "h264",
+      "width": 1920,
+      "height": 1080,
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "start_time": "0.000000",
+      "duration": "4.833333",
+      "nb_frames": "290"
+    },
+    "official.mp4": {
+      "source": "https://store.steampowered.com/app/646570/Slay_the_Spire/",
+      "sha256": "a9d54c3a2d6281e071b4ced4f850f2ce8f6d1eeb18c3dce3a97fdaeea7ac9796",
+      "codec_name": "h264",
+      "width": 1920,
+      "height": 1080,
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "start_time": "0.000000",
+      "duration": "96.000000",
+      "nb_frames": "5760"
+    }
+  },
+  "cases": [
+    {
+      "case": "I. Exordium",
+      "source": "player.mp4",
+      "frame_indices": [
+        155,
+        187
+      ],
+      "roi": [
+        {
+          "name": "torch/halo",
+          "xyxy": [
+            910,
+            85,
+            1045,
+            248
+          ],
+          "mean_abs_rgb_255": 11.036,
+          "share_max_rgb_gt12_percent": 32.733
+        },
+        {
+          "name": "wall control",
+          "xyxy": [
+            690,
+            105,
+            825,
+            268
+          ],
+          "mean_abs_rgb_255": 1.51,
+          "share_max_rgb_gt12_percent": 0.023
+        }
+      ]
+    },
+    {
+      "case": "II. The City",
+      "source": "official.mp4",
+      "frame_indices": [
+        4254,
+        4278
+      ],
+      "roi": [
+        {
+          "name": "blue-light patch",
+          "xyxy": [
+            1370,
+            5,
+            1508,
+            125
+          ],
+          "mean_abs_rgb_255": 0.012,
+          "share_max_rgb_gt12_percent": 0.0
+        },
+        {
+          "name": "dark pillar control",
+          "xyxy": [
+            985,
+            5,
+            1100,
+            147
+          ],
+          "mean_abs_rgb_255": 0.009,
+          "share_max_rgb_gt12_percent": 0.0
+        }
+      ]
+    },
+    {
+      "case": "III. The Beyond",
+      "source": "official.mp4",
+      "frame_indices": [
+        1858,
+        1878
+      ],
+      "roi": [
+        {
+          "name": "deep arch",
+          "xyxy": [
+            820,
+            75,
+            1120,
+            270
+          ],
+          "mean_abs_rgb_255": 0.003,
+          "share_max_rgb_gt12_percent": 0.0
+        },
+        {
+          "name": "static rim control",
+          "xyxy": [
+            1730,
+            40,
+            1860,
+            195
+          ],
+          "mean_abs_rgb_255": 0.034,
+          "share_max_rgb_gt12_percent": 0.0
+        }
+      ]
+    }
+  ]
+}
