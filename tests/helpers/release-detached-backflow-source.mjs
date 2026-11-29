@@ -2317,6 +2317,21 @@ const choiceOwnershipReplayContinuations=Object.freeze([
  }
 ]);
 
+const legacySourceReaderFixtureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "b73e09b8a481e87994acd0454894a2fcfb7565a30d403751c28681753b1ce336",
+ "beforeBlob": "ef60699207a517fd4ef0477b0e5761b1fd8f38e7",
+ "afterSha256": "3777afacde0253880efdaa70e4a3392928aa0244726804e6ec326dc5ec3ad373",
+ "afterBlob": "3bc07c87f573771890ea51b0f989c25014a2eac8",
+ "hunks": [
+  {
+   "at": 2707,
+   "before": "\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixChoiceOwnership(path,raw);",
+   "after": "\nconst legacySourceReaderContinuations=Object.freeze([\n {\n  \"path\": \"tests/menu-red-source-proof.cases.mjs\",\n  \"beforeSha256\": \"a0b255cfc44d8cfc0925d54f4d1f8aa41b0134b0ec9d1281421365bfa942e3a6\",\n  \"beforeBlob\": \"8e7afe826a4a9445f61e7e0d8b404a73f606381d\",\n  \"afterSha256\": \"5d340407695a5469d701010f388775f7d165efd4448ce450b4d47dadb3d44728\",\n  \"afterBlob\": \"9b2dc668e630ca466cf571ff1e17f1946bf6a043\",\n  \"hunks\": [\n   {\n    \"at\": 14,\n    \"before\": \"import {assertMenuRedCiCurrent,preMenuRedCiSource,menuRedCiProof,renderMenuRedCiBinding} from './helpers/menu-red-ci-source.mjs';\\nconst readCurrent=readSelectionProductionOwners(readFileSync,reviewedSelectionRead());\\nconst raw=path=>{\\n const source=readCurrent(path,'utf8');\\n const history=uiEntranceOwns(path)?beforeBattlePeriphery(path,beforeChapterBattleScene(path,source)):source;\",\n    \"after\": \"import {assertMenuRedCiCurrent,preMenuRedCiSource,menuRedCiProof,renderMenuRedCiBinding} from './helpers/menu-red-ci-source.mjs';\\nimport {productionReadingBackflowOwns} from './helpers/master-backflow-source.mjs';\\nconst reviewed=reviewedSelectionRead();\\nconst readCurrent=readSelectionProductionOwners(readFileSync,reviewed);\\nconst raw=path=>{\\n const source=(productionReadingBackflowOwns(path)?reviewed:readCurrent)(path,'utf8');\\n const history=uiEntranceOwns(path)?beforeBattlePeriphery(path,beforeChapterBattleScene(path,source)):source;\"\n   }\n  ]\n },\n {\n  \"path\": \"tests/integration-source-epoch.test.mjs\",\n  \"beforeSha256\": \"414ac94797e5fd35e8fa1e18dc0973c8d475d92809022e30c218a11e047131ce\",\n  \"beforeBlob\": \"8f977698ebd95509371abade3aeb47138ff8b2e0\",\n  \"afterSha256\": \"d6133316dde3a6f225ca8590664eabcd953fe6025c914e547bf770aac2cfd0a3\",\n  \"afterBlob\": \"056b899f8f56776ed9c254710c7e3b1574593447\",\n  \"hunks\": [\n   {\n    \"at\": 6,\n    \"before\": \"import {beforePc13RewardCover,pc13RewardCoverSourcePaths} from './helpers/pc13-reward-cover-source.mjs';\\nimport {authorizeReleaseUiRestore,beforeAuthenticatedReleaseUiRestore,beforeReleaseControlsGuideRemoval,releaseControlsGuideRemovalSourcePaths} from './helpers/release-ui-restore-source.mjs';\",\n    \"after\": \"import {beforePc13RewardCover,pc13RewardCoverSourcePaths} from './helpers/pc13-reward-cover-source.mjs';\\nimport {readCurrentNodeDestroy} from './helpers/hotfix-node-destroy-source.mjs';\\nimport {readCurrentRetirementSource} from './helpers/hotfix-retirement-source.mjs';\\nimport {authorizeReleaseUiRestore,beforeAuthenticatedReleaseUiRestore,beforeReleaseControlsGuideRemoval,releaseControlsGuideRemovalSourcePaths} from './helpers/release-ui-restore-source.mjs';\"\n   },\n   {\n    \"at\": 392,\n    \"before\": \" const live=readSelectionProductionOwners(disk,reviewed);\\n const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(disk));\\n const readMapPrior=owner=>beforeSts1MapSource(owner,beforeRebasedCi(owner,read(owner)));\",\n    \"after\": \" const live=readSelectionProductionOwners(disk,reviewed);\\n const lifecycle='src/lua/abyss_node_ui_lifecycle.lua';\\n const readLifecycle=readCurrentRetirementSource(readCurrentNodeDestroy(disk));\\n const readPc13=path=>path===lifecycle?readLifecycle(path):disk(path);\\n const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(readPc13));\\n const readMapPrior=owner=>beforeSts1MapSource(owner,beforeRebasedCi(owner,read(owner)));\"\n   }\n  ]\n }\n]);\n\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n for(const row of legacySourceReaderContinuations)raw=beforeReleaseInventoryReplayTest(path,raw,row);\n raw=beforeHotfixChoiceOwnership(path,raw);"
+  }
+ ]
+});
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2386,6 +2401,7 @@ export const currentDetachedInputs=Object.freeze({
  [intentVisibilityIntegrationReplay.path]:intentVisibilityIntegrationReplay.afterSha256,
  [rewardHostPublicationReplay.path]:rewardHostPublicationReplay.afterSha256,
  ...Object.fromEntries(choiceOwnershipReplayContinuations.map(row=>[row.path,row.afterSha256])),
+ [legacySourceReaderFixtureContinuation.path]:legacySourceReaderFixtureContinuation.afterSha256,
  'tests/helpers/hotfix-choice-ownership-source.mjs':'5dd5032eaf8fcccb3d28dd72886aa2de575d59ef3ee16c677aaf1903f128e3f6',
 });
 
@@ -2646,6 +2662,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,legacySourceReaderFixtureContinuation);
  raw=beforeHotfixChoiceOwnership(path,raw);
  for(const row of choiceOwnershipReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,rewardPublicationReplay);

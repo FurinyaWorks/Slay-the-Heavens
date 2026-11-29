@@ -2706,7 +2706,44 @@ export function beforeIntentVisibilityComparison(path,raw){
  return beforeReleaseInventoryReplayTest(path,raw,row);
 }
 
+const legacySourceReaderContinuations=Object.freeze([
+ {
+  "path": "tests/menu-red-source-proof.cases.mjs",
+  "beforeSha256": "a0b255cfc44d8cfc0925d54f4d1f8aa41b0134b0ec9d1281421365bfa942e3a6",
+  "beforeBlob": "8e7afe826a4a9445f61e7e0d8b404a73f606381d",
+  "afterSha256": "5d340407695a5469d701010f388775f7d165efd4448ce450b4d47dadb3d44728",
+  "afterBlob": "9b2dc668e630ca466cf571ff1e17f1946bf6a043",
+  "hunks": [
+   {
+    "at": 14,
+    "before": "import {assertMenuRedCiCurrent,preMenuRedCiSource,menuRedCiProof,renderMenuRedCiBinding} from './helpers/menu-red-ci-source.mjs';\nconst readCurrent=readSelectionProductionOwners(readFileSync,reviewedSelectionRead());\nconst raw=path=>{\n const source=readCurrent(path,'utf8');\n const history=uiEntranceOwns(path)?beforeBattlePeriphery(path,beforeChapterBattleScene(path,source)):source;",
+    "after": "import {assertMenuRedCiCurrent,preMenuRedCiSource,menuRedCiProof,renderMenuRedCiBinding} from './helpers/menu-red-ci-source.mjs';\nimport {productionReadingBackflowOwns} from './helpers/master-backflow-source.mjs';\nconst reviewed=reviewedSelectionRead();\nconst readCurrent=readSelectionProductionOwners(readFileSync,reviewed);\nconst raw=path=>{\n const source=(productionReadingBackflowOwns(path)?reviewed:readCurrent)(path,'utf8');\n const history=uiEntranceOwns(path)?beforeBattlePeriphery(path,beforeChapterBattleScene(path,source)):source;"
+   }
+  ]
+ },
+ {
+  "path": "tests/integration-source-epoch.test.mjs",
+  "beforeSha256": "414ac94797e5fd35e8fa1e18dc0973c8d475d92809022e30c218a11e047131ce",
+  "beforeBlob": "8f977698ebd95509371abade3aeb47138ff8b2e0",
+  "afterSha256": "d6133316dde3a6f225ca8590664eabcd953fe6025c914e547bf770aac2cfd0a3",
+  "afterBlob": "056b899f8f56776ed9c254710c7e3b1574593447",
+  "hunks": [
+   {
+    "at": 6,
+    "before": "import {beforePc13RewardCover,pc13RewardCoverSourcePaths} from './helpers/pc13-reward-cover-source.mjs';\nimport {authorizeReleaseUiRestore,beforeAuthenticatedReleaseUiRestore,beforeReleaseControlsGuideRemoval,releaseControlsGuideRemovalSourcePaths} from './helpers/release-ui-restore-source.mjs';",
+    "after": "import {beforePc13RewardCover,pc13RewardCoverSourcePaths} from './helpers/pc13-reward-cover-source.mjs';\nimport {readCurrentNodeDestroy} from './helpers/hotfix-node-destroy-source.mjs';\nimport {readCurrentRetirementSource} from './helpers/hotfix-retirement-source.mjs';\nimport {authorizeReleaseUiRestore,beforeAuthenticatedReleaseUiRestore,beforeReleaseControlsGuideRemoval,releaseControlsGuideRemovalSourcePaths} from './helpers/release-ui-restore-source.mjs';"
+   },
+   {
+    "at": 392,
+    "before": " const live=readSelectionProductionOwners(disk,reviewed);\n const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(disk));\n const readMapPrior=owner=>beforeSts1MapSource(owner,beforeRebasedCi(owner,read(owner)));",
+    "after": " const live=readSelectionProductionOwners(disk,reviewed);\n const lifecycle='src/lua/abyss_node_ui_lifecycle.lua';\n const readLifecycle=readCurrentRetirementSource(readCurrentNodeDestroy(disk));\n const readPc13=path=>path===lifecycle?readLifecycle(path):disk(path);\n const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(readPc13));\n const readMapPrior=owner=>beforeSts1MapSource(owner,beforeRebasedCi(owner,read(owner)));"
+   }
+  ]
+ }
+]);
+
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ for(const row of legacySourceReaderContinuations)raw=beforeReleaseInventoryReplayTest(path,raw,row);
  raw=beforeHotfixChoiceOwnership(path,raw);
  raw=beforeIntentVisibilityComparison(path,raw);
  raw=beforeHotfixAbandonedMatchSource(path,raw);
