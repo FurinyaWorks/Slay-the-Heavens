@@ -25,6 +25,8 @@ export const currentFullQualityJobs=[...requiredJobs,...qualityShardJobs,'impact
 const validSha=value=>/^[a-f0-9]{40}$/.test(value??'');
 const positiveId=value=>Number.isSafeInteger(value)&&value>0;
 const parentShas=commit=>Array.isArray(commit?.parents)?commit.parents.map(parent=>parent?.sha):undefined;
+const versionRunTarget=(run,e)=>Array.isArray(run?.pull_requests)&&
+  run.pull_requests.some(pr=>pr?.number===e.prNumber&&pr.base?.ref===e.baseRef);
 // Deliberately narrow: only non-executable narrative documents qualify.
 const lowRiskDocPath=/^(?:README\.md|CHANGELOG\.md|docs\/(?:drafts|history|lore|research)\/.+\.(?:md|txt))$/;
 export function isLowRiskDocumentationChange(files,count) {
@@ -195,8 +197,8 @@ export function verifyDelivery(e) {
       e.testedCommit?.sha!==e.tested||e.testedCommit?.commit?.tree?.sha!==e.sourceTree||
       !validSha(e.sourceTree)||JSON.stringify(parentShas(e.testedCommit))!==JSON.stringify([e.base,e.head]))
       errors.push('Fast source tree or observed target differs');
-    if(isVersionPrTarget(e.baseRef)&&e.review?.reviewedBaseRef!==e.baseRef)
-      errors.push('Fast review does not match the version target branch');
+    if(isVersionPrTarget(e.baseRef)&&(e.review?.reviewedBaseRef!==e.baseRef||!versionRunTarget(e.currentRun,e)))
+      errors.push('Fast review or current run does not match the version target branch');
     return errors;
   }
   if(!e||typeof e!=='object')return ['Missing preflight evidence'];
@@ -224,8 +226,8 @@ export function verifyDelivery(e) {
       errors.push('Low-risk documentation waiver is stale, unverified or out of scope');
   } else if(e.review?.reviewedHeadSha!==e.head||e.review?.reviewedBaseSha!==e.base||!e.review?.reviewId||e.review?.conclusion!=='pass'||!Array.isArray(e.review?.unresolved)||e.review.unresolved.length)
     errors.push('Review is missing, stale, or has unresolved findings');
-  if(isVersionPrTarget(e.baseRef)&&e.review?.reviewedBaseRef!==e.baseRef)
-    errors.push('Review does not match the version target branch');
+  if(isVersionPrTarget(e.baseRef)&&(e.review?.reviewedBaseRef!==e.baseRef||!versionRunTarget(e.run,e)||!versionRunTarget(e.currentRun,e)))
+    errors.push('Review or Full run does not match the version target branch');
   return errors;
 }
 export function verifyMergedDelivery(e) {
