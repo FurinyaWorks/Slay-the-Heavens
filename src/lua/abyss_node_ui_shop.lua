@@ -52,6 +52,7 @@ function M.install(ctx)
     local duration = .3
     local shelfBack = { math.min(layout.back[1], -510), layout.back[2] }
     local preparedView, preparedFlow, preparationStep, shelfReady, opening
+    local refreshFocus, invalidateShelf
     local function inShop()
         local node=ctx.self.run and ctx.self.run.nodeFlow
         return node and node.type=='shop' and not node.complete and ctx.self.run.phase=='node'
@@ -74,6 +75,7 @@ function M.install(ctx)
         if reset then
             ctx.self.shopOpen=false
             preparedView, shelfReady = nil, false
+            invalidateShelf()
         end
     end
     local function beginSlide()
@@ -168,10 +170,23 @@ function M.install(ctx)
 
     ctx.self.merchant = ctx.merchant
 
-    ctx.shopSelection = ShopSelection.new(ctx.self, ctx.child('shopView'), ctx.options)
-    ctx.renderShop, ctx.prepareShop = ShopUI.new(ctx.self, {
+    local function refreshSelection(previous)
+        local self=ctx.self
+        if not refreshFocus(previous) then self:render();return end
+        ctx.resetButtons(true)
+        ctx.shopSelection:refresh(ctx.action)
+        ctx.refreshNodeNotice(self.view.node,true,'','shopView')
+        local backLabel,confirmLabel,enabled,buy,_,observe=ctx.shopFooter()
+        ctx.bindFooter(back,ctx.child('confirm'),backLabel,confirmLabel,enabled)
+        ctx.action('confirm',enabled,buy,nil,nil,observe)
+        self.failed=false
+    end
+
+    ctx.shopSelection = ShopSelection.new(ctx.self, panel, ctx.options, refreshSelection)
+    ctx.renderShop, ctx.prepareShop, refreshFocus, invalidateShelf = ShopUI.new(ctx.self, {
         selection = ctx.shopSelection,
-        child = ctx.child, show = ctx.show, state = ctx.state, ink = ctx.ink, picture = ctx.picture,relicPicture=ctx.relicPicture,
+        child = ctx.child, show = ctx.show, state = ctx.state, ink = ctx.ink, tint = ctx.tint,
+        picture = ctx.picture,relicPicture=ctx.relicPicture,
         fillCard = ctx.fillCard, cardName = ctx.cardName, relicName = ctx.relicName, relicText = ctx.relicText,
         action = ctx.action, pageArrows = ctx.pageArrows,
         commit = function(...) return ctx.commit(...) end,

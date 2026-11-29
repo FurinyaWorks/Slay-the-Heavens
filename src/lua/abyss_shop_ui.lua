@@ -2,6 +2,8 @@
 -- Transactions and gesture ownership stay with abyss_node_ui / abyss_nodes.
 local Run = require("abyss_run")
 local Theme = require("abyss_theme")
+local Shop = require('abyss_shop')
+local CardSkin = require('abyss_card_skin')
 local number = require("abyss_numbers").integer
 local C = Theme.color
 local removalInk = Theme.layout.nativeNode.shop.referenceRemovalInk or C.text
@@ -15,6 +17,7 @@ local missingReasons = {
     card = "此商品尚未实装，不可购买", relic = "此遗物尚未实装，不可购买", potion = "此药水尚未实装，不可购买",
 }
 local M = {}
+local offerFields={'id','price','sold','unavailable','upgraded','sale','color','rarity','type'}
 
 local function find(entries, id)
     for _, item in ipairs(entries or {}) do if item.id == id then return item end end
@@ -39,6 +42,7 @@ function M.new(controller, ui)
     local relicName, relicText = ui.relicName, ui.relicText
     local action, commit, pageArrows = ui.action, ui.commit, ui.pageArrows
     local selection = ui.selection
+    local cardFaces = {}
     local function purchase(key, category, slot, enabled, handler, name, description, reason, attention)
         local invoke, observe = selection:bind(key, category, slot, handler, name, description, enabled, reason)
         -- Disabled goods still receive a fresh click to explain the refusal.
@@ -113,11 +117,16 @@ function M.new(controller, ui)
         local offer = offers[(self.page - 1) * SHOP_PAGE + i]
         local box, price = shop:GetChild("card" .. i), shop:GetChild("price" .. i)
         show(box, offer ~= nil) show(price, offer ~= nil)
+        cardFaces[i]=nil
         if not offer then return end
         local availability = offerState(offer)
-        fillCard(box, offer.id, offer.upgraded==true, { dim = offer.sold or availability.poor or offer.unavailable,
+        local dim=offer.sold or availability.poor or offer.unavailable
+        local display=self.presentation[offer.id]
+        local nativeArt=display and display.nativeArt
+        local definition=fillCard(box, offer.id, offer.upgraded==true, { dim = dim,
             veil = offer.sold, stamp = cardStamp(offer), reason = cardStamp(offer) or availability.poor and '金币不足' or nil,
             selected = selection:isSelected('shopView/card' .. i), templateKind = 'attack' })
+        cardFaces[i]={box=box,definition=definition,dim=dim,display=display,nativeArt=nativeArt}
         if offer.unavailable then writeMissingCard(box, offer) end
         fillPrice(price, offer.price, availability.price)
         if offer.sale and not offer.sold and not offer.unavailable then
@@ -256,7 +265,9 @@ function M.new(controller, ui)
     end
 
     local shop = ui.child('shopView')
+    local shelf
     local function begin()
+        shelf=nil
         selection:begin()
         self.pageCount, self.page, self.relicPage = 1, 1, 1
     end
@@ -267,6 +278,9 @@ function M.new(controller, ui)
         renderRelics(shop, node.relics or {})
         renderPotions(shop, node.potions or {})
         selection:paint(0)
+        local run=self.run
+        shelf={view=self.view,flow=run.nodeFlow,gold=run.gold,deck=run.deck,deckCount=#run.deck,
+            potionCount=Run.potionCount(run),potionCapacity=Run.potionCapacity(run),relicCount=#run.relics}
         return ''
     end
 
@@ -288,7 +302,72 @@ function M.new(controller, ui)
         finish(view.node)
         return true
     end
-    return render, prepare
+    local function unchangedOffers(shown,live,prefix)
+        if #shown~=#live then return false end
+        for i,offer in ipairs(live) do
+            if selection:offer(prefix..i,live)~=offer then return false end
+            for _,field in ipairs(offerFields) do
+                if shown[i][field]~=offer[field] then return false end
+            end
+        end
+        return true
+    end
+
+    local function unchangedResources(run,node)
+        return shelf.gold==run.gold and shelf.deck==run.deck and shelf.deckCount==#run.deck
+            and shelf.potionCount==Run.potionCount(run) and shelf.potionCapacity==Run.potionCapacity(run)
+            and shelf.relicCount==#run.relics and node.removePrice==Shop.removePrice(run)
+    end
+
+    local function unchangedStock(run,node)
+        local flow=run.nodeFlow
+        return flow==shelf.flow and run.phase=='node' and not flow.complete and flow.type=='shop'
+            and node.removeAvailable==not flow.removalUsed and unchangedResources(run,node)
+            and unchangedOffers(node.cards,flow.cards,'shopView/card')
+            and unchangedOffers(node.relics,flow.relics,'shopView/relic')
+            and unchangedOffers(node.potions,flow.potions,'shopView/potion')
+    end
+
+    local function unchangedCardArt(cards)
+        for i,offer in ipairs(cards) do
+            local face,display=cardFaces[i],self.presentation[offer.id]
+            if not face or face.display~=display or face.nativeArt~=(display and display.nativeArt) then return false end
+        end
+        return true
+    end
+
+    local function currentFace(q)
+        if not q or q.category~='cards' then return true end
+        local box=shop:GetChild('card'..q.slot)
+        local face=cardFaces[q.slot]
+        return face and face.box==box and box.alive~=false
+    end
+
+    local function paintFocus(q,selected)
+        if not q or q.category~='cards' then return end
+        local face=cardFaces[q.slot]
+        local box,definition=face.box,face.definition
+        if not CardSkin.paintFocus(box,definition,selected,ui.tint) then
+            ui.tint(box:GetChild('border'),selected and C.goldBright or face.dim and C.line or C.rarity[definition.rarity] or C.line)
+        end
+    end
+
+    local function refreshFocus(previous)
+        local run=self.run
+        if not shelf or not self.visible or not self.shopOpen or self.mode~='main'
+            or run~=self.renderRun or self.map~=self.renderMap or self.view~=shelf.view then return false end
+        -- A purchase or any change to the rendered stock still takes the full render path.
+        if not unchangedStock(run,self.view.node) or not currentFace(previous) or not currentFace(selection.selected) then return false end
+        if not unchangedCardArt(self.view.node.cards) then return false end
+        paintFocus(previous,false)
+        paintFocus(selection.selected,true)
+        return true
+    end
+    local function invalidateShelf()
+        shelf=nil
+        cardFaces={}
+    end
+    return render, prepare, refreshFocus, invalidateShelf
 end
 
 return M

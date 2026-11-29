@@ -151,11 +151,17 @@ function M.install(ctx)
 
     ctx.swipe, ctx.swallow = nil, nil
 
-    function ctx.resetButtons()
+    function ctx.resetButtons(onlyActive)
+        local hover, press = ctx.buttonHover, ctx.buttonPress
         ctx.rewardDetail:reset()
         ctx.buttonHover, ctx.buttonPress, ctx.swipe = nil, nil, nil
         ctx.self.inspectPress=nil
         for _, input in pairs(ctx.buttonInputs) do input.active, input.released = {}, nil end
+        if onlyActive then
+            if hover then ctx.paintButton(hover) end
+            if press and press.box~=hover then ctx.paintButton(press.box) end
+            return
+        end
         for box in pairs(ctx.buttonLooks) do ctx.paintButton(box) end
     end
 
