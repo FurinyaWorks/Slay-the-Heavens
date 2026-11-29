@@ -19,6 +19,7 @@ import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source
 import {assertHotfixPortraitFeedbackCurrent} from './release-enemy-clearance-source.mjs';
 import {beforeHotfixCardReadingSource,hotfixCardReadingOwns} from './hotfix-card-reading-source.mjs';
 import {readCurrentDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
+import {readCurrentCardChoiceSource} from './hotfix-card-choice-source.mjs';
 import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';
 
 const replayBase='02dcb2466b2c90308f9a9e42896c2c5af3ed288c';
@@ -84,7 +85,8 @@ export function reviewedSelectionRead(read=readFileSync){
  read=readCurrentNeowSource(read);
  const readRuntime=(path,...args)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));
-  const reward=beforeCurrentHotfixRewardAnimation(path,raw);
+  const choice=readCurrentCardChoiceSource(path,raw);
+  const reward=beforeCurrentHotfixRewardAnimation(path,choice);
   const feedback=beforeCurrentHotfixFeedbackPublication(path,readCurrentDetailReentrySource(path,reward));
   const reading=beforeHotfixCardReadingSource(path,feedback);
   if(hotfixCardReadingOwns(path))assert.notEqual(reading,feedback,'fresh current production owner: '+path);

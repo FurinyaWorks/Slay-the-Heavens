@@ -1771,6 +1771,76 @@ const mobileShopNodeContinuation=Object.freeze({
  ]
 });
 
+const cardChoiceReplayContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/release-enemy-clearance-source.mjs",
+  "beforeSha256": "f3dc0dcf9f63b00be4534ed11eecb4f66b84c6843a4ba82ef2cb90e157311839",
+  "beforeBlob": "1e45e7ecc000335d5eb8e95b0c8af6b5063b818d",
+  "afterSha256": "29b26d99a1b4cd13a0119835ab4781d9965690db1c871524eccb6680d0d362d8",
+  "afterBlob": "3d7c73d9658916e485b3371d59ad7d0fc0028441",
+  "hunks": [
+   {
+    "at": 8,
+    "before": "import {beforeHotfixHandFocusSource,hotfixHandFocusIdentity} from './hotfix-hand-focus-source.mjs';",
+    "after": "import {beforeHotfixCardChoiceSource,hotfixCardChoiceIdentity} from './hotfix-card-choice-source.mjs';\nimport {beforeHotfixHandFocusSource,hotfixHandFocusIdentity} from './hotfix-hand-focus-source.mjs';"
+   },
+   {
+    "at": 531,
+    "before": " const hotfix=hotfixDetailReentryIdentity(path,source)??hotfixFeedbackPublicationIdentity(path,source)",
+    "after": " const hotfix=hotfixCardChoiceIdentity(path,source)??hotfixDetailReentryIdentity(path,source)??hotfixFeedbackPublicationIdentity(path,source)"
+   },
+   {
+    "at": 541,
+    "before": " const prior=beforeHotfixDetailReentrySource(path,source);",
+    "after": " const prior=beforeHotfixDetailReentrySource(path,beforeHotfixCardChoiceSource(path,source));"
+   },
+   {
+    "at": 753,
+    "before": " raw=beforeHotfixDetailReentrySource(path,raw);",
+    "after": " raw=beforeHotfixDetailReentrySource(path,beforeHotfixCardChoiceSource(path,raw));"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/reviewed-selection-current-source.mjs",
+  "beforeSha256": "1fdb8dceded29f78c68e629a450d5369bb4dac64618ea471d69e9692c20703f3",
+  "beforeBlob": "93a9c0a25db1d3063538ce897967418f8d6eb873",
+  "afterSha256": "9d76ea87b15a15a9d2fc2d0dd358c923c46a7fb22c5d566c9ffff154c799c7ef",
+  "afterBlob": "a7809d5010fd5c95684550a4b514b22ba43d1013",
+  "hunks": [
+   {
+    "at": 21,
+    "before": "import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';",
+    "after": "import {readCurrentCardChoiceSource} from './hotfix-card-choice-source.mjs';\nimport {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';"
+   },
+   {
+    "at": 87,
+    "before": "  const reward=beforeCurrentHotfixRewardAnimation(path,raw);",
+    "after": "  const choice=readCurrentCardChoiceSource(path,raw);\n  const reward=beforeCurrentHotfixRewardAnimation(path,choice);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/ui-selection-current-source.mjs",
+  "beforeSha256": "4aeca23dcdd80b149e7f7ee23ff8aa6813d07e42d1f0330c492ce50388022ed9",
+  "beforeBlob": "03382297d8eed2362c33a8c7a692d2a6fbdf5061",
+  "afterSha256": "3f5252ff9ca423293bfe7730c5ed7352e5b1f12125ffe8eddaacba90ff7e7252",
+  "afterBlob": "6a0f5b6b2bf526ed262076e39ae677f6d2fdb825",
+  "hunks": [
+   {
+    "at": 15,
+    "before": "",
+    "after": "import {readCurrentCardChoiceSource} from './hotfix-card-choice-source.mjs';\n"
+   },
+   {
+    "at": 916,
+    "before": "  const reward=beforeCurrentHotfixRewardAnimation(path,raw,'fresh current production source: ');",
+    "after": "  const choice=readCurrentCardChoiceSource(path,raw);\n  const reward=beforeCurrentHotfixRewardAnimation(path,choice,'fresh current production source: ');"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -1826,6 +1896,8 @@ export const currentDetachedInputs=Object.freeze({
  [rewardEntranceContinuation.path]:rewardEntranceContinuation.afterSha256,
  'tests/helpers/hotfix-reward-animation-source.mjs':'d952a6ad5120990f20a1d4e5c2924f3c098311260a2a4867ba304f29f5ee2df2',
  [nodePointerReplayContinuation.path]:nodePointerReplayContinuation.afterSha256,
+ 'tests/helpers/hotfix-card-choice-source.mjs':'77a0ef474a8bd90f5b37ff0be1b9cbfe1c95b95eb66a42bb3baacdb3f5cf75cf',
+ ...Object.fromEntries(cardChoiceReplayContinuations.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2085,6 +2157,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of cardChoiceReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,nodePointerReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,mobileShopNodeContinuation);
  raw=beforePreviewClosureContinuation(path,raw,rewardClosureContinuation);

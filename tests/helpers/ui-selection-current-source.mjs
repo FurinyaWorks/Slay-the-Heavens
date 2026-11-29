@@ -13,6 +13,7 @@ import {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';
 import {assertHotfixPortraitFeedbackCurrent,beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 import {assertHotfixCardReadingCurrent} from './hotfix-card-reading-source.mjs';
 import {readCurrentDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
+import {readCurrentCardChoiceSource} from './hotfix-card-choice-source.mjs';
 
 // Replay the exact active fixture and copier predecessors without replacing prior receipts.
 const receipts=Object.freeze({
@@ -913,7 +914,8 @@ export function beforeSelectionNodeNoticeSource(path,raw){
 export function checkedSelectionEntranceRead(read,project=(_path,source)=>source){
  const readCurrent=(path,encoding)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));
-  const reward=beforeCurrentHotfixRewardAnimation(path,raw,'fresh current production source: ');
+  const choice=readCurrentCardChoiceSource(path,raw);
+  const reward=beforeCurrentHotfixRewardAnimation(path,choice,'fresh current production source: ');
   const detail=readCurrentDetailReentrySource(path,reward);
   assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,detail,'fresh current production source: '));
   return project(path,raw);
