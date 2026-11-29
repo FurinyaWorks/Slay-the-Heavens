@@ -13,6 +13,7 @@ test('relic pointer opens, pages, and closes without reopening on a stale close'
   const result=runLua('tests/lua/relic_view_input.lua');
   assert.equal(result.status,0,result.stderr+result.stdout);
   assert.match(result.stdout,/RELIC_POINTER_PASS/);
+  assert.match(result.stdout,/RELIC_PAGING_GEOMETRY_PASS 12 slots 4 painted pages/);
 });
 
 test('official generated relic HUD shares geometry, hover and owned details across run pages',t=>{
@@ -32,4 +33,5 @@ dofile('tests/lua/relic_view_input.lua')`;
   });
   assert.equal(result.status,0,result.stdout+result.stderr+String(result.error??''));
   assert.match(result.stdout,/RELIC_HUD_FEEDBACK_PASS/);
+  assert.match(result.stdout,/RELIC_PAGING_GEOMETRY_PASS 25 slots 4 painted pages/);
 });
