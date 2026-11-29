@@ -5,12 +5,12 @@ local Theme = require('abyss_theme')
 local M = {pageSize=10}
 local columns, stepX, stepY = 5, 177, 237
 
-local function hide(entry)
+local function hide(entry,keepFace)
     entry.version=entry.version+1
     entry.held,entry.released,entry.instance=nil,nil,nil
     if entry.root.alive==false then return end
     if entry.hit.alive~=false and entry.hit.raycastTarget~=false then entry.hit.raycastTarget=false end
-    if entry.root.visible~=false then entry.root:SetVisible(false) end
+    if not keepFace and entry.root.visible~=false then entry.root:SetVisible(false) end
     if entry.nativeArt then
         CardDisplay.clearNativeArt(entry.face,entry.art)
         entry.nativeArt=nil
@@ -139,12 +139,21 @@ local function mountPart(pool,entry,part)
 end
 
 local function match(entries,models,job)
-    local used={}
+    local used,positions={},{}
+    for _,entry in ipairs(entries)do
+        if entry.position then positions[entry.position]=entry end
+    end
+    for i,model in ipairs(models)do
+        local entry=positions[i]
+        if entry and M.sameLook(entry.model and entry.model.look,model.look) then job.slots[i],used[entry]=entry,true end
+    end
     for i,model in ipairs(models) do
-        for _,entry in ipairs(entries) do
-            if not used[entry] and M.sameLook(entry.look,model.look) then
-                job.slots[i],used[entry]=entry,true
-                break
+        if not job.slots[i] then
+            for _,entry in ipairs(entries) do
+                if not used[entry] and M.sameLook(entry.model and entry.model.look,model.look) then
+                    job.slots[i],used[entry]=entry,true
+                    break
+                end
             end
         end
     end
@@ -158,26 +167,39 @@ local function match(entries,models,job)
             end
         end
     end
+    return used
 end
 
 function M.sameLook(a,b)
-    if not a or not b then return false end
+    if not a or not b or #a~=#b then return false end
     for i=1,#b do
         if a[i]~=b[i] then return false end
     end
     return true
 end
 
+local function assign(pool,job)
+    local used=match(pool.entries,job.models,job)
+    for _,entry in ipairs(pool.entries)do
+        if not live(pool,job) then return end
+        if not used[entry] and entry.root.visible~=false then
+            local accepted=entry.root:SetVisible(false)
+            assert(accepted~=false and entry.root.visible==false,'deck browser entry visibility rejected')
+        end
+    end
+    job.assigned,job.next,job.priorModels=true,1,nil
+end
+
 local function prepare(pool,job)
     local i=job.next
     if not job.assigned then
         if i<=#job.cards then
-            job.models[i]=pool.model(job.cards[i])
+            local instance=job.cards[i]
+            job.models[i]=pool.model(instance,job.priorModels[instance.uid])
             job.next=i+1
             return
         end
-        match(pool.entries,job.models,job)
-        job.assigned,job.next=true,1
+        assign(pool,job)
         return
     end
     if i>#job.cards then
@@ -199,22 +221,24 @@ local function prepare(pool,job)
         return
     end
     local model=job.models[i]
-    local unchanged=M.sameLook(entry.look,model.look)
-    entry.look=nil
+    local unchanged=M.sameLook(entry.model and entry.model.look,model.look)
+    entry.model=nil
     pool.paint(entry,model,unchanged,function()return live(pool,job) and entryAlive(entry) end)
     if not live(pool,job) then return end
     assert(entryAlive(entry),'deck browser entry was destroyed while painting')
     local x,y=((i-1)%columns-2)*stepX,pool.startY-math.floor((i-1)/columns)*stepY
     if entry.position~=i then assert(entry.root:SetAnchoredPosition(x,y)~=false,'deck browser position rejected') end
     if not live(pool,job) then return end
-    entry.position,entry.look,entry.instance=i,model.look,job.cards[i]
+    entry.position,entry.model,entry.instance=i,model,job.cards[i]
     entry.hit.raycastTarget=true
     if not live(pool,job) then return end
     if entry.hit.visible~=true then
         assert(entry.hit:SetVisible(true)~=false,'deck browser hit visibility rejected')
     end
     if not live(pool,job) then return end
-    assert(entry.root:SetVisible(true)~=false,'deck browser entry visibility rejected')
+    if entry.root.visible~=true then
+        assert(entry.root:SetVisible(true)~=false,'deck browser entry visibility rejected')
+    end
     if not live(pool,job) then
         if entry.root.alive~=false then hide(entry) end
         return
@@ -224,17 +248,22 @@ end
 
 function M.new(container,factory,platform,click,startY,model,paint,pick)
     local pool={container=container,factory=factory,pointerBlocked=platform.pointerBlocked,
-        cursor=platform.cursorEvents or {},click=click,startY=startY,model=model,paint=paint,pick=pick,entries={},retired={},revision=0,changing=0}
-    function pool:cancel()
+        cursor=platform.cursorEvents or {},click=click,startY=startY,model=model,paint=paint,pick=pick,
+        entries={},retired={},revision=0,changing=0}
+    function pool:cancel(keepFaces)
         self.revision=self.revision+1
         local revision=self.revision
         self.job=nil
         self.changing=self.changing+1
         local ok,reason=pcall(function()
-            if self.container.alive~=false and self.container.visible~=false then self.container:SetVisible(false) end
+            if self.container.alive~=false and self.container.visible~=false then
+                -- Retain effective visibility only after the parent accepted hiding.
+                local accepted=self.container:SetVisible(false)
+                keepFaces=keepFaces and accepted~=false and self.container.visible==false
+            end
             for _,entry in ipairs(self.entries) do
                 if self.revision~=revision then break end
-                hide(entry)
+                hide(entry,keepFaces)
             end
         end)
         self.changing=self.changing-1
@@ -256,7 +285,7 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
         for _,entry in ipairs(entries) do retire(self,entry) end
     end
     function pool:request(cards)
-        local revision=self:cancel()
+        local revision=self:cancel(#cards>0)
         if self.revision~=revision or self.dead then return end
         retryRetired()
         if self.revision~=revision or self.dead then return end
@@ -266,7 +295,12 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
                 if self.revision~=revision or self.dead then return end
             end
         end
-        self.job={cards=cards,models={},slots={},next=1,yielded=false,ready=#cards==0}
+        local priorModels={}
+        for _,entry in ipairs(self.entries)do
+            local cached=entry.model
+            if cached then priorModels[cached.instance.uid]=cached end
+        end
+        self.job={cards=cards,models={},priorModels=priorModels,slots={},next=1,yielded=false,ready=#cards==0}
     end
     function pool:step()
         local job=self.job

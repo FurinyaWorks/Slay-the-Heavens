@@ -112,6 +112,66 @@ local shown,count=cells()
 assert(count==10 and created==10 and chunks==50)
 assert(legacySortReads==0 and legacySortWrites==0,'official browsing repainted hidden legacy sorting chrome')
 assert(hitShows==count,'new browser hits were not enabled exactly once')
+local function verifyWarmReopens()
+    local observe=dofile('scripts/runtime-baseline/observer.lua')
+    local counts={nativeCalls=0,propertyWrites=0}
+    local hits={}
+    for i,card in ipairs(shown)do hits[i]=card:GetChild('hit') end
+    local function instrument(control)
+        observe(control,counts,true)
+        for _,child in pairs(control.children)do instrument(child) end
+    end
+    instrument(panel)
+    local read,definitions=F.Combat.cardDefinition,0
+    local refresh,refreshes=host.refresh,0
+    function F.Combat.cardDefinition(...)
+        definitions=definitions+1
+        return read(...)
+    end
+    function host:refresh(...)
+        refreshes=refreshes+1
+        return refresh(self,...)
+    end
+    local stalePress={touchId=30}
+    hits[1].listeners.down(stalePress)
+    for _=1,10 do
+        assert(host:closeDeck());settle();assert(host:openDeck());settle()
+        for i,card in ipairs(shown)do
+            assert(card.visible and hits[i].raycastTarget and deck.cards[i].uid==1000+i)
+        end
+    end
+    host.refresh,F.Combat.cardDefinition=refresh,read
+    local reads=counts.methods.GetChild or 0
+    print('DECK_WARM_OPENS',definitions,refreshes,counts.nativeCalls,reads,counts.methods.SetVisible,counts.propertyWrites)
+    hits[1].listeners.up(stalePress)
+    assert(not hits[1].click(stalePress) and not deck.cardDetail,'warm reopen revived an old press')
+    assert(definitions==0,'unchanged permanent page resolved card definitions again')
+    assert(refreshes==20,'publishing the prepared page repeated the Host refresh')
+    assert(counts.methods.SetVisible<=240 and reads==0 and counts.propertyWrites<=460,
+        'unchanged permanent page repeated native chrome or face writes')
+    assert(created==10 and chunks==50,'warm reopen allocated a new native face')
+end
+verifyWarmReopens()
+local cardDefinition,pageDefinitions=F.Combat.cardDefinition,0
+function F.Combat.cardDefinition(...)
+    pageDefinitions=pageDefinitions+1
+    return cardDefinition(...)
+end
+assert(tap(nextHit,32));settle();assert(pageDefinitions==1)
+assert(tap(previousHit,33));settle()
+F.Combat.cardDefinition=cardDefinition
+assert(pageDefinitions==2,'returning from the short last page discarded unchanged retained models')
+local poolVisibility=pool.SetVisible
+function pool:SetVisible(visible)
+    if visible then return poolVisibility(self,visible) end
+end
+assert(host:closeDeck());settle()
+assert(pool.visible,'fixture did not simulate a no-op native hide')
+for _,card in ipairs(shown)do
+    assert(not card.visible and not card:GetChild('hit').raycastTarget,'no-op parent hide left a card visible or clickable')
+end
+pool.SetVisible=poolVisibility
+assert(host:openDeck());settle()
 local held=shown[1]:GetChild('hit')
 local initialShows=hitShows
 assert(host:closeDeck());settle()
@@ -211,6 +271,60 @@ assert(page.text=='第 0/0 页 · 0 张' and select(2,cells())==0)
 assert(not nextHit.raycastTarget and not previousHit.raycastTarget)
 assert(panel:GetChild('browserDescription').text=='在这场战斗中被 消耗 的牌。')
 assert(host:closeDeck());settle()
+
+local function verifyChangedCards()
+    local function openFace(kind,amount)
+        assert(host:openDeck(kind));settle()
+        local cards,count=cells()
+        assert(count==amount)
+        return cards[1]:GetChild('face'),cards[1]:GetChild('hit')
+    end
+    local function close()
+        assert(host:closeDeck());settle()
+    end
+    local instance={cardId='body_slam',uid=2201,upgraded=false}
+    run.deck={instance}
+    local face,hit=openFace(nil,1)
+    local printed=face:GetChild('label').text
+    assert(face:GetChild('cost').text=='1' and not printed:find('（当前 ',1,true))
+    assert(tap(hit,40) and deck.cardDetail.instance.uid==instance.uid and not deck.cardDetail.combat)
+    assert(deck:toggleUpgradePreview() and deck.cardDetail.preview and deck.cardDetail.upgraded.definition.cost==0)
+    assert(panel:GetChild('cardFocus'):GetChild('face'):GetChild('cost').text=='0' and not instance.upgraded)
+    close()
+
+    run.deck[2]={cardId='defend',uid=2202}
+    openFace(nil,2)
+    close()
+    table.remove(run.deck,2)
+    assert(F.Combat.upgrade(run.combat,instance))
+    face=openFace(nil,1)
+    assert(face:GetChild('cost').text=='0' and face:GetChild('name').text:find('＋',1,true))
+    close()
+
+    local live=F.Combat.copy(instance)
+    live.costForTurn=2
+    run.combat.discard={live}
+    run.combat.player.block=6
+    face=openFace('discard',1)
+    assert(face:GetChild('cost').text=='2' and face:GetChild('label').text==printed..'（当前 6 点）')
+    close()
+
+    run.combat.player.block=11
+    face=openFace('discard',1)
+    assert(face:GetChild('cost').text=='2' and face:GetChild('label').text==printed..'（当前 11 点）')
+    close()
+    live.costForTurn=1
+    face=openFace('discard',1)
+    assert(face:GetChild('cost').text=='1' and face:GetChild('label').text==printed..'（当前 11 点）')
+    close()
+
+    face,hit=openFace(nil,1)
+    assert(face:GetChild('cost').text=='0' and face:GetChild('label').text==printed)
+    assert(tap(hit,41) and not deck.cardDetail.combat and deck.cardDetail.instance.uid==instance.uid)
+    close()
+end
+verifyChangedCards()
+
 assert(host:openDeck());settle()
 assert(not heading.visible and panel:GetChild('deckSort').visible)
 assert(host:closeDeck());settle()

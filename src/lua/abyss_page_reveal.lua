@@ -362,7 +362,10 @@ function M.new(cover,ready,onIntent,frames,motion)
     local function enableEntry(intent,mapReturn)
         local entry=gate.entry;gate.entry=nil
         trace(entry,'input_enabled',intent.page)
-        return true,not (entry or mapReturn)
+        -- A local paged browser already published its bound cells. Removing
+        -- the cover releases input without repainting the underlying run page.
+        local preparedDeck=intent.deckPaged and gate.localFrame~=nil
+        return true,not (entry or mapReturn or preparedDeck)
     end
     local function finishMapRoom(self,intent,ticket)
         local value,reason=readiness(ready,intent)

@@ -103,13 +103,17 @@ local function pileCards(run, kind, presentation)
     return result
 end
 
-local function permanentOrChoiceCards(run,choice)
+local function indexCatalog(cards,statuses)
     local catalog={cards={},statuses={}}
-    for _,status in ipairs(run.data.statuses and run.data.statuses.statuses or {})do catalog.statuses[status.id]=status end
-    for _,card in ipairs(run.data.cards.cards) do catalog.cards[card.id]=card end
+    for _,status in ipairs(statuses or {})do catalog.statuses[status.id]=status end
+    for _,card in ipairs(cards) do catalog.cards[card.id]=card end
+    return catalog
+end
+
+local function permanentOrChoiceCards(run,choice)
     -- Permanent cards never acquire temporary hand cost/growth/status.
-    if not choice then return Combat.copy(run.deck),catalog end
-    if choice.cards then return Combat.copy(choice.cards),catalog end
+    if not choice then return Combat.copy(run.deck) end
+    if choice.cards then return Combat.copy(choice.cards) end
     local cards={}
     for _,uid in ipairs(choice.uids) do
         for _,pile in ipairs({run.combat.hand,run.combat.draw,run.combat.discard,run.combat.exhaust}) do
@@ -118,7 +122,19 @@ local function permanentOrChoiceCards(run,choice)
             end
         end
     end
-    return cards,catalog
+    return cards
+end
+
+local function sameCard(a,b)
+    -- The previous card belongs to a detached snapshot. A newly copied table
+    -- field differs here and forces a fresh projection.
+    for key,value in pairs(a)do if b[key]~=value then return false end end
+    for key in pairs(b)do if a[key]==nil then return false end end
+    return true
+end
+
+local function setVisible(control,visible)
+    if control.visible~=visible then control:SetVisible(visible) end
 end
 
 local function bindPileReturn(deck, button, platform, cursor, clickEvent, revision)
@@ -233,7 +249,14 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     local pileGrid = root:GetChild('pileGrid')
     local grid = browserGrid
     local cursor=platform.cursorEvents or {}
-    local pool,browserRun,browserRequest
+    local pool,browserRun,browserRequest,permanentCatalog
+    local function catalogFor(data)
+        local cards,statuses=data.cards.cards,data.statuses and data.statuses.statuses
+        if not permanentCatalog or permanentCatalog.cards~=cards or permanentCatalog.statuses~=statuses then
+            permanentCatalog={cards=cards,statuses=statuses,index=indexCatalog(cards,statuses)}
+        end
+        return permanentCatalog.index
+    end
     local previousControl,nextControl,pageHint=root:GetChild('previous'),root:GetChild('next'),root:GetChild('pageHint')
     local previousHit,nextHit=previousControl:GetChild('hit'),nextControl:GetChild('hit')
     local legacyEmpty=root:GetChild('browserEmpty')
@@ -243,6 +266,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     local pileHeading=browserChrome and browserChrome:GetChild('heading')
     local pileReturn=official and root:GetChild('pileReturn')
     local titleControl=root:GetChild('title')
+    local header,veil,closeButton=root:GetChild('header'),root:GetChild('veil'),root:GetChild('close')
     local indexBases=setmetatable({},{__mode='k'})
     self.browserWarmupPending=official and not platform.deckBrowser and pileGrid and pileGrid.RefreshItems~=nil
     function self.prepareBrowser()
@@ -294,9 +318,13 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         return self.visible == true and self.browseEnabled == true and not self.detailOnly and not inDetail()
     end
     local deckSort,description,rarityTip=root:GetChild('deckSort'),root:GetChild('browserDescription'),root:GetChild('rarityTip')
+    local browseTitle=root:GetChild('browseTitle')
+    local sortStyle,legacySortControls=nil,{}
     local function paintDeckSort()
         if not platform.color then return end
-        local role=self.previewInfo and self.previewInfo.id or self.run.character
+        local role=(self.previewInfo and self.previewInfo.id or self.run.character) or 'ironclad'
+        local style={role,self.sortMode,self.sortAscending,self.sortDirections.original,self.sortDirections.type,self.sortDirections.cost}
+        if Browser.sameLook(sortStyle,style) then return end
         local colors=Theme.layout.characterSelect.themes
         local bar=colors[role] or colors.ironclad
         deckSort:GetChild('plate').imageColor=platform.color(bar.r,bar.g,bar.b,82)
@@ -311,10 +339,11 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             local ink=platform.color(tone.r,tone.g,tone.b,tone.a)
             label.fontColor,arrow.imageColor=ink,ink
         end
+        sortStyle=style
     end
     local function paintBrowseSort(active)
         for _,mode in ipairs(browseSorts)do
-            local control=root:GetChild('sort'..mode)
+            local control=legacySortControls[mode]
             -- The official browser uses its own sort bar. Keep the generated
             -- legacy controls hidden without repainting their unused labels.
             if not official or active or control.visible~=false then
@@ -333,21 +362,23 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         local active=canBrowse()
         local sorting=active and not self.pileKind
         local showSort=sorting and self.browserShell==true
-        deckSort:SetVisible(showSort)
+        setVisible(deckSort,showSort)
         if showSort then paintDeckSort() end
-        description:SetVisible(active==true)
-        if active then description.text=browseDescriptions[self.pileKind or 'deck'] end
-        rarityTip:SetVisible(active==true and self.pileKind=='draw' and not frozenEye(self.run))
-        titleControl:SetVisible(not sorting and not self.browserShell and not self.cardDetail)
+        setVisible(description,active==true)
+        if active then
+            local text=browseDescriptions[self.pileKind or 'deck']
+            if description.text~=text then description.text=text end
+        end
+        setVisible(rarityTip,active==true and self.pileKind=='draw' and not frozenEye(self.run))
+        setVisible(titleControl,not sorting and not self.browserShell and not self.cardDetail)
         if self.browserShell then
             local caption=active and pileNames[self.pileKind] or nil
-            if caption then pileHeading.text=caption end
-            pileHeading:SetVisible(caption~=nil or self.detailPages~=nil)
+            if caption and pileHeading.text~=caption then pileHeading.text=caption end
+            setVisible(pileHeading,caption~=nil or self.detailPages~=nil)
         end
-        local heading=root:GetChild('browseTitle')
         local legacySort=sorting and not self.browserShell
-        heading:SetVisible(legacySort==true)
-        if legacySort then heading.text=self.listTitle end
+        setVisible(browseTitle,legacySort==true)
+        if legacySort then browseTitle.text=self.listTitle end
         paintBrowseSort(legacySort==true)
     end
     local function detailPage()
@@ -687,18 +718,23 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         context.preview=not context.preview
         return false
     end
-    local function browserModel(instance)
+    local function browserModel(instance,previous)
         local battle=self.pileKind and self.battle
-        local definition=Combat.cardDefinition(battle or {catalog=self.catalog},instance)
         local display=assert(presentation[instance.cardId],'missing browser presentation')
+        local copyInput=not battle and {display.name,display.text or false,display.upgradeText or false,
+            display.combatText or false,display.upgradeCombatText or false}
+        if not battle and previous and previous.catalog==self.catalog and previous.display==display
+            and Browser.sameLook(previous.copyInput,copyInput) and sameCard(previous.instance,instance) then return previous end
+        local definition=Combat.cardDefinition(battle or {catalog=self.catalog},instance)
         local printed=self.catalog.cards[instance.cardId]
         local base=printedField(printed,instance,'cost')
         local text=cardBody(display,definition,instance,battle)
         return {definition=definition,display=display,instance=instance,text=text,base=base,
+            catalog=not battle and self.catalog,copyInput=copyInput,
             look={definition.id,definition.type,definition.rarity or false,definition.color or false,
                 definition.originalV4 and definition.originalV4.role or false,display.name,not not instance.upgraded,
                 definition.repeatable and (instance.upgrades or 1) or false,definition.cost,definition.costMode or false,
-                base or false,not not self.pileView,text}}
+                base or false,not not self.pileView,not not self.browserShell,text}}
     end
     local function paintBrowser(entry,model,unchanged,current)
         local face,definition,instance=entry.face,model.definition,model.instance
@@ -742,9 +778,11 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         browserRun=run
         if self.paged and self.visible and not self.previewInfo and self.run~=run then self:close() end
         self.savedPage,self.masterSort=nil,nil
+        permanentCatalog=nil
         if pool then pool:release() end
     end
     function self.releaseBrowser()
+        permanentCatalog=nil
         if pool then pool:release() end
     end
     function self.onEngineDestroy()
@@ -787,14 +825,17 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         end
     end
     local function pageControls(shown,page,pages,total)
-        previousControl:SetVisible(shown)
-        nextControl:SetVisible(shown)
-        pageHint:SetVisible(shown)
+        setVisible(previousControl,shown)
+        setVisible(nextControl,shown)
+        setVisible(pageHint,shown)
         if not shown then return end
         local before,after=page>1,page<pages
-        previousHit.interactable,previousHit.raycastTarget=before,before
-        nextHit.interactable,nextHit.raycastTarget=after,after
-        pageHint.text='第 '..page..'/'..pages..' 页 · '..total..' 张'
+        if previousHit.interactable~=before then previousHit.interactable=before end
+        if previousHit.raycastTarget~=before then previousHit.raycastTarget=before end
+        if nextHit.interactable~=after then nextHit.interactable=after end
+        if nextHit.raycastTarget~=after then nextHit.raycastTarget=after end
+        local hint='第 '..page..'/'..pages..' 页 · '..total..' 张'
+        if pageHint.text~=hint then pageHint.text=hint end
     end
     browserRequest=function()
         self.generation=self.generation+1
@@ -807,7 +848,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             cards[#cards+1]=self.cards[i]
         end
         pageControls(true,self.pageCount>0 and self.pageIndex or 0,self.pageCount,#self.allCards)
-        if empty then empty:SetVisible(#cards==0) end
+        if empty then setVisible(empty,#cards==0) end
         require('abyss_page_reveal').registerSource(platform,'deckPanel')
         pool:request(cards)
         self.pendingGrid=#cards>0
@@ -888,31 +929,30 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         -- card surface owner. Permanent browsing still projects only run.deck.
         self.browserShell=Theme.presentationProfile=='official-assets-first' and choice==nil
         grid=self.paged and pileGrid or (self.browserShell and pileGrid and pileGrid.RefreshItems and pileGrid or browserGrid)
-        browserGrid:SetVisible(not self.paged and grid==browserGrid)
-        if pileGrid then pileGrid:SetVisible(not self.paged and grid==pileGrid) end
+        setVisible(browserGrid,not self.paged and grid==browserGrid)
+        if pileGrid then setVisible(pileGrid,not self.paged and grid==pileGrid) end
         if Theme.presentationProfile=='official-assets-first' then
-            local chrome=root:GetChild('pileChrome')
-            chrome:SetVisible(self.browserShell)
-            root:GetChild('veil'):SetVisible(not self.browserShell)
+            setVisible(browserChrome,self.browserShell)
+            setVisible(veil,not self.browserShell)
         end
-        root:GetChild('header'):SetVisible(not self.browserShell)
+        setVisible(header,not self.browserShell)
     end
     function self.open(_, run, choice, onPick, pileKind)
         if self.visible then return false end
         self.openSession=self.openSession+1
         self.generation = self.generation + 1
+        self.paged=pool~=nil and choice==nil
+        if self.paged and not self.previewInfo then self:syncRun(run) end
         local cards, catalog
         if pileKind then
             cards,catalog=pileCards(run,pileKind,presentation),run.combat.catalog
         else
-            cards,catalog=permanentOrChoiceCards(run,choice)
+            cards,catalog=permanentOrChoiceCards(run,choice),catalogFor(run.data)
         end
         self.choiceToken,self.onPick,self.battle=choice and choice.token,onPick,(choice or pileKind) and run.combat
         self.pileKind=pileKind
-        self.paged=pool~=nil and choice==nil
-        if self.paged and not self.previewInfo then self:syncRun(run) end
         openBrowserShell(choice,pileKind)
-        if Theme.presentationProfile=='official-assets-first' then root:GetChild('pileChrome'):GetChild('empty'):SetVisible(self.browserShell and #cards==0)end
+        if official then setVisible(empty,self.browserShell and #cards==0)end
         self.multiple,self.choiceSelected=choice and choice.multiple,choice and choice.selected
         self.optional=choice and choice.optional
         self.visible,self.run,self.allCards,self.cards,self.catalog=true,run,cards,cards,catalog
@@ -926,20 +966,18 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             self.pageIndex=saved.page
         end
         self.detailOnly,self.detailPages,self.cardDetail=nil,nil,nil
-        upgradePreview:SetVisible(false)
-        grid:SetVisible(not self.paged);details:SetVisible(false);detailHit:SetVisible(false)
+        setVisible(upgradePreview,false)
+        setVisible(grid,not self.paged);setVisible(details,false);setVisible(detailHit,false)
         self.indexBase, self.pending, self.calibrating = nil, false, true
         root:SetVisible(true)
         root:SetAsLastSibling()
         self.listTitle=browserHeading(pileKind).." · "..#cards.." 张"
         if self.browseEnabled then projectCards() end
-        root:GetChild("title").text = choice and choicePrompts(choice)[choice.op] or self.listTitle
-        if Theme.presentationProfile=='official-assets-first' then
-            root:GetChild('pileReturn'):SetVisible(self.browserShell)
-        end
-        if self.multiple then root:GetChild('title').text=root:GetChild('title').text..' · 已选'..#choice.selected..(choice.required and '/'..choice.required or '') end
-        local closeButton=root:GetChild('close')
-        closeButton:SetVisible(not self.browserShell and (not choice or self.multiple==true or self.optional==true))
+        local title=choice and choicePrompts(choice)[choice.op] or self.listTitle
+        if self.multiple then title=title..' · 已选'..#choice.selected..(choice.required and '/'..choice.required or '') end
+        if titleControl.text~=title then titleControl.text=title end
+        if pileReturn then setVisible(pileReturn,self.browserShell) end
+        setVisible(closeButton,not self.browserShell and (not choice or self.multiple==true or self.optional==true))
         if not self.browserShell then
             local close=closeButton:GetChild('hit')
             close.interactable=not choice or self.optional==true or self.multiple and (not choice.required or #choice.selected==choice.required) or false
@@ -1042,10 +1080,10 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if not self.visible then return false end
         if self.paged then
             self.savedPage={entry=self.entry,battle=self.pileKind and self.battle,page=self.pageIndex}
-            pool:cancel()
+            pool:cancel(true)
             NativeArt.setLeasePage(nil)
             pageControls(false)
-            if empty then empty:SetVisible(false) end
+            if empty then setVisible(empty,false) end
         end
         if self.previewInfo then presentation=self.previousPresentation;self.masterSort=self.previewMasterSort end
         self.previewInfo,self.previousPresentation,self.previewMasterSort=nil,nil,nil
@@ -1060,19 +1098,19 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         self.detailPages,self.detailOnly=nil,nil
         self.focusRead,self.focusCurrent=nil,nil
         self.closeOnOutside=nil
-        upgradePreview:SetVisible(false)
+        setVisible(upgradePreview,false)
         if self.relicView then self.relicView:close();self.relicView=nil end
-        details:SetVisible(false);detailHit:SetVisible(false)
+        setVisible(details,false);setVisible(detailHit,false)
         root:SetVisible(false);liveFaces(CardDisplay.clearNativeArt)
         if not self.paged then grid:RefreshItems(0, function() end) end
         self.paged,self.prepareError=nil,nil
-        if pileGrid then pileGrid:SetVisible(false) end
-        root:GetChild('header'):SetVisible(true)
+        if pileGrid then setVisible(pileGrid,false) end
+        setVisible(header,true)
         self.pileView,self.browserShell=nil,nil;grid=browserGrid
-        root:GetChild('veil'):SetVisible(true)
+        setVisible(veil,true)
         if Theme.presentationProfile=='official-assets-first' then
             resetPileReturn()
-            for _,name in ipairs({'pileChrome','pileReturn'})do root:GetChild(name):SetVisible(false)end
+            setVisible(browserChrome,false);setVisible(pileReturn,false)
         end
         paintBrowse()
         liveFaces()
@@ -1156,7 +1194,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if self.choiceToken then return false end
         return onClose()
     end
-    local close=root:GetChild('close'):GetChild('hit')
+    local close=closeButton:GetChild('hit')
     local focusClose=focusPointer(self,platform)
     if cursor.CursorDown and cursor.CursorUp then
         close:AddCursorEventListener(cursor.CursorDown,focusClose.down)
@@ -1209,7 +1247,9 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         end
     end
     for _,mode in ipairs(browseSorts)do
-        local hit=root:GetChild('sort'..mode):GetChild('hit')
+        local control=root:GetChild('sort'..mode)
+        legacySortControls[mode]=control
+        local hit=control:GetChild('hit')
         local action=function()return self:setSort(mode)end
         hit:AddCursorEventListener(clickEvent,function()
             if Pointer.blocked(platform)then return false end
