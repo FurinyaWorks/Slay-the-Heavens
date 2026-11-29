@@ -8,6 +8,7 @@ import {preOfficialUiRepairEpoch} from './helpers/combined-epoch/source-epoch.mj
 import {closeoutCiProof,closeoutRead} from './helpers/closeout-ci-source.mjs';
 import {exactSourceMatches} from './helpers/source-fingerprint.mjs';
 import {beforeReleaseEnemyClearance} from './helpers/release-enemy-clearance-source.mjs';
+import {beforeMapDeckSource} from './helpers/release-map-deck-source.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {readFileSync as diskReadFileSync,mkdtempSync,rmSync,writeFileSync,unlinkSync} from 'node:fs';
@@ -42,7 +43,17 @@ function prepareFormationRead(readRaw){
   return source;
  }
  currentSourceEpoch.withCombinedProjection(path,observe(path),{target:'noncombatPrior',readSource:observe},(_,readPrior)=>{
-  const readComponent=file=>jointUiSourceAt(file,beforePc13ThenV2UiHudSource(file,readPrior(file),observe),'component');
+  const mapOwner='src/lua/abyss_map_ui.lua';
+  const readComponent=file=>{
+   if(file===mapOwner){
+    const live=observe(file);
+    const checked=beforeMapDeckSource(file,live,observe);
+    assert(exactSourceMatches(checked,{sha256:'fb810b72598b856b1c28b9c9fedd52642fed5052a5670a6aebe84f0d28def11b',gitBlob:'6908675cbbd22c020ea7bdea316c2b600481bc49'}),
+     'exact checked Map Deck owner before replaying the sealed Component UI input');
+    return componentUiSourceEpoch.proof.current[file].source;
+   }
+   return jointUiSourceAt(file,beforePc13ThenV2UiHudSource(file,readPrior(file),observe),'component');
+  };
   componentUiSourceEpoch.withCombinedProjection(path,readComponent(path),{target:'componentPrior',readSource:readComponent},(_,read)=>{
    for(const owner of proof.owners)projected.set(owner,preComponentUiCiSource(owner,read(owner)));
   });
@@ -156,6 +167,9 @@ test('live LF and CRLF raw owner reads authenticate 51 current owners on every c
  rawDrift=undefined;
  assert.throws(()=>withFormationRead(()=>{rawDrift='src/lua/abyss_battle_actions.lua';}),
   /fresh Formation raw owner: src\/lua\/abyss_battle_actions.lua/);
+ rawDrift='src/lua/abyss_map_ui.lua';
+ assert.throws(()=>withFormationRead(()=>assert.fail('drifted raw map authorized the old view')),
+  /fresh Formation raw owner: src\/lua\/abyss_map_ui.lua/);
  rawDrift=undefined;
  for(const crlf of [false,true]){
   const seen=[];let corrupt=null,missing=null;

@@ -676,6 +676,25 @@ const releaseLuaInventoryClosureContinuation=Object.freeze({
   }
  ]
 });
+const formationMapClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "e559f0beaa5780c0858f034364c3b1d6ee9396471c15f37c5e8569291914076c",
+ "beforeBlob": "4c7e6e7dbf6e4ccfaa159350235829b1620231ae",
+ "afterSha256": "790a5eabfa28642ee7f0647f555ba5958934b35fc17b72af6dcb643761e66c0e",
+ "afterBlob": "2daa020df035d2475b3b59a89000a242845ec4e8",
+ "hunks": [
+  {
+   "at": 2492,
+   "before": "",
+   "after": "\nconst formationMapReplayTest=Object.freeze({\n \"path\": \"tests/encounter-formation-source-epoch.test.mjs\",\n \"beforeSha256\": \"c1cccb61e7c3211494d19cdfc45e7c758badb2f6a2a889a7e45e9bda1ad35e5a\",\n \"beforeBlob\": \"1379e8453b0e53d39d3462db5eb6695e5e7c5e83\",\n \"afterSha256\": \"75653c9f3cbbf5738d608b0208151323c2b4d84b23a95c2585bca73a32fe2502\",\n \"afterBlob\": \"996c9383b8467637d64f8b2f68879cf4f4e19be3\",\n \"hunks\": [\n  {\n   \"at\": 9,\n   \"before\": \"import {beforeReleaseEnemyClearance} from './helpers/release-enemy-clearance-source.mjs';\",\n   \"after\": \"import {beforeReleaseEnemyClearance} from './helpers/release-enemy-clearance-source.mjs';\\nimport {beforeMapDeckSource} from './helpers/release-map-deck-source.mjs';\"\n  },\n  {\n   \"at\": 45,\n   \"before\": \"  const readComponent=file=>jointUiSourceAt(file,beforePc13ThenV2UiHudSource(file,readPrior(file),observe),'component');\",\n   \"after\": \"  const mapOwner='src/lua/abyss_map_ui.lua';\\n  const readComponent=file=>{\\n   if(file===mapOwner){\\n    const live=observe(file);\\n    const checked=beforeMapDeckSource(file,live,observe);\\n    assert(exactSourceMatches(checked,{sha256:'fb810b72598b856b1c28b9c9fedd52642fed5052a5670a6aebe84f0d28def11b',gitBlob:'6908675cbbd22c020ea7bdea316c2b600481bc49'}),\\n     'exact checked Map Deck owner before replaying the sealed Component UI input');\\n    return componentUiSourceEpoch.proof.current[file].source;\\n   }\\n   return jointUiSourceAt(file,beforePc13ThenV2UiHudSource(file,readPrior(file),observe),'component');\\n  };\"\n  },\n  {\n   \"at\": 168,\n   \"before\": \"  /fresh Formation raw owner: src\\\\/lua\\\\/abyss_battle_actions.lua/);\",\n   \"after\": \"  /fresh Formation raw owner: src\\\\/lua\\\\/abyss_battle_actions.lua/);\\n rawDrift='src/lua/abyss_map_ui.lua';\\n assert.throws(()=>withFormationRead(()=>assert.fail('drifted raw map authorized the old view')),\\n  /fresh Formation raw owner: src\\\\/lua\\\\/abyss_map_ui.lua/);\"\n  }\n ]\n});"
+  },
+  {
+   "at": 2517,
+   "before": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){",
+   "after": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeReleaseInventoryReplayTest(path,raw,formationMapReplayTest);"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -694,6 +713,7 @@ export const currentDetachedInputs=Object.freeze({
  [formationClosureContinuation.path]:formationClosureContinuation.afterSha256,
  ...Object.fromEntries(releaseDetailInventoryContinuation.map(row=>[row.path,row.afterSha256])),
  [releaseLuaInventoryClosureContinuation.path]:releaseLuaInventoryClosureContinuation.afterSha256,
+ [formationMapClosureContinuation.path]:formationMapClosureContinuation.afterSha256,
  'tests/helpers/current-replay-fix-sources.mjs':linux4FixtureRepair['tests/helpers/current-replay-fix-sources.mjs'].afterSha256,
  'tests/helpers/release-v220-ci-repair-source.mjs':'ba50f87c06bcca059d5b3024e96dc0f15b3ec323e5f6fff993f54a9018430ab2',
  'tests/helpers/ui-selection-current-source.mjs':'b556a69783b337d386fd2b8b72cbb7b82e9172875f36efcdb172134b96830e69',
@@ -956,6 +976,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,formationMapClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,releaseLuaInventoryClosureContinuation);
  for(const row of releaseDetailInventoryContinuation)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,actorPresenceConfigLayout);

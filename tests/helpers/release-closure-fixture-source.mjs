@@ -2491,7 +2491,32 @@ function beforeReleaseInventoryReplayTest(path,raw,row){
  return buffered?Buffer.from(restored):restored;
 }
 
+const formationMapReplayTest=Object.freeze({
+ "path": "tests/encounter-formation-source-epoch.test.mjs",
+ "beforeSha256": "c1cccb61e7c3211494d19cdfc45e7c758badb2f6a2a889a7e45e9bda1ad35e5a",
+ "beforeBlob": "1379e8453b0e53d39d3462db5eb6695e5e7c5e83",
+ "afterSha256": "75653c9f3cbbf5738d608b0208151323c2b4d84b23a95c2585bca73a32fe2502",
+ "afterBlob": "996c9383b8467637d64f8b2f68879cf4f4e19be3",
+ "hunks": [
+  {
+   "at": 9,
+   "before": "import {beforeReleaseEnemyClearance} from './helpers/release-enemy-clearance-source.mjs';",
+   "after": "import {beforeReleaseEnemyClearance} from './helpers/release-enemy-clearance-source.mjs';\nimport {beforeMapDeckSource} from './helpers/release-map-deck-source.mjs';"
+  },
+  {
+   "at": 45,
+   "before": "  const readComponent=file=>jointUiSourceAt(file,beforePc13ThenV2UiHudSource(file,readPrior(file),observe),'component');",
+   "after": "  const mapOwner='src/lua/abyss_map_ui.lua';\n  const readComponent=file=>{\n   if(file===mapOwner){\n    const live=observe(file);\n    const checked=beforeMapDeckSource(file,live,observe);\n    assert(exactSourceMatches(checked,{sha256:'fb810b72598b856b1c28b9c9fedd52642fed5052a5670a6aebe84f0d28def11b',gitBlob:'6908675cbbd22c020ea7bdea316c2b600481bc49'}),\n     'exact checked Map Deck owner before replaying the sealed Component UI input');\n    return componentUiSourceEpoch.proof.current[file].source;\n   }\n   return jointUiSourceAt(file,beforePc13ThenV2UiHudSource(file,readPrior(file),observe),'component');\n  };"
+  },
+  {
+   "at": 168,
+   "before": "  /fresh Formation raw owner: src\\/lua\\/abyss_battle_actions.lua/);",
+   "after": "  /fresh Formation raw owner: src\\/lua\\/abyss_battle_actions.lua/);\n rawDrift='src/lua/abyss_map_ui.lua';\n assert.throws(()=>withFormationRead(()=>assert.fail('drifted raw map authorized the old view')),\n  /fresh Formation raw owner: src\\/lua\\/abyss_map_ui.lua/);"
+  }
+ ]
+});
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeReleaseInventoryReplayTest(path,raw,formationMapReplayTest);
  raw=beforeReleaseInventoryReplayTest(path,raw,releaseLuaInventoryReplayTest);
  raw=beforeReleaseInventoryReplayTest(path,raw,Object.hasOwn(releaseInventoryReplayTests,path)&&releaseInventoryReplayTests[path]);
  raw=beforeFormationReplayContinuation(path,raw);
