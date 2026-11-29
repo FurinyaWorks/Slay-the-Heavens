@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 08:16'
+updated_date: '2026-11-29 08:19'
 labels:
   - 待验
   - delivery-verify
@@ -63,6 +63,10 @@ v2.1.2 怪物命名夹具收尾：原75170基线四文件9项为5绿4红。复�
 Figma map native spike 独立片基于实际 cfb35869：先原样复现两场真实胜利后找不到可选节点，核 #902 已移除 controller focus 与真实 slots/roomFx/hit。只修过期测试目标查找，不改实验实现/生产代码；保留 Nodes.enter、Run/Map/RNG、滚动、动画、控件与原生写入预算原断言，以完整原入口及锁定/隐藏目标负控验证，最后精确身份独审交根协调。
 
 2026-11-29 latency_audit 接续 Full 查漏 UI 夹具：在 fix/v212-detail-surfaces 从 22075921 独立修 Maw/Growth、Orb Walker、Transient、Jaw Worm、Nemesis 的真实 compact 与 detailed 表面及 game_ui 原生 title-ready 入口；先留原6文件失败，保留规则、完整状态、RNG和原UI断言，再做对应可见文本与旧入口负控。detail-latency 已确认为合法 card help 触发冗余全战斗绘制，另立最窄生产修复片，不在本夹具片放宽零full-render断言。最终同SHA Full、正式包和设备验收仍待完成。
+
+2026-11-29 Owner授权 Full 查漏命名片，目标 hotfix/v2.1.2，基线 e7b73281：先复用或运行原样红例，按 #949 精确 Git 改名合同对齐 cross-act 固定队列预期、Prismatic full320 固定卡名、Boss 组件队列和责任复杂度 helper 名；按 #796 核怒气图标映射。仅更新有限预期/夹具，不改生产、原始向量、oracle/hash、完整 RNG/失败回滚和复杂度负控。数量/分页另片处理；定向红绿后独审，最终 Hosted/GIL/同包100Run及设备仍待验。
+
+本片 Boss 原样实跑越过旧源名后，第5组继续发现 #931/ce9fb628 已批准的首领宝箱标题差异；只更新该固定 expected 为首领宝箱奖励 · 3 项，保留完整7组真实领取/过期手势/重启/空池 Circlet/缺定义原子拒绝断言，并交 history 对真实新 Git 字节登记旧来源。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -127,4 +131,10 @@ native-fixture-boundaries 已重绑定真实 abd740ff：仅 5 个测试/夹具�
 Figma map native spike 已实证收口：cfb35869 原入口在两场真实胜利后 scene.lua:37 红；原生trace确认 f3_l2 的真实available/visible/navigation=true，仅 #902/732a1740 已删除的 canControllerFocus 为nil。仅测试按 slots→roomFx 同owner与available、native hit可见查找，不改实验/生产实现。完整原JS入口1/1通过（29.37s，所有原30s子进程限制保留），原生完整scene通过；误选locked节点仍被实际Nodes.enter断言拒绝、隐藏available hit仍被目标断言拒绝。两场胜利、RNG快照、滚动/动画/viewport/每帧256写入与原控件预算断言逐字保留。证据 memory-capacity/map-fixture-*；独审后交根协调，最终Hosted/GIL100Run/官方容量/设备仍待最终源。
 
 2026-11-29 latency_audit UI 夹具片：独立 base 2207592158fb3a3f73ad3af1622ad2c693dd8f0c，6 个现有 Lua 夹具无生产修改。原六 JS 21 项中 6 项失败已留原日志；当前完整原文件 21/21、无跳过/取消，6 组 native Lua 全过。Maw/Growth、Orb Walker、Transient、Jaw Worm、Nemesis 继续验证实际 compact 控件，同时从明确 showStatus 入口验证原 detailed 文字，全部规则/RNG/回滚向量保留。game_ui 通过原 OnUpdate 等待现行标题与选角发布，真实选择 Geo，保留双 OnStart/Neow/resize，按 5a972c737 shared pageReveal 合同验证淡出覆盖而非旧 prologue。两个 native UI 写入变异分别破坏 compact 与 detailed 可见文案，均被原目标断言拒绝。日志位于 latency-audit/ui-detail-fixtures；此处不宣称同最终 SHA Hosted/正式 GIL/设备已验，detail-latency 的合法卡片帮助冗余 full render 另立生产片修复，原零 full-render 断言保持。
+
+2026-11-29 命名/标签查漏片：原5文件40项34过6红，按真实 #949/#796 有限预期更正后40项全过，原2个Prismatic随机数省略变异重新到达 boss/normal_act2 原计数断言；全部复杂度超限/缺测负控原封保留。Boss原源名红→前4组通过→#931标题红→原生7/7与JS当前入口1/1通过，原空池Circlet/缺定义原子拒绝和重启断言不删。独立注入错遭遇、额外RNG、池顺序三变异均拒绝，6个精确别名/24近似字符串/6当前名字边界通过。6固定向量/锁/oracle原字节保持，生产零变更。Boss两个历史例在最后标题更正前已过，最终标题字节交history按真实Git登记；不宣称最终Hosted Full、有声GIL、同包100Run或设备通过。全部AC和In Progress状态保持。
+
+2026-11-29 并行复用：已实读 #1155/1392ddc0，cross-act 与 released-encounter-identities 两文件由其原样提供，本片删除重复修改并保留原红/三变异证据，最终在新基线上重绑。剩余命名片仅 Prismatic expected pool、Boss队列/标题、Angry图标、责任helper名单五代码文件和TASK；布局另片。
+
+2026-11-29 再次复用已合后继：#1160/3c96e2ff 已按 #796 将Angry expected精确改为102044，本片删除该重复文件并原样继承；现余 Prismatic expected pool、Boss队列/标题、责任helper名单四代码+TASK。先前43项和原始负控证据保留，root独立37JS/Boss7已绿。后续4d629基线新增运行时恢复修复由root独审，最终同GIL100Run需实际覆盖，未以旧离线样本代替。
 <!-- SECTION:NOTES:END -->
