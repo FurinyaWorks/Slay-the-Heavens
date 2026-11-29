@@ -11,6 +11,7 @@ import {exactReviewedBuildInput} from './rebased-release-source.mjs';
 import {beforeReviewedBuildInput,chapterEvidenceCurrentRead} from './fork-preflight-source.mjs';
 import {reviewedSelectionRead} from './reviewed-selection-current-source.mjs';
 import {readCurrentNeowSource} from './hotfix-neow-render-source.mjs';
+import {readCurrentRetirementSource} from './hotfix-retirement-source.mjs';
 import {uiEntranceOwns} from './ui-entrance-source.mjs';
 import {checkedSelectionEntranceRead,selectionNodeNoticePath} from './ui-selection-current-source.mjs';
 import {releaseEntranceOwns} from './release-entrance-owner-source.mjs';
@@ -29,7 +30,7 @@ const reviewedContracts=Object.freeze({
 });
 const readingOwner=path=>productionReadingBackflowOwns(path)||path==='src/lua/abyss_battle_card_layout.lua'||path==='src/lua/abyss_viewport.lua';
 export function readSelectionProductionOwners(read,readOwner){
- read=readCurrentNeowSource(read);
+ read=readCurrentNeowSource(readCurrentRetirementSource(read));
  const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{
   const source=Buffer.isBuffer(raw)?raw.toString('utf8'):raw;
   // The Selection reader authenticates the entire release entrance cohort from raw checkout bytes.

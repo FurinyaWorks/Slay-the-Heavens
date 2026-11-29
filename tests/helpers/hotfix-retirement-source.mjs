@@ -1,0 +1,342 @@
+import assert from 'node:assert/strict';
+import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
+import {exactSourceMatches} from './source-fingerprint.mjs';
+
+// The current retirement owners have different bytes from the reviewed replay.
+// Restore only the exact predecessor without changing the original receipts.
+const retirementSources=Object.freeze({
+ "src/lua/abyss_node_ui.lua": {
+  "before": {
+   "sha256": "cebee495d15a561758bdc28b11e40a01eb9b7b2bb052bf872f72d77de993d12e",
+   "gitBlob": "1fa5e7e6f78663362a8171d21186ffc9eb9575ab"
+  },
+  "after": {
+   "sha256": "333959f1c86234395322ae3f427c581215f5c72284281770a1687555c520634e",
+   "gitBlob": "bd493e4fad88df893c7b6d833334a6257e0e66ea"
+  },
+  "hunks": [
+   {
+    "at": 70,
+    "before": "function M.new(root, run, map, presentation, clickEvent, onChange, options)\n    local ctx = {root=root,run=run,map=map,presentation=presentation,clickEvent=clickEvent,onChange=onChange,options=options}\n    ctx.options = ctx.options or {}",
+    "after": "function M.new(root, run, map, presentation, clickEvent, onChange, options)\n    local ctx = {root=root,clickEvent=clickEvent,onChange=onChange,options=options}\n    ctx.options = ctx.options or {}"
+   },
+   {
+    "at": 75,
+    "before": "\n    ctx.self = { root = ctx.root, run = ctx.run, map = ctx.map, presentation = ctx.presentation or {},\n        visible = ctx.run ~= nil and ctx.map ~= nil, page = 1, relicPage = 1, mode = \"main\", actions = {}, notice = \"\" }\n",
+    "after": "\n    ctx.self = { root = ctx.root, run = run, map = map, presentation = presentation or {},\n        visible = run ~= nil and map ~= nil, page = 1, relicPage = 1, mode = \"main\", actions = {}, notice = \"\" }\n"
+   }
+  ]
+ },
+ "src/lua/abyss_shop_selection.lua": {
+  "before": {
+   "sha256": "f38a881c9752a3f79227aa152fdeb191708a258c3927595684504bbba145c538",
+   "gitBlob": "761696e131eab692e284feebe20a5bead2860c11"
+  },
+  "after": {
+   "sha256": "6a7bfd7854b7323f0b01dbf3d8c5983756103f6b1d7ff6a57cda61c1774d2d93",
+   "gitBlob": "cd00c18d54c5d7e7f4d607ba2974764737e9dfdc"
+  },
+  "hunks": [
+   {
+    "at": 72,
+    "before": "function M.new(owner, root, options)\n    local state = { entries = {}, scales = {} }\n    local retry = {}",
+    "after": "function M.new(owner, root, options)\n    local state = { entries = {}, scales = {}, revision = 0 }\n    local retry = {}"
+   },
+   {
+    "at": 97,
+    "before": "    end\n    function state:begin()\n        if self.resetOutside then self.resetOutside() end",
+    "after": "    end\n    function state:retire()\n        self.revision=self.revision+1\n        self.entries={}\n        self:clear()\n    end\n    function state:begin()\n        self.revision=self.revision+1\n        if self.resetOutside then self.resetOutside() end"
+   },
+   {
+    "at": 113,
+    "before": "    end\n    function state:bind(key, category, slot, handler, name, description, enabled, reason)",
+    "after": "    end\n    local function callbacks(key,identity)\n        local revision=state.revision\n        local function ownsQuote()\n            local quote=state.entries[key]\n            return revision==state.revision and quote and quote.identity==identity and observe(quote)\n        end\n        return function()\n            if not ownsQuote() then return false, 'stale_action' end\n            local q=state.entries[key]\n            if q.purchasable and owner.run.gold<q.price then return false,'insufficient_gold' end\n            if q.category=='potions' and not mobile() then\n                state.selected = nil\n                return q.handler()\n            end\n            if q.category~='potions' and state.selected and state.selected.key==key then\n                state.selected = nil\n            else\n                state.selected = q\n            end\n            owner.notice=not q.purchasable and q.reason or ''\n            owner:render()\n            return true\n        end, ownsQuote\n    end\n    function state:bind(key, category, slot, handler, name, description, enabled, reason)"
+   },
+   {
+    "at": 140,
+    "before": "        local offer = flow[category][slot]\n        local q = {key=key,category=category,slot=slot,offer=offer,id=offer.id,price=offer.price,\n            upgraded=offer.upgraded,run=owner.run,map=owner.map,flow=flow,\n            handler=handler,name=name,description=description,purchasable=enabled,reason=reason}\n        self.entries[key] = q\n        return function()\n            if self.entries[key]~=q or not observe(q) then return false, 'stale_action' end\n            if enabled and owner.run.gold<q.price then return false,'insufficient_gold' end\n            if category=='potions' and not mobile() then\n                self.selected = nil\n                return q.handler()\n            end\n            if category~='potions' and self.selected and self.selected.key==key then\n                self.selected = nil\n            else\n                self.selected = q\n            end\n            owner.notice=not enabled and reason or ''\n            owner:render()\n            return true\n        end, function() return self.entries[key]==q and observe(q) end\n    end",
+    "after": "        local offer = flow[category][slot]\n        local identity={}\n        self.entries[key]={key=key,category=category,slot=slot,offer=offer,id=offer.id,price=offer.price,\n            upgraded=offer.upgraded,run=owner.run,map=owner.map,flow=flow,\n            handler=handler,name=name,description=description,purchasable=enabled,reason=reason,identity=identity}\n        return callbacks(key,identity)\n    end"
+   },
+   {
+    "at": 151,
+    "before": "        if not q or q.offer ~= selected.offer or q.price ~= selected.price then self.selected = nil; return end\n        local function buy()\n            if self.selected ~= selected or not observe(selected) then return false,'stale_action' end\n            if not q.purchasable then return false,'unavailable_action' end\n            self.selected = nil\n            return q.handler()\n        end\n        return '取消选择', q.purchasable and ('购买 · ' .. integer(selected.price)) or '暂不可购买', q.purchasable, buy, nil,\n            function() return self.selected == selected and observe(selected) end\n    end",
+    "after": "        if not q or q.offer ~= selected.offer or q.price ~= selected.price then self.selected = nil; return end\n        local revision,key,identity=self.revision,selected.key,selected.identity\n        local function ownsSelection()\n            local choice=self.selected\n            return revision==self.revision and choice and choice.identity==identity and observe(choice)\n        end\n        local function buy()\n            if not ownsSelection() then return false,'stale_action' end\n            local quote=self.entries[key]\n            if not quote.purchasable then return false,'unavailable_action' end\n            self.selected = nil\n            return quote.handler()\n        end\n        return '取消选择', q.purchasable and ('购买 · ' .. integer(selected.price)) or '暂不可购买', q.purchasable, buy, nil, ownsSelection\n    end"
+   },
+   {
+    "at": 234,
+    "before": "        local detail=q and q.category~='cards' and q or nil\n        if self.repaint or self.retryDetail or detail~=self.paintedDetail then\n            self.retryDetail=not paintDetail(detail)\n            self.paintedDetail=detail\n        end",
+    "after": "        local detail=q and q.category~='cards' and q or nil\n        -- The paint cache tracks the quote identity without owning its run.\n        local identity=detail and detail.identity\n        if self.repaint or self.retryDetail or identity~=self.paintedDetailIdentity then\n            self.retryDetail=not paintDetail(detail)\n            self.paintedDetailIdentity=identity\n        end"
+   }
+  ]
+ },
+ "tests/shop-entry.test.mjs": {
+  "before": {
+   "sha256": "3b687d1afb6ee83dc7103bc4c074e990a748a96ef55c4cba326498a5ed2d1919",
+   "gitBlob": "42e5fbc877a7fba6c24fe42ae9990505700c14a1"
+  },
+  "after": {
+   "sha256": "3e7fa4c2955057269b5615263623514f6e6155744184343bafd21eff13466454",
+   "gitBlob": "922d6d4c5a9665c2822ea4ccebc506a135060ac9"
+  },
+  "hunks": [
+   {
+    "at": 8,
+    "before": "",
+    "after": "\ntest('retiring a run releases staged and open shop quotes',()=>{\n const result=runLua('tests/lua/support/hotfix_aud08_shop_retirement.lua');\n assert.equal(result.status,0,result.stdout+result.stderr);\n assert.match(result.stdout,/AUD08_SHOP_RETIREMENT_PASS/);\n});\n"
+   }
+  ]
+ },
+ "src/lua/abyss_game_ui_input.lua": {
+  "before": {
+   "sha256": "fd999a08f6fa48fab50083e1999633e5c7eecd11d9032556de695bd0c8678d1f",
+   "gitBlob": "5bec5f194bba6b1548ebd34c7682de5e2b294725"
+  },
+  "after": {
+   "sha256": "54efdf08e2788b4443157844eddf30ca0293804b742cdba6590811c3abad935d",
+   "gitBlob": "55a26b72eb58fd78956405c96fe4a2f0708ffd30"
+  },
+  "hunks": [
+   {
+    "at": 30,
+    "before": "\nlocal function mapReturnIdentity(self)\n    local map,run=self.map or {},self.run or {}\n    return {map=self.map,mapAct=map.act,mapFloor=map.floor,mapNode=map.currentNodeId,mapSignature=map.sourceSignature,\n        runAct=run.act,phase=run.phase,roomGeneration=run.roomGeneration,mode=self.mode,routeOpen=self.routeOpen==true,\n        choiceGeneration=self.choiceUI and self.choiceUI.generation}\nend",
+    "after": "\nlocal weakValues={__mode='v'}\nlocal function mapReturnIdentity(self)\n    local map,run=self.map or {},self.run or {}\n    return setmetatable({map=self.map,mapAct=map.act,mapFloor=map.floor,mapNode=map.currentNodeId,mapSignature=map.sourceSignature,\n        runAct=run.act,phase=run.phase,roomGeneration=run.roomGeneration,mode=self.mode,routeOpen=self.routeOpen==true,\n        choiceGeneration=self.choiceUI and self.choiceUI.generation},weakValues)\nend"
+   },
+   {
+    "at": 62,
+    "before": "    if not (run and slot) then return nil end\n    return {inventory=run.potions,id=run.potions[slot],phase=run.phase}\nend",
+    "after": "    if not (run and slot) then return nil end\n    return setmetatable({inventory=run.potions,id=run.potions[slot],phase=run.phase},weakValues)\nend"
+   },
+   {
+    "at": 71,
+    "before": "    return token and event and token.touch~=event.touchId and token or nil\nend",
+    "after": "    return token and event and token.touch~=event.touchId and token or nil\nend\n\n-- A native press with no matching release must not own a retired run.\nlocal function commandOwners(run)\n    return setmetatable({run=run,pending=run and run.pendingCombatRewards},weakValues)\nend"
+   },
+   {
+    "at": 163,
+    "before": "                return not rewardAction or token.menuGeneration==owner.menuGeneration\n                    and token.pending==self.run.pendingCombatRewards and token.rewardGeneration==self.rewardReturnGeneration\n            end\n            local function current(token)\n                return token and token.generation == owner.exitGeneration and token.run == self.run\n                    and (not utilityAction or token.deckGeneration==self.deckUI.generation and token.mode==self.mode",
+    "after": "                return not rewardAction or token.menuGeneration==owner.menuGeneration\n                    and token.owners.pending==self.run.pendingCombatRewards and token.rewardGeneration==self.rewardReturnGeneration\n            end\n            local function current(token)\n                return token and token.generation == owner.exitGeneration and token.owners.run == self.run\n                    and (not utilityAction or token.deckGeneration==self.deckUI.generation and token.mode==self.mode"
+   },
+   {
+    "at": 185,
+    "before": "                    observed, held, released = true, nil, nil\n                    if available() then held = {generation=owner.exitGeneration,menuGeneration=owner.menuGeneration,run=self.run,touch=touch(event),\n                        deckGeneration=self.deckUI.generation,potionGeneration=self.potionUI.generation,mode=self.mode,\n                        pending=self.run and self.run.pendingCombatRewards,rewardGeneration=self.rewardReturnGeneration,\n                        potion=potionPointer(self.run,potionSlot),",
+    "after": "                    observed, held, released = true, nil, nil\n                    if available() then held = {generation=owner.exitGeneration,menuGeneration=owner.menuGeneration,touch=touch(event),\n                        deckGeneration=self.deckUI.generation,potionGeneration=self.potionUI.generation,mode=self.mode,\n                        owners=commandOwners(self.run),rewardGeneration=self.rewardReturnGeneration,\n                        potion=potionPointer(self.run,potionSlot),"
+   }
+  ]
+ },
+ "src/lua/abyss_game_ui_lifecycle.lua": {
+  "before": {
+   "sha256": "d36aedae1fe451f123b14793a43f2ee340b535ee836006905f92e28bc70ecbf8",
+   "gitBlob": "2d8e999647c0a2fb6c499a4a5f0ee8ef1154a93b"
+  },
+  "after": {
+   "sha256": "22a3780b3bff7bb781cb2645a0fea97b37d744d59077946df0bef4df4273ecd2",
+   "gitBlob": "165aae3dade496acf716c30d0157fdf935274978"
+  },
+  "hunks": [
+   {
+    "at": 45,
+    "before": "\nlocal function updatePrepared(self,platform,dt)\n    PageReveal.registerSource(platform,'nodePanel');self.nodeUI:update(dt)\n    PageReveal.registerSource(platform,'deckPanel');self.deckUI:update(dt)\n    if self.choiceUI and self.choiceUI.visible then",
+    "after": "\nlocal function updateDeck(self,platform,dt)\n    PageReveal.registerSource(platform,'deckPanel')\n    self.deckUI:update(dt)\nend\nlocal function updatePrepared(self,platform,dt)\n    PageReveal.registerSource(platform,'nodePanel');self.nodeUI:update(dt)\n    updateDeck(self,platform,dt)\n    if self.choiceUI and self.choiceUI.visible then"
+   },
+   {
+    "at": 61,
+    "before": "    local page=reveal.intent and reveal.intent.page\n    PageReveal.registerSource(platform,page)\n    if page=='nodePanel' then self.nodeUI:prepare(dt)\n    elseif page=='deckPanel' then self.deckUI:update(dt)\n    elseif page=='choicePanel' and self.choiceUI then self.choiceUI:update(dt)\n    elseif page=='mapPanel' then self.mapUI:update(dt) end\n    return true",
+    "after": "    local page=reveal.intent and reveal.intent.page\n    if page=='deckPanel' then updateDeck(self,platform,dt);return true end\n    PageReveal.registerSource(platform,page)\n    if page=='nodePanel' then self.nodeUI:prepare(dt)\n    elseif page=='choicePanel' and self.choiceUI then self.choiceUI:update(dt)\n    elseif page=='mapPanel' then self.mapUI:update(dt) end\n    return true\nend\nlocal function updateModal(self,platform,dt)\n    -- Route preview pauses the run while its deck may still be preparing.\n    if self.routeOpen and not self.menuOpen and not self.settlementBusy and not self.settlementRequested and self.deckUI.visible then\n        updateDeck(self,platform,dt)\n    end\n    return true"
+   },
+   {
+    "at": 116,
+    "before": "            if platform.cardBrowsePreview then platform.cardBrowsePreview.cancelIfBlocked() end\n            if self.exitOpen or self.settlementBusy then return true end\n            if updateSuspended(self,dt) then return true end",
+    "after": "            if platform.cardBrowsePreview then platform.cardBrowsePreview.cancelIfBlocked() end\n            if self.exitOpen or self.settlementBusy then return updateModal(self,platform,dt) end\n            if updateSuspended(self,dt) then return true end"
+   }
+  ]
+ },
+ "src/lua/abyss_game_ui_navigation.lua": {
+  "before": {
+   "sha256": "89c0b1d90b00e97ca6bfaa5cffc13c7317064017e86da285d6792e56e726d477",
+   "gitBlob": "a98e73313e33629917ca535933d35a79d91a287f"
+  },
+  "after": {
+   "sha256": "5284537778612176f6f9c41b52f10a7745819f648d9b5b3c3a35ed1e72bdeaef",
+   "gitBlob": "bb167ee22d979b9e6f65e9730877d8ce4abd606c"
+  },
+  "hunks": [
+   {
+    "at": 116,
+    "before": "end\nfunction M.install(self,owner,neowHistory)",
+    "after": "end\n\nfunction M.retireRun(self)\n    local battle=self.battleUI\n    battle.feedback:cancel() -- Completion still needs the old run and battle.\n    if not self.run then return end\n    battle.feedbackRun,battle.feedbackBattle,battle.feedbackLast=nil,nil,nil\n    battle.run,battle.reuseRetiredProjection=nil,true\n    self.run,self.map,self.runSeed,self.presentedBattle=nil,nil,nil,nil\n    self.nodeUI:retireRun()\n    self.mapUI:retireMap()\nend\n\nfunction M.install(self,owner,neowHistory)"
+   },
+   {
+    "at": 152,
+    "before": "        local action=self.navigationAction\n        NeowHistory.finish(neowHistory,self.run,'abandon')\n        local battle=self.battleUI\n        battle.feedback:cancel() -- Completion still needs the old Run and battle.\n        battle.feedbackRun,battle.feedbackBattle,battle.feedbackLast=nil,nil,nil\n        battle.reuseRetiredProjection=true\n        self.battleUI.run,self.nodeUI.run,self.nodeUI.map,self.mapUI.map=nil,nil,nil,nil\n        self.nodeUI.result,self.nodeUI.notice=nil,''\n        self.run,self.map,self.runSeed,self.presentedBattle=nil,nil,nil,nil\n        self.sessionPaused=false",
+    "after": "        local action=self.navigationAction\n        dismiss(self,owner) -- Consume confirmation before native cleanup can reenter.\n        NeowHistory.finish(neowHistory,self.run,'abandon')\n        M.retireRun(self)\n        self.sessionPaused=false"
+   },
+   {
+    "at": 158,
+    "before": "        self.deckUI:close();self.potionUI:close()\n        dismiss(self,owner)\n        if action=='new' then return self:start() end",
+    "after": "        self.deckUI:close();self.potionUI:close()\n        if action=='new' then return self:start() end"
+   }
+  ]
+ },
+ "src/lua/abyss_game_ui_run.lua": {
+  "before": {
+   "sha256": "f3c8eaa469286f2f2fca4972380058842e46f2eb5486f6691f416db62815c32d",
+   "gitBlob": "0a734ed880bc7afebb5c9fc182051b5a3a394b4b"
+  },
+  "after": {
+   "sha256": "c9856c97ba5955e6c50d12a70f99d7e925d32f365be970b83c0a15fb862434eb",
+   "gitBlob": "a17e4a3231f6a5114dfe7c55e63f49e8b93ab0ea"
+  },
+  "hunks": [
+   {
+    "at": 94,
+    "before": "            self.characterOpen=false;owner.exitGeneration=owner.exitGeneration+1;owner.menuGeneration=owner.menuGeneration+1\n            self.battleUI.feedback:cancel()\n            self.battleUI:setData(run.data,runPresentation)",
+    "after": "            self.characterOpen=false;owner.exitGeneration=owner.exitGeneration+1;owner.menuGeneration=owner.menuGeneration+1\n            require('abyss_game_ui_navigation').retireRun(self)\n            self.battleUI:setData(run.data,runPresentation)"
+   }
+  ]
+ },
+ "src/lua/abyss_game_ui_view.lua": {
+  "before": {
+   "sha256": "400e304605ba82da9899cf8693c668a7a67a51918314e6b3c38ba81eb1b3984c",
+   "gitBlob": "0b134ddec42895993557ce216decfb6698b949cd"
+  },
+  "after": {
+   "sha256": "468a13245874d742d5e43cac5c7caf2146af715c0e10d0a8c1e8c16f9932d191",
+   "gitBlob": "d04a14c2c469e353d2c6eca9cd54d8708ef59268"
+  },
+  "hunks": [
+   {
+    "at": 316,
+    "before": "    local syncNative=nativePageLifecycle==true and NativePages.new(child,self) or nil\n    local coveredMapRun,coveredDeckBattle\n    local visibilityPass=0",
+    "after": "    local syncNative=nativePageLifecycle==true and NativePages.new(child,self) or nil\n    local coveredDeckBattle\n    local visibilityPass=0"
+   },
+   {
+    "at": 324,
+    "before": "        end\n        local returningFromDeck=coveredMapRun~=nil and coveredMapRun==run\n        coveredMapRun=onMap and deckOpen and run or nil\n        self.mapUI:setVisible(onMap and not deckOpen and not blocked,onMap,returningFromDeck,true)\n        child(\"mapPanel\"):SetVisible(onMap)",
+    "after": "        end\n        self.mapUI:setVisible(onMap and not deckOpen and not blocked,onMap,true,true)\n        if self.sessionPaused and self.mapUI.navigationEnabled then self.mapUI:setNavigationEnabled(false) end\n        child(\"mapPanel\"):SetVisible(onMap)"
+   },
+   {
+    "at": 492,
+    "before": "    self.mapUI.map = self.map\n    self.mapUI:setVisible(true,false,false,true)\n    self.mapUI:setNavigationEnabled(false)",
+    "after": "    self.mapUI.map = self.map\n    self.mapUI:setVisible(true,false,true,true)\n    self.mapUI:setNavigationEnabled(false)"
+   }
+  ]
+ },
+ "src/lua/abyss_map_ui.lua": {
+  "before": {
+   "sha256": "10d2832ac7d8a7d0f097d2c2edff5743e421adb48848c6af1da7018076c64a79",
+   "gitBlob": "575e04edf43182521b7c349f907b98382a2ebb38"
+  },
+  "after": {
+   "sha256": "dfbcf558252edfdbe4e7d9403985846ec68437249d3d572adec1c3d10e53d250",
+   "gitBlob": "ab2d2cc5339258d0b73bf4f980d9346702436e20"
+  },
+  "hunks": [
+   {
+    "at": 748,
+    "before": "            cancelDrag()\n            -- A covering deck already gates all map input and retains the map's\n            -- drawing. Repaint the navigation state when the map is uncovered.\n            if retainBackdrop and not self.visible then self.navigationEnabled=false;return end\n        end",
+    "after": "            cancelDrag()\n            -- Hidden maps and retained backdrops repaint when shown again.\n            if not self.visible and (retainBackdrop or not root.visible) then\n                self.navigationEnabled=false\n                return\n            end\n        end"
+   },
+   {
+    "at": 772,
+    "before": "        if visible and not (retainPosition and atPaintedPosition()) then self:focusCurrent(false, renderByHost) end\n    end",
+    "after": "        if visible and not (retainPosition and atPaintedPosition()) then self:focusCurrent(false, renderByHost) end\n    end\n    function self.retireMap(_)\n        self:setVisible(false)\n        self.map,self.observedMap,self.observedContext=nil,nil,nil\n        self.observedNodeId,self.observedFloor,self.entryError=nil,nil,nil\n        self.navigationEnabled,self.slots,self.breathing,self.activeFx=false,{},{},{}\n    end"
+   }
+  ]
+ },
+ "src/lua/abyss_node_ui_lifecycle.lua": {
+  "before": {
+   "sha256": "d38538f5605b6139682b177ae6a399c153bb87cf16c985e36ecfc4038e342844",
+   "gitBlob": "8dcb7f62b8c7bf667f376f7251171b419cd9683e"
+  },
+  "after": {
+   "sha256": "a97576823de1e72561b04d8e6bd07d31d2ad7cbd1e86e1a3f9e222cceebc1944",
+   "gitBlob": "29e03094d4294dd774dca2c2b7e01ccde5fb2ddf"
+  },
+  "hunks": [
+   {
+    "at": 111,
+    "before": "        ctx.root:SetVisible(value or retainPage==true)\n    end",
+    "after": "        ctx.root:SetVisible(value or retainPage==true)\n    end\n\n    function ctx.self:retireRun()\n        self:setVisible(false)\n        self.run,self.map,self.renderRun,self.renderMap=nil,nil,nil,nil\n        self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''\n        self.pendingOwner,self.rareCampFlow,self.upgradeRows,self.removeRows=nil,nil,nil,nil\n        ctx.eventCards,ctx.inspectCards,ctx.shopNotification=nil,{},nil\n        self.merchantRun,self.merchantNode=nil,nil\n        ctx.shopRun,ctx.shopMap,ctx.shopId=nil,nil,nil\n        ctx.cancelShop(true)\n    end"
+   }
+  ]
+ },
+ "src/lua/abyss_node_ui_shop.lua": {
+  "before": {
+   "sha256": "5caa732e57e0877b5bf97ed0fa36c0143f09a6b6c634b0f7b7981435f1754642",
+   "gitBlob": "0df64839b526769aa6a8c14e788d8a2e7dec699e"
+  },
+  "after": {
+   "sha256": "88fe57cf8d3e5c98b4d6556343ba10d11e93d780915b2f071c33ded45c8bf866",
+   "gitBlob": "714f6a26fc3ce61efd846657c696aef7b1453f05"
+  },
+  "hunks": [
+   {
+    "at": 125,
+    "before": "        resetShelfPosition()\n        if reset then ctx.self.shopOpen = false;ctx.invalidateShopVisuals() end\n        alpha = ctx.self.shopOpen and .85 or 0",
+    "after": "        resetShelfPosition()\n        if reset then\n            ctx.self.shopOpen=false\n            ctx.shopSelection:retire()\n            ctx.invalidateShopVisuals()\n        end\n        alpha = ctx.self.shopOpen and .85 or 0"
+   }
+  ]
+ },
+ "tests/map-menu-return.test.mjs": {
+  "before": {
+   "sha256": "6155245cb250b837a5def3a030508c70788e5cd61f84c6366ea962065f85c1cc",
+   "gitBlob": "bb050336eab586dc15020879d9e052f2dea9739f"
+  },
+  "after": {
+   "sha256": "ac6ace8a4b2918e2488046778bc83271816e5725edca59770c29f794cfcddd1b",
+   "gitBlob": "7a3cd9862123e82c28a57af77791b54767a63ba5"
+  },
+  "hunks": [
+   {
+    "at": 9,
+    "before": "",
+    "after": "\nfor(const [fixture, marker] of [\n ['hotfix_aud01_route_deck', /AUD01_ROUTE_DECK_PASS/],\n ['hotfix_aud06_hidden_map', /AUD06_HIDDEN_MAP_PASS/],\n ['hotfix_aud07_map_position', /AUD07_MAP_POSITION_PASS/],\n ['hotfix_aud08_run_retirement', /AUD08_RUN_RETIREMENT_PASS/],\n])test(`map Host regression: ${fixture}`,()=>{\n const result=runLua(`tests/lua/support/${fixture}.lua`);\n assert.equal(result.status,0,result.stdout+result.stderr);\n assert.match(result.stdout,marker);\n});\n"
+   }
+  ]
+ },
+ "tests/helpers/replay-reviewed-selection.mjs": {
+  "before": {
+   "sha256": "52902c9c8e8e52b09bca45791eda6e65f28431705794bd95a71c5533e3dcf9ac",
+   "gitBlob": "848b8df682a4f9fb8cbca344796d3834b5f72ee2"
+  },
+  "after": {
+   "sha256": "11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d",
+   "gitBlob": "d1d2fc39ca847a6335c0bfdfe74b8d89c28091b5"
+  },
+  "hunks": [
+   {
+    "at": 12,
+    "before": "import {readCurrentNeowSource} from './hotfix-neow-render-source.mjs';\nimport {uiEntranceOwns} from './ui-entrance-source.mjs';",
+    "after": "import {readCurrentNeowSource} from './hotfix-neow-render-source.mjs';\nimport {readCurrentRetirementSource} from './hotfix-retirement-source.mjs';\nimport {uiEntranceOwns} from './ui-entrance-source.mjs';"
+   },
+   {
+    "at": 31,
+    "before": "export function readSelectionProductionOwners(read,readOwner){\n read=readCurrentNeowSource(read);\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{",
+    "after": "export function readSelectionProductionOwners(read,readOwner){\n read=readCurrentNeowSource(readCurrentRetirementSource(read));\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{"
+   }
+  ]
+ }
+});
+
+export function beforeHotfixRetirementSource(path,raw){
+ const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];
+ if(!receipt)return raw;
+ const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
+ if(typeof source!=='string'||buffered&&!Buffer.from(source).equals(raw))return raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if((source!==lf&&source!==lf.replaceAll('\n','\r\n'))||!exactSourceMatches(lf,receipt.after))return raw;
+ const prior=restoreExactFixtureHunks({path,beforeSha256:receipt.before.sha256,
+  afterSha256:receipt.after.sha256,hunks:receipt.hunks},path,lf);
+ assert(exactSourceMatches(prior,receipt.before),'exact Hotfix retirement predecessor: '+path);
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return buffered?Buffer.from(restored):restored;
+}
+
+export function readCurrentRetirementSource(read){
+ return (path,...args)=>{
+  const raw=read(path,...args);
+  const source=beforeHotfixRetirementSource(path,raw);
+  if(Object.hasOwn(retirementSources,path))assert.notStrictEqual(source,raw,'fresh current production owner: '+path);
+  return source;
+ };
+}

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 
@@ -397,6 +398,7 @@ const transitions = {
 };
 
 export function beforeStableBattleBackflow(path,raw){
+ raw=beforeHotfixRetirementSource(path,raw);
  if(!Object.hasOwn(transitions,path))return raw;
  const buffered=Buffer.isBuffer(raw);
  const source=buffered?raw.toString('utf8'):raw;

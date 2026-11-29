@@ -112,6 +112,17 @@ function M.install(ctx)
         ctx.root:SetVisible(value or retainPage==true)
     end
 
+    function ctx.self:retireRun()
+        self:setVisible(false)
+        self.run,self.map,self.renderRun,self.renderMap=nil,nil,nil,nil
+        self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''
+        self.pendingOwner,self.rareCampFlow,self.upgradeRows,self.removeRows=nil,nil,nil,nil
+        ctx.eventCards,ctx.inspectCards,ctx.shopNotification=nil,{},nil
+        self.merchantRun,self.merchantNode=nil,nil
+        ctx.shopRun,ctx.shopMap,ctx.shopId=nil,nil,nil
+        ctx.cancelShop(true)
+    end
+
     local function currentPendingRelic(self)
         if self.renderRun ~= self.run or self.renderMap ~= self.map
             or require('abyss_relic_pending').owner(self.run) ~= self.pendingOwner then return false, 'stale_action' end

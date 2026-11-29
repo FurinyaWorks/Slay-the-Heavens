@@ -5,6 +5,7 @@ import {beforeBossMapScroll} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 import {beforeReleaseCandidateCiSource} from './release-v220-ci-repair-source.mjs';
 import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';
+import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
 
 // The detached copy continues to execute its frozen Develop and Map Deck
 // helpers; the normal test process uses the current Release readers.
@@ -1156,6 +1157,85 @@ const cardReadingReplayContinuations=Object.freeze([
  }
 ]);
 
+const retirementReplayContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/ui-selection-current-source.mjs",
+  "beforeSha256": "1afe10e5b3cb294274ecf795441f95b83b443448e73379d7ecff883614c59b08",
+  "beforeBlob": "f1ce04cc0653f58323c9c6a14196e08cd7ec2d2f",
+  "afterSha256": "cd5abd75a858ea98e67388951f0d70983e57aa9cc6458894b6e94b4e99f812c9",
+  "afterBlob": "e13c08ede6ae772a39404a39d0c2e65b98e444e1",
+  "hunks": [
+   {
+    "at": 4,
+    "before": "import {beforeNodeNoticeSource} from './reward-current-source.mjs';\nimport {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';",
+    "after": "import {beforeNodeNoticeSource} from './reward-current-source.mjs';\nimport {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';\nimport {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';"
+   },
+   {
+    "at": 898,
+    "before": " if(path!==selectionNodeNoticePath)return raw;\n const source=decodedSelectionSource(raw);\n const prior=beforeReceipt(path,source,combinedNodeNotice);",
+    "after": " if(path!==selectionNodeNoticePath)return raw;\n const source=beforeHotfixRetirementSource(path,decodedSelectionSource(raw));\n const prior=beforeReceipt(path,source,combinedNodeNotice);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/shop-deck-purchase-source.mjs",
+  "beforeSha256": "11505a35f812f9632044724e91f94495455934ee67223f963e1c71c6d688716b",
+  "beforeBlob": "576891a75fe8082dcf4f3a6c60c7b69be16159aa",
+  "afterSha256": "131ec4d533869ec76ec01d12e819ad97987c7d781d25277e213d406dc16ce3aa",
+  "afterBlob": "b015d64364a20c852bf719dad76c18e16aea6295",
+  "hunks": [
+   {
+    "at": 2,
+    "before": "import { restoreExactFixtureHunks } from './exact-fixture-hunks.mjs';\n",
+    "after": "import { restoreExactFixtureHunks } from './exact-fixture-hunks.mjs';\nimport { beforeHotfixRetirementSource } from './hotfix-retirement-source.mjs';\n"
+   },
+   {
+    "at": 36,
+    "before": " if(path!==shopPurchaseOwner)return source;\n const lf=typeof source==='string'&&source.replaceAll('\\r\\n','\\n');",
+    "after": " if(path!==shopPurchaseOwner)return source;\n source=beforeHotfixRetirementSource(path,source);\n const lf=typeof source==='string'&&source.replaceAll('\\r\\n','\\n');"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/ui-entrance-source.mjs",
+  "beforeSha256": "134d5b8fa6f23226b47681a424fd7549660e61de033cec0f78cf5e48a6104935",
+  "beforeBlob": "a042622b88a9db6d4aef0d05b8c08d57fbec3bf4",
+  "afterSha256": "1eb2ae165df8b0f475738a887f23163e2fdc14137ba07dc62e3b7e34ff765de7",
+  "afterBlob": "7b5cd314c788eb9aa31c9c1ed8cf1e5bbe1fdcd9",
+  "hunks": [
+   {
+    "at": 12,
+    "before": "import {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';\n",
+    "after": "import {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';\nimport {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';\n"
+   },
+   {
+    "at": 48,
+    "before": "function currentEntranceSource(path,source,expected){\n source=beforeReleaseEntranceOwner(path,source);",
+    "after": "function currentEntranceSource(path,source,expected){\n source=beforeHotfixRetirementSource(path,source);\n source=beforeReleaseEntranceOwner(path,source);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/reviewed-selection-current-source.mjs",
+  "beforeSha256": "0464404dd4fd7ef099e272e8b5bba8683125dd73297db94eee5e60e753b3ffc3",
+  "beforeBlob": "48dc73946119b14dc5d7710bb3ae0dd01c4af3af",
+  "afterSha256": "b33726ba7f7f103c5f12fed53deeaf9182b5ba5b9dfde626907f7052439dbc43",
+  "afterBlob": "c9584353096de219bb365ec0f3448a6346427623",
+  "hunks": [
+   {
+    "at": 12,
+    "before": "import {readCurrentNeowSource} from './hotfix-neow-render-source.mjs';\nimport {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';",
+    "after": "import {readCurrentNeowSource} from './hotfix-neow-render-source.mjs';\nimport {readCurrentRetirementSource} from './hotfix-retirement-source.mjs';\nimport {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';"
+   },
+   {
+    "at": 78,
+    "before": " };\n read=readCurrentNeowSource(read);\n const readRuntime=(path,...args)=>{",
+    "after": " };\n read=readCurrentNeowSource(readCurrentRetirementSource(read));\n const readRuntime=(path,...args)=>{"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -1168,7 +1248,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/boss-map-scroll-source.mjs':'750d9b0064adcad8b4f82bb23874a921406bbda3f88612c8291caf78563075af',
  'tests/fixtures/release-map-owner-before.lua.gz':'70dced3447a73e5e40ef8237463456e567b2c84156af5b63207003334df80335',
  'tests/helpers/combined-epoch/source-epoch-runtime.mjs':'93d263928f8b024e6cd7557e7279220237e19aa119629dc1939549902653c49a',
- 'tests/helpers/release-sts-detail-source.mjs':'4ec553b36f9e50f17f1a1b4ab5ac9b4ae1eb23c4b675151a1c22738d86e80ca4',
+ 'tests/helpers/release-sts-detail-source.mjs':'39a2240262415938573b2553de026c7d3ed1984f19cd60b5b602e02d2bfabec0',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
  [defectClosureContinuation.path]:defectClosureContinuation.afterSha256,
@@ -1183,7 +1263,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/release-v220-ci-repair-source.mjs':'ba50f87c06bcca059d5b3024e96dc0f15b3ec323e5f6fff993f54a9018430ab2',
  // The current isolated replay loads the same authenticated backflow readers.
  'tests/helpers/release-closure-fixture-source.mjs':'0a502e3401912bbd22d59ca3be7a093d254b815c04199ba60377b1a67eadad40',
- 'tests/helpers/stable-battle-backflow-source.mjs':'abede2dc8bc1e9c67969feceb42eb2a84256e775b8de392298230bfcfbe610e4',
+ 'tests/helpers/stable-battle-backflow-source.mjs':'27a4fe0ab557aee1afabcf0555a5a38b23041ee580ceb7bfd6eee3db1389e406',
  ...Object.fromEntries(portraitFeedbackFreshnessContinuations.map(row=>[row.path,row.afterSha256])),
  [matchTimerClosureContinuation.path]:matchTimerClosureContinuation.afterSha256,
  [matchTimerSelectionContinuation.path]:matchTimerSelectionContinuation.afterSha256,
@@ -1193,6 +1273,9 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/hotfix-shop-hover-source.mjs':'b46b7ae825dd005ed858bf6b3fa8dbeda4072319bbe900e8f53d7b937cf2c809',
  'tests/helpers/hotfix-card-reading-source.mjs':'4562f347faafef8a4eca5a471f373a12b891e71bf7d816038349f48168f89393',
  ...Object.fromEntries(cardReadingReplayContinuations.map(row=>[row.path,row.afterSha256])),
+ ...Object.fromEntries(retirementReplayContinuations.map(row=>[row.path,row.afterSha256])),
+ 'tests/helpers/hotfix-retirement-source.mjs':'f3a0a9ae7eb7badb8276918f863496e5408e9f1c9e2d27959b7425da21103352',
+ 'tests/helpers/replay-reviewed-selection.mjs':'11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d',
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -1452,6 +1535,8 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforeHotfixRetirementSource(path,raw);
+ for(const row of retirementReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  for(const row of cardReadingReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,matchTimerClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,matchTimerSelectionContinuation);
