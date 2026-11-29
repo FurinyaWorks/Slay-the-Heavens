@@ -76,6 +76,57 @@ test('Tiny House exact source admission preserves the ordered full owner read an
  assert.equal(beforeTinyHouseUiSource(pending,foreign,()=>{throw Error('cannot read unknown source');}),foreign);
 });
 
+test('Tiny House source replay keeps exact Hotfix owners together',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {sourceEpoch}=await import('./helpers/closeout-source-epoch.mjs');
+ const {beforeHotfixCardReadingSource}=await import('./helpers/hotfix-card-reading-source.mjs');
+ const {beforeHotfixHandFocusSource}=await import('./helpers/hotfix-hand-focus-source.mjs');
+ const {beforeHotfixRetirementSource}=await import('./helpers/hotfix-retirement-source.mjs');
+ const {beforeHotfixFeedbackPublication}=await import('./helpers/hotfix-feedback-publication-source.mjs');
+ const config='config/architecture.json';
+ const read=path=>readFileSync(path,'utf8');
+ const project=readSource=>sourceEpoch.preCombinedSource(config,read(config),{target:'develop',readSource});
+ const frozen=sourceEpoch.proof.current;
+ const readFrozen=path=>frozen[path]?.source??null;
+ const projectFrozen=readSource=>sourceEpoch.preCombinedSource(config,readFrozen(config),{target:'develop',readSource});
+ const expected=sourceEpoch.proof.targets.develop.files[config].source;
+ const beforeHotfix=(path,source)=>beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,source));
+ assert.equal(project(read),expected);
+ assert.equal(projectFrozen(readFrozen),expected);
+ for(const [owner,change] of [
+  ['src/lua/abyss_battle_detail_bindings.lua','card reading'],
+  ['src/lua/abyss_battle_details.lua','hand focus'],
+ ]){
+  const current=read(owner),prior=beforeHotfix(owner,current);
+  const withOwner=source=>path=>path===owner?source:read(path);
+  assert.notEqual(current,prior);
+  assert.equal(project(withOwner(current.replaceAll('\n','\r\n'))),expected);
+  assert.throws(()=>project(withOwner(prior)),{message:new RegExp('mixed Hotfix '+change+' epoch')});
+  assert.throws(()=>projectFrozen(path=>path===owner?current:readFrozen(path)),/combined linked owner identity/);
+  for(const invalid of [current+'\n',current.replace('\n','\r\n')]){
+   assert.throws(()=>project(withOwner(invalid)),/combined linked owner identity/);
+  }
+ }
+ for(const [owner,before] of [
+  ['src/lua/abyss_game_ui_navigation.lua',beforeHotfixRetirementSource],
+  ['src/lua/abyss_battle_actions.lua',beforeHotfixFeedbackPublication],
+  ['src/lua/abyss_game_ui.lua',beforeHotfixFeedbackPublication],
+  ['src/lua/abyss_game_ui_view.lua',beforeHotfixFeedbackPublication],
+ ]){
+  const current=read(owner),prior=before(owner,current);
+  const withOwner=source=>path=>path===owner?source:read(path);
+  assert.notEqual(current,prior);
+  assert.equal(project(withOwner(current.replaceAll('\n','\r\n'))),expected);
+  assert.throws(()=>projectFrozen(path=>path===owner?current:readFrozen(path)),/combined linked owner identity/);
+  const freshOwner='fresh current production owner: '+owner;
+  assert.throws(()=>project(withOwner(prior)),error=>error.message.includes(freshOwner));
+  for(const invalid of [current+'\n',current.replace('\n','\r\n')]){
+   assert.throws(()=>project(withOwner(invalid)),error=>error.message.includes(freshOwner)
+    ||error.message.includes('combined linked owner identity: '+owner));
+  }
+ }
+});
+
 test('Tiny House projects the exact copy helper before P1 and still rejects foreign source',async()=>{
  const {readFileSync}=await import('node:fs');
  const {assertIntegrationSuccessorsCurrent,beforeReleaseTinyHouseSource}=await import('./helpers/fork-preflight-source.mjs');

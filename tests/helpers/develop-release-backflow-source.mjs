@@ -19,6 +19,10 @@ import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
 import {beforeStsDetailSource,readStsDetailOwners} from './release-sts-detail-source.mjs';
 import {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';
 import {hasReviewedStsStyleModules,reviewedStsStyleInventory,reviewedStsStyleRead} from './reviewed-selection-current-source.mjs';
+import {beforeHotfixCardReadingSource,hotfixCardReadingOwns} from './hotfix-card-reading-source.mjs';
+import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';
+import {readCurrentRetirementSource} from './hotfix-retirement-source.mjs';
+import {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 
 const hash=(bytes,algorithm='sha256')=>createHash(algorithm).update(bytes).digest('hex');
 const blob=source=>hash(`blob ${Buffer.byteLength(source)}\0${source}`,'sha1');
@@ -440,10 +444,27 @@ export function beforeCurrentDeckEntranceOwner(path,source){
  catch(error){if(error?.code!=='ERR_ASSERTION')throw error;}
  return beforeKnownMasterBackflowSource(path,source);
 }
-function recentBackflowOwnerReader(read,historicalOwners){
- let epoch;
+function recentBackflowOwnerReader(read,historicalOwners,readCurrentOwner=read){
+ let epoch,cardReadingCurrent,handFocusCurrent;
  const readEntrancePrior=entranceReader(path=>{
-  const raw=readReleaseEntrancePredecessor(path,read(path),underlyingEntranceReader(read));
+  const live=readCurrentOwner(path);
+  const readingPrior=historicalOwners?live:beforeHotfixCardReadingSource(path,live);
+  const focusPrior=historicalOwners?live:beforeHotfixHandFocusSource(path,readingPrior);
+  // Before older entry checks, project only exact Hotfix witnesses. A live
+  // closure must use one generation of each change throughout the owner read.
+  if(!historicalOwners&&hotfixCardReadingOwns(path)){
+   const current=readingPrior!==live;
+   assert(cardReadingCurrent===undefined||cardReadingCurrent===current,
+    'combined linked owner identity: '+path+' mixed Hotfix card reading epoch');
+   cardReadingCurrent=current;
+  }
+  if(!historicalOwners&&hotfixHandFocusPriorSha256(path)){
+   const current=focusPrior!==readingPrior;
+   assert(handFocusCurrent===undefined||handFocusCurrent===current,
+    'combined linked owner identity: '+path+' mixed Hotfix hand focus epoch');
+   handFocusCurrent=current;
+  }
+  const raw=readReleaseEntrancePredecessor(path,focusPrior,underlyingEntranceReader(read));
   const source=beforeArchitectureOwner(path,path===deckLayoutPath?beforeRunHudDeckLabel(raw):
    path===deckPath?beforeReleaseDeckPointer(path,raw):raw);
   const vocabulary=releaseVocabularyOwns(path);
@@ -504,7 +525,22 @@ function recentBackflowOwnerReader(read,historicalOwners){
  };
 }
 export function bindDevelopBackflow(read,historicalOwners){
- const readOwner=recentBackflowOwnerReader(read,historicalOwners);
+ const readRetirement=readCurrentRetirementSource(read);
+ const readEntranceOwner=underlyingEntranceReader(read);
+ const readCurrentOwner=historicalOwners?read:path=>{
+  if(path==='src/lua/abyss_game_ui.lua'||path==='src/lua/abyss_game_ui_view.lua'){
+   // Check freshness on the same sample that supplies the entrance projection.
+   const raw=readEntranceOwner(path);
+   beforeCurrentHotfixFeedbackPublication(path,raw);
+   if(readEntranceOwner===read)return raw;
+   assertCurrentUiEntrance(path,raw);
+   return beforeUiEntrance(path,raw);
+  }
+  if(path==='src/lua/abyss_game_ui_navigation.lua')return readRetirement(path);
+  const source=read(path);
+  return path.startsWith('src/lua/abyss_battle_')?beforeCurrentHotfixFeedbackPublication(path,source):source;
+ };
+ const readOwner=recentBackflowOwnerReader(read,historicalOwners,readCurrentOwner);
  return {
   readOwner,
   authenticate(path,source,options){
