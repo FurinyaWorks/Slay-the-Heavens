@@ -34,6 +34,11 @@ const reviewedEventIntros = {
 function approvedCurrentCopy(core,support){
   const expected=structuredClone({flow:core.flow,merchant:support.merchant,combatIntros:support.combatIntros,
     eventCopy:{...support.eventCopy,living_wall:livingWallCopy}});
+  // #949 renamed only this lookup key; the archived paragraph stays verbatim.
+  assert.equal(typeof expected.combatIntros.cultist,'string');
+  assert.equal(Object.hasOwn(expected.combatIntros,'raven_adept'),false);
+  expected.combatIntros.raven_adept=expected.combatIntros.cultist;
+  delete expected.combatIntros.cultist;
   for(const [path,before,after]of travelerNames){
     const owner=path.slice(0,-1).reduce((row,key)=>row[key],expected),key=path.at(-1);
     assert.equal(owner[key].split(before).length,2,'exact approved name predecessor: '+path.join('.'));

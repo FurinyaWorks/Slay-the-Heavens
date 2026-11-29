@@ -216,7 +216,8 @@ end
 assert(not portrait:readyForPage('menu',false,'ironclad'),'negative control requires a real paused menu-scene dependency')
 OnUpdate(1/60)
 local progress=portrait:status().selection
-assert(art.visible and not selectionPanel:GetChild('v25Background').visible and progress.phase=='building')
+-- #1091 publishes the complete portrait; its fallback stays visible while building.
+assert(not art.visible and selectionPanel:GetChild('v25Background').visible and progress.phase=='building')
 assert(host:openStarterDeck(),'incomplete artwork blocked public starter deck input')
 assert(Gate.intent(host).page=='deckPanel')
 for i=1,5 do OnUpdate(1/60)end

@@ -162,9 +162,16 @@ if official then
  assert(detail:GetChild('close'):GetChild('hit').click())
  assert(not detail.visible and battle:GetChild('rewardStage').visible and not run.rewards.cardResolved)
 else
+ -- #928 uses single-relic paging in every profile; the legacy atlas remains local.
  assert(h:openRelics(1))
- assert(not h.relicUI.selectedIndex)
- assert(panel:GetChild('row1'):GetChild('slot'):GetChild('icon').imageId==baseIcon('burning_blood'),'legacy list restore')
+ local single=panel:GetChild('single')
+ assert(h.relicUI.selectedIndex==1 and h.relicUI.selected.id=='burning_blood')
+ assert(single:GetChild('icon').imageId==baseIcon('burning_blood'),'legacy first-page atlas')
+ assert(h.relicUI:turn(1) and h.relicUI.selectedIndex==2 and h.relicUI.selected.id=='kunai')
+ assert(single:GetChild('icon').imageId==baseIcon('kunai'),'legacy next-page atlas')
+ assert(h.relicUI:turn(-1) and h.relicUI.selectedIndex==1 and h.relicUI.selected.id=='burning_blood')
+ assert(single:GetChild('icon').imageId==baseIcon('burning_blood'),'legacy previous-page atlas')
+ assert(h:closeDeck() and not panel.visible)
 end
 print('BATTLE_RELIC_ICONS_SCOPE_PASS')`);
   const result=runLua(script);assert.equal(result.status,0,result.stdout+result.stderr);assert.match(result.stdout,/BATTLE_RELIC_ICONS_SCOPE_PASS/);

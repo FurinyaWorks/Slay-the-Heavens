@@ -44,12 +44,17 @@ local function control()
  function c:SetLocalScale(...)end
  return c
 end
-local owner={run=run,upgradeRows={card},selected=1,visible=true,picker='upgrade'}
+-- The current camp controller receives a context and the real detached room view.
+local campRun=require('abyss_run').new(require('abyss_data'),1)
+campRun.deck={card};campRun.phase='node';campRun.nodeFlow={type='camp',complete=false}
+local node=require('abyss_nodes').roomView(campRun,{}).node
+detached(node.upgradeCards[1])
+local owner={run=campRun,upgradeRows={card},selected=1,visible=true,picker='upgrade'}
 local root=control();local preview
-local ui={child=function()return root end,show=function()end,state=function()end,action=function()end,
+local ui={self=owner,child=function()return root end,show=function()end,state=function()end,action=function()end,
  fillCard=function(_,_,_,look)if look.inspectOnly and look.instance.upgraded then preview=look.instance end end}
-local camp=modules.abyss_node_ui_camp.new(owner,ui)
-camp:render({upgradeCards={card}})
+local camp=modules.abyss_node_ui_camp.new(ui)
+camp:render(node)
 detached(owner.upgradeRows[1]);detached(preview)
 assert(preview.upgraded and preview.upgrades==1 and not card.upgraded,'preview is read only')
 assert(Combat.copy==Copy.copy,'legacy API remains unchanged after real callers')

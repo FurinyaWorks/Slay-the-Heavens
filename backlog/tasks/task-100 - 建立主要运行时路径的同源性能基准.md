@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 07:43'
+updated_date: '2026-11-29 07:46'
 labels:
   - 待验
   - delivery-verify
@@ -111,4 +111,8 @@ v2.1.2 怪物夹具：75170原四文件9项为5通过4个名称红；在f8edfd72
 集成时复用已合 #1139 的实际 Merchant 夹具原字节，移除本片重复 Merchant 改动；商店原严格断言保留。其余已审名称桥接不变。
 
 2026-11-29 Artifact intent 原7链夹具修复：基线 a55b1efa 原样 node --test tests/intent-artifact-preview.test.mjs 为首 Lua 3/4、JS exit1（:15 将 compact 文案当 detailed）。按已合 #1128/d8d313 的真实入口，support 现在先读 compact native powerTips、校验 actor/battle 身份并实际 dismiss，再调用既有 showStatus(1) 读取详细卡；原 Weak 抵挡、所有 Artifact charges、顺序、执行、回滚、RNG 断言保留。stock 另验证 compact 策略/负面效果并攻击4且无详细 Weak 文字。最终原 JS 同命令 7脚本共15组全部通过（约105s，原各脚本90s限制不改）；原生2负控分别只污染 compact copy.text 与详细 text.text、保持模型真值，均在真实 UI 断言失败。证据 latency-audit/intent-preview 的 baseline-red/full-chain-green/mutant-*.log 与 mutation-results.json，源只2 Lua夹具、无生产变更。等待独立源码复审和集成；Full Hosted、正式GIL/性能及设备验收仍待，未宣称发布通过。
+
+2026-11-29 /root：继续按实际 Hosted Full 46229601798 的剩余业务回归红项收口，隔离 fix/v212-live-fixture-contracts。先核当前已批准的遗物单件翻页、角色准入、实际页面ready和事件组件依赖，再复现并修正旧测试输入；如发现真实产品缺陷单独先红后绿修复。保持所有原数据/RNG/失败恢复断言，和原Full/容量/性能预算。最终由不同子会话独审后按精确源合入，统一Full与最终GIL验收仍待进行。
+
+2026-11-29 /root：live-fixture片7个既有测试/夹具按真实批准合同收口。#928遗物单件翻页两个profile与本地图标通过；#790 Camp使用ctx及真实Nodes.roomView，完整拷贝图、alias/cycle与升级预览只读断言保留；Geo首节点由真实OnUpdate完成；原生7个startup/update异常场景等待页面ready，exit场景先以真实confirm结束强制选牌。#902已有第28个地图用例的JS标记同步；#949仅迁移叙事archive lookup key，全文和每字段变异仍校验；#1091未完立绘保持备用背景。原样红日志保留，17个独特JS用例通过（relic1、lore4、map6、nodecopy1、nativefailure1含7Lua、Geo1含4workKey、character browser3），包含所有原业务与负控断言；原生辅助7/7另记不重复累加。未改生产、资源、原始oracle、预算或时间限制，所有LFS按原OID恢复。来源历史后继由history最终登记，待不同子会话独审和同SHA Hosted Full/Licenses/GIL/正式性能；不勾AC，发布BLOCKED。
 <!-- SECTION:NOTES:END -->

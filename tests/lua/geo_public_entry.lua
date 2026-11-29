@@ -63,6 +63,7 @@ local function native(workKey)
  assert(host.mode=='map' and host.mapUI.navigationEnabled and host.run==run)
  local first=F.Nodes.available(run,host.map)[1]
  assert(first and host.mapUI:choose(first.id))
+ finishOpening(host) -- The real native scheduler publishes the admitted room after preparation.
  assert(host.mode=='battle' and run.phase=='combat' and host.run==run)
  for _,held in ipairs(run.combat.hand)do assert(not held.cardId:match('^RD2%-'))end
 end

@@ -19,6 +19,13 @@ local function canvas()
     local root=F.Viewport.apply(c,1280,720)
     return c,root
 end
+local function awaitPage(ui)
+    for _=1,80 do
+        if not(ui.pageReveal and ui.pageReveal:covered())then assert(not ui.disabled);return end
+        OnUpdate(0.05)
+    end
+    error('native page did not become ready before failure injection')
+end
 local function startup(hostFlag,layoutFlag,profile)
     local c,root=canvas()
     local updates,signals,lines=nil,0,{}
@@ -60,6 +67,7 @@ local function startup(hostFlag,layoutFlag,profile)
     local ok,why=pcall(function()dofile("src/lua/abyss_ui.lua");OnStart()end)
     GameUI.new,print=actualNew,actualPrint
     assert(ok,why)
+    if ui then awaitPage(ui) end
     return ui,root,function()return updates,signals end,lines,function()Seed.next=actualSeed end
 end
 local function diagnostic(root,phase)
@@ -96,7 +104,9 @@ local function finishOpening(ui)
 end
 local function battle(ui,root,finishFeedback,competition)
     local character,card=competition and 'ironclad' or 'watcher',competition and 'warcry' or 'third_eye'
-    assert(ui:start());assert(ui:selectCharacter('traveler'));assert(ui:selectElement(character));assert(ui:confirmCharacter())
+    assert(ui:start());awaitPage(ui)
+    assert(ui:selectCharacter('traveler'));assert(ui:selectElement(character));awaitPage(ui)
+    assert(ui:confirmCharacter())
     finishOpening(ui)
     eq(ui.run.campaignProfile,competition and 'competition-two-act' or 'full-source')
     if ui.prologue then ui.prologue:cancel() end
@@ -104,9 +114,12 @@ local function battle(ui,root,finishFeedback,competition)
     if competition then
         assert(ui.run.nodeFlow.event.id=='neow')
         assert(click(root,'nodePanel/eventView/option1'))
+        finishOpening(ui)
         eq(#ui.run.nodeFlow.event.rewards,2)
         assert(click(root,'nodePanel/eventView/option1')) -- actual mini Lament keeps the base maximum
+        finishOpening(ui)
         assert(click(root,'nodePanel/eventView/option1'))
+        finishOpening(ui)
         eq(ui.run.phase,'map')
     end
     -- Exact unit entry deck; no natural acquisition, HP, energy or enemy overrides.
@@ -119,12 +132,13 @@ local function battle(ui,root,finishFeedback,competition)
         assert(first and first.floor==1 and ui.mapUI:choose(first.id))
     else assert(Run.startCombat(ui.run,"raven_adept_solo"))end
     ui:refresh()
+    finishOpening(ui)
     local slot
     for i,c in ipairs(ui.run.combat.hand) do if c.cardId==card then slot=i;break end end
     assert(slot);click(root,"battlePanel/card"..slot);click(root,"battlePanel/playArea")
     eq(ui.battleUI.busy,true)
     if competition then assert(ui.run.combat.pendingHandChoice)else assert(ui.run.combat.pendingScry)end
-    if finishFeedback then drain(ui);eq(ui.choiceUI.visible,true) end
+    if finishFeedback then drain(ui);awaitPage(ui);eq(ui.choiceUI.visible,true) end
     return ui.run.combat
 end
 local function noRevival(ui,root,expectedRun,message)
@@ -137,7 +151,9 @@ end
 test("undeclared host flag keeps the unified production selection available",function()
     local ui,root,state,lines,restore=startup(nil,true)
     assert(ui);eq(state(),true);eq(root:GetChild("characterPanel").visible,false);eq(root:GetChild("choicePanel").visible,false)
-    assert(F.start(ui));finishOpening(ui);eq(ui.run.characterProfile,nil);eq(ui.run.maxHp,80);eq(#ui.run.deck,10)
+    assert(ui:start());awaitPage(ui)
+    assert(ui:selectCharacter('traveler'));assert(ui:selectElement('ironclad'));awaitPage(ui)
+    assert(ui:confirmCharacter());finishOpening(ui);eq(ui.run.characterProfile,nil);eq(ui.run.maxHp,80);eq(#ui.run.deck,10)
     assert(table.concat(lines,"\n"):find("ABYSS_UI ready",1,true));restore()
 end)
 test("missing formal layout produces startup diagnostic and never reports ready",function()
@@ -181,7 +197,9 @@ test("update failure during feedback cancels presentation without replaying comm
 end)
 test("update failure while exit confirmation is open hides it and rejects its old settlement callback",function()
     local ui,root,state,_,restore=startup(true,true,'full-source')
-    battle(ui,root,true);assert(ui:openExit());eq(root:GetChild("exitPanel").visible,true)
+    local s=battle(ui,root,true)
+    assert(click(root,"choicePanel/confirm"));drain(ui);awaitPage(ui);eq(s.pendingScry,nil)
+    assert(ui:openExit());eq(root:GetChild("exitPanel").visible,true)
     local oldConfirm=hit(root,"exitPanel/confirm").click
     failUpdate();eq(state(),false);local message=diagnostic(root,"update")
     eq(oldConfirm(),false);eq(select(2,state()),0);noRevival(ui,root,ui.run,message);restore()
