@@ -54,15 +54,19 @@ function M.install(owner, _ownership, host, _dependencies)
         local hot = owner.hover == slot
         return hot and R.hoverScale or R.scale, hot and R.hoverLift or 0
     end
+    local function moveReward(box,count,index,anim)
+        local x=(index-1-(count-1)/2)*R.step
+        box:SetAnchoredPosition(x,R.y+anim.lift+anim.rise)
+        box:SetLocalScale(anim.scale,anim.scale,1)
+        return x
+    end
     local function placeReward(box, count, index, anim, hot)
         local hit = box:GetChild('hit')
         hit:SetAnchoredPosition(0,0)
         hit:SetSizeDelta(L.card.size[1],L.card.size[2])
         hit:SetLocalScale(1,1,1)
         hit.localRotationZ = 0
-        local x = (index - 1 - (count - 1) / 2) * R.step
-        box:SetAnchoredPosition(x, R.y + anim.lift + anim.rise)
-        box:SetLocalScale(anim.scale, anim.scale, 1)
+        local x=moveReward(box,count,index,anim)
         box.localRotationZ = 0
         box:GetChild("glow"):SetVisible(hot)
         -- Later siblings draw on top: neighbours first, the hovered card last.
@@ -74,7 +78,12 @@ function M.install(owner, _ownership, host, _dependencies)
     end
     local function refreshHover()
         local view=host.cardView
-        return view and view.refreshHover()
+        if not view then return false end
+        if not owner.rewardView then return view.refreshHover() end
+        if not view.refreshReward(owner.rewardView) then return false end
+        if owner.info and not owner:cardHelpReady(owner.info) then return false end
+        host.renderInfo(owner.run.combat)
+        return true
     end
     function owner:setHover(slot)
         local run = self.run
@@ -88,7 +97,7 @@ function M.install(owner, _ownership, host, _dependencies)
         self:render(true)
     end
     return {
-        placeHandHit=placeHandHit, placeCard=placeCard, rewardTarget=rewardTarget, placeReward=placeReward, canHover=canHover
+        placeHandHit=placeHandHit, placeCard=placeCard, rewardTarget=rewardTarget, placeReward=placeReward, moveReward=moveReward, canHover=canHover
     }
 end
 return M
