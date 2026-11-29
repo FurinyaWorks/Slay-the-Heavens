@@ -3,13 +3,15 @@ local C,A,D,R,AI,B,Actions=require('abyss_combat'),require('abyss_actor'),requir
  require('abyss_sts_random'),require('abyss_enemy_ai'),require('abyss_time_eater'),require('abyss_card_actions')
 local Run,Q=require('abyss_run'),require('abyss_encounter_queue')
 local count,failed=0,0
+local mutationCase=rawget(_G,'ABYSS_MUTATION_CASE')
 local function eq(a,b,label)assert(a==b,'[TIME_EATER_ASSERT '..(label or 'value')..'] '..tostring(a)..' ~= '..tostring(b))end
 local function same(a,b)
  eq(type(a),type(b));if type(a)~='table'then eq(a,b);return end
  for k,v in pairs(a)do same(v,b[k])end;for k in pairs(b)do assert(a[k]~=nil,'unexpected '..tostring(k))end
 end
 local function test(name,fn)
- if ABYSS_MUTATION_CASE and ABYSS_MUTATION_CASE~=name then return end
+ if mutationCase and mutationCase~=name then return end
+ if mutationCase then count=count+1;fn();return end
  count=count+1;local ok,why=pcall(fn);if not ok then failed=failed+1 end
  print((ok and 'PASS 'or 'FAIL ')..name..(ok and ''or ': '..tostring(why)))
 end
@@ -233,7 +235,21 @@ end)
 test('Haste HealAction captures signed amount at takeTurn rather than forcing half HP at resolution',function()
  local s,e=battle();e.hp=300;force(e,'haste');B.beforeAction(s,e,e.intents[e.intentIndex])
  eq(e.timeEaterHealAmount,-72);e.hp=290
- B.execute(C,s,{op='timeEater',kind='heal'},e,Actions);eq(e.hp,218)
+ local heal={op='timeEater',kind='heal'}
+ B.execute(C,s,heal,e,Actions);eq(e.hp,218)
+ for _,lifecycle in ipairs({
+  {name='defeated',hp=0}, {name='escaped',hp=100,flag='escaped'},
+  {name='dying',hp=100,flag='isDying'}, {name='dormant',hp=100,flag='halfDead'},
+ })do
+  e.hp,e.timeEaterHealAmount=lifecycle.hp,50
+  if lifecycle.flag then e[lifecycle.flag]=true end
+  local n=#s.events
+  assert(B.execute(C,s,heal,e,Actions))
+  assert(e.hp==lifecycle.hp,'[ABYSS_ASSERT time-eater-inactive-haste:inactive actor cannot heal] '..lifecycle.name)
+  eq(e.timeEaterHealAmount,50,'inactive action must leave captured amount alone')
+  eq(#s.events,n,'inactive action must not publish heal')
+  if lifecycle.flag then e[lifecycle.flag]=nil end
+ end
 end)
 test('source public Run boss entry RNG rewards and no-repeat settlement',function()
  local run=Run.new(D,'42',{experimental=true,campaign=true});run.act,run.floor,run.encounters=3,50,Q.new('42',3)
@@ -255,4 +271,5 @@ test('native Chinese metadata exposes zero countdown Head Slam draw and complete
  local theme=require('abyss_theme');assert(theme.icon.status.time_warp);assert(theme.icon.status.draw_reduction)
 end)
 print('TIME_EATER '..count..' groups; '..failed..' failed')
+assert(not mutationCase or count==1,'unknown or duplicate Time Eater mutation case')
 assert(count>0 and failed==0,'Time Eater source contract regression')

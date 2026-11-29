@@ -58,5 +58,15 @@
     "caseName": "random autoplay with one live target consumes exactly one draw and attacks that actor",
     "marker": "[ABYSS_ASSERT queued-one-live:only live target takes damage]",
     "assertionSource": "assert(live.hp==hp-6,"
+  },
+  {
+    "id": "time-eater-inactive-haste",
+    "source": "src/lua/abyss_time_eater.lua",
+    "before": "if not A.isActive(source)then return true end",
+    "after": "-- mutation: allow Haste on an inactive actor",
+    "test": "tests/lua/time_eater.lua",
+    "caseName": "Haste HealAction captures signed amount at takeTurn rather than forcing half HP at resolution",
+    "marker": "[ABYSS_ASSERT time-eater-inactive-haste:inactive actor cannot heal]",
+    "assertionSource": "assert(e.hp==lifecycle.hp,"
   }
 ]
