@@ -1,4 +1,5 @@
 import {authenticateDevelopBackflow} from './develop-release-backflow-source.mjs';
+import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';
 import {authorizeRebasedRelease,beforeRebasedRelease} from './rebased-release-source.mjs';
 import {beforeReconciledReleaseSource} from './release-integration-source.mjs';
 import {beforeReleaseUiCloseoutSource,ownsReleaseUiCloseoutSource,releaseUiCloseoutPriorRead} from './release-ui-closeout-source.mjs';
@@ -190,17 +191,23 @@ export function beforeMapDeckSource(path,source,read){
  const deckPath='src/lua/abyss_deck_ui.lua';
  const rawRead=read;
  const mapPath='src/lua/abyss_map_ui.lua';
+ const viewPath='src/lua/abyss_game_ui_view.lua';
  const beforeOwner=(owner,raw)=>owner===deckPath?beforeReleaseDeckPointer(owner,beforeStsDetailSource(owner,raw)):
-  owner===mapPath?beforeReleaseClosureFixture(owner,raw):raw;
+  owner===mapPath?beforeReleaseClosureFixture(owner,raw):beforeStableBattleBackflow(owner,raw);
  // Remember exact linked deck samples before either inverse. The reviewed
  // successor and its immediate predecessor must never be interchangeable reads.
  let deckObserved;
+ let viewObserved;
  const liveSource=source;
  source=beforeOwner(path,source);
  const productionPrimary=Object.hasOwn(productionMapDeckSources,path)&&
   uniformCurrent(source,productionMapDeckSources[path].after);
  const sampleOwner=(owner,...args)=>{
   const raw=rawRead(owner,...args);
+  if(owner===viewPath){
+   if(viewObserved!==undefined)assert.equal(raw,viewObserved,'map deck linked owner identity: '+owner);
+   viewObserved=raw;
+  }
   if(owner!==deckPath)return raw;
   const lf=typeof raw==='string'?normalize(raw):raw;
   const observation=typeof lf==='string'&&!lf.includes('\r')&&
@@ -227,6 +234,9 @@ export function beforeMapDeckSource(path,source,read){
   const live=rawRead(path,'utf8');
   assert(typeof live==='string'&&live.replaceAll('\r\n','\n')===liveSource.replaceAll('\r\n','\n')
    &&beforeOwner(path,live)!==live,'map deck linked owner identity: '+path);
+ }
+ if(path===viewPath&&source!==liveSource){
+  assert.equal(sampleOwner(path,'utf8'),liveSource,'map deck linked owner identity: '+path);
  }
  read=(owner,...args)=>beforeOwner(owner,sampleOwner(owner,...args));
   if(assertProductionMapDeckOwners(path,source,read)&&path==='src/lua/abyss_map_ui.lua'){

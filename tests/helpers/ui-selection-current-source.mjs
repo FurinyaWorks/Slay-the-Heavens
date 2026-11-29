@@ -1,10 +1,20 @@
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeCurrentHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
+import {beforeCurrentHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
 import assert from 'node:assert/strict';
+import {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {uiEntranceOwns} from './ui-entrance-source.mjs';
 import {beforeNodeNoticeSource} from './reward-current-source.mjs';
+import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
 import {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';
 import {beforeReleaseClosureFixture,rewardTitleSources,selectionRawEntranceReplay} from './release-closure-fixture-source.mjs';
+import {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';
+import {assertHotfixPortraitFeedbackCurrent,beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
+import {assertHotfixCardReadingCurrent} from './hotfix-card-reading-source.mjs';
+import {readCurrentDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
+import {readCurrentCardChoiceSource} from './hotfix-card-choice-source.mjs';
 
 // Replay the exact active fixture and copier predecessors without replacing prior receipts.
 const receipts=Object.freeze({
@@ -788,9 +798,12 @@ function beforeReceipt(path,source,binding){
 export function beforeSelectionReceiptSource(path,source){
  if(path===starterBrowserThemePath)source=beforeReceipt(path,source,starterBrowserThemeReceipt);
  if(path===mapRouteIconFixturePath)source=beforeReleaseClosureFixture(path,source);
- if(path===selectionLayoutPath)source=beforeReceipt(path,source,releaseSelectionOverlay);
+ if(path===selectionLayoutPath)source=beforeReceipt(path,beforeReleaseEnemyClearance(path,source),releaseSelectionOverlay);
  if(path===selectionLayoutPath)source=beforeReceipt(path,source,selectionLayoutCurrent);
- if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,source,selectionRawEntranceReplay),returnedReadingReplay);
+ if(path===returnedReadingReplayPath){
+  source=beforeHotfixRetirementSource(path,beforeHotfixNodeDestroy(path,source));
+  source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);
+ }
  if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);
  if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,currentDetachedCopier),tinyHouseTraceCopier);
  if(path===copierPath)source=beforeReceipt(path,source,releaseDetachedBackflowCopier);
@@ -811,7 +824,13 @@ export function checkedSelectionReceiptRead(read){
   const raw=read(path,encoding),binding=activeReceipt(path);
   if(binding){
    const source=decodedSelectionSource(raw);
-   assert(uniformSelectionSource(source)&&exactSourceMatches(source,binding.current),
+   let prior=source;
+   if(path===returnedReadingReplayPath){
+    prior=beforeHotfixNeowRender(path,source);
+    assert.notEqual(prior,source,'fresh complete integration source: '+path);
+   }
+   if(path===selectionLayoutPath||path===returnedReadingReplayPath)prior=beforeReleaseEnemyClearance(path,prior);
+   assert(uniformSelectionSource(source)&&exactSourceMatches(prior,binding.current),
     'fresh complete integration source: '+path);
   }
   return raw;
@@ -887,15 +906,24 @@ const combinedNodeNotice=Object.freeze({
 });
 export function beforeSelectionNodeNoticeSource(path,raw){
  if(path!==selectionNodeNoticePath)return raw;
- const source=decodedSelectionSource(raw);
+ const source=beforeHotfixRetirementSource(path,beforeHotfixNodeDestroy(path,decodedSelectionSource(raw)));
  const prior=beforeReceipt(path,source,combinedNodeNotice);
  assert(prior!==source,'combined linked owner identity: '+path);
  return Buffer.isBuffer(raw)?Buffer.from(prior):prior;
 }
 
-export function checkedSelectionEntranceRead(read){
+export function checkedSelectionEntranceRead(read,project=(_path,source)=>source){
+ const readCurrent=(path,encoding)=>{
+  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));
+  const retry=beforeCurrentHotfixChoiceRetry(path,raw,'fresh current production source: ');
+  const choice=readCurrentCardChoiceSource(path,retry);
+  const reward=beforeCurrentHotfixRewardAnimation(path,choice,'fresh current production source: ');
+  const detail=readCurrentDetailReentrySource(path,reward);
+  assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,detail,'fresh current production source: '));
+  return project(path,raw);
+ };
  return (path,encoding)=>{
-  const raw=checkedReleaseEntranceOwner(path,read(path,encoding),read);
+  const raw=checkedReleaseEntranceOwner(path,readCurrent(path,encoding),readCurrent);
   if(!uiEntranceOwns(path))return raw;
   const source=decodedSelectionSource(raw);
   assert(uniformSelectionSource(source),'uniform current Selection entrance source: '+path);

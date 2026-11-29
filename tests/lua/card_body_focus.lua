@@ -76,4 +76,70 @@ assert(rewards.deckUI.focusRead and rewards.deckUI.visible and not offers.cardRe
 offers.cards={'defend'}
 rewards:update(.05)
 assert(not rewards.deckUI.visible and not offers.cardResolved,'old offer retained the reader')
+-- Real mobile pointer end callbacks should not repaint a settled battle.
+local function verifyReadClose(kind)
+    local counters={full=0,enemies=0,cards=0}
+    local function spy(object,key,counter)
+        local original=assert(object[key])
+        object[key]=function(...)
+            counters[counter]=counters[counter]+1
+            return original(...)
+        end
+    end
+    local Render=require('abyss_battle_render')
+    local install=Render.install
+    local ports,renderHost
+    Render.install=function(owner,ownership,facade,deps)
+        local api=install(owner,ownership,facade,deps)
+        ports,renderHost=deps,facade
+        return api
+    end
+    local host,ui,panel,dispatch=H.setup({'defend','strike'},nil,{touchScreen=function()return true end})
+    Render.install=install
+    spy(ui,'render','full')
+    spy(ports,'renderEnemies','enemies')
+    spy(assert(renderHost.cardView),'renderCards','cards')
+    ui:render()
+    for key,count in pairs(counters)do assert(count==1,'invalid positive render probe: '..key) end
+    local card=panel:GetChild('card1')
+    assert(not D.bodyOverflows(card:GetChild('label')),'close fixture must use ordinary short text')
+    local battle=host.run.combat
+    local uid=battle.hand[1].uid
+    local energy,hand,discard=battle.energy,#battle.hand,#battle.discard
+    local function resetCounts()for key in pairs(counters)do counters[key]=0 end end
+    local function noPaint(phase)
+        for key,count in pairs(counters)do
+            assert(count==0,('%s %s repainted %s %d times'):format(kind,phase,key,count))
+        end
+    end
+    resetCounts()
+    dispatch('card1','down',81);host:update(.36)
+    local info=assert(ui.info,'hold did not open card details')
+    assert(info.uid==uid and info.press and info.press.touch==81)
+    noPaint('opening')
+    dispatch('card1',(kind=='draggingUp' or kind=='mutatedUp') and 'up' or kind,82)
+    assert(ui.info==info,'a different pointer dismissed card details')
+    noPaint('foreign pointer')
+    if kind=='draggingUp' then
+        local up=card:GetChild('hit').listeners.up
+        up({touchId=81,dragging=true})
+    else
+        if kind=='mutatedUp' then battle.hand[1].costForTurn=0 end
+        dispatch('card1',kind=='mutatedUp' and 'up' or kind,81)
+    end
+    assert(not ui.info and not host.deckUI.visible,'ending short read left a reader visible')
+    if kind=='mutatedUp' then
+        assert(counters.full>=1 and counters.enemies>=1 and counters.cards>=1,'changed card face did not take full fallback')
+    else noPaint('release') end
+    resetCounts()
+    dispatch('card1','click',81)
+    assert(not ui.selected and not ui.gesture and not ui.carry and battle.energy==energy
+        and #battle.hand==hand and #battle.discard==discard,'ending read replayed the consumed click')
+    noPaint('trailing click')
+    host:disable()
+end
+if require('abyss_theme').presentationProfile=='official-assets-first' then
+    for _,kind in ipairs({'up','exit','endDrag','draggingUp','mutatedUp'})do verifyReadClose(kind) end
+end
+
 print('CARD_BODY_FOCUS_PASS')
