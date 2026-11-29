@@ -495,9 +495,10 @@ function M.chooseCard(run,token,uid)
     if run.phase~="combat" then return false,"not_in_combat" end
     -- Core may already have won before reward preparation fails. Keep this
     -- whole public command retryable, with all original UI/entity references.
-    local restore=require('abyss_snapshot').capture(run)
+    local snapshot=require('abyss_snapshot')
+    local restore,owner=snapshot.capture(run,run.combat)
     local called,ok,reason=pcall(function()
-        local accepted,detail=Combat.chooseCard(run.combat,token,uid)
+        local accepted,detail=Combat.chooseCard(run.combat,token,uid,owner)
         if accepted then
             syncBattlePotions(run)
             run.gold=run.combat.player.gold
@@ -510,8 +511,9 @@ function M.chooseCard(run,token,uid)
         end
         return accepted,detail
     end)
-    if not called then restore();error(ok,0)end
+    if not called then restore();snapshot.release(owner);error(ok,0)end
     if not ok then restore()end
+    snapshot.release(owner)
     return ok,reason
 end
 
