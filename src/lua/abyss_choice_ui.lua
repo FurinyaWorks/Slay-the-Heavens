@@ -117,7 +117,17 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
     local function selected(uid)
         for i,value in ipairs(view.selected) do if value==uid then return i end end
     end
-    local function paintCard(face,instance)
+    local function paintArt(face,definition,nativeArt,uid,owns)
+        if not owns() then return false end
+        local art=face:GetChild('art')
+        local function ownsArt() return owns() and art.alive~=false end
+        if not ownsArt() then return false end
+        CardDisplay.writeArt(art,definition,function(control,id)control:SetImage(platform.imageSource,id)end,face,ownsArt)
+        if not ownsArt() then return false end
+        CardDisplay.writeNativeArt(face,definition,nativeArt,platform,art,uid)
+        return owns()
+    end
+    local function paintCard(face,instance,owns)
         local battle=view.context.battle
         local definition=Combat.cardDefinition(battle,instance)
         local display=assert(presentation[instance.cardId],"missing choice presentation "..instance.cardId)
@@ -127,8 +137,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         CardDisplay.writeBody(face:GetChild('label'),CardDisplay.combatText(display,definition,instance,
             Combat.cardPreview(battle,instance),battle),face)
         face:GetChild('cost').text=definition.cost==-2 and '' or definition.costMode=='all_energy' and 'X' or tostring(definition.cost)
-        CardDisplay.writeArt(face:GetChild('art'),definition,function(control,id)control:SetImage(platform.imageSource,id)end,face)
-        CardDisplay.writeNativeArt(face,definition,display.nativeArt,platform,face:GetChild('art'),instance.uid)
+        if not paintArt(face,definition,display.nativeArt,instance.uid,owns) then return end
         local printed=battle.catalog.cards[instance.cardId]
         local base=instance.upgraded and printed.upgrade and printed.upgrade.cost or printed.cost
         return definition,base
@@ -136,12 +145,22 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
     local function paintSkin(face,definition,base,picked)
         CardSkin.apply(face,definition,platform,{cost=definition.cost,baseCost=base,selected=picked,surfaceScope='choice'})
     end
+    local function faceOwner(face)
+        local generation=view.generation
+        return function()
+            return view.generation==generation and alive() and face.alive~=false
+        end
+    end
     local function paintCell(entry)
         local binding=entry.binding
+        local faceCurrent=faceOwner(entry.face)
+        local function owns() return entry.binding==binding and faceCurrent() end
         require('abyss_page_reveal').registerSource(platform,'choicePanel')
-        if not alive() or entry.binding~=binding or entry.face.alive==false then return end
-        entry.definition,entry.base=paintCard(entry.face,binding.instance)
-        entry.order=nil
+        if not owns() then return false end
+        local definition,base=paintCard(entry.face,binding.instance,owns)
+        if not definition then return false end
+        entry.definition,entry.base,entry.order=definition,base,nil
+        return true
     end
     local function paintCellSelection(entry)
         local order=selected(entry.binding.instance.uid) or false
@@ -165,6 +184,19 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
             end
         end
     end
+    local function paintStaticFace(box,face,card,picked,kind,order)
+        if kind=='potion' then
+            caption(box,(order and '已选 '..order..' · ' or '')..card.name..'\n'..card.text)
+            return true
+        end
+        local definition,base=paintCard(face,card,faceOwner(face))
+        if not definition then return false end
+        paintSkin(face,definition,base,picked)
+        -- Keep the native button's semantic caption; only the shared face is visible.
+        caption(box,face:GetChild('name').text..'\n'..face:GetChild('type').text
+            ..' · 费用 '..face:GetChild('cost').text..'\n'..face:GetChild('label').text)
+        return true
+    end
     local function paintStaticCards(kind)
         for slot=1,PAGE_SIZE do
             local box=child("card"..slot)
@@ -179,15 +211,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
                 box:GetChild('orderPlate'):SetVisible(kind~='potion' and picked)
                 box:GetChild('order'):SetVisible(kind~='potion' and picked)
                 box:GetChild('order').text=order and '已选 '..order or ''
-                if kind=='potion' then
-                    caption(box,(order and '已选 '..order..' · ' or '')..card.name..'\n'..card.text)
-                else
-                    local definition,base=paintCard(face,card)
-                    paintSkin(face,definition,base,picked)
-                    -- Keep the native button's semantic caption; only the shared face is visible.
-                    caption(box,face:GetChild('name').text..'\n'..face:GetChild('type').text
-                        ..' · 费用 '..face:GetChild('cost').text..'\n'..face:GetChild('label').text)
-                end
+                if not paintStaticFace(box,face,card,picked,kind,order) then return end
                 for _,state in ipairs(states) do
                     local buttonState=box:GetChild("hit"):GetChild(state)
                     for _,name in ipairs({'border','plate','label'})do

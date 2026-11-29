@@ -146,6 +146,50 @@ publish(28)
 platform.presentationPage=closeDuringRegistration
 assert(pcall(ui.setPresentation,ui,presentation) and not ui.visible)
 
+local function repaintReentry(destroy)
+    publish(29)
+    local face=grid.items[0]:GetChild('face')
+    local art=face:GetChild('art')
+    local oldHit=grid.items[0]:GetChild('hit')
+    local event={touchId=29}
+    oldHit.listeners.down(event);oldHit.listeners.up(event)
+    local successor=scry(30)
+    local replaced=false
+    local staleWrites=0
+    local setImage,setSize,setPosition=art.SetImage,art.SetSizeDelta,art.SetAnchoredPosition
+    art.SetSizeDelta=function(control,...)
+        if replaced then staleWrites=staleWrites+1 end
+        return setSize(control,...)
+    end
+    art.SetAnchoredPosition=function(control,...)
+        if replaced then staleWrites=staleWrites+1 end
+        return setPosition(control,...)
+    end
+    art.SetImage=function(control,...)
+        setImage(control,...)
+        art.SetImage=setImage
+        grid.destroyOnRefresh=destroy
+        assert(ui:refresh(successor,true))
+        ui:update();ui:update()
+        assert(ui.run==successor and ui:presentationReady())
+        assert(face.alive~=destroy)
+        replaced=true
+    end
+    local painted,why=pcall(grid.recycle,grid,0,grid.indexBase)
+    assert(replaced and painted,why)
+    assert(staleWrites==0,'superseded art paint wrote geometry after replacement')
+    art.SetSizeDelta,art.SetAnchoredPosition=setSize,setPosition
+    assert(not oldHit.click(event) and #ui.selected==0)
+    local hit=grid.items[0]:GetChild('hit')
+    local live={touchId=30}
+    hit.listeners.down(live);hit.listeners.up(live)
+    assert(hit.click(live) and ui.run==successor and ui.selected[1]==ui.cards[1].uid)
+    grid.destroyOnRefresh=false
+    ui:close()
+end
+repaintReentry(true)
+repaintReentry(false)
+
 local function invalid(control)
     rawset(control,'alive',false)
     for _,key in ipairs({'GetChild','SetVisible','RefreshItems','SetAsLastSibling'})do

@@ -55,7 +55,7 @@ function M.new(grid,columns,bind,paint,paintSelection)
     end
     local function paintBinding(entry,binding,current)
         if entry.hit.alive==false or entry.face.alive==false or entry.label.alive==false then return false end
-        paint(entry)
+        if not paint(entry) then return false end
         if not current() or entry.binding~=binding then return false end
         paintSelection(entry)
         if not current() or entry.binding~=binding or entry.hit.alive==false then return false end
@@ -126,9 +126,9 @@ function M.new(grid,columns,bind,paint,paintSelection)
             if not owns(epoch) then return end
             local binding=entry.binding
             if control.alive~=false and binding and binding.context==self.context then
-                if full then paint(entry) end
+                local painted=not full or paint(entry)
                 if not owns(epoch) then return end
-                if control.alive~=false and entry.binding==binding then paintSelection(entry) end
+                if painted and control.alive~=false and entry.binding==binding then paintSelection(entry) end
             end
         end
     end

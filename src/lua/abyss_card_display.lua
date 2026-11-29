@@ -63,12 +63,14 @@ local function placePortrait(control,definition,face,reference)
     end
     return true
 end
-function M.writeArt(control,definition,picture,face)
+function M.writeArt(control,definition,picture,face,owns)
     local image,status,source=M.art(definition)
     local reference=face and CardSkin.referenceGeometry(face)
     local width,height=portraitSize(source,status,reference)
     local pictured=picture(control,image)~=false
+    if owns and not owns() then return false end
     local sized=control:SetSizeDelta(width,height)~=false
+    if owns and not owns() then return false end
     local placed=placePortrait(control,definition,face,reference)
     return pictured and sized and placed
 end
