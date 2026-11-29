@@ -12,6 +12,7 @@ import {beforeHotfixMapDeckHelperSource} from './hotfix-map-deck-helper-source.m
 import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
 import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
 import {beforeStsDetailSource} from './release-sts-detail-source.mjs';
+import {beforeHotfixDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
 
 const hash=(bytes,algorithm='sha256')=>createHash(algorithm).update(bytes).digest('hex');
 const normalize=source=>source.replaceAll('\r\n','\n');
@@ -155,7 +156,10 @@ function assertProductionMapDeckOwners(path,source,read){
   if(!Object.hasOwn(productionMapDeckSources,path)||!uniformCurrent(source,productionMapDeckSources[path].after))return;
   for(const [name,{after}] of Object.entries(productionMapDeckSources)){
     let live;
-    try{live=read(name,'utf8');}catch{assert.fail('map deck linked owner missing: '+name);}
+    try{live=read(name,'utf8');}catch(error){
+      if(error?.message==='map deck linked owner identity: '+name)throw error;
+      assert.fail('map deck linked owner missing: '+name);
+    }
     assert(uniformCurrent(live,after)||
       (name==='src/lua/abyss_game_ui_view.lua'&&uniformCurrent(live,collectorSceneView)),
       'map deck linked owner identity: '+name);
@@ -192,11 +196,15 @@ export function beforeMapDeckSource(path,source,read){
  const rawRead=read;
  const mapPath='src/lua/abyss_map_ui.lua';
  const viewPath='src/lua/abyss_game_ui_view.lua';
+ const skinPath='src/lua/abyss_card_skin.lua';
+ if(path===skinPath&&typeof source==='string'&&source.includes('\r\r\n'))return source;
  const beforeOwner=(owner,raw)=>owner===deckPath?beforeReleaseDeckPointer(owner,beforeStsDetailSource(owner,raw)):
-  owner===mapPath?beforeReleaseClosureFixture(owner,raw):beforeStableBattleBackflow(owner,raw);
- // Remember exact linked deck samples before either inverse. The reviewed
+  owner===mapPath?beforeReleaseClosureFixture(owner,raw):
+  owner===skinPath&&typeof raw==='string'&&!raw.includes('\r\r\n')?beforeHotfixDetailReentrySource(owner,raw):
+  beforeStableBattleBackflow(owner,raw);
+ // Remember exact linked deck and card-skin samples before either inverse. The reviewed
  // successor and its immediate predecessor must never be interchangeable reads.
- let deckObserved;
+ const deckOwnerSamples=new Map();
  let viewObserved;
  const liveSource=source;
  source=beforeOwner(path,source);
@@ -208,12 +216,13 @@ export function beforeMapDeckSource(path,source,read){
    if(viewObserved!==undefined)assert.equal(raw,viewObserved,'map deck linked owner identity: '+owner);
    viewObserved=raw;
   }
-  if(owner!==deckPath)return raw;
+  if(owner!==deckPath&&owner!==skinPath)return raw;
   const lf=typeof raw==='string'?normalize(raw):raw;
   const observation=typeof lf==='string'&&!lf.includes('\r')&&
    (raw===lf||raw===lf.replaceAll('\n','\r\n'))?lf:raw;
-  if(deckObserved!==undefined)assert.equal(observation,deckObserved,'map deck linked owner identity: '+owner);
-  else deckObserved=observation;
+  if(deckOwnerSamples.has(owner))assert(observation===deckOwnerSamples.get(owner),'map deck linked owner identity: '+owner);
+  else deckOwnerSamples.set(owner,observation);
+  if(owner===skinPath)return raw;
   // The unchanged card skin, view and map also occur in earlier complete
   // inputs. A raw #1080 architecture distinguishes this live cohort.
   if(productionPrimary&&beforeStsDetailSource(owner,raw)===raw&&
@@ -234,6 +243,11 @@ export function beforeMapDeckSource(path,source,read){
   const live=rawRead(path,'utf8');
   assert(typeof live==='string'&&live.replaceAll('\r\n','\n')===liveSource.replaceAll('\r\n','\n')
    &&beforeOwner(path,live)!==live,'map deck linked owner identity: '+path);
+ }
+ if(path===skinPath&&source!==liveSource){
+  const live=sampleOwner(path,'utf8');
+  assert(typeof live==='string'&&normalize(live)===normalize(liveSource)
+   &&(live===normalize(live)||live===normalize(live).replaceAll('\n','\r\n')),'map deck linked owner identity: '+path);
  }
  if(path===viewPath&&source!==liveSource){
   assert.equal(sampleOwner(path,'utf8'),liveSource,'map deck linked owner identity: '+path);
