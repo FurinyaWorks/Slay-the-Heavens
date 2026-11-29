@@ -45,9 +45,13 @@ function M.resize(self,owner)
         end
 end
 
+local function updateDeck(self,platform,dt)
+    PageReveal.registerSource(platform,'deckPanel')
+    self.deckUI:update(dt)
+end
 local function updatePrepared(self,platform,dt)
     PageReveal.registerSource(platform,'nodePanel');self.nodeUI:update(dt)
-    PageReveal.registerSource(platform,'deckPanel');self.deckUI:update(dt)
+    updateDeck(self,platform,dt)
     if self.choiceUI then self.choiceUI:update()end
     PageReveal.registerSource(platform,'mapPanel');return self.mapUI:update(dt)
 end
@@ -55,11 +59,18 @@ local function advancePreparation(self,platform,dt)
     local reveal=self.pageReveal
     if not (reveal and reveal:covered()) then return false end
     local page=reveal.intent and reveal.intent.page
+    if page=='deckPanel' then updateDeck(self,platform,dt);return true end
     PageReveal.registerSource(platform,page)
     if page=='nodePanel' then self.nodeUI:prepare(dt)
-    elseif page=='deckPanel' then self.deckUI:update(dt)
     elseif page=='choicePanel' and self.choiceUI then self.choiceUI:update()
     elseif page=='mapPanel' then self.mapUI:update(dt) end
+    return true
+end
+local function updateModal(self,platform,dt)
+    -- Route preview pauses the run, while its own deck may still be preparing.
+    if self.routeOpen and not self.menuOpen and not self.settlementBusy and not self.settlementRequested and self.deckUI.visible then
+        updateDeck(self,platform,dt)
+    end
     return true
 end
 local function updateSuspended(self,dt)
@@ -91,7 +102,7 @@ function M.update(self,platform,openingCovered,bgm)
             if platform.background then platform.background:tick() end
             if platform.portraits then platform.portraits:tick(dt,selectionCanDraw(self)) end
             self:paintArtLoading()
-            if self.exitOpen or self.settlementBusy then return true end
+            if self.exitOpen or self.settlementBusy then return updateModal(self,platform,dt) end
             if updateSuspended(self,dt) then return true end
             -- Count client update time within this run; menus/results never extend it.
             -- The terminal rule state can precede the last feedback animation.
