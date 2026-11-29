@@ -1,4 +1,5 @@
 import {prePosix16ReceiptSource} from './posix15-shape-source-inverse.mjs';
+import {beforeHotfixCardOriginFixtureSource,beforeHotfixCardOriginPreflightSource} from './hotfix-v212-card-origin-source.mjs';
 import {beforeHotfixBootstrapPreflightSource,beforeHotfixBootstrapWorkflowSource} from './hotfix-v212-bootstrap-workflow-source.mjs';
 import {beforeHotfixContentPreflightSource,hotfixV212ContentPriorRead} from './hotfix-v212-content-source.mjs';
 import {beforeHotfixMetadataPreflightSource,hotfixMetadataPriorRead} from './hotfix-v212-metadata-source.mjs';
@@ -314,7 +315,7 @@ function beforeShopPurchaseRegression(path,source){
  return source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
 }
 function beforeReleaseUiBuildSource(path,source,hotfixLegalRead){
- source=beforeCheckoutStorageSource(path,beforeHotfixCapacityPreflightSource(path,beforeHotfixRefinedPreflightSource(path,beforeHotfixLegalPreflightSource(path,beforeHotfixMetadataPreflightSource(path,beforeHotfixContentPreflightSource(path,beforeHotfixBootstrapPreflightSource(path,source)))))));
+ source=beforeCheckoutStorageSource(path,beforeHotfixCapacityPreflightSource(path,beforeHotfixRefinedPreflightSource(path,beforeHotfixLegalPreflightSource(path,beforeHotfixMetadataPreflightSource(path,beforeHotfixContentPreflightSource(path,beforeHotfixBootstrapPreflightSource(path,beforeHotfixCardOriginPreflightSource(path,source))))))));
  source=hotfixLegalEvidenceSource(path,source,hotfixLegalRead);
  if(path==='tests/build-ui-input-protection.test.mjs'&&typeof source==='string'&&!source.includes('\r\r\n')&&hash(normalize(source))==='350b6053009eb11736bca1646c4193d15413e7a3d3971ac7de55250f78d01138'){
   const prior=normalize(source).replace("'abyss_ui_templates.lua', 'abyss_deck_browser_binding.lua', 'abyss_ui_profile.lua'","'abyss_ui_templates.lua', 'abyss_ui_profile.lua'");
@@ -551,8 +552,8 @@ export function assertIntegrationSuccessorsCurrent(read=readFileSync,{capacityAd
 }
 export function beforePreflightSource(path,source,view='prior'){
  if(Object.hasOwn(Object.prototype,path))return source;
- if(view==='release-bootstrap')source=beforeHotfixBootstrapWorkflowSource(path,source);
- source=prePosix16ReceiptSource(path,beforeHotfixCapacityPreflightSource(path,beforeHotfixRefinedPreflightSource(path,beforeHotfixLegalPreflightSource(path,beforeHotfixMetadataPreflightSource(path,beforeHotfixContentPreflightSource(path,beforeHotfixBootstrapPreflightSource(path,source)))))));
+ if(view==='release-bootstrap')source=beforeHotfixCardOriginFixtureSource(path,beforeHotfixBootstrapWorkflowSource(path,source));
+ source=prePosix16ReceiptSource(path,beforeHotfixCapacityPreflightSource(path,beforeHotfixRefinedPreflightSource(path,beforeHotfixLegalPreflightSource(path,beforeHotfixMetadataPreflightSource(path,beforeHotfixContentPreflightSource(path,beforeHotfixBootstrapPreflightSource(path,beforeHotfixCardOriginPreflightSource(path,source))))))));
  source=beforeCharacterSelectionSource(path,source);
  source=beforeCharacterPreparationCiSource(path,beforeV2UiAdmission(path,beforeCoopCiSource(path,source)));
  source=beforeIntegrationSuccessor(path,source);
