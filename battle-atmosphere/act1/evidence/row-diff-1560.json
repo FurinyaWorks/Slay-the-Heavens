@@ -1,0 +1,131 @@
+{
+  "commit": "32a15219aecd145c59cb1b2fcf477e5556766e5d",
+  "geometryBlobSha256": "bec4c113aef1ff76bd15cc9cd682a572bf878ace3869cb91b7b5a7a65c2bda84",
+  "captureSha256": "8cccfc323c28f89bda2d9eff45c26b97b675ff515121c757f83860c70ae7694b",
+  "fixture": "monster-red_louse",
+  "environmentRows": 229,
+  "nativeStructure": {
+    "imageSlots": 250,
+    "containers": 6,
+    "allocated": 256,
+    "cap": 261,
+    "added": 0
+  },
+  "requiredAtlas": {
+    "DeepAmethyst": {
+      "id": 106057,
+      "slot": "paintSlot3"
+    },
+    "MutedSealReflection": {
+      "id": 106057,
+      "slot": "paintSlot169"
+    },
+    "DarkCeiling": {
+      "id": 106095,
+      "slot": "paintSlot191"
+    },
+    "NearDepth": {
+      "id": 106095,
+      "slot": "paintSlot238"
+    }
+  },
+  "variants": {
+    "A0": {
+      "added": 0,
+      "removed": 0,
+      "changedRows": [],
+      "treeSha256": "1fd263a3f8703ebdf6f3a5e2c141348b385f23803a36c8eb97df15bf36bd9be2",
+      "changedLeafProperties": 0
+    },
+    "B1": {
+      "added": 0,
+      "removed": 0,
+      "changedRows": [
+        {
+          "name": "CoolStoneShell",
+          "slot": "paintSlot2",
+          "changes": {
+            "colour": {
+              "A0": "#302a35",
+              "candidate": "#403e4d"
+            }
+          }
+        },
+        {
+          "name": "NearDepth",
+          "slot": "paintSlot238",
+          "changes": {
+            "colour": {
+              "A0": "#171c1f",
+              "candidate": "#111419"
+            }
+          }
+        }
+      ],
+      "treeSha256": "efa090c23742f74ab8db5ab94627f42741ca715f2ed24911b02127f61e96251b",
+      "changedLeafProperties": 2
+    },
+    "B2": {
+      "added": 0,
+      "removed": 0,
+      "changedRows": [
+        {
+          "name": "CoolStoneShell",
+          "slot": "paintSlot2",
+          "changes": {
+            "colour": {
+              "A0": "#302a35",
+              "candidate": "#403e4d"
+            }
+          }
+        },
+        {
+          "name": "NearDepth",
+          "slot": "paintSlot238",
+          "changes": {
+            "colour": {
+              "A0": "#171c1f",
+              "candidate": "#111419"
+            }
+          }
+        },
+        {
+          "name": "MutedSealReflection",
+          "slot": "paintSlot169",
+          "changes": {
+            "position": {
+              "A0": [
+                5,
+                -56
+              ],
+              "candidate": [
+                -443,
+                83
+              ]
+            },
+            "size": {
+              "A0": [
+                160,
+                142
+              ],
+              "candidate": [
+                136,
+                156
+              ]
+            },
+            "colour": {
+              "A0": "#93705b",
+              "candidate": "#a17e61"
+            },
+            "opacity": {
+              "A0": 0.18,
+              "candidate": 0.31
+            }
+          }
+        }
+      ],
+      "treeSha256": "576f1f98d2675ac4a7d55cb55d159b67b6a96f68eda5543b48bcd56fe4985d21",
+      "changedLeafProperties": 8
+    }
+  }
+}

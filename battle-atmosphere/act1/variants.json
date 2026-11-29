@@ -1,0 +1,13 @@
+{
+  "commit": "32a15219aecd145c59cb1b2fcf477e5556766e5d",
+  "sceneName": "chapterBattleScene",
+  "fixture": "monster-red_louse",
+  "requiredAtlas": {"DeepAmethyst": 106057, "MutedSealReflection": 106057, "DarkCeiling": 106095, "NearDepth": 106095},
+  "B1": [
+    {"name":"CoolStoneShell","allowedKeys":["colour"],"shape":{"name":"CoolStoneShell","type":"rect","box":[-400,82,2080,368],"colour":"#48445E","opacity":1}},
+    {"name":"NearDepth","allowedKeys":["colour"],"shape":{"name":"NearDepth","type":"fade","box":[-400,535,2080,197],"colour":"#11171E","direction":"bottom","opacity":1}}
+  ],
+  "B2only": [
+    {"name":"MutedSealReflection","allowedKeys":["position","size","colour","opacity"],"shape":{"name":"MutedSealReflection","type":"ellipse","box":[129,177,136,156],"colour":"#C58957","opacity":0.31}}
+  ]
+}

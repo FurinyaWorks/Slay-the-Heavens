@@ -1,0 +1,25 @@
+{
+  "repo": "duduk233/miliastra-beyond-simulator",
+  "ref": "7fb3af67d6fd775f5662c1ca0d90748cc94d5627",
+  "map": {
+    "studio/host-png.js": "166a2dccefb760707507260e93d03f4da9d7dfb5",
+    "studio/assets/image-stretch.js": "c4b43abc6e85f4c9b496e05e3eb7eda7d9309150",
+    "studio/assets/catalog.js": "b8009a2e24141e475f6bf28978da1ba0bfead4e3",
+    "studio/ui/layout.js": "91b919d2b8472aeb3188aec4d20bfc7e6d5a075a",
+    "studio/play/image-fill.js": "0f50618645d944a34bec3bc4e801f1a85046752c",
+    "studio/play/image-mask.js": "962872782d3c1b506a948829cd51be09d363da60",
+    "studio/assets/raster.js": "69b55f31da63ba4d2bdec11b96a4983b2aad4252",
+    "studio/assets/primitives.js": "75e936b1696218ca1ee71cf3e9c19418357d510e",
+    "studio/play/scroll-geometry.js": "4bd46e695a115f185cd9f079773931b38efc36a3",
+    "studio/host/local-font.js": "79db32cced4e8fc8634633e97528b01fef265764",
+    "studio/play/text-layout.js": "6e72f2f113df86b9a9a1f8c27e7302e61116d96a",
+    "studio/play/rich-text-paint.js": "a5d88d5b05f0e4258a2379f8e400e4a0ebbf7cfb",
+    "studio/play/key-hint-paint.js": "fe8568d73b1635bae0f2b68824bfcc7c0dab6a71",
+    "studio/assets/prefab-catalog.js": "6cc3a5cb699599dd092b3eeae432dc7a9f35a4e0",
+    "studio/constants.js": "68c2144e478af063e6407b2601f98d1b714ec0e9",
+    "studio/play/image-mask-raster.js": "b2eab0afe1f39416ac1561a7db39289a69caf2d6",
+    "studio/fonts.js": "49b48417be2472de2adb231aff6415506f3629a1",
+    "studio/host/font-config.js": "86992298925d716d2758f335c695d53b7d36bbcf",
+    "studio/play/rich-text.js": "87c869d1c40c116e049f5d0abca291cb0134e886"
+  }
+}

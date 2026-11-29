@@ -1,0 +1,72 @@
+{
+  "1280": {
+    "A0\u2192B1": {
+      "bbox": [
+        0,
+        82,
+        1280,
+        720
+      ],
+      "changedPixels": 209117,
+      ">=5delta": 169029,
+      "maxRGBDelta": 24
+    },
+    "B1\u2192B2": {
+      "bbox": [
+        130,
+        178,
+        725,
+        437
+      ],
+      "changedPixels": 31208,
+      ">=5delta": 17854,
+      "maxRGBDelta": 29
+    },
+    "A0\u2192B2": {
+      "bbox": [
+        0,
+        82,
+        1280,
+        720
+      ],
+      "changedPixels": 238707,
+      ">=5delta": 186276,
+      "maxRGBDelta": 29
+    }
+  },
+  "1560": {
+    "A0\u2192B1": {
+      "bbox": [
+        0,
+        88,
+        1560,
+        720
+      ],
+      "changedPixels": 239910,
+      ">=5delta": 176653,
+      "maxRGBDelta": 24
+    },
+    "B1\u2192B2": {
+      "bbox": [
+        270,
+        178,
+        865,
+        437
+      ],
+      "changedPixels": 31208,
+      ">=5delta": 17854,
+      "maxRGBDelta": 29
+    },
+    "A0\u2192B2": {
+      "bbox": [
+        0,
+        88,
+        1560,
+        720
+      ],
+      "changedPixels": 269500,
+      ">=5delta": 193900,
+      "maxRGBDelta": 29
+    }
+  }
+}

@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第一幕｜原场景光色对照</title>
+<style>
+:root{color-scheme:dark;font:15px/1.6 system-ui,sans-serif;color:#ebe9e5;background:#121316;--gold:#e8c58b;--line:#363330}
+*{box-sizing:border-box}body{margin:0}main{width:min(1350px,calc(100% - 48px));margin:auto;padding:32px 0 42px}header{display:flex;justify-content:space-between;align-items:start;gap:16px}h1{font-size:clamp(1.55rem,5vw,2.55rem);letter-spacing:-.055em;margin:3px 0 5px;line-height:1.11}.kicker{font-size:.72rem;letter-spacing:.16em;color:var(--gold)}.kicker,.intro,figure,p,dl{margin:0}.intro,.note,dt{color:#b8b2a9}.type{border:1px solid #4a3a29;background:#201a16;border-radius:4px;color:var(--gold);padding:3px 8px;white-space:nowrap;margin-top:8px;font-size:.72rem}.toolbar{margin:22px 0 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}.toolbar>div{display:flex;gap:4px}.label{font-size:.77rem;color:#b8b2a9;margin-right:3px;align-self:center}button{font:inherit;line-height:1.25;color:#e8e3dc;border:1px solid #3b3a38;border-radius:5px;background:#252528;padding:7px 10px;cursor:pointer}button[aria-pressed="true"]{color:#f4d397;border-color:#796041;background:#332719}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid[hidden],section[hidden]{display:none}figure,.wipe-wrap{border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#1b1b1e}figcaption,.legend{padding:8px 11px;display:flex;gap:10px;justify-content:space-between;align-items:center;font-size:.84rem}figcaption strong,.legend strong{color:var(--gold)}.legend span,figcaption span,.note{font-size:.75rem}img{width:100%;height:auto;display:block}.stack{position:relative}.stack .front{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;clip-path:inset(0 var(--curtain,50%) 0 0)}.stack .line{position:absolute;top:0;bottom:0;left:calc(100% - var(--curtain,50%));width:2px;background:#e4c386;pointer-events:none}.slider{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;font-size:.74rem;color:#beb5ab}.slider input{width:min(70%,380px);accent-color:#b38e57}.note{margin-top:14px}.details{margin-top:17px;border-top:1px solid var(--line);padding-top:12px}.details h2{font-size:.94rem;margin:0 0 4px}.details p{margin:4px 0;color:#c6c0b7;font-size:.83rem}.details a{color:#e8c58b}.question{padding:9px 0;color:#d4c6af}kbd{border:1px solid #51483b;border-radius:3px;padding:0 4px}.screen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:760px){main{width:calc(100% - 24px);padding:20px 0}.grid{grid-template-columns:1fr}.intro{font-size:.8rem}.type{display:none}.toolbar{margin-top:16px;gap:6px 10px}button{padding:6px 8px;font-size:.85rem}figcaption{padding:5px 8px}}
+</style></head><body><main>
+<header><div><p class="kicker">SLAY THE HEAVENS · ACT I</p><h1>玄武岩封印 · 光色对照</h1><p id="intro" class="intro"></p></div><span class="type">离线 · 非产品部署</span></header>
+<section class="toolbar" aria-label="比较控制">
+ <div aria-label="画幅"><span class="label">画幅</span><button data-width="1280" aria-pressed="true">16:9</button><button data-width="1560" aria-pressed="false">19.5:9 宽屏</button></div>
+ <div aria-label="变体"><span class="label">选择</span><span id="variants"></span></div>
+ <div aria-label="比较模式"><button data-mode="side" aria-pressed="true">并排</button><button data-mode="wipe" aria-pressed="false">滑动比较</button></div>
+</section>
+<section id="side" class="grid" aria-label="两张图对照">
+ <figure><figcaption><strong class="ref-label"></strong><span class="ref-note"></span></figcaption><img class="ref-img" alt="固定参照战斗画面" width="1280" height="720"></figure>
+ <figure><figcaption><strong class="var-label"></strong><span class="var-note"></span></figcaption><img class="var-img" alt="当前对照战斗画面" width="1280" height="720"></figure>
+</section>
+<section id="wipe" class="wipe-wrap" hidden aria-label="滑动比较画面">
+ <div class="legend"><strong class="ref-label"></strong><strong class="var-label"></strong></div>
+ <div id="stack" class="stack"><img class="var-img" alt="右侧战斗画面" width="1280" height="720"><img class="front ref-img" alt="左侧战斗画面" width="1280" height="720"><i class="line" aria-hidden="true"></i></div>
+ <div class="slider"><label for="slider">拖动分界</label><input id="slider" type="range" min="0" max="100" value="50" aria-label="左右分界百分比"></div>
+</section>
+<p class="note"><kbd>1</kbd>–<kbd>3</kbd> 切换版本。<kbd>W</kbd> 切换画幅。图片没有改裁幅或拉伸。<span id="status" class="screen" aria-live="polite"></span></p>
+<section class="details" id="details"></section>
+</main>
+<script>
+'use strict';
+const config=__CONFIG__;
+const $=(s)=>document.querySelector(s), $$=(s)=>[...document.querySelectorAll(s)];
+const keys=Object.keys(config.labels);
+let w=1280, current=keys[1], mode='side';
+$('#intro').textContent=config.intro;
+$('#details').innerHTML=config.detail;
+const frag=document.createDocumentFragment();
+for(const [idx,key] of keys.entries()){
+ const b=document.createElement('button'); b.type='button'; b.dataset.variant=key; b.textContent=key;
+ b.setAttribute('aria-label',(idx+1)+'：'+config.labels[key][0]);
+ b.addEventListener('click',()=>{current=key;render()});frag.append(b);
+}
+$('#variants').append(frag);
+function render(){
+ for(const b of $$('[data-width]'))b.setAttribute('aria-pressed',String(+b.dataset.width===w));
+ for(const b of $$('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+ for(const b of $$('[data-variant]'))b.setAttribute('aria-pressed',String(b.dataset.variant===current));
+ for(const [classKey,key] of [['ref',keys[0]],['var',current]]){
+   for(const e of $$('.'+classKey+'-label'))e.textContent=config.labels[key][0];
+   for(const e of $$('.'+classKey+'-note'))e.textContent=config.labels[key][1];
+   for(const img of $$('.'+classKey+'-img')){img.width=w;img.alt=config.labels[key][0]+' 战斗画面';img.src=config.files[w][key]}
+ }
+ $('#side').hidden=mode!=='side';$('#wipe').hidden=mode!=='wipe';
+ $('#status').textContent=config.labels[current][0]+'，'+(w===1280?'16:9':'19.5:9');
+}
+for(const b of $$('[data-width]'))b.addEventListener('click',()=>{w=+b.dataset.width;render()});
+for(const b of $$('[data-mode]'))b.addEventListener('click',()=>{mode=b.dataset.mode;render()});
+$('#slider').addEventListener('input',e=>$('#stack').style.setProperty('--curtain',100-e.target.value+'%'));
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLInputElement)return;
+ if(/^[123]$/.test(e.key)){current=keys[+e.key-1];render()}
+ if(e.key.toLowerCase()==='w'){w=w===1280?1560:1280;render()}
+});
+render();
+</script></body></html>

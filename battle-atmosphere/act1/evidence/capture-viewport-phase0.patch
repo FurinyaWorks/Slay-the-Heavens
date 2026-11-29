@@ -1,0 +1,54 @@
+--- capture.lua
++++ capture.lua
+@@ -9,6 +9,8 @@
+ local Art=require('abyss_monster_art_data')
+ assert(Art.status=='refined-release')
+ local portraitSpec={}
++local viewportWidth,viewportHeight=tonumber(os.getenv('VIEWPORT_WIDTH')) or 1280,720
++local touch=os.getenv('VIEWPORT_TOUCH')=='1'
+ for _,n in ipairs(require('abyss_ui_layout')) do
+     if n.name=='stage' then
+         for _,child in ipairs(n.children) do
+@@ -19,9 +21,12 @@
+ local function round(n) return math.floor(n+.5) end
+ local platform={
+     seed=10,prologue=false,imageSource='static',imageFillRight=3,
++    touchScreen=function() return touch end,
+     color=function(r,g,b,a) return {r=round(r),g=round(g),b=round(b),a=round(a)} end,
+ }
+-local root=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
++local shellSpec={name='canvas',kind='container',size={viewportWidth,viewportHeight},children=F.Layout}
++local shell=F.control(shellSpec)
++local root=F.Viewport.apply(shell,viewportWidth,viewportHeight,touch)
+ local panel=root:GetChild('battlePanel')
+ local scene=panel:GetChild('chapterBattleScene')
+ local sceneData=require('abyss_chapter_battle_scene_data')
+@@ -88,6 +93,7 @@
+ platform.portraits=assert(require('abyss_traveler_portraits').new(root,print,{battlePortrait=true}))
+ local ui=F.GameUI.new(root,F.Data,F.Presentation,'click',platform)
+ root.ui=ui
++ui:resize(viewportWidth,viewportHeight)
+ assert(F.start(ui))
+ assert(Run.startCombat(ui.run,'raven_adept_solo'))
+ local manager=assert(surfaces.get(panel))
+@@ -173,6 +179,11 @@
+     assert(platform.portraits:status().battle.phase=='ready','approved Traveler art is not ready')
+     assert(not panel:GetChild('feedback'):GetChild('v25TurnNotice').visible,'turn notice still obstructs the scene')
+     assert(scene.visible,'chapter battle scene hidden')
++    -- A fixed idle phase for this capture only; no gameplay state mutations.
++    local feedback=ui.battleUI.feedback
++    assert(not feedback.busy,'capture requires settled combat')
++    feedback.idleClock=0
++    feedback:update(0)
+     local variant=ui.run.act
+     if variant==2 and sceneRows[3] and ui.run.encounterId=='act2_collector' then variant=3 end
+     local backgroundSlots=0
+@@ -214,7 +225,7 @@
+             hitY=hit.y,hitWidth=hit.sizeDeltaX,hitHeight=hit.sizeDeltaY,
+             intentY=box:GetChild('intentIcon').y,flight=actor.statuses.flight,contactShadow=box:GetChild('plate').visible}
+     end
+-    print('SCENE '..encode({name=name,context=context,act=ui.run.act,floor=ui.run.floor,encounterId=ui.run.encounterId,backgroundVariant=variant,backgroundSlots=backgroundSlots,enemies=data,tree=dump(panel,portraitSpec)}))
++    print('SCENE '..encode({name=name,context=context,act=ui.run.act,floor=ui.run.floor,encounterId=ui.run.encounterId,backgroundVariant=variant,backgroundSlots=backgroundSlots,enemies=data,canvasWidth=viewportWidth,canvasHeight=viewportHeight,touchScreen=touch,tree=dump(shell,shellSpec)}))
+ end
+ local function battle(options,act)
+     options.deck=options.deck or {'strike','strike','defend','defend','defend'}
