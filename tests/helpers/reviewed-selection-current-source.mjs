@@ -1,4 +1,5 @@
 import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeCurrentHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
 import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';
 import {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import assert from 'node:assert/strict';
@@ -83,7 +84,8 @@ export function reviewedSelectionRead(read=readFileSync){
  read=readCurrentNeowSource(read);
  const readRuntime=(path,...args)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));
-  const feedback=beforeCurrentHotfixFeedbackPublication(path,readCurrentDetailReentrySource(path,raw));
+  const reward=beforeCurrentHotfixRewardAnimation(path,raw);
+  const feedback=beforeCurrentHotfixFeedbackPublication(path,readCurrentDetailReentrySource(path,reward));
   const reading=beforeHotfixCardReadingSource(path,feedback);
   if(hotfixCardReadingOwns(path))assert.notEqual(reading,feedback,'fresh current production owner: '+path);
   const source=beforeHotfixHandFocusSource(path,reading);

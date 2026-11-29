@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {beforeHotfixRewardAnimation,hotfixRewardAnimationIdentity} from './hotfix-reward-animation-source.mjs';
 import {beforeHotfixFeedbackPublication,hotfixFeedbackPublicationIdentity} from './hotfix-feedback-publication-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
@@ -525,6 +526,8 @@ const successorInputs = {
 };
 
 export function releaseEnemyClearanceIdentity(path,source) {
+ const reward=hotfixRewardAnimationIdentity(path,source);
+ if(reward)return reward;
  const hotfix=hotfixDetailReentryIdentity(path,source)??hotfixFeedbackPublicationIdentity(path,source)
   ??hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);
  if(hotfix)return hotfix;
@@ -534,6 +537,7 @@ export function releaseEnemyClearanceIdentity(path,source) {
 }
 
 export function releaseEnemyClearanceStage(path,source) {
+ source=beforeHotfixRewardAnimation(path,source);
  const prior=beforeHotfixDetailReentrySource(path,source);
  source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,prior)));
  const row=Object.hasOwn(changes,path)&&changes[path];
@@ -745,6 +749,7 @@ export function assertHotfixPortraitFeedbackCurrent(path,raw){
 }
 
 export function beforeReleaseEnemyClearance(path,raw) {
+ raw=beforeHotfixRewardAnimation(path,raw);
  raw=beforeHotfixDetailReentrySource(path,raw);
  raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,raw)));
  if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);

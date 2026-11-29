@@ -1,4 +1,5 @@
 import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
+import {beforeHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
 import {beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import {beforeHotfixCardReadingSource} from './hotfix-card-reading-source.mjs';
 import {beforeHotfixDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
@@ -736,7 +737,7 @@ const layoutCalibrationReceipts=Object.freeze({
 export function readCalibrationReceiptInput(path,digest,read,readCurrent=readFileSync){
  if(typeof digest==='string'&&digest===hotfixHandFocusPriorSha256(path)){
   const raw=readCurrent(path,'utf8');
-  const detail=beforeHotfixDetailReentrySource(path,raw);
+  const detail=beforeHotfixDetailReentrySource(path,beforeHotfixRewardAnimation(path,raw));
   const source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,detail)));
   assert(typeof source==='string','current hand focus calibration source: '+path);
   const normalized=lf(source);
