@@ -1053,6 +1053,39 @@ const neowSelectionReceiptContinuation=Object.freeze({
   }
  ]
 });
+const matchTimerClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "824ec05a0c245d9d0999a06022129d3701c7b5a93e93b671a71dc70ed2fa00a3",
+ "beforeBlob": "c53fad1748f5949e1855e81c0fc80ca95294d01c",
+ "afterSha256": "6fcc85831fdbf9ebc420b45400766f4e649285c9971f1f576962f6573d87c202",
+ "afterBlob": "f14f0851296f7c5b8ebf9fb5930695ff7ae2a09c",
+ "hunks": [
+  {
+   "at": 2551,
+   "before": " ]\n});\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixShopHover(path,beforeHotfixNeowRender(path,raw));\n raw=beforeStableBattleBackflow(path,raw);",
+   "after": " ]\n});\nconst matchTimerBackflow=Object.freeze([\n {\n  \"path\": \"src/lua/abyss_match_event_ui.lua\",\n  \"beforeSha256\": \"8e4c0b53fa6560029e2964801c78e128ba91589dea3469743f770d96a7a67673\",\n  \"beforeBlob\": \"0e22ba852785eb2fd59bf21b59c9839443e5a944\",\n  \"afterSha256\": \"8a6c7a9ffafa96bf0972ac1685f01db38267b111822f6f54d33bc15b1e450f42\",\n  \"afterBlob\": \"740d636c1ebf337e82c4e3b43be82287b48b57c0\",\n  \"hunks\": [\n   {\n    \"at\": 170,\n    \"before\": \"  local clock=ctx.matchClock\\n  if not clock then return end\\n  if not clock.owned()then ctx.matchClock=nil;return end\\n  if type(dt)~='number'or dt~=dt or dt<0 or dt==math.huge then return end\\n  clock.elapsed=clock.elapsed+dt\",\n    \"after\": \"  local clock=ctx.matchClock\\n  if not clock then return end\\n  local owned=clock.owned()\\n  -- Native ownership checks can render a replacement timer.\\n  if ctx.matchClock~=clock then return end\\n  if not owned then ctx.matchClock=nil;return end\\n  if type(dt)~='number'or dt~=dt or dt<0 or dt==math.huge then return end\\n  clock.elapsed=clock.elapsed+dt\"\n   }\n  ]\n },\n {\n  \"path\": \"tests/lua/match_timer_host_ownership.lua\",\n  \"beforeSha256\": \"442541bf0edfbc12eda97390d33a4a5422c548f2e708c9f9df1d9d1013efd4be\",\n  \"beforeBlob\": \"a9485e8e9b46d5fd550a7f172ea83fbdf113d7e6\",\n  \"afterSha256\": \"328d325af6f5804be1e89f055d913f7df9f3991312312342c617222af23b0d3d\",\n  \"afterBlob\": \"f5aecb128032ce6ac13b9d53a39d59a3c5695d7c\",\n  \"hunks\": [\n   {\n    \"at\": 0,\n    \"before\": \"local H=dofile('tests/helpers/act2_event_ui.lua')\\nfor _,variant in ipairs({'host','root','reparent-render','nested-host-swap','host-reparent','host-root-swap','host-panel-reparent'})do\\nlocal r,m=H.fixture('match_game');local ui,get,shown,click,changes,root,host=H.setup(r,m)\\nassert(click('eventView/option1'));assert(click('eventView/option1'))\",\n    \"after\": \"local H=dofile('tests/helpers/act2_event_ui.lua')\\nfor _,variant in ipairs({'host','root','reparent-render','nested-host-swap','host-reparent','host-root-swap','host-panel-reparent','reentrant-render'})do\\nlocal r,m=H.fixture('match_game');local ui,get,shown,click,changes,root,host=H.setup(r,m)\\nassert(click('eventView/option1'));assert(click('eventView/option1'))\"\n   },\n   {\n    \"at\": 7,\n    \"before\": \"local before=H.snapshot(r);local n=#r.deck\\nlocal panel=root:GetChild('pickerView')\\nif variant=='host'then host.children.nodePanel=H.control({name='nodePanel',children={}},host)\\nelseif variant=='root'then ui.root={}\",\n    \"after\": \"local before=H.snapshot(r);local n=#r.deck\\nlocal panel=root:GetChild('pickerView')\\nif variant=='reentrant-render'then\\n local original=root.GetChild\\n local reentered=0\\n root.GetChild=function(owner,name)\\n  local child=original(owner,name)\\n  if name=='pickerView'then\\n   root.GetChild=original;reentered=reentered+1;ui:render()\\n  end\\n  return child\\n end\\n ui:update(2);H.eq(reentered,1);H.same(r,before)\\n ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)\\n ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)\\n goto finished\\nend\\nif variant=='host'then host.children.nodePanel=H.control({name='nodePanel',children={}},host)\\nelseif variant=='root'then ui.root={}\"\n   },\n   {\n    \"at\": 52,\n    \"before\": \"ui:render();ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)\\nui:update(2);H.eq(#r.deck,n+1)\\nend\\nprint('MATCH_TIMER_HOST_PASS')\",\n    \"after\": \"ui:render();ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)\\nui:update(2);H.eq(#r.deck,n+1)\\n::finished::\\nend\\nprint('MATCH_TIMER_HOST_PASS')\"\n   }\n  ]\n }\n]);\nexport function assertCurrentMatchTimerSource(path,raw){\n const row=matchTimerBackflow.find(owner=>owner.path===path);\n if(row)assert.notEqual(beforeReleaseInventoryReplayTest(path,raw,row),raw,'fresh current production owner: '+path);\n}\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n for(const row of matchTimerBackflow)raw=beforeReleaseInventoryReplayTest(path,raw,row);\n raw=beforeHotfixShopHover(path,beforeHotfixNeowRender(path,raw));\n raw=beforeStableBattleBackflow(path,raw);"
+  }
+ ]
+});
+const matchTimerSelectionContinuation=Object.freeze({
+ "path": "tests/helpers/reviewed-selection-current-source.mjs",
+ "beforeSha256": "1f49475f914f2a4005fcaeb0300bd28a1e3882b70e798ba81add9e18833288c8",
+ "beforeBlob": "83f39b5fa3b127c30cc62f5816cda9794e86795f",
+ "afterSha256": "4d3a3e18cc52afeec9250b605e1767342fbdb3f1018cc1a3dc421b95982cb99d",
+ "afterBlob": "aa6e564508eff0fa7ce1291d42eb64ce75de74b9",
+ "hunks": [
+  {
+   "at": 0,
+   "before": "import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';\nimport assert from 'node:assert/strict';\nimport {readFileSync} from 'node:fs';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';",
+   "after": "import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';\nimport assert from 'node:assert/strict';\nimport {assertCurrentMatchTimerSource} from './release-closure-fixture-source.mjs';\nimport {readFileSync} from 'node:fs';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';"
+  },
+  {
+   "at": 69,
+   "before": "// known current owners here and reread each one whenever that closure asks.\nexport function reviewedSelectionRead(read=readFileSync){\n read=readCurrentNeowSource(read);\n const readRuntime=(path,...args)=>{",
+   "after": "// known current owners here and reread each one whenever that closure asks.\nexport function reviewedSelectionRead(read=readFileSync){\n const readOriginal=read;\n read=(path,...args)=>{\n  const raw=readOriginal(path,...args);\n  assertCurrentMatchTimerSource(path,raw);\n  return raw;\n };\n read=readCurrentNeowSource(read);\n const readRuntime=(path,...args)=>{"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -1082,8 +1115,8 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/release-closure-fixture-source.mjs':'0a502e3401912bbd22d59ca3be7a093d254b815c04199ba60377b1a67eadad40',
  'tests/helpers/stable-battle-backflow-source.mjs':'abede2dc8bc1e9c67969feceb42eb2a84256e775b8de392298230bfcfbe610e4',
  ...Object.fromEntries(portraitFeedbackFreshnessContinuations.map(row=>[row.path,row.afterSha256])),
- [neowShopClosureContinuation.path]:neowShopClosureContinuation.afterSha256,
- [shopHoverReviewContinuation.path]:shopHoverReviewContinuation.afterSha256,
+ [matchTimerClosureContinuation.path]:matchTimerClosureContinuation.afterSha256,
+ [matchTimerSelectionContinuation.path]:matchTimerSelectionContinuation.afterSha256,
  [neowProductionReadContinuation.path]:neowProductionReadContinuation.afterSha256,
  [neowSelectionReceiptContinuation.path]:neowSelectionReceiptContinuation.afterSha256,
  'tests/helpers/hotfix-neow-render-source.mjs':'060775383807cb8ec1f1433cb1509acccf6c8fb3ea4b7b96edc91f484beb901b',
@@ -1347,6 +1380,8 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,matchTimerClosureContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,matchTimerSelectionContinuation);
  raw=beforePreviewClosureContinuation(path,raw,neowShopClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,shopHoverReviewContinuation);
  raw=beforePreviewClosureContinuation(path,raw,neowProductionReadContinuation);

@@ -1,5 +1,6 @@
 import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';
 import assert from 'node:assert/strict';
+import {assertCurrentMatchTimerSource} from './release-closure-fixture-source.mjs';
 import {readFileSync} from 'node:fs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
@@ -68,6 +69,12 @@ function reviewedSelectionOwners(){
 // The original replay still walks and checks its whole closure. Bind only
 // known current owners here and reread each one whenever that closure asks.
 export function reviewedSelectionRead(read=readFileSync){
+ const readOriginal=read;
+ read=(path,...args)=>{
+  const raw=readOriginal(path,...args);
+  assertCurrentMatchTimerSource(path,raw);
+  return raw;
+ };
  read=readCurrentNeowSource(read);
  const readRuntime=(path,...args)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));
