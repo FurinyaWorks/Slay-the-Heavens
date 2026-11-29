@@ -26,6 +26,10 @@ local M = {}
 
 -- Installs the lifecycle responsibility on one node UI instance.
 function M.install(ctx)
+    local function stagedVisibleEvent(node)
+        return node and node.type == 'event' and stagedEvent(node.event.id)
+    end
+
     function ctx.self:resize(width, height)
         ctx.resetButtons()
         ctx.shopSelection:clear()
@@ -33,9 +37,10 @@ function M.install(ctx)
         ctx.cancelShop(false)
         self.canvasWidth, self.canvasHeight = width, height
         ctx.cancelShop(false)
-        if self.pendingOwner then self:render();return end
-        if self.view and self.view.node and (self.view.node.type=='shop' or ctx.options.enhancedRooms) then self:render() end
-        if self.view and self.view.node and self.view.node.type=='event' and stagedEvent(self.view.node.event.id) then self:render() end
+        local node = self.view and self.view.node
+        if self.pendingOwner or node and (node.type=='shop' or ctx.options.enhancedRooms or stagedVisibleEvent(node)) then
+            self:render()
+        end
     end
 
     function ctx.self.prepare(_,dt)
@@ -66,10 +71,6 @@ function M.install(ctx)
         observeActiveGestures()
         ctx.cardInspection:update(dt)
 
-    end
-
-    local function stagedVisibleEvent(node)
-        return node and node.type == 'event' and stagedEvent(node.event.id)
     end
 
     local function retireStagedActions(self)

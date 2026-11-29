@@ -72,6 +72,7 @@ end
 
 function M.new(owner, root, options)
     local state = { entries = {}, scales = {} }
+    local retry = {}
     local function mobile() return options.touchScreen and options.touchScreen() == true end
     local function current(q)
         if not q or not owner.visible or owner.run ~= q.run or owner.map ~= q.map
@@ -97,7 +98,7 @@ function M.new(owner, root, options)
     end
     function state:begin()
         if self.resetOutside then self.resetOutside() end
-        self.dirty=true
+        self.dirty,self.repaint=true,true
         self.entries = {}
         self.focus = nil
         if self.selected and (not observe(self.selected) or self.selected.purchasable and owner.run.gold < self.selected.price) then self.selected = nil end
@@ -155,23 +156,52 @@ function M.new(owner, root, options)
     end
     function state:exit(key) if self.focus == key then self.focus = nil;self.dirty=true end end
     function state:isSelected(key) return self.selected and self.selected.key == key end
-    local function paintCard(i,x,focused,amount)
-        local key='shopView/card'..i
-        local target=focused==key and L.hoverScale or 1
-        local scale=(state.scales[i] or 1)+(target-(state.scales[i] or 1))*amount
-        local moving=math.abs(scale-target)>=.001
-        if not moving then scale=target end
-        state.scales[i]=scale
-        local box=root:GetChild('card'..i)
-        box:SetLocalScale(scale,scale,1);box:SetAnchoredPosition(x,L.cardRows[i])
-        -- Only the focused face scales; other cards keep their resting anchors.
+    local function paintGeometry(box,i,x,scale,repaint)
         -- Counter-scale its hit area so animation never churns pointer focus.
         local hit=box:GetChild('hit')
-        hit:SetLocalScale(1/scale,1/scale,1)
-        hit:SetAnchoredPosition(0,0)
-        box:GetChild('glow'):SetVisible(focused==key)
-        root:GetChild('price'..i):SetAnchoredPosition(x,L.priceRows[i]-(scale-1)*Theme.layout.card.size[2]/2)
-        return moving
+        local cardAnchor,hitAnchor
+        if repaint then
+            cardAnchor=box:SetAnchoredPosition(x,L.cardRows[i])
+            hitAnchor=hit:SetAnchoredPosition(0,0)
+        end
+        local cardScale=box:SetLocalScale(scale,scale,1)
+        local hitScale=hit:SetLocalScale(1/scale,1/scale,1)
+        local price=root:GetChild('price'..i):SetAnchoredPosition(x,L.priceRows[i]-(scale-1)*Theme.layout.card.size[2]/2)
+        return cardAnchor~=false and hitAnchor~=false and cardScale~=false and hitScale~=false and price~=false
+    end
+    local function submitCard(i,x,scale,hot,geometryChanged,glowChanged,repaint)
+        local box=root:GetChild('card'..i)
+        local geometry,glow
+        retry[i]=true
+        if geometryChanged then geometry=paintGeometry(box,i,x,scale,repaint) end
+        if glowChanged then glow=box:GetChild('glow'):SetVisible(hot) end
+        retry[i]=geometry==false or glow==false
+    end
+    local function paintCard(i,x,focused,amount,repaint)
+        repaint=repaint or retry[i]
+        local key='shopView/card'..i
+        local hot=focused==key
+        local target=hot and L.hoverScale or 1
+        local old=state.scales[i] or 1
+        local scale=old+(target-old)*amount
+        local moving=math.abs(scale-target)>=.001
+        if not moving then scale=target end
+        local geometryChanged=repaint or scale~=old
+        local glowChanged=repaint or hot~=(state.paintedFocus==key)
+        if geometryChanged or glowChanged then
+            submitCard(i,x,scale,hot,geometryChanged,glowChanged,repaint)
+        end
+        state.scales[i]=scale
+        return moving or retry[i]
+    end
+    local function paintDetail(q)
+        local detail=root:GetChild('detail')
+        local visible=detail:SetVisible(q~=nil)
+        if q then
+            detail:GetChild('name').text=q.name
+            detail:GetChild('description').text=q.description
+        end
+        return visible~=false
     end
     function state:paint(dt)
         if not self.dirty then return end
@@ -179,17 +209,16 @@ function M.new(owner, root, options)
         local amount = math.min(1, math.max(0, dt) / L.hoverDuration)
         local moving=false
         for i, x in ipairs(L.columns) do
-            moving=paintCard(i,x,focused,amount) or moving
+            moving=paintCard(i,x,focused,amount,self.repaint) or moving
         end
         local q = focused and self.entries[focused]
-        local detail = root:GetChild('detail')
-        local show = q ~= nil and q.category ~= 'cards'
-        detail:SetVisible(show)
-        if show then
-            detail:GetChild('name').text = q.name
-            detail:GetChild('description').text = q.description
+        local detail=q and q.category~='cards' and q or nil
+        if self.repaint or self.retryDetail or detail~=self.paintedDetail then
+            self.retryDetail=not paintDetail(detail)
+            self.paintedDetail=detail
         end
-        self.dirty=moving
+        self.paintedFocus=focused
+        self.dirty,self.repaint=moving or self.retryDetail,nil
     end
     function state:update(dt)
         if self.selected and (not observe(self.selected) or self.selected.purchasable and owner.run.gold < self.selected.price) then

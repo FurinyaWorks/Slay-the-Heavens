@@ -106,7 +106,6 @@ function M.beginRun(platform,data,self,newSeed,presentation,endingHistory,neowHi
             self.battleUI.run, self.battleUI.target = self.run, 1
             self.mapUI.map = self.map
             self.nodeUI.run, self.nodeUI.map = self.run, self.map
-            self.nodeUI:render()
             if prologuePanel and not self.prologue then prologuePanel:SetVisible(false) end
             self:refresh()
             self.openingPrepared=6 -- Run published, destination rendered and native page policy applied.
