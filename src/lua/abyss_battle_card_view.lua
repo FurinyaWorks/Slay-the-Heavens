@@ -177,8 +177,9 @@ local function rewardFace(context,definition,display,id,slot)
     return definition,display,missing,upgraded
 end
 
-local function handMetadata(battle)
-    if battle then return battle.turn,#battle.hand end
+local function handMetadata(view,fighting)
+    local battle=fighting and view.run and view.run.combat
+    if battle then return battle,battle.turn,#battle.hand end
 end
 local function localBattle(view)
     local run=view.run
@@ -250,6 +251,12 @@ local function releaseCoveredHand(child)
         cleared=hidden and released and cleared
     end
     return cleared
+end
+
+local function trackGlowBox(boxes,slot,box)
+    local previous=boxes[slot]
+    if previous and previous~=box then CardGlow.clear(previous) end
+    boxes[slot]=box
 end
 local function dragProjection(view, controls, currentHandPose)
     local child, show, tint = controls.child, controls.show, controls.tint
@@ -421,9 +428,6 @@ function M.new(view, controls)
             -- Resizing invalidates a captured drag. Its old display coordinates
             -- cannot survive after the capture layer has been removed.
             openingHand=current~=handBattle and current~=nil
-            if current~=handBattle then
-                for _,box in pairs(glowBoxes) do CardGlow.clear(box) end
-            end
             handBattle,handPoses,previousPiles=current,{},{}
             eventTail=nil
             handWidth,handHeight=view.canvasWidth,view.canvasHeight
@@ -541,8 +545,7 @@ function M.new(view, controls)
         local paint=handPaint
         local box = child("card" .. i)
         if Theme.presentationProfile=='official-assets-first' then
-            if glowBoxes[i] and glowBoxes[i]~=box then CardGlow.clear(glowBoxes[i])end
-            glowBoxes[i]=box
+            trackGlowBox(glowBoxes,i,box)
         end
         local instance = context.fighting and context.battle.hand[i]
         local id = instance and instance.cardId or context.rewards[i]
@@ -570,9 +573,9 @@ function M.new(view, controls)
         local context = { data = data, presentation = presentation, battle = battle, fighting = fighting,run=view.run,
             active = active, reward = reward, rewards = picking and Run.rewardOptions(view.run) or {} }
         local aimUid, aimTarget = currentAim(view,dragTarget)
-        local current=fighting and view.run and view.run.combat
+        local current,turn,count=handMetadata(view,fighting)
         syncHandViewport(current)
-        handTurn,handCount=handMetadata(current)
+        handTurn,handCount=turn,count
         recentDrawOrigins,eventTail=reshuffledOrigins(fighting and battle,eventTail)
         for _,entry in pairs(handPoses) do entry.visible=false end
         view.cardPositions = {}
