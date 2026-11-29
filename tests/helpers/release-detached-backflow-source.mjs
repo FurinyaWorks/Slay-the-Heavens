@@ -2108,8 +2108,8 @@ const intentVisibilityReplay=Object.freeze([
   "path": "tests/helpers/fork-preflight-source.mjs",
   "beforeSha256": "75637efab02643cc97c3cdd5c8e55d2e0d6b978c2521280822a4c2ff48446fa2",
   "beforeBlob": "36fd4134c0e41057ca31e440742c749bbb3a6543",
-  "afterSha256": "767e1172e8646e12f34a7dcc36509611b151c2c6d35d1eed6a5a27231bba1692",
-  "afterBlob": "fa2724082d9946ccff8a289492c10e81146d8eab",
+  "afterSha256": "ed431ceafbb0de48d92bf8cd797cbc017bb1c2d3bd7dead9cca5067918e309ca",
+  "afterBlob": "6a04061358af2284175676f53afd8936c5b0d374",
   "hunks": [
    {
     "at": 3,
@@ -2117,7 +2117,12 @@ const intentVisibilityReplay=Object.freeze([
     "after": "import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';\nimport {beforeIntentVisibilityComparison,beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';\nimport {beforePosixDeadlineWorkflow,beforeWindowsDeadlineWorkflow} from './auto-merge-workflow.mjs';"
    },
    {
-    "at": 1597,
+    "at": 1348,
+    "before": "function beforeCalibrationReplayOwner(path,source){\n if(path==='tests/lore-v2.test.mjs'||path==='tests/act1-choice-responsibilities.test.mjs'",
+    "after": "function beforeCalibrationReplayOwner(path,source){\n source=beforeIntentVisibilityComparison(path,source);\n if(path==='tests/lore-v2.test.mjs'||path==='tests/act1-choice-responsibilities.test.mjs'"
+   },
+   {
+    "at": 1598,
     "before": "function beforeV25DeadlineIntegrated(path,source){\n if(path!==integratedFixture||!exactCheckoutSource(source,v25DeadlineIntegratedSuccessor))return source;",
     "after": "function beforeV25DeadlineIntegrated(path,source){\n if(path===integratedFixture)source=beforeIntentVisibilityComparison(path,source);\n if(path!==integratedFixture||!exactCheckoutSource(source,v25DeadlineIntegratedSuccessor))return source;"
    }
