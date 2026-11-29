@@ -195,58 +195,86 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         end
         entry.hit.raycastTarget=not view.confirming
     end
-    local function paintOptions(kind)
+    local function show(control,value,owns)
+        if not owns() or control.alive==false then return false end
+        control:SetVisible(value)
+        return owns() and control.alive~=false
+    end
+    local function buttonEnabled(box,enabled,owns)
+        local hit=box:GetChild('hit')
+        if not owns() or hit.alive==false then return false end
+        hit.interactable=enabled
+        if not owns() or hit.alive==false then return false end
+        hit.raycastTarget=enabled
+        return owns()
+    end
+    local function paintOptions(kind,owns)
         for slot=1,2 do
             local option=child('option'..slot)
             local card=kind=='potion' and view.cards[slot]
-            option:SetVisible(not not card)
-            local hit=option:GetChild('hit')
-            hit.interactable=not not card and not view.confirming;hit.raycastTarget=hit.interactable
+            if not show(option,not not card,owns) then return false end
+            if not buttonEnabled(option,not not card and not view.confirming,owns) then return false end
             if card then
                 local order=selected(card.id)
-                caption(option,(order and '已选 '..order..' · ' or '')..card.name..'\n'..card.text)
+                local text=(order and '已选 '..order..' · ' or '')..card.name..'\n'..card.text
+                if not caption(option,text,owns) then return false end
             end
         end
+        return true
     end
-    local function paintStaticFace(box,face,card,picked,kind,order)
-        if kind=='potion' then
-            caption(box,(order and '已选 '..order..' · ' or '')..card.name..'\n'..card.text)
-            return true
+    local function paintStaticFace(box,face,card,picked,isPotion,order,owns)
+        if isPotion then
+            return caption(box,(order and '已选 '..order..' · ' or '')..card.name..'\n'..card.text,owns)
         end
-        local owns=faceOwner(face)
-        local definition,base=paintCard(face,card,owns)
+        local function faceCurrent() return owns() and face.alive~=false end
+        local definition,base=paintCard(face,card,faceCurrent)
         if not definition then return false end
-        paintSkin(face,definition,base,picked,owns)
-        if not owns() then return false end
+        paintSkin(face,definition,base,picked,faceCurrent)
+        if not faceCurrent() then return false end
         -- Keep the native button's semantic caption; only the shared face is visible.
         return caption(box,face:GetChild('name').text..'\n'..face:GetChild('type').text
-            ..' · 费用 '..face:GetChild('cost').text..'\n'..face:GetChild('label').text,owns)
+            ..' · 费用 '..face:GetChild('cost').text..'\n'..face:GetChild('label').text,faceCurrent)
     end
-    local function paintStaticCards(kind)
+    local function paintStaticButton(box,isPotion,picked,owns)
+        for _,state in ipairs(states) do
+            local buttonState=box:GetChild("hit"):GetChild(state)
+            for _,name in ipairs({'border','plate','label'})do
+                if not show(buttonState:GetChild(name),isPotion,owns) then return false end
+            end
+            local border=buttonState:GetChild("border")
+            if border then
+                local borderColour=colour(picked and Theme.color.goldBright or Theme.color.goldDim)
+                if not owns() or border.alive==false then return false end
+                border.imageColor=borderColour
+                if not owns() then return false end
+            end
+        end
+        return true
+    end
+    local function paintStaticCard(box,card,isPotion,ownsRender)
+        local function owns() return ownsRender() and box.alive~=false end
+        if not show(box,card~=nil,owns) then return false end
+        if not buttonEnabled(box,card~=nil and not view.confirming,owns) then return false end
+        if not card then return true end
+        local order=selected(isPotion and card.id or card.uid)
+        local picked=order~=nil
+        local face=assert(box:GetChild('face'),'missing choice card face')
+        if not show(face,not isPotion,owns) then return false end
+        local badge=not isPotion and picked
+        if not show(box:GetChild('orderPlate'),badge,owns) then return false end
+        local orderLabel=box:GetChild('order')
+        if not show(orderLabel,badge,owns) then return false end
+        orderLabel.text=order and '已选 '..order or ''
+        if not owns() or not paintStaticFace(box,face,card,picked,isPotion,order,owns) then return false end
+        return paintStaticButton(box,isPotion,picked,owns)
+    end
+    local function paintStaticCards(kind,owns)
         for slot=1,PAGE_SIZE do
             local box=child("card"..slot)
             local card=view.cards[(view.page-1)*PAGE_SIZE+slot]
-            box:SetVisible(card~=nil)
-            local hit=box:GetChild("hit");hit.interactable=card~=nil and not view.confirming;hit.raycastTarget=hit.interactable
-            if card then
-                local order=selected(kind=='potion'and card.id or card.uid)
-                local picked=order~=nil
-                local face=assert(box:GetChild('face'),'missing choice card face')
-                face:SetVisible(kind~='potion')
-                box:GetChild('orderPlate'):SetVisible(kind~='potion' and picked)
-                box:GetChild('order'):SetVisible(kind~='potion' and picked)
-                box:GetChild('order').text=order and '已选 '..order or ''
-                if not paintStaticFace(box,face,card,picked,kind,order) then return end
-                for _,state in ipairs(states) do
-                    local buttonState=box:GetChild("hit"):GetChild(state)
-                    for _,name in ipairs({'border','plate','label'})do
-                        buttonState:GetChild(name):SetVisible(kind=='potion')
-                    end
-                    local border=buttonState:GetChild("border")
-                    if border then border.imageColor=colour(picked and Theme.color.goldBright or Theme.color.goldDim) end
-                end
-            end
+            if not paintStaticCard(box,card,kind=='potion',owns) then return false end
         end
+        return true
     end
     local function choiceTitle(kind)
         local titles={potion='姿态药水：选择姿态',scry='占卜',discard='选择弃牌'}
@@ -267,36 +295,45 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         if kind=='discard' then return '选择 '..limit()..' 张手牌弃置。' end
         return '选择 1 张手牌。'
     end
-    local function paintHeading(kind)
+    local function paintHeading(kind,owns)
         child("title").text=choiceTitle(kind)
+        if not owns() then return false end
         local hint=choiceHint(kind)
         child("hint").text=hint.." 已选 "..#view.selected..(kind=='potion'and ' 种。'or " 张。")
             ..(list and kind~='potion' and #view.cards>PAGE_SIZE and ' 上下滚动浏览。' or '')
+        if not owns() then return false end
         child("status").text=view.error and "选择未提交，请重新确认。" or ""
+        return owns()
+    end
+    local function paintPaging(owns)
+        for _,name in ipairs({"before","after"}) do
+            local box=root:GetChild(name)
+            if box then
+                if not show(box,#view.cards>PAGE_SIZE,owns) then return end
+                local available=name=="before" and view.page>1 or name=="after" and view.page*PAGE_SIZE<#view.cards
+                if not buttonEnabled(box,not view.confirming and available,owns) then return end
+            end
+        end
+    end
+    local function paintChoices(kind,owns)
+        if not list then return paintStaticCards(kind,owns) end
+        if not paintOptions(kind,owns) then return false end
+        list:repaint()
+        return owns()
     end
     local function render()
         if not alive() or not view.visible then return end
         local context=view.context
+        local owns=faceOwner(root)
         require('abyss_page_reveal').registerSource(platform,'choicePanel')
-        if not alive() or view.context~=context then return end
+        if not owns() then return end
         local kind=context.kind
-        paintHeading(kind)
-        if list then
-            paintOptions(kind)
-            list:repaint()
-        else paintStaticCards(kind) end
-        if view.context~=context or not alive() then return end
+        if not paintHeading(kind,owns) or not paintChoices(kind,owns) then return end
         local confirm=child("confirm")
-        caption(confirm,kind=="scry" and (#view.selected==0 and "全部保留" or "确认弃置") or "确认选择")
-        local confirmHit=confirm:GetChild("hit");confirmHit.interactable=countAllowed() and not view.confirming;confirmHit.raycastTarget=confirmHit.interactable
-        if list then return end
-        for _,name in ipairs({"before","after"}) do
-            local box=root:GetChild(name)
-            if box then
-                box:SetVisible(#view.cards>PAGE_SIZE)
-                local hit=box:GetChild("hit");hit.interactable=not view.confirming and (name=="before" and view.page>1 or name=="after" and view.page*PAGE_SIZE<#view.cards);hit.raycastTarget=hit.interactable
-            end
-        end
+        local text=kind=="scry" and (#view.selected==0 and "全部保留" or "确认弃置") or "确认选择"
+        if not caption(confirm,text,owns) then return end
+        if not buttonEnabled(confirm,countAllowed() and not view.confirming,owns) then return end
+        if not list then paintPaging(owns) end
     end
     local function retire(self)
         invalidate()

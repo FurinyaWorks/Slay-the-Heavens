@@ -19,6 +19,7 @@ local stage
 for _,layer in ipairs(F.Layout)do if layer.name=='stage' then stage=layer end end
 local choiceSpec
 for _,panel in ipairs(stage.children)do if panel.name=='choicePanel' then choiceSpec=panel end end
+local staticChoiceSpec=choiceSpec
 choiceSpec=Combat.copy(assert(choiceSpec))
 local hasGrid=false
 for _,control in ipairs(choiceSpec.children)do
@@ -317,6 +318,38 @@ local function confirmPublicationReentry()
     ui:close()
 end
 confirmPublicationReentry()
+
+if not hasGrid then
+    local panel=F.control(staticChoiceSpec)
+    local static=Choice.new(panel,presentation,'click',platform,function()error('unexpected static commit')end)
+    local first=panel:GetChild('card1')
+    local show=first.SetVisible
+    first.SetVisible=function(control,value)
+        show(control,value)
+        first.SetVisible=show
+        static:close()
+    end
+    local ok,result=pcall(static.refresh,static,scry(39),true)
+    assert(ok and not result and not static.visible and not panel.visible,'dismissed static choice kept painting')
+    local successor=scry(40)
+    assert(static:refresh(successor,true))
+    local hit=first:GetChild('hit')
+    local event={touchId=40}
+    hit.listeners.down(event);hit.listeners.up(event)
+    assert(hit.click(event) and static.run==successor and static.selected[1]==static.cards[1].uid)
+end
+
+do
+    local option=root:GetChild('option1')
+    local show=option.SetVisible
+    option.SetVisible=function(control,value)
+        show(control,value)
+        option.SetVisible=show
+        ui:close()
+    end
+    local ok,result=pcall(ui.refresh,ui,scry(41),true)
+    assert(ok and not result and not ui.visible and not root.visible,'dismissed option kept painting')
+end
 
 local function invalid(control)
     rawset(control,'alive',false)
