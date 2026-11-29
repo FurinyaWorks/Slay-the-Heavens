@@ -1,6 +1,9 @@
-import {currentProductionRereads} from './helpers/current-production-source-reads.mjs';
+import {v212CurrentSourceEpoch,v212HistoricalRead,withV212RuntimeBatch} from './helpers/v212-historical-source.mjs';
 import {closeoutPriorEpoch,ciRepairSourceEpoch,stsStyleEpoch,menuRedEpoch} from './helpers/closeout-source-epoch.mjs';
 import test from 'node:test';
+const historicalTest=(name,callback)=>test('[historical source receipt] '+name,()=>withV212RuntimeBatch(callback,{read:diskReadFileSync}));
+const historicalInput=v212HistoricalRead(diskReadFileSync,diskReadFileSync,true);
+const historicalRaw=file=>historicalInput(file,'utf8');
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync as diskReadFileSync,mkdtempSync,rmSync} from 'node:fs';
@@ -14,12 +17,12 @@ import {preComponentUiCiSource} from './helpers/component-ui-ci-source-inverse.m
 import {sourceEpoch as currentEpoch,preRoomUiEpoch as componentEpoch} from './helpers/combined-epoch/source-epoch.mjs';
 // Authenticate current sources and exact continuations before entering the frozen Defect epoch.
 const readFileSync=(file,...args)=>{
- const source=diskReadFileSync(file,...args).replaceAll('\r\n','\n');
- return preComponentUiCiSource(file,currentEpoch.preCombinedSource(file,source,{target:'encounterFormationPrior'}));
+ const source=historicalInput(file,...args).replaceAll('\r\n','\n');
+ return preComponentUiCiSource(file,currentEpoch.preCombinedSource(file,source,{target:'encounterFormationPrior',readSource:historicalRaw}));
 };
 const path='src/lua/abyss_defect_final_cards.lua',proof=sourceEpoch.proof,prior=preDefectFinalEpoch.proof;
 const raw=p=>proof.current[p]?.source??null;
-test('Defect final outer epoch preserves every prior binding and exact frozen production byte',()=>{
+historicalTest('Defect final outer epoch preserves every prior binding and exact frozen production byte',()=>{
  assert.equal(defectFinalEpoch.proof.currentCommit,'6f017ff875baa2de80a121e507634a2d859fecfa');
  assert.equal(proof.currentCommit,prior.currentCommit);
  assert.equal(proof.currentTreeCommitted,false);
@@ -104,7 +107,7 @@ test('outer foreign-source fallback preserves invalid raw-reader semantics',()=>
   assert.equal(sourceEpoch.preCombinedSource(path,source,{target,readSource}),source);
 });
 
-test('live LF and CRLF raw owner reads authenticate 50 current owners on every call',()=>{
+historicalTest('live LF and CRLF raw owner reads authenticate 50 current owners on every call',()=>{
  const config='config/architecture.json',input=readFileSync(config,'utf8'),expected=proof.targets.actor.files[config].source;
  for(const crlf of [false,true]){
   const seen=[];let corrupt=null,missing=null;
@@ -178,13 +181,13 @@ test('current raw production retains the exact power-view owner and complete rel
  assert.deepEqual(menuRedEpoch.proof.owners,[...stsStyleEpoch.proof.owners,owner].sort());assert.equal(menuRedEpoch.proof.owners.length,105);
  const additions=['character_select','game_ui_navigation','game_ui_navigation_view','lowcost_art','merchant_pages','node_ui_reward_detail','node_ui_shop','node_ui_treasure','node_ui_treasure_list','prologue','treasure_ui'].map(name=>'src/lua/abyss_'+name+'.lua');
  assert.deepEqual(current.owners,[...menuRedEpoch.proof.owners,...additions].sort());assert.equal(current.owners.length,116);
- const admittedReads=[...current.owners,...currentProductionRereads];
+ const actual=v212CurrentSourceEpoch(currentEpoch),admittedReads=[...actual.owners,...actual.owners];
  const reads=[],raw=path=>{reads.push(path);return diskReadFileSync(path,'utf8');};
  const expected=current.targets.develop.files[file].source;
- assert.equal(currentEpoch.preCombinedSource(file,source,{target:'develop',readSource:raw}),expected);assert.deepEqual(reads,admittedReads);
+ assert.equal(actual.preCombinedSource(file,source,{target:'develop',readSource:raw}),expected);assert.deepEqual(reads,admittedReads);
  for(const replacement of [null,diskReadFileSync(owner,'utf8')+'\n',new Error('missing current power view')]){
   reads.length=0;
-  assert.throws(()=>currentEpoch.preCombinedSource(file,source,{target:'develop',readSource:path=>{if(path===owner){reads.push(path);if(replacement instanceof Error)throw replacement;return replacement;}return raw(path);}}),/combined linked owner/);
-  assert.deepEqual(reads,current.owners.slice(0,current.owners.indexOf(owner)+1));
+  assert.throws(()=>actual.preCombinedSource(file,source,{target:'develop',readSource:path=>{if(path===owner){reads.push(path);if(replacement instanceof Error)throw replacement;return replacement;}return raw(path);}}),/linked runtime/);
+  assert.deepEqual(reads,actual.owners.slice(0,actual.owners.indexOf(owner)+1));
  }
 });

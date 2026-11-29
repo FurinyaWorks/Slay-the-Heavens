@@ -9,7 +9,7 @@ import {installLuaGraphObserver} from './helpers/lua-graph-observer.mjs';
 import {analyzeSources} from '../scripts/check-architecture.mjs';
 import {discoverSources,dependencyCycles} from '../scripts/lua-quality-metrics.mjs';
 import {reviewResponsibilityComplexity} from '../scripts/check-lua-static.mjs';
-import {prePowerShopSource,powerShopAfter} from './helpers/power-shop-source-inverse.mjs';
+import {prePowerShopSource as currentPowerShopSource,powerShopAfter} from './helpers/power-shop-source-inverse.mjs';
 import {prePowerShopSource as frozenPowerShopSource} from './helpers/epochs/powerShop/tests/helpers/power-shop-source-inverse.mjs';
 import {sourceEpoch} from './helpers/combined-epoch/source-epoch.mjs';
 const require=createRequire(import.meta.url);
@@ -142,8 +142,9 @@ test('the frozen Power Shop epoch keeps complete old Git sources and freshly aut
   assert.equal(prePowerShopSource(path,input),input,'escaped/duplicate tokens cannot acquire permission');
 });
 
-test('the current Power Shop facade authenticates every expanded owner and recovers through all original hosts',()=>{
- const read=p=>readFileSync(p,'utf8');
+test('the historical 116-owner Power Shop facade authenticates every frozen owner and recovers through all original hosts',()=>{
+ const read=path=>sourceEpoch.proof.current[path]?.source??null;
+ const prePowerShopSource=(path,source,options={})=>currentPowerShopSource(path,source,{readSource:read,...options});
  for(const path of Object.keys(powerShopAfter)){
   const current=read(path),expected=before.files[path]?.source??null;
   assert.equal(prePowerShopSource(path,current),expected);

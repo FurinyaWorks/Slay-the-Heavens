@@ -15,7 +15,7 @@ import {sourceEpoch} from './helpers/combined-epoch/source-epoch.mjs';
 import {gameUiExtractionProof} from './helpers/epochs/develop/tests/helpers/game-ui-extraction-source-inverse.mjs';
 import {coreLifecycleSourceProof} from './helpers/epochs/develop/tests/helpers/core-lifecycle-source-inverse.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
-const current=path=>preRelicRound3CompositionSource(path,preNativeMonsterArtSource(path,readFileSync(path,'utf8')),'round3').replaceAll('\r\n','\n');
+const current=path=>preRelicRound3CompositionSource(path,preNativeMonsterArtSource(path,readFileSync(path,'utf8'),{readSource:owner=>readFileSync(owner,'utf8')}),'round3').replaceAll('\r\n','\n');
 const added='src/lua/abyss_combat_catalog.lua';
 for(const path of ['config/architecture.json','src/lua/abyss_combat.lua']){
  historicalTest('exact catalog delta recovers complete rebased 1bfca626 identity: '+path,()=>{
@@ -122,7 +122,8 @@ const readLive=p=>readFileSync(p,'utf8').replaceAll('\r\n','\n');
 function isolated(t){const root=mkdtempSync(join(tmpdir(),'current-catalog-contract-'));t.after(()=>rmSync(root,{recursive:true,force:true}));return root;}
 function write(root,path,source){const target=join(root,path);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,source);return target;}
 
-test('current catalog hosts retain authenticated intermediate epochs and freshly validate every raw owner',()=>{
+test('historical combined catalog hosts retain authenticated intermediate epochs and freshly validate every frozen raw owner',()=>{
+ const readLive=path=>sourceEpoch.proof.current[path]?.source??null;
  // These are the frozen GameUI/lifecycle destinations actually admitted by develop's chain.
  // They are deliberately not claimed to be the much older round-three beforeSource tested above.
  const expected={

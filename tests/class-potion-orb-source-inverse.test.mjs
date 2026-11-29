@@ -2,6 +2,10 @@ import {originalPlanningSource} from './helpers/ci-complete-calibration-source-i
 import {preDefectIntegrationPlanningSource} from './helpers/defect-integration-planning-source-inverse.mjs';
 import {preEnemyIntegrationPlanningSource} from './helpers/enemy-integration-planning-source-inverse.mjs';
 import test from 'node:test';
+import {sevenRefactorEpoch} from './helpers/seven-refactor-source-epoch.mjs';
+import {sourceEpoch} from './helpers/combined-epoch/source-epoch.mjs';
+import {v212HistoricalRead,withV212RuntimeBatch} from './helpers/v212-historical-source.mjs';
+const historicalTest=(name,callback)=>test('[historical class-potion receipt] '+name,()=>withV212RuntimeBatch(callback));
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -9,15 +13,16 @@ import {createHash} from 'node:crypto';
 import {preClassPotionOrbSource as prior,classPotionOrbReader,classPotionOrbSourceProof as proof} from './helpers/class-potion-orb-source-inverse.mjs';
 import {preM7FinalSource} from './helpers/m7-core-final-source-inverse.mjs';
 import {standaloneArchitectureSource} from './helpers/class-potion-watcher-source-inverse.mjs';
-const read=p=>readFileSync(p,'utf8').replaceAll('\r\n','\n');
+const historicalInput=v212HistoricalRead(readFileSync,readFileSync,true);
+const read=sevenRefactorEpoch.combinedReader(sourceEpoch.combinedReader(p=>historicalInput(p,'utf8').replaceAll('\r\n','\n'),'watcherFlowPrior'),'localSeven');
 const before=JSON.parse(gunzipSync(readFileSync('tests/fixtures/class-potion-orb-before.json.gz')));
-const owners=Object.keys(proof),live=Object.fromEntries(owners.map(p=>[p,read(p)]));
+const owners=Object.keys(proof),live=withV212RuntimeBatch(()=>Object.fromEntries(owners.map(p=>[p,read(p)])));
 // Explicit historical standalone view; actual combined sources are verified separately.
 live['config/architecture.json']=standaloneArchitectureSource.potion;
 const otherBefore=JSON.parse(gunzipSync(readFileSync('tests/fixtures/watcher-actor-before.json.gz')));
 const historicalRead=p=>Object.hasOwn(live,p)?live[p]:(otherBefore[p]??read(p));
 const hash=s=>createHash('sha256').update(s).digest('hex');
-test('all four complete potion owners restore independent frozen sources through the historical boundary',()=>{
+historicalTest('all four complete potion owners restore independent frozen sources through the historical boundary',()=>{
  assert.deepEqual(owners,['src/lua/abyss_class_potions.lua','src/lua/abyss_card_actions.lua','src/lua/abyss_combat_effect_dispatch.lua','config/architecture.json']);
  for(const path of owners){
   assert.equal(hash(live[path]),proof[path].afterSha256);
@@ -28,7 +33,7 @@ test('all four complete potion owners restore independent frozen sources through
   }
  }
 });
-test('each invocation freshly authenticates every linked owner, including reused wrapped readers',()=>{
+historicalTest('each invocation freshly authenticates every linked owner, including reused wrapped readers',()=>{
  for(const wrap of [r=>r,classPotionOrbReader]){
   const calls=[];const reader=wrap(p=>{calls.push(p);return live[p];});
   for(const path of owners){
@@ -37,12 +42,12 @@ test('each invocation freshly authenticates every linked owner, including reused
   }
  }
 });
-test('old, foreign, partial and drifted inputs cannot authorize linked reads',()=>{
+historicalTest('old, foreign, partial and drifted inputs cannot authorize linked reads',()=>{
  for(const path of owners)for(const source of [before[path],live[path]+'\n',live[path].slice(1),live[path]+live[path],null,{},false,10]){
   assert.equal(prior(path,source,{readSource(){assert.fail('foreign input must not read');}}),source);
  }
 });
-test('complete inputs reject missing, mixed, and drifted owners after prior successful projections',()=>{
+historicalTest('complete inputs reject missing, mixed, and drifted owners after prior successful projections',()=>{
  for(const path of owners)for(const owner of owners){
   const current={...live};const reader=classPotionOrbReader(p=>{if(!Object.hasOwn(current,p))throw Error('missing owner');return current[p];});
   assert.equal(prior(path,live[path],{readSource:reader}),before[path]);

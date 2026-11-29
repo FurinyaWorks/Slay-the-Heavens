@@ -102,18 +102,32 @@ test('all delegated ordinary public fields share their planned canonical slot in
  const slots=JSON.parse(readFileSync('tests/fixtures/relic-lifecycle-slots.json','utf8'));
  assert.equal(slots.baselineRevision,'5762bdd07234b1b25d2541604af773d31e7d05f7');
  assert.equal(slots.forwardedFields,89);
+ // #949 / 55d6396cf315cf1e30085d9521fdb3bfaadeb2ad renamed this one
+ // public slot. Keep the frozen 89-field vector and every bidirectional check.
+ let renamed=0;
+ const currentGroups=slots.groups.map(group=>({...group,fields:group.fields.map(field=>{
+  if(group.facade==='abyss_rare_relics'&&group.module==='abyss_relic_family_combat'
+    &&group.namespace==='rare'&&field==='chooseGambling'){
+   renamed++;return 'chooseTacticalExchange';
+  }
+  return field;
+ })}));
+ assert.equal(renamed,1,'one approved public-slot rename in the frozen vector');
  for(const name of ['abyss_relic_combat_hooks','abyss_relic_family_combat'])
   assert(existsSync(`src/lua/${name}.lua`),'[RELIC_LIFECYCLE] missing canonical slot producer '+name);
  const directory=mkdtempSync(join(tmpdir(),'relic-lifecycle-slots-'));
  try{
   const file=join(directory,'slots.lua');
   writeFileSync(file,`package.path='src/lua/?.lua;build/lua/?.lua;'..package.path
-local groups=${toLua(slots.groups.map(group=>Object.fromEntries(Object.entries(group).filter(([,value])=>value!==null))))}
+local groups=${toLua(currentGroups.map(group=>Object.fromEntries(Object.entries(group).filter(([,value])=>value!==null))))}
 local first,second=function()end,function()end
 local count=0
 for _,group in ipairs(groups)do
  local facade=require(group.facade);local target=require(group.module)
  if group.namespace then target=target[group.namespace]end
+ if group.facade=='abyss_rare_relics'and group.namespace=='rare'then
+  assert(facade.chooseGambling==nil and target.chooseGambling==nil,'retired slot is not a second public API')
+ end
  for _,field in ipairs(group.fields)do
   local original=facade[field]
   assert(type(original)==(field=='aliases'and'table'or'function')and target[field]==original,'initial canonical slot '..group.facade..'.'..field)

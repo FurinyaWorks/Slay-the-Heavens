@@ -1,4 +1,6 @@
-import test from 'node:test';
+import {v212HistoricalRead,withV212RuntimeBatch} from './helpers/v212-historical-source.mjs';
+import nativeTest from 'node:test';
+const test=(name,callback)=>nativeTest('[historical four-owner receipt] '+name,()=>withV212RuntimeBatch(callback));
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -8,7 +10,7 @@ import {gunzipSync} from 'node:zlib';
 import {preDeckDeliverySource} from './helpers/deck-delivery-source-composition.mjs';
 import * as core from './helpers/core-lifecycle-source-inverse.mjs';
 import {preRelicQuerySource} from './helpers/relic-query-source-inverse.mjs';
-const prior=core.preCoreLifecycleSource,proof=core.coreLifecycleSourceProof;
+const prior=(path,source,options={})=>core.preCoreLifecycleSource(path,source,{readSource:read,...options}),proof=core.coreLifecycleSourceProof;
 const normalize=s=>s.replaceAll('\r\n','\n');
 const hash=s=>createHash('sha256').update(normalize(s)).digest('hex');
 const actor='src/lua/abyss_actor.lua',combat='src/lua/abyss_combat.lua';
@@ -21,14 +23,16 @@ const oldHashes={
 };
 // This existing contract owns the complete pre-query epoch; the new eight-owner
 // source test separately authenticates all current production files.
-const read=p=>preRelicQuerySource(p,normalize(readFileSync(p,'utf8')));
+const historicalInput=v212HistoricalRead(readFileSync,readFileSync,'coreLifecycle');
+const historicalRaw=p=>historicalInput(p,'utf8');
+const read=p=>preRelicQuerySource(p,normalize(historicalRaw(p)),{readSource:historicalRaw});
 function before(p){
  if(p===actor)return read('tests/helpers/actor-lifecycle-before.lua');
  if(p===combat)return normalize(gunzipSync(Buffer.from(JSON.parse(read('tests/helpers/combat-lifecycle-before.json')).gzipBase64,'base64')).toString('utf8'));
  if(p===config)return prior(config,read(config));
 }
 const fourOwners=()=>assert.deepEqual(Object.keys(proof.files),owners,'the retired two-owner epoch cannot authorize the final four-owner extraction');
-const publicPrior=(path,source,options)=>preDeckDeliverySource(path,source,'delivery',options);
+const publicPrior=(path,source,options={})=>preDeckDeliverySource(path,source,'delivery',{readSource:read,...options});
 
 test('only the complete final four-owner epoch restores frozen Actor/Combat and exact dedb architecture through the public boundary',()=>{
  fourOwners();

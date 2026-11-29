@@ -15,7 +15,7 @@ const hash=s=>createHash('sha256').update(s).digest('hex');
 const bytes=readFileSync(new URL('../fixtures/pr372-integration-sources.json',import.meta.url),'utf8').replaceAll('\r\n','\n');
 assert.equal(hash(bytes),'ea2f161779f99bc4f81c25c9087eeeb911951d52b5ff85bafec112b4c9e00995','complete combined source identity');
 export const integrationSources=JSON.parse(bytes).sources;
-export function preIntegrationSource(path,source,target='base',{readSource=path=>readFileSync(path,'utf8')}={}){
+export function preIntegrationSource(path,source,target='base',{readSource}={}){
  source=preLuaTimeoutPolicySource(path,source);
  source=preCiCompleteCalibrationSource(path,source);
  source=preCiHostTimingSource(path,source);

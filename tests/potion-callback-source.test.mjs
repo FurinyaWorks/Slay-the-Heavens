@@ -102,7 +102,9 @@ test('old, foreign, partial and witness-only inputs grant no linked I/O, even wi
  assert.equal(reads,0);
 });
 
-test('CRLF and input-only JSON layout equivalence never relax linked raw bytes or exact tokens',()=>{
+test('historical four-owner CRLF and input-only JSON layout equivalence never relax linked raw bytes or exact tokens',()=>{
+ const read=historicalRead,potionCallbackReader=frozenReader;
+ const project=(path,source,options={})=>frozenProject(path,source,{readSource:read,...options});
  for(const path of originals)assert.equal(project(path,read(path).replaceAll('\n','\r\n'),{readSource:potionCallbackReader(p=>read(p).replaceAll('\n','\r\n'))}),proof.files[path].beforeSource);
  const source=read(config),compact=JSON.stringify(JSON.parse(source));
  for(const formatted of [compact,JSON.stringify(JSON.parse(source),null,'\t'),source+'\n\t ']){
@@ -116,22 +118,27 @@ test('CRLF and input-only JSON layout equivalence never relax linked raw bytes o
  let reads=0;for(const value of variants){assert.notEqual(value,source);assert.equal(project(config,value,{readSource:()=>{reads++;throw Error('unexpected');}}),value);}assert.equal(reads,0);
 });
 
-test('the final M7 outer seam and existing relic chain preserve their exact older epochs',()=>{
+test('the historical final M7 outer seam and existing relic chain preserve their exact older epochs',()=>{
+ const read=path=>sourceEpoch.proof.current[path]?.source??null;
+ const historicalM7=(path,source,options={})=>preM7FinalSource(path,source,{readSource:read,...options});
+ const historicalRelic=(path,source,options={})=>preRelicQuerySource(path,source,{readSource:read,...options});
  for(const path of originals){
-  assert.equal(preM7FinalSource(path,read(path)),proof.files[path].beforeSource);
+  assert.equal(historicalM7(path,read(path)),proof.files[path].beforeSource);
   assert.equal(m7FinalReader(read)(path),proof.files[path].beforeSource);
-  assert.equal(preM7FinalSource(path,read(path),{readSource:m7FinalReader(m7FinalReader(read))}),proof.files[path].beforeSource);
+  assert.equal(historicalM7(path,read(path),{readSource:m7FinalReader(m7FinalReader(read))}),proof.files[path].beforeSource);
  }
  for(const path of ['src/lua/abyss_relic_hooks.lua',config]){
-  const projected=preRelicQuerySource(path,read(path));assert.notEqual(projected,read(path));assert.notEqual(projected,proof.files[path].beforeSource);
+  const projected=historicalRelic(path,read(path));assert.notEqual(projected,read(path));assert.notEqual(projected,proof.files[path].beforeSource);
   assert.equal(relicQueryReader(read)(path),projected);
-  assert.throws(()=>preRelicQuerySource(path,read(path),{readSource:p=>p===leaf?read(p)+'\n':read(p)}),/linked owner/);
+  assert.throws(()=>historicalRelic(path,read(path),{readSource:p=>p===leaf?read(p)+'\n':read(p)}),/linked owner/);
  }
 });
 
-test('a detached source-only import observes actual file drift and deletion after warmup',async t=>{
+test('a detached canonical historical import observes actual file drift and deletion after warmup',async t=>{
  const root=isolated(t);
- const raw=copyCurrentSourceFixture(root);
+ const read=path=>sourceEpoch.proof.current[path]?.source??null;
+ const raw=copyCurrentSourceFixture(root,{readSource:read});
+ for(const [path,row]of Object.entries(sourceEpoch.proof.current))write(root,path,row.source);
  const {prePotionCallbackSource:detached}=await import(pathToFileURL(join(root,'tests/helpers/potion-callback-source-inverse.mjs')));
  for(const owner of owners){
   const path=originals[0],source=read(path);
@@ -192,7 +199,8 @@ test('the frozen catalog retirement retains its original identity errors before 
  assert(existsSync(target));write(root,catalog,source);frozenCatalogRetirement(root)();assert(!existsSync(target));
 });
 
-test('the current potion facade freshly rejects every expanded raw owner after warm nested reads',()=>{
+test('the historical 116-owner potion facade freshly rejects every frozen raw owner after warm nested reads',()=>{
+ const read=path=>sourceEpoch.proof.current[path]?.source??null;
  const current=Object.fromEntries(sourceEpoch.proof.owners.map(p=>[p,read(p)]));
  for(const path of originals){
   let bad=null,mode='good',seen=[];

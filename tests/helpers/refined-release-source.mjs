@@ -1,4 +1,5 @@
 import {beforeCombatVisualSource,combatVisualPriorRead,assertCombatVisualCurrent} from './combat-visual-source.mjs';
+import {v212HistoricalRead} from './v212-historical-source.mjs';
 // Historical-only continuation. Production builds and test discovery use live inputs.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -58,7 +59,7 @@ function project(path,source){
 }
 export function beforeRefinedReleaseCiSource(path,source){
  return owners.includes(path)?source:project(path,beforeCombatVisualSource(path,beforeSuccessor(path,source),
-  owner=>beforeSuccessor(owner,readFileSync(owner,'utf8'))));
+  owner=>beforeSuccessor(owner,v212HistoricalRead(readFileSync)(owner,'utf8'))));
 }
 export function beforeRefinedReleaseProduction(path,source){
  source=beforeCombatVisualSource(path,source);

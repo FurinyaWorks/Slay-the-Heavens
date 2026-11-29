@@ -1,5 +1,6 @@
 // Exact outer continuation into the immutable 903bf closeout CI corpus.
 // New files remain unmeasured raw Full work; no historical archive is rewritten.
+import {v212HistoricalRead} from './v212-historical-source.mjs';
 import assert from 'node:assert/strict';
 import {preNativePreviewCiSource} from './native-preview-ci-source.mjs';
 import {readFileSync} from 'node:fs';
@@ -49,6 +50,7 @@ export function runHudPriorRead(read=readFileSync){return(path,encoding)=>{
  return typeof raw==='string'?prior:prior===text?raw:Buffer.from(prior);
 };}
 export function runHudPriorInventory(paths,read=readFileSync){
+ read=v212HistoricalRead(read);
  paths=stsStylePriorInventory(paths,read);read=stsStylePriorRead(read);
  const sorted=[...paths].sort(),p=runHudCiProof;
  if(!p.addedTests.some(path=>sorted.includes(path)))return [...paths];

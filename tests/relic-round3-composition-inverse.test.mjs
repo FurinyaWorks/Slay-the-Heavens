@@ -1,12 +1,17 @@
-import {preNativeMonsterArtSource} from './helpers/native-monster-art-source-inverse.mjs';
-import {preM3EventDeliverySource} from './helpers/m3-event-delivery-source-inverse.mjs';
+import {after} from 'node:test';
+import {createV212OriginalArtHelpers} from './helpers/v212-original-art-helpers.mjs';
+const originalHelpers=createV212OriginalArtHelpers();
+after(()=>originalHelpers.cleanup());
+const original=name=>originalHelpers.module(name);
+const {preNativeMonsterArtSource}=await original('native-monster-art-source-inverse');
+const {preM3EventDeliverySource}=await original('m3-event-delivery-source-inverse');
 import {historicalTest as test} from './helpers/historical-baseline-inputs.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {relicRound3Composition as proof,preRelicRound3CompositionSource as project} from './helpers/relic-round3-composition.mjs';
-import {requireRelicCompletionSource,preRelicCompletionSource,relicCompletionInverse} from './helpers/relic-completion-inverse.mjs';
-import {round3CatalogProof,preRound3CatalogSource} from './helpers/round3-catalog-source-inverse.mjs';
+const {relicRound3Composition:proof,preRelicRound3CompositionSource:project}=await original('relic-round3-composition');
+const {requireRelicCompletionSource,preRelicCompletionSource,relicCompletionInverse}=await original('relic-completion-inverse');
+const {round3CatalogProof,preRound3CatalogSource}=await original('round3-catalog-source-inverse');
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const read=p=>preM3EventDeliverySource(p,preNativeMonsterArtSource(p,readFileSync(p,'utf8'))).replaceAll('\r\n','\n');
 test('both round-three composition arrows recover complete Git-locked target blobs and preserve frozen witnesses',()=>{

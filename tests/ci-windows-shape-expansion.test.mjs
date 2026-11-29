@@ -1,4 +1,5 @@
 import {beforePreflightSource} from './helpers/fork-preflight-source.mjs';
+import {v212CalibrationCheckpoint} from './helpers/v212-historical-source.mjs';
 import {beforeExecutionTimeoutWorkflow} from './helpers/auto-merge-workflow.mjs';
 import {preComponentUiCiSource} from './helpers/component-ui-ci-source-inverse.mjs';
 import test from 'node:test';
@@ -71,9 +72,13 @@ test('historical fourteen-slot budget retains its complete observed inventory wh
  // budget in ci-complete-calibration.test.mjs, not to this old capacity witness.
  const historicalJs=[...new Set(ciCompleteCalibrationProof.evidence.observations.js.map(row=>row.file))].sort();
  const historicalLua=[...new Set(ciCompleteCalibrationProof.evidence.observations.lua.map(row=>row.file))].sort();
+ const checkpoint=v212CalibrationCheckpoint();
+ assert.equal(checkpoint.commit,ciCompleteCalibrationProof.evidence.sourceHead);
+ assert.equal(checkpoint.tree,ciCompleteCalibrationProof.evidence.sharedTree);
  assert.equal(historicalJs.length,725);assert.equal(historicalLua.length,1356);
- for(const file of historicalJs)assert(js.includes(file),'complete historical JS input still present: '+file);
- for(const file of historicalLua)assert(lua.includes(file),'complete historical Lua input still present: '+file);
+ assert.deepEqual(checkpoint.inventory.js,historicalJs);assert.deepEqual(checkpoint.inventory.lua,historicalLua);
+ for(const file of historicalJs)assert(checkpoint.inventory.js.includes(file),'complete historical JS input present in its original Git tree: '+file);
+ for(const file of historicalLua)assert(checkpoint.inventory.lua.includes(file),'complete historical Lua input present in its original Git tree: '+file);
  combined(13,js,lua);combined(14,js,lua); // Current raw inventory keeps both complete partition checks.
  assert.ok(Math.max(...combined(13,historicalJs,historicalLua))+60000>=1800000,'retain the actual thirteen-slot infeasibility witness');
  assert.ok(Math.max(...combined(14,historicalJs,historicalLua))+60000<1800000,'the unchanged thirty-minute budget and sixty-second sensitivity must pass');

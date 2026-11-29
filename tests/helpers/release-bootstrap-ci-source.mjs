@@ -1,3 +1,4 @@
+import {v212HistoricalRead,assertV212RawInventory} from './v212-historical-source.mjs';
 import {assertCurrentJsInventory,assertIntegrationSuccessorsCurrent,beforePreflightSource,beforeReleaseLuaInventory} from './fork-preflight-source.mjs';
 // CI-only complete bootstrap continuation. No gameplay source or production projector.
 import assert from 'node:assert/strict';
@@ -82,7 +83,7 @@ function guidanceBefore(path,source){
  }
  return source;
 }
-export function releaseBootstrapCiRead(read=readFileSync){return(path,encoding)=>{
+export function releaseBootstrapCiRead(read=readFileSync,runtimeRead=read){read=v212HistoricalRead(read,runtimeRead,true);return(path,encoding)=>{
  const raw=read(path,encoding),text=typeof raw==='string'?raw:raw.toString('utf8'),prior=releaseBootstrapCiSource(path,guidanceBefore(path,text));
  return typeof raw==='string'?prior:prior===text?raw:Buffer.from(prior);
 };}
@@ -104,12 +105,14 @@ export function releaseBootstrapWorkflowBefore(path,source){
  return row.before.source;
 }
 export function assertReleaseBootstrapRawInventory(paths,kind='js'){
+ assertV212RawInventory(paths,kind);
  assert(['js','lua'].includes(kind));
  if(kind==='js')return assertCurrentJsInventory(paths,packet.currentInventory.js);
  assert.deepEqual(beforeReleaseLuaInventory(paths).sort(),packet.currentInventory[kind],'complete Release bootstrap raw discovery inventory');
 }
 export function assertReleaseBootstrapCiCurrent(read=readFileSync){
  assertIntegrationSuccessorsCurrent(read);
+ read=v212HistoricalRead(read);
  for(const [path,row]of Object.entries(packet.files))
   assert.equal(hash(norm(historicalSource(path,read(path,'utf8')))),row.current.sha256,'fresh complete integration source: bootstrap '+path);
  for(const [path,sha]of Object.entries(packet.immutableArchives))

@@ -84,20 +84,21 @@ test('EndTurn original source composes into frozen N35 without replacing its pri
   }
  }finally{rmSync(root,{recursive:true,force:true});}
 });
-test('EndTurn current source composes into frozen N35 and freshly authenticates every raw owner',()=>{
- const current=read(file),old=relicQuerySourceProof.files[file].beforeSource,owners=sourceEpoch.proof.owners;
+test('EndTurn actual public entry and historical N35 chain freshly authenticate their complete source domains',()=>{
+ const historicalRead=p=>sourceEpoch.proof.current[p]?.source??null;
+ const current=historicalRead(file),old=relicQuerySourceProof.files[file].beforeSource,owners=sourceEpoch.proof.owners;
  assert.equal(hash(old),'f4a6f2bb22d0b26c0011278105c85d61d22edca86202f21d9668157f024939bf');
  assert.notEqual(old,current);assert.notEqual(old,before);assert(owners.includes(file));assert(owners.includes('config/architecture.json'));
  let changed,mode,reads=[];
  const raw=p=>{
-  reads.push(p);if(p!==changed)return read(p);
+  reads.push(p);if(p!==changed)return historicalRead(p);
   if(mode==='throw')throw Error('owner sentinel');
   if(mode==='missing')return undefined;if(mode==='null')return null;if(mode==='foreign')return 'foreign';
   if(mode==='old')return Object.values(sourceEpoch.proof.targets).find(target=>target.files[p]?.sha256!==sourceEpoch.proof.current[p]?.sha256).files[p]?.source;
-  return read(p)+'\n';
+  return historicalRead(p)+'\n';
  };
  const wrapped=relicQueryReader(raw);assert.equal(relicQueryReader(wrapped),wrapped);
- assert.equal(preRelicQuerySource(file,current),old);assert.equal(wrapped(file),old);
+ assert.equal(preRelicQuerySource(file,read(file)),old);assert.equal(wrapped(file),old);
  let validReads;
  for(const readSource of [raw,wrapped]){
   changed=undefined;reads=[];assert.equal(preRelicQuerySource(file,current,{readSource}),old);
@@ -116,11 +117,11 @@ test('EndTurn current source composes into frozen N35 and freshly authenticates 
   reads=[];assert.equal(preRelicQuerySource(file,variant,{readSource:raw}),variant);assert.deepEqual(reads,[]);
  }
  assert.throws(()=>preRelicQuerySource(file,current,{readSource:null}),{code:'ERR_ASSERTION',actual:'object',expected:'function',message:/^linked owner reader(?:\n|$)/});
- assert.equal(preRelicQuerySource(file,current.replaceAll('\n','\r\n'),{readSource:p=>read(p).replaceAll('\n','\r\n')}),old);
+ assert.equal(preRelicQuerySource(file,current.replaceAll('\n','\r\n'),{readSource:p=>historicalRead(p).replaceAll('\n','\r\n')}),old);
  const config='config/architecture.json';
- assert.throws(()=>preRelicQuerySource(file,current,{readSource:p=>p===config?JSON.stringify(JSON.parse(read(p))):read(p)}),{message:'combined linked owner identity: '+config});
+ assert.throws(()=>preRelicQuerySource(file,current,{readSource:p=>p===config?JSON.stringify(JSON.parse(historicalRead(p))):historicalRead(p)}),{message:'combined linked owner identity: '+config});
  let configReads=0;
- assert.throws(()=>preRelicQuerySource(file,current,{readSource:p=>read(p)+(p===config&&++configReads>1?'\n':'')}),
+ assert.throws(()=>preRelicQuerySource(file,current,{readSource:p=>historicalRead(p)+(p===config&&++configReads>1?'\n':'')}),
   /relic query linked owner missing: .*: combined linked owner identity: config\/architecture\.json$/,'inner validation cannot reuse an earlier outer success');
  assert.equal(configReads,2);
 });

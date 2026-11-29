@@ -1,5 +1,9 @@
+import './helpers/v212-historical-source.cases.mjs';
+import './helpers/hotfix-v212-capacity-admission.cases.mjs';
 import {beforeCharacterPreparationSource} from './helpers/character-preparation-source.mjs';
-import {closeoutRead,closeoutInventory,preCloseoutCiSource,closeoutCiProof} from './helpers/closeout-ci-source.mjs';
+import {closeoutRead as rawCloseoutRead,closeoutInventory,preCloseoutCiSource,closeoutCiProof} from './helpers/closeout-ci-source.mjs';
+import {v212RuntimeProjectionReader,withV212RuntimeBatch,v212MenuCheckpoint,v212MenuPriorInventory,v212MenuCheckpointRead} from './helpers/v212-historical-source.mjs';
+const closeoutRead=(...args)=>v212RuntimeProjectionReader(rawCloseoutRead(...args));
 import {menuRedPriorRead,menuRedPriorLua,menuRedCiProof} from './helpers/menu-red-ci-source.mjs';
 import {integratedCiProof} from './helpers/integrated-ci-source.mjs';
 import {runHudPriorRead,runHudPriorInventory,preRunHudCiSource,runHudCiProof,runHudBeforeCiRepairProof} from './helpers/run-hud-ci-source.mjs';
@@ -51,7 +55,7 @@ const liveDiskReadFileSync=releaseBootstrapCiRead((path,encoding)=>{
  if(!['src/lua/abyss_ui.lua','src/lua/abyss_character_select_view.lua','src/lua/abyss_potion_text.lua'].includes(path))return raw;
  const text=typeof raw==='string'?raw:raw.toString('utf8'),prior=beforeCharacterPreparationSource(path,text);
  return typeof raw==='string'?prior:prior===text?raw:Buffer.from(prior);
-});
+},rawBootstrapReadFileSync);
 import {preJoustCiSource,joustCiProof} from './helpers/joust-ci-source-inverse.mjs';
 import {sourceEpoch as joustEpoch} from './helpers/combined-epoch/source-epoch.mjs';
 const currentReadFileSync=liveDiskReadFileSync;
@@ -1091,7 +1095,9 @@ test('Defect final floors authenticate complete fresh local files without invent
   for(const line of ['tests '+floor.tests,'pass '+floor.tests,'fail 0','cancelled 0','skipped 0','duration_ms '+floor.nodeReportedDurationMs])assert.ok(log.includes('ℹ '+line),line);
   assert.match(floor.kind,/not .*hosted/);assert.match(floor.measurementScope,/not an isolated or hosted benchmark/);
   assert.ok(Object.keys(floor.inputSha256).length>0);
-  for(const [file,sha]of Object.entries(floor.inputSha256)){const raw=rawReadFileSync(file);assert.equal(hash(file.endsWith('.gz')?raw:beforeCharacterPreparationSource(file,raw.toString('utf8')).replaceAll('\r\n','\n')),sha,file);}
+  withV212RuntimeBatch(()=>{
+   for(const [file,sha]of Object.entries(floor.inputSha256)){const raw=rawReadFileSync(file);assert.equal(hash(file.endsWith('.gz')?raw:beforeCharacterPreparationSource(file,raw.toString('utf8')).replaceAll('\r\n','\n')),sha,file);}
+  });
   for(const platform of ['win32','linux']){assert.equal(actualCurrentTimings.js[platform][key],undefined);assert.equal(currentJsPlanningWeights([key],platform)[key],Math.max(10000,floor.durationMs));}
  }
 });
@@ -1146,7 +1152,9 @@ test('Encounter formation floors authenticate complete recurring files without f
   for(const line of ['tests '+floor.tests,'pass '+floor.tests,'fail 0','cancelled 0','skipped 0','duration_ms '+floor.nodeReportedDurationMs])assert.ok(log.includes('ℹ '+line),line);
   assert.match(floor.kind,/not .*hosted/);assert.match(floor.measurementScope,/not an isolated or hosted benchmark/);
   assert.ok(Object.keys(floor.inputSha256).length>0);
-  for(const [file,sha]of Object.entries(floor.inputSha256)){const raw=componentReadFileSync(file);assert.equal(hash(file.endsWith('.gz')?raw:beforeCharacterPreparationSource(file,raw.toString('utf8')).replaceAll('\r\n','\n')),sha,file);}
+  withV212RuntimeBatch(()=>{
+   for(const [file,sha]of Object.entries(floor.inputSha256)){const raw=componentReadFileSync(file);assert.equal(hash(file.endsWith('.gz')?raw:beforeCharacterPreparationSource(file,raw.toString('utf8')).replaceAll('\r\n','\n')),sha,file);}
+  });
   for(const platform of ['win32','linux']){assert.equal(actualCurrentTimings.js[platform][key],undefined);assert.equal(currentJsPlanningWeights([key],platform)[key],Math.max(10000,floor.durationMs));}
  }
  assert.equal(encounterFormationPlanningFloors['tests/encounter-formation-responsibilities.test.mjs'].durationMs,7322);
@@ -1317,7 +1325,9 @@ test('official candidate floors authenticate complete serial runs and register o
   assert.equal(receipt.durationMs,floor.nodeReportedDurationMs);assert.equal(receipt.wallDurationMs,floor.wallDurationMs);
   assert.equal(floor.durationMs,Math.ceil(Math.max(receipt.durationMs,receipt.wallDurationMs)));
   assert.equal(receipt.inputHashes[file],floor.testSha256);
-  for(const [input,sha]of Object.entries(receipt.inputHashes))assert.equal(hash(beforeCharacterPreparationSource(input,receiptToolingSource(input,diskReadFileSync(input,'utf8'),'official')).replaceAll('\r\n','\n')),sha,input);
+  withV212RuntimeBatch(()=>{
+   for(const [input,sha]of Object.entries(receipt.inputHashes))assert.equal(hash(beforeCharacterPreparationSource(input,receiptToolingSource(input,diskReadFileSync(input,'utf8'),'official')).replaceAll('\r\n','\n')),sha,input);
+  });
   for(const line of ['tests '+floor.tests,'pass '+floor.tests,'fail 0','cancelled 0','skipped 0','duration_ms '+receipt.durationMs])assert.ok(log.toString().includes('ℹ '+line),line);
   assert.equal(hash(diskReadFileSync(floor.sourceLog.replace('stdout.log','stderr.log'))),receipt.stderrSha256);
   for(const platform of ['win32','linux']){assert.equal(actualCurrentTimings.js[platform][file],undefined);assert.equal(currentJsPlanningWeights([file],platform)[file],Math.max(actualCurrentTimings.unknownJsMs,floor.durationMs));}
@@ -1361,7 +1371,9 @@ test('current official flow floors bind four complete local files while long cam
   assert.equal(receipt.durationMs,floor.nodeReportedDurationMs);assert.equal(receipt.wallDurationMs,floor.wallDurationMs);
   assert.equal(floor.durationMs,Math.max(firstOfficialAssetsPlanningFloors[file]?.durationMs??0,Math.ceil(Math.max(receipt.durationMs,receipt.wallDurationMs))));
   assert.equal(receipt.inputHashes[file],floor.testSha256);
-  for(const [input,sha]of Object.entries(receipt.inputHashes))assert.equal(hash(beforeCharacterPreparationSource(input,receiptToolingSource(input,diskReadFileSync(input,'utf8'),'official')).replaceAll('\r\n','\n')),sha,input);
+  withV212RuntimeBatch(()=>{
+   for(const [input,sha]of Object.entries(receipt.inputHashes))assert.equal(hash(beforeCharacterPreparationSource(input,receiptToolingSource(input,diskReadFileSync(input,'utf8'),'official')).replaceAll('\r\n','\n')),sha,input);
+  });
   for(const line of ['tests '+floor.tests,'pass '+floor.tests,'fail 0','cancelled 0','skipped 0','duration_ms '+receipt.durationMs])assert.ok(log.toString().includes('ℹ '+line),line);
   assert.equal(hash(diskReadFileSync(floor.sourceLog.replace('stdout.log','stderr.log'))),receipt.stderrSha256);
   for(const platform of ['win32','linux']){assert.equal(actualCurrentTimings.js[platform][file],undefined);assert.equal(currentJsPlanningWeights([file],platform)[file],Math.max(actualCurrentTimings.unknownJsMs,floor.durationMs));}
@@ -1434,9 +1446,11 @@ test('Curses planning floors authenticate complete current file runs without hos
   assert.deepEqual([receipt.exitCode,receipt.signal,receipt.error,receipt.inputsUnchanged],[0,null,null,true]);
   assert.deepEqual([receipt.tests,receipt.pass,receipt.fail,receipt.cancelled,receipt.skipped,receipt.todo],[count,count,0,0,0,0]);
   assert.deepEqual(receipt.inputHashes,receipt.afterInputHashes);
-  for(const [path,sha]of Object.entries(receipt.inputHashes)){
-   const raw=diskReadFileSync(path),value=path.endsWith('.gz')?raw:beforeCharacterPreparationSource(path,receiptToolingSource(path,raw.toString('utf8'),'curses')).replaceAll('\r\n','\n');assert.equal(hash(value),sha,path);
-  }
+  withV212RuntimeBatch(()=>{
+   for(const [path,sha]of Object.entries(receipt.inputHashes)){
+    const raw=diskReadFileSync(path),value=path.endsWith('.gz')?raw:beforeCharacterPreparationSource(path,receiptToolingSource(path,raw.toString('utf8'),'curses')).replaceAll('\r\n','\n');assert.equal(hash(value),sha,path);
+   }
+  });
   assert.equal(hash(output),receipt.stdoutSha256);assert.equal(hash(errors),receipt.stderrSha256);assert.equal(errors.length,0);
   for(const line of ['tests '+count,'pass '+count,'fail 0','cancelled 0','skipped 0','duration_ms '+receipt.durationMs])assert.ok(output.toString().includes('ℹ '+line),line);
   assert.equal(receipt.tool.sha256,JSON.parse(diskReadFileSync('config/lua-tools.json','utf8')).linux.sha256);
@@ -1589,7 +1603,7 @@ test('Joust gate outer view accepts only the complete two-line addition and pres
  const jointCiInventoryAt=(paths,target,reader=slice.read)=>nativeCloseoutJointInventory(paths,target,reader,'pr612');
 
  const path='scripts/check-lua-static.mjs',source=currentReadFileSync(path,'utf8').replaceAll('\r\n','\n');
- const prior=preJoustCiSource(path,joustEpoch.preCombinedSource(path,source,{target:'joustPrior',readSource:joustCurrentSource}));
+ const prior=preJoustCiSource(path,withV212RuntimeBatch(()=>joustEpoch.preCombinedSource(path,source,{target:'joustPrior',readSource:joustCurrentSource})));
  assert.notEqual(prior,source);
  assert.equal(hash(prior),'b0beb25d11044e525285d778d60c82a552c31d518228a04f4c3967fe25936066');
  const additions=["  'src/lua/abyss_joust_event.lua': [],\n","  || file==='src/lua/abyss_joust_event.lua'\n"];
@@ -1723,9 +1737,11 @@ test('Golden Idol complete local floors authenticate actual files and preserve e
   assert.equal(receipt.wallDurationMs,null);assert.equal(floor.wallDurationMs,null);assert.deepEqual([receipt.status,receipt.signal],[0,null]);
   for(const line of ['tests '+floor.tests,'pass '+floor.tests,'fail 0','cancelled 0','skipped 0','duration_ms '+floor.nodeReportedDurationMs])assert.ok(log.includes('ℹ '+line),line);
   assert.ok(Object.keys(receipt.inputSha256).length>0);
-  for(const [file,sha]of Object.entries(receipt.inputSha256)){
-   const raw=actualDiskReadFileSync(file);assert.equal(hash(file.endsWith('.gz')?raw:beforeCharacterPreparationSource(file,raw.toString('utf8')).replaceAll('\r\n','\n')),sha,file);
-  }
+  withV212RuntimeBatch(()=>{
+   for(const [file,sha]of Object.entries(receipt.inputSha256)){
+    const raw=actualDiskReadFileSync(file);assert.equal(hash(file.endsWith('.gz')?raw:beforeCharacterPreparationSource(file,raw.toString('utf8')).replaceAll('\r\n','\n')),sha,file);
+   }
+  });
  }
  assert.deepEqual(current,actualCurrentTimings,'all old costs, hosted measurements, safety inputs and thresholds remain unchanged');
 });
@@ -1884,7 +1900,7 @@ test('combined closeout validates raw current sources and complete Full discover
  for(const [path,id]of Object.entries(closeoutCiProof.current)){
   if(id===null)continue;
   const source=(path==='config/architecture.json'||path.startsWith('src/lua/')
-   ?joustEpoch.preCombinedSource(path,joustCurrentSource(path),{target:'stsStylePrior',readSource:joustCurrentSource})
+   ?withV212RuntimeBatch(()=>joustEpoch.preCombinedSource(path,joustCurrentSource(path),{target:'stsStylePrior',readSource:joustCurrentSource}))
    :nativeCloseoutRead(path,'utf8')).replaceAll('\r\n','\n');
   assert.equal(hash(source),id,'raw current source: '+path);
   for(const view of Object.keys(closeoutCiProof.targets)){
@@ -1975,16 +1991,18 @@ test('run HUD continuation authenticates complete current sources and raw Full i
  }
 });
 
-test('menu current complete JS and Lua workload retains Full budgets and every added Lua byte',t=>{
- const js=liveDiscoverJs(),lua=liveCloseoutLua();
- assertCurrentJsInventory(js,integratedCiProof.inventory);
- assert.deepEqual(menuRedPriorLua(lua),closeoutCiProof.luaInventory);
+// Fixed dd410 Git checkpoint: the Owner retired forecast admission in docs/CI.md.
+// Preserve the original 30/20-minute assertions here; the next case owns raw Full.
+test('menu dd410 historical JS and Lua checkpoint retains original budgets and every added Lua byte',t=>{
+ const checkpoint=v212MenuCheckpoint(),js=[...checkpoint.inventory.js],lua=[...checkpoint.inventory.lua];
+ assertCurrentJsInventory(v212MenuPriorInventory(js,'js'),integratedCiProof.inventory);
+ assert.deepEqual(menuRedPriorLua(v212MenuPriorInventory(lua,'lua')),closeoutCiProof.luaInventory);
  for(const [path,row]of Object.entries(menuRedCiProof.addedLua)){
-  assert.equal(liveDiskReadFileSync(path,'utf8').replaceAll('\r\n','\n'),row.source);
+  assert.equal(v212MenuCheckpointRead(path,'utf8').replaceAll('\r\n','\n'),row.source);
   assert.equal(hash(row.source),row.sha256);
-  assert.throws(()=>menuRedPriorLua(lua,(p,e)=>liveDiskReadFileSync(p,e)+(p===path?'\n':'')),/added menu Lua source/);
+  assert.throws(()=>menuRedPriorLua(v212MenuPriorInventory(lua,'lua'),(p,e)=>liveDiskReadFileSync(p,e)+(p===path?'\n':'')),/added menu Lua source/);
  }
- for(const paths of [lua.slice(1),[...lua,lua[0]],[...lua,'tests/lua/foreign.lua']])assert.throws(()=>menuRedPriorLua(paths),/Lua discovery/);
+ for(const paths of [lua.slice(1),[...lua,lua[0]],[...lua,'tests/lua/foreign.lua']])assert.throws(()=>menuRedPriorLua(v212MenuPriorInventory(paths,'lua')),/Lua discovery/);
  const platforms=[['win32',currentQualityShardMatrices.windows.length,1800000],['linux',currentQualityShardMatrices.posix.length,1200000]];
  for(const [platform,count,budget]of platforms){
   const bins=Array.from({length:count},(_,i)=>rawCurrentJsShard(js,`${i+1}/${count}`,platform));
@@ -2000,8 +2018,8 @@ test('menu current complete JS and Lua workload retains Full budgets and every a
     return loads[i]+bin.filter(f=>safety(f)>=10000).reduce((sum,f)=>sum+cost(f),0)+Math.max(...pool);
    });
   }
-  const forecast=Math.max(...combined)+60000;assert(forecast<budget,'complete current menu workload and unchanged reserve');
-  t.diagnostic(`${platform}: ${js.length} JS / ${lua.length} Lua, forecast ${forecast}ms < ${budget}ms`);
+  const forecast=Math.max(...combined)+60000;assert(forecast<budget,'complete dd410 historical menu workload and unchanged reserve');
+  t.diagnostic(`${platform}: dd410 historical ${js.length} JS / ${lua.length} Lua, forecast ${forecast}ms < ${budget}ms`);
  }
 });
 

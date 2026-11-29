@@ -12,7 +12,6 @@ const file='src/lua/abyss_inventory.lua';
 const normalize=s=>s.replaceAll('\r\n','\n');
 const read=p=>normalize(readFileSync(p,'utf8'));
 const before=read('tests/fixtures/inventory-responsibilities-before.lua');
-const historicalSource=()=>read(file).replace('raven_mask=true','cultist_mask=true');
 function replay(source,group,maskId='raven_mask'){
  mkdirSync('build/inventory-responsibilities',{recursive:true});
  const root=mkdtempSync(join('build/inventory-responsibilities','vm-'));
@@ -61,9 +60,10 @@ for(const [name,group,from,to]of [
  assert.match(result.error,/\[INVENTORY_RESPONSIBILITY\]/);
 });
 
-test('Inventory source inverse rereads one owner and refuses stale or foreign current bytes',async()=>{
+test('historical Inventory source inverse rereads its exact Git owner and refuses stale or foreign bytes',async()=>{
  const {preInventoryResponsibilitiesSource:prior,inventoryResponsibilitiesReader:reader}=await import('./helpers/inventory-responsibilities-source-inverse.mjs');
- const source=historicalSource();let reads=0;const current=p=>{assert.equal(p,file);reads++;return source;};
+ const {sourceEpoch}=await import('./helpers/combined-epoch/source-epoch.mjs');
+ const source=sourceEpoch.proof.current[file].source;let reads=0;const current=p=>{assert.equal(p,file);reads++;return source;};
  assert.equal(prior(file,source,{readSource:current}),before);assert.equal(reads,1);
  assert.equal(prior(file,source.replaceAll('\n','\r\n'),{readSource:current}),before);assert.equal(reads,2);
  const wrapped=reader(current);assert.equal(wrapped(file),before);assert.equal(reads,4);assert.equal(reader(wrapped),wrapped);
@@ -74,13 +74,17 @@ test('Inventory source inverse rereads one owner and refuses stale or foreign cu
   assert.equal(prior(file,candidate,{readSource:()=>assert.fail('foreign inputs do not read owners')}),candidate);
 });
 
-test('Inventory with its historical ID still enters the unchanged complete lifecycle oracle',async()=>{
+test('actual current Inventory and its complete historical owner retain the unchanged lifecycle oracle',async()=>{
  const {preRelicQuerySource}=await import('./helpers/relic-query-source-inverse.mjs');
+ const {sourceEpoch}=await import('./helpers/combined-epoch/source-epoch.mjs');
+ const historicalRead=p=>sourceEpoch.proof.current[p]?.source??null,source=historicalRead(file);
  const {gunzipSync}=await import('node:zlib');
  const archive=JSON.parse(gunzipSync(readFileSync('tests/helpers/relic-lifecycle-baseline-391306af.json.gz')));
- assert.equal(preRelicQuerySource(file,historicalSource()),archive.files.abyss_inventory.source);
- let changed=false;const stale=p=>{if(p===file){if(changed)return historicalSource()+'\n';changed=true;return historicalSource();}return read(p);};
- assert.throws(()=>preRelicQuerySource(file,historicalSource(),{readSource:stale}),/linked owner identity/);
+ assert.equal(preRelicQuerySource(file,read(file)),archive.files.abyss_inventory.source);
+ assert.equal(preRelicQuerySource(file,source,{readSource:historicalRead}),archive.files.abyss_inventory.source);
+ let reads=0;const stale=p=>historicalRead(p)+(p===file&&++reads>1?'\n':'');
+ assert.throws(()=>preRelicQuerySource(file,source,{readSource:stale}),/linked owner identity/);
+ assert.equal(reads,2,'the intended later Inventory read actually rejects the drift');
 });
 
 

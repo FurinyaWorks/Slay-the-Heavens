@@ -63,6 +63,8 @@ test('policy projection rejects missing, additional, duplicate and condition-dri
   for(const [before,after] of [
     [admission,''],[admission,admission.replace("'shopRelic'","'shopRelic','unexpected'")],
     [admission,admission+admission],['return operations[op] == true','return operations[op] ~= false'],
+    [admission,admission.replace("'rareTacticalBadge'","'unapprovedAlias'")],
+    [admission,admission+admission.replace("'rareTacticalBadge'","'rareGamblingChip'")],
     [refresh,''],[refresh,refresh+refresh],[query,''],[query,query+query],
     ["not state.endTurnAfterCard and rareQueries.owns","state.endTurnAfterCard and rareQueries.owns"],
     ['outcome=="victory" and keep','outcome=="victory" or keep'],

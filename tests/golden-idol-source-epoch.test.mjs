@@ -1,6 +1,10 @@
+import {v212HistoricalRead,withV212RuntimeBatch} from './helpers/v212-historical-source.mjs';
 import {sourceSlice} from './helpers/closeout-source-epoch.mjs';
 import {beforePc13ThenV2UiHudSource} from './helpers/pc13-reward-cover-source.mjs';
 import test from 'node:test';
+const historicalTest=(name,callback)=>test('[historical source receipt] '+name,()=>withV212RuntimeBatch(callback,{read:nativeReadFileSync}));
+const historicalInput=v212HistoricalRead(nativeReadFileSync,nativeReadFileSync,true);
+const historicalRaw=file=>historicalInput(file,'utf8');
 import assert from 'node:assert/strict';
 import {readFileSync as nativeReadFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -10,9 +14,9 @@ import {goldenIdolIntegratedEpoch as sourceEpoch,preGoldenIdolEpoch} from './hel
 import {goldenIdolEpoch} from './helpers/golden-idol-source-epoch.mjs';
 import {copyIntegrationSourceClosure} from './helpers/copy-integration-source-closure.mjs';
 
-const currentRaw=file=>nativeReadFileSync(file,'utf8');
+const currentRaw=historicalRaw;
 const readFileSync=(file,encoding)=>{
- const value=nativeReadFileSync(file,encoding);
+ const value=historicalInput(file,encoding);
  if(file!=='config/architecture.json'&&!file.startsWith('src/lua/'))return value;
  const source=typeof value==='string'?value:value.toString('utf8');
  const prior=beforePc13ThenV2UiHudSource(file,sourceSlice(file,source,'pr614',currentRaw),currentRaw);
@@ -20,7 +24,7 @@ const readFileSync=(file,encoding)=>{
 };
 const path='src/lua/abyss_golden_idol_event.lua',proof=sourceEpoch.proof,prior=preGoldenIdolEpoch.proof;
 const raw=p=>proof.current[p]?.source??null;
-test('Golden Idol outer epoch preserves every prior binding and exact frozen production byte',()=>{
+historicalTest('Golden Idol outer epoch preserves every prior binding and exact frozen production byte',()=>{
  assert.equal(goldenIdolEpoch.proof.currentCommit,'6a614fc82697750ddb408750e54f59f801c24f1e');
  assert.equal(proof.currentCommit,prior.currentCommit);
  assert.equal(proof.currentTreeCommitted,false);
@@ -105,7 +109,7 @@ test('outer foreign-source fallback preserves invalid raw-reader semantics',()=>
   assert.equal(sourceEpoch.preCombinedSource(path,source,{target,readSource}),source);
 });
 
-test('live LF and CRLF raw owner reads authenticate 80 current owners on every call',()=>{
+historicalTest('live LF and CRLF raw owner reads authenticate 80 current owners on every call',()=>{
  const config='config/architecture.json',input=readFileSync(config,'utf8'),expected=proof.targets.actor.files[config].source;
  for(const crlf of [false,true]){
   const seen=[];let corrupt=null,missing=null;

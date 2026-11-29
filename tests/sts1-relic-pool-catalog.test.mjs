@@ -1,3 +1,4 @@
+import {historicalTest} from './helpers/historical-baseline-inputs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -105,7 +106,7 @@ test('chosen-class local bindings cannot disappear, cross classes or alter the I
   }
 });
 
-test('historical project effects retain the exact original mapped and missing sets', () => {
+historicalTest('historical project effects retain the exact original mapped and missing sets', () => {
   // This fixed catalog records the complete pre-mobile-QA definition boundary.
   // Current effects/channels remain exercised by the live missing-relic suites.
   const data = JSON.parse(preAcceptedPr323Source('data/relics.json',closeoutRead('pr620')('data/relics.json','utf8'))).relics;

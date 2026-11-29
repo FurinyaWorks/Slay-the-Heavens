@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,existsSync,rmSync,symlinkSync,renameSync} from 'node:fs';
+import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,existsSync,rmSync,symlinkSync,renameSync,copyFileSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
@@ -13,6 +13,7 @@ import {copyCurrentSourceFixture} from './helpers/isolated-current-source.mjs';
 import {preActorPresenceSource as frozenProject,actorPresenceReader as frozenReader} from './helpers/epochs/actor/tests/helpers/actor-presence-source-inverse.mjs';
 import {prepareRound3CatalogModuleRetirement as frozenCatalogRetirement,round3CatalogProof} from './helpers/epochs/develop/tests/helpers/round3-catalog-source-inverse.mjs';
 import {sourceEpoch} from './helpers/combined-epoch/source-epoch.mjs';
+import {v212CurrentSourceEpoch,v212HistoricalProof} from './helpers/v212-historical-source.mjs';
 const read=p=>readFileSync(p,'utf8').replaceAll('\r\n','\n');
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const owners=Object.keys(proof.files),originals=owners.filter(p=>Object.hasOwn(proof.files[p],'beforeSource'));
@@ -85,7 +86,8 @@ test('old, foreign, partial and witness-only inputs grant no linked I/O, even wi
  assert.equal(reads,0);
 });
 
-test('CRLF and input-only JSON layout equivalence never relax linked raw bytes or exact tokens',()=>{
+test('historical six-owner CRLF and input-only JSON layout equivalence never relax linked raw bytes or exact tokens',()=>{
+ const read=historicalRead,project=(path,source,options={})=>frozenProject(path,source,{readSource:read,...options});
  for(const path of originals)assert.equal(project(path,read(path).replaceAll('\n','\r\n'),{readSource:p=>read(p).replaceAll('\n','\r\n')}),proof.files[path].beforeSource);
  const source=read(config),compact=JSON.stringify(JSON.parse(source));
  for(const formatted of [compact,JSON.stringify(JSON.parse(source),null,'\t'),source+'\n\t ']){
@@ -98,30 +100,61 @@ test('CRLF and input-only JSON layout equivalence never relax linked raw bytes o
  let reads=0;for(const value of variants){assert.notEqual(value,source);assert.equal(project(config,value,{readSource:()=>{reads++;throw Error('unexpected');}}),value);}assert.equal(reads,0);
 });
 
-test('the final M7 outer seam and existing relic chain preserve their exact older epochs',()=>{
+test('the historical final M7 outer seam and existing relic chain preserve their exact older epochs',()=>{
+ const read=path=>sourceEpoch.proof.current[path]?.source??null;
+ const historicalM7=(path,source,options={})=>preM7FinalSource(path,source,{readSource:read,...options});
+ const historicalRelic=(path,source,options={})=>preRelicQuerySource(path,source,{readSource:read,...options});
  for(const path of originals){
-  assert.equal(preM7FinalSource(path,read(path)),proof.files[path].beforeSource);
+  assert.equal(historicalM7(path,read(path)),proof.files[path].beforeSource);
   assert.equal(m7FinalReader(read)(path),proof.files[path].beforeSource);
-  assert.equal(preM7FinalSource(path,read(path),{readSource:m7FinalReader(m7FinalReader(read))}),proof.files[path].beforeSource);
+  assert.equal(historicalM7(path,read(path),{readSource:m7FinalReader(m7FinalReader(read))}),proof.files[path].beforeSource);
  }
  for(const path of ['src/lua/abyss_actor.lua',config]){
-  const projected=preRelicQuerySource(path,read(path));assert.notEqual(projected,read(path));assert.notEqual(projected,proof.files[path].beforeSource);
+  const projected=historicalRelic(path,read(path));assert.notEqual(projected,read(path));assert.notEqual(projected,proof.files[path].beforeSource);
   assert.equal(relicQueryReader(read)(path),projected);
-  assert.throws(()=>preRelicQuerySource(path,read(path),{readSource:p=>p===leaf?read(p)+'\n':read(p)}),/linked owner/);
+  assert.throws(()=>historicalRelic(path,read(path),{readSource:p=>p===leaf?read(p)+'\n':read(p)}),/linked owner/);
  }
 });
 
-test('a detached source-only import observes actual file drift and deletion after warmup',async t=>{
- const root=isolated(t);
- const raw=copyCurrentSourceFixture(root);
+test('a detached historical actor facade and the actual 371-owner public default reject filesystem drift',async t=>{
+ const root=isolated(t),canonical=path=>sourceEpoch.proof.current[path]?.source??null;
+ const raw=copyCurrentSourceFixture(root,{readSource:canonical});
+ for(const [path,row]of Object.entries(sourceEpoch.proof.current))write(root,path,row.source);
  const {preActorPresenceSource:detached}=await import(pathToFileURL(join(root,'tests/helpers/actor-presence-source-inverse.mjs')));
  for(const owner of owners){
-  const path=originals[0],source=read(path);
+  const path=originals[0],source=canonical(path);
   assert.equal(detached(path,source,{readSource:raw}),proof.files[path].beforeSource);
-  write(root,owner,read(owner)+'\n');assert.throws(()=>detached(path,source,{readSource:raw}),/linked owner identity/);
+  write(root,owner,canonical(owner)+'\n');assert.throws(()=>detached(path,source,{readSource:raw}),/linked owner identity/);
   rmSync(join(root,owner));assert.throws(()=>detached(path,source,{readSource:raw}),/linked owner missing/);
-  write(root,owner,read(owner));
+  write(root,owner,canonical(owner));
  }
+ rmSync(join(root,'src/lua'),{recursive:true,force:true});
+ const actualRead=copyCurrentSourceFixture(root),facade='tests/helpers/actor-presence-source-inverse.mjs',m7Facade='tests/helpers/m7-core-final-source-inverse.mjs';
+ for(const path of [facade,m7Facade])assert.equal(hash(readFileSync(path,'utf8')),v212HistoricalProof.wiring[path].after.sha256,'complete current public facade: '+path);
+ for(const path of [facade,m7Facade,'tests/helpers/v212-historical-source.mjs','tests/helpers/v212-historical-source.json.gz'])copyFileSync(path,join(root,path));
+ const {preActorPresenceSource:actualProject,actorPresenceReader:actualReader}=await import(pathToFileURL(join(root,facade)).href+'?actual-v212');
+ const {preM7FinalSource:actualM7}=await import(pathToFileURL(join(root,m7Facade)).href+'?actual-v212');
+ const actualOwners=v212CurrentSourceEpoch(sourceEpoch,{sourceRoot:root}).owners;
+ assert.equal(actualOwners.length,371);
+ const actual=Object.fromEntries(actualOwners.map(path=>[path,actualRead(path)]));
+ for(const path of owners)assert.equal(sourceEpoch.combinedReader(canonical,'actor')(path),sourceEpoch.proof.targets.actor.files[path].source,'complete actor target equals the original projection: '+path);
+ for(const path of originals){
+  assert.equal(actualProject(path,actual[path]),proof.files[path].beforeSource,'actual default actor facade');
+  assert.equal(actualReader()(path),proof.files[path].beforeSource,'actual default actor wrapper');
+  assert.equal(actualM7(path,actual[path]),proof.files[path].beforeSource,'actual default public M7 seam');
+ }
+ const path=originals[0],source=actual[path],expected=proof.files[path].beforeSource;
+ let oldReads=0;
+ assert.equal(actualProject(path,source,{readSource:p=>{oldReads++;return canonical(p);}}),source,'an explicit old reader cannot acquire current admission');assert.equal(oldReads,0);
+ assert.throws(()=>actualProject(path,canonical(path)),/linked owner identity/,'a historical source cannot borrow the actual raw tree');
+ for(const owner of actualOwners){
+  write(root,owner,actual[owner]+'\n');assert.throws(()=>actualProject(path,source),error=>{assert.match(error.message,/linked runtime identity/);assert(error.message.includes(owner));return true;});
+  rmSync(join(root,owner));assert.throws(()=>actualProject(path,source),owner===config?/linked runtime missing/:/complete raw v2\.1\.2 runtime discovery/);
+  write(root,owner,actual[owner]);assert.equal(actualProject(path,source),expected);
+ }
+ for(const owner of actualOwners)write(root,owner,actual[owner].replaceAll('\n','\r\n'));
+ for(const path of originals)assert.equal(actualProject(path,actual[path].replaceAll('\n','\r\n')),proof.files[path].beforeSource,'actual complete CRLF closure');
+ const cwd=process.cwd();try{process.chdir(tmpdir());assert.equal(actualProject(path,source),expected,'actual discovery and reads use the same detached module root');}finally{process.chdir(cwd);}
 });
 
 test('presence retirement verifies bytes twice and rejects live tree or file aliases',t=>{
@@ -163,6 +196,19 @@ test('the existing historical retirement entry handles presence leaf present and
  assert(existsSync(join(root,leaf))&&existsSync(join(root,catalog)));
 });
 
+test('current round3 retirement rejects a prepared target disappearing before any other target is deleted',t=>{
+ const root=isolated(t),sourceRoot=join(root,'source'),destination=join(root,'historical');
+ for(const path of v212CurrentSourceEpoch(sourceEpoch).owners)write(sourceRoot,path,read(path));
+ const paths=['src/lua/abyss_combat_catalog.lua','src/lua/abyss_colorless_catalog.lua','src/lua/abyss_relic_potion_hooks.lua','src/lua/abyss_actor_presence.lua'];
+ for(const path of paths)write(destination,path,read(path));
+ const cleanup=retireHistoricalCatalog(destination,{sourceRoot}),missing=paths.at(-1);
+ rmSync(join(destination,missing));
+ assert.throws(cleanup,/retirement target missing after preparation/);
+ for(const path of paths.slice(0,-1))assert(existsSync(join(destination,path)),'no partial retirement after a prepared target disappears: '+path);
+ write(destination,missing,read(missing));retireHistoricalCatalog(destination,{sourceRoot})();
+ for(const path of paths)assert(!existsSync(join(destination,path)));
+});
+
 
 test('the frozen catalog retirement retains its original identity errors before and after preparation',t=>{
  const catalog='src/lua/abyss_combat_catalog.lua',source=actorPresenceBefore.files.abyss_combat_catalog.source;
@@ -174,7 +220,8 @@ test('the frozen catalog retirement retains its original identity errors before 
  assert(existsSync(target));write(root,catalog,source);frozenCatalogRetirement(root)();assert(!existsSync(target));
 });
 
-test('the current actor facade freshly rejects every expanded raw owner after warm nested reads',()=>{
+test('the historical 116-owner actor facade freshly rejects every frozen raw owner after warm nested reads',()=>{
+ const read=path=>sourceEpoch.proof.current[path]?.source??null;
  const current=Object.fromEntries(sourceEpoch.proof.owners.map(p=>[p,read(p)]));
  for(const path of originals){
   let bad=null,mode='good',seen=[];
