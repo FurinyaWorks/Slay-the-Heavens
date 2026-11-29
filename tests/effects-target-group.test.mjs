@@ -21,14 +21,29 @@ test('target-group frozen full Git source authenticates and all unrelated bytes 
  assert.equal(before.path,file);assert.equal(hash(before.source),before.sha256);
  assert.equal(createHash('sha1').update(`blob ${Buffer.byteLength(before.source)}\0`).update(before.source).digest('hex'),before.gitBlob);
  const [a,b]=span(before.source),[c,d]=span(source);
- assert.equal(source.slice(0,c),before.source.slice(0,a));
+ // Compare the entire immutable predecessor after the four exact public
+ // operation-identity renames. Their exact positions are outside the group slice.
+ const renamed=(text,anchors)=>{
+  for(const [old,current] of anchors){
+   assert.equal(text.split(old).length,2,'exact historical operation position: '+old);
+   text=text.replace(old,current);
+  }
+  return text;
+ };
+ assert.equal(source.slice(0,c),renamed(before.source.slice(0,a),[
+  ['gainEnergyIfDiscard=true,calculatedGamble=true}', 'gainEnergyIfDiscard=true,calculatedExchange=true}'],
+  ['coreOps.daggerSacrifice=true','coreOps.daggerExpenditure=true'],
+ ]));
  const queueItems=source.indexOf('-- Queue preparation can split ordinary effects.',d);
  const requiresQueue=source.indexOf('function M.requiresQueue(effects)',queueItems);
  assert(queueItems>d && requiresQueue>queueItems);
  const extension=luaparse.parse(source.slice(queueItems,requiresQueue),{luaVersion:'5.3'});
  assert.deepEqual(extension.body.map(n=>[n.type,n.identifier?.base?.name,n.identifier?.identifier?.name]),
   [['FunctionDeclaration','M','queueItems']]);
- assert.equal(source.slice(d,queueItems)+source.slice(requiresQueue),before.source.slice(b));
+ assert.equal(source.slice(d,queueItems)+source.slice(requiresQueue),renamed(before.source.slice(b),[
+  ['or effect.op=="calculatedGamble") then return true end','or effect.op=="calculatedExchange") then return true end'],
+  ["if effect.op=='daggerSacrifice'then return true end","if effect.op=='daggerExpenditure'then return true end"],
+ ]));
  const ast=luaparse.parse(source.slice(c,d),{luaVersion:'5.3'});
  assert.deepEqual(ast.body.map(n=>n.identifier.name),names);assert(ast.body.every(n=>n.isLocal));
 });

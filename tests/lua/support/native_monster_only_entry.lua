@@ -42,7 +42,12 @@ local function count(box)local n=1;for _,child in pairs(box.children or {})do n=
 game={InstantiateClientUIControl=function(index,parent)
  assert(index==1 or index==2 or index==3,'disabled category template created')
  local box=actorApi.instantiate(index,parent);creates=creates+1;owned[#owned+1]=box
- if index==1 then assert(count(box)==647,'actual complete drawing-enabled actor template');Native.decorate(assert(box:GetChild('monsterArt')))end
+ if index==1 then
+  -- The generated actor inventory includes the HP cursor area added by #897.
+  local hpHit=assert(box:GetChild('hpHit'))
+  assert(count(box)==648 and hpHit.kind=='cursorArea','actual complete drawing-enabled actor template')
+  Native.decorate(assert(box:GetChild('monsterArt')))
+ end
  return box
  end,
  DestroyClientUIControl=function(box)return actorApi.destroy(box)end,
@@ -57,30 +62,49 @@ assert(oldFace:GetChild('art').visible,'prior world official fallback not restor
 local menu=root:GetChild('menuPanel')
 assert(menu.visible and menu:GetChild('start').visible)
 assert(not menu:GetChild('heroArt').visible,'merged menu layout keeps its legacy hero overlay hidden')
-OnUpdate(.01);assert(F.click(root,'menuPanel','start'))
-assert(root:GetChild('characterPanel').visible,'official selection remains interactive')
-OnUpdate(.01)
+local function awaitPage(name)
+ local gate=assert(captured.pageReveal,'native entry must use the page reveal gate')
+ for frame=0,80 do
+  assert(not captured.disabled,'native entry disabled while preparing '..name)
+  if not captured.starting and not(captured.prologue and captured.prologue:covering())
+   and not gate:covered() and gate.published.page==name then
+   assert(root:GetChild(name).visible,'published page is not visible: '..name)
+   return
+  end
+  if frame<80 then OnUpdate(.05)end
+ end
+ error('native page did not publish: '..name..' ('..gate.state..')')
+end
+awaitPage('menuPanel')
+assert(F.click(root,'menuPanel','start'))
+awaitPage('characterPanel')
 local hero=root:GetChild('battlePanel'):GetChild('hero'):GetChild('portrait')
 assert(hero.visible,'official hero fallback remains visible')
 assert(creates==0)
 for name in pairs(forbidden)do assert(package.loaded[name]==nil,'disabled data loaded '..name)end
 assert(not options.cardArt and not options.background and not options.portraits)
-assert(captured:confirmCharacter())
-for _=1,80 do
- if not captured.starting and not(captured.prologue and captured.prologue:covering())
-  and not(captured.pageReveal and captured.pageReveal:covered())then break end
- OnUpdate(0.05)
-end
-assert(captured.run and not captured.starting and not captured.prologue:covering(),'native monster opening did not finish')
+assert(not captured.run and not captured.characterSelection.info,'selection must begin without a character')
+assert(F.click(root,'characterPanel','traveler'))
+awaitPage('characterPanel')
+assert(captured.characterSelection.info.id=='ironclad' and not captured.run,'explicitly selected the approved Geo loadout')
+captured.seed='1' -- Reproducible Neow path; the native entry and lifecycle remain real.
+assert(F.click(root,'characterPanel','confirm'))
+awaitPage('nodePanel')
+assert(captured.run and captured.run.campaignProfile=='competition-two-act' and not captured.run.characterProfile,
+ 'native competition opening did not retain the default Geo run')
 assert(F.click(root,'nodePanel','eventView/option1'))
+awaitPage('nodePanel')
 assert(F.click(root,'nodePanel','eventView/option2'))
+awaitPage('nodePanel')
 assert(F.click(root,'nodePanel','eventView/option1'))
+awaitPage('mapPanel')
 assert(captured.run.phase=='map' and captured.run.neowStatus=='complete')
 local Nodes=require('abyss_nodes')
 assert(Nodes.enter(captured.run,captured.map,Nodes.available(captured.run,captured.map)[1].id))
 assert(captured.run.phase=='combat')
 captured.run.combat=F.Combat.new(F.Data,{deck={'strike','defend'},enemies={'raven_adept','acid_slime_m'},seed=11})
 captured:refresh()
+awaitPage('battlePanel')
 local grass=captured.run.combat.enemies[2]
 local actor=assert(Surfaces.get(panel):find(grass.id),'source instance must own a complete dynamic actor')
 local art=assert(actor:GetChild('monsterArt'))

@@ -13,6 +13,19 @@ const read=p=>readFileSync(p,'utf8').replaceAll('\r\n','\n');
 const frozen=read('tests/fixtures/enemy-ai-lifecycle-before.lua');
 const names=['M.initialize','M.advance','initializeScriptedPolicy','initializeAct1Policy',
   'initializeOpeningPolicy','advanceShield','advanceCharge','advanceSleepCycle','advanceAct1Policy','advanceFixedPolicy'];
+// Keep the immutable oracle bytes intact; identify only the retired enemy
+// module/AI-kind names when executing with today's actual dependency modules.
+function historicalReplay(){
+  const renames=[['blue_slaver','blue_guard',4],['red_slaver','red_guard',5]];
+  let source=frozen;
+  for(const [before,after,count]of renames){
+    const pattern=new RegExp(`\\b(?:abyss_)?${before}(?:_ai)?\\b`,'g');
+    const changes=source.match(pattern);
+    assert.equal(changes?.length,count,'exact historical enemy name references: '+before);
+    source=source.replace(pattern,name=>name.replace(before,after));
+  }
+  return replay(source);
+}
 function replay(source){
   const dir=mkdtempSync(join(tmpdir(),'enemy-lifecycle-'));
   try{
@@ -25,7 +38,7 @@ test('Enemy AI full frozen source remains authenticated to develop d8a57cae',()=
   assert.equal(createHash('sha256').update(frozen).digest('hex'),'3bfec14ef91be048c5fce7d807955c0c24beda4b98da27b91b1aff12a1ff5bf2');
 });
 test('independent old/new VMs preserve policy precedence, all reads, writes, RNG, returns and errors',()=>{
-  const before=replay(frozen),after=replay(read(file));
+  const before=historicalReplay(),after=replay(read(file));
   for(const r of [before,after]){assert.equal(r.status,0,r.stdout+r.stderr);assert.match(r.stdout,/ENEMY_LIFECYCLE_PASS 79/);}
   assert.equal(after.stdout,before.stdout);
 });
@@ -53,7 +66,7 @@ for(const [name,from,to]of [
   ['queue owner death','enemy.hp > 0 or (enemy.ai and queuedRoll[enemy.ai.kind])','enemy.hp > 0'],
 ])test(`Enemy behavioral differential rejects mutation: ${name}`,()=>{
   const source=read(file);assert.equal(source.split(from).length,2);
-  const before=replay(frozen),after=replay(source.replace(from,to));
+  const before=historicalReplay(),after=replay(source.replace(from,to));
   assert.equal(before.status,0,before.stdout+before.stderr);
   if(after.status!==0)assert.match(after.stdout+after.stderr,/\[ENEMY_LIFECYCLE\]/);
   else assert.notEqual(after.stdout,before.stdout,'behavior mutant survived');
