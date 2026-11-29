@@ -846,18 +846,18 @@ const handFocusSelectionReplayContinuation=Object.freeze({
  "path": "tests/helpers/reviewed-selection-current-source.mjs",
  "beforeSha256": "6ff6bc9600c34084be053233c76e52de8bbad0bafcb873cf89cd477145dc8219",
  "beforeBlob": "48066e75f623853c3235f48c08b4d072b47ac519",
- "afterSha256": "16d7803e9e066a52c19af0791bdeb3dcea5b9638be4c65473e4e91c3f4c8f5b8",
- "afterBlob": "7a982cc4e0357ec38bcf9a3d209d0e4a0ff976ca",
+ "afterSha256": "13a25eed2f7a13e4ce1fedca82603e3018264d24d63c99d83566b2ac92f95c73",
+ "afterBlob": "6b2e3f7b6cbe238ddb1ec2785c9cbdceecdafac3",
  "hunks": [
   {
    "at": 10,
    "before": "import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';\n",
-   "after": "import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';\nimport {beforeHotfixHandFocusSource} from './hotfix-hand-focus-source.mjs';\n"
+   "after": "import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';\nimport {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';\n"
   },
   {
    "at": 66,
    "before": "export function reviewedSelectionRead(read=readFileSync){\n const readMaster=readBeforeMasterBackflowSource(read);\n const readCurrent=(path,encoding)=>{\n  if(path===selectionNodeNoticePath)return beforeSelectionNodeNoticeSource(path,read(path,encoding));\n  if(productionReadingBackflowOwns(path))return read(path,encoding);\n  return readMaster(path,encoding);",
-   "after": "export function reviewedSelectionRead(read=readFileSync){\n const readRuntime=(path,...args)=>beforeHotfixHandFocusSource(path,read(path,...args));\n const readMaster=readBeforeMasterBackflowSource(readRuntime);\n const readCurrent=(path,encoding)=>{\n  if(path===selectionNodeNoticePath)return beforeSelectionNodeNoticeSource(path,read(path,encoding));\n  if(productionReadingBackflowOwns(path))return readRuntime(path,encoding);\n  return readMaster(path,encoding);"
+   "after": "export function reviewedSelectionRead(read=readFileSync){\n const readRuntime=(path,...args)=>{\n  const raw=read(path,...args);\n  const source=beforeHotfixHandFocusSource(path,raw);\n  if(hotfixHandFocusPriorSha256(path))assert.notEqual(source,raw,'fresh current production owner: '+path);\n  return source;\n };\n const readMaster=readBeforeMasterBackflowSource(readRuntime);\n const readCurrent=(path,encoding)=>{\n  if(path===selectionNodeNoticePath)return beforeSelectionNodeNoticeSource(path,read(path,encoding));\n  if(productionReadingBackflowOwns(path))return readRuntime(path,encoding);\n  return readMaster(path,encoding);"
   }
  ]
 });
