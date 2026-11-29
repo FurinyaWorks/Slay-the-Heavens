@@ -7,8 +7,17 @@ import {createRequire} from 'node:module';
 import {buildLuaData,luaString} from '../scripts/build-lua-data.mjs';
 import {buildUI} from '../scripts/build-ui.mjs';
 const require=createRequire(import.meta.url);
+function runLuaBody(body){
+ const base=resolve('.artifacts/test-tmp');mkdirSync(base,{recursive:true});
+ const directory=mkdtempSync(join(base,'deck-reuse-body-')),script=join(directory,'entry.lua');
+ try{
+  writeFileSync(script,body);
+  // Keep the CLI's nonzero error exit while bounding Windows command length.
+  return spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',`dofile(${luaString(script.replaceAll('\\','/'))})`],{encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});
+ }finally{rmSync(directory,{recursive:true,force:true});}
+}
 function lua(body){
- const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body],{encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});
+ const result=runLuaBody(body);
  if(result.status!==0){mkdirSync('.artifacts/deck-sort-reveal-audit-20261113',{recursive:true});writeFileSync('.artifacts/deck-sort-reveal-audit-20261113/failed-regression.lua',body);}
  assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);assert.match(result.stdout,/DECK_REUSE_PASS/);
 }
@@ -33,7 +42,7 @@ test('official browser retires the covered battle before native sibling callback
  for(const [name,module,anchor,replacement,selected,failure]of mutants)await t.test(`negative control: ${name}`,()=>{
   const source=readFileSync(`src/lua/${module}.lua`,'utf8').replaceAll('\r\n','\n');assert.equal(source.split(anchor).length,2);
   const body=`package.path='src/lua/?.lua;'..package.path\n${preloads}\npackage.preload[${luaString(module)}]=assert(load(${luaString(source.replace(anchor,replacement))},'@cover-mutant'))\nABYSS_COVER_CASE=${luaString(selected)};dofile('tests/lua/support/deck_cover_retirement.lua')`;
-  const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body],{encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});
+  const result=runLuaBody(body);
   assert.ifError(result.error);assert.notEqual(result.status,0,'mutant survived');assert.match(result.stdout+result.stderr,failure);
  });
 });

@@ -171,8 +171,8 @@ test('MCP mock: audio wrapper preserves full art receipt and rejects input chang
   const f=fixture(t),one=f.cli([`--native-card-art-registry=${f.literal}`,'--native-card-art-count=1']);success(one);
   const full=one.receipt();
   const {buildNativeAudioGame}=await import('../scripts/build-native-audio-game.mjs');
-  let runs=0;
-  const packageAudio=mutate=>buildNativeAudioGame({root:f.root,baseMap:f.baseMap,output:'audio',nativeCardArt:{registry:f.literal,hosts:['battlePanel/card1']},buildFull:async()=>full,
+  let runs=0,attempts=0;
+  const packageAudio=mutate=>buildNativeAudioGame({root:f.root,baseMap:f.baseMap,output:`audio-${++attempts}`,nativeCardArt:{registry:f.literal,hosts:['battlePanel/card1']},buildFull:async()=>full,
     run:(script,[base,directory])=>{
       runs++;mkdirSync(directory,{recursive:true});const mapPath=join(directory,'audio.gil');writeFileSync(mapPath,'MCP mock audio');
       writeFileSync(join(directory,'candidate.json'),JSON.stringify({mapPath,sha256:fileRecord(mapPath).sha256,candidate:fileRecord(mapPath),
@@ -373,7 +373,8 @@ for(const [label,edit,pattern]of [
 test('MCP mock: monster-only audio preserves source receipt and rejects changed drawing inputs',async t=>{
  const f=fixture(t,{monsterOnly:true}),one=f.cli(['--art-monsters=true']);success(one);const full=one.receipt();
  const {buildNativeAudioGame}=await import('../scripts/build-native-audio-game.mjs');
- const run=()=>buildNativeAudioGame({root:f.root,baseMap:f.baseMap,output:'audio',artFeatures:{monsters:true},buildFull:async()=>full,
+ let attempts=0;
+ const run=()=>buildNativeAudioGame({root:f.root,baseMap:f.baseMap,output:`audio-${++attempts}`,artFeatures:{monsters:true},buildFull:async()=>full,
   run:(script,[base,directory])=>{
    mkdirSync(directory,{recursive:true});const mapPath=join(directory,'audio.gil');writeFileSync(mapPath,'MCP mock audio');
    writeFileSync(join(directory,'candidate.json'),JSON.stringify({mapPath,sha256:fileRecord(mapPath).sha256,candidate:fileRecord(mapPath),
