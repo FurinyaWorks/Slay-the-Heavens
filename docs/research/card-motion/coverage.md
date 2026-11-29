@@ -1,0 +1,21 @@
+# 覆盖与机制
+
+前次源码审计记录：固定镜像递归树未截断，2,008 个 Java 文件按 Git blob ID 逐一比对；6 个确定动作标签下 59 类全部纳入候选索引。阶段表 57 案例/39 无直接原片，剩余 18 含部分或参考证据，不等于 18 已验。数字是此前的审计快照，不是本目录下表行数，原始机器索引未随本次快照提交。静态文本扫到构造与标签不证明运行分支被覆盖：例如 PlayTopCardAction 和 ShowCardAndPoofAction 可标为 WAIT/SPECIAL，不能仅靠固定标签。未知不得当作不存在。
+
+| 流转/事件 | 源码确认或已知边界 | 原片 |
+| --- | --- | --- |
+| 正常抽牌、开场多抽、抽到手牌上限、空堆 | [DrawCardAction](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/actions/common/DrawCardAction.java#L68-L118) 不足时拆分抽牌与洗牌；普通抽牌不能套用洗牌的亮线 | Player Turn 有缩放/位置变化；正常抽牌、跨空堆与连续节奏仍需分别定量 |
+| 普通打出→弃牌 | [UseCardAction](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/actions/utility/UseCardAction.java#L103-L132) 决定去向；[Soul](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/cards/Soul.java#L70-L120) 提供归堆运动，[CardTrailEffect](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/CardTrailEffect.java#L33-L55) 单段残影源码寿命约 500 ms，并取角色色 | Clash 暖尾、Watcher 紫尾、Silent 绿尾；不拿其中一例覆盖所有手动弃牌、所有角色及图形参数 |
+| 手选/随机/整手/回合末弃牌 | [DiscardAction](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/actions/common/DiscardAction.java#L39-L90) 和 [Reflex](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/cards/green/Reflex.java#L30-L40) 区分手动钩子与轮末；不能以共同终点合并语义 | Reflex 手弃、轮末、整手高速和保留的独立对照待核实 |
+| 弃牌→抽牌（洗牌） | [EmptyDeckShuffleAction](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/actions/common/EmptyDeckShuffleAction.java#L28-L69) 与 Soul.shuffle 有独立参数／错峰；不是普通抽牌 | Player Turn f66–124 是右至左的洗牌候选段；后续左至手的暗牌分开看 |
+| 消耗（使用后、主动选中、随机/整手、能力触发） | [ExhaustCardEffect](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/cardManip/ExhaustCardEffect.java#L18-L43) 触发烟、余烬并延后卡牌淡出；源码效果 1000 ms，不是所有火星完全消失的时刻 | Miracle、Tempest+ 看到原位暗化/烟与后续暖余烬；其它触发及批次未验，不与永久移除混用 |
+| 能力牌回到玩家 | UseCardAction 优先 Power 分支；[Soul](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/cards/Soul.java#L137-L170) 让能力牌的表现体飞向玩家，完成可追加 [EmpowerEffect](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/combat/EmpowerEffect.java#L12-L23) | Defect 的 Machine Learning+ 原片确认大回环后回角色，青白尾迹；能力反馈先发生，视频尚未拆清落地圆片 |
+| 牌回手、牌回抽牌顶、随机放回抽牌堆、回收消耗 | UseCardAction 的目标分支分别处理；显式回收不等同于新实例复制。需同时核对源牌堆和最终真实归属 | 未齐；下一轮优先分别录入，禁止拿三者共用一条通用紫尾举证 |
+| 生成/复制/升级闪光/抽堆顶自动出牌 | 生成需要区分入手成功、满手转入弃牌或拒绝；升级闪光、自动打出与实际迁移分列，不拿动作标签替代真实调用图 | 未齐；不把卡面静态闪光当迁移，也不把显示卡片当成功创建 |
+| Just Lucky+ 同一出牌中的三条线 | [JustLucky](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/cards/purple/JustLucky.java#L30-L37) 先占卜后抛币；[FlickCoinEffect](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/combat/FlickCoinEffect.java#L43-L77) 位移叠圆形缓动高度，旋转约 ±1000°/s，寿命约 500 ms；[ShineSparkleEffect](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/ShineSparkleEffect.java#L27-L75) 接受世界位置，不继续追着币或牌 | 有，选中 Defend 先离开，随后硬币旋转、旧路径留星，Just Lucky+ 本体再归堆。见 [原片](frames.md) |
+| Bouncing Flask 的瓶与牌 | [BouncingFlask](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/cards/green/BouncingFlask.java#L26-L34) 调用单独的 [PotionBounceEffect](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/combat/PotionBounceEffect.java#L33-L81) | 有，绿色药瓶先动，卡尾后发，卡消失后仍可见药瓶；不要混作同粒子系统 |
+| Carnage/Wallop 目标端星 | [Carnage](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/cards/red/Carnage.java#L32-L45) 与 [WallopAction](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/actions/watcher/WallopAction.java#L32-L47) 分别在目标端驱动 [StarBounceEffect](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/vfx/StarBounceEffect.java#L27-L56)，Wallop 取实际正伤害，不是硬币留星 | 待找可辨认攻击牌、目标、命中帧的原片 |
+| 战斗临时预览后虚化 | [ShowCardAndPoofAction](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/actions/utility/ShowCardAndPoofAction.java#L17-L28) 可引用共用消散，不等于战斗消耗或永久移除的规则语义 | 此路径尚无单独辨识的原片 |
+| 非战斗永久移除 | 本快照不以 ShowCardAndPoofAction 作为永久移除的源码证据，需另核主牌组归属入口 | Steam Neow 两张卡原位碎裂是相似的视觉；剪辑不能独自证明卡组实际变动 |
+
+颜色独立列项：CardTrailEffect 读取玩家角色色。铁卫橙、猎手黄绿、故障机器人天蓝、观者紫属于源码结论；不要以攻击/技能分类决定走哪种金色样式。故障机器人普通卡尾仍缺明确原片交叉验证。暗烟、余烬、飞行体、角色光尾、命中闪星和 HUD 计数都可能在同屏出现，但不是同一通道。

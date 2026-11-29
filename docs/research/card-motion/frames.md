@@ -1,0 +1,43 @@
+# 原版原片与复测
+
+帧号以该下载文件的解码顺序、从 0 起算；页面播放器时间、转码后的帧号不可替代。没有插帧。只记录肉眼能辨认的事件，源码寿命不是录像的可见时长。
+
+## Watcher · Just Lucky+ 与 Miracle
+
+- [原录像页面](https://video.hardlimit.com/videos/watch/7cf48381-9471-4629-a351-e14a788fcf40) · [用于取证的 720p 编码](https://video.hardlimit.com/static/streaming-playlists/hls/7cf48381-9471-4629-a351-e14a788fcf40/634cc806-a0d4-4d9f-9c34-e3b542e09e94-720-fragmented.mp4)
+- 1280×720，约 30 fps，time_base 1/15360，首帧 PTS 约 0.066016 s。SHA-256：`57c80c84c7ff80d71e47a553b7353bd8d2be8e582cff613d70532e3fbb3548ca`。
+- f1956–1971 牌名 Just Lucky+；f1992–2064 占卜选择 **Defend**；f2070–2076 Defend 从选牌序列飞出，计数 12/1→11/2，Just Lucky+ 仍在出牌位。两段动作有重叠。
+- f2076–2090 硬币从玩家侧抛出、翻转、沿弧下降，旧位置出现四角金星。约 f2092 币不再清晰可辨，星仍留到约 f2106–2108；敌人约 f2100 出现受击；f2106–2112 Just Lucky+ 本体才有自己的紫色归堆尾迹。并未使用“整团星跟牌转”的解释。
+- 同一视频 Miracle f510–570：牌基本原地，暗烟先起，暖余烬滞留。与金币分开取样。
+
+## Defect · Machine Learning+ 能力吸收
+
+- [原录像页面](https://video.hardlimit.com/videos/watch/78bdb74c-97cc-4f2f-baa6-956198c46bde) · [原文件](https://video.hardlimit.com/static/streaming-playlists/hls/78bdb74c-97cc-4f2f-baa6-956198c46bde/2bd2e309-af7a-4e86-88aa-e105405751a7-720-fragmented.mp4)
+- 1280×720，60 fps，time_base 1/15360，首帧 PTS 507（0.033008 s），每帧 256 ticks。SHA-256：`b447a77a92f1992b5cb8f59a513dd3e0a10554729ecd0107fd102dc33ddcfd6a`。
+- f170–230（2.866–3.866 s）能读到牌名和能力类型；f240–280 玩家已有 +1 Draw 的反馈，但牌仍在中央。约 f290 开始缩转；f300 成有青白尾的小牌头；f310–340 先上扬、越过弧顶向右、下弯并从右回角色身前；f350（5.866 s）牌头已不可见，淡尾仍在。
+- 这张牌是顺时针大回环，不是直接吸过去、也不是右下入弃堆。角色能力反馈早于吸收完成。源片可替换复测命令中的输入、哈希及帧段为 `between(n,170,350)`。在 1280×720 图上肉眼约得牌头 f300 (591,275)、f310 (636,149)、f320 (883,162)、f330 (809,452)、f335 (659,459)、f340 (422,418)，误差约 ±15 px；f344 玩家身前另见短白色反馈，尚不能认定是源码圆片。暂不把该尺寸写成所有能力牌的原版常数。
+
+## 其他片段
+
+| 片源 | 观察与限制 |
+| --- | --- |
+| [Interface In Game：Clash/Player Turn 片源索引](https://interfaceingame.com/games/slay-the-spire/) | Clash f222–267：常规打出后暖色归堆弧，牌到堆后尾光仍短暂可见。不是独立转圈的四角星。 |
+| [Interface In Game：Player Turn 原文件](https://interfaceingame.com/wp-content/uploads/slay-the-spire/slay-the-spire-player-turn.mp4) | f66–124 亮线右→左对应洗牌；正常左→手的小牌轨迹另计，不从这里推导统一抽牌长尾。 |
+| Steam Defect 片段（此前读回的 Tempest+ 样本） | 消耗先变暗冒烟，再出现暖红余烬；f84 约 (360,52)→f96 约 (377,36)，f99 未明确匹配。该文件入口未在本快照恢复，不用这行作为可独立复验的唯一证据；Miracle 可复查。 |
+| [Steam：Silent 原文件](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/646570/extras/525fee3b3fedadeaa101f2abbcf8ffca.mp4?t=1774015376) | f133 瓶先动；f144–145 左右出现另外的绿色卡尾；f149 目标受毒，f168–188 牌已不可见但瓶仍在动。仅说明同屏独立通道，不证明每个残影粒子归属。SHA-256 `ca0337730a3f6ec83889b6cd855f7a8569beecb5d351f5f8e7266f8e669dd108`。 |
+| [Steam：Neow 原文件](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/646570/extras/c3e25cbcf6569e255fd8ed9239216c57.mp4?t=1774015376) | f2–62 内可定位 Defend/Strike 两张牌原位碎裂（关键段 f44–62）。只能判定该剪辑的视觉；“永久从卡组移掉”需另外核对未经剪切的状态。 |
+
+## 复测：以 Watcher 为例
+
+```sh
+curl -fL 'https://video.hardlimit.com/static/streaming-playlists/hls/7cf48381-9471-4629-a351-e14a788fcf40/634cc806-a0d4-4d9f-9c34-e3b542e09e94-720-fragmented.mp4' -o watcher.mp4
+printf '%s  watcher.mp4\n' '57c80c84c7ff80d71e47a553b7353bd8d2be8e582cff613d70532e3fbb3548ca' | sha256sum -c -
+ffprobe -v error -select_streams v:0 -show_streams -show_frames \
+  -show_entries 'stream=width,height,avg_frame_rate,r_frame_rate,time_base:frame=best_effort_timestamp,best_effort_timestamp_time' -of json watcher.mp4 > watcher.pts.json
+mkdir -p frames
+ffmpeg -hide_banner -copyts -i watcher.mp4 -an \
+  -vf "drawtext=text='f%{n} %{pts}':x=16:y=16:fontcolor=white:box=1:boxcolor=black@0.7,select='between(n,1956,1971)+between(n,1992,2064)+between(n,2070,2112)+between(n,510,570)'" \
+  -fps_mode passthrough frames/watcher-%04d.png
+```
+
+标号图像的真实帧号看图内 f 值，不看输出文件顺序号。无 `fps`、视频速度变换、光流或补帧；如做拼图，只对已经标号的原帧排版。下载端若改码导致哈希不符，另立样本，不能硬沿用此表。
