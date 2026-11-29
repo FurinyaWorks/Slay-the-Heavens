@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { timings } from './ci-shards.mjs';
 import { runStatic } from './check-lua-static.mjs';
 import { sha256 } from './evidence-files.mjs';
+import { coverageShardPlan, readCoverageShards } from './lua-coverage-shards.mjs';
 import { discoverLuaFixtures } from './lua-fixtures.mjs';
 import { discoverSources, measureSources } from './lua-quality-metrics.mjs';
 import { runLuaWorkers } from './lua-workers.mjs';
@@ -16,10 +17,11 @@ const { lua, lauxlib, to_luastring } = require('fengari');
 const { OpCodesI } = require('fengari/src/lopcodes.js');
 const hook = fileURLToPath(new URL('./lua-coverage-hook.cjs', import.meta.url));
 const sourceHash = file => sha256(readFileSync(file));
+const textHash = file => sha256(readFileSync(file, 'utf8').replaceAll('\r\n', '\n'));
 const reportFile = 'build/lua-coverage.json';
 const collectorHash = () => sha256(['check-lua-coverage.mjs', 'lua-coverage-hook.cjs',
-  'lua-fixtures.mjs', 'lua-quality-metrics.mjs', 'check-lua-static.mjs']
-  .map(file => sourceHash(new URL(file, import.meta.url))).join(':'));
+  'lua-coverage-shards.mjs', 'lua-fixtures.mjs', 'lua-quality-metrics.mjs', 'check-lua-static.mjs']
+  .map(file => textHash(new URL(file, import.meta.url))).join(':'));
 
 function executablePrototypes(file, source) {
   const state = lauxlib.luaL_newstate();
@@ -140,9 +142,9 @@ function checkoutIdentity() {
     revision: git('rev-parse', 'HEAD'),
     testTree: git('rev-parse', 'HEAD:tests'),
     runtimeTree: git('rev-parse', 'HEAD:scripts'),
-    runner: sourceHash('scripts/test-lua.mjs'),
-    lock: sourceHash('package-lock.json'),
-    lintConfig: sourceHash('.luacheckrc')
+    runner: textHash('scripts/test-lua.mjs'),
+    lock: textHash('package-lock.json'),
+    lintConfig: textHash('.luacheckrc')
   };
 }
 
@@ -183,89 +185,183 @@ export function compareCoverage(current, before) {
     largestIncreases: changed.filter(fn => fn.delta > 0).sort((a,b) => b.delta - a.delta).slice(0, 10) };
 }
 
-async function main(args) {
+function coverageContext(sources) {
+  const normalizedSources = Object.keys(sources).sort().map(file =>
+    [file, sha256(sources[file].replaceAll('\r\n', '\n'))]);
+  return { identity: checkoutIdentity(), sources: sha256(JSON.stringify(normalizedSources)), tools: {
+    fengari: require('fengari/package.json').version, cli: require('fengari-node-cli/package.json').version,
+    luaparse: require('luaparse/package.json').version, node: process.version,
+    collector: collectorHash()
+  } };
+}
+
+function coverageProducer(sharded) {
+  return { platform: process.platform, arch: process.arch, generatedLua: buildIdentity('build/lua'),
+    ...(sharded ? { mapLayout: sourceHash('build/map-ui.json') } : {}) };
+}
+
+export function coverageDiagnostics(stderr) {
+  return stderr.split(/\r?\n/).filter(line => /^Coverage (?:hook|trace) unavailable: /.test(line));
+}
+
+async function runFixtureCoverage(fixtures, context, sources, { workers = 2, echo = false } = {}) {
+  const traces = [], errors = [], durations = {};
+  const environment = {};
+  let directory;
+  if (context) {
+    try {
+      directory = mkdtempSync(join(tmpdir(), 'sth-lua-coverage-'));
+      writeFileSync(join(directory, 'plan.json'), JSON.stringify({ fengari: context.tools.fengari,
+        sources: Object.fromEntries(Object.entries(sources).map(([file, text]) => [file, sha256(text)])) }));
+      Object.assign(environment, { STH_COVERAGE_ROOT: realpathSync(process.cwd()), STH_COVERAGE_DIR: directory,
+        NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --require=${JSON.stringify(hook.replaceAll('\\', '/'))}`.trim() });
+    } catch (error) { errors.push(error.message); }
+  }
+  const previous = Object.fromEntries(Object.keys(environment).map(key => [key, process.env[key]]));
+  Object.assign(process.env, environment);
+  try {
+    const testStatus = await runLuaWorkers(fixtures, { cli: resolve('scripts/test-lua.mjs'), workers, weights: timings.lua,
+      onOutput(stdout, stderr) {
+        const observation = /(?:^|\n)Lua fixture (.+): ([0-9]+) ms\r?\n$/.exec(stdout);
+        if (observation) durations[observation[1]] = Number(observation[2]);
+        if (echo || stderr) process.stdout.write(stdout);
+        if (stderr) {
+          errors.push(...coverageDiagnostics(stderr));
+          process.stderr.write(stderr);
+        }
+      }
+    });
+    if (directory) {
+      try {
+        for (const file of readdirSync(directory).filter(file => file !== 'plan.json').sort()) {
+          traces.push(JSON.parse(readFileSync(join(directory, file), 'utf8')));
+        }
+      } catch (error) { errors.push(`Cannot read coverage traces: ${error.message}`); }
+    }
+    return { testStatus, traces, errors, durations };
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    try { if (directory) rmSync(directory, { force: true, recursive: true }); }
+    catch (error) { errors.push(error.message); }
+  }
+}
+
+function verifyContext(context, producer, sharded, errors) {
+  try {
+    if (JSON.stringify(context) !== JSON.stringify(coverageContext(discoverSources()))
+      || (producer && JSON.stringify(producer) !== JSON.stringify(coverageProducer(sharded)))) {
+      throw new Error('Coverage inputs changed during execution');
+    }
+  } catch (error) { errors.push(error.message); }
+}
+
+async function captureCoverageShard(plan, index, variant) {
+  const fixtures = plan.shards[index - 1];
+  const errors = [];
+  let context, producer, sources, hashes;
+  try {
+    sources = discoverSources();
+    hashes = Object.fromEntries(fixtures.map(file => [file, textHash(file)]));
+    producer = coverageProducer(true);
+    context = coverageContext(sources);
+  } catch (error) { errors.push(error.message); }
+  const capture = await runFixtureCoverage(fixtures, context, sources, { workers: plan.workers, echo: true });
+  errors.push(...capture.errors);
+  if (context) verifyContext(context, producer, true, errors);
+  const directory = 'build/lua-coverage-shards';
+  const output = join(directory, `shard-${index}-of-${plan.count}.json`);
+  try {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(output, JSON.stringify({ ...capture, errors, index, count: plan.count,
+      workers: plan.workers, variant, plan: plan.digest, fixtures: hashes, context, producer }) + '\n');
+    console.log(`Lua coverage shard ${index}/${plan.count}: ${capture.traces.length} VM traces; ${output}`);
+  } catch (error) { console.error(`Coverage artifact unavailable: ${error.message}`); }
+  process.exitCode = capture.testStatus;
+}
+
+function coverageOptions(args) {
   const options = new Map();
   for (let i = 0; i < args.length; i += 2) {
     const [option, value] = [args[i], args[i + 1]];
-    if (!['--suite', '--against'].includes(option) || !value || options.has(option)) {
-      throw new Error('Usage: node scripts/check-lua-coverage.mjs [--suite fixture-list.txt] [--against previous-report.json]');
+    if (!['--suite', '--against', '--capture-shard', '--merge-shards', '--shards', '--workers', '--variant'].includes(option)
+      || !value || value.startsWith('--') || options.has(option)) {
+      throw new Error('See the coverage command options in docs/ENGINEERING_QUALITY.md');
     }
     options.set(option, value);
   }
-  const identity = checkoutIdentity();
-  const sources = discoverSources();
+  const capture = options.get('--capture-shard'), merge = options.get('--merge-shards');
+  const variant = options.get('--variant'), workers = options.get('--workers');
+  const shards = options.get('--shards');
+  const sharded = Boolean(capture || merge);
+  if (sharded ? (capture && merge) || (capture && shards) || (merge && !shards)
+    || options.has('--against') || !/^[12]$/.test(workers ?? '') || !variant?.trim() : variant || workers || shards) {
+    throw new Error('Sharded coverage needs a variant, worker count and exactly one capture or merge operation');
+  }
+  const match = capture ? /^([1-9]\d*)\/([1-9]\d*)$/.exec(capture) : null;
+  if ((capture && (!match || Number(match[1]) > Number(match[2]))) || (merge && !/^[1-9]\d*$/.test(shards))) {
+    throw new Error('Expected --capture-shard i/n or --merge-shards directory --shards n');
+  }
+  return { options, index: match ? Number(match[1]) : null, count: Number(match?.[2] ?? shards),
+    workers: Number(workers), variant, merge, sharded };
+}
+
+async function main(args) {
+  const { options, index, count, workers, variant, merge, sharded } = coverageOptions(args);
   const discovered = discoverLuaFixtures();
   const fixtures = options.has('--suite') ? readFileSync(options.get('--suite'), 'utf8').split(/\r?\n/).map(s => s.trim()).filter(Boolean).sort() : discovered;
   if (!fixtures.length || new Set(fixtures).size !== fixtures.length || fixtures.some(f => !discovered.includes(f))) {
     throw new Error('The coverage suite must list distinct current raw Lua fixtures');
   }
-  const build = buildIdentity('build/lua');
+  const plan = sharded ? await coverageShardPlan(fixtures, count, workers) : null;
+  if (index !== null) return captureCoverageShard(plan, index, variant);
+  const sources = discoverSources();
+  const context = coverageContext(sources);
+  const producer = merge ? null : coverageProducer(false);
+  const { identity, tools } = context;
+  const fixtureHashes = Object.fromEntries(fixtures.map(file => [file, (sharded ? textHash : sourceHash)(file)]));
+  const before = options.has('--against') ? JSON.parse(readFileSync(options.get('--against'), 'utf8')) : null;
+  const started = Date.now();
+  const observed = merge ? readCoverageShards(merge, plan, { context, variant, fixtureHashes })
+    : await runFixtureCoverage(fixtures, context, sources);
+  const result = mergeCoverage(observed.traces, fixtures, tools.fengari, observed.testStatus);
+  result.errors.push(...observed.errors);
+  if ([...result.points.keys(), ...result.unknown].some(file => !Object.hasOwn(sources, file))) {
+    result.errors.push('Coverage traces contain foreign production source paths');
+  }
   const staticResult = runStatic(['--max-cyclomatic-complexity', '0', '--only', '561']);
   const measurements = measureSources(sources, staticResult.diagnostics);
-  const version = require('fengari/package.json').version;
-  const tools = { fengari: version, cli: require('fengari-node-cli/package.json').version,
-    luacheck: staticResult.tool.version, luacheckSha256: staticResult.tool.sha256,
-    luaparse: require('luaparse/package.json').version, node: process.version,
-    collector: collectorHash() };
-  const before = options.has('--against') ? JSON.parse(readFileSync(options.get('--against'), 'utf8')) : null;
-  const directory = mkdtempSync(join(tmpdir(), 'sth-lua-coverage-'));
-  const started = Date.now();
-  const durations = new Map();
-  try {
-    writeFileSync(join(directory, 'plan.json'), JSON.stringify({ fengari: version,
-      sources: Object.fromEntries(Object.entries(sources).map(([file, text]) => [file, sha256(text)])) }));
-    process.env.STH_COVERAGE_ROOT = realpathSync(process.cwd());
-    process.env.STH_COVERAGE_DIR = directory;
-    process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ''} --require=${JSON.stringify(hook.replaceAll('\\', '/'))}`.trim();
-    const testStatus = await runLuaWorkers(fixtures, { cli: resolve('scripts/test-lua.mjs'), weights: timings.lua,
-      onOutput(stdout, stderr) {
-        const observation = /(?:^|\n)Lua fixture (.+): ([0-9]+) ms\r?\n$/.exec(stdout);
-        if (observation) durations.set(observation[1], Number(observation[2]));
-        if (stderr) process.stderr.write(stdout + stderr);
-      }
-    });
-    const traceFiles = readdirSync(directory).filter(file => file !== 'plan.json').sort();
-    const traces = [], traceErrors = [];
-    for (const file of traceFiles) {
-      try { traces.push(JSON.parse(readFileSync(join(directory, file), 'utf8'))); }
-      catch { traceErrors.push(`Cannot read coverage trace ${file}`); }
-    }
-    const result = mergeCoverage(traces, fixtures, version, testStatus);
-    result.errors.push(...traceErrors);
-    try {
-      if (JSON.stringify(identity) !== JSON.stringify(checkoutIdentity())
-        || JSON.stringify(build) !== JSON.stringify(buildIdentity('build/lua')) || tools.collector !== collectorHash()) {
-        throw new Error('Coverage inputs changed during execution');
-      }
-    } catch (error) { result.errors.push(error.message); }
-    if (measurements.errors.length) result.errors.push('Complexity measurements were incomplete');
-    const modules = reportCoverage(sources, measurements, result);
-    const functions = modules.flatMap(m => m.functions.map(f => ({ file: m.file, ...f })));
-    const ranked = functions.filter(f => f.crap !== null).sort((a,b) => b.crap - a.crap);
-    const report = { mode: 'report-only', identity, tools, suite: { kind: 'raw-lua-fixtures',
-      selection: options.has('--suite') ? 'explicit' : 'all-raw',
-      files: Object.fromEntries(fixtures.map(file => [file, sourceHash(file)])), generatedLua: build,
-      durationMs: Object.fromEntries(fixtures.map(file => [file, durations.get(file) ?? null])) },
+  verifyContext(context, producer, sharded, result.errors);
+  if (measurements.errors.length) result.errors.push('Complexity measurements were incomplete');
+  const modules = reportCoverage(sources, measurements, result);
+  const functions = modules.flatMap(m => m.functions.map(f => ({ file: m.file, ...f })));
+  const ranked = functions.filter(f => f.crap !== null).sort((a,b) => b.crap - a.crap);
+  const report = { mode: 'report-only', identity, tools: { ...tools,
+    luacheck: staticResult.tool.version, luacheckSha256: staticResult.tool.sha256 },
+    ...(merge ? { shards: { count, workers, variant, plan: plan.digest, sourceInventory: context.sources, producer: observed.producer } } : {}),
+    suite: { kind: 'raw-lua-fixtures', selection: options.has('--suite') ? 'explicit' : 'all-raw',
+      files: fixtureHashes, generatedLua: (producer ?? observed.producer)?.generatedLua ?? {},
+      durationMs: Object.fromEntries(fixtures.map(file => [file, observed.durations[file] ?? null])) },
     status: result.errors.length ? 'unknown' : 'measured', errors: [...result.errors, ...measurements.errors],
-    missing: result.missing, processes: traceFiles.length, elapsedMs: Date.now() - started,
+    missing: result.missing, processes: observed.traces.length, elapsedMs: Date.now() - started,
     distribution: { unknown: functions.length - ranked.length, above30: ranked.filter(f => f.crap > 30).length,
       atMost30: ranked.filter(f => f.crap <= 30).length },
     unloaded: modules.filter(m => m.state === 'unloaded').map(m => m.file),
     hotspots: ranked.slice(0, 30), modules };
-    if (before) report.trend = compareCoverage(report, before);
-    mkdirSync('build', { recursive: true });
-    writeFileSync(reportFile, JSON.stringify(report, null, 2) + '\n');
-    console.log(`${report.status}: ${fixtures.length - result.missing.length}/${fixtures.length} Lua fixtures, ${report.distribution.above30} functions above CRAP 30, ${report.distribution.unknown} unknown; ${reportFile}`);
-    for (const row of report.hotspots.slice(0, 10)) {
-      console.log(`${row.file}:${row.line} ${row.name} CC=${row.complexity} coverage=${(100 * row.coverage).toFixed(1)}% CRAP=${row.crap.toFixed(2)}`);
-    }
-  } finally {
-    rmSync(directory, { force: true, recursive: true });
+  if (before) report.trend = compareCoverage(report, before);
+  mkdirSync('build', { recursive: true });
+  writeFileSync(reportFile, JSON.stringify(report, null, 2) + '\n');
+  console.log(`${report.status}: ${fixtures.length - result.missing.length}/${fixtures.length} Lua fixtures, ${report.distribution.above30} functions above CRAP 30, ${report.distribution.unknown} unknown; ${reportFile}`);
+  for (const row of report.hotspots.slice(0, 10)) {
+    console.log(`${row.file}:${row.line} ${row.name} CC=${row.complexity} coverage=${(100 * row.coverage).toFixed(1)}% CRAP=${row.crap.toFixed(2)}`);
   }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  try { await main(process.argv.slice(2)); }
+  const args = process.argv.slice(2);
+  try { await main(args); }
   catch (error) {
     let revision = null;
     try { revision = git('rev-parse', 'HEAD'); } catch {}
@@ -273,6 +369,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     writeFileSync(reportFile, JSON.stringify({ mode: 'report-only', status: 'unknown',
       identity: { revision }, errors: [error.message] }, null, 2) + '\n');
     console.error(error.message);
-    process.exitCode = 1;
+    process.exitCode = args.includes('--merge-shards') ? 0 : 1;
   }
 }
