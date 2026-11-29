@@ -251,6 +251,20 @@ test('approved pages keep live input identities while unrelated pages retain the
    if(merchant.has(path)){
     assert.deepEqual(node,merchant.get(path),path+' shared merchant projection');continue;
    }
+   if(path==='/SlayTheAbyss/deckPanel/pileGrid'){
+    assert.deepEqual(theme.layout.deckView.pileViewport,[0,-75.5,918,557],'approved official browser viewport');
+    const expected={...before,position:[0,-75.5],size:[918,557]};
+    for(const key of Object.keys(before))assert.deepEqual(node[key],expected[key],path+' approved browser '+key);
+    continue;
+   }
+   const footer=/^\/SlayTheAbyss\/deckPanel\/(previous|next)$/.exec(path);
+   if(footer){
+    const frame=[footer[1]==='previous'?-330:330,-316,200,48];
+    assert.deepEqual(theme.layout.deckView.browser.footer[footer[1]],frame,'approved official browser footer');
+    const expected={...before,position:frame.slice(0,2),size:frame.slice(2)};
+    for(const key of Object.keys(before))assert.deepEqual(node[key],expected[key],path+' approved browser footer '+key);
+    continue;
+   }
    for(const key of Object.keys(before)){
     if(key==='scale'&&/^\/SlayTheAbyss\/potionEntry\/open\/hit\/(?:normal|hover|pressed|disabled)$/.test(path)){
      assert.deepEqual(node.scale,[1,1],path+' battle slot states already own their scale');continue;

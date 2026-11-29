@@ -16,11 +16,11 @@ local function snapshot()local f={};for k,v in pairs(flags)do f[k]=v end;return 
 local function start(config,broken,previous)
  requested={};updates=false;configured=0;cleared=0;views=0;dead=0;released=0;params={};options=nil
  backgrounds={};viewDeaths=0;cardDeaths=0;componentParams=0
- local function owner()return {release=function()released=released+1 end,onEngineDestroy=function()dead=dead+1 end}end
- modules={abyss_ui_profile={schemaVersion=1,nativePageLifecycle=false},abyss_monster_actor_binding={templateIndex=31,containerTemplateIndex=32,powerTemplateIndex=33,enabled=true},abyss_art_features=config,abyss_data={},abyss_presentation={},abyss_theme={sound={}},
+ local function owner()return {warmSelection=function()return true end,release=function()released=released+1 end,onEngineDestroy=function()dead=dead+1 end}end
+ modules={abyss_ui_profile={schemaVersion=1,nativePageLifecycle=false},abyss_deck_browser_binding={templateIndex=0,parts={}},abyss_monster_actor_binding={templateIndex=31,containerTemplateIndex=32,powerTemplateIndex=33,enabled=true},abyss_art_features=config,abyss_data={},abyss_presentation={},abyss_theme={sound={}},
   -- This fixture substitutes GameUI itself; provide its page-intent boundary too.
   abyss_page_reveal={intent=function()return {page='menuPanel'}end},
-  abyss_viewport={apply=function()return {GetChild=function()error('all-off has no custom hosts')end}end},
+  abyss_viewport={apply=function()return {GetChild=function()error('all-off has no custom hosts')end},1 end},
   abyss_narrative={build={}},abyss_game_ui={new=function(_,_,p,_,o)presentation=p;options=o;views=views+1;return {
    resize=function()end,update=function()end,disable=function()end,
    onEngineDestroy=function()viewDeaths=viewDeaths+1;for _,art in ipairs(backgrounds)do art:onEngineDestroy()end end}end},

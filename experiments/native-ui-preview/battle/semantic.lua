@@ -22,8 +22,8 @@ local function duration(e)
  if e.kind=='player_turn' or e.kind=='enemy_turn' then return Theme.motion.banner end
  return 0
 end
-function M.new()
- local run=Run.new(Data,'42');assert(Run.startCombat(run,'cultist_solo'))
+function M.new(selectionGeneration)
+ local run=Run.new(Data,'42');assert(Run.startCombat(run,'raven_adept_solo'))
  run.combat=Combat.new(run.data,{deck={'strike','defend','strike','bash','defend'},enemies={'fungi_beast','fungi_beast'},seed=11,hp=68,maxHp=80,gold=99})
  -- This is an explicit five-card test fixture, not a real campaign opening draw.
  local pool=run.combat.hand;local hand={}
@@ -36,7 +36,8 @@ function M.new()
  function a:capture(slot,touch)
   local b=self.run.combat;local c=b.hand[slot];if not c then return end
   local n=#b.hand;local x=(slot-(n+1)/2)*124;local y=-290-math.abs(slot-(n+1)/2)*6
-  local g={uid=c.uid,slot=slot,run=self.run,battle=b,turn=b.turn,phase=self.run.phase,origin={x,y},sx=x,sy=y,x=x,y=y,grabDx=0,grabDy=0,epoch=self.epoch}
+  local g={uid=c.uid,slot=slot,run=self.run,battle=b,turn=b.turn,phase=self.run.phase,origin={x,y},sx=x,sy=y,x=x,y=y,grabDx=0,grabDy=0,epoch=self.epoch,
+   generation=selectionGeneration and selectionGeneration()}
   Input.begin(g,720,touch,1280);g.handCancelY=-258
   return g
  end

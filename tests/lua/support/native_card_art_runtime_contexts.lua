@@ -121,6 +121,9 @@ elseif ABYSS_RUNTIME_CONTEXT=='node-shop' or ABYSS_RUNTIME_CONTEXT=='node-picker
  end
  run.nodeFlow.cards[1].id='cleave'
  local node=NodeUI.new(r:GetChild('nodePanel'),run,map,F.Presentation,'click',function()end,platform)
+ node:setVisible(true);assert(node:press('merchant/talk'))
+ dofile('tests/lua/support/shop_timeline.lua')(node)
+ assert(node.shopOpen and not node.shopBusy,'real shop shelf must be open before card-art lifecycle transitions')
  local face=r:GetChild('nodePanel'):GetChild('shopView'):GetChild('card1')
  if ABYSS_RUNTIME_CONTEXT=='node-shop' then
   node:render();Runtime.update();node:setVisible(false)

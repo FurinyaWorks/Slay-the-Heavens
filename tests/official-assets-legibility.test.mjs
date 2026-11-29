@@ -93,7 +93,9 @@ test('official battle HUD can render at least one full native text line without 
  const battle=child(layout,'battlePanel');
  for(const key of ['player','piles','title']){
   const n=child(battle,key),minimum=n.text.minFontSize;
-  assert(n.text.autoSize&&minimum*1.45+4<=n.size[1],key+' has no fitting native text size');
+  assert.equal(n.text.autoSize,false,key+' keeps the approved fixed HUD type size');
+  assert.equal(minimum,n.text.fontSize,key+' must not rely on shrinking');
+  assert(minimum*1.45+4<=n.size[1],key+' has no fitting native text size');
  }
 });
 test('official selection flags retain readable shared ink and their aligned native hit surface',()=>{

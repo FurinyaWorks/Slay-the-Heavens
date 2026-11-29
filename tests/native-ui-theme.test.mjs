@@ -54,7 +54,7 @@ test('node and menu layouts resolve semantic colour, font, minimum font and pict
   theme.color.node.current = '#AABBCC'; theme.font.title = 32; theme.font.heading = 26; theme.font.body = 20;
   theme.font.minimum = 16; theme.font.hud = 29; theme.image.rect = 100004; theme.icon.lock = 999999;
   theme.image.officialBackdrops.act1_1 = 999998;
-  theme.image.vignette = 999997; theme.image.discSoft = 999996;
+  theme.image.vignette = 999997; theme.image.discSoft = 999996; theme.image.glowWide = 999995;
   const node = nodeLayout(theme).controls[0].children;
   // Node title reuses the map header (TopPanel) ink and size.
   assert.equal(find(node, 'title').text.colour, theme.color.mapHeader.title);
@@ -75,7 +75,12 @@ test('node and menu layouts resolve semantic colour, font, minimum font and pict
     id(theme.icon.gold), id(theme.icon.deck), id(theme.icon.potion.fire_potion),
     // The shop merchant's official bust and its next-line marker.
     theme.image.merchant, theme.image.officialBackdrops.act1_1, theme.image.vignette, theme.image.discSoft,
-    theme.image.diamond, theme.image.fadeLine /* map header hairline, reused by node TopPanel */,100001,100002,100003,100004,100006];
+    theme.image.diamond, theme.image.glowWide, theme.image.coffer, theme.image.scroll, id(theme.icon.potion.energy_potion),
+    theme.image.fadeLine /* map header hairline, reused by node TopPanel */,100001,100002,100003,100004,100006,
+    106095 /* #834 authored shop stone-floor depth gradient */];
+  const shopRoom=find(node,'shopRoom');
+  assert.equal(find(shopRoom.children,'mist').image,theme.image.glowWide);
+  assert.equal(find(find(shopRoom.children,'stoneFloor').children,'stallLight').image,theme.image.glowWide);
   walk(nodeLayout(theme).controls, control => {
     if (control.kind === 'image') assert.ok(allowed.includes(control.image), `unexpected node image ${control.image}`);
     if (control.name === 'blockedLock') assert.equal(control.image,theme.icon.lock,'existing semantic lock token must propagate');

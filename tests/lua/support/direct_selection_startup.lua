@@ -2,7 +2,7 @@ package.path='src/lua/?.lua;build/lua/?.lua;'..package.path
 local opened,enabled=false,false
 local stage={}
 package.preload.abyss_menu_background=function()error('deferred title background was loaded')end
-package.loaded.abyss_viewport={apply=function()return stage end}
+package.loaded.abyss_viewport={apply=function()return stage,1 end}
 package.loaded.abyss_traveler_portraits={new=function(root)assert(root==stage);return {}end}
 package.loaded.abyss_card_art_runtime={configure=function()end}
 package.loaded.abyss_ready_card_binding={enabled=false}

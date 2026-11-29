@@ -10,6 +10,7 @@ import { buildNativeCandidateFromToolchain, sourceInputs, payloadDigest } from '
 import { fileRecord, prepareOutputDirectory } from './evidence-files.mjs';
 import { releaseBuildArgs, gitSourceIdentity } from './release-notes.mjs';
 import { nativeCardArtArgs, verifyNativeCardArtReceipt } from './card-art-samples.mjs';
+import { assertCandidateArtPolicy } from './candidate-art-policy.mjs';
 
 // PR356's frozen two-card candidate remains an explicit legacy opt-in. Normal
 // builds leave every drawing category disabled unless explicitly opted in.
@@ -52,6 +53,7 @@ export async function buildNativeAudioGame({ baseMap, output, root = process.cwd
   const refinedOptions=refinedReleaseMonsterArt?{refinedReleaseMonsterArt:true}:{};
   validateUiProfileOptions({officialAssets,nativePageLifecycle,releaseCandidate});
   const flags=resolveArtFeatures({artFeatures:officialAssets?officialAssetFlagsFor(refinedOptions):artFeatures,readyCardArt,nativeCardArt});
+  if(buildFull===buildNativeCandidateFromToolchain)assertCandidateArtPolicy(flags,{root});
   const outputRoot = prepareOutputDirectory(root, output ?? 'build/native-audio-game');
   const directory = output === undefined ? mkdtempSync(join(outputRoot, 'candidate-')) : outputRoot;
   const audioDirectory = join(directory, 'audio');

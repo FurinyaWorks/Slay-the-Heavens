@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 06:54'
+updated_date: '2026-11-29 06:59'
 labels:
   - 待验
   - delivery-verify
@@ -49,6 +49,8 @@ ordinal: 163000
 2026-11-29 继续收敛实际 f63540f8：独立 fix/v212-retirement-followup 修复三类实证遗留边界。ChoiceGrid 清理传递当前epoch/绑定，首次原生查找后检查owner；node按钮frame/reference/Neow/rounded在每次原生读写与颜色回调后复核owner；真正releaseRun清除失败Match的retry引用，临时遮挡继续保留重试。保留原生失败传播与全部原断言，扩展已有AUD15和真实官方样式回归；latency/memory只读独审后再冻结，同SHA Hosted Full/Licenses/GIL/六档性能/官方容量及设备仍待验。
 
 2026-11-29 继续 Owner 授权的 hotfix/v2.1.2 Full 收口：从实际 #1116 合入 412de116 建立 fix/v212-host-ui-contracts，仅处理 Hosted Full 46229601798 的 Host/UI 交互失败。先核当前行为与 #908 药水点按、#930 设置许可、AUD 牌组复用合同，再修真实缺陷或最窄失效夹具；历史来源链由并行 history 片维护。Host 多行注入保留唯一边界与负控，并覆盖 LF/CRLF；官方 targeting、药水 fresh-state、牌组返回及强制选牌逐项原样复现后定向验收。沿用全部原断言和负控，不降低 CI/工程门槛，不重开性能模拟矩阵，待独审与最终组合 Hosted 证据，状态和 AC 不变。
+
+2026-11-29 根据 f635 Hosted Full 46229601798 的真实失败，独立 fix/v212-native-build-regressions 从已集成1114–1119与1116的412de接续：先复现构建root/音频路径合同、原生素材控件增量与绑定/店面生命周期、官方素材几何与实验preview既有命名。只依据已批准Git来源更新过时测试输入或修复实证缺陷，保留所有原断言意图、生产root拒绝、art flags/资源/容量阈值；不重复已合入修复。先红后绿，逐组限定验证并交独立复审，最终组合重新跑Hosted Full/Licenses/GIL/正式性能；设备与官方容量仍待验。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -93,4 +95,6 @@ Host/UI Full 夹具收口（基线 412de116，fix/v212-host-ui-contracts）：Wi
 正式 Full 46229601798 暴露 v2.1.1 已批准 #949 命名整改的库存声明与回归输入未同步：raven_adept 渠道和 exordium_thugs 成员排序、Golden Wing/Joust 真实选项、Black Star Boss 队列命名。当前修复只同步库存/核验器/测试，游戏数值和资源不变；保留旧 142 遗物 ID 与完整来源目录摘要，通过精确已批准名称映射核验。实际 Lua 库存命令已通过，四份定向套件正在执行；整包 Full 和最终发布凭证仍待完整收口。
 
 2026-11-29 /root：实际 Hosted Full 46229601798 的 launch/content 红项已按 #949 的批准身份重命名修复。正式库存命令 PASS；Black Star/current ledger/louse 定向24项通过。首次 launch 套件因未物化原 LFS 归档在导入期失败，按原 oid/size 补齐8项后原套件38/38通过；最终 two-act-selection 全套6/6通过，含无交易假成功、禁用奖励两项原负控。原142遗物ID哈希、完整Boss队列、原catalog哈希、独立RNG/向量保持；实际库存仍直接校验当前原数据。只修库存声明和测试/验证器，游戏行为数据不变。待独审、精确合入及最终同SHA Hosted Full/Licenses/GIL/正式性能。发布仍BLOCKED。
+
+v2.1.2 构建与素材回归片：以已合 9abb1f50 为基线，正式音频 builder 在创建输出前执行原美术准入；实验预览同步已批准遭遇命名与真实 selection generation。测试按已批准 #793/#834/#887/#897/#902/#903 当前界面修正入口、商店真实展开、旧快照精确逆投影和实际文字框，保留冻结哈希、原断言及容量阈值；不改游戏 Lua、数据、资源开关、Full 集合或性能预算。定向证据：音频/准入 30/30，模板最终 6/6，入口32开关组合7/7，素材上下文20业务项通过，预览/theme15/15，移动排版15/15，最终界面几何1/1；JS syntax 与工程门禁通过（2条显式历史warning）。official两文件25项中22通过、3个旧来源断言待history最终Git登记；portrait/default组合13项中12通过、1个挂载来源断言同待登记。最终组合 Hosted Full、正式同包GIL与设备容量/性能仍待验，未完成Task100 AC。证据位于 memory-capacity/native-*；待独立复审后交根协调集成。
 <!-- SECTION:NOTES:END -->

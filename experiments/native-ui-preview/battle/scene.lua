@@ -141,7 +141,7 @@ end
 function OnStart()
  root=script.object;battle=root:GetChild('battle');hud=root:GetChild('hud')
  local w,h=game.GetUICanvasSize();local scale=math.min(w/1280,h/720);root:SetLocalScale(scale,scale,1)
- local started=os.clock();a=S.new();print('RULES_READY init_ms='..((os.clock()-started)*1000))
+ local started=os.clock();a=S.new(function()return owner and owner.selectionEpoch end);print('RULES_READY init_ms='..((os.clock()-started)*1000))
  owner={run=a.run,active=true,busy=false,canvasWidth=w,canvasHeight=h,cardPositions={},dragEnabled=true}
  ownership={cardInputs={},actionInputs={},potionInputs={},enemyInputs={}}
  host={platform={touchScreen=function()return false end,cursorPosition=game.GetCursorUIPos},cursor=Enum.CursorEventType,

@@ -74,6 +74,9 @@ for _=1,17 do
 end
 shop.nodeFlow.cards[1].id='cleave'
 local node=NodeUI.new(r:GetChild('nodePanel'),shop,map,F.Presentation,'click',function()end,platform)
+node:setVisible(true);assert(node:press('merchant/talk'))
+dofile('tests/lua/support/shop_timeline.lua')(node)
+assert(node.shopOpen and not node.shopBusy,'real shop shelf must be open before testing its card faces')
 node:render();local offer=r:GetChild('nodePanel'):GetChild('shopView'):GetChild('card1');art(offer,true,true)
 shop.nodeFlow.cards[1].id='heavy_blade';node:render();art(offer,true,true)
 shop.nodeFlow.cards[1].id='defend';node:render();art(offer,false,true)
@@ -92,5 +95,8 @@ local hostRoot=root()
 local host=GameUI.new(hostRoot,F.Data,F.Presentation,'click',platform)
 host.run,host.map,host.mode=shop,map,'node'
 host.nodeUI.run,host.nodeUI.map=shop,map;host:refresh()
+assert(host.nodeUI:press('merchant/talk'))
+dofile('tests/lua/support/shop_timeline.lua')(host.nodeUI)
+assert(host.nodeUI.shopOpen and not host.nodeUI.shopBusy,'shared host must open its real shop shelf')
 art(hostRoot:GetChild('nodePanel'):GetChild('shopView'):GetChild('card1'),true,true)
 print('NATIVE_CARD_ART_CONTEXTS_PASS battle/reward/deck/shop; four-live-texts/dynamic-preview/recycle/art_*')

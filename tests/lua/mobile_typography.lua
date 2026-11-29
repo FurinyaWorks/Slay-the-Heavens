@@ -27,6 +27,17 @@ for _,state in ipairs({'normal','hover','pressed','disabled'})do
 end
 assert(entry.click())
 local potionPanel=root:GetChild('potionPanel')
+local detailSpec
+for _,stage in ipairs(F.Layout)do for _,panel in ipairs(stage.children or {})do
+ if panel.name=='potionPanel'then for _,spec in ipairs(panel.children)do if spec.name=='detail'then detailSpec=spec end end end
+end end
+assert(detailSpec and detailSpec.text.fontSize==22 and detailSpec.text.minFontSize==22,'actual approved potion type size')
+local function assertPotionCopy(copy)
+ local control=potionPanel:GetChild('detail')
+ local font=control.fontSize or detailSpec.text.fontSize
+ local line=font*1.45+4
+ assert(nativeRows(copy,font,control.sizeDeltaX)*line<=control.sizeDeltaY,'complete potion copy must fit its actual rendered frame')
+end
 for i=1,5 do
  local slot=potionPanel:GetChild('slot'..i)
  assert(slot.visible and slot:GetChild('hit').click(),'all five physical inventory slots remain reachable')
@@ -35,7 +46,12 @@ for _,item in ipairs(F.Data.potions.potions)do
  host.run.potions[1]=item.id;host.potionUI:render()
  assert(potionPanel:GetChild('slot1'):GetChild('hit').click())
  local detail=potionPanel:GetChild('detail').text
- assert(nativeRows(detail,Theme.font.body,Theme.layout.potionDiscard.detail[3])*40<=Theme.layout.potionDiscard.detail[4],item.id..' complete management copy must fit')
+ assertPotionCopy(detail)
+ local previousFlow=host.run.nodeFlow;host.run.nodeFlow={event={id='WeMeetAgain'}}
+ host.potionUI:render();assert(potionPanel:GetChild('slot1'):GetChild('hit').click())
+ local restricted=potionPanel:GetChild('detail').text
+ assert(restricted==detail..'\n此事件中不能使用或丢弃药水。','event restriction must retain the complete effect text')
+ assertPotionCopy(restricted);host.run.nodeFlow=previousFlow
 end
 host.run.potions[1]='fire_potion'
 assert(potionPanel:GetChild('cancel'):GetChild('hit').click())

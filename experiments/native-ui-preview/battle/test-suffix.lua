@@ -11,6 +11,8 @@ local before=writes;for i=1,120 do OnUpdate(1/60)end;assert(writes==before,'stea
 local token={name='playArea',run=owner.run,phase=owner.run.phase,battle=owner.run.combat,turn=owner.run.combat.turn,slot=2,uid=uid,selectionEpoch=owner.selectionEpoch}
 assert(inputState.actionReady(token));owner:playSlot(2);assert(not inputState.actionReady(token))
 local g=a:capture(1,false);assert(inputState.cardReady(g));g.turn=g.turn-1;assert(not inputState.cardReady(g))
+g=a:capture(1,false);owner.selectionEpoch=owner.selectionEpoch+1
+assert(not inputState.cardReady(g),'retired preview selection generation must reject an old capture')
 g=a:capture(1,false);g.moving=true;owner.carry=g;owner.selected=g.uid;renderDrag()
 assert(root:GetChild('dragLayer'):GetChild('hit').visible==false)
 assert(root:GetChild('dragLayer').disableCursorEventPassthrough==false)
