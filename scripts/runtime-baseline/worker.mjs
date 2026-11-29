@@ -27,6 +27,13 @@ if(generated){
  lua.lua_setglobal(L,to_luastring('BASELINE_GENERATED'));
 }
 const sceneMode=process.argv.at(-1);
+const qualityRouteDiagnostic=sceneMode==='--quality-route-diagnostic';
+if(sceneMode.startsWith('--quality-route')&&!qualityRouteDiagnostic)throw Error('invalid quality route diagnostic mode');
+if(qualityRouteDiagnostic){
+ if(!generated || generated.startsWith('--'))throw Error('Quality route diagnostic requires production inputs');
+ lua.lua_pushboolean(L,true);
+ lua.lua_setglobal(L,to_luastring('BASELINE_QUALITY_ROUTE_DIAGNOSTIC'));
+}
 // The published arm mounts the shared worker over its older read-only checkout.
 // Candidate expectations come from the formal controller without new imports.
 const expectedScene=/^--act2-candidate=(0|[1-9]\d{0,5})$/.exec(sceneMode);
@@ -68,4 +75,4 @@ const code=readFileSync(new URL('./host.lua',import.meta.url),'utf8');
 if(lauxlib.luaL_dostring(L,to_luastring(code))!==lua.LUA_OK)throw Error(to_jsstring(lua.lua_tostring(L,-1)));
 if(runtime&&!artFeatures)throw Error('Packaged production entry did not report its live art flags');
 console.log('RUNTIME_BASELINE_JSON '+JSON.stringify({rows,maxRssKiB:process.resourceUsage().maxRSS,
- ...(runtime&&{runtime,artFeatures})}));
+ ...(runtime&&{runtime,artFeatures}),...(qualityRouteDiagnostic&&{diagnostic:'quality-route'})}));

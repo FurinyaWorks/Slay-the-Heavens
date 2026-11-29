@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 09:50'
+updated_date: '2026-11-29 10:09'
 labels:
   - 待验
   - delivery-verify
@@ -153,4 +153,6 @@ v2.1.2 默认遗物翻页几何已收敛：真实 renderBar 的 previous 在第2
 2026-11-29 card-help 接续 #1166/#1169：基于 b44daff932a2a63c15b34bfbe5c70172b0441340 保留真实 quality factory、Roots cacheKey/managed/live-root、分档 geometry、handPaint 与遮挡退休；复用现有 selectionCurrent 鉴权，普通当前 help 仅凭同 info/Run/Battle/turn/UID 获局部刷新权限，native 读写失效显式 obsolete 退出。旧 press 先消费，新 touch82 可接管而旧81尾事件不关闭新 reader；合法当前 owner 的牌面失效仍完整重绘。7生产358 changed lines，原 writer 同模块提取后构造器345行，原函数AST对照记录。b44同入口6项先红；当前原零full断言与default14/official19/真实A-B-C15场景、4个guard变异完整JS 6/6通过，原AUD02/AUD04及手牌几何/焦点/运动/help/hit原生7/7通过，上游quality-native/slots 4/4。原card_body_focus.lua未改，在实际quality/tips/native pages原样texlua和Fengari13.64秒通过（原30秒上限，含全部五种释放/变更face fallback/耗尽touch断言）。check:syntax及release-text1334通过；完整engineering待root同scope3组合，original official JS仍被旧静态48提示框前置断言挡住，已登记下一独立tests-only适配，不拿scratch重放冒充该JS通过。证据 latency-audit/card-help/quality；原e558冻结证据保留且不覆盖#1169。最终同SHA Hosted Full、GIL/容量、100Run与设备仍待完成，任务状态/AC不变。
 
 card-help 已组合实际 #1172/d64de93b；冻结9个行为文件逐SHA未变，TASK保留全部上游记录并经CLI追加。组合原生 default/A普通help、B移动关闭重入及原 card_body_focus 全正文4/4通过，精确 d64→f9aa58bd 质量棘轮7 Lua/0新增违规通过。候选完整engineering仍真实失败：370模块/2061边/7067测量后，未改动的 abyss_node_ui_shop.lua:142 ctx.paintShop 复杂度18>15；该文件与b44逐字相同，root另片接续。本片不声称候选全部门禁通过，保留原48静态提示框JS前置红供后继夹具适配。
+
+2026-11-29 性能计量收口：默认 production Host 仅原两次实际启动，候选专有路线冷/暖检查移到显式 --quality-route-diagnostic 的独立 VM，并由普通 production.mjs 单独运行且不加入三组样本；原14核心阶段/8二幕阶段及原所有业务断言不改。修正 deckWarmFrames 被 routeWarm 覆盖，归还战斗重开值；退役断言改读夹具所有权树，去掉候选专有审计 GetChild/GetChildren 对 nativeCalls 的污染。新增实际 Host 启动次数守卫；原b44实测3个Host，修复默认2/诊断3，额外Host负控拒绝；缺路径/错flag负控拒绝；原资源比较8测试通过。原生全部实际路线断言通过，768MiB Fengari 默认/独立诊断通过。完整普通production已完成3样本+独立route，但原sts_ui_closeout:107仍红；追到旧F.fixture未接新qualityFactory导致进入战斗时card_skin portraits=nil，归独立tests-only前提接续，原断言不删。该片不声称最终性能/完整production PASS；正式同包6档配对及设备仍BLOCKED。
 <!-- SECTION:NOTES:END -->

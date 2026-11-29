@@ -15,6 +15,7 @@ local function bindActive(control)
     end
 end
 local host,deckRoots,serial
+local hostStarts=0
 local function start()
     deckRoots,serial=0,0
     local canvas=F.control({children=F.Layout})
@@ -30,6 +31,7 @@ local function start()
     GameUI.new=function(root,data,presentation,event,platform)
         assert(platform.portraits and platform.nativePageLifecycle and platform.deckBrowser
             and platform.characterProfile=='production','formal profile fell back')
+        hostStarts=hostStarts+1
         host=new(root,data,presentation,event,platform)
         return host
     end
@@ -390,7 +392,9 @@ local function verifyDeckFrames(label,frames)
 end
 local function assertReturnedToBattle(combat)
     assert(host.battleUI.active and host.run.combat==combat)
-    assert(#stage:GetChild('deckPanel'):GetChild('pileGrid'):GetChildren()==0,
+    -- Audit fixture ownership without counting audit-only native lookups as game work.
+    local grid=assert(stage.children.deckPanel.children.pileGrid)
+    assert(next(grid.children)==nil,
         'formal battle resumed while native deck roots still existed')
 end
 local function replayWarmRoute()
@@ -470,11 +474,16 @@ destroy(script.object)
 OnDestroy()
 assert(not script.updating,'destroy left the old scheduler active')
 mark('reenter')
-local routeCold
--- Keep the extra route scenario outside the comparable production phases.
-if retiresBeforeBattle then routeCold,warmOpen=replayWarmRoute() end
+-- Total CPU, wall time and memory include all work until this VM exits. Keep
+-- the candidate-only route proof in a separately invoked diagnostic VM.
+if BASELINE_QUALITY_ROUTE_DIAGNOSTIC then
+    assert(retiresBeforeBattle,'quality route diagnostic requires native browser retirement')
+    local routeCold,routeWarm=replayWarmRoute()
+    print('PRODUCTION_QUALITY_ROUTE coldFrames='..routeCold..' warmFrames='..routeWarm)
+end
+assert(hostStarts==(BASELINE_QUALITY_ROUTE_DIAGNOSTIC and 3 or 2),'production Host workload changed')
 if BASELINE_GIL then BASELINE_ART_FEATURES(require('abyss_art_features').flags) end
 print('PRODUCTION coldFrames='..coldFrames..' mapGroupLookups='..coldLookups..' monsterDecodes='..coldDecoded..'/'..firstDecoded
-    ..' deckColdFrames='..coldOpen..' deckWarmFrames='..warmOpen
-    ..(retiresBeforeBattle and ' deckBattleReopenFrames='..battleReopen..' deckRouteColdFrames='..routeCold or ''))
+    ..' deckColdFrames='..coldOpen..' deckWarmFrames='..warmOpen..' hostStarts='..hostStarts
+    ..(retiresBeforeBattle and ' deckBattleReopenFrames='..battleReopen or ''))
 print('PRODUCTION_HOST_PASS seed=42')

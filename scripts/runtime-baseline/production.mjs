@@ -53,12 +53,29 @@ for (let i = 0; i < 3; i++) {
   const records = lines.filter(line => line.startsWith(prefix));
   assert.equal(records.length, 1);
   assert(lines.includes('PRODUCTION_HOST_PASS seed=42'));
-  const sample = validateSample(JSON.parse(records[0].slice(prefix.length)), productionPhases);
+  const record = JSON.parse(records[0].slice(prefix.length));
+  assert(!Object.hasOwn(record, 'diagnostic') && !lines.some(line => line.startsWith('PRODUCTION_QUALITY_ROUTE ')),
+    'Comparable production sample included the separate route diagnostic');
+  const sample = validateSample(record, productionPhases);
   const cold = sample.rows.find(row => row.phase === 'cold-start');
   assert(cold.nativeMethods.GetChild > 0 && cold.nativeMethods.GetChildren > 0, 'missing startup native query counts');
   samples.push(sample);
   console.log(lines.filter(line => line.startsWith('PRODUCTION ')).join('\n'));
 }
+// Route cache assertions use a fresh VM and never contribute to the three
+// comparable samples, their max RSS or aggregate phase timings.
+const route = spawnSync(process.execPath, ['scripts/runtime-baseline/worker.mjs', directory, '--quality-route-diagnostic'], {
+  encoding: 'utf8', timeout: 90_000, maxBuffer: 4 * 1024 * 1024,
+});
+assert(route.status === 0 && !route.error, [route.error, route.stderr, route.stdout].filter(Boolean).join('\n'));
+const routeLines = route.stdout.split('\n');
+const routeRecords = routeLines.filter(line => line.startsWith('RUNTIME_BASELINE_JSON '));
+const routeFrames = routeLines.filter(line => /^PRODUCTION_QUALITY_ROUTE coldFrames=\d+ warmFrames=\d+$/.test(line));
+assert.equal(routeRecords.length, 1);
+assert.equal(routeFrames.length, 1, 'Separate route diagnostic did not complete both original page assertions');
+assert.equal(JSON.parse(routeRecords[0].slice('RUNTIME_BASELINE_JSON '.length)).diagnostic, 'quality-route');
+assert(routeLines.includes('PRODUCTION_HOST_PASS seed=42'));
+console.log(routeFrames[0]);
 // Run the existing product assertions directly against current generated
 // controls even when the historical menu-layout digest reports drift.
 const require = createRequire(import.meta.url);
