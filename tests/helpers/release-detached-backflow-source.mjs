@@ -1365,6 +1365,52 @@ const feedbackRetirementContinuation=Object.freeze({
   }
  ]
 });
+const hudDeckReplayContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/hotfix-retirement-source.mjs",
+  "beforeSha256": "82cd55bcd4a77b2e4d5b979f9623df8e00747f18ea057d52c1658d01410ef111",
+  "beforeBlob": "2a8836191b313ab689be61a4eca75746c3cfad3e",
+  "afterSha256": "7bfc264e7e4056c13e842e2ac5eb2e058f45fccb6084d20f5367659350a08dfa",
+  "afterBlob": "36fa8644887e52c913085c22c0563ad630736359",
+  "hunks": [
+   {
+    "at": 342,
+    "before": "\nexport function beforeHotfixRetirementSource(path,raw){\n const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];\n if(!receipt)return raw;\n raw=beforeHotfixFeedbackPublication(path,raw);\n const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;",
+    "after": "\n// #1106 owns the deck HUD before the retirement-era bytes enter older proofs.\nconst hudDeckSources=Object.freeze({\n \"src/lua/abyss_game_ui_input.lua\": {\n  \"before\": {\n   \"sha256\": \"54efdf08e2788b4443157844eddf30ca0293804b742cdba6590811c3abad935d\",\n   \"gitBlob\": \"55a26b72eb58fd78956405c96fe4a2f0708ffd30\"\n  },\n  \"after\": {\n   \"sha256\": \"e5f13b298ad22ccba40480affdc92d4397d140660cc1170e29ae16f229e74094\",\n   \"gitBlob\": \"e11a8ed65d9028ac8035630d3547fefadd9c4452\"\n  },\n  \"hunks\": [\n   {\n    \"at\": 5,\n    \"before\": \"local Navigation=require('abyss_game_ui_navigation')\\nlocal M = {}\",\n    \"after\": \"local Navigation=require('abyss_game_ui_navigation')\\nlocal RunHud=require('abyss_run_hud')\\nlocal M = {}\"\n   },\n   {\n    \"at\": 39,\n    \"before\": \"\\nlocal function sameMapReturn(self,token)\\n    if not token then return false end\\n    local current=mapReturnIdentity(self)\\n    for key,value in pairs(current)do if token[key]~=value then return false end end\",\n    \"after\": \"\\nlocal function sameIdentity(token,current)\\n    for key,value in pairs(current)do if token[key]~=value then return false end end\"\n   },\n   {\n    \"at\": 43,\n    \"before\": \"    return true\\nend\",\n    \"after\": \"    return true\\nend\\n\\nlocal function sameMapReturn(self,token)\\n    return token~=nil and sameIdentity(token,mapReturnIdentity(self))\\nend\"\n   },\n   {\n    \"at\": 81,\n    \"before\": \"\\nfunction M.bindCommand(platform,self,canManagePotions,clickEvent,owner)\\n    return function(box, kind, action, enabled, potionSlot)\\n            local hit = kind=='run_dismiss' and box or box:GetChild(\\\"hit\\\")\",\n    \"after\": \"\\nlocal function bindDeckEntry(platform,self,box,clickEvent,owner,action,visible)\\n    local hit=box:GetChild('hit')\\n    local cursor=platform.cursorEvents or {}\\n    local gesture,observedTouch\\n    local function touch(event) return event and event.touchId end\\n    local function available()\\n        return visible() and not self.disabled and not RunHud.blocked(self) and not Pointer.blocked(platform)\\n    end\\n    local function current(token)\\n        return token.context and token.menuGeneration==owner.menuGeneration\\n            and token.choiceGeneration==self.choiceUI.generation\\n            and sameIdentity(token.context,platform.hudInputContext())\\n    end\\n    if cursor.CursorDown and cursor.CursorUp then\\n        hit:AddCursorEventListener(cursor.CursorDown,function(event)\\n            local id=touch(event)\\n            if gesture and not gesture.released and gesture.touch~=id and current(gesture) then return end\\n            observedTouch=observedTouch or id~=nil\\n            -- A missing release must not retain the previous run or room.\\n            gesture={touch=id,menuGeneration=owner.menuGeneration,choiceGeneration=self.choiceUI.generation,\\n                context=available() and setmetatable(platform.hudInputContext(),weakValues)}\\n        end)\\n        hit:AddCursorEventListener(cursor.CursorUp,function(event)\\n            if gesture and gesture.touch==touch(event) then\\n                gesture.released=true\\n                if not available() or not current(gesture) then gesture.context=nil end\\n            end\\n        end)\\n        for _, name in pairs({cursor.CursorExit,cursor.CursorEndDrag}) do\\n            hit:AddCursorEventListener(name,function(event)\\n                if gesture and (not event or gesture.touch==touch(event)) then gesture.context=nil end\\n            end)\\n        end\\n    end\\n    hit:AddCursorEventListener(clickEvent,function(event)\\n        local id=touch(event)\\n        if gesture and gesture.touch==id then\\n            local token=gesture;gesture=nil\\n            if not token.released or not current(token) then return false end\\n        elseif observedTouch and id~=nil then\\n            -- A lone Click after a touch sequence may be a delayed release.\\n            return false\\n        end\\n        if not available() or Pointer.dragged(event,8) then return false end\\n        return action()\\n    end)\\nend\\n\\nfunction M.bindCommand(platform,self,canManagePotions,clickEvent,owner)\\n    local function bind(box, kind, action, enabled, potionSlot)\\n            local hit = kind=='run_dismiss' and box or box:GetChild(\\\"hit\\\")\"\n   },\n   {\n    \"at\": 278,\n    \"before\": \"        end\\nend\",\n    \"after\": \"        end\\n    return function(box,kind,action,enabled,potionSlot)\\n        if kind=='deckHud' then return bindDeckEntry(platform,self,box,clickEvent,owner,action,enabled) end\\n        return bind(box,kind,action,enabled,potionSlot)\\n    end\\nend\"\n   },\n   {\n    \"at\": 285,\n    \"before\": \"function M.installUtilities(self,child,clickEvent,inCombat,exitPanel,runMenu)\\n    child(\\\"deckEntry\\\"):GetChild(\\\"open\\\"):GetChild(\\\"hit\\\"):AddCursorEventListener(clickEvent, function() return self:openDeck() end)\\n    child(\\\"relicEntry\\\"):GetChild(\\\"open\\\"):GetChild(\\\"hit\\\"):AddCursorEventListener(clickEvent, function() return self:openRelics() end)\",\n    \"after\": \"function M.installUtilities(self,child,clickEvent,inCombat,exitPanel,runMenu)\\n    child(\\\"relicEntry\\\"):GetChild(\\\"open\\\"):GetChild(\\\"hit\\\"):AddCursorEventListener(clickEvent, function() return self:openRelics() end)\"\n   },\n   {\n    \"at\": 301,\n    \"before\": \"function M.installMenu(self,child,clickEvent,resourceHint,bindCommand,start,settlement,exitEntry,exitPanel)\\n    for _,entry in ipairs({{'battlePanel','battle'},{'mapPanel','map'}})do\",\n    \"after\": \"function M.installMenu(self,child,clickEvent,resourceHint,bindCommand,start,settlement,exitEntry,exitPanel)\\n    local deckEntry=child('deckEntry')\\n    bindCommand(deckEntry:GetChild('open'),'deckHud',function()return self:openDeck()end,function()return deckEntry.visible end)\\n    for _,entry in ipairs({{'battlePanel','battle'},{'mapPanel','map'}})do\"\n   }\n  ]\n },\n \"tests/game-ui.test.mjs\": {\n  \"before\": {\n   \"sha256\": \"ecbe981a380eba08ee70d944bfd617c07d62de1fb707edad1a11ad18615f2887\",\n   \"gitBlob\": \"fd45d3ddb09a43d7ea1fdd79b730dd2ccbf401bf\"\n  },\n  \"after\": {\n   \"sha256\": \"8f77dde30a7058481e7eb4f792cb9f1160d707b59c66242be99e899895b06369\",\n   \"gitBlob\": \"be6a8cd41834600edf51878a0ee00deae9007292\"\n  },\n  \"hunks\": [\n   {\n    \"at\": 12,\n    \"before\": \"  assert.match(result.stdout, /AUD08_PILE_BOOKMARK_PASS/);\\n});\",\n    \"after\": \"  assert.match(result.stdout, /AUD08_PILE_BOOKMARK_PASS/);\\n});\\n\\ntest('deck HUD rejects stale native touches across ownership changes', () => {\\n  const result = runLua('tests/lua/support/hotfix_aud11_deck_input.lua');\\n  assert.equal(result.status, 0, result.stderr + result.stdout);\\n  assert.match(result.stdout, /AUD11_DECK_INPUT_PASS/);\\n});\"\n   }\n  ]\n }\n});\n\nexport function beforeHotfixHudDeckSource(path,raw){\n return restoreRetirementSource(path,raw,Object.hasOwn(hudDeckSources,path)&&hudDeckSources[path]);\n}\n\nexport function currentHudDeckPredecessor(path,raw){\n const source=beforeHotfixHudDeckSource(path,raw);\n if(Object.hasOwn(hudDeckSources,path))assert.notStrictEqual(source,raw,'fresh current production owner: '+path);\n return source;\n}\n\nfunction restoreRetirementSource(path,raw,receipt){\n const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;"
+   },
+   {
+    "at": 427,
+    "before": "  afterSha256:receipt.after.sha256,hunks:receipt.hunks},path,lf);\n assert(exactSourceMatches(prior,receipt.before),'exact Hotfix retirement predecessor: '+path);\n const restored=source===lf?prior:prior.replaceAll('\\n','\\r\\n');\n return buffered?Buffer.from(restored):restored;\n}",
+    "after": "  afterSha256:receipt.after.sha256,hunks:receipt.hunks},path,lf);\n assert(exactSourceMatches(prior,receipt.before),'exact Hotfix source predecessor: '+path);\n const restored=source===lf?prior:prior.replaceAll('\\n','\\r\\n');\n return buffered?Buffer.from(restored):restored;\n}\n\nexport function beforeHotfixRetirementSource(path,raw){\n const source=beforeHotfixHudDeckSource(path,raw);\n const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];\n return receipt?restoreRetirementSource(path,beforeHotfixFeedbackPublication(path,source),receipt):source;\n}"
+   },
+   {
+    "at": 441,
+    "before": "  const raw=read(path,...args);\n  if(!Object.hasOwn(retirementSources,path))return raw;\n  const current=beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: ');\n  const source=beforeHotfixRetirementSource(path,current);\n  assert.notStrictEqual(source,current,'fresh current production owner: '+path+' (production source)');\n  // The next reader still needs the raw input when it verifies the newer owner.\n  return current===raw?source:raw;\n };",
+    "after": "  const raw=read(path,...args);\n  const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];\n  if(!receipt)return raw;\n  const feedback=beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: ');\n  const current=currentHudDeckPredecessor(path,feedback);\n  const source=restoreRetirementSource(path,current,receipt);\n  assert.notStrictEqual(source,current,'fresh current production owner: '+path+' (production source)');\n  // The next reader still needs the raw input when it verifies the newer owner.\n  return feedback===raw?source:raw;\n };"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/fork-preflight-source.mjs",
+  "beforeSha256": "daf617a7412630bbce2388dc060a2a658af32411181138cc2f9538faa9922e49",
+  "beforeBlob": "66bdf1166068b11166a1781af62da082bc67f77d",
+  "afterSha256": "b16719981aa904c715fe2d38794996dabb772a01115528a051cc4b1916d9258f",
+  "afterBlob": "5c6bcb9404a2b1d6bb19dd8ed3232458011fdc0f",
+  "hunks": [
+   {
+    "at": 12,
+    "before": "import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';\nimport {beforeVisualLegibility} from './visual-selection-source.mjs';",
+    "after": "import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {beforeHotfixRetirementSource,currentHudDeckPredecessor} from './hotfix-retirement-source.mjs';\nimport {beforeVisualLegibility} from './visual-selection-source.mjs';"
+   },
+   {
+    "at": 1716,
+    "before": "  const input=readRaw(path,...args);\n  let raw=input;\n  if(path===reviewedSelectionFixture){",
+    "after": "  const input=readRaw(path,...args);\n  let raw=path===prologueRuntimeFixture.path?currentHudDeckPredecessor(path,input):input;\n  if(path===reviewedSelectionFixture){"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -1403,7 +1449,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/hotfix-card-reading-source.mjs':'4562f347faafef8a4eca5a471f373a12b891e71bf7d816038349f48168f89393',
  ...Object.fromEntries(cardReadingReplayContinuations.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(retirementReplayContinuations.map(row=>[row.path,row.afterSha256])),
- [feedbackRetirementContinuation.path]:feedbackRetirementContinuation.afterSha256,
+ ...Object.fromEntries(hudDeckReplayContinuations.map(row=>[row.path,row.afterSha256])),
  'tests/helpers/replay-reviewed-selection.mjs':'11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d',
  [feedbackClosureContinuation.path]:feedbackClosureContinuation.afterSha256,
  [feedbackSelectionContinuation.path]:feedbackSelectionContinuation.afterSha256,
@@ -1669,6 +1715,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of hudDeckReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,feedbackClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,feedbackSelectionContinuation);
  raw=beforePreviewClosureContinuation(path,raw,feedbackClearanceContinuation);

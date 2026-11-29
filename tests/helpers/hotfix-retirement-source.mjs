@@ -341,29 +341,112 @@ const retirementSources=Object.freeze({
  }
 });
 
-export function beforeHotfixRetirementSource(path,raw){
- const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];
- if(!receipt)return raw;
- raw=beforeHotfixFeedbackPublication(path,raw);
+// #1106 owns the deck HUD before the retirement-era bytes enter older proofs.
+const hudDeckSources=Object.freeze({
+ "src/lua/abyss_game_ui_input.lua": {
+  "before": {
+   "sha256": "54efdf08e2788b4443157844eddf30ca0293804b742cdba6590811c3abad935d",
+   "gitBlob": "55a26b72eb58fd78956405c96fe4a2f0708ffd30"
+  },
+  "after": {
+   "sha256": "e5f13b298ad22ccba40480affdc92d4397d140660cc1170e29ae16f229e74094",
+   "gitBlob": "e11a8ed65d9028ac8035630d3547fefadd9c4452"
+  },
+  "hunks": [
+   {
+    "at": 5,
+    "before": "local Navigation=require('abyss_game_ui_navigation')\nlocal M = {}",
+    "after": "local Navigation=require('abyss_game_ui_navigation')\nlocal RunHud=require('abyss_run_hud')\nlocal M = {}"
+   },
+   {
+    "at": 39,
+    "before": "\nlocal function sameMapReturn(self,token)\n    if not token then return false end\n    local current=mapReturnIdentity(self)\n    for key,value in pairs(current)do if token[key]~=value then return false end end",
+    "after": "\nlocal function sameIdentity(token,current)\n    for key,value in pairs(current)do if token[key]~=value then return false end end"
+   },
+   {
+    "at": 43,
+    "before": "    return true\nend",
+    "after": "    return true\nend\n\nlocal function sameMapReturn(self,token)\n    return token~=nil and sameIdentity(token,mapReturnIdentity(self))\nend"
+   },
+   {
+    "at": 81,
+    "before": "\nfunction M.bindCommand(platform,self,canManagePotions,clickEvent,owner)\n    return function(box, kind, action, enabled, potionSlot)\n            local hit = kind=='run_dismiss' and box or box:GetChild(\"hit\")",
+    "after": "\nlocal function bindDeckEntry(platform,self,box,clickEvent,owner,action,visible)\n    local hit=box:GetChild('hit')\n    local cursor=platform.cursorEvents or {}\n    local gesture,observedTouch\n    local function touch(event) return event and event.touchId end\n    local function available()\n        return visible() and not self.disabled and not RunHud.blocked(self) and not Pointer.blocked(platform)\n    end\n    local function current(token)\n        return token.context and token.menuGeneration==owner.menuGeneration\n            and token.choiceGeneration==self.choiceUI.generation\n            and sameIdentity(token.context,platform.hudInputContext())\n    end\n    if cursor.CursorDown and cursor.CursorUp then\n        hit:AddCursorEventListener(cursor.CursorDown,function(event)\n            local id=touch(event)\n            if gesture and not gesture.released and gesture.touch~=id and current(gesture) then return end\n            observedTouch=observedTouch or id~=nil\n            -- A missing release must not retain the previous run or room.\n            gesture={touch=id,menuGeneration=owner.menuGeneration,choiceGeneration=self.choiceUI.generation,\n                context=available() and setmetatable(platform.hudInputContext(),weakValues)}\n        end)\n        hit:AddCursorEventListener(cursor.CursorUp,function(event)\n            if gesture and gesture.touch==touch(event) then\n                gesture.released=true\n                if not available() or not current(gesture) then gesture.context=nil end\n            end\n        end)\n        for _, name in pairs({cursor.CursorExit,cursor.CursorEndDrag}) do\n            hit:AddCursorEventListener(name,function(event)\n                if gesture and (not event or gesture.touch==touch(event)) then gesture.context=nil end\n            end)\n        end\n    end\n    hit:AddCursorEventListener(clickEvent,function(event)\n        local id=touch(event)\n        if gesture and gesture.touch==id then\n            local token=gesture;gesture=nil\n            if not token.released or not current(token) then return false end\n        elseif observedTouch and id~=nil then\n            -- A lone Click after a touch sequence may be a delayed release.\n            return false\n        end\n        if not available() or Pointer.dragged(event,8) then return false end\n        return action()\n    end)\nend\n\nfunction M.bindCommand(platform,self,canManagePotions,clickEvent,owner)\n    local function bind(box, kind, action, enabled, potionSlot)\n            local hit = kind=='run_dismiss' and box or box:GetChild(\"hit\")"
+   },
+   {
+    "at": 278,
+    "before": "        end\nend",
+    "after": "        end\n    return function(box,kind,action,enabled,potionSlot)\n        if kind=='deckHud' then return bindDeckEntry(platform,self,box,clickEvent,owner,action,enabled) end\n        return bind(box,kind,action,enabled,potionSlot)\n    end\nend"
+   },
+   {
+    "at": 285,
+    "before": "function M.installUtilities(self,child,clickEvent,inCombat,exitPanel,runMenu)\n    child(\"deckEntry\"):GetChild(\"open\"):GetChild(\"hit\"):AddCursorEventListener(clickEvent, function() return self:openDeck() end)\n    child(\"relicEntry\"):GetChild(\"open\"):GetChild(\"hit\"):AddCursorEventListener(clickEvent, function() return self:openRelics() end)",
+    "after": "function M.installUtilities(self,child,clickEvent,inCombat,exitPanel,runMenu)\n    child(\"relicEntry\"):GetChild(\"open\"):GetChild(\"hit\"):AddCursorEventListener(clickEvent, function() return self:openRelics() end)"
+   },
+   {
+    "at": 301,
+    "before": "function M.installMenu(self,child,clickEvent,resourceHint,bindCommand,start,settlement,exitEntry,exitPanel)\n    for _,entry in ipairs({{'battlePanel','battle'},{'mapPanel','map'}})do",
+    "after": "function M.installMenu(self,child,clickEvent,resourceHint,bindCommand,start,settlement,exitEntry,exitPanel)\n    local deckEntry=child('deckEntry')\n    bindCommand(deckEntry:GetChild('open'),'deckHud',function()return self:openDeck()end,function()return deckEntry.visible end)\n    for _,entry in ipairs({{'battlePanel','battle'},{'mapPanel','map'}})do"
+   }
+  ]
+ },
+ "tests/game-ui.test.mjs": {
+  "before": {
+   "sha256": "ecbe981a380eba08ee70d944bfd617c07d62de1fb707edad1a11ad18615f2887",
+   "gitBlob": "fd45d3ddb09a43d7ea1fdd79b730dd2ccbf401bf"
+  },
+  "after": {
+   "sha256": "8f77dde30a7058481e7eb4f792cb9f1160d707b59c66242be99e899895b06369",
+   "gitBlob": "be6a8cd41834600edf51878a0ee00deae9007292"
+  },
+  "hunks": [
+   {
+    "at": 12,
+    "before": "  assert.match(result.stdout, /AUD08_PILE_BOOKMARK_PASS/);\n});",
+    "after": "  assert.match(result.stdout, /AUD08_PILE_BOOKMARK_PASS/);\n});\n\ntest('deck HUD rejects stale native touches across ownership changes', () => {\n  const result = runLua('tests/lua/support/hotfix_aud11_deck_input.lua');\n  assert.equal(result.status, 0, result.stderr + result.stdout);\n  assert.match(result.stdout, /AUD11_DECK_INPUT_PASS/);\n});"
+   }
+  ]
+ }
+});
+
+export function beforeHotfixHudDeckSource(path,raw){
+ return restoreRetirementSource(path,raw,Object.hasOwn(hudDeckSources,path)&&hudDeckSources[path]);
+}
+
+export function currentHudDeckPredecessor(path,raw){
+ const source=beforeHotfixHudDeckSource(path,raw);
+ if(Object.hasOwn(hudDeckSources,path))assert.notStrictEqual(source,raw,'fresh current production owner: '+path);
+ return source;
+}
+
+function restoreRetirementSource(path,raw,receipt){
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
  if(typeof source!=='string'||buffered&&!Buffer.from(source).equals(raw))return raw;
  const lf=source.replaceAll('\r\n','\n');
  if((source!==lf&&source!==lf.replaceAll('\n','\r\n'))||!exactSourceMatches(lf,receipt.after))return raw;
  const prior=restoreExactFixtureHunks({path,beforeSha256:receipt.before.sha256,
   afterSha256:receipt.after.sha256,hunks:receipt.hunks},path,lf);
- assert(exactSourceMatches(prior,receipt.before),'exact Hotfix retirement predecessor: '+path);
+ assert(exactSourceMatches(prior,receipt.before),'exact Hotfix source predecessor: '+path);
  const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
  return buffered?Buffer.from(restored):restored;
+}
+
+export function beforeHotfixRetirementSource(path,raw){
+ const source=beforeHotfixHudDeckSource(path,raw);
+ const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];
+ return receipt?restoreRetirementSource(path,beforeHotfixFeedbackPublication(path,source),receipt):source;
 }
 
 export function readCurrentRetirementSource(read){
  return (path,...args)=>{
   const raw=read(path,...args);
-  if(!Object.hasOwn(retirementSources,path))return raw;
-  const current=beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: ');
-  const source=beforeHotfixRetirementSource(path,current);
+  const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];
+  if(!receipt)return raw;
+  const feedback=beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: ');
+  const current=currentHudDeckPredecessor(path,feedback);
+  const source=restoreRetirementSource(path,current,receipt);
   assert.notStrictEqual(source,current,'fresh current production owner: '+path+' (production source)');
   // The next reader still needs the raw input when it verifies the newer owner.
-  return current===raw?source:raw;
+  return feedback===raw?source:raw;
  };
 }
