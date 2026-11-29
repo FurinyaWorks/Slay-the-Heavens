@@ -253,16 +253,25 @@ test('real Host reads Maw Roar and Growth Constricted source without mutating ru
   eq(monsterControl(panel,'enemy1'):GetChild('hp').text,string.format('%d/%d',e.hp,e.maxHp))
   assert(not monsterControl(panel,'enemy2'))
   if seed=='2'then
-   tap('enemy1',51);local detail=inspectDetails(ui,panel)
+   tap('enemy1',51);local compact=inspectDetails(ui,panel)
+   assert(compact:find('策略',1,true)and compact:find('负面效果',1,true),compact)
+   assert(not ui.info and ui:showStatus(1) and not ui.info.powerTips)
+   local detail=inspectDetails(ui,panel)
    assert(detail:find(s.catalog.statuses.weak.name,1,true)and detail:find(s.catalog.statuses.frail.name,1,true))
    assert(Run.endTurn(r));host:refresh();eq(s.player.hp,s.player.maxHp)
    eq(monsterControl(panel,'enemy1'):GetChild('intent').text,'25')
   else
    assert(Run.endTurn(r));host:refresh();eq(s.player.hp,s.player.maxHp-16)
-   tap('enemy1',52);local detail=inspectDetails(ui,panel)
+   tap('enemy1',52);local compact=inspectDetails(ui,panel)
+   assert(compact:find('策略',1,true)and compact:find('负面效果',1,true),compact)
+   assert(not ui.info and ui:showStatus(1) and not ui.info.powerTips)
+   local detail=inspectDetails(ui,panel)
    assert(detail:find('束缚',1,true)and detail:find('10',1,true)and not detail:find('未知',1,true))
    assert(Run.endTurn(r));host:refresh();eq(s.constrictedSource,e);eq(s.player.statuses.constricted,10)
    panel:GetChild('hero'):GetChild('statusRow'):GetChild('hit').click({touchId=53})
+   local compact=inspectDetails(ui,panel)
+   assert(compact:find('束缚 10',1,true),compact)
+   assert(not ui.info and ui:showStatus(0) and not ui.info.powerTips)
    local info=panel:GetChild('statusInfo');assert(info.visible)
    local names,notes={},{}
    for i=1,F.Theme.layout.statusInfo.rows do

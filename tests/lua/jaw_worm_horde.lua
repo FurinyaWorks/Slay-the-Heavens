@@ -236,9 +236,10 @@ test('real Host keeps three hard actors HP intent strength help and target owner
  end
  assert(not monsterControl(panel,'enemy4'))
  dofile('tests/lua/support/monster_power_control_fixture.lua')(monsterControl(panel,'enemy1'),'strength'):GetChild('hit').click({touchId=71})
- local info=panel:GetChild('statusInfo');assert(info.visible);local text={}
- for i=1,F.Theme.layout.statusInfo.rows do local name=info:GetChild('name'..i);if name.visible then text[#text+1]=name.text end end
- assert(table.concat(text,' '):find('力量 3',1,true));info:GetChild('hit').click({touchId=72})
+ local info=panel:GetChild('statusInfo');assert(info.visible)
+ local _,text=dofile('tests/lua/support/power_tip_fixture.lua')(panel)
+ assert(table.concat(text,' '):find('力量 3',1,true));panel:GetChild('statusDismiss').click({touchId=72})
+ assert(not host.battleUI.info and not info.visible)
  local hp={};for i,e in ipairs(s.enemies)do hp[i]=e.hp end
  local uid;for _,c in ipairs(s.hand)do if c.cardId=='strike'or c.cardId=='bash'then uid=c.uid;break end end;assert(uid)
  assert(Run.play(r,uid,2));host:refresh();eq(s.enemies[1].hp,hp[1]);eq(s.enemies[3].hp,hp[3]);eq(s.enemies[2].block,0)

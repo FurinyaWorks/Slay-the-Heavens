@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 07:57'
+updated_date: '2026-11-29 08:16'
 labels:
   - 待验
   - delivery-verify
@@ -61,6 +61,8 @@ v2.1.2 怪物命名夹具收尾：原75170基线四文件9项为5绿4红。复�
 本片以 2893793a 的真实 hotfix 为基线，在独立 native-fixture-boundaries 工作树复现候选模板注册、音频每次输出、背景原生启动、敌人状态点击和 Windows Fengari 长参数失败。保持生产 Lua/data/art、原断言和预算；先判断状态点击是否产品缺陷，再以真实输入/OnUpdate、显式模板 schema 与短入口修夹具；保留原样红、正向和原变异负控，独立评审后交根协调集成。最终同源 GIL、Hosted Full 和设备读数仍待最终冻结验证。
 
 Figma map native spike 独立片基于实际 cfb35869：先原样复现两场真实胜利后找不到可选节点，核 #902 已移除 controller focus 与真实 slots/roomFx/hit。只修过期测试目标查找，不改实验实现/生产代码；保留 Nodes.enter、Run/Map/RNG、滚动、动画、控件与原生写入预算原断言，以完整原入口及锁定/隐藏目标负控验证，最后精确身份独审交根协调。
+
+2026-11-29 latency_audit 接续 Full 查漏 UI 夹具：在 fix/v212-detail-surfaces 从 22075921 独立修 Maw/Growth、Orb Walker、Transient、Jaw Worm、Nemesis 的真实 compact 与 detailed 表面及 game_ui 原生 title-ready 入口；先留原6文件失败，保留规则、完整状态、RNG和原UI断言，再做对应可见文本与旧入口负控。detail-latency 已确认为合法 card help 触发冗余全战斗绘制，另立最窄生产修复片，不在本夹具片放宽零full-render断言。最终同SHA Full、正式包和设备验收仍待完成。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -123,4 +125,6 @@ v2.1.2 怪物夹具：75170原四文件9项为5通过4个名称红；在f8edfd72
 native-fixture-boundaries 已重绑定真实 abd740ff：仅 5 个测试/夹具源码文件，原生模板 mock 显式补当前 schema；音频每次独立合法目录以到达原源漂移 guard；enemy-status 逐字继承 3b1e17bc，桌面 enter / 手机 down-up-click，@more 检剩余状态并用 HP 概览检全部；deck Fengari 改临时 Lua + 短 -e dofile，保留原变异、60s/2MiB。背景 helper 已完全继承 #1143 原字节，删除本地重复实现。实际 5 audio/art + 12 background candidate + 4 enemy + 29 deck + 2 上游背景 = 52/52；deck 原6变异仍全部杀死，Windows argv 边界诊断从34266–49623降到最大304 UTF16，29启动零超限、临时体零残留。原源/负控/中间失败与最终日志保存在 memory-capacity；非 Windows 实机结论。289→abd生产根逐字无变化，Task只CLI追加，独审最终身份待绑定；Hosted Full、最终同源有声 GIL/100Run/官方容量与设备实测仍待最终冻结，不声称已完成。
 
 Figma map native spike 已实证收口：cfb35869 原入口在两场真实胜利后 scene.lua:37 红；原生trace确认 f3_l2 的真实available/visible/navigation=true，仅 #902/732a1740 已删除的 canControllerFocus 为nil。仅测试按 slots→roomFx 同owner与available、native hit可见查找，不改实验/生产实现。完整原JS入口1/1通过（29.37s，所有原30s子进程限制保留），原生完整scene通过；误选locked节点仍被实际Nodes.enter断言拒绝、隐藏available hit仍被目标断言拒绝。两场胜利、RNG快照、滚动/动画/viewport/每帧256写入与原控件预算断言逐字保留。证据 memory-capacity/map-fixture-*；独审后交根协调，最终Hosted/GIL100Run/官方容量/设备仍待最终源。
+
+2026-11-29 latency_audit UI 夹具片：独立 base 2207592158fb3a3f73ad3af1622ad2c693dd8f0c，6 个现有 Lua 夹具无生产修改。原六 JS 21 项中 6 项失败已留原日志；当前完整原文件 21/21、无跳过/取消，6 组 native Lua 全过。Maw/Growth、Orb Walker、Transient、Jaw Worm、Nemesis 继续验证实际 compact 控件，同时从明确 showStatus 入口验证原 detailed 文字，全部规则/RNG/回滚向量保留。game_ui 通过原 OnUpdate 等待现行标题与选角发布，真实选择 Geo，保留双 OnStart/Neow/resize，按 5a972c737 shared pageReveal 合同验证淡出覆盖而非旧 prologue。两个 native UI 写入变异分别破坏 compact 与 detailed 可见文案，均被原目标断言拒绝。日志位于 latency-audit/ui-detail-fixtures；此处不宣称同最终 SHA Hosted/正式 GIL/设备已验，detail-latency 的合法卡片帮助冗余 full render 另立生产片修复，原零 full-render 断言保持。
 <!-- SECTION:NOTES:END -->

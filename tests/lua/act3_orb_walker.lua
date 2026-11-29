@@ -214,15 +214,15 @@ test('real Host renders laser damage Burn destinations and the Growth status',fu
  eq(box:GetChild('intent').text,'10')
  dofile('tests/lua/support/intent_face_assertion.lua')(box,require('abyss_battle_intent_view').intentView(r.combat,1))
  tap('enemy1',91)
+ local compact=inspectDetails(ui,panel)
+ assert(compact:find('策略',1,true)and compact:find('负面效果',1,true)and compact:find('10',1,true),compact)
+ assert(not ui.info and ui:showStatus(1) and not ui.info.powerTips)
  local detail=inspectDetails(ui,panel)
  assert(detail:find(r.combat.catalog.cards.burn.name,1,true)and detail:find('抽牌堆',1,true)and detail:find('弃牌堆',1,true),detail)
  assert(not detail:find('未知',1,true),'known source Burn must not be shown as unknown')
  dofile('tests/lua/support/monster_power_control_fixture.lua')(box,'generic_strength_up'):GetChild('hit').click({touchId=92})
  assert(panel:GetChild('statusInfo').visible and ui.info.id==e.id and ui.info.index==1)
- local names={};for i=1,H.F.Theme.layout.statusInfo.rows do
-  local part=panel:GetChild('statusInfo'):GetChild('name'..i)
-  if part.visible then names[#names+1]=part.text end
- end
+ local _,names=dofile('tests/lua/support/power_tip_fixture.lua')(panel)
  assert(table.concat(names,' '):find('成长 3',1,true),'Growth amount remains readable')
 end)
 

@@ -217,6 +217,9 @@ test('real Host shows shifting intent HP and both source Power details without r
  local panel=root:GetChild('battlePanel');local enemy=monsterControl(panel,'enemy1');local _,tap=H.controls(panel)
  eq(enemy:GetChild('name').text,'流散之影');eq(enemy:GetChild('hp').text,'999/999');eq(enemy:GetChild('intent').text,'30')
  tap('enemy1',81)
+ local compact=inspectDetails(host.battleUI,panel)
+ assert(compact:find('30',1,true)and compact:find('变幻',1,true)and compact:find('消逝 5',1,true),compact)
+ assert(not host.battleUI.info and host.battleUI:showStatus(1) and not host.battleUI.info.powerTips)
  local info=panel:GetChild('statusInfo');assert(info.visible);local texts={}
  for i=1,F.Theme.layout.statusInfo.rows do
   for _,prefix in ipairs({'name','text','note'})do local control=info:GetChild(prefix..i)

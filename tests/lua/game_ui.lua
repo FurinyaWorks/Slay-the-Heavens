@@ -522,20 +522,36 @@ test("native lifecycle loads every composed control and registers its listeners 
     NativeGameUI.new=originalNew
     assert(root.scale[1] == 1.25)
     assert(script.updating)
+    local function awaitPage()
+        for _=1,80 do
+            if not host.pageReveal:covered() then assert(not host.disabled);return end
+            OnUpdate(0.05)
+        end
+        error('native page did not become ready')
+    end
+    awaitPage()
     click(root, "menuPanel", "start")
+    awaitPage()
     assert(root:GetChild("characterPanel").visible and not root:GetChild("prologuePanel").visible)
-    assert(not root:GetChild("characterPanel"):GetChild("traveler").visible,
-        "ordinary native entry hides the single preselected traveler")
+    assert(root:GetChild("characterPanel"):GetChild("traveler").visible and host.characterSelection.info==nil)
+    click(root,"characterPanel","traveler")
+    awaitPage()
+    assert(root:GetChild("characterPanel"):GetChild("traveler").visible,
+        "ordinary native entry retains its one approved character button")
+    for i=1,4 do assert(not root:GetChild('characterPanel'):GetChild('character'..i).visible) end
     assert(host.characterSelection.character=='traveler' and host.characterSelection.info.id=='ironclad',
-        "ordinary native entry preselects the approved Geo traveler")
+        "ordinary native entry selects the approved Geo traveler")
     assert(root:GetChild("characterPanel"):GetChild("confirm"):GetChild("hit").interactable,
-        "ordinary native entry can confirm the preselected Geo loadout")
+        "ordinary native entry can confirm the selected Geo loadout")
     assert(root:GetChild("characterPanel").visible and not root:GetChild("mapPanel").visible)
     click(root, "characterPanel", "confirm")
-    assert(root:GetChild("characterPanel").visible and root:GetChild("prologuePanel").visible,
+    assert(root:GetChild("characterPanel").visible and root:GetChild("pageReveal").visible
+        and host.pageReveal:covered() and host.starting and host.run==nil,
         "selection remains behind the short opening fade until full cover")
+    assert(not root:GetChild("prologuePanel").visible,"native shared reveal replaces the legacy prologue")
     for _ = 1, 33 do OnUpdate(0.25) end
     assert(not root:GetChild("mapPanel").visible and not root:GetChild("prologuePanel").visible)
+    assert(not host.pageReveal:covered() and not root:GetChild('pageReveal').visible)
     assert(root:GetChild('nodePanel').visible and root:GetChild('nodePanel'):GetChild('eventView').visible)
     for _ = 1, 8 do OnUpdate(0.25) end
     assert(not root:GetChild('prologuePanel').visible and root:GetChild('nodePanel').visible)
