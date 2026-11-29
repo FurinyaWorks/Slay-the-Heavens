@@ -47,7 +47,7 @@ local function pose(box, binding, hovered)
     binding.hovered = hovered
     local scale = hovered and L.hoverScale or 1
     box:SetLocalScale(scale, scale, 1)
-    binding.glow:SetVisible(hovered)
+    if box.alive~=false and binding.glow.alive~=false then binding.glow:SetVisible(hovered) end
 end
 
 local function bindCard(ctx, box, resolveAction)
@@ -273,7 +273,7 @@ function M.new(ctx)
             return list == source and source.request == request and currentSession()
         end
         local function paint(box, index)
-            if not ownsRequest() then return end
+            if not ownsRequest() or not ctx.nativeAlive(box) then return end
             local binding = bindings[box]
             if not binding then
                 binding = bindCard(ctx, box, resolveAction)
@@ -298,7 +298,8 @@ function M.new(ctx)
         end
         local function refresh()
             if not ownsRequest() then return end
-            submitGrid(source, #rows, function(box, index) paint(box, index - bases[grid] + 1) end)
+            local base=bases[grid]
+            submitGrid(source, #rows, function(box, index) paint(box, index - base + 1) end)
             if not ownsRequest() then return end
             if grid == scroll and scroll.scrollProgress ~= source.progress then scroll.scrollProgress = source.progress end
             source.resetScroll = false

@@ -9,8 +9,12 @@ function M.new(grid,columns,bind,paint,paintSelection)
         entry.cancel()
         entry.binding=nil
     end
-    local function retire(clear)
+    local function owns(epoch)
+        return list.epoch==epoch and grid.alive~=false
+    end
+    local function retire(clear,epoch)
         for control,entry in pairs(list.bindings)do
+            if not owns(epoch) then return end
             if control.alive==false then
                 retireBinding(entry)
                 list.bindings[control]=nil
@@ -33,19 +37,35 @@ function M.new(grid,columns,bind,paint,paintSelection)
     function list:close()
         if grid.alive==false then self:onEngineDestroy();return end
         invalidate()
-        retire(true)
-        if grid.visible==false then return end
+        local epoch=self.epoch
+        retire(true,epoch)
+        if not owns(epoch) or grid.visible==false then return end
         grid:SetVisible(false)
+        if not owns(epoch) then return end
         grid:RefreshItems(0,function()end)
-        retire(false)
+        retire(false,epoch)
     end
     function list:open(context,cards)
         self.epoch=self.epoch+1
-        if self.context then retire(true) end
+        local epoch=self.epoch
+        if self.context then retire(true,epoch) end
+        if not owns(epoch) then return end
         self.context,self.cards,self.cells,self.load,self.error,self.initialReady=context,cards,{},'start',nil,false
         grid:SetVisible(true)
     end
-    local function receive(control,index)
+    local function paintBinding(entry,binding,current)
+        if entry.hit.alive==false or entry.face.alive==false or entry.label.alive==false then return false end
+        paint(entry)
+        if not current() or entry.binding~=binding then return false end
+        paintSelection(entry)
+        if not current() or entry.binding~=binding or entry.hit.alive==false then return false end
+        entry.hit:SetVisible(true)
+        return current() and entry.binding==binding
+    end
+    local function receive(control,index,epoch)
+        local function current()
+            return owns(epoch) and control.alive~=false
+        end
         local entry=list.bindings[control]
         if not entry then
             entry={hit=control:GetChild('hit'),face=control:GetChild('face'),label=control:GetChild('uid')}
@@ -58,34 +78,34 @@ function M.new(grid,columns,bind,paint,paintSelection)
         entry.index=index
         local instance=list.cards[index]
         control:SetVisible(instance~=nil)
+        if not current() or entry.index~=index or entry.binding then return end
         if not instance then CardDisplay.clearNativeArt(entry.face);return end
-        entry.binding={context=list.context,index=index,instance=instance}
-        paint(entry)
-        paintSelection(entry)
-        entry.hit:SetVisible(true)
-        list.cells[index]=control
+        local binding={context=list.context,index=index,instance=instance}
+        entry.binding=binding
+        if paintBinding(entry,binding,current) then list.cells[index]=control end
     end
     function list:update()
         if not self.context then return end
         if grid.alive==false then self:onEngineDestroy();return end
-        retire(false)
         local epoch=self.epoch
+        retire(false,epoch)
         if self.load=='start' then
             grid.scrollProgress=0
+            if not owns(epoch) then return end
             if self.indexBase==nil then
                 self.load='probe'
                 grid:RefreshItems(1,function(control,index)
-                    if self.epoch~=epoch or self.load~='probe' or control.alive==false then return end
+                    if not owns(epoch) or self.load~='probe' or control.alive==false then return end
                     if index~=0 and index~=1 then self.error='invalid_choice_grid_index';return end
                     self.indexBase,self.load=index,'fill'
                     control:SetVisible(false)
                 end)
             else self.load='fill' end
         end
-        if self.load~='fill' or epoch~=self.epoch then return end
+        if self.load~='fill' or not owns(epoch) then return end
         self.load=nil
         grid:RefreshItems(#self.cards,function(control,index)
-            if self.epoch==epoch and control.alive~=false then receive(control,index-self.indexBase+1)end
+            if owns(epoch) and control.alive~=false then receive(control,index-self.indexBase+1,epoch)end
         end)
     end
     function list:ready(rows)
@@ -101,10 +121,14 @@ function M.new(grid,columns,bind,paint,paintSelection)
     end
     function list:repaint(full)
         if grid.alive==false then self:onEngineDestroy();return end
+        local epoch=self.epoch
         for control,entry in pairs(self.bindings)do
-            if control.alive~=false and entry.binding and entry.binding.context==self.context then
-                if full then paint(entry)end
-                paintSelection(entry)
+            if not owns(epoch) then return end
+            local binding=entry.binding
+            if control.alive~=false and binding and binding.context==self.context then
+                if full then paint(entry) end
+                if not owns(epoch) then return end
+                if control.alive~=false and entry.binding==binding then paintSelection(entry) end
             end
         end
     end

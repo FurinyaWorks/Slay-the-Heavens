@@ -96,9 +96,12 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         for _,state in ipairs(states) do box:GetChild("hit"):GetChild(state):GetChild("label").text=value end
     end
     local function colour(c) return platform.color(c.r,c.g,c.b,c.a) end
+    local function openForInput(duringConfirm)
+        return alive() and view.visible and view.enabled and (not view.confirming or duringConfirm)
+    end
     local function fresh(duringConfirm)
         local c=view.context
-        if not alive() or not view.visible or not view.enabled or view.confirming and not duringConfirm or not c or view.run~=c.run
+        if not openForInput(duringConfirm) or not c or view.run~=c.run
             or c.run.phase~="combat" or c.run.combat~=c.battle or c.battle.phase~="player"
             or c.run.combatGeneration~=c.combatGeneration or c.battle.turn~=c.turn then return false end
         local kind,choice=pending(c.run)
@@ -134,8 +137,10 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         CardSkin.apply(face,definition,platform,{cost=definition.cost,baseCost=base,selected=picked,surfaceScope='choice'})
     end
     local function paintCell(entry)
+        local binding=entry.binding
         require('abyss_page_reveal').registerSource(platform,'choicePanel')
-        entry.definition,entry.base=paintCard(entry.face,entry.binding.instance)
+        if not alive() or entry.binding~=binding or entry.face.alive==false then return end
+        entry.definition,entry.base=paintCard(entry.face,binding.instance)
         entry.order=nil
     end
     local function paintCellSelection(entry)
@@ -194,20 +199,39 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
             end
         end
     end
-    local function render()
-        if not alive() or not view.visible then return end
-        require('abyss_page_reveal').registerSource(platform,'choicePanel')
-        local kind=view.context.kind
-        child("title").text=kind=='potion'and '姿态药水：选择姿态'or kind=='pile' and (view.context.mode=='omniscience' and '全知：选择免费打出两次的牌' or view.context.mode=='meditate' and '冥想：回收并保留' or view.context.mode=='headbutt' and '回收至牌堆顶' or '回收至手牌')
-            or kind=="scry" and "占卜" or kind=="discard" and "选择弃牌"
-            or view.context.mode=="put_on_deck" and "放回抽牌堆顶" or "选择消耗"
-        local pileName=({draw='抽牌堆',discard='弃牌堆',exhaust='消耗堆'})[view.context.pending.source]
-        local hint=kind=='potion'and '选择一种姿态，必须完成选择。'or kind=='pile' and ('从'..(pileName or '牌堆')..'选择 '..limit()..' 张牌。')
-            or kind=="scry" and "按选择顺序弃置；可不弃置。首张为抽牌堆顶。"
-            or kind=="discard" and "选择 "..limit().." 张手牌弃置。" or "选择 1 张手牌。"
+    local function choiceTitle(kind)
+        local titles={potion='姿态药水：选择姿态',scry='占卜',discard='选择弃牌'}
+        local mode=view.context.mode
+        if kind=='pile' then
+            local piles={omniscience='全知：选择免费打出两次的牌',meditate='冥想：回收并保留',headbutt='回收至牌堆顶'}
+            return piles[mode] or '回收至手牌'
+        end
+        return titles[kind] or (mode=='put_on_deck' and '放回抽牌堆顶' or '选择消耗')
+    end
+    local function choiceHint(kind)
+        if kind=='potion' then return '选择一种姿态，必须完成选择。' end
+        if kind=='pile' then
+            local pileName=({draw='抽牌堆',discard='弃牌堆',exhaust='消耗堆'})[view.context.pending.source]
+            return '从'..(pileName or '牌堆')..'选择 '..limit()..' 张牌。'
+        end
+        if kind=='scry' then return '按选择顺序弃置；可不弃置。首张为抽牌堆顶。' end
+        if kind=='discard' then return '选择 '..limit()..' 张手牌弃置。' end
+        return '选择 1 张手牌。'
+    end
+    local function paintHeading(kind)
+        child("title").text=choiceTitle(kind)
+        local hint=choiceHint(kind)
         child("hint").text=hint.." 已选 "..#view.selected..(kind=='potion'and ' 种。'or " 张。")
             ..(list and kind~='potion' and #view.cards>PAGE_SIZE and ' 上下滚动浏览。' or '')
         child("status").text=view.error and "选择未提交，请重新确认。" or ""
+    end
+    local function render()
+        if not alive() or not view.visible then return end
+        local context=view.context
+        require('abyss_page_reveal').registerSource(platform,'choicePanel')
+        if not alive() or view.context~=context then return end
+        local kind=context.kind
+        paintHeading(kind)
         if list then
             paintOptions(kind)
             list:repaint()
@@ -237,13 +261,38 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
             return visible
         end
         if list then list:close() end
-        if alive() then root:SetVisible(false) end
+        if alive() and not self.visible then root:SetVisible(false) end
         return visible
     end
     function view:onEngineDestroy()
         self.destroyed=true
         retire(self)
         if list then list:onEngineDestroy() end
+    end
+    local function ownsContext(context)
+        return view.context==context and alive()
+    end
+    local function publishContext(run,kind,choice,cards)
+        invalidate()
+        view.run,view.cards,view.selected,view.page,view.error=run,cards,{},1,nil
+        local battle=run.combat
+        local context={run=run,battle=battle,turn=battle.turn,combatGeneration=run.combatGeneration,
+            kind=kind,pending=choice,token=choice.token,pendingTurn=choice.turn,count=choice.count,mode=choice.mode,
+            cards=facts(cards,kind),handSize=#battle.hand,drawSize=#battle.draw}
+        view.context=context
+        if list then
+            if kind=='potion' then list:close() else list:open(context,cards) end
+        end
+        return ownsContext(context)
+    end
+    local function showChoice()
+        local context=view.context
+        view.visible=true
+        root:SetVisible(true)
+        if not ownsContext(context) then return view.visible end
+        root:SetAsLastSibling()
+        if ownsContext(context) then render() end
+        return view.visible
     end
     function view:refresh(run,enabled)
         if not alive() then self:onEngineDestroy();return false end
@@ -257,18 +306,9 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         local old=self.context
         self.enabled=true
         if not old or self.run~=run or old.pending~=choice or not fresh(true) then
-            invalidate()
-            self.run,self.cards,self.selected,self.page,self.error=run,cards,{},1,nil
-            local battle=run.combat
-            self.context={run=run,battle=battle,turn=battle.turn,combatGeneration=run.combatGeneration,
-                kind=kind,pending=choice,token=choice.token,pendingTurn=choice.turn,count=choice.count,mode=choice.mode,
-                cards=facts(cards,kind),handSize=#battle.hand,drawSize=#battle.draw}
-            if list then
-                if kind=='potion' then list:close() else list:open(self.context,cards) end
-            end
+            if not publishContext(run,kind,choice,cards) then return self.visible end
         end
-        self.visible=true;root:SetVisible(true);root:SetAsLastSibling();render()
-        return true
+        return showChoice()
     end
     function view:update()
         if not alive() or not list or not self.visible or root.active==false then return end
@@ -280,9 +320,9 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
     end
     function view.resize(_)
         invalidate()
-        return self.visible
+        return view.visible
     end
-    function view:setPresentation(value)
+    function view.setPresentation(_,value)
         assert(type(value)=="table","invalid choice presentation")
         presentation=value;invalidate()
         if list then list:repaint(true)end

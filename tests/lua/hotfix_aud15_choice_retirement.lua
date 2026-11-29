@@ -36,8 +36,8 @@ end
 local root=F.control(choiceSpec)
 local grid=root:GetChild('cards')
 local commits=0
-local ui=Choice.new(root,presentation,'click',{imageSource='static',cursorEvents=cursor,
-    color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end},function() commits=commits+1;return false,'fixture' end)
+local platform={imageSource='static',cursorEvents=cursor,color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end}
+local ui=Choice.new(root,presentation,'click',platform,function() commits=commits+1;return false,'fixture' end)
 local function scry(generation)
     local battle=Combat.new(data,{seed=generation,enemies={'raven_adept'},deck={'third_eye','third_eye','third_eye',
         'third_eye','third_eye','defend','defend','defend','defend'},enableStances=true})
@@ -100,6 +100,51 @@ assert(not recycleHit.click(recycleTouch) and #ui.selected==0)
 recycleHit.listeners.down(recycleTouch);recycleHit.listeners.up(recycleTouch)
 assert(recycleHit.click(recycleTouch) and ui.selected[1]==ui.cards[2].uid)
 ui:close()
+
+local run=publish(23)
+local current=grid.items[0]
+local face=current:GetChild('face')
+local show,currentLookup=current.SetVisible,face.GetChild
+local replacement=scry(24)
+current.SetVisible=function(control,visible)
+    show(control,visible)
+    current.SetVisible=show
+    assert(ui:refresh(replacement,true))
+    face.GetChild=function()error('superseded cell painted after reentrant replacement')end
+end
+local received,receiveError=pcall(grid.recycle,grid,0,grid.indexBase)
+face.GetChild=currentLookup
+assert(received,receiveError)
+assert(ui.run==replacement and ui.run~=run)
+ui:update();ui:update()
+assert(ui:presentationReady())
+local showGrid=grid.SetVisible
+local nextRun=scry(25)
+grid.SetVisible=function(control,visible)
+    showGrid(control,visible)
+    if not visible then
+        grid.SetVisible=showGrid
+        assert(ui:refresh(nextRun,true))
+        ui:update();ui:update()
+    end
+end
+ui:close()
+assert(ui.run==nextRun and ui.visible and root.visible,'superseded close hid the replacement view')
+assert(grid.itemCount==#ui.cards and ui:presentationReady(),'superseded close cleared the replacement cells')
+ui:close()
+
+local function closeDuringRegistration()
+    platform.presentationPage=nil
+    ui:close()
+end
+platform.presentationPage=closeDuringRegistration
+assert(pcall(ui.refresh,ui,scry(26),true) and not ui.visible)
+publish(27)
+platform.presentationPage=closeDuringRegistration
+assert(pcall(grid.recycle,grid,0,grid.indexBase) and not ui.visible)
+publish(28)
+platform.presentationPage=closeDuringRegistration
+assert(pcall(ui.setPresentation,ui,presentation) and not ui.visible)
 
 local function invalid(control)
     rawset(control,'alive',false)

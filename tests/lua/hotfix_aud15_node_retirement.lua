@@ -5,7 +5,7 @@ local function owner()
     return ui,get,panel,setmetatable({run=run,map=map,flow=run.nodeFlow},{__mode='v'})
 end
 local function invalid(control)
-    control.alive=false
+    rawset(control,'alive',false)
     for _,key in ipairs({'GetChild','SetVisible','SetLocalScale','GetChildren'})do
         control[key]=function()error(key..' on invalid object')end
     end
@@ -48,3 +48,47 @@ for round,entry in ipairs(stale) do
     assert(not hit:emit('click',round))
 end
 print('AUD15_NODE_RETIREMENT_PASS native destruction=10')
+
+do
+    local ui,get,root=owner()
+    local box=get('eventView/option1')
+    local hit,normal=box:GetChild('hit'),box:GetChild('normal')
+    hit:emit('enter',1)
+    local show=normal.SetVisible
+    normal.SetVisible=function(control,visible)
+        show(control,visible)
+        invalid(root);invalid(box);invalid(hit);invalid(normal)
+        ui:onEngineDestroy()
+    end
+    local ok,why=pcall(hit.emit,hit,'exit',1)
+    assert(ok,why)
+end
+
+do
+    local F=dofile('tests/lua/support/game_ui_fixture.lua')
+    local Run,Map,Nodes=require('abyss_run'),require('abyss_map'),require('abyss_nodes')
+    local spec
+    for _,layer in ipairs(F.Layout)do
+        for _,panel in ipairs(layer.children or {})do
+            if panel.name=='nodePanel' then spec=panel end
+        end
+    end
+    local run,map=Run.new(F.Data,42),Map.generate(F.Data,42)
+    local first=Map.available(map)[1]
+    for _,node in ipairs(map.nodes)do if node.id==first.id then node.type='camp' end end
+    assert(Nodes.enter(run,map,first.id))
+    local panel=F.control(assert(spec))
+    local ui=H.UI.new(panel,run,map,F.Presentation,'click',nil,
+        {enhancedRooms=true,imageSource='static',color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end})
+    assert(ui:press('campView/forge'))
+    local picker=panel:GetChild('pickerView')
+    local grid=picker:GetChild('forgeFit')
+    if not grid.itemCount or grid.itemCount<=1 then grid=picker:GetChild('forgeScroll') end
+    assert(grid.itemCount>1,'expected full camp-grid request')
+    local lateRefresh,cell=grid.refreshCallback,grid.items[0]
+    invalid(panel);invalid(grid);invalid(cell)
+    ui:onEngineDestroy()
+    local ok,why=pcall(lateRefresh,cell,grid.indexBase)
+    assert(ok,why)
+end
+print('AUD15_NODE_REENTRY_PASS')

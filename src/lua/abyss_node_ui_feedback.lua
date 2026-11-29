@@ -90,14 +90,24 @@ function M.install(ctx)
         local enabled = look.enabled and not look.selected
         local pressed = enabled and ctx.buttonPress and ctx.buttonPress.box == box
         local hover = enabled and ctx.buttonHover == box and not pressed
-        local function showButtonState()
-            box:GetChild("normal"):SetVisible(look.enabled and not look.selected and not pressed and not hover)
-            box:GetChild("hover"):SetVisible(hover == true)
-            box:GetChild("pressed"):SetVisible(pressed == true)
-            box:GetChild("disabled"):SetVisible(not look.enabled)
-            box:GetChild("selected"):SetVisible(look.selected == true)
+        local function owned()
+            return ctx.buttonLooks[box]==look and ctx.nativeAlive(box)
         end
-        showButtonState()
+        local function show(name,visible)
+            if not owned() then return false end
+            local control=box:GetChild(name)
+            if not owned() or not ctx.nativeAlive(control) then return false end
+            control:SetVisible(visible)
+            return true
+        end
+        local function showButtonState()
+            return show("normal",look.enabled and not look.selected and not pressed and not hover)
+                and show("hover",hover==true)
+                and show("pressed",pressed==true)
+                and show("disabled",not look.enabled)
+                and show("selected",look.selected==true)
+        end
+        if not showButtonState() or not owned() then return end
         local function paintButtonFrame()
             ctx.tint(box:GetChild("hover"), look.primary and C.goldBright or C.buttonHover)
             ctx.tint(box:GetChild("pressed"), C.buttonPressedFill)
@@ -117,10 +127,17 @@ function M.install(ctx)
             paintButtonLabel()
 
         end
-        paintButtonFrame()
-        referenceChrome(ctx, box, look, hover)
-        neowChoiceChrome(ctx, box, look, hover, pressed)
-        paintRoundedButton(ctx,box,look,hover,pressed)
+        local function paintChrome()
+            paintButtonFrame()
+            if not owned() then return end
+            referenceChrome(ctx, box, look, hover)
+            if not owned() then return end
+            neowChoiceChrome(ctx, box, look, hover, pressed)
+            if not owned() then return end
+            paintRoundedButton(ctx,box,look,hover,pressed)
+        end
+        paintChrome()
+        if not owned() then return end
         local scale = pressed and layout.buttonStates.pressedScale or layout.buttonStates.normalScale
         box:SetLocalScale(scale, scale, 1)
     end
