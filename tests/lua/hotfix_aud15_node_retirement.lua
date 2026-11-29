@@ -92,3 +92,97 @@ do
     assert(ok,why)
 end
 print('AUD15_NODE_REENTRY_PASS')
+
+do
+    local ui,get,root=owner()
+    local box=get('eventView/option1')
+    local hit=box:GetChild('hit')
+    hit:emit('enter',1)
+    local getter,count,fired=box.GetChild,0,false
+    box.GetChild=function(control,name)
+        local found=getter(control,name)
+        if name=='hover' then
+            count=count+1
+            if count==2 then
+                fired=true
+                invalid(root);invalid(box);invalid(hit);invalid(found)
+                ui:onEngineDestroy()
+            end
+        end
+        return found
+    end
+    local ok,why=pcall(hit.emit,hit,'exit',1)
+    assert(fired,'frame lookup did not reach the retirement callback')
+    assert(ok,why)
+end
+
+do
+    local ui,get=owner()
+    local box=get('eventView/option1')
+    local hit=box:GetChild('hit')
+    hit:emit('enter',1)
+    local getter=box.GetChild
+    box.GetChild=function()error('real native lookup failure')end
+    local ok,why=pcall(hit.emit,hit,'exit',1)
+    assert(not ok and tostring(why):find('real native lookup failure',1,true),'native errors were hidden')
+    box.GetChild=getter
+    hit:emit('enter',2)
+    ui:retireRun()
+end
+
+local function retireFailedMatch()
+    local run,map=H.fixture('match_game')
+    local ui,get,shown,click=H.setup(run,map)
+    assert(click('eventView/option1'));assert(click('eventView/option1'))
+    local seen,pair={},nil
+    for index,card in ipairs(run.nodeFlow.event.board)do
+        if seen[card.cardId] then pair={seen[card.cardId],index};break end
+        seen[card.cardId]=index
+    end
+    assert(pair,'Match has no pair')
+    assert(click('pickerView/forgeGrid/card'..pair[1]))
+    assert(click('pickerView/forgeGrid/card'..pair[2]))
+    local original=H.Hooks.onObtainCard
+    H.Hooks.onObtainCard=function()return false,'controlled Match failure'end
+    ui:update(2)
+    H.Hooks.onObtainCard=original
+    assert(shown('pickerView/matchRetry'),'failed Match retry was not reached')
+    ui:setVisible(false);ui:setVisible(true)
+    assert(shown('pickerView/matchRetry'),'temporary cover lost the failed pair')
+    local retry=ui.actions['pickerView/matchRetry'].handler
+    local weak=setmetatable({run=run,map=map,flow=run.nodeFlow},{__mode='v'})
+    ui:retireRun()
+    assert(ui.run==nil and ui.map==nil and ui.view==nil)
+    assert(not retry(),'retired Match retry committed')
+    return ui,weak,retry
+end
+local retiredMatch,matchOwner,oldRetry=retireFailedMatch()
+if pcall(collectgarbage,'collect') then
+    collectgarbage('collect')
+    assert(next(matchOwner)==nil,'failed Match retry retained its retired Run, Map or flow')
+end
+assert(retiredMatch.run==nil and not oldRetry())
+print('AUD15_FAILED_MATCH_RETIREMENT_PASS')
+
+do
+    local run,map=H.fixture('match_game')
+    local ui,get,shown,click=H.setup(run,map)
+    assert(click('eventView/option1'));assert(click('eventView/option1'))
+    assert(shown('pickerView/forgeGrid/card1/matchBack'))
+    assert(not get('pickerView/forgeGrid/card1/name').visible)
+    ui:retireRun()
+    local nextRun,nextMap=H.fixture('match_game')
+    ui.run,ui.map=nextRun,nextMap
+    ui:setVisible(true);ui:render()
+    assert(click('eventView/option1'));assert(click('eventView/option1'))
+    assert(shown('pickerView/forgeGrid/card1/matchBack'))
+    assert(click('pickerView/forgeGrid/card1'))
+    assert(not shown('pickerView/forgeGrid/card1/matchBack'))
+    for _,name in ipairs({'name','description'})do
+        local path='pickerView/forgeGrid/card1/'..name
+        assert(shown(path),'new Match inherited concealed '..name..' from retired Match')
+        assert(get(path).text~='','new Match revealed an empty '..name)
+    end
+    ui:retireRun()
+end
+print('AUD15_MATCH_HOST_REUSE_PASS')

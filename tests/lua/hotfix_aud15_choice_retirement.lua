@@ -368,3 +368,79 @@ hit.listeners.exit({touchId=22})
 assert(not hit.click({touchId=22}))
 assert(commits==2)
 print('AUD15_CHOICE_RETIREMENT_PASS control=10 delayed=10')
+
+local function freshChoice(display)
+    local panel=F.control(choiceSpec)
+    local choice=Choice.new(panel,display or presentation,'click',platform,function()return false,'fixture'end)
+    return choice,panel,panel:GetChild('cards')
+end
+for _,name in ipairs({'hit','face','uid'})do
+    local choice,panel,cells=freshChoice()
+    local refresh,fired=cells.RefreshItems,false
+    cells.RefreshItems=function(self,amount,callback)
+        if amount<=1 or fired then return refresh(self,amount,callback) end
+        return refresh(self,amount,function(control,index)
+            if not fired then
+                local getter=control.GetChild
+                control.GetChild=function(cell,key)
+                    local found=getter(cell,key)
+                    if key==name and not fired then
+                        fired=true
+                        invalid(panel);invalid(cells);invalid(cell);invalid(found)
+                        choice:onEngineDestroy()
+                    end
+                    return found
+                end
+            end
+            return callback(control,index)
+        end)
+    end
+    local ok,why=pcall(function()
+        assert(choice:refresh(scry(51),true))
+        choice:update();choice:update()
+    end)
+    assert(fired,'missing native cell lookup retirement: '..name)
+    assert(ok,why)
+    assert(choice.run==nil and not choice.visible,'retired lookup published a new binding')
+end
+
+do
+    local Art=require('abyss_card_art_runtime')
+    Art.configure({imageTemplateIndex=1,containerTemplateIndex=2,
+        instantiate=function()return setmetatable({alive=true},{__index=function()return function()return true end end})end,
+        destroy=function(control)control.alive=false end})
+    local display={}
+    for id,entry in pairs(presentation)do display[id]=Combat.copy(entry)end
+    local choice,_,cells=freshChoice(display)
+    assert(choice:refresh(scry(52),true));choice:update();choice:update()
+    assert(choice:presentationReady())
+    local cell=cells.items[0]
+    local face=cell:GetChild('face')
+    face.children.artSamples=F.control({name='artSamples',kind='container',size={144,64}},face)
+    local pool=face:GetChild('artSamples')
+    for id,entry in pairs(display)do
+        entry.nativeArt={runtime=true,cardId=id,slots={{image=100001,imageType='stretch',size={1,1},position={0,0},
+            anchorMin={.5,.5},anchorMax={.5,.5},pivot={.5,.5},scale={1,1},rotation={0,0,0},colour={255,255,255,255}}}}
+    end
+    choice:setPresentation(display);Art.update()
+    assert(Art.status().livePools==1 and pool.visible,'real choice art lease was not created')
+    local successor=scry(53)
+    local getter,nested=face.GetChild,false
+    face.GetChild=function(control,name)
+        local child=getter(control,name)
+        if name=='artSamples' then
+            face.GetChild=getter
+            assert(choice:refresh(successor,true));choice:update();choice:update();Art.update()
+            assert(cells.items[0]==cell and choice:presentationReady(),'new choice did not reuse and publish its cell')
+            assert(Art.status().livePools==1 and pool.visible,'new choice failed to acquire its art lease')
+            nested=true
+        end
+        return child
+    end
+    choice:close()
+    assert(nested and choice.run==successor and choice.visible and choice:presentationReady())
+    assert(Art.status().livePools==1 and pool.visible,'old close destroyed the replacement native art lease')
+    choice:close()
+    assert(Art.status().livePools==0,'ordinary close retained the final choice art lease')
+end
+print('AUD15_CHOICE_NATIVE_BOUNDARIES_PASS')

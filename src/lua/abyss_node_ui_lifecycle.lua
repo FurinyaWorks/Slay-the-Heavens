@@ -130,6 +130,7 @@ function M.install(ctx)
     end
 
     local function releaseRun(self)
+        ctx.retireMatch(self.destroyed)
         ctx.retireActions()
         self.run,self.map,self.renderRun,self.renderMap=nil,nil,nil,nil
         self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''
@@ -156,7 +157,6 @@ function M.install(ctx)
         ctx.rewardDetail.records,ctx.rewardDetail.held,ctx.rewardDetail.swallow={},nil,nil
         ctx.campUI:onEngineDestroy()
         ctx.roomMotion.active,self.presentationBusy=nil,nil
-        ctx.retireMatch()
         ctx.retireShop()
     end
 

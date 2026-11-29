@@ -80,10 +80,12 @@ function M.install(ctx)
   end
   CardDisplay.clearNativeArt(box);ctx.artFaces[box]=nil
  end
- function ctx.retireMatch()
+ function ctx.retireMatch(destroyed)
   ctx.matchEpoch=ctx.matchEpoch+1
   ctx.matchClock,ctx.matchRetry=nil,nil
-  masks,headers,active={},{},false
+  -- Live controls still need their original face/header state for the next
+  -- reset or Match. These records contain no Run, Map or event ownership.
+  if destroyed then masks,headers,active={},{},false end
  end
  function ctx.resetMatch()
   ctx.matchEpoch=ctx.matchEpoch+1

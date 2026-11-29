@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 05:15'
+updated_date: '2026-11-29 06:04'
 labels:
   - 待验
   - delivery-verify
@@ -45,6 +45,8 @@ ordinal: 163000
 2026-11-29 本轮收口，目标 hotfix/v2.1.2：从 dd410cdf 建立独立 fix/v212-cover-lifecycle。保留完整 game_ui_visibility_failure 的失败证据，限定只读 browserShell 的延后绘制，恢复普通牌组及强制选牌在原生页面异常前的退休顺序；正式浏览器仍须保持单次绘制和零遮挡手牌预览。菜单历史快照只逆映射 #935 的已批准间距与 8cff1cb8 的显式 outlineOpacity，保留原完整 hash 与实际操作断言。验收既有完整 visibility、runtime UI hotpaths、deck-browser reveal/reuse、AUD01 与完整 noncombat-v25-layout，并由独立子代理复审。正式浏览器同义异常另做故障注入，不以普通路径通过替代。AC 2/3 继续保持待验，最终组合 SHA 再跑 Full、Licenses、有声 GIL 与性能证据。
 
 2026-11-29 Owner授权 v2.1.2 正式性能兼容：独立 fix/v212-formal-performance 从 dd410cdf 起，逐文件回移 develop 32a152 的正式 workflow、同包读回、六档配对与发布验证闭包；先以 frozen Git package/branch/GIL receipt 和已批准 scene 源码选择 2.1.x 共享 V25（0 chapter slots）或 2.2.x 章节（249），未知合同拒绝。TDD 记录真实 2.1.x 红绿、2.2.x 未删场景、伪造版本/场景/恢复负控；14 core+8 Act II、6档×3反向配对、20%信号、OOM与恢复、同源有声GIL和原工具pin全部保持。只改测试/发布辅助，普通诊断保留；不带2.2美术/玩法。最终由root组合运行时与历史闭包后冻结同SHA跑Hosted Full/Licenses/GIL/正式Performance；设备和官方容量未测继续UNVERIFIED。
+
+2026-11-29 继续收敛实际 f63540f8：独立 fix/v212-retirement-followup 修复三类实证遗留边界。ChoiceGrid 清理传递当前epoch/绑定，首次原生查找后检查owner；node按钮frame/reference/Neow/rounded在每次原生读写与颜色回调后复核owner；真正releaseRun清除失败Match的retry引用，临时遮挡继续保留重试。保留原生失败传播与全部原断言，扩展已有AUD15和真实官方样式回归；latency/memory只读独审后再冻结，同SHA Hosted Full/Licenses/GIL/六档性能/官方容量及设备仍待验。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -79,4 +81,8 @@ v2.1.2 收敛排查发现官方牌组遮挡时，兄弟原生回调失败可遗�
 v2.1.2 正式性能兼容：在固定 develop 32a15219aecd145c59cb1b2fcf477e5556766e5d 的正式依赖闭包上，按冻结 Git 工程版本与批准布局源码选择 v2.1.x 完整 V25 共享背景/0 章节槽或 v2.2.x/249 槽；保留 14+8 阶段、六档三组配对、20% 信号、极端 OOM 与同包恢复及精确 GIL 托管合同。对真实 v2.1.1 原包和 dd410 有声候选独立读回完整背景摘要，实际 GIL 的 core 14 与 Act II 8 阶段通过，伪 249 槽拒绝。修正既有 REVIEW_REQUIRED 状态重算不一致，真实信号仍阻断发布。已授权精准回移 Quality impact 内 Hotfix→master 五行校验接线；Full 矩阵、阈值不变。保留 hotfix 原 shop_timeline 18 帧，不回移 develop 45 帧。45 项正式合同、19 项 observer、10 项 GIL 邻接和语法检查通过。本记录不代表最终组合 SHA 的 Full/Licenses、Hosted 六档正式性能或官方容量/设备验收完成，均待冻结后验证。
 
 本片 Quality 五行接线的精确逆变换已通过负控；补齐全部原始 LFS 输入后三个 Quality 邻接文件 23 项为 16 通过、7 个旧工作流投影失败，原因是外层历史来源包尚未登记新增完整 Quality 源。后续 history slice 由 release_gate_audit 基于真实最终 Git 端点补齐 before/after 后原样重跑；本片不宣称这些 7 项或 Hosted 正式门禁已通过。
+
+实际 f63540f8 上独立原生探针确认三类遗留缺口（非#1112新增回归）：ChoiceGrid旧清理可释放重入新卡面的租赁，首次原生查找后销毁仍继续取子控件；节点frame/reference/Neow/rounded在原生回调退休后继续写旧控件；失败Match重试闭包在真正弃局时保留Run/Map/flow。fix/v212-retirement-followup已为清理/逐次原生边界传递同一owner检查，并把纯状态retireMatch移至releaseRun，临时遮挡保留重试。严格GC三个旧owner清空，新卡面租赁保留，getter/色值/可见性/子树回调探针通过；两份扩展AUD15和官方节点16项通过。工程/架构/语法检查通过，未改阈值。game_ui_exit按#930/39ba96已合入菜单许可修正旧夹具：先验证牌组内菜单触点拒绝，再验证退出取消恢复，未绕过真实输入入口。latency与memory保持独立只读复审；最终提交ratchet、完整历史校准和同SHA Hosted Full/Licenses/GIL/正式性能及官方/设备验收仍待收口。
+
+最终运行时独立评审在未上传的候选 4ea3f322 发现同 NodeUI 二次 Match 翻牌文字不可见：弃局误丢活控件的 masks/headers 恢复元数据。已补先红后绿的同界面新局翻牌回归；弃局仍清 epoch/clock/retry 所持旧 Run/Map/flow，仅引擎销毁才丢控件恢复元数据，同时保留失败结算临时遮挡重试、严格弱引用回收检查。旧候选不作为发布证据。
 <!-- SECTION:NOTES:END -->

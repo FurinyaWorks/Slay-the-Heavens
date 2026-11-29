@@ -91,7 +91,7 @@ test("exit remains available during enemy feedback and does not wait for its ban
     assert(same(before,ui.run) and calls==1)
 end)
 
-test("node and deck overlays retain state when exit is cancelled",function()
+test("deck input ownership and exit cancellation preserve the node",function()
     local ui,root=F.fixture(nil,function() return true end)
     assert(testStart(ui)); ui.run.hp=20
     -- Stage navigation along the unchanged canonical graph; prior rooms are
@@ -105,10 +105,12 @@ test("node and deck overlays retain state when exit is cancelled",function()
     assert(ui.mapUI:choose(available.id))
     assert(ui:openDeck()); local cards=ui.deckUI.cards
     local before=Combat.copy(ui.run)
-    assert(open(root) and ui.deckUI.visible)
-    assert(not ui:closeDeck() and not ui.nodeUI:press("campView/rest"))
-    assert(cancel(root) and ui.deckUI.visible and ui.deckUI.cards==cards and same(before,ui.run))
+    -- #930 (39ba96ea) gives the deck its own input and rejects the menu touch.
+    assert(not open(root) and ui.deckUI.visible and ui.deckUI.cards==cards and same(before,ui.run))
     assert(ui:closeDeck()); assert(open(root))
+    assert(not ui:closeDeck() and not ui.nodeUI:press("campView/rest"))
+    assert(cancel(root) and not ui.deckUI.visible and same(before,ui.run))
+    assert(open(root))
     assert(not ui.nodeUI:press("campView/rest"))
     assert(cancel(root) and ui.nodeUI:press("campView/rest"))
 end)

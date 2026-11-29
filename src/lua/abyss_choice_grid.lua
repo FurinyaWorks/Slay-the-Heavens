@@ -21,7 +21,10 @@ function M.new(grid,columns,bind,paint,paintSelection)
                 if list.cells[entry.index]==control then list.cells[entry.index]=nil end
             elseif clear and entry.binding then
                 retireBinding(entry)
-                CardDisplay.clearNativeArt(entry.face)
+                CardDisplay.clearNativeArt(entry.face,nil,function()
+                    return owns(epoch) and control.alive~=false
+                        and list.bindings[control]==entry and entry.binding==nil
+                end)
             end
         end
     end
@@ -68,7 +71,13 @@ function M.new(grid,columns,bind,paint,paintSelection)
         end
         local entry=list.bindings[control]
         if not entry then
-            entry={hit=control:GetChild('hit'),face=control:GetChild('face'),label=control:GetChild('uid')}
+            local hit=control:GetChild('hit')
+            if not current() then return end
+            local face=control:GetChild('face')
+            if not current() then return end
+            local label=control:GetChild('uid')
+            if not current() or list.bindings[control] then return end
+            entry={hit=hit,face=face,label=label}
             list.bindings[control]=entry
             entry.cancel=bind(entry.hit,function()return entry.binding end)
         elseif list.cells[entry.index]==control then
@@ -79,7 +88,12 @@ function M.new(grid,columns,bind,paint,paintSelection)
         local instance=list.cards[index]
         control:SetVisible(instance~=nil)
         if not current() or entry.index~=index or entry.binding then return end
-        if not instance then CardDisplay.clearNativeArt(entry.face);return end
+        if not instance then
+            CardDisplay.clearNativeArt(entry.face,nil,function()
+                return current() and entry.index==index and entry.binding==nil
+            end)
+            return
+        end
         local binding={context=list.context,index=index,instance=instance}
         entry.binding=binding
         if paintBinding(entry,binding,current) then list.cells[index]=control end
