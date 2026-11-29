@@ -455,12 +455,17 @@
   {
     "path": "tests/helpers/integrated-ci-source.mjs",
     "beforeSha256": "2f7542fdeebd2b7fa58080883efa3d40f52bfc59199bc5a6f6711c86a6df76b0",
-    "afterSha256": "c35adea520aa89e36f095d30f0c7e27e6dfac988d6b0432fa39fc14cd2c29c10",
+    "afterSha256": "a08ce71d432ddfeb6c0491e19668175527af2eeacd6f1604437826de78ba90b0",
     "hunks": [
       {
         "at": 59,
         "before": "const integratedEvidenceSuccessors=Object.freeze({\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow.\n 'scripts/verify-delivery.mjs':{\n  sha256:'0cc36bf1fc188d5a0cf40163fbeb9fbbd227d1d62d98b991036b83b7d2dbd818',gitBlob:'70c27b3b02de90afe52a2800b1569181d5d5eb3d',\n },",
-        "after": "const integratedEvidenceSuccessors=Object.freeze({\n // Target-aware PR verification retains the sealed integration view.\n 'scripts/verify-delivery.mjs':{\n  sha256:'929fd5c962f66130e544ff655be61b8496064ee96e5f7a09f7705c105e5100b0',gitBlob:'741a6b9b1053508596b55e4aeba0f185ca237a97',\n },"
+        "after": "const integratedEvidenceSuccessors=Object.freeze({\n // Target-aware PR verification retains the sealed integration view.\n 'scripts/verify-delivery.mjs':{\n  sha256:'929fd5c962f66130e544ff655be61b8496064ee96e5f7a09f7705c105e5100b0',gitBlob:'741a6b9b1053508596b55e4aeba0f185ca237a97',\n  predecessor:{sha256:'0cc36bf1fc188d5a0cf40163fbeb9fbbd227d1d62d98b991036b83b7d2dbd818',gitBlob:'70c27b3b02de90afe52a2800b1569181d5d5eb3d'},\n },"
+      },
+      {
+        "at": 149,
+        "before": "  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n if(!binding||!matchesIntegratedEvidence(path,source,binding))return source;\n const prior=integratedCiProof.files[path].current.source;",
+        "after": "  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n // Earlier authenticated source readers may already have restored a predecessor.\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\n  !(binding.predecessor&&matchesIntegratedEvidence(path,source,binding.predecessor)))return source;\n const prior=integratedCiProof.files[path].current.source;"
       }
     ]
   }
