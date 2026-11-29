@@ -88,5 +88,15 @@
     "caseName": "remove two pays integer HP loss first; selections preserve identity and both removals wait for second",
     "marker": "[ABYSS_ASSERT neow-stale-purge:protected prior choice refuses both removals]",
     "assertionSource": "assert(ok==false and why=='invalid_card',"
+  },
+  {
+    "id": "colosseum-stale-wave",
+    "source": "src/lua/abyss_event_combat_routes.lua",
+    "before": "request.round==1 and event.stage=='combat_first'and request.sourceEncounter=='Colosseum Guards'",
+    "after": "request.round==1 and request.sourceEncounter=='Colosseum Guards'",
+    "test": "tests/lua/event_combat_route_colosseum.lua",
+    "caseName": "colosseum refuses a misbound first-wave request",
+    "marker": "[ABYSS_ASSERT colosseum-stale-wave:first-wave request cannot start during the second wave]",
+    "assertionSource": "assert(accepted==false and why=='invalid_event_combat_request',"
   }
 ]

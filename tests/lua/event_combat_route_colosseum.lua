@@ -1,10 +1,34 @@
 local F=dofile('tests/lua/support/event_combat_route_fixture.lua')
 local Run,N,C,R=F.Run,F.N,F.C,F.R
+local function rejectMisboundWave(run)
+ local staged=C.copy(run,{[run.data]=run.data})
+ local flow=staged.nodeFlow
+ local chosen,status=require('abyss_colosseum_event').choose(staged,flow,'fight')
+ assert(chosen and status=='event_combat' and flow.event.stage=='combat_first')
+ assert(flow.event.combatRequest.round==1 and flow.event.preparedCombat.source=='Colosseum Guards')
+ -- Retain the generated room and request, but replay them at the wrong wave.
+ flow.event.stage='combat_second'
+ local before=C.copy(staged,{[staged.data]=staged.data})
+ local accepted,why=Run.startEventCombat(staged)
+ assert(accepted==false and why=='invalid_event_combat_request',
+  '[ABYSS_ASSERT colosseum-stale-wave:first-wave request cannot start during the second wave] '..tostring(accepted)..' '..tostring(why))
+ F.same(staged,before);assert(staged.nodeFlow==flow and not staged.combat and not staged.eventCombat)
+end
+
+local mutationCase=rawget(_G,'ABYSS_MUTATION_CASE')
+if mutationCase then
+ assert(mutationCase=='colosseum refuses a misbound first-wave request','unknown Colosseum mutation case')
+ local run=F.event('42','colosseum')
+ assert(N.chooseEvent(run,'continue'))
+ rejectMisboundWave(run)
+ return
+end
+
 local run,map=F.event('42','colosseum')
 assert(run.nodeFlow.event.stage=='intro'and run.hp==F.D.rules.player.maxHp)
 local deck=C.copy(run.deck);local queue=C.copy(run.encounters);local gold=run.gold
 assert(not N.chooseEvent(run,'leave'))
-assert(N.chooseEvent(run,'continue'));assert(N.chooseEvent(run,'fight'))
+assert(N.chooseEvent(run,'continue'));rejectMisboundWave(run);assert(N.chooseEvent(run,'fight'))
 assert(run.phase=='combat'and run.eventCombat.rewardAllowed==false and run.encounterTier=='normal')
 assert(run.combat.monsterHpRng.counter==2)
 assert(run.combat.enemies[1].definitionId=='blue_guard'and run.combat.enemies[2].definitionId=='red_guard')
