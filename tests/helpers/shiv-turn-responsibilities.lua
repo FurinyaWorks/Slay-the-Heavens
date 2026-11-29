@@ -194,7 +194,7 @@ else
  local data=S.withInfiniteBladesDefinition(Silent.withFoundationCards(D))
  for _,master in ipairs({0,1})do
   local deck={};for i=1,12 do deck[i]='defend'end
-  local s=C.new(data,{seed=17,enemies={'cultist'},deck=deck})
+  local s=C.new(data,{seed=17,enemies={'raven_adept'},deck=deck})
   s.enemies[1].hp=300;s.enemies[1].maxHp=300
   S.applyAccuracy(s,4);S.applyInfiniteBlades(s,1);s.player.statuses.infinite_blades=3;s.player.statuses.master_reality=master
   C.draw(s,4);eq(#s.hand,9)

@@ -49,7 +49,8 @@ local function ownership(ctx,view,panel,box,grid)
   return linked and self.root==root and shown(box or panel)
  end
  return function()
-  if retired or not self.visible or self.run~=run then return false end
+  if retired then return false end
+  if not self.visible or self.run~=run then retired=true;return false end
   local valid=nativeAttached()
    and self.visible and not self.busy and self.run==run and self.map==map
    and self.view==view and ctx.matchEpoch==epoch and self.mode==mode and self.picker==picker

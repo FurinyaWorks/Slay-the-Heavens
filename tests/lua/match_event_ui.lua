@@ -1,7 +1,8 @@
 local H=dofile('tests/helpers/match_event.lua')
 local ok,UI=pcall(require,'abyss_match_event_ui')
 assert(ok and type(UI.install)=='function','native Match UI leaf must exist')
-local control=dofile('tests/lua/support/game_ui_fixture.lua').control
+local fixture=dofile('tests/lua/support/game_ui_fixture.lua')
+local control=fixture.control
 local function find(list)
  for _,item in ipairs(list)do if item.name=='pickerView'then return item end
   local found=item.children and find(item.children);if found then return found end
@@ -28,6 +29,15 @@ local function setup(r,beforeRender)
   end
  end
  local ctx={root=root,self=self,options={imageSource='static',color=function(a,b,c,d)return {r=a,g=b,b=c,a=d}end}}
+ -- This isolated Match/Camp installer fixture supplies the NodeUI liveness contract.
+ function ctx.nativeAlive(box)
+  if self.destroyed or root.alive==false then return false end
+  while box do
+   if box.alive==false then return false end
+   box=box.parent
+  end
+  return true
+ end
  ctx.self.presentation=require('abyss_presentation')
  function ctx.child(name)return assert(root:GetChild(name),name)end
  function ctx.show(c,v)c:SetVisible(v~=nil and v~=false)end
@@ -100,6 +110,16 @@ test('old callbacks cannot double flip, target a new run/map, or operate hidden/
   if kind=='detached'then get('pickerView/forgeGrid/card2').parent=get('pickerView/forgeGrid')end
   eq(action(),false);same(r,before)
  end
+end)
+test('a destroyed but still linked native hit cannot flip a Match card',function()
+ local r=H.play(H.fixture());local ctx,get=setup(r)
+ local path='pickerView/forgeGrid/card1';local box=get(path);local hit=get(path..'/hit')
+ local action=ctx.self.actions[path].handler;local before=H.C.copy(r)
+ -- Use the shared engine fixture to destroy the handle, then simulate a native
+ -- child lookup still returning it without treating that as proof of liveness.
+ fixture.monsterActors().destroy(hit);box.children.hit=hit
+ eq(box:GetChild('hit'),hit);eq(hit.parent,box);eq(hit.alive,false)
+ eq(action(),false);same(r,before)
 end)
 test('source reveal delays resolve only once, pause hidden, and cleanup waits before Leave',function()
  local r=H.play(H.fixture());local ctx=setup(r);local p=H.pairs(r)[1]

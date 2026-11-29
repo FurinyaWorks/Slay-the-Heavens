@@ -159,7 +159,7 @@ test('the frozen v2.1.2 Hotfix uses zero chapter slots and cannot change its sou
 });
 
 test('the Quality admission job invokes the hotfix publication verifier for Hotfix-to-master PRs', () => {
-  const quality = readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8');
+  const quality = readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8').replaceAll('\r\n','\n');
   const impact = quality.split('\n  impact:')[1].split(/\n  [a-z-]+:/)[0];
   const gate = impact.split('      - name: Require frozen Hotfix Full and formal performance before publication\n')[1]?.split('      - ')[0];
   assert(gate, 'Hotfix publication verifier is absent from Quality admission job');
