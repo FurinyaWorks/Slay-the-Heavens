@@ -249,14 +249,14 @@ const retirementSources=Object.freeze({
    "gitBlob": "8dcb7f62b8c7bf667f376f7251171b419cd9683e"
   },
   "after": {
-   "sha256": "a97576823de1e72561b04d8e6bd07d31d2ad7cbd1e86e1a3f9e222cceebc1944",
-   "gitBlob": "29e03094d4294dd774dca2c2b7e01ccde5fb2ddf"
+   "sha256": "96a887a985cce37694de621a09e599bbfa6fe7a38c564e67da48dfebcacedd05",
+   "gitBlob": "b3b470b1d42b6d732ac10796c7046666ea171f80"
   },
   "hunks": [
    {
     "at": 111,
     "before": "        ctx.root:SetVisible(value or retainPage==true)\n    end",
-    "after": "        ctx.root:SetVisible(value or retainPage==true)\n    end\n\n    function ctx.self:retireRun()\n        self:setVisible(false)\n        self.run,self.map,self.renderRun,self.renderMap=nil,nil,nil,nil\n        self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''\n        self.pendingOwner,self.rareCampFlow,self.upgradeRows,self.removeRows=nil,nil,nil,nil\n        ctx.eventCards,ctx.inspectCards,ctx.shopNotification=nil,{},nil\n        self.merchantRun,self.merchantNode=nil,nil\n        ctx.shopRun,ctx.shopMap,ctx.shopId=nil,nil,nil\n        ctx.cancelShop(true)\n    end"
+    "after": "        ctx.root:SetVisible(value or retainPage==true)\n    end\n\n    function ctx.self:retireRun()\n        ctx.retireMatch()\n        self:setVisible(false)\n        self.run,self.map,self.renderRun,self.renderMap=nil,nil,nil,nil\n        self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''\n        self.pendingOwner,self.rareCampFlow,self.upgradeRows,self.removeRows=nil,nil,nil,nil\n        ctx.eventCards,ctx.inspectCards,ctx.shopNotification=nil,{},nil\n        self.merchantRun,self.merchantNode=nil,nil\n        ctx.shopRun,ctx.shopMap,ctx.shopId=nil,nil,nil\n        ctx.cancelShop(true)\n    end"
    }
   ]
  },
@@ -283,14 +283,14 @@ const retirementSources=Object.freeze({
    "gitBlob": "bb050336eab586dc15020879d9e052f2dea9739f"
   },
   "after": {
-   "sha256": "ac6ace8a4b2918e2488046778bc83271816e5725edca59770c29f794cfcddd1b",
-   "gitBlob": "7a3cd9862123e82c28a57af77791b54767a63ba5"
+   "sha256": "d5e486e0b9e3324b347db96c651f6e8a91725e6d1c493f8b728d467128753b54",
+   "gitBlob": "f1a94fc57ca684c81564575c1d1ae5b2cee88223"
   },
   "hunks": [
    {
     "at": 9,
     "before": "",
-    "after": "\nfor(const [fixture, marker] of [\n ['hotfix_aud01_route_deck', /AUD01_ROUTE_DECK_PASS/],\n ['hotfix_aud06_hidden_map', /AUD06_HIDDEN_MAP_PASS/],\n ['hotfix_aud07_map_position', /AUD07_MAP_POSITION_PASS/],\n ['hotfix_aud08_run_retirement', /AUD08_RUN_RETIREMENT_PASS/],\n])test(`map Host regression: ${fixture}`,()=>{\n const result=runLua(`tests/lua/support/${fixture}.lua`);\n assert.equal(result.status,0,result.stdout+result.stderr);\n assert.match(result.stdout,marker);\n});\n"
+    "after": "\nfor(const [fixture, marker] of [\n ['hotfix_aud01_route_deck', /AUD01_ROUTE_DECK_PASS/],\n ['hotfix_aud06_hidden_map', /AUD06_HIDDEN_MAP_PASS/],\n ['hotfix_aud07_map_position', /AUD07_MAP_POSITION_PASS/],\n ['hotfix_aud08_run_retirement', /AUD08_RUN_RETIREMENT_PASS/],\n ['hotfix_match_retirement', /MATCH_RETRY_RETIREMENT_PASS/],\n])test(`map Host regression: ${fixture}`,()=>{\n const result=runLua(`tests/lua/support/${fixture}.lua`);\n assert.equal(result.status,0,result.stdout+result.stderr);\n assert.match(result.stdout,marker);\n});\n"
    }
   ]
  },
@@ -313,6 +313,28 @@ const retirementSources=Object.freeze({
     "at": 31,
     "before": "export function readSelectionProductionOwners(read,readOwner){\n read=readCurrentNeowSource(read);\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{",
     "after": "export function readSelectionProductionOwners(read,readOwner){\n read=readCurrentNeowSource(readCurrentRetirementSource(read));\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{"
+   }
+  ]
+ },
+ "src/lua/abyss_match_event_ui.lua": {
+  "before": {
+   "sha256": "8a6c7a9ffafa96bf0972ac1685f01db38267b111822f6f54d33bc15b1e450f42",
+   "gitBlob": "740d636c1ebf337e82c4e3b43be82287b48b57c0"
+  },
+  "after": {
+   "sha256": "4da4c26d8eb5c17571ce85602342d7d7ce793d495094cace76a247eafaae016d",
+   "gitBlob": "61b19f1d977e7269b5cab6307f0acdeff408a3de"
+  },
+  "hunks": [
+   {
+    "at": 81,
+    "before": " end\n function ctx.resetMatch()\n  ctx.matchEpoch=ctx.matchEpoch+1\n  ctx.matchClock,ctx.matchRetry=nil,nil\n  local picker=ctx.child('pickerView');local grid=picker:GetChild('forgeGrid')",
+    "after": " end\n function ctx.retireMatch()\n  ctx.matchEpoch=ctx.matchEpoch+1\n  ctx.matchClock,ctx.matchRetry=nil,nil\n end\n function ctx.resetMatch()\n  ctx.retireMatch()\n  local picker=ctx.child('pickerView');local grid=picker:GetChild('forgeGrid')"
+   },
+   {
+    "at": 101,
+    "before": " local function submit(choice,token,clock)\n  ctx.matchRetry=nil\n  local accepted,why=ctx.commit('chooseEvent',choice,function()return '留影牌局 · 剩余 '..ctx.self.run.nodeFlow.event.attemptsLeft..' 次机会'end,token)\n  if not accepted then\n   -- A rejected transaction retains the pair. Never retry every frame or",
+    "after": " local function submit(choice,token,clock)\n  local epoch=ctx.matchEpoch\n  ctx.matchRetry=nil\n  local accepted,why=ctx.commit('chooseEvent',choice,function()return '留影牌局 · 剩余 '..ctx.self.run.nodeFlow.event.attemptsLeft..' 次机会'end,token)\n  if not accepted and ctx.matchEpoch==epoch and ctx.self.run==clock.run then\n   -- A rejected transaction retains the pair. Never retry every frame or"
    }
   ]
  }

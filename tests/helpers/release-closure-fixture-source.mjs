@@ -7,6 +7,7 @@ import {beforeBossMapScroll} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 import {beforeReleaseCandidateCiSource} from './release-v220-ci-repair-source.mjs';
 import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';
+import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
 import {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';
 import {beforeHotfixShopHover} from './hotfix-shop-hover-source.mjs';
 
@@ -2596,7 +2597,8 @@ export function assertCurrentMatchTimerSource(path,raw){
  if(row)assert.notEqual(beforeReleaseInventoryReplayTest(path,raw,row),raw,'fresh current production owner: '+path);
 }
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
- for(const row of matchTimerBackflow)raw=beforeReleaseInventoryReplayTest(path,raw,row);
+ for(const row of matchTimerBackflow)if(row.path===path)
+  raw=beforeReleaseInventoryReplayTest(path,beforeHotfixRetirementSource(path,raw),row);
  raw=beforeHotfixShopHover(path,beforeHotfixNeowRender(path,raw));
  raw=beforeStableBattleBackflow(path,raw);
  raw=beforeReleaseInventoryReplayTest(path,raw,formationMapReplayTest);

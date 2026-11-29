@@ -1219,8 +1219,8 @@ const retirementReplayContinuations=Object.freeze([
   "path": "tests/helpers/reviewed-selection-current-source.mjs",
   "beforeSha256": "0464404dd4fd7ef099e272e8b5bba8683125dd73297db94eee5e60e753b3ffc3",
   "beforeBlob": "48dc73946119b14dc5d7710bb3ae0dd01c4af3af",
-  "afterSha256": "b33726ba7f7f103c5f12fed53deeaf9182b5ba5b9dfde626907f7052439dbc43",
-  "afterBlob": "c9584353096de219bb365ec0f3448a6346427623",
+  "afterSha256": "68e1c3add9fadde0532743d3ea44a88fff37797dabdad99ca8011cc92ad212b3",
+  "afterBlob": "ddff03c2db2be7868d7db7a41724ae76da315195",
   "hunks": [
    {
     "at": 12,
@@ -1228,9 +1228,28 @@ const retirementReplayContinuations=Object.freeze([
     "after": "import {readCurrentNeowSource} from './hotfix-neow-render-source.mjs';\nimport {readCurrentRetirementSource} from './hotfix-retirement-source.mjs';\nimport {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';"
    },
    {
-    "at": 78,
-    "before": " };\n read=readCurrentNeowSource(read);\n const readRuntime=(path,...args)=>{",
-    "after": " };\n read=readCurrentNeowSource(readCurrentRetirementSource(read));\n const readRuntime=(path,...args)=>{"
+    "at": 72,
+    "before": "export function reviewedSelectionRead(read=readFileSync){\n const readOriginal=read;\n read=(path,...args)=>{",
+    "after": "export function reviewedSelectionRead(read=readFileSync){\n const readOriginal=readCurrentRetirementSource(read);\n read=(path,...args)=>{"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/release-closure-fixture-source.mjs",
+  "beforeSha256": "6fcc85831fdbf9ebc420b45400766f4e649285c9971f1f576962f6573d87c202",
+  "beforeBlob": "f14f0851296f7c5b8ebf9fb5930695ff7ae2a09c",
+  "afterSha256": "4b871b848be568d22be0bd8159b3ebcde5834e5bf1ec7879539a913fcd2965dc",
+  "afterBlob": "3d0b06ac65e86122969785493f6f7de6fd4f1d14",
+  "hunks": [
+   {
+    "at": 8,
+    "before": "import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';\nimport {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';",
+    "after": "import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';\nimport {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';\nimport {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';"
+   },
+   {
+    "at": 2598,
+    "before": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n for(const row of matchTimerBackflow)raw=beforeReleaseInventoryReplayTest(path,raw,row);\n raw=beforeHotfixShopHover(path,beforeHotfixNeowRender(path,raw));",
+    "after": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n for(const row of matchTimerBackflow)if(row.path===path)\n  raw=beforeReleaseInventoryReplayTest(path,beforeHotfixRetirementSource(path,raw),row);\n raw=beforeHotfixShopHover(path,beforeHotfixNeowRender(path,raw));"
    }
   ]
  }
@@ -1274,7 +1293,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/hotfix-card-reading-source.mjs':'4562f347faafef8a4eca5a471f373a12b891e71bf7d816038349f48168f89393',
  ...Object.fromEntries(cardReadingReplayContinuations.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(retirementReplayContinuations.map(row=>[row.path,row.afterSha256])),
- 'tests/helpers/hotfix-retirement-source.mjs':'f3a0a9ae7eb7badb8276918f863496e5408e9f1c9e2d27959b7425da21103352',
+ 'tests/helpers/hotfix-retirement-source.mjs':'461df17bda3af1ff45557467782834174835af34d7bedc9b543eb4c6bab1438c',
  'tests/helpers/replay-reviewed-selection.mjs':'11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d',
 });
 

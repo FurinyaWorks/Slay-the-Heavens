@@ -113,6 +113,7 @@ function M.install(ctx)
     end
 
     function ctx.self:retireRun()
+        ctx.retireMatch()
         self:setVisible(false)
         self.run,self.map,self.renderRun,self.renderMap=nil,nil,nil,nil
         self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''
