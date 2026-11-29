@@ -7,6 +7,26 @@ import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 const hash=source=>createHash('sha256').update(source).digest('hex');
 const blob=source=>createHash('sha1').update(`blob ${Buffer.byteLength(source)}\0`).update(source).digest('hex');
 const rows={
+ // #887 witness: #949 renamed only the two status-test encounter literals.
+ "tests/lua/potion_basic_five_status.lua": {
+  "path": "tests/lua/potion_basic_five_status.lua",
+  "beforeSha256": "06ef74a6a1d8e75ecdf74fdeaccc54348efbcd0f0b38c83bd832c12ee0f2ea74",
+  "beforeBlob": "d56a3d2bc75c19e1a1e9a83d790918b97846521d",
+  "afterSha256": "c8bfa824462b400d6d67caa0e571cf9c0b62fb0c2458f8253098ae932ab7efad",
+  "afterBlob": "ad60d021ce40265ef80c40cfab759b8b70ae6f78",
+  "hunks": [
+   {
+    "at": 24,
+    "before": "test('Ancient stacks one Artifact per bottle and blocks one debuff per stack without end-turn decay',function()\n local run=battle({'ancient_potion','ancient_potion'},nil,'cultist_solo');local s=run.combat\n use(run,1);use(run,2);eq(s.player.statuses.artifact,2)",
+    "after": "test('Ancient stacks one Artifact per bottle and blocks one debuff per stack without end-turn decay',function()\n local run=battle({'ancient_potion','ancient_potion'},nil,'raven_adept_solo');local s=run.combat\n use(run,1);use(run,2);eq(s.player.statuses.artifact,2)"
+   },
+   {
+    "at": 32,
+    "before": "test('Liquid Bronze stacks three persistent Thorns and retaliates on each blocked attack without recursion',function()\n local run=battle({'liquid_bronze','liquid_bronze'},nil,'cultist_solo');local s=run.combat\n use(run,1);eq(s.player.statuses.thorns,3);use(run,2);eq(s.player.statuses.thorns,6)",
+    "after": "test('Liquid Bronze stacks three persistent Thorns and retaliates on each blocked attack without recursion',function()\n local run=battle({'liquid_bronze','liquid_bronze'},nil,'raven_adept_solo');local s=run.combat\n use(run,1);eq(s.player.statuses.thorns,3);use(run,2);eq(s.player.statuses.thorns,6)"
+   }
+  ]
+ },
  // Exact #1163 fixture rows for the pinned cb1eac63 historical inventory.
   "tests/lua/act3_maw_growth.lua": {
    "path": "tests/lua/act3_maw_growth.lua",

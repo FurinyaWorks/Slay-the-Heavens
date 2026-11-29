@@ -6,10 +6,12 @@ import {loadContent,validateContent} from '../scripts/validate-data.mjs';
 import {buildLuaData} from '../scripts/build-lua-data.mjs';
 import {validateTheme} from '../scripts/build-ui-theme.mjs';
 import {runLua} from '../scripts/test-lua.mjs';
+import {beforeHotfixV212RelicFixtureSource} from './helpers/hotfix-v212-class-relic-source.mjs';
 const specs=[['swift_potion','Swift Potion','common','self','draw',null,3],['weak_potion','Weak Potion','common','enemy_one','applyStatus','weak',3],['fear_potion','FearPotion','common','enemy_one','applyStatus','vulnerable',3],['ancient_potion','Ancient Potion','uncommon','self','gainStatus','artifact',1],['liquid_bronze','LiquidBronze','uncommon','self','gainStatus','thorns',3]];
 const budget=JSON.parse(readFileSync('tests/fixtures/potion-basic-five-budget.json','utf8'));
 const readLF=file=>readFileSync(file,'utf8').replaceAll('\r\n','\n');
 const sha=text=>createHash('sha256').update(text).digest('hex');
+const statusFixture='tests/lua/potion_basic_five_status.lua';
 function assertPartition(){
  assert.equal(budget.base,'28869011c26bcead7f925e78f00dbda454daa231');
  assert.equal(budget.originalLogicalGroups,11);assert.equal(budget.originalAcquisitionGroups,1);
@@ -29,7 +31,17 @@ function assertPartition(){
  assert.deepEqual(actual,budget.originalInputs);assert.deepEqual(sizes,[2,3]);
  assert.deepEqual(actual.production,specs.map(p=>p[0]));assert.deepEqual(actual.refusals,actual.production);
  assert.deepEqual(actual.overflow,['ancient_potion','artifact','liquid_bronze','thorns','weak_potion','weak','fear_potion','vulnerable']);
- for(const [file,hash]of Object.entries(budget.unchangedSha256LF))assert.equal(sha(readLF(file)),hash,`${file}: original fixture/helper unchanged`);
+ for(const [file,hash]of Object.entries(budget.unchangedSha256LF)){
+  let original=readLF(file);
+  if(file===statusFixture){
+   // The runtime uses today's file. This read is only the original budget witness.
+   const raw=readFileSync(file,'utf8');
+   const prior=beforeHotfixV212RelicFixtureSource(file,raw);
+   assert.notEqual(prior,raw,`${file}: exact approved #949 encounter identities`);
+   original=prior.replaceAll('\r\n','\n');
+  }
+  assert.equal(sha(original),hash,`${file}: original fixture/helper unchanged`);
+ }
 }
 
 test('bounded partitions retain every original bottle, overflow pair and assertion exactly once',assertPartition);
