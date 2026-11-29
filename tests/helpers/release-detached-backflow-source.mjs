@@ -1982,7 +1982,7 @@ export const currentDetachedInputs=Object.freeze({
  [choiceSelectionContinuation.path]:choiceSelectionContinuation.afterSha256,
  [choiceEntranceContinuation.path]:choiceEntranceContinuation.afterSha256,
  [choiceRetirementContinuation.path]:choiceRetirementContinuation.afterSha256,
- 'tests/helpers/hotfix-choice-retry-source.mjs':'cab986b1b2b618e69abd00f2237ec2678649f1bb5f5003833a98477deb5ccc02',
+ 'tests/helpers/hotfix-choice-retry-source.mjs':'e6d9f58824cb9ad99764f0e9eeb7a3ee63cab41efd945e1d39f53b8220750330',
 });
 
 const stsDetailRuntime=Object.freeze({

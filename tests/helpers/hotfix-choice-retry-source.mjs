@@ -55,8 +55,8 @@ const rows=[
   "path": "src/lua/abyss_page_reveal.lua",
   "beforeSha256": "e78b78ff3db4c173736839b87c9fdc001f5aa5e2f192f297f2ff46b9fce76485",
   "beforeBlob": "9ef23fdb2e68b008903ade8eef3575789bb651a8",
-  "afterSha256": "d63b601af1ad4fec26f3ce1bf75dd58aaf6b16f75bff2027ed9a6ff8a0ee223d",
-  "afterBlob": "47e279f54ce83d509d9dee5b6df8e5f5cf8a903e",
+  "afterSha256": "efe6c8601f2c29e1476a7087d1192aef72e8734bfd4ba85d9ec920fdde3f5da7",
+  "afterBlob": "fe525ca1d398f1c66d44fa37cc23a989e66a953a",
   "hunks": [
    {
     "at": 8,
@@ -84,14 +84,14 @@ const rows=[
     "after": "            self.state='preparing';self.error=nil;resetWait(self)\n        end\n    end\n    function gate:retryChoice(intent)\n        if self.state~='failed' or not self.intent.mandatoryChoice or not same(self.intent,intent) then return false end\n        if self.intent.page=='deckPanel' and not same(self.intent.deckChoiceRecovery,intent.deckChoiceRecovery) then return false end\n        self:retryPreparation()\n        return self:paint(true)\n    end\n    function gate:takeProjectionRetry()"
    },
    {
-    "at": 340,
-    "before": "    end\n    function gate:request(intent)\n        if self.state=='abandoned' or same(intent,self.intent)then return false end\n        local departure=self.departure\n        local exiting=requestTransition(intent)",
-    "after": "    end\n    function gate:request(intent)\n        if self.state=='abandoned' then return false end\n        if same(intent,self.intent)then\n            if self.state=='visible' then self.intent.deckChoiceRecovery=intent.deckChoiceRecovery end\n            return false\n        end\n        local departure=self.departure\n        local exiting=requestTransition(intent)"
-   },
-   {
-    "at": 484,
+    "at": 480,
     "before": "        return gate.epoch==ticket\n    end\n    local function paintRecovery(self,failed,ticket,narration)\n        local message=cover:GetChild('message')\n        if self.epoch~=ticket then return false end\n        if message then\n            local show=failed or not narration and self.state=='preparing' and self.wait>=slowWait\n            local text=failed and '画面暂未准备完成，可返回。' or '正在准备画面…'\n            if message.visible~=show then message:SetVisible(show)end\n            if self.epoch~=ticket then return false end\n            if message.text~=text then message.text=text end\n        end\n        local recovery=cover:GetChild('cancel')\n        if self.epoch~=ticket then return false end\n        if recovery and recovery.visible~=failed then recovery:SetVisible(failed)end\n        return self.epoch==ticket",
     "after": "        return gate.epoch==ticket\n    end\n    local function paintRecoveryMessage(failed,ticket,narration,retry)\n        local message=cover:GetChild('message')\n        if gate.epoch~=ticket then return false end\n        if not message then return true end\n        local show=failed or not narration and gate.state=='preparing' and gate.wait>=slowWait\n        local text=retry and '画面暂未准备完成，可重试。'\n            or failed and '画面暂未准备完成，可返回。' or '正在准备画面…'\n        if message.visible~=show then message:SetVisible(show)end\n        if gate.epoch~=ticket then return false end\n        if message.text~=text then message.text=text end\n        return gate.epoch==ticket\n    end\n    local defaultRecoveryLabel\n    local function paintRecoveryLabel(recovery,retry,ticket)\n        local label=recovery:GetChild('label')\n        if gate.epoch~=ticket then return false end\n        if not label then return true end\n        defaultRecoveryLabel=defaultRecoveryLabel or label.text\n        local text=retry and '重试' or defaultRecoveryLabel\n        if label.text~=text then label.text=text end\n        return gate.epoch==ticket\n    end\n    local function paintRecovery(self,failed,ticket,narration)\n        local retry=failed and self.intent.mandatoryChoice\n        if not paintRecoveryMessage(failed,ticket,narration,retry)then return false end\n        local recovery=cover:GetChild('cancel')\n        if self.epoch~=ticket then return false end\n        if recovery and failed and (retry or defaultRecoveryLabel)\n            and not paintRecoveryLabel(recovery,retry,ticket) then return false end\n        if recovery and recovery.visible~=failed then recovery:SetVisible(failed)end\n        return self.epoch==ticket"
+   },
+   {
+    "at": 631,
+    "before": "        if not self:request(intent) and not unchanged then return false end\n        if not same(intent,self.intent)then return false end\n        if self.state=='visible' or needsRecovery(self)then return false end\n        local ticket=self.epoch\n        local value,reason,progress=readiness(ready,intent)",
+    "after": "        if not self:request(intent) and not unchanged then return false end\n        if not same(intent,self.intent)then return false end\n        if self.state=='visible' then\n            self.intent.deckChoiceRecovery=intent.deckChoiceRecovery\n            return false\n        end\n        if needsRecovery(self)then return false end\n        local ticket=self.epoch\n        local value,reason,progress=readiness(ready,intent)"
    }
   ]
  }
@@ -105,9 +105,8 @@ function choiceRetryBinding(path,raw){
  const lf=source.replaceAll('\r\n','\n');
  if(source!==lf&&source!==lf.replaceAll('\n','\r\n'))return;
  const identity={sha256:proof.afterSha256,gitBlob:proof.afterBlob};
- if(exactSourceMatches(lf,identity))return {proof,identity,lf,source,buffered};
+ if(exactSourceMatches(lf,identity))return {proof,lf,source,buffered};
 }
-export const hotfixChoiceRetryIdentity=(path,raw)=>choiceRetryBinding(path,raw)?.identity;
 export function beforeHotfixChoiceRetry(path,raw){
  const binding=choiceRetryBinding(path,raw);
  if(!binding)return raw;

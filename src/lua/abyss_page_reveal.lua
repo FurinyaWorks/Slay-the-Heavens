@@ -340,11 +340,7 @@ function M.new(cover,ready,onIntent,frames,motion)
         return gate.epoch==ticket
     end
     function gate:request(intent)
-        if self.state=='abandoned' then return false end
-        if same(intent,self.intent)then
-            if self.state=='visible' then self.intent.deckChoiceRecovery=intent.deckChoiceRecovery end
-            return false
-        end
+        if self.state=='abandoned' or same(intent,self.intent)then return false end
         local departure=self.departure
         local exiting=requestTransition(intent)
         self.departure=nil
@@ -635,7 +631,11 @@ function M.new(cover,ready,onIntent,frames,motion)
         local unchanged=same(intent,self.intent)
         if not self:request(intent) and not unchanged then return false end
         if not same(intent,self.intent)then return false end
-        if self.state=='visible' or needsRecovery(self)then return false end
+        if self.state=='visible' then
+            self.intent.deckChoiceRecovery=intent.deckChoiceRecovery
+            return false
+        end
+        if needsRecovery(self)then return false end
         local ticket=self.epoch
         local value,reason,progress=readiness(ready,intent)
         if ticket~=self.epoch then return false end
