@@ -28,8 +28,7 @@ const reviewedContracts=Object.freeze({
 });
 const readingOwner=path=>productionReadingBackflowOwns(path)||path==='src/lua/abyss_battle_card_layout.lua'||path==='src/lua/abyss_viewport.lua';
 export function readSelectionProductionOwners(read,readOwner){
- const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead((path,encoding)=>{
-  const raw=read(path,encoding);
+ const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{
   const source=Buffer.isBuffer(raw)?raw.toString('utf8'):raw;
   // The Selection reader authenticates the entire release entrance cohort from raw checkout bytes.
   if(releaseEntranceOwns(path)||productionReadingBackflowOwns(path)||path===selectionNodeNoticePath||beforeOfficialCharacterBackflow(path,source)!==source)return raw;

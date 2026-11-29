@@ -1,4 +1,5 @@
 import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
+import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';
 import {beforeMapRoomReplayCohort} from './develop-replay-merge-source.mjs';
 import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay} from './release-detached-backflow-source.mjs';
 import {beforeReleaseCandidateCiSource,releaseCandidateCiPriorIdentity} from './release-v220-ci-repair-source.mjs';
@@ -730,6 +731,15 @@ const layoutCalibrationReceipts=Object.freeze({
  },
 });
 export function readCalibrationReceiptInput(path,digest,read,readCurrent=readFileSync){
+ if(typeof digest==='string'&&digest===hotfixHandFocusPriorSha256(path)){
+  const raw=readCurrent(path,'utf8');
+  const source=beforeHotfixHandFocusSource(path,raw);
+  assert(typeof source==='string','current hand focus calibration source: '+path);
+  const normalized=lf(source);
+  assert((source===normalized||source===normalized.replaceAll('\n','\r\n'))&&hash(normalized)===digest,
+   'exact historical hand focus calibration input: '+path);
+  return normalized;
+ }
  if(path===bgmResumeReceipt.path&&digest===bgmResumeReceipt.before.sha256){
   const source=readCurrent(path,'utf8');
   assert(typeof source==='string','current BGM calibration receipt changed: '+path);

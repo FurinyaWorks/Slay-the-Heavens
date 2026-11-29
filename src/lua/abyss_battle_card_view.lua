@@ -165,8 +165,9 @@ local function rewardFace(context,definition,display,id,slot)
     return definition,display,missing,upgraded
 end
 
-local function handMetadata(battle)
-    if battle then return battle.turn,#battle.hand end
+local function handMetadata(view,fighting)
+    local battle=fighting and view.run and view.run.combat
+    if battle then return battle,battle.turn,#battle.hand end
 end
 local function localBattle(view)
     local run=view.run
@@ -224,23 +225,6 @@ local function writeBorder(box,definition,enabled,hot,tint)
     tint(box:GetChild("border"), hot and C.goldBright
         or enabled and (C.rarity[definition.rarity] or C.line) or C.line)
 end
-local function refreshHandCard(view,controls,entry,battle,instance,slot,hot,selected)
-    if entry.hot~=hot then
-        entry.hot=hot
-        local point=controls.placeCard(entry.box,#battle.hand,slot-1,hot,true)
-        entry.target=handTarget(point)
-        entry.box:GetChild('glow'):SetVisible(hot)
-        local definition=Combat.cardDefinition(battle,instance)
-        if not CardSkin.paintFocus(entry.box,definition,hot,controls.tint) then
-            writeBorder(entry.box,definition,Combat.canPlay(battle,instance.uid,view.target),hot,controls.tint)
-        end
-    end
-    if Theme.presentationProfile=='official-assets-first' and entry.selected~=selected then
-        local rim=entry.box:GetChild('nativePlayableRim')
-        CardGlow.bind(entry.box,rim,rim.visible,controls.platform,selected,instance.uid)
-    end
-    entry.selected=selected
-end
 local function reorderHand(hand,poses,previous,top)
     if previous==top then return end
     -- Restore the returned card to its fan order, then raise the new focus.
@@ -286,6 +270,7 @@ function M.new(view, controls)
     local dragTarget, dragPose, enemyPosition = controls.dragTarget, controls.dragPose, controls.enemyPosition
     local handBattle,handPoses,previousPiles=nil,{},{}
     local handSuspended=false
+    local handPaint,handPlayable=0,false
     -- Ten physical hand slots own their native animation handles until explicit
     -- release. Weak leaf caches alone cannot retire Tweens after userdata GC.
     local glowBoxes={}
@@ -304,8 +289,10 @@ function M.new(view, controls)
     end
     local function handPose(box,instance,count,index,hot)
         -- placeCard and drag write the same native geometry outside this cache.
+        local paint=handPaint
         handGeometry[box]=nil
         local point=placeCard(box,count,index,hot)
+        if handPaint~=paint then return end
         local target=handTarget(point)
         local entry=handPoses[instance.uid]
         if not entry then
@@ -323,6 +310,7 @@ function M.new(view, controls)
         entry.box,entry.target,entry.visible,entry.hot=box,target,true,hot
         entry.selected=instance.uid==view.selected
         applyHandPose(entry,handGeometryOwner)
+        if handPaint~=paint then return end
         return {entry.current.x,entry.current.y}
     end
     local function writeName(box, card)
@@ -356,16 +344,17 @@ function M.new(view, controls)
             card.instance and card.instance.uid)end
     end
 
-    local function place(box, card, context, i)
+    local function place(box, card, context, i, hovered)
         local pose
         if context.reward and not context.fighting then
             pose = placeReward(box, #context.rewards, i, view.rewardView.cards[i], view.hover == i)
         else
             local count = context.fighting and #context.battle.hand or #context.rewards
-            local hot=card.selected==true or context.active and view.hover==i
-            pose=card.instance and handPose(box,card.instance,count,i-1,hot) or placeCard(box,count,i-1,hot)
+            local hot=card.selected==true or hovered
+            if card.instance then pose=handPose(box,card.instance,count,i-1,hot)
+            else pose=placeCard(box,count,i-1,hot) end
         end
-        if card.instance then view.cardPositions[card.instance.uid] = pose end
+        if card.instance and pose then view.cardPositions[card.instance.uid] = pose end
     end
 
     local function slotCard(context, instance, id, slot)
@@ -400,7 +389,12 @@ function M.new(view, controls)
         end
     end
 
+    local function slotHovered(context,slot)
+        return view.hover == slot and (context.reward or context.active and controls.handHoverReady())
+    end
+
     local function renderSlot(context, i, aimUid, aimTarget)
+        local paint=handPaint
         local box = child("card" .. i)
         if Theme.presentationProfile=='official-assets-first' then
             if glowBoxes[i] and glowBoxes[i]~=box then CardGlow.clear(glowBoxes[i])end
@@ -409,28 +403,33 @@ function M.new(view, controls)
         local instance = context.fighting and context.battle.hand[i]
         local id = instance and instance.cardId or context.rewards[i]
         box:SetVisible(id ~= nil and id ~= false)
+        if handPaint~=paint then return end
         if not id then CardGlow.clear(box);CardDisplay.clearNativeArt(box);return end
         local card = slotCard(context, instance, id, i)
         writeName(box, card)
         writeDetails(box, card, context.battle, aimUid, aimTarget)
-        local hovered = view.hover == i and (context.reward or context.active)
+        local hovered = slotHovered(context,i)
         writeFrame(box, card, hovered)
         writeSkin(box,card,context,hovered)
-        place(box, card, context, i)
+        if handPaint~=paint then return end
+        place(box, card, context, i, hovered)
         return card, (card.selected or hovered) and box or nil
     end
 
     local function suspendHand()
+        handPaint=handPaint+1
         if not handSuspended then handSuspended=releaseCoveredHand(child) end
     end
     local function renderCards(data, presentation, battle, fighting, active, reward, picking)
+        handPaint=handPaint+1
+        local paint=handPaint
         handSuspended=false
         local context = { data = data, presentation = presentation, battle = battle, fighting = fighting,run=view.run,
             active = active, reward = reward, rewards = picking and Run.rewardOptions(view.run) or {} }
         local aimUid, aimTarget = currentAim(view,dragTarget)
-        local current=fighting and view.run and view.run.combat
+        local current,turn,count=handMetadata(view,fighting)
         syncHandViewport(current)
-        handTurn,handCount=handMetadata(current)
+        handTurn,handCount=turn,count
         recentDrawOrigins,eventTail=reshuffledOrigins(fighting and battle,eventTail)
         for _,entry in pairs(handPoses) do entry.visible=false end
         view.cardPositions = {}
@@ -438,33 +437,63 @@ function M.new(view, controls)
         handTop=nil
         for i = 1, 10 do
             local card, hotBox = renderSlot(context, i, aimUid, aimTarget)
+            if handPaint~=paint then return handPlayable end
             if card then playable = playable or card.enabled end
             if hotBox then selectedBox,handTop=hotBox,i end
         end
         for uid,entry in pairs(handPoses) do if not entry.visible then handPoses[uid]=nil end end
         previousPiles=pileMembership(fighting and battle)
         openingHand=false
+        handPlayable=playable
         if selectedBox then selectedBox:SetAsLastSibling() end
         return playable
     end
     local function geometryPorts()
         return {battle=handBattle,turn=handTurn,count=handCount,width=handWidth,height=handHeight,poses=handPoses,child=child}
     end
+    local function refreshSlotFocus(battle,instance,slot,hovered,paint)
+        local entry=handPoses[instance.uid]
+        local selected=instance.uid==view.selected
+        local hot=selected or hovered
+        if entry.hot~=hot then
+            local box,definition=entry.box,Combat.cardDefinition(battle,instance)
+            entry.hot=hot
+            entry.target=handTarget(placeCard(box,#battle.hand,slot-1,hot,true))
+            -- The current projection owns the slot even if this geometry write reenters.
+            handGeometry[box]=nil
+            applyHandPose(entry,handGeometryOwner)
+            if handPaint~=paint then return end
+            box:GetChild('glow'):SetVisible(hot)
+            if not CardSkin.paintFocus(box,definition,hot,tint) then
+                writeBorder(box,definition,Combat.canPlay(battle,instance.uid,view.target),hot,tint)
+            end
+        end
+        if Theme.presentationProfile=='official-assets-first' and entry.selected~=selected then
+            local rim=entry.box:GetChild('nativePlayableRim')
+            CardGlow.bind(entry.box,rim,rim.visible,controls.platform,selected,instance.uid)
+        end
+        entry.selected=selected
+        return hot
+    end
+    local function refreshHandFocus(battle)
+        local hovered=controls.handHoverReady() and view.hover
+        handPaint=handPaint+1
+        local paint=handPaint
+        local top
+        for slot,instance in ipairs(battle.hand)do
+            if refreshSlotFocus(battle,instance,slot,slot==hovered,paint) then top=slot end
+            if handPaint~=paint then return false end
+        end
+        reorderHand(battle.hand,handPoses,handTop,top)
+        if handPaint==paint then handTop=top;return true end
+        return false
+    end
     local function refreshHover()
         local battle=localBattle(view)
         if not battle or view.carry or view.gesture and (view.gesture.moving or view.info) then return false end
         -- A fresh hand press can retire carry before hiding its native aim and target preview.
         if child('dragLayer').visible or not matchingHand(view,battle,geometryPorts()) then return false end
-        local top
-        for slot,instance in ipairs(battle.hand)do
-            local selected=instance.uid==view.selected
-            local hot=slot==view.hover or selected
-            refreshHandCard(view,controls,handPoses[instance.uid],battle,instance,slot,hot,selected)
-            if hot then top=slot end
-        end
-        reorderHand(battle.hand,handPoses,handTop,top)
-        handTop=top
-        return true
+        return refreshHandFocus(battle)
     end
 
     local function placeDraggedCard(box, g, aiming, dt)
@@ -593,16 +622,40 @@ function M.new(view, controls)
         if aim.blend and aim.blend < 1 then aim.blend = math.min(1, aim.blend + dt/(D.aimRetarget or 0.12)) end
         renderDrag(held.drawnValid, held.drawnTarget, held.drawnAiming, true, dt)
     end
+    local function aimContext(battle)
+        return {data=view.data,presentation=view.presentation,battle=battle,fighting=true,run=view.run,active=true,rewards={}}
+    end
+    local function refreshRetiredDrag(g)
+        local battle=localBattle(view)
+        if not battle or view.info or not matchingHand(view,battle,geometryPorts()) then return false end
+        local instance=battle.hand[g.slot]
+        if g.battle~=battle or g.turn~=battle.turn or not instance or g.uid~=instance.uid then return false end
+        local context=aimContext(battle)
+        if not refreshHandFocus(battle) then return false end
+        local paint=handPaint
+        local currentTop=handTop
+        renderSlot(context,g.slot)
+        if handPaint~=paint then return false end
+        reorderHand(battle.hand,handPoses,g.slot,currentTop)
+        controls.renderAimActors(context)
+        controls.renderPlayArea(context)
+        renderDrag()
+        return handPaint==paint
+    end
     local function refreshAim(g,valid,target,aiming)
         local battle=localAimBattle(view,geometryPorts(),g)
         if not battle or view.info or not controls.renderAimActors then return false end
         -- Fresh card values for the owned UID; no retained core snapshot/preview.
-        local context={data=view.data,presentation=view.presentation,battle=battle,fighting=true,run=view.run,active=true,rewards={}}
+        if not refreshHandFocus(battle) then return false end
+        local paint=handPaint
+        local context=aimContext(battle)
         controls.renderAimActors(context)
+        if handPaint~=paint then return false end
         local _,top=renderSlot(context,g.slot,g.uid,target)
+        if handPaint~=paint then return false end
         if top then top:SetAsLastSibling()end
         renderDrag(valid,target,aiming,true)
-        return true
+        return handPaint==paint
     end
     local function update(dt)
         if handSuspended then return end
@@ -619,9 +672,11 @@ function M.new(view, controls)
         end
     end
     local function destroy()
+        handPaint=handPaint+1
         for _,box in pairs(glowBoxes)do CardGlow.clear(box)end
         glowBoxes={}
     end
-    return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = renderDrag, refreshHover=refreshHover, refreshAim=refreshAim, update = update, destroy=destroy }
+    return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = renderDrag, refreshHover=refreshHover,
+        refreshAim=refreshAim, refreshRetiredDrag=refreshRetiredDrag, update = update, destroy=destroy }
 end
 return M

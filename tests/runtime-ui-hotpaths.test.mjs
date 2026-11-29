@@ -10,6 +10,12 @@ for(const name of ['runtime_ui_hotpaths','hand_geometry_cache','potion_drag_hotp
  const result=runLua(`tests/lua/${name}.lua`);
  assert.equal(result.status,0,result.stdout+result.stderr);
 });
+for(const caseName of ['hover-leave','fresh-press','passive-help','drag-switch','play-and-draw','interrupted-drag',
+ 'replacement-slot','help-retirement','hover-reentry','drag-reentry','battle-reentry'])test(`battle hand focus: ${caseName}`,()=>{
+ const result=runLua('tests/lua/support/battle_hand_focus.lua',{caseName});
+ assert.equal(result.status,0,result.stdout+result.stderr);
+ assert.match(result.stdout,/BATTLE_HAND_FOCUS_PASS/);
+});
 function assertLaneTrajectory(stdout){
  const lines=text=>text.split(/\r?\n/).filter(line=>line.startsWith('RUNTIME_TRAJECTORY '));
  const actual=lines(stdout),before=lines(readFileSync('docs/evidence/m9-runtime-20261103/baseline-trajectory.txt','utf8'));

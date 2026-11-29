@@ -9,6 +9,8 @@ import {beforeSelectionNodeNoticeSource,selectionNodeNoticePath} from './ui-sele
 import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,readBeforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';
 import {beforeShopPurchaseOwner,shopPurchaseOwner} from './shop-deck-purchase-source.mjs';
 import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
+import {assertHotfixPortraitFeedbackCurrent} from './release-enemy-clearance-source.mjs';
+import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';
 
 const replayBase='02dcb2466b2c90308f9a9e42896c2c5af3ed288c';
 const renamedOwners=Object.freeze({
@@ -64,10 +66,16 @@ function reviewedSelectionOwners(){
 // The original replay still walks and checks its whole closure. Bind only
 // known current owners here and reread each one whenever that closure asks.
 export function reviewedSelectionRead(read=readFileSync){
- const readMaster=readBeforeMasterBackflowSource(read);
+ const readRuntime=(path,...args)=>{
+  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));
+  const source=beforeHotfixHandFocusSource(path,raw);
+  if(hotfixHandFocusPriorSha256(path))assert.notEqual(source,raw,'fresh current production owner: '+path);
+  return source;
+ };
+ const readMaster=readBeforeMasterBackflowSource(readRuntime);
  const readCurrent=(path,encoding)=>{
   if(path===selectionNodeNoticePath)return beforeSelectionNodeNoticeSource(path,read(path,encoding));
-  if(productionReadingBackflowOwns(path))return read(path,encoding);
+  if(productionReadingBackflowOwns(path))return readRuntime(path,encoding);
   return readMaster(path,encoding);
  };
  const registered=reviewedSelectionOwners();
