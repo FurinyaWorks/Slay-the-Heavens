@@ -14,7 +14,7 @@ export function runSeed(seed,mutation){
    const source=readFileSync('src/lua/abyss_colorless_cards.lua','utf8');assert.equal(source.split(mutation.before).length,2,'one exact source mutation');
    prelude=`package.preload['abyss_colorless_cards']=function()return assert(load(${toLua(source.replace(mutation.before,mutation.after))}))()end;`;
   }
-  const path=join(directory,'case.lua');writeFileSync(path,`${prelude}dofile('tests/lua/support/deep_breath_vectors.lua')(${toLua(fixture.cases.filter(row=>row.seed===seed))})`);
+  const path=join(directory,'case.lua');writeFileSync(path,`${prelude}dofile('tests/lua/support/rng/deep_breath_vectors.lua')(${toLua(fixture.cases.filter(row=>row.seed===seed))})`);
   return runLua(path);
  }finally{rmSync(directory,{recursive:true,force:true});}
 }
