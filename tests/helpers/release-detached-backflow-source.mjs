@@ -2198,6 +2198,49 @@ const coveredHandHelperReplay={
  ]
 };
 
+const rewardPublicationReplay=Object.freeze({
+ "path": "tests/helpers/hotfix-choice-retry-source.mjs",
+ "beforeSha256": "e6d9f58824cb9ad99764f0e9eeb7a3ee63cab41efd945e1d39f53b8220750330",
+ "beforeBlob": "4f6a82d8a5e03c1b9ba3f445a16d952f91bbd847",
+ "afterSha256": "7daa3d963dab3c86a447020236af4824a76c70201b2ca1f6b382971c557e0b97",
+ "afterBlob": "06b36be0f6b4f8c01d5c452671fabf9bf79b01a9",
+ "hunks": [
+  {
+   "at": 96,
+   "before": " }\n];\nconst bindings=new Map(rows.map(row=>[row.path,row]));\nfunction choiceRetryBinding(path,raw){\n const proof=bindings.get(path);\n if(!proof)return;\n const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;",
+   "after": " }\n];\nconst rewardPublication=Object.freeze({\n \"path\": \"src/lua/abyss_page_reveal.lua\",\n \"beforeSha256\": \"efe6c8601f2c29e1476a7087d1192aef72e8734bfd4ba85d9ec920fdde3f5da7\",\n \"beforeBlob\": \"fe525ca1d398f1c66d44fa37cc23a989e66a953a\",\n \"afterSha256\": \"f903f2f28df430154ddf9d4ed6ce8a10841a94fbbc543c46d63e70f09ed0612d\",\n \"afterBlob\": \"bb951abcb4c808e2777d7c0d063a31c1b65faeab\",\n \"hunks\": [\n  {\n   \"at\": 16,\n   \"before\": \"    local before=ticket.intent\\n    if same(before,intent) then return true end\\n    if not roomPainted or not ticket.fast or before.page~='nodePanel'\\n        or before.nodeType~='event' or not before.event then return false end\\n    local painted={}\\n    for key,value in pairs(before)do painted[key]=value end\",\n   \"after\": \"    local before=ticket.intent\\n    if same(before,intent) then return true end\\n    if not roomPainted or not ticket.fast then return false end\\n    -- A reward paint can initialize the list on the battle already on screen.\\n    if before.page=='battlePanel' and before.battle and before.phase=='reward' and before.rewards==nil\\n        and intent.rewards=='list' and same(before,intent,'rewards') then\\n        ticket.changed=true\\n        return true\\n    end\\n    if before.page~='nodePanel' or before.nodeType~='event' or not before.event then return false end\\n    local painted={}\\n    for key,value in pairs(before)do painted[key]=value end\"\n  }\n ]\n});\nconst bindings=new Map(rows.map(row=>[row.path,row]));\nfunction choiceRetryBinding(raw,proof){\n if(!proof)return;\n const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;"
+  },
+  {
+   "at": 118,
+   "before": " if(source!==lf&&source!==lf.replaceAll('\\n','\\r\\n'))return;\n const identity={sha256:proof.afterSha256,gitBlob:proof.afterBlob};\n if(exactSourceMatches(lf,identity))return {proof,lf,source,buffered};\n}\nexport function beforeHotfixChoiceRetry(path,raw){\n const binding=choiceRetryBinding(path,raw);\n if(!binding)return raw;\n const {proof,lf,source,buffered}=binding;\n const restored=restoreExactFixtureHunks(proof,path,lf);\n assert(exactSourceMatches(restored,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),\n  'complete mandatory choice recovery predecessor: '+path);\n const output=source===lf?restored:restored.replaceAll('\\n','\\r\\n');\n return buffered?Buffer.from(output):output;\n}\n\nexport function beforeCurrentHotfixChoiceRetry(path,raw,message='fresh current production owner: '){\n const prior=beforeHotfixChoiceRetry(path,raw);\n if(bindings.has(path))assert.notEqual(prior,raw,message+path);\n return prior;\n}",
+   "after": " if(source!==lf&&source!==lf.replaceAll('\\n','\\r\\n'))return;\n const identity={sha256:proof.afterSha256,gitBlob:proof.afterBlob};\n if(exactSourceMatches(lf,identity))return {lf,source,buffered};\n}\nfunction restoreChoiceRetry(path,raw,proof){\n const binding=choiceRetryBinding(raw,proof);\n if(!binding)return raw;\n const {lf,source,buffered}=binding;\n const restored=restoreExactFixtureHunks(proof,path,lf);\n assert(exactSourceMatches(restored,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),\n  'complete choice recovery or reward publication predecessor: '+path);\n const output=source===lf?restored:restored.replaceAll('\\n','\\r\\n');\n return buffered?Buffer.from(output):output;\n}\n\nfunction beforeRewardPublication(path,raw){\n return path===rewardPublication.path?restoreChoiceRetry(path,raw,rewardPublication):raw;\n}\n\nexport function beforeHotfixChoiceRetry(path,raw){\n return restoreChoiceRetry(path,beforeRewardPublication(path,raw),bindings.get(path));\n}\n\nexport function beforeCurrentHotfixChoiceRetry(path,raw,message='fresh current production owner: '){\n const published=beforeRewardPublication(path,raw);\n if(path===rewardPublication.path)assert.notEqual(published,raw,message+path);\n const prior=restoreChoiceRetry(path,published,bindings.get(path));\n if(bindings.has(path))assert.notEqual(prior,published,message+path);\n return prior;\n}"
+  }
+ ]
+});
+const rewardHostPublicationReplay=Object.freeze({
+ "path": "tests/helpers/hotfix-deck-visibility-source.mjs",
+ "beforeSha256": "5bf31048c09b45375c6e46c417f069158f9a3a1b945ba9dee437ae3b9b7e42aa",
+ "beforeBlob": "6421e9c0d38eb49984b804347abab6df67c6482d",
+ "afterSha256": "44af639312a2d1fe2dca550cafa4f2778d67078cdde9ac7c9abe53153d1de72c",
+ "afterBlob": "06bfbc30c37e0d0b41c143244001d017354a47e5",
+ "hunks": [
+  {
+   "at": 319,
+   "before": "}\n\nexport function beforeHotfixDeckVisibility(path,raw){\n raw=beforeHotfixCoveredHandSource(path,raw);\n const actor=restoreDeckVisibility(path,raw,actorFailure(path));",
+   "after": "}\n\nconst rewardPublication=Object.freeze({\n \"path\": \"src/lua/abyss_game_ui_view.lua\",\n \"beforeSha256\": \"d00340c182019d4cfceb9927c0cde357ff9c6db751a0a0a1eb95e9c1d80c6140\",\n \"beforeBlob\": \"3d49108b1c24b5c996b498b4f2dd7faf24e2938b\",\n \"afterSha256\": \"066ce107c0338db3dfbabb21f6a865000233f1caa164b3855441a0c1bea2d1a8\",\n \"afterBlob\": \"6a9e97935ca3da97eda076a06a3050ac105d4b32\",\n \"hunks\": [\n  {\n   \"at\": 712,\n   \"before\": \"end\\nlocal function finishReveal(self,platform,roomPainted)\\n    local intent=PageReveal.intent(self)\\n    PageReveal.registerSource(platform,intent.page)\\n    if self.pageReveal then\\n        self.pageReveal:finish(intent,roomPainted)\\n        if not self.selectionMotion and self.pageReveal.localOnly and self.pageReveal:covered()then\\n            CharacterView.render(self.root:GetChild('characterPanel'),self.characterSelection,platform,false)\\n        end\\n    end\\nend\\nlocal function publishCharacter(self,platform,syncPortraits,retained)\",\n   \"after\": \"end\\nlocal function finishReveal(self,platform,roomPainted)\\n    if self.disabled then return false end\\n    local intent=PageReveal.intent(self)\\n    PageReveal.registerSource(platform,intent.page)\\n    if self.pageReveal then\\n        self.pageReveal:finish(intent,roomPainted)\\n        if self.disabled then return false end\\n        if not self.selectionMotion and self.pageReveal.localOnly and self.pageReveal:covered()then\\n            CharacterView.render(self.root:GetChild('characterPanel'),self.characterSelection,platform,false)\\n        end\\n    end\\nend\\nlocal function revealPainted(self,run,battle,render)\\n    if self.mode~='battle' then return self.nodeUI.visible and not self.nodeUI.pendingOwner end\\n    local view=self.battleUI\\n    return battle and visibilityRunCurrent(self,run,battle) and run.phase=='reward'\\n        and view.active and view.viewRun==run and view.viewBattle==battle and view.rewardScreen=='list'\\n        and view.rewardRender==render and view.completedRender==render\\nend\\nlocal function publishCharacter(self,platform,syncPortraits,retained)\"\n  },\n  {\n   \"at\": 839,\n   \"before\": \"            local coveredPaint,recoverBattle,current=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)\\n            if current==false then return end\\n            renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,coveredPaint,recoverBattle)\\n            bgm:update(self.settlementRequested and \\\"stop\\\" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))\",\n   \"after\": \"            local coveredPaint,recoverBattle,current=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)\\n            if current==false then return end\\n            local battle,render=run and run.combat,(self.battleUI.rewardRender or 0)+1\\n            renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,coveredPaint,recoverBattle)\\n            bgm:update(self.settlementRequested and \\\"stop\\\" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))\"\n  },\n  {\n   \"at\": 847,\n   \"before\": \"            local retained=syncPortraits()\\n            CardSkin.endFrame(surfaceFrame,surfaceScopes(self))\\n            finishReveal(self,platform,self.nodeUI.visible and not self.nodeUI.pendingOwner)\\n            publishCharacter(self,platform,syncPortraits,retained)\\n            paintReveal(self)\",\n   \"after\": \"            local retained=syncPortraits()\\n            CardSkin.endFrame(surfaceFrame,surfaceScopes(self))\\n            if finishReveal(self,platform,revealPainted(self,run,battle,render))==false then return end\\n            publishCharacter(self,platform,syncPortraits,retained)\\n            paintReveal(self)\"\n  }\n ]\n});\nconst rewardPublicationReceipt=path=>path===rewardPublication.path?rewardPublication:undefined;\n\nexport function beforeHotfixDeckVisibility(path,raw){\n raw=restoreDeckVisibility(path,raw,rewardPublicationReceipt(path));\n raw=beforeHotfixCoveredHandSource(path,raw);\n const actor=restoreDeckVisibility(path,raw,actorFailure(path));"
+  },
+  {
+   "at": 354,
+   "before": "\nexport function beforeCurrentDeckVisibility(path,raw){\n const covered=beforeHotfixCoveredHandSource(path,raw);\n if(path.startsWith('src/lua/')&&coveredHandReceipt(path))",
+   "after": "\nexport function beforeCurrentDeckVisibility(path,raw){\n const reward=restoreDeckVisibility(path,raw,rewardPublicationReceipt(path));\n if(rewardPublicationReceipt(path))\n  assert.notStrictEqual(reward,raw,'fresh current production owner: '+path+' (production source)');\n raw=reward;\n const covered=beforeHotfixCoveredHandSource(path,raw);\n if(path.startsWith('src/lua/')&&coveredHandReceipt(path))"
+  },
+  {
+   "at": 376,
+   "before": "\nexport function hotfixDeckVisibilityIdentity(path,raw){\n const hand=coveredHandReceipt(path);\n if(hand&&beforeHotfixCoveredHandSource(path,raw)!==raw)return {sha256:hand.afterSha256,gitBlob:hand.afterBlob};",
+   "after": "\nexport function hotfixDeckVisibilityIdentity(path,raw){\n const reward=rewardPublicationReceipt(path);\n if(reward&&restoreDeckVisibility(path,raw,reward)!==raw)return {sha256:reward.afterSha256,gitBlob:reward.afterBlob};\n const hand=coveredHandReceipt(path);\n if(hand&&beforeHotfixCoveredHandSource(path,raw)!==raw)return {sha256:hand.afterSha256,gitBlob:hand.afterBlob};"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2258,14 +2301,14 @@ export const currentDetachedInputs=Object.freeze({
  [choiceSelectionContinuation.path]:choiceSelectionContinuation.afterSha256,
  [choiceEntranceContinuation.path]:choiceEntranceContinuation.afterSha256,
  [choiceRetirementContinuation.path]:choiceRetirementContinuation.afterSha256,
- 'tests/helpers/hotfix-choice-retry-source.mjs':'e6d9f58824cb9ad99764f0e9eeb7a3ee63cab41efd945e1d39f53b8220750330',
+ [rewardPublicationReplay.path]:rewardPublicationReplay.afterSha256,
  ...Object.fromEntries(deckVisibilityReplayContinuations.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(abandonedMatchReplayContinuations.map(row=>[row.path,row.afterSha256])),
  [deckModelContinuation.path]:deckModelContinuation.afterSha256,
  [deckActorFailureReplay.path]:deckActorFailureReplay.afterSha256,
  ...Object.fromEntries(intentVisibilityReplay.map(row=>[row.path,row.afterSha256])),
  [intentVisibilityIntegrationReplay.path]:intentVisibilityIntegrationReplay.afterSha256,
- [coveredHandHelperReplay.path]:coveredHandHelperReplay.afterSha256,
+ [rewardHostPublicationReplay.path]:rewardHostPublicationReplay.afterSha256,
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2525,6 +2568,8 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,rewardPublicationReplay);
+ raw=beforePreviewClosureContinuation(path,raw,rewardHostPublicationReplay);
  raw=beforePreviewClosureContinuation(path,raw,coveredHandHelperReplay);
  raw=beforePreviewClosureContinuation(path,raw,intentVisibilityIntegrationReplay);
  raw=beforePreviewClosureContinuation(path,raw,deckActorFailureReplay);

@@ -319,7 +319,34 @@ export function beforeHotfixCoveredHandSource(path,raw){
  return restoreDeckVisibility(path,raw,coveredHandReceipt(path));
 }
 
+const rewardPublication=Object.freeze({
+ "path": "src/lua/abyss_game_ui_view.lua",
+ "beforeSha256": "d00340c182019d4cfceb9927c0cde357ff9c6db751a0a0a1eb95e9c1d80c6140",
+ "beforeBlob": "3d49108b1c24b5c996b498b4f2dd7faf24e2938b",
+ "afterSha256": "066ce107c0338db3dfbabb21f6a865000233f1caa164b3855441a0c1bea2d1a8",
+ "afterBlob": "6a9e97935ca3da97eda076a06a3050ac105d4b32",
+ "hunks": [
+  {
+   "at": 712,
+   "before": "end\nlocal function finishReveal(self,platform,roomPainted)\n    local intent=PageReveal.intent(self)\n    PageReveal.registerSource(platform,intent.page)\n    if self.pageReveal then\n        self.pageReveal:finish(intent,roomPainted)\n        if not self.selectionMotion and self.pageReveal.localOnly and self.pageReveal:covered()then\n            CharacterView.render(self.root:GetChild('characterPanel'),self.characterSelection,platform,false)\n        end\n    end\nend\nlocal function publishCharacter(self,platform,syncPortraits,retained)",
+   "after": "end\nlocal function finishReveal(self,platform,roomPainted)\n    if self.disabled then return false end\n    local intent=PageReveal.intent(self)\n    PageReveal.registerSource(platform,intent.page)\n    if self.pageReveal then\n        self.pageReveal:finish(intent,roomPainted)\n        if self.disabled then return false end\n        if not self.selectionMotion and self.pageReveal.localOnly and self.pageReveal:covered()then\n            CharacterView.render(self.root:GetChild('characterPanel'),self.characterSelection,platform,false)\n        end\n    end\nend\nlocal function revealPainted(self,run,battle,render)\n    if self.mode~='battle' then return self.nodeUI.visible and not self.nodeUI.pendingOwner end\n    local view=self.battleUI\n    return battle and visibilityRunCurrent(self,run,battle) and run.phase=='reward'\n        and view.active and view.viewRun==run and view.viewBattle==battle and view.rewardScreen=='list'\n        and view.rewardRender==render and view.completedRender==render\nend\nlocal function publishCharacter(self,platform,syncPortraits,retained)"
+  },
+  {
+   "at": 839,
+   "before": "            local coveredPaint,recoverBattle,current=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)\n            if current==false then return end\n            renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,coveredPaint,recoverBattle)\n            bgm:update(self.settlementRequested and \"stop\" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))",
+   "after": "            local coveredPaint,recoverBattle,current=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)\n            if current==false then return end\n            local battle,render=run and run.combat,(self.battleUI.rewardRender or 0)+1\n            renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,coveredPaint,recoverBattle)\n            bgm:update(self.settlementRequested and \"stop\" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))"
+  },
+  {
+   "at": 847,
+   "before": "            local retained=syncPortraits()\n            CardSkin.endFrame(surfaceFrame,surfaceScopes(self))\n            finishReveal(self,platform,self.nodeUI.visible and not self.nodeUI.pendingOwner)\n            publishCharacter(self,platform,syncPortraits,retained)\n            paintReveal(self)",
+   "after": "            local retained=syncPortraits()\n            CardSkin.endFrame(surfaceFrame,surfaceScopes(self))\n            if finishReveal(self,platform,revealPainted(self,run,battle,render))==false then return end\n            publishCharacter(self,platform,syncPortraits,retained)\n            paintReveal(self)"
+  }
+ ]
+});
+const rewardPublicationReceipt=path=>path===rewardPublication.path?rewardPublication:undefined;
+
 export function beforeHotfixDeckVisibility(path,raw){
+ raw=restoreDeckVisibility(path,raw,rewardPublicationReceipt(path));
  raw=beforeHotfixCoveredHandSource(path,raw);
  const actor=restoreDeckVisibility(path,raw,actorFailure(path));
  const prior=restoreDeckVisibility(path,actor,activationReceipt(path));
@@ -327,6 +354,10 @@ export function beforeHotfixDeckVisibility(path,raw){
 }
 
 export function beforeCurrentDeckVisibility(path,raw){
+ const reward=restoreDeckVisibility(path,raw,rewardPublicationReceipt(path));
+ if(rewardPublicationReceipt(path))
+  assert.notStrictEqual(reward,raw,'fresh current production owner: '+path+' (production source)');
+ raw=reward;
  const covered=beforeHotfixCoveredHandSource(path,raw);
  if(path.startsWith('src/lua/')&&coveredHandReceipt(path))
   assert.notStrictEqual(covered,raw,'fresh current production owner: '+path+' (covered hand)');
@@ -345,6 +376,8 @@ export function beforeCurrentDeckVisibility(path,raw){
 }
 
 export function hotfixDeckVisibilityIdentity(path,raw){
+ const reward=rewardPublicationReceipt(path);
+ if(reward&&restoreDeckVisibility(path,raw,reward)!==raw)return {sha256:reward.afterSha256,gitBlob:reward.afterBlob};
  const hand=coveredHandReceipt(path);
  if(hand&&beforeHotfixCoveredHandSource(path,raw)!==raw)return {sha256:hand.afterSha256,gitBlob:hand.afterBlob};
  const actor=actorFailure(path);
