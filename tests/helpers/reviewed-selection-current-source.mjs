@@ -8,6 +8,7 @@ import {visualSelectionOwnerRead} from './visual-selection-source.mjs';
 import {beforeSelectionNodeNoticeSource,selectionNodeNoticePath} from './ui-selection-current-source.mjs';
 import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,readBeforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';
 import {beforeShopPurchaseOwner,shopPurchaseOwner} from './shop-deck-purchase-source.mjs';
+import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
 
 const replayBase='02dcb2466b2c90308f9a9e42896c2c5af3ed288c';
 const renamedOwners=Object.freeze({
@@ -72,6 +73,12 @@ export function reviewedSelectionRead(read=readFileSync){
  const registered=reviewedSelectionOwners();
  const readOwner=visualSelectionOwnerRead(readCurrent);
  const reviewed=(path,encoding='utf8')=>{
+  if(path===bgmResumeReceipt.path){
+   const live=read(path,'utf8');
+   const source=beforeHotfixBgmResume(path,live);
+   assert.notEqual(source,live,'fresh current production owner: '+path);
+   return encoding==='utf8'?source:Buffer.from(source);
+  }
   if(path===shopPurchaseOwner||path===runCostsPath){
    const live=read(path,'utf8');
    const source=path===shopPurchaseOwner?beforeShopPurchaseOwner(path,live):beforeRunCostTriage(live);

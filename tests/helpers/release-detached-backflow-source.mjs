@@ -787,6 +787,25 @@ const mapOwnerReplayContinuation=Object.freeze([
   ]
  }
 ]);
+const bgmResumeReplayContinuation=Object.freeze({
+ "path": "tests/helpers/reviewed-selection-current-source.mjs",
+ "beforeSha256": "9a6c53df8e822e3a2b493ecdb109d401b51ff9da97447dfda4c1f3e730c0e389",
+ "beforeBlob": "8539a965915a22d18c48b27b69dd9c25f66c558d",
+ "afterSha256": "6ff6bc9600c34084be053233c76e52de8bbad0bafcb873cf89cd477145dc8219",
+ "afterBlob": "48066e75f623853c3235f48c08b4d072b47ac519",
+ "hunks": [
+  {
+   "at": 9,
+   "before": "import {beforeShopPurchaseOwner,shopPurchaseOwner} from './shop-deck-purchase-source.mjs';",
+   "after": "import {beforeShopPurchaseOwner,shopPurchaseOwner} from './shop-deck-purchase-source.mjs';\nimport {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';"
+  },
+  {
+   "at": 74,
+   "before": " const reviewed=(path,encoding='utf8')=>{",
+   "after": " const reviewed=(path,encoding='utf8')=>{\n  if(path===bgmResumeReceipt.path){\n   const live=read(path,'utf8');\n   const source=beforeHotfixBgmResume(path,live);\n   assert.notEqual(source,live,'fresh current production owner: '+path);\n   return encoding==='utf8'?source:Buffer.from(source);\n  }"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -806,6 +825,8 @@ export const currentDetachedInputs=Object.freeze({
  [formationClosureContinuation.path]:formationClosureContinuation.afterSha256,
  ...Object.fromEntries(releaseDetailInventoryContinuation.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(mapOwnerReplayContinuation.map(row=>[row.path,row.afterSha256])),
+ [bgmResumeReplayContinuation.path]:bgmResumeReplayContinuation.afterSha256,
+ 'tests/helpers/hotfix-bgm-resume-source.mjs':'5e195c1e32e73e89ea109915e0cb1b16a3e85d655073db8f2bbabb0538ac586d',
  [releaseLuaInventoryClosureContinuation.path]:releaseLuaInventoryClosureContinuation.afterSha256,
  [shockwaveTipClosureContinuation.path]:shockwaveTipClosureContinuation.afterSha256,
  [hostedRewardLaneReplayContinuation.path]:hostedRewardLaneReplayContinuation.afterSha256,
@@ -1070,6 +1091,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,bgmResumeReplayContinuation);
  for(const row of mapOwnerReplayContinuation)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,hostedRewardLaneReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,shockwaveTipClosureContinuation);
