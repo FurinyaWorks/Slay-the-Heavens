@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {beforeDeckBrowserBackflow,beforeInputRetirementStsSuite} from './input-retirement-source.mjs';
 import {beforeKnownMasterBackflowSource} from './master-backflow-source.mjs';
+import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 import {inputRetirementStsWitness} from './input-retirement-sts-binding.mjs';
 import {stsStylePriorRuntime} from './sts-style-prior-runtime.mjs';
 
@@ -31,7 +32,9 @@ const retiredInputLuaTests=[
 function assertInputRetirementLuaSources(read,requireLive=false){
  let liveEpoch;
  for(const [path,[sha,id]] of Object.entries(inputRetirementLuaTests)){
-  const source=beforeKnownMasterBackflowSource(path,read(path,'utf8'));
+  const raw=read(path,'utf8');
+  const source=beforeKnownMasterBackflowSource(path,path==='tests/lua/relic_view_input.lua'
+   ?beforeReleaseEnemyClearance(path,raw):raw);
   const message='fresh Lua input retirement inventory source: '+path;
   assert(typeof source==='string'&&!source.includes('\r\r\n'),message);
   const lf=normalize(source),digest=hash(lf),gitBlob=blob(lf);
@@ -47,15 +50,16 @@ function assertInputRetirementLuaSources(read,requireLive=false){
 export function assertInputRetirementLuaCurrent(read=readFileSync){
  assertInputRetirementLuaSources(read,true);
 }
-// The live deck test is a browser-backflow successor. Bridge only this
-// historical reader at the leaf; detached callers keep their sealed helper.
+// Authenticate approved deck and relic successors at this historical reader.
+// Live Full continues to execute the current tests.
 function historicalStsSuite(paths,read){
- const readDeckWitness=(path,encoding)=>{
+ const readFixtureWitness=(path,encoding)=>{
   const source=read(path,encoding);
-  return path===deckPagesTest&&encoding==='utf8'
-   ?beforeDeckBrowserBackflow(path,beforeKnownMasterBackflowSource(path,source)):source;
+  if(encoding!=='utf8')return source;
+  if(path===deckPagesTest)return beforeDeckBrowserBackflow(path,beforeKnownMasterBackflowSource(path,source));
+  return path==='tests/relic-view-input.test.mjs'?beforeReleaseEnemyClearance(path,source):source;
  };
- return beforeInputRetirementStsSuite(paths,readDeckWitness,inputRetirementStsWitness);
+ return beforeInputRetirementStsSuite(paths,readFixtureWitness,inputRetirementStsWitness);
 }
 // These historical inventories use the prior test names. Current Full
 // inventory, discovery and runners continue to use the tests on disk.
