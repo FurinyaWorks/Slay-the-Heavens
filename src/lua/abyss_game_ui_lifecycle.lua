@@ -22,6 +22,7 @@ function M.onEngineDestroy(self)
     return function(_)
             self.disabled=true
             self.nodeUI:onEngineDestroy()
+            if self.choiceUI then self.choiceUI:onEngineDestroy() end
             abandonReveal(self)
             self.deckUI:onEngineDestroy()
             local ok,why=pcall(self.battleUI.onEngineDestroy,self.battleUI)

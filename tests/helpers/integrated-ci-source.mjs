@@ -58,6 +58,9 @@ const jsInventorySuccessors=Object.freeze({
 });
 const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';
 const intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';
+const priorIntentVisibilityVm=Object.freeze({
+ sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',
+});
 const integratedEvidenceSuccessors=Object.freeze({
  // #1047 replaced the legacy artifact handoff with the unified GIL workflow.
  'scripts/verify-delivery.mjs':{
@@ -149,7 +152,8 @@ function matchesIntegratedEvidence(path,source,binding){
 function beforeIntegrationEvidence(path,source){
  const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]
   :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;
- if(!binding||!matchesIntegratedEvidence(path,source,binding))return source;
+ if(!binding||!matchesIntegratedEvidence(path,source,binding)&&
+    (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;
  const prior=integratedCiProof.files[path].current.source;
  return source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
 }

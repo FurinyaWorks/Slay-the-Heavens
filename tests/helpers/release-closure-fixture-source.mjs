@@ -1,3 +1,4 @@
+import {beforeHotfixChoiceOwnership} from './hotfix-choice-ownership-source.mjs';
 import {beforeHotfixDeckVisibility} from './hotfix-deck-visibility-source.mjs';
 import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import {beforeHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
@@ -2680,12 +2681,86 @@ const intentVisibilityComparisonBackflow=Object.freeze([
   ]
  }
 ]);
+const intentVisibilityIntegratedInputContinuation=Object.freeze({
+ "path": "tests/helpers/integrated-ci-source.mjs",
+ "beforeSha256": "f923c4a636bea1d1da7ea5711e31907bef8d39a15a69646077ea6a468636f209",
+ "beforeBlob": "98d3b98c771512ddd396ab594d9d182b8ca05d32",
+ "afterSha256": "7cbfa460bd749d564678cf192532326cf70398cba8de5e050c67142ba337609a",
+ "afterBlob": "b23cdea72c9671a2ddd4c97b57f0b471da1f0e6e",
+ "hunks": [
+  {
+   "at": 58,
+   "before": "const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\nconst integratedEvidenceSuccessors=Object.freeze({\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow.",
+   "after": "const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\nconst priorIntentVisibilityVm=Object.freeze({\n sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',\n});\nconst integratedEvidenceSuccessors=Object.freeze({\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow."
+  },
+  {
+   "at": 152,
+   "before": " const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]\n  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n if(!binding||!matchesIntegratedEvidence(path,source,binding))return source;\n const prior=integratedCiProof.files[path].current.source;\n return source.includes('\\r\\n')?prior.replaceAll('\\n','\\r\\n'):prior;",
+   "after": " const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]\n  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\n    (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;\n const prior=integratedCiProof.files[path].current.source;\n return source.includes('\\r\\n')?prior.replaceAll('\\n','\\r\\n'):prior;"
+  }
+ ]
+});
 export function beforeIntentVisibilityComparison(path,raw){
+ raw=beforeReleaseInventoryReplayTest(path,raw,intentVisibilityIntegratedInputContinuation);
  const row=intentVisibilityComparisonBackflow.find(owner=>owner.path===path);
  return beforeReleaseInventoryReplayTest(path,raw,row);
 }
 
+const legacySourceReaderContinuations=Object.freeze([
+ {
+  "path": "tests/menu-red-source-proof.cases.mjs",
+  "beforeSha256": "a0b255cfc44d8cfc0925d54f4d1f8aa41b0134b0ec9d1281421365bfa942e3a6",
+  "beforeBlob": "8e7afe826a4a9445f61e7e0d8b404a73f606381d",
+  "afterSha256": "5d340407695a5469d701010f388775f7d165efd4448ce450b4d47dadb3d44728",
+  "afterBlob": "9b2dc668e630ca466cf571ff1e17f1946bf6a043",
+  "hunks": [
+   {
+    "at": 14,
+    "before": "import {assertMenuRedCiCurrent,preMenuRedCiSource,menuRedCiProof,renderMenuRedCiBinding} from './helpers/menu-red-ci-source.mjs';\nconst readCurrent=readSelectionProductionOwners(readFileSync,reviewedSelectionRead());\nconst raw=path=>{\n const source=readCurrent(path,'utf8');\n const history=uiEntranceOwns(path)?beforeBattlePeriphery(path,beforeChapterBattleScene(path,source)):source;",
+    "after": "import {assertMenuRedCiCurrent,preMenuRedCiSource,menuRedCiProof,renderMenuRedCiBinding} from './helpers/menu-red-ci-source.mjs';\nimport {productionReadingBackflowOwns} from './helpers/master-backflow-source.mjs';\nconst reviewed=reviewedSelectionRead();\nconst readCurrent=readSelectionProductionOwners(readFileSync,reviewed);\nconst raw=path=>{\n const source=(productionReadingBackflowOwns(path)?reviewed:readCurrent)(path,'utf8');\n const history=uiEntranceOwns(path)?beforeBattlePeriphery(path,beforeChapterBattleScene(path,source)):source;"
+   }
+  ]
+ },
+ {
+  "path": "tests/integration-source-epoch.test.mjs",
+  "beforeSha256": "414ac94797e5fd35e8fa1e18dc0973c8d475d92809022e30c218a11e047131ce",
+  "beforeBlob": "8f977698ebd95509371abade3aeb47138ff8b2e0",
+  "afterSha256": "d6133316dde3a6f225ca8590664eabcd953fe6025c914e547bf770aac2cfd0a3",
+  "afterBlob": "056b899f8f56776ed9c254710c7e3b1574593447",
+  "hunks": [
+   {
+    "at": 6,
+    "before": "import {beforePc13RewardCover,pc13RewardCoverSourcePaths} from './helpers/pc13-reward-cover-source.mjs';\nimport {authorizeReleaseUiRestore,beforeAuthenticatedReleaseUiRestore,beforeReleaseControlsGuideRemoval,releaseControlsGuideRemovalSourcePaths} from './helpers/release-ui-restore-source.mjs';",
+    "after": "import {beforePc13RewardCover,pc13RewardCoverSourcePaths} from './helpers/pc13-reward-cover-source.mjs';\nimport {readCurrentNodeDestroy} from './helpers/hotfix-node-destroy-source.mjs';\nimport {readCurrentRetirementSource} from './helpers/hotfix-retirement-source.mjs';\nimport {authorizeReleaseUiRestore,beforeAuthenticatedReleaseUiRestore,beforeReleaseControlsGuideRemoval,releaseControlsGuideRemovalSourcePaths} from './helpers/release-ui-restore-source.mjs';"
+   },
+   {
+    "at": 392,
+    "before": " const live=readSelectionProductionOwners(disk,reviewed);\n const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(disk));\n const readMapPrior=owner=>beforeSts1MapSource(owner,beforeRebasedCi(owner,read(owner)));",
+    "after": " const live=readSelectionProductionOwners(disk,reviewed);\n const lifecycle='src/lua/abyss_node_ui_lifecycle.lua';\n const readLifecycle=readCurrentRetirementSource(readCurrentNodeDestroy(disk));\n const readPc13=path=>path===lifecycle?readLifecycle(path):disk(path);\n const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(readPc13));\n const readMapPrior=owner=>beforeSts1MapSource(owner,beforeRebasedCi(owner,read(owner)));"
+   }
+  ]
+ }
+]);
+
+const gameUiAtomicRetirementTest=Object.freeze({
+ "path": "tests/game-ui-extraction-source-inverse.test.mjs",
+ "beforeSha256": "1f34a6ccb4daed6a6da58aa8b2aa9384d11d1ebeb5c0c3ce713ad82c03aaf97e",
+ "beforeBlob": "5ce98641788d97fed5a2662888053cb8ddb4d096",
+ "afterSha256": "dc0ce6719ebd6840485e46750d138d888f9c635413825ed835531f52eb21440c",
+ "afterBlob": "a20073c0d95acc692b99681c19e7085e1b79d5bb",
+ "hunks": [
+  {
+   "at": 279,
+   "before": "\ntest('combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>{",
+   "after": "\ntest('retirement refuses a disappeared prepared destination without deleting any remaining module',t=>{\n const root=mkdtempSync(join(tmpdir(),'game-ui-prepared-missing-'));\n t.after(()=>rmSync(root,{recursive:true,force:true}));\n for(const path of added){\n  const target=join(root,path),accepted=sourceEpoch.proof.targets.develop.files[path];\n  assert.equal(accepted.sha256,proof.files[path].afterSha256,'reviewed retirement fixture: '+path);\n  mkdirSync(dirname(target),{recursive:true});writeFileSync(target,accepted.source);\n }\n const cleanup=prepare(root),missing=added[0];rmSync(join(root,missing));\n assert.throws(cleanup,/retirement module missing after preparation/);\n for(const path of added.slice(1))assert.doesNotThrow(()=>readFileSync(join(root,path)),'no partial retirement after a prepared destination disappears');\n // An independently prepared absent destination remains a legitimate scope.\n prepare(root)();for(const path of added)assert.throws(()=>readFileSync(join(root,path)),/ENOENT/);\n});\n\ntest('combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>{"
+  }
+ ]
+});
+
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeReleaseInventoryReplayTest(path,raw,gameUiAtomicRetirementTest);
+ for(const row of legacySourceReaderContinuations)raw=beforeReleaseInventoryReplayTest(path,raw,row);
+ raw=beforeHotfixChoiceOwnership(path,raw);
  raw=beforeIntentVisibilityComparison(path,raw);
  raw=beforeHotfixAbandonedMatchSource(path,raw);
  raw=beforeHotfixDeckVisibility(path,raw);

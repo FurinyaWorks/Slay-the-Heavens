@@ -1,6 +1,6 @@
 import {beforeHotfixDeckVisibility,beforeCurrentDeckVisibility} from './hotfix-deck-visibility-source.mjs';
 import assert from 'node:assert/strict';
-import {beforeCurrentHotfixChoiceRetry,beforeHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
+import {beforeCurrentHotfixChoiceRetry,beforeHotfixChoiceRetry,beforeHotfixDeckOpeningPublication} from './hotfix-choice-retry-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeCurrentHotfixFeedbackPublication,beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
@@ -632,6 +632,7 @@ const deckModelSources=Object.freeze({
 });
 
 export function beforeHotfixDeckModelSource(path,raw){
+ if(path==='tests/lua/support/deck_browser_cases.lua')raw=beforeHotfixDeckOpeningPublication(path,raw);
  return restoreRetirementSource(path,raw,Object.hasOwn(deckModelSources,path)&&deckModelSources[path]);
 }
 

@@ -14,17 +14,31 @@ for(const name of ['runtime_ui_hotpaths','hand_geometry_cache','potion_drag_hotp
  const result=runLua(`tests/lua/${name}.lua`);
  assert.equal(result.status,0,result.stdout+result.stderr);
 });
-test('official deck activation stops after native close, cover, or teardown',t=>{
- const out=mkdtempSync(join(tmpdir(),'deck-cover-activation-'));t.after(()=>rmSync(out,{recursive:true,force:true}));
+function runOfficialFixture(t,fixture,timeout){
+ const out=mkdtempSync(join(tmpdir(),'official-runtime-ui-'));t.after(()=>rmSync(out,{recursive:true,force:true}));
  buildLuaData('data',join(out,'abyss_data.lua'));buildUI(out,undefined,{officialAssets:true});
  const preloads=readdirSync(out).filter(name=>name.endsWith('.lua')).map(name=>
   `package.preload[${luaString(name.slice(0,-4))}]=function(...)return assert(loadfile(${luaString(join(out,name).replaceAll('\\','/'))})) (...) end`).join('\n');
- const body=`package.path='src/lua/?.lua;'..package.path\n${preloads}\ndofile('tests/lua/support/hotfix_deck_cover_activation.lua')`;
+ const body=`package.path='src/lua/?.lua;'..package.path\n${preloads}\ndofile('tests/lua/support/${fixture}.lua')`;
  const require=createRequire(import.meta.url);
  const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body],
-  {encoding:'utf8',timeout:luaTimeoutMs.heavy,maxBuffer:2*1024*1024});
+  {encoding:'utf8',timeout,maxBuffer:2*1024*1024});
  assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);
- for(const name of ['activation-close','activation-cover','activation-destroy'])assert.ok(result.stdout.includes('DECK_COVER_ACTIVATION_PASS '+name));
+ return result.stdout;
+}
+test('official deck activation stops after native close, cover, or teardown',t=>{
+ const stdout=runOfficialFixture(t,'hotfix_deck_cover_activation',luaTimeoutMs.heavy);
+ for(const name of ['activation-close','activation-cover','activation-destroy'])assert.ok(stdout.includes('DECK_COVER_ACTIVATION_PASS '+name));
+});
+test('official native choices release retired cells and preserve replacement artwork',t=>{
+ const stdout=runOfficialFixture(t,'hotfix_aud15_choice_retirement',luaTimeoutMs.veryHeavy);
+ assert.match(stdout,/AUD15_CHOICE_RETIREMENT_PASS control=10 delayed=10/);
+ assert.match(stdout,/AUD15_CHOICE_NATIVE_BOUNDARIES_PASS/);
+});
+test('native choice grid pauses obsolete registration and title work after reentry',()=>{
+ const result=runLua('tests/lua/support/hotfix_choice_grid_reentry.lua');
+ assert.equal(result.status,0,result.stdout+result.stderr);
+ for(const name of ['bind-teardown','title-teardown','bind-replacement','skin-frame-teardown'])assert.ok(result.stdout.includes('CHOICE_GRID_REENTRY_PASS '+name));
 });
 test('deck visibility failures retire superseded native actors and preserve current projections',()=>{
  const result=runLua('tests/lua/support/hotfix_deck_visibility_retirement.lua');

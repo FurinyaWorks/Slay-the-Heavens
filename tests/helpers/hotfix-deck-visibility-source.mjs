@@ -135,6 +135,28 @@ const activationReceipts=Object.freeze({
 });
 const activationReceipt=path=>Object.hasOwn(activationReceipts,path)?activationReceipts[path]:undefined;
 
+// #1111 native actor failure follows the retained activation proof.
+const actorFailureReceipt=Object.freeze({
+ "path": "src/lua/abyss_battle_render_actors.lua",
+ "beforeSha256": "ec132fafa212b9a57cbaaa7ce340aec31d2a50d6b91a08b5733718ae6d8fb7a2",
+ "beforeBlob": "3f3674458bc5d740a339a2b5314d0dc3e21cb93d",
+ "afterSha256": "4324e743fe30f9633163653918f4a62b6199e93c4e967ac81f37204bea2811d5",
+ "afterBlob": "7ad93b4a5cf6fdb170946a13b5e8d5345202f902",
+ "hunks": [
+  {
+   "at": 355,
+   "before": "    end\n    local function suspendEnemies(rows)\n        local ok,why=pcall(function()\n            host.monsterSurfaces:select(rows,owner.run.combat)",
+   "after": "    end\n    local function suspendEnemies(rows)\n        local revision=owner.rewardRender\n        local ok,why=pcall(function()\n            host.monsterSurfaces:select(rows,owner.run.combat)"
+  },
+  {
+   "at": 365,
+   "before": "        end)\n        if not ok then\n            local cleaned,reason=pcall(owner.releaseMonsterSurfaces,owner)\n            error(tostring(why)..(cleaned and '' or '; cleanup: '..tostring(reason)))\n        end\n    end",
+   "after": "        end)\n        if not ok then\n            -- A native callback can synchronously publish a newer render.\n            if owner.rewardRender==revision or owner.completedRender~=owner.rewardRender then\n                pcall(owner.releaseMonsterSurfaces,owner)\n            end\n            error(why,0)\n        end\n    end"
+  }
+ ]
+});
+const actorFailure=path=>path===actorFailureReceipt.path?actorFailureReceipt:undefined;
+
 function restoreDeckVisibility(path,raw,row){
  if(!row)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
@@ -149,16 +171,204 @@ function restoreDeckVisibility(path,raw,row){
  return buffered?Buffer.from(restored):restored;
 }
 
+const coveredHandReplay=Object.freeze([
+ {
+  "path": "src/lua/abyss_battle_card_glow.lua",
+  "beforeSha256": "7da4b18179429741a680bf8ad3277f77857127817ff7138c1faf0cd59bbe9097",
+  "beforeBlob": "dc793fd0b7a67b693dcaa67cdc6fc2bfe2a63cc9",
+  "afterSha256": "a98ca07fabe1f86061c98376f71bb63d0e73ce0bb0ac9bbcfface125a6dc711e",
+  "afterBlob": "1b9e630f56ca572c73e24f7e9580ef541ad2f3ea",
+  "hunks": [
+   {
+    "at": 24,
+    "before": "function M.clear(box)",
+    "after": "local function clearCurrent(current)return not current or current()end\nlocal function hideClearedPart(control,current)\n    if not clearCurrent(current) then return false end\n    if not control or control.alive==false then return true end\n    local accepted=control:SetVisible(false)\n    return clearCurrent(current) and (not current or accepted~=false)\nend\nfunction M.clear(box,current)\n    if not clearCurrent(current) then return false end"
+   },
+   {
+    "at": 34,
+    "before": "    if not state then return end",
+    "after": "    if not state then return true end"
+   },
+   {
+    "at": 38,
+    "before": "    if box.alive==false then return end",
+    "after": "    if not clearCurrent(current) then return false end\n    if box.alive==false then return end"
+   },
+   {
+    "at": 41,
+    "before": "    if not rim or rim.alive==false then return end",
+    "after": "    if not clearCurrent(current) then return false end\n    if not rim or rim.alive==false then return end"
+   },
+   {
+    "at": 44,
+    "before": "    if soft and soft.alive~=false then soft:SetVisible(false)end",
+    "after": "    if not hideClearedPart(soft,current) then return false end"
+   },
+   {
+    "at": 47,
+    "before": "        if pulse and pulse.alive~=false then pulse:SetVisible(false)end",
+    "after": "        if not hideClearedPart(pulse,current) then return false end"
+   },
+   {
+    "at": 49,
+    "before": "end",
+    "after": "    return true\nend"
+   }
+  ]
+ },
+ {
+  "path": "src/lua/abyss_battle_card_view.lua",
+  "beforeSha256": "3f988c7bd597c7b8fe73d870ee478c0b82a7baf019b83574288bfa93c9ac583b",
+  "beforeBlob": "88efabc14be85370cf5b5b8cf1f186c806623619",
+  "afterSha256": "de29fb6d9d681ad30a72581452b81b3dc0d53e1595a5b6ca42496c8f6f702bbb",
+  "afterBlob": "226d423b6436bce3afdea628a82e1d08ce717e78",
+  "hunks": [
+   {
+    "at": 296,
+    "before": "local function releaseCoveredHand(child)",
+    "after": "local function releaseCoveredHand(child,current)"
+   },
+   {
+    "at": 299,
+    "before": "        local box=child('card'..i)",
+    "after": "        if not current() then return false end\n        local box=child('card'..i)"
+   },
+   {
+    "at": 301,
+    "before": "        CardGlow.clear(box)\n        local hidden=box:GetChild('nativePlayableRim'):SetVisible(false)~=false\n        local _,released=CardDisplay.clearNativeArt(box)\n        cleared=hidden and released and cleared",
+    "after": "        if not current() then return false end\n        local glow=CardGlow.clear(box,current)\n        if not current() then return false end\n        local rim=box:GetChild('nativePlayableRim')\n        if not current() then return false end\n        local hidden=rim:SetVisible(false)~=false\n        if not current() then return false end\n        local _,released=CardDisplay.clearNativeArt(box,nil,current)\n        if not current() then return false end\n        cleared=glow~=false and hidden and released and cleared"
+   },
+   {
+    "at": 533,
+    "before": "    local function suspendHand()",
+    "after": "    local function suspendHand(current)"
+   },
+   {
+    "at": 536,
+    "before": "        if not handSuspended then handSuspended=releaseCoveredHand(child) end",
+    "after": "        local paint=handPaint\n        local function valid()return handPaint==paint and (not current or current())end\n        if not handSuspended then\n            local accepted=releaseCoveredHand(child,valid)\n            if not valid() then return false end\n            if current then assert(accepted,'suspended hand retirement rejected') end\n            handSuspended=accepted\n        end\n        return valid()"
+   }
+  ]
+ },
+ {
+  "path": "src/lua/abyss_battle_render.lua",
+  "beforeSha256": "4835fda2fdb55457425ef71c3daad8f0f7074495f998a37949e8042b8c61b5ba",
+  "beforeBlob": "8f6b02d0c1a4137bce08297e566e8a714086c462",
+  "afterSha256": "cb36425b617c63837877c6fba1c7fc30a59cba82b1ef5beef0aa64ba8f04dfd3",
+  "afterBlob": "0b72b395883206f8074069da880c432e4fb65cfa",
+  "hunks": [
+   {
+    "at": 53,
+    "before": "            host.cardView.suspendHand()",
+    "after": "            local function current()\n                return self.rewardRender==revision and self.run==run and run.combat==frame.battle\n                    and run.phase=='combat' and not self.active and self.suspendedBattle==frame.battle\n                    and not host.monsterSurfaces.engineDestroyed\n            end\n            if not current() or not host.cardView.suspendHand(current) then return end"
+   }
+  ]
+ },
+ {
+  "path": "src/lua/abyss_card_display.lua",
+  "beforeSha256": "0632a0de96a618aebe803efa099d08011460ae283fddd6ebb290da125171cdc4",
+  "beforeBlob": "eb83a38755daa39bf9676b5740b901d0a16762b8",
+  "afterSha256": "9f9033cc8ff6f8b5cdf9d1d48cc295b787e4f0131407e5b3b40d30d75f4979fe",
+  "afterBlob": "39de4f668f2a0c8ab3dc73c851894ae5b0005d4e",
+  "hunks": [
+   {
+    "at": 100,
+    "before": "function M.clearNativeArt(box,fallback)",
+    "after": "local function clearAppliedArt(box,pool,intent,current)\n    if not intent then hideNative(pool)end\n    if current and not current() then return false end\n    local previous=appliedArt[pool]\n    if previous then\n        local clean=true\n        for _,control in ipairs(previous.controls)do\n            if not hideNative(control)then clean=false end\n            if current and not current() then return false end\n            if intent and not NativeArtRuntime.owns(intent)then\n                invalidateStatic(box,pool,previous.controls);return false\n            end\n        end\n        if not clean then invalidateStatic(box,pool,previous.controls);return false end\n    end\n    appliedArt[pool]=nil\n    return true\nend\nfunction M.clearNativeArt(box,fallback,current)\n    if current and not current() then return nil,false end"
+   },
+   {
+    "at": 121,
+    "before": "    local intent=NativeArtRuntime.release(box,fallback,pool)",
+    "after": "    if current and not current() then return nil,false end\n    local intent=NativeArtRuntime.release(box,fallback,pool)"
+   },
+   {
+    "at": 123,
+    "before": "    if box.alive==false or intent and not NativeArtRuntime.owns(intent) then return intent,false end",
+    "after": "    if current and not current() then return intent,false end\n    if box.alive==false or intent and not NativeArtRuntime.owns(intent) then return intent,false end"
+   },
+   {
+    "at": 125,
+    "before": "    if pool then\n        if not intent then hideNative(pool)end\n        local previous=appliedArt[pool]\n        if previous then\n            local clean=true\n            for _,control in ipairs(previous.controls)do\n                if not hideNative(control)then clean=false end\n                if intent and not NativeArtRuntime.owns(intent)then\n                    invalidateStatic(box,pool,previous.controls);return intent,false\n                end\n            end\n            if not clean then invalidateStatic(box,pool,previous.controls);return intent,false end\n        end\n        appliedArt[pool]=nil\n    end",
+    "after": "    if pool and not clearAppliedArt(box,pool,intent,current) then return intent,false end"
+   }
+  ]
+ },
+ {
+  "path": "tests/deck-browser-reveal-reuse.test.mjs",
+  "beforeSha256": "973b72c3b2c05beb5cbce0aa8bbda5b8c6036fcd629f62f6b62ff4c527dd568a",
+  "beforeBlob": "8c14778f76559328546bdb4a19c4c9ea8b5e4ee7",
+  "afterSha256": "8d05cbcb9cbf6c5c23b6b18c9c1f2f65fecb92f1fd762a9270a5fd29e268e888",
+  "afterBlob": "c3ef7bdc334334d59f90afc262969cc828a69a8e",
+  "hunks": [
+   {
+    "at": 2,
+    "before": "import {mkdtempSync,mkdirSync,readdirSync,rmSync,writeFileSync} from 'node:fs';",
+    "after": "import {mkdtempSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';"
+   },
+   {
+    "at": 14,
+    "before": "test('post-paint fast publication is limited to existing deck content and Neow text, and never trusts pre-paint readiness',()=>{",
+    "after": "test('official deck cover cannot retire a newer hand glow or native art lease',async t=>{\n const base=resolve('.artifacts/test-tmp');mkdirSync(base,{recursive:true});const out=mkdtempSync(join(base,'deck-covered-hand-'));\n t.after(()=>rmSync(out,{recursive:true,force:true}));\n buildLuaData('data',join(out,'abyss_data.lua'));buildUI(out,undefined,{officialAssets:true});\n const preloads=readdirSync(out).filter(name=>name.endsWith('.lua')).map(name=>\n  `package.preload[${luaString(name.slice(0,-4))}]=assert(loadfile(${luaString(join(out,name).replaceAll('\\\\','/'))}))`).join('\\n');\n const body=(name,prelude='')=>`package.path='src/lua/?.lua;'..package.path\n${preloads}\n${prelude}\nABYSS_COVER_CASE=${luaString(name)};dofile('tests/lua/support/hotfix_deck_covered_hand.lua')`;\n for(const name of ['reentry-read','reentry-glow','reentry-art','reentry-hand','reject-hand'])\n  await t.test(name,()=>lua(body(name)));\n const mutants=[\n  ['abyss_battle_card_view','local function valid()return handPaint==paint and (not current or current())end',\n   'local function valid()return true end','reentry-glow',/old hand cleanup hid the newer playable glow/],\n  ['abyss_card_display',\"    if current and not current() then return nil,false end\\n    local intent=NativeArtRuntime.release\",\n   '    local intent=NativeArtRuntime.release','reentry-art',/old covered cleanup destroyed the new active art lease/],\n ];\n for(const [name,anchor,replacement,scenario,failure]of mutants)await t.test(`rejects ${scenario} without its ownership check`,()=>{\n  const source=readFileSync(`src/lua/${name}.lua`,'utf8').replaceAll('\\r\\n','\\n');\n  assert.equal(source.split(anchor).length,2);\n  const prelude=`package.preload[${luaString(name)}]=assert(load(${luaString(source.replace(anchor,replacement))},'@cover-mutant'))`;\n  const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body(scenario,prelude)],\n   {encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});\n  assert.ifError(result.error);assert.notEqual(result.status,0,'mutant survived');assert.match(result.stdout+result.stderr,failure);\n });\n});\ntest('post-paint fast publication is limited to existing deck content and Neow text, and never trusts pre-paint readiness',()=>{"
+   }
+  ]
+ }
+]);
+const coveredHandReceipt=path=>coveredHandReplay.find(row=>row.path===path);
+
+export function beforeHotfixCoveredHandSource(path,raw){
+ return restoreDeckVisibility(path,raw,coveredHandReceipt(path));
+}
+
+const rewardPublication=Object.freeze({
+ "path": "src/lua/abyss_game_ui_view.lua",
+ "beforeSha256": "d00340c182019d4cfceb9927c0cde357ff9c6db751a0a0a1eb95e9c1d80c6140",
+ "beforeBlob": "3d49108b1c24b5c996b498b4f2dd7faf24e2938b",
+ "afterSha256": "066ce107c0338db3dfbabb21f6a865000233f1caa164b3855441a0c1bea2d1a8",
+ "afterBlob": "6a9e97935ca3da97eda076a06a3050ac105d4b32",
+ "hunks": [
+  {
+   "at": 712,
+   "before": "end\nlocal function finishReveal(self,platform,roomPainted)\n    local intent=PageReveal.intent(self)\n    PageReveal.registerSource(platform,intent.page)\n    if self.pageReveal then\n        self.pageReveal:finish(intent,roomPainted)\n        if not self.selectionMotion and self.pageReveal.localOnly and self.pageReveal:covered()then\n            CharacterView.render(self.root:GetChild('characterPanel'),self.characterSelection,platform,false)\n        end\n    end\nend\nlocal function publishCharacter(self,platform,syncPortraits,retained)",
+   "after": "end\nlocal function finishReveal(self,platform,roomPainted)\n    if self.disabled then return false end\n    local intent=PageReveal.intent(self)\n    PageReveal.registerSource(platform,intent.page)\n    if self.pageReveal then\n        self.pageReveal:finish(intent,roomPainted)\n        if self.disabled then return false end\n        if not self.selectionMotion and self.pageReveal.localOnly and self.pageReveal:covered()then\n            CharacterView.render(self.root:GetChild('characterPanel'),self.characterSelection,platform,false)\n        end\n    end\nend\nlocal function revealPainted(self,run,battle,render)\n    if self.mode~='battle' then return self.nodeUI.visible and not self.nodeUI.pendingOwner end\n    local view=self.battleUI\n    return battle and visibilityRunCurrent(self,run,battle) and run.phase=='reward'\n        and view.active and view.viewRun==run and view.viewBattle==battle and view.rewardScreen=='list'\n        and view.rewardRender==render and view.completedRender==render\nend\nlocal function publishCharacter(self,platform,syncPortraits,retained)"
+  },
+  {
+   "at": 839,
+   "before": "            local coveredPaint,recoverBattle,current=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)\n            if current==false then return end\n            renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,coveredPaint,recoverBattle)\n            bgm:update(self.settlementRequested and \"stop\" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))",
+   "after": "            local coveredPaint,recoverBattle,current=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)\n            if current==false then return end\n            local battle,render=run and run.combat,(self.battleUI.rewardRender or 0)+1\n            renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,coveredPaint,recoverBattle)\n            bgm:update(self.settlementRequested and \"stop\" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))"
+  },
+  {
+   "at": 847,
+   "before": "            local retained=syncPortraits()\n            CardSkin.endFrame(surfaceFrame,surfaceScopes(self))\n            finishReveal(self,platform,self.nodeUI.visible and not self.nodeUI.pendingOwner)\n            publishCharacter(self,platform,syncPortraits,retained)\n            paintReveal(self)",
+   "after": "            local retained=syncPortraits()\n            CardSkin.endFrame(surfaceFrame,surfaceScopes(self))\n            if finishReveal(self,platform,revealPainted(self,run,battle,render))==false then return end\n            publishCharacter(self,platform,syncPortraits,retained)\n            paintReveal(self)"
+  }
+ ]
+});
+const rewardPublicationReceipt=path=>path===rewardPublication.path?rewardPublication:undefined;
+
 export function beforeHotfixDeckVisibility(path,raw){
- const prior=restoreDeckVisibility(path,raw,activationReceipt(path));
+ raw=restoreDeckVisibility(path,raw,rewardPublicationReceipt(path));
+ raw=beforeHotfixCoveredHandSource(path,raw);
+ const actor=restoreDeckVisibility(path,raw,actorFailure(path));
+ const prior=restoreDeckVisibility(path,actor,activationReceipt(path));
  return restoreDeckVisibility(path,prior,receipt(path));
 }
 
 export function beforeCurrentDeckVisibility(path,raw){
+ const reward=restoreDeckVisibility(path,raw,rewardPublicationReceipt(path));
+ if(rewardPublicationReceipt(path))
+  assert.notStrictEqual(reward,raw,'fresh current production owner: '+path+' (production source)');
+ raw=reward;
+ const covered=beforeHotfixCoveredHandSource(path,raw);
+ if(path.startsWith('src/lua/')&&coveredHandReceipt(path))
+  assert.notStrictEqual(covered,raw,'fresh current production owner: '+path+' (covered hand)');
+ raw=covered;
+ const actor=restoreDeckVisibility(path,raw,actorFailure(path));
+ if(actorFailure(path))
+  assert.notStrictEqual(actor,raw,'fresh current production owner: '+path+' (production source)');
  const activation=activationReceipt(path);
- const prior=restoreDeckVisibility(path,raw,activation);
+ const prior=restoreDeckVisibility(path,actor,activation);
  if(path.startsWith('src/lua/')&&activation)
-  assert.notStrictEqual(prior,raw,'fresh current production owner: '+path+' (production source)');
+  assert.notStrictEqual(prior,actor,'fresh current production owner: '+path+' (production source)');
  const previous=restoreDeckVisibility(path,prior,receipt(path));
  if(path.startsWith('src/lua/')&&receipt(path))
   assert.notStrictEqual(previous,prior,'fresh current production owner: '+path+' (production source)');
@@ -166,6 +376,12 @@ export function beforeCurrentDeckVisibility(path,raw){
 }
 
 export function hotfixDeckVisibilityIdentity(path,raw){
+ const reward=rewardPublicationReceipt(path);
+ if(reward&&restoreDeckVisibility(path,raw,reward)!==raw)return {sha256:reward.afterSha256,gitBlob:reward.afterBlob};
+ const hand=coveredHandReceipt(path);
+ if(hand&&beforeHotfixCoveredHandSource(path,raw)!==raw)return {sha256:hand.afterSha256,gitBlob:hand.afterBlob};
+ const actor=actorFailure(path);
+ if(actor&&restoreDeckVisibility(path,raw,actor)!==raw)return {sha256:actor.afterSha256,gitBlob:actor.afterBlob};
  const activation=activationReceipt(path);
  const prior=restoreDeckVisibility(path,raw,activation);
  const row=prior!==raw?activation:receipt(path);

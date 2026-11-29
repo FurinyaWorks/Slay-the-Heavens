@@ -18,10 +18,20 @@ end
 local actorApi=F.monsterActors()
 local instantiate=actorApi.instantiate
 local serial=0
+local scaleAttempts=0
 actorApi.templateIndexByDefinition={byrd=4}
 actorApi.instantiate=function(index,parent)
     if index~=4 then return instantiate(index,parent)end
     local actor=F.control(F.Templates.AbyssMonsterActor41,parent)
+    if serial==0 then
+        local pool=actor:GetChild('monsterArt'):GetChild('monsterSamples')
+        local scale=pool.SetLocalScale
+        function pool:SetLocalScale(...)
+            scaleAttempts=scaleAttempts+1
+            if scaleAttempts==1 then return false end
+            return scale(self,...)
+        end
+    end
     serial=serial+1
     parent.children['trialByrd'..serial]=actor
     return actor
@@ -111,6 +121,11 @@ local lead,sibling=battle.enemies[1],battle.enemies[2]
 assert(lead.definitionId=='byrd' and lead.statuses.flight==3 and sibling.statuses.flight==3)
 lead.statuses.flight=1 -- legal one-stack point just before final attack contact
 ui:refresh()
+assert(scaleAttempts>0,'first Byrd sample scale did not exercise the rejected write')
+ui:refresh()
+assert(scaleAttempts==2,'Byrd sample scale did not retry after native rejection')
+ui:refresh()
+assert(scaleAttempts==2,'accepted Byrd sample scale was submitted again')
 local box,art,group=controls(lead)
 local siblingBox,_,siblingGroup=controls(sibling)
 local flightY,oldHealth,oldEnergy=box.y,lead.hp,battle.energy

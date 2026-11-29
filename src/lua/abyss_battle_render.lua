@@ -51,7 +51,12 @@ function M.install(owner, _ownership, host, dependencies)
         if deckCoversHand and not self.active and self.suspendedBattle and self.suspendedBattle==frame.battle then
             -- Input and actors still retire through this render. The retained
             -- hand will be projected from current state when browsing closes.
-            host.cardView.suspendHand()
+            local function current()
+                return self.rewardRender==revision and self.run==run and run.combat==frame.battle
+                    and run.phase=='combat' and not self.active and self.suspendedBattle==frame.battle
+                    and not host.monsterSurfaces.engineDestroyed
+            end
+            if not current() or not host.cardView.suspendHand(current) then return end
         else
             playable=host.cardView.renderCards(self.data,self.presentation,frame.battle,frame.fighting,frame.active,frame.reward,frame.picking)
         end
