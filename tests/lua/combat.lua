@@ -3,10 +3,12 @@ local Combat = require("abyss_combat")
 local data = require("abyss_data")
 local count = 0
 local proofCase = ""
+local mutationCase = rawget(_G, "ABYSS_MUTATION_CASE")
 local function equal(actual, expected, name)
     assert(actual == expected, "[ABYSS_ASSERT M2:" .. proofCase .. "] " .. (name or "value") .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual))
 end
 local function test(name, run)
+    if mutationCase and name ~= mutationCase then return end
     proofCase = name
     run()
     count = count + 1
@@ -277,4 +279,5 @@ test("real upgraded pommel strike via Run uses the slot freed by playing", funct
     equal(#run.deck, 15); equal(run.deck[1].cardId, "pommel_strike")
 end)
 
+assert(not mutationCase or count == 1, "unknown or duplicate combat mutation case")
 print("LUA_COMBAT_PASS " .. count)

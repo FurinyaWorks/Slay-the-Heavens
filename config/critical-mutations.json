@@ -5,6 +5,7 @@
     "before": "        local called,result=pcall(resolveNativePlay,state,uid,targetIndex,instance,position,card)\n        if not called then restore();error(result,0) end",
     "after": "        local called,result=pcall(resolveNativePlay,state,uid,targetIndex,instance,position,card)\n        if not called then error(result,0) end -- mutation: native rollback omitted",
     "test": "tests/lua/atomic_play.lua",
+    "caseName": "real inflame overflow preserves every value and reference",
     "marker": "[ABYSS_ASSERT M1:real inflame overflow preserves every value and reference]",
     "assertionSource": "assert(actual == expected"
   },
@@ -14,6 +15,7 @@
     "before": "if #state.hand >= state.rules.player.maxHand then break end",
     "after": "if #state.hand > state.rules.player.maxHand then break end",
     "test": "tests/lua/combat.lua",
+    "caseName": "draw stops at capacity without consuming remaining cards",
     "marker": "[ABYSS_ASSERT M2:draw stops at capacity without consuming remaining cards]",
     "assertionSource": "assert(actual == expected"
   },
