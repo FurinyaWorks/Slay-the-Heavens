@@ -17,6 +17,7 @@ function M.install(ctx)
     function ctx.bindShopEntry(cursor)
         if cursor and cursor.CursorDown and cursor.CursorUp then
             hit:AddCursorEventListener(cursor.CursorDown,function(event)
+                if not ctx.nativeAlive(hit) then return end
                 observed=true;released=nil
                 held={touch=event and event.touchId,epoch=ctx.shopEpoch,run=ctx.self.run,map=ctx.self.map,actions=ctx.self.actions}
                 if not ctx.self.visible or ctx.self.shopBusy or ctx.self.shopOpen
@@ -35,6 +36,7 @@ function M.install(ctx)
             end
         end
         hit:AddCursorEventListener(ctx.clickEvent,function(event)
+            if not ctx.nativeAlive(hit) then return false end
             if observed then
                 if not valid(released) then return false end
                 local touch=event and event.touchId
@@ -79,6 +81,16 @@ function M.install(ctx)
             invalidateShelf()
         end
     end
+    function ctx.retireShop()
+        ctx.shopEpoch=(ctx.shopEpoch or 0)+1;held,released=nil,nil
+        ctx.shopTime,ctx.shopClosing,ctx.self.shopBusy,ctx.self.shopOpen=nil,false,nil,false
+        preparedView,preparedFlow,preparationStep,shelfReady,opening=nil,nil,nil,false,false
+        local selection=ctx.shopSelection
+        if selection.resetOutside then selection.resetOutside() end
+        selection.entries,selection.paintedDetail,selection.selected,selection.focus={},nil,nil,nil
+        invalidateShelf()
+    end
+
     local function beginSlide()
         opening = false
         ctx.self.shopOpen, ctx.shopTime = true, 0

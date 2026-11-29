@@ -86,7 +86,7 @@ function M.install(ctx)
 
     function ctx.paintButton(box)
         local look = ctx.buttonLooks[box]
-        if not look then return end -- a never-shown view can still receive a late native exit
+        if not look or not ctx.nativeAlive(box) then return end -- a never-shown view can still receive a late native exit
         local enabled = look.enabled and not look.selected
         local pressed = enabled and ctx.buttonPress and ctx.buttonPress.box == box
         local hover = enabled and ctx.buttonHover == box and not pressed
@@ -125,7 +125,16 @@ function M.install(ctx)
         box:SetLocalScale(scale, scale, 1)
     end
 
-    ctx.buttonInputs, ctx.actionInputs = {}, {}
+    ctx.buttonInputs, ctx.actionInputs, ctx.inputBoxes = {}, {}, {}
+
+    function ctx.retireInput(hit)
+        local box=ctx.inputBoxes[hit]
+        local input=box and ctx.buttonInputs[box]
+        if input then input.active,input.released={},nil end
+        if ctx.buttonHover==box then ctx.buttonHover=nil end
+        if ctx.buttonPress and ctx.buttonPress.box==box then ctx.buttonPress=nil end
+        if ctx.self.inspectPress and ctx.self.inspectPress.box==box then ctx.self.inspectPress=nil end
+    end
 
     function ctx.retireAction(entry)
         if not entry or not entry.observe then return end
@@ -136,10 +145,23 @@ function M.install(ctx)
         end
     end
 
+    function ctx.retireActions()
+        for _,entry in pairs(ctx.self.actions) do
+            if entry.retire then entry.retire() end
+        end
+    end
+
     function ctx.observeAction(entry)
         if not entry.observe or entry.observe() then return true end
         ctx.retireAction(entry)
         return false
+    end
+
+    function ctx.observeGesture(input,gesture)
+        local entry=gesture and gesture.action
+        if entry and (entry~=ctx.self.actions[input.key] or not ctx.observeAction(entry)) then
+            gesture.action=nil
+        end
     end
 
     ctx.inspectCards={}
@@ -151,12 +173,16 @@ function M.install(ctx)
 
     ctx.swipe, ctx.swallow = nil, nil
 
-    function ctx.resetButtons(onlyActive)
-        local hover, press = ctx.buttonHover, ctx.buttonPress
-        ctx.rewardDetail:reset()
-        ctx.buttonHover, ctx.buttonPress, ctx.swipe = nil, nil, nil
+    function ctx.clearGestures()
+        ctx.buttonHover, ctx.buttonPress, ctx.swipe, ctx.swallow = nil, nil, nil, nil
         ctx.self.inspectPress=nil
         for _, input in pairs(ctx.buttonInputs) do input.active, input.released = {}, nil end
+    end
+
+    function ctx.resetButtons(onlyActive)
+        local hover, press = ctx.buttonHover, ctx.buttonPress
+        ctx.clearGestures()
+        ctx.rewardDetail:reset()
         if onlyActive then
             if hover then ctx.paintButton(hover) end
             if press and press.box~=hover then ctx.paintButton(press.box) end

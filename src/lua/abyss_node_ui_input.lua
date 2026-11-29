@@ -46,7 +46,15 @@ function M.install(ctx)
         if not list then
             list = {}
             byEvent[event] = list
-            hit:AddCursorEventListener(event, function(e) for _, f in ipairs(list) do f(e) end end)
+            hit:AddCursorEventListener(event, function(e)
+                for _, f in ipairs(list) do
+                    if not ctx.nativeAlive(hit) then
+                        ctx.retireInput(hit)
+                        return
+                    end
+                    f(e)
+                end
+            end)
         end
         list[#list + 1] = fn
     end
@@ -100,6 +108,7 @@ function M.install(ctx)
         local box = ctx.path(name)
         local hit = box:GetChild("hit")
         ctx.actionInputs[name] = {box=box,hit=hit}
+        ctx.inputBoxes[hit]=box
         if ctx.cursor and ctx.cursor.CursorDown and ctx.cursor.CursorUp then
             ctx.listen(hit,ctx.cursor.CursorDown,ctx.shopSelection.foregroundDown)
             ctx.listen(hit,ctx.cursor.CursorUp,ctx.shopSelection.foregroundUp)
@@ -109,6 +118,10 @@ function M.install(ctx)
         end
         local input
         hit:AddCursorEventListener(ctx.clickEvent, function(event)
+            if not ctx.nativeAlive(hit) then
+                ctx.retireInput(hit)
+                return false, "stale_action"
+            end
             ctx.shopSelection.foregroundClick(event)
             if ctx.rewardDetail:consume(name,event)then return false,'inspected' end
             if Pointer.blocked(ctx.options)then return false end
@@ -144,7 +157,7 @@ function M.install(ctx)
                 local function bindPointerFeedback()
                     -- Retain only active touches and the next released click, never a
                     -- history of touch IDs. Render/hide and terminal events clear them.
-                    input = {active={}}
+                    input = {key=name,active={}}
                     ctx.buttonInputs[box] = input
                     local noTouch = {} -- supports a complete pointer sequence without IDs
                     local function touchKey(event) return event and event.touchId or noTouch end
@@ -212,7 +225,7 @@ function M.install(ctx)
                         local touchId = touchKey(event)
                         local gesture = input.active[touchId]
                         input.active[touchId] = nil
-                        if gesture and gesture.action and gesture.action.observe and not ctx.observeAction(gesture.action) then gesture.action = nil end
+                        ctx.observeGesture(input,gesture)
                         if gesture then input.released = gesture end
                         release(event)
                     end)

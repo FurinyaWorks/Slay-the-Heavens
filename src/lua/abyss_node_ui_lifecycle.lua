@@ -32,6 +32,7 @@ function M.install(ctx)
     end
 
     function ctx.self:resize(width, height)
+        if not ctx.nativeAlive(ctx.root) then return end
         ctx.resetButtons()
         ctx.shopSelection:clear()
         ctx.roomMotion:cancel()
@@ -44,6 +45,7 @@ function M.install(ctx)
     end
 
     function ctx.self.prepare(_,dt)
+        if not ctx.nativeAlive(ctx.root) then return end
         -- Resource/skin work may run behind the publication cover. Match clocks,
         -- input holds and room/merchant timelines start only after publication.
         ctx.campUI:update()
@@ -51,6 +53,7 @@ function M.install(ctx)
     end
 
     function ctx.self:update(dt)
+        if not ctx.nativeAlive(ctx.root) then return end
         self:prepare(dt)
         ctx.roomMotion:update(dt)
         ctx.updateShop(dt)
@@ -60,11 +63,8 @@ function M.install(ctx)
         if self.visible then ctx.merchant:update(dt) end
         local function observeActiveGestures()
             for _, input in pairs(ctx.buttonInputs) do
-                for _, gesture in pairs(input.active) do
-                    if gesture.action and gesture.action.observe and not ctx.observeAction(gesture.action) then gesture.action = nil end
-                end
-                local released = input.released
-                if released and released.action and released.action.observe and not ctx.observeAction(released.action) then released.action = nil end
+                for _, gesture in pairs(input.active) do ctx.observeGesture(input,gesture) end
+                ctx.observeGesture(input,input.released)
             end
         end
         observeActiveGestures()
@@ -89,7 +89,7 @@ function M.install(ctx)
     local function retireStagedActions(self)
         if not self.view or not stagedVisibleEvent(self.view.node) then return end
         for _, entry in pairs(self.actions) do
-            if entry.observe then entry.observe() end
+            if entry.observe then ctx.retireAction(entry) end
         end
     end
 
@@ -106,6 +106,7 @@ function M.install(ctx)
 
     function ctx.self:setVisible(value,retainPage,renderByHost)
         assert(type(value) == "boolean", "node visibility must be boolean")
+        if not ctx.nativeAlive(ctx.root) then self:onEngineDestroy();return false,"panel_hidden" end
         if value and not self.run then return false, "node_unbound" end
         if not value then
             ctx.resetButtons();ctx.shopSelection:clear();ctx.roomMotion:cancel();ctx.cancelShop(false)
@@ -128,15 +129,35 @@ function M.install(ctx)
         ctx.root:SetVisible(value or retainPage==true)
     end
 
-    function ctx.self:retireRun()
-        self:setVisible(false)
+    local function releaseRun(self)
+        ctx.retireActions()
         self.run,self.map,self.renderRun,self.renderMap=nil,nil,nil,nil
         self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''
-        self.pendingOwner,self.rareCampFlow,self.upgradeRows,self.removeRows=nil,nil,nil,nil
+        self.pendingOwner,self.rareCampFlow,self.upgradeRows,self.removeRows,self.offerRows=nil,nil,nil,nil,nil
         ctx.eventCards,ctx.inspectCards,ctx.shopNotification=nil,{},nil
         self.merchantRun,self.merchantNode=nil,nil
         ctx.shopRun,ctx.shopMap,ctx.shopId=nil,nil,nil
+    end
+
+    function ctx.self:retireRun()
+        if not ctx.nativeAlive(ctx.root) then self:onEngineDestroy();return end
+        self:setVisible(false)
+        releaseRun(self)
         ctx.cancelShop(true)
+    end
+
+    function ctx.self:onEngineDestroy()
+        if self.destroyed then return end
+        self.destroyed,self.visible=true,false
+        ctx.clearGestures()
+        releaseRun(self)
+        ctx.buttonLooks,ctx.skinFaces,ctx.artFaces={},{},{}
+        ctx.buttonInputs,ctx.actionInputs,ctx.inputBoxes,ctx.dispatch={},{},{},{}
+        ctx.rewardDetail.records,ctx.rewardDetail.held,ctx.rewardDetail.swallow={},nil,nil
+        ctx.campUI:onEngineDestroy()
+        ctx.roomMotion.active,self.presentationBusy=nil,nil
+        ctx.retireMatch()
+        ctx.retireShop()
     end
 
     local function currentPendingRelic(self)
@@ -161,7 +182,7 @@ function M.install(ctx)
 
     function ctx.current()
         local self = ctx.self
-        if not self.visible or ctx.options.inputCovered and ctx.options.inputCovered() then return false, "panel_hidden" end
+        if not self.visible or not ctx.nativeAlive(ctx.root) or ctx.options.inputCovered and ctx.options.inputCovered() then return false, "panel_hidden" end
         if self.busy or self.presentationBusy or self.shopBusy then return false, "unavailable_action" end
         if self.pendingOwner then return currentPendingRelic(self) end
         if self.renderRun ~= self.run or self.renderMap ~= self.map then return false, "stale_action" end

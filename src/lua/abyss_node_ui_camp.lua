@@ -43,7 +43,7 @@ local function touch(event)
 end
 
 local function pose(box, binding, hovered)
-    if binding.hovered == hovered then return end
+    if box.alive==false or binding.glow.alive==false or binding.hovered == hovered then return end
     binding.hovered = hovered
     local scale = hovered and L.hoverScale or 1
     box:SetLocalScale(scale, scale, 1)
@@ -54,10 +54,10 @@ local function bindCard(ctx, box, resolveAction)
     local hit = box:GetChild('hit')
     local b = { hit = hit, glow = box:GetChild('glow'), hovered = false }
     local function entry()
-        if box.alive ~= false then return resolveAction(b) end
+        if ctx.nativeAlive(hit) then return resolveAction(b) end
     end
     local function enabled()
-        if not box.visible then return false end
+        if not ctx.nativeAlive(hit) or not box.visible then return false end
         local action = entry()
         return action and action.observe()
     end
@@ -88,7 +88,7 @@ local function bindCard(ctx, box, resolveAction)
         end)
         hit:AddCursorEventListener(cursor.CursorExit, function(event)
             if b.touch == touch(event) then b.press = nil end
-            pose(box, b, false)
+            if ctx.nativeAlive(hit) then pose(box, b, false) end
         end)
     end
     hit:AddCursorEventListener(ctx.clickEvent, function(event)
@@ -183,6 +183,14 @@ function M.new(ctx)
             end
             ctx.skinFaces[box] = nil
         end
+    end
+
+    function state.onEngineDestroy(_)
+        session, list, actions, queuedNode=nil,nil,nil,nil
+        for _,binding in pairs(bindings) do
+            binding.press,binding.list,binding.face=nil,nil,nil
+        end
+        bases,bindings={},{}
     end
 
     function state.hide(_, keepList)
