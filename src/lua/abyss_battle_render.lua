@@ -14,10 +14,15 @@ function M.install(owner, _ownership, host, dependencies)
         dependencies.renderDetails(dependencies.renderFrame(run))
     end
     function owner:renderCardReadClose(info, updateHandFocus)
-        -- A native close can synchronously install a newer reader.
-        if self.info then return end
-        local current=self:cardHelpReady(info) and host.cardView.cardReadCurrent(info.battle)
-        return self:renderDetailsOnly(not current,updateHandFocus,true)
+        local run,battle,revision=self.run,self.run and self.run.combat,self.rewardRender
+        local function current()
+            return self.info==nil and self.run==run and run.combat==battle and self.rewardRender==revision
+        end
+        if not run or not current() then return end
+        local ready,obsolete
+        if self:cardHelpReady(info) then ready,obsolete=host.cardView.cardReadCurrent(info.battle,current) end
+        if obsolete or not current() then return end
+        return self:renderDetailsOnly(not ready,updateHandFocus,true)
     end
     function owner:render(presentationOnly,deckCoversHand)
         local run = dependencies.prepareRenderInputs(self, presentationOnly)

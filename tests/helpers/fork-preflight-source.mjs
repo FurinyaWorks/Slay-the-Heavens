@@ -1,4 +1,4 @@
-import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';
+import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeNodeDestroySelectionReplay,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';
 import {beforeBossMapScroll,beforeMapOwnerExtractionConfig} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance,beforeStsDetailInput} from './release-enemy-clearance-source.mjs';
 import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';
@@ -1717,8 +1717,10 @@ export function assertIntegrationSuccessorsCurrent(read=readFileSync){
   const input=readRaw(path,...args);
   let raw=path===prologueRuntimeFixture.path?currentHudDeckPredecessor(path,input):input;
   if(path===reviewedSelectionFixture){
-   raw=beforeHotfixRetirementSource(path,input);
-   assert.notStrictEqual(raw,input,'fresh complete integration source: '+path);
+   const prior=beforeNodeDestroySelectionReplay(path,input);
+   assert.notStrictEqual(prior,input,'fresh complete integration source: '+path);
+   raw=beforeHotfixRetirementSource(path,prior);
+   assert.notStrictEqual(raw,prior,'fresh complete integration source: '+path);
   }
   if(path===officialAssetsFixture||path===officialLegibilityFixture){
    raw=beforeStsDetailInput(path,input);

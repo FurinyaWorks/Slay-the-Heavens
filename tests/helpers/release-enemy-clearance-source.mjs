@@ -4,6 +4,7 @@ import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeStsDetailSource} from './release-sts-detail-source.mjs';
 import {beforeHotfixCardReadingSource,hotfixCardReadingIdentity} from './hotfix-card-reading-source.mjs';
+import {beforeHotfixDetailReentrySource,hotfixDetailReentryIdentity} from './hotfix-detail-reentry-source.mjs';
 import {beforeHotfixHandFocusSource,hotfixHandFocusIdentity} from './hotfix-hand-focus-source.mjs';
 import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';
 
@@ -524,9 +525,8 @@ const successorInputs = {
 };
 
 export function releaseEnemyClearanceIdentity(path,source) {
- const feedback=hotfixFeedbackPublicationIdentity(path,source);
- if(feedback)return feedback;
- const hotfix=hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);
+ const hotfix=hotfixDetailReentryIdentity(path,source)??hotfixFeedbackPublicationIdentity(path,source)
+  ??hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);
  if(hotfix)return hotfix;
  const baseline=Object.hasOwn(changes,path)?changes[path].current:undefined;
  const next=Object.hasOwn(successorInputs,path)&&successorInputs[path];
@@ -534,7 +534,8 @@ export function releaseEnemyClearanceIdentity(path,source) {
 }
 
 export function releaseEnemyClearanceStage(path,source) {
- source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,source)));
+ const prior=beforeHotfixDetailReentrySource(path,source);
+ source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,prior)));
  const row=Object.hasOwn(changes,path)&&changes[path];
  if(!row||typeof source!=='string')return undefined;
  const next=Object.hasOwn(successorInputs,path)&&successorInputs[path];
@@ -744,6 +745,7 @@ export function assertHotfixPortraitFeedbackCurrent(path,raw){
 }
 
 export function beforeReleaseEnemyClearance(path,raw) {
+ raw=beforeHotfixDetailReentrySource(path,raw);
  raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,raw)));
  if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);
  raw=restoreReleaseInput(path,raw,Object.hasOwn(successorInputs,path)&&successorInputs[path]);

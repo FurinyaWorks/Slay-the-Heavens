@@ -6,11 +6,13 @@ import {exactSourceMatches} from './source-fingerprint.mjs';
 import {uiEntranceOwns} from './ui-entrance-source.mjs';
 import {beforeNodeNoticeSource} from './reward-current-source.mjs';
 import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
+import {beforeNodeDestroySelectionReplay} from './release-detached-backflow-source.mjs';
 import {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';
 import {beforeReleaseClosureFixture,rewardTitleSources,selectionRawEntranceReplay} from './release-closure-fixture-source.mjs';
 import {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';
 import {assertHotfixPortraitFeedbackCurrent,beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 import {assertHotfixCardReadingCurrent} from './hotfix-card-reading-source.mjs';
+import {readCurrentDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
 
 // Replay the exact active fixture and copier predecessors without replacing prior receipts.
 const receipts=Object.freeze({
@@ -796,7 +798,10 @@ export function beforeSelectionReceiptSource(path,source){
  if(path===mapRouteIconFixturePath)source=beforeReleaseClosureFixture(path,source);
  if(path===selectionLayoutPath)source=beforeReceipt(path,beforeReleaseEnemyClearance(path,source),releaseSelectionOverlay);
  if(path===selectionLayoutPath)source=beforeReceipt(path,source,selectionLayoutCurrent);
- if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);
+ if(path===returnedReadingReplayPath){
+  source=beforeHotfixRetirementSource(path,beforeNodeDestroySelectionReplay(path,source));
+  source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);
+ }
  if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);
  if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,currentDetachedCopier),tinyHouseTraceCopier);
  if(path===copierPath)source=beforeReceipt(path,source,releaseDetachedBackflowCopier);
@@ -908,7 +913,8 @@ export function beforeSelectionNodeNoticeSource(path,raw){
 export function checkedSelectionEntranceRead(read,project=(_path,source)=>source){
  const readCurrent=(path,encoding)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));
-  assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: '));
+  const detail=readCurrentDetailReentrySource(path,raw);
+  assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,detail,'fresh current production source: '));
   return project(path,raw);
  };
  return (path,encoding)=>{
