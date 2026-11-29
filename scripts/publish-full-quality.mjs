@@ -29,6 +29,7 @@ export function fullGateErrors(e,{metadataOnly=false}={}){
   e.pr.base.sha!==e.base||e.target!==e.base||e.pr.merge_commit_sha!==e.tested||
   e.commit?.sha!==e.tested||JSON.stringify(e.commit.parents?.map(p=>p.sha))!==JSON.stringify([e.base,e.head]))
   errors.push('Full tested merge differs from current HEAD/BASE');
+ if(baseRef!=='develop'&&e.pr?.draft!==false)errors.push('Version Full requires a ready PR');
  const ids=new Set(),identities=new Set();
  if(!Array.isArray(e.jobs))errors.push('Missing actual Full jobs');
  for(const job of e.jobs??[]){
@@ -71,7 +72,8 @@ function publishStatus(e,state,description,query,context=fullQualityContext){
  if(result.state!==state||result.context!==context)throw Error('Full status write readback differs');
 }
 export function beginFullQuality(e,query,context=fullQualityContext){
- if(!currentRun(e)||e.pr?.state!=='open'||e.pr.merged||e.pr.head?.sha!==e.head)
+ if(!currentRun(e)||e.pr?.state!=='open'||e.pr.merged||e.pr.head?.sha!==e.head||
+  (e.baseRef??'develop')!=='develop'&&e.pr.draft!==false)
   return {state:'superseded',errors:[]};
  publishStatus(e,'pending',`Waiting for Quality run ${e.runId}, attempt ${e.attempt}`,query,context);
  return {state:'pending',errors:[]};

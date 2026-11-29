@@ -10,6 +10,7 @@ import {refinedReleaseOfficialAssetsProfile, refinedReleaseOfficialAssetFlags} f
 import {sha256} from '../scripts/runtime-baseline/release-performance-artifacts.mjs';
 import {head, tree, published, sha256 as workloadSha256, reportFixture, receipt, moduleDigestsSha256} from './helpers/release-performance-fixture.mjs';
 import {beforeHotfixPublicationGate, hotfixPublicationGate} from './helpers/release-ci-workflow.mjs';
+import {beforeIntegrationPrTargets} from './helpers/integration-pr-targets-source.mjs';
 
 const repo = 'FurinyaWorks/Slay-the-Heavens';
 const repository = {id:1429751262,full_name:repo};
@@ -127,8 +128,9 @@ test('Hotfix-to-master uses the hosted formal performance and GIL custody check'
   await assert.rejects(hotfix.check(), /one sealed artifact/);
   const quality = readFileSync(new URL('../.github/workflows/quality.yml',import.meta.url),'utf8').replaceAll('\r\n','\n');
   assert.equal(quality.split(hotfixPublicationGate).length, 2);
-  assert(!beforeHotfixPublicationGate(quality).includes('verify-hotfix-pr'));
-  assert.equal(beforeHotfixPublicationGate(quality + hotfixPublicationGate), quality + hotfixPublicationGate);
+  const historicalQuality = source => beforeHotfixPublicationGate(beforeIntegrationPrTargets('.github/workflows/quality.yml', source));
+  assert(!historicalQuality(quality).includes('verify-hotfix-pr'));
+  assert.equal(historicalQuality(quality + hotfixPublicationGate), quality + hotfixPublicationGate);
 });
 
 test('rejects a foreign, unversioned, protected or non-Hotfix publication ref', () => {

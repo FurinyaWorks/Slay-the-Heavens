@@ -311,6 +311,20 @@ test('release and hotfix pending, Fast and Full statuses bind the exact tested m
  }
 });
 
+test('version Full refuses a fresh Draft or missing readiness after immutable receipt download',()=>{
+ for(const change of [pr=>pr.draft=true,pr=>delete pr.draft]){
+  const m=lifecycle({full:true});
+  try{
+   m.e.pr.base.ref='release/v2.2.0';
+   m.e.run.pull_requests[0].base={ref:m.e.pr.base.ref};
+   m.afterDownload=()=>change(m.e.pr);
+   m.running();m.publish({pending:true});
+   assert.throws(()=>m.publish(),/Version Full requires a ready PR/);
+   assert.deepEqual(m.writes.map(status=>status.state),['pending','failure']);
+  }finally{m.cleanup();}
+ }
+});
+
 test('a retargeted or unlinked version run cannot publish success on the same HEAD and BASE SHAs',()=>{
  for(const full of [false,true])for(const mismatch of ['retarget','unlinked']){
   const m=lifecycle({full});
