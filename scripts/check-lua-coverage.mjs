@@ -21,7 +21,8 @@ const sourceHash = file => sha256(readFileSync(file));
 const textHash = file => sha256(readFileSync(file, 'utf8').replaceAll('\r\n', '\n'));
 const reportFile = 'build/lua-coverage.json';
 const collectorHash = () => sha256(['check-lua-coverage.mjs', 'lua-coverage-hook.cjs',
-  'lua-coverage-shards.mjs', 'lua-coverage-engineering.mjs', 'lua-fixtures.mjs', 'lua-quality-metrics.mjs', 'check-lua-static.mjs']
+  'lua-coverage-shards.mjs', 'lua-coverage-engineering.mjs', 'engineering-quality-evidence.mjs',
+  'lua-fixtures.mjs', 'lua-quality-metrics.mjs', 'check-lua-static.mjs']
   .map(file => textHash(new URL(file, import.meta.url))).join(':'));
 
 function executablePrototypes(file, source) {

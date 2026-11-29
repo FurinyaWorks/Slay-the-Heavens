@@ -132,4 +132,4 @@ node scripts/check-lua-coverage.mjs --merge-shards "$RUNNER_TEMP/lua-coverage" -
   --engineering-report "$verified_engineering_report" --engineering-report-sha256 "$verified_report_sha256"
 ```
 
-聚合继续核对现行源码、检测输入、生产端 Luacheck/解析器身份及每个函数的 AST 归属。显式提供的工程报告与复核输入不符时，结果保持 `unknown`。省略两项参数时沿用聚合机静态测量。
+聚合继续核对现行源码、检测输入、生产端 Luacheck/解析器身份及每个函数的 AST 归属。原生失败仅源于按现行基线精确重建的普通 Luacheck 告警时可复用完整测量，报告保留原失败状态与错误数，原生退出码保持原值。显式提供的工程报告与复核输入不符时，结果保持 `unknown`。省略两项参数时沿用聚合机静态测量。

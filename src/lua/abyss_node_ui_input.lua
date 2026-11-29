@@ -146,6 +146,9 @@ function M.install(ctx)
         local input
         hit:AddCursorEventListener(ctx.clickEvent, function(event)
             if not ctx.nativeAlive(hit) then return false end
+            if name=='confirm' and ctx.self.shopOpen and ctx.self.mode=='main'
+                and ctx.options.touchScreen and ctx.options.touchScreen()==true
+                and ctx.shopSelection.ownsOutsideRelicTouch(event) then return false,'stale_action' end
             ctx.shopSelection.foregroundClick(event)
             if ctx.rewardDetail:consume(name,event)then
                 clearInspectedRelease(input,event)

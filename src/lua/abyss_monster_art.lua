@@ -136,7 +136,7 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
   self.x,self.y=actorBox and 0 or x,actorBox and 0 or y
   local pool=self.samples or self.root:GetChild('monsterSamples')
   local scale=portrait/math.max(self.data.canvas[1],self.data.canvas[2])
-  if not self.samples or self.sampleScale~=scale then pool:SetLocalScale(scale,scale,1);self.sampleScale=scale end
+  if (not self.samples or self.sampleScale~=scale) and pool:SetLocalScale(scale,scale,1)~=false then self.sampleScale=scale end
   replayPose(self,box,colour)
   return true
  end
