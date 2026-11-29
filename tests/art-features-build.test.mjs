@@ -40,7 +40,14 @@ for(let mask=0;mask<32;mask++)test(`independent category build ${mask.toString(2
  assertReadyCardGameHosts(layout,{enabled:artFeatures.cards});
  assert.equal(counts.monsterArt,0,'art belongs to each dynamic actor template, not static layout');
  const actor=templates.find(t=>t.name==='AbyssMonsterActor');
- assert.equal(nodes(actor).length,artFeatures.monsters?647:35);
+ // #897 shipped a dormant enemy HP-bar cursor surface independently of artwork.
+ assert.deepEqual(nodes(actor).filter(node=>node.name==='hpHit'),[
+  {name:'hpHit',kind:'cursorArea',size:[106.66666666666667,12],visible:false},
+ ],'retain exactly the published HP hit surface');
+ const hpIndex=actor.children.findIndex(child=>child.name==='hpHit');
+ assert.deepEqual(actor.children.slice(hpIndex-1,hpIndex+2).map(child=>child.name),
+  ['floating','hpHit','intentVfxBehind'],'retain the published actor overlay order');
+ assert.equal(nodes(actor).length,artFeatures.monsters?648:36);
  assert.equal(nodes(actor).filter(node=>/^shape[0-9]+$/.test(node.name)).length,artFeatures.monsters?600:0);
  assert.equal(nodes(actor).filter(node=>node.name==='monsterArt').length,artFeatures.monsters?1:0);
  assert.equal(templates.some(t=>t.name==='AbyssOfficialBackgroundImage'),artFeatures.menuBackground);

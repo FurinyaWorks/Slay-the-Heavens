@@ -1,12 +1,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {gameLayout}from'../scripts/game-ui-layout.mjs';import{deckCardTemplate}from'../scripts/deck-ui-layout.mjs';
 import{assertNativeUiCapacity}from'../scripts/build-ui.mjs';
-import{assertReadyCardGameHosts,expectedReadyCardGameHosts,expectedReadyCardChoiceHosts}from'./helpers/ready-card-host-contract.mjs';
+import{assertReadyCardGameHosts,expectedReadyCardGameHosts,expectedReadyCardChoiceHosts,expectedReadyCardFocusHost}from'./helpers/ready-card-host-contract.mjs';
 import{attachReadyCardHosts,readyArtTemplates,bindReadyCardPresentation}from'../scripts/art/ready-card-runtime.mjs';
 test('every actual card face and recyclable deck template gets only an empty bounded-runtime holder',()=>{
  const game=gameLayout(),deck=deckCardTemplate();
  const hosts=attachReadyCardHosts(game);
- assert.equal(expectedReadyCardGameHosts.length,38+12+10);
+ assert.equal(expectedReadyCardGameHosts.length,38+12+10+1);
  assert.equal(expectedReadyCardChoiceHosts.length,10);
  assert.deepEqual([...hosts].sort(),expectedReadyCardGameHosts.map(path=>path.replace('/stage/','/')).sort());
  assertReadyCardGameHosts(game,{staged:false});
@@ -54,4 +54,17 @@ test('each combat-choice holder identity, empty payload and dormant state is req
   holder.visible=true;assert.throws(()=>assertReadyCardGameHosts(game,{staged:false}),/dormant/);holder.visible=false;
  }
  assertReadyCardGameHosts(game,{staged:false});
+});
+
+test('the exact deck card-focus holder must exist, stay empty and start dormant',()=>{
+ const game=gameLayout();attachReadyCardHosts(game);
+ assertReadyCardGameHosts(game,{staged:false});
+ assert.equal(expectedReadyCardFocusHost,'SlayTheAbyss/stage/deckPanel/cardFocus/face');
+ const deck=game.controls.find(node=>node.name==='deckPanel');
+ const face=deck.children.find(node=>node.name==='cardFocus').children.find(node=>node.name==='face');
+ const holder=face.children.find(node=>node.name==='artSamples');
+ holder.name='missingHolder';assert.throws(()=>assertReadyCardGameHosts(game,{staged:false}));holder.name='artSamples';
+ holder.children=[{name:'unexpectedStaticImage',kind:'image'}];
+ assert.throws(()=>assertReadyCardGameHosts(game,{staged:false}),/empty/);holder.children=[];
+ holder.visible=true;assert.throws(()=>assertReadyCardGameHosts(game,{staged:false}),/dormant/);
 });
