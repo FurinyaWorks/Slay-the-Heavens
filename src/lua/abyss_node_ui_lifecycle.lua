@@ -134,6 +134,7 @@ function M.install(ctx)
         self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''
         self.pendingOwner,self.rareCampFlow,self.upgradeRows,self.removeRows=nil,nil,nil,nil
         ctx.eventCards,ctx.inspectCards,ctx.shopNotification=nil,{},nil
+        self.merchantRun,self.merchantNode=nil,nil
         ctx.shopRun,ctx.shopMap,ctx.shopId=nil,nil,nil
         ctx.cancelShop(true)
     end

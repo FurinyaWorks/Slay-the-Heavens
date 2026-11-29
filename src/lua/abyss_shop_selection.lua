@@ -96,7 +96,13 @@ function M.new(owner, root, options, refresh)
         self.selected, self.focus = nil, nil
         if repaint then self.dirty=true;self:paint(1) end
     end
+    function state:retire()
+        self:clear()
+        self.revision=self.revision+1
+        self.entries,self.paintedDetail={},nil
+    end
     function state:begin()
+        self.revision=self.revision+1
         if self.resetOutside then self.resetOutside() end
         self.dirty,self.repaint=true,true
         self.entries = {}
@@ -106,13 +112,14 @@ function M.new(owner, root, options, refresh)
     function state.inspectable(_self,category,offer)
         return mobile() and category~='cards' and not offer.sold and not offer.unavailable
     end
-    local function callbacks(q)
+    local function callbacks(key)
         local revision=state.revision
         local function ownsQuote()
-            return revision==state.revision and state.entries[q.key]==q and observe(q)
+            return revision==state.revision and observe(state.entries[key])
         end
         return function()
             if not ownsQuote() then return false, 'stale_action' end
+            local q=state.entries[key]
             if q.purchasable and owner.run.gold<q.price then return false,'insufficient_gold' end
             local previous=state.selected
             if previous and previous.key==q.key then state.selected=nil else state.selected=q end
@@ -129,15 +136,15 @@ function M.new(owner, root, options, refresh)
             upgraded=offer.upgraded,run=owner.run,map=owner.map,flow=flow,
             handler=handler,name=name,description=description,purchasable=enabled,reason=reason}
         self.entries[key] = q
-        return callbacks(q)
+        return callbacks(key)
     end
     function state:refresh(action)
         if self.resetOutside then self.resetOutside() end
         self.revision=self.revision+1
         self.focus,self.dirty=nil,true
-        for key,q in pairs(self.entries) do
+        for key in pairs(self.entries) do
             local prior=owner.actions[key]
-            local invoke, check=callbacks(q)
+            local invoke, check=callbacks(key)
             action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and check)
         end
         self:paint(0)
@@ -147,15 +154,17 @@ function M.new(owner, root, options, refresh)
         if not selected or not observe(selected) then self.selected = nil; return end
         local q = self.entries[selected.key]
         if not q or q.offer ~= selected.offer or q.price ~= selected.price then self.selected = nil; return end
-        local revision=self.revision
+        local revision,key=self.revision,selected.key
         local function ownsSelection()
-            return self.revision==revision and self.selected==selected and observe(selected)
+            local choice=self.selected
+            return self.revision==revision and choice and choice.key==key and observe(choice)
         end
         local function buy()
             if not ownsSelection() then return false,'stale_action' end
-            if not q.purchasable then return false,'unavailable_action' end
+            local offer=self.entries[key]
+            if not offer.purchasable then return false,'unavailable_action' end
             self.selected = nil
-            return q.handler()
+            return offer.handler()
         end
         return '取消选择', q.purchasable and ('购买 · ' .. integer(selected.price)) or '暂不可购买', q.purchasable, buy, nil, ownsSelection
     end

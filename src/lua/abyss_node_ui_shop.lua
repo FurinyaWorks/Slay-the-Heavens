@@ -74,7 +74,8 @@ function M.install(ctx)
         opening = false
         if reset then
             ctx.self.shopOpen=false
-            preparedView, shelfReady = nil, false
+            preparedView, preparedFlow, preparationStep, shelfReady = nil, nil, nil, false
+            ctx.shopSelection:retire()
             invalidateShelf()
         end
     end
