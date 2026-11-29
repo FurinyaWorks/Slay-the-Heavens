@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nativeBgmGraphSource, nativeBgmSignals, loadNativeBgmConfig } from '../scripts/native-bgm-graph.mjs';
+import { runLua } from '../scripts/test-lua.mjs';
 
 function harness() {
   const handlers = {}, variables = {}, calls = [];
@@ -41,6 +42,15 @@ test('new graph instance handles platform Retry independently and pauses inherit
     assert.equal(calls.length, 3);
   }
 });
+
+for (const caseName of ['idle battle', 'busy battle', 'busy elite', 'busy boss after a lethal hit']) {
+  test(`the host resumes the current combat cue in ${caseName}`, () => {
+    const result = runLua('tests/lua/support/hotfix_aud16_bgm_resume.lua', { caseName });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.ok(result.stdout.includes(`AUD16 ${caseName} resume=`));
+    assert.match(result.stdout, /HOTFIX_AUD16_PASS/);
+  });
+}
 
 test('generator fails closed on unsafe metadata, missing scenes and unreviewed numeric ranges', () => {
   for (const id of [undefined, 0, -1, '4', 1.5]) assert.throws(() => nativeBgmGraphSource({ id, name: 'BGM' }));
