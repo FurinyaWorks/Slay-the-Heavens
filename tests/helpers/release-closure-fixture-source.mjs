@@ -2680,7 +2680,27 @@ const intentVisibilityComparisonBackflow=Object.freeze([
   ]
  }
 ]);
+const intentVisibilityIntegratedInputContinuation=Object.freeze({
+ "path": "tests/helpers/integrated-ci-source.mjs",
+ "beforeSha256": "f923c4a636bea1d1da7ea5711e31907bef8d39a15a69646077ea6a468636f209",
+ "beforeBlob": "98d3b98c771512ddd396ab594d9d182b8ca05d32",
+ "afterSha256": "7cbfa460bd749d564678cf192532326cf70398cba8de5e050c67142ba337609a",
+ "afterBlob": "b23cdea72c9671a2ddd4c97b57f0b471da1f0e6e",
+ "hunks": [
+  {
+   "at": 58,
+   "before": "const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\nconst integratedEvidenceSuccessors=Object.freeze({\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow.",
+   "after": "const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\nconst priorIntentVisibilityVm=Object.freeze({\n sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',\n});\nconst integratedEvidenceSuccessors=Object.freeze({\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow."
+  },
+  {
+   "at": 152,
+   "before": " const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]\n  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n if(!binding||!matchesIntegratedEvidence(path,source,binding))return source;\n const prior=integratedCiProof.files[path].current.source;\n return source.includes('\\r\\n')?prior.replaceAll('\\n','\\r\\n'):prior;",
+   "after": " const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]\n  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\n    (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;\n const prior=integratedCiProof.files[path].current.source;\n return source.includes('\\r\\n')?prior.replaceAll('\\n','\\r\\n'):prior;"
+  }
+ ]
+});
 export function beforeIntentVisibilityComparison(path,raw){
+ raw=beforeReleaseInventoryReplayTest(path,raw,intentVisibilityIntegratedInputContinuation);
  const row=intentVisibilityComparisonBackflow.find(owner=>owner.path===path);
  return beforeReleaseInventoryReplayTest(path,raw,row);
 }

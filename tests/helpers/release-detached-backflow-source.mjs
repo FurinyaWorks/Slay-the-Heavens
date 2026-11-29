@@ -2154,6 +2154,20 @@ const deckActorFailureReplay=Object.freeze({
   }
  ]
 });
+const intentVisibilityIntegrationReplay=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "ad42445db762ea3067b79baab50a5ee195828c4dc1ea4109a6ffd5cb77cbdc16",
+ "beforeBlob": "50890e52ed5c50a81653eca8a0e13e639a9ee5b1",
+ "afterSha256": "8ab229504fef07a7c313655fb51363987d29d83725f3bfc87ee873b8aa628760",
+ "afterBlob": "768ed76c5ef2fa4036befb88e00aa985245363ed",
+ "hunks": [
+  {
+   "at": 2680,
+   "before": " }\n]);\nexport function beforeIntentVisibilityComparison(path,raw){\n const row=intentVisibilityComparisonBackflow.find(owner=>owner.path===path);\n return beforeReleaseInventoryReplayTest(path,raw,row);",
+   "after": " }\n]);\nconst intentVisibilityIntegratedInputContinuation=Object.freeze({\n \"path\": \"tests/helpers/integrated-ci-source.mjs\",\n \"beforeSha256\": \"f923c4a636bea1d1da7ea5711e31907bef8d39a15a69646077ea6a468636f209\",\n \"beforeBlob\": \"98d3b98c771512ddd396ab594d9d182b8ca05d32\",\n \"afterSha256\": \"7cbfa460bd749d564678cf192532326cf70398cba8de5e050c67142ba337609a\",\n \"afterBlob\": \"b23cdea72c9671a2ddd4c97b57f0b471da1f0e6e\",\n \"hunks\": [\n  {\n   \"at\": 58,\n   \"before\": \"const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\\nconst integratedEvidenceSuccessors=Object.freeze({\\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow.\",\n   \"after\": \"const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\\nconst priorIntentVisibilityVm=Object.freeze({\\n sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',\\n});\\nconst integratedEvidenceSuccessors=Object.freeze({\\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow.\"\n  },\n  {\n   \"at\": 152,\n   \"before\": \" const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]\\n  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\\n if(!binding||!matchesIntegratedEvidence(path,source,binding))return source;\\n const prior=integratedCiProof.files[path].current.source;\\n return source.includes('\\\\r\\\\n')?prior.replaceAll('\\\\n','\\\\r\\\\n'):prior;\",\n   \"after\": \" const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]\\n  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\\n    (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;\\n const prior=integratedCiProof.files[path].current.source;\\n return source.includes('\\\\r\\\\n')?prior.replaceAll('\\\\n','\\\\r\\\\n'):prior;\"\n  }\n ]\n});\nexport function beforeIntentVisibilityComparison(path,raw){\n raw=beforeReleaseInventoryReplayTest(path,raw,intentVisibilityIntegratedInputContinuation);\n const row=intentVisibilityComparisonBackflow.find(owner=>owner.path===path);\n return beforeReleaseInventoryReplayTest(path,raw,row);"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2220,6 +2234,7 @@ export const currentDetachedInputs=Object.freeze({
  [deckModelContinuation.path]:deckModelContinuation.afterSha256,
  [deckActorFailureReplay.path]:deckActorFailureReplay.afterSha256,
  ...Object.fromEntries(intentVisibilityReplay.map(row=>[row.path,row.afterSha256])),
+ [intentVisibilityIntegrationReplay.path]:intentVisibilityIntegrationReplay.afterSha256,
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2479,6 +2494,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,intentVisibilityIntegrationReplay);
  raw=beforePreviewClosureContinuation(path,raw,deckActorFailureReplay);
  for(const row of intentVisibilityReplay)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,deckActivationReplayContinuation);
