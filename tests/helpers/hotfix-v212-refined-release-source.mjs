@@ -16,12 +16,40 @@ assert.equal(paths.length,12);
 assert.deepEqual(companionPaths,['src/lua/abyss_monster_surfaces.lua']);
 const preflightPath='tests/helpers/fork-preflight-source.mjs';
 
+// #1132 validates production policy before any audio/output staging. This
+// exact successor is reversed only inside the immutable historical read view.
+const audioPath='scripts/build-native-audio-game.mjs';
+const audioPolicySuccessor=Object.freeze({
+ "after": {
+  "sha256": "b4b638d0abae36d7b87a101143e52b700f2a74c1be0ef0730aa2c4c93ada65bb",
+  "gitBlob": "5cd12a35c3e17bb3eee672f81d99fbbb65c0852f"
+ },
+ "before": {
+  "sha256": "df278e91ae74c1bbdfddf7a509654fc73e12188358b421ddc5282a34d508a5de",
+  "gitBlob": "1469e51bcd1cd1b82220a4579a07cc550029f656"
+ },
+ "inverse": [
+  [
+   12,
+   1,
+   []
+  ],
+  [
+   55,
+   1,
+   []
+  ]
+ ]
+});
+
+
 function uniformText(source){
  if(typeof source!=='string')return null;
  const lf=source.replaceAll('\r\n','\n');
  return !lf.includes('\r')&&(source===lf||source===lf.replaceAll('\n','\r\n'))?lf:null;
 }
 const matches=(source,{sha256:sha,gitBlob})=>source!==null&&sha256(source)===sha&&blob(source)===gitBlob;
+assert.deepEqual(audioPolicySuccessor.before,owners[audioPath][0].after,'audio policy predecessor matches the linked Hotfix cohort');
 function inverse(path,source,step){
  assert(matches(source,step.after),'exact new Hotfix refined Release input: '+path);
  const lines=source.split('\n');
@@ -58,15 +86,17 @@ export function hotfixRefinedPriorRead(read,rawRead=read,requireCurrent=false){
  }
  // An old, unmodified detached view is still authenticated by the original guard.
  if(!requireCurrent&&!paths.some(path=>matches(uniformText(observed.get(path)),owners[path][0].after)))return read;
+ const audioSteps=matches(uniformText(observed.get(audioPath)),audioPolicySuccessor.after)
+  ?[audioPolicySuccessor,...owners[audioPath]]:owners[audioPath];
  for(const path of [...paths,...companionPaths]){
   if(missing.has(path))throw new Error('missing linked Hotfix refined Release owner: '+path,{cause:missing.get(path)});
-  const identity=Object.hasOwn(owners,path)?owners[path][0].after:unchanged[path];
+  const identity=path===audioPath?audioSteps[0].after:Object.hasOwn(owners,path)?owners[path][0].after:unchanged[path];
   assert(matches(uniformText(observed.get(path)),identity),'fresh complete integration source: refined Release '+path);
  }
  return (path,encoding)=>{
   if(!observed.has(path))return read(path,encoding);
   const raw=rawRead(path,encoding);
   assert.equal(raw,observed.get(path),'Hotfix refined Release owner changed during reread: '+path);
-  return Object.hasOwn(owners,path)?project(path,raw,owners[path]):raw;
+  return Object.hasOwn(owners,path)?project(path,raw,path===audioPath?audioSteps:owners[path]):raw;
  };
 }
