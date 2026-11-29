@@ -1,0 +1,120 @@
+local F=dofile('tests/lua/support/game_ui_fixture.lua')
+local Choice=require('abyss_choice_ui')
+local Watcher=require('abyss_watcher_cards')
+local Combat=F.Combat
+local data=Watcher.withFoundationCards(F.Data)
+local presentation={}
+for key,value in pairs(F.Presentation)do presentation[key]=value end
+presentation.third_eye={name='Third Eye',text='Scry.'}
+local cursor={CursorDown='down',CursorUp='up',CursorExit='exit',CursorEndDrag='endDrag'}
+local function expectNoRetiredObjects(old,reason)
+    if not pcall(collectgarbage,'collect') then return end
+    collectgarbage('collect')
+    if old.run or old.battle or old.pending or old.card then
+        error(('AUD15 %s retained run=%s battle=%s pending=%s card=%s'):format(reason,tostring(old.run~=nil),
+            tostring(old.battle~=nil),tostring(old.pending~=nil),tostring(old.card~=nil)))
+    end
+end
+local stage
+for _,layer in ipairs(F.Layout)do if layer.name=='stage' then stage=layer end end
+local choiceSpec
+for _,panel in ipairs(stage.children)do if panel.name=='choicePanel' then choiceSpec=panel end end
+choiceSpec=Combat.copy(assert(choiceSpec))
+local hasGrid=false
+for _,control in ipairs(choiceSpec.children)do
+    if control.name=='cards' then hasGrid=true end
+end
+if not hasGrid then
+    for _,control in ipairs(choiceSpec.children)do
+        if control.name=='card1' or control.name=='card2' then
+            control.name=control.name:gsub('card','option')
+        end
+    end
+    choiceSpec.children[#choiceSpec.children+1]={name='cards',kind='grid',visible=false,size={780,640},
+        grid={columns=5,horizontal=false,itemSize={150,210},spacing={27,8},padding={4,4,24,24}},itemTemplate='AbyssDeckCard'}
+end
+local root=F.control(choiceSpec)
+local grid=root:GetChild('cards')
+local commits=0
+local ui=Choice.new(root,presentation,'click',{imageSource='static',cursorEvents=cursor,
+    color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end},function() commits=commits+1;return false,'fixture' end)
+local function scry(generation)
+    local battle=Combat.new(data,{seed=generation,enemies={'raven_adept'},deck={'third_eye','third_eye','third_eye',
+        'third_eye','third_eye','defend','defend','defend','defend'},enableStances=true})
+    local uid
+    for _,card in ipairs(battle.hand)do if card.cardId=='third_eye' then uid=card.uid;break end end
+    assert(uid and Combat.play(battle,uid))
+    return {phase='combat',combat=battle,combatGeneration=generation}
+end
+local function publish(generation)
+    local run=scry(generation)
+    assert(ui:refresh(run,true))
+    ui:update();ui:update()
+    assert(ui:presentationReady())
+    return run
+end
+local function previous(generation,touch,delayed)
+    local run=publish(generation)
+    local hit=grid.items[0]:GetChild('hit')
+    local event={touchId=touch}
+    if delayed then hit.listeners.down(event);hit.listeners.up(event) end
+    local old=setmetatable({run=run,battle=run.combat,pending=run.combat.pendingScry,card=ui.cards[1]},{__mode='v'})
+    return old,hit,grid.refreshCallback
+end
+local function exercise(delayed)
+    local previousRounds={}
+    for round=1,10 do
+        local generation=round*2-1
+        local old,hit,oldRefresh=previous(generation,generation,delayed)
+        previousRounds[round]={old,hit}
+        local replacement=publish(generation+1)
+        assert(hit==grid.items[0]:GetChild('hit'),'choice should reuse the physical cell')
+        oldRefresh(grid.items[0],grid.indexBase)
+        oldRefresh=nil
+        expectNoRetiredObjects(old,'cross-battle replacement')
+        if delayed then
+            hit.listeners.up({touchId=generation})
+            hit.listeners.exit({touchId=generation})
+            assert(not hit.click({touchId=generation}) and #ui.selected==0 and ui.run==replacement)
+        end
+        local live={touchId=generation+1}
+        hit.listeners.down(live)
+        hit.listeners.up({touchId=generation})
+        hit.listeners.exit({touchId=generation})
+        hit.listeners.up(live)
+        assert(hit.click(live) and #ui.selected==1)
+        ui:close()
+    end
+    for _,previousRound in ipairs(previousRounds) do expectNoRetiredObjects(previousRound[1],'ten completed rounds') end
+end
+exercise(false)
+print('AUD15_CHOICE_CONTROL_PASS rounds=10')
+exercise(true)
+
+publish(21)
+local recycleHit=grid.items[0]:GetChild('hit')
+local recycleTouch={touchId=21}
+recycleHit.listeners.down(recycleTouch);recycleHit.listeners.up(recycleTouch)
+assert(grid:recycle(0,grid.indexBase+1):GetChild('hit')==recycleHit)
+assert(not recycleHit.click(recycleTouch) and #ui.selected==0)
+recycleHit.listeners.down(recycleTouch);recycleHit.listeners.up(recycleTouch)
+assert(recycleHit.click(recycleTouch) and ui.selected[1]==ui.cards[2].uid)
+ui:close()
+
+local function invalid(control)
+    rawset(control,'alive',false)
+    for _,key in ipairs({'GetChild','SetVisible','RefreshItems','SetAsLastSibling'})do
+        control[key]=function()error(key..' on invalid object')end
+    end
+end
+local old,hit,lateRefresh=previous(22,22,true)
+local oldCell=grid.items[0]
+invalid(root);invalid(grid);invalid(oldCell);invalid(hit)
+ui:onEngineDestroy()
+expectNoRetiredObjects(old,'engine destroy with the old native refresh callback retained')
+lateRefresh(oldCell,grid.indexBase)
+hit.listeners.up({touchId=22})
+hit.listeners.exit({touchId=22})
+assert(not hit.click({touchId=22}))
+assert(commits==0)
+print('AUD15_CHOICE_RETIREMENT_PASS control=10 delayed=10')

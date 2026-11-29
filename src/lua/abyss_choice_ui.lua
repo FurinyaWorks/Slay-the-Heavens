@@ -80,6 +80,17 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
     local pointerObserved=false
     local grid=root:GetChild("cards")
     local list
+    local gestures=setmetatable({}, {__mode='k'})
+    local function invalidate()
+        view.generation=view.generation+1
+        for gesture in pairs(gestures) do
+            gesture.held,gesture.released=nil,nil
+            gestures[gesture]=nil
+        end
+    end
+    local function alive()
+        return not view.destroyed and root.alive~=false
+    end
     local function child(name) return assert(root:GetChild(name),"missing choice control "..name) end
     local function caption(box,value)
         for _,state in ipairs(states) do box:GetChild("hit"):GetChild(state):GetChild("label").text=value end
@@ -87,7 +98,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
     local function colour(c) return platform.color(c.r,c.g,c.b,c.a) end
     local function fresh(duringConfirm)
         local c=view.context
-        if not view.visible or not view.enabled or view.confirming and not duringConfirm or not c or view.run~=c.run
+        if not alive() or not view.visible or not view.enabled or view.confirming and not duringConfirm or not c or view.run~=c.run
             or c.run.phase~="combat" or c.run.combat~=c.battle or c.battle.phase~="player"
             or c.run.combatGeneration~=c.combatGeneration or c.battle.turn~=c.turn then return false end
         local kind,choice=pending(c.run)
@@ -184,7 +195,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         end
     end
     local function render()
-        if not view.visible then return end
+        if not alive() or not view.visible then return end
         require('abyss_page_reveal').registerSource(platform,'choicePanel')
         local kind=view.context.kind
         child("title").text=kind=='potion'and '姿态药水：选择姿态'or kind=='pile' and (view.context.mode=='omniscience' and '全知：选择免费打出两次的牌' or view.context.mode=='meditate' and '冥想：回收并保留' or view.context.mode=='headbutt' and '回收至牌堆顶' or '回收至手牌')
@@ -213,16 +224,29 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
             end
         end
     end
-    function view:close()
-        local visible=self.visible
-        self.generation=self.generation+1
+    local function retire(self)
+        invalidate()
         self.visible,self.enabled,self.run,self.context=false,false,nil,nil
         self.cards,self.selected,self.page,self.error={}, {},1,nil
+    end
+    function view:close()
+        local visible=self.visible
+        retire(self)
+        if not alive() then
+            if list then list:onEngineDestroy() end
+            return visible
+        end
         if list then list:close() end
-        root:SetVisible(false)
+        if alive() then root:SetVisible(false) end
         return visible
     end
+    function view:onEngineDestroy()
+        self.destroyed=true
+        retire(self)
+        if list then list:onEngineDestroy() end
+    end
     function view:refresh(run,enabled)
+        if not alive() then self:onEngineDestroy();return false end
         local kind,choice=pending(run)
         if enabled~=true or not choice then self:close();return false end
         local cards=candidates(run,kind,choice)
@@ -233,7 +257,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         local old=self.context
         self.enabled=true
         if not old or self.run~=run or old.pending~=choice or not fresh(true) then
-            self.generation=self.generation+1
+            invalidate()
             self.run,self.cards,self.selected,self.page,self.error=run,cards,{},1,nil
             local battle=run.combat
             self.context={run=run,battle=battle,turn=battle.turn,combatGeneration=run.combatGeneration,
@@ -247,20 +271,20 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         return true
     end
     function view:update()
-        if not list or not self.visible or root.active==false then return end
+        if not alive() or not list or not self.visible or root.active==false then return end
         list:update()
     end
     function view.presentationReady(_)
         if not list then return true end
         return list:ready(layout.rows)
     end
-    function view:resize()
-        self.generation=self.generation+1
+    function view.resize(_)
+        invalidate()
         return self.visible
     end
     function view:setPresentation(value)
         assert(type(value)=="table","invalid choice presentation")
-        presentation=value;self.generation=self.generation+1
+        presentation=value;invalidate()
         if list then list:repaint(true)end
         render()
     end
@@ -276,7 +300,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         elseif limit()==1 then self.selected={key}
         elseif #self.selected<limit() then self.selected[#self.selected+1]=key
         else return false,"too_many_choices" end
-        self.generation=self.generation+1;self.error=nil;render();return true
+        invalidate();self.error=nil;render();return true
     end
     function view:confirm()
         if not fresh() then return false,"stale_choice" end
@@ -284,7 +308,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         if not countAllowed() then return false,"invalid_choice_count" end
         local c=self.context
         local uids={};for i,uid in ipairs(self.selected) do uids[i]=uid end
-        self.confirming=true;self.generation=self.generation+1;render()
+        self.confirming=true;invalidate();render()
         local called,ok,reason=pcall(onConfirm,c.kind,uids,c.token,c.combatGeneration,c.battle)
         self.confirming=false
         if not called then reason,ok=ok,false end
@@ -298,60 +322,71 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         return true,reason
     end
     local function bind(hit,action,current)
-        local function enabled()
-            local binding=current and current()
-            return hit.alive~=false and view.visible and not view.confirming and hit.raycastTarget~=false
-                and (not current or binding and binding.context==view.context)
+        local gesture={}
+        local function clear()
+            gestures[gesture]=nil
+            gesture.held,gesture.released=nil,nil
         end
-        local held,released
         local function valid(token)
-            if not enabled() or not fresh() then return false end
+            if not fresh() or hit.alive==false or hit.raycastTarget==false then return false end
+            local binding=current and current()
+            if current and (not binding or binding.context~=view.context) then return false end
             if not token then return true end
-            return token.generation==view.generation and token.context==view.context
-                and (not current or token.binding==current() and token.progress==list:progress())
+            return token.generation==view.generation
+                and (not current or token.binding==binding and token.progress==list:progress())
         end
         local function touch(event) return event and event.touchId end
+        local function cancel(pointer)
+            local owner=gesture.held or gesture.released
+            if not pointer or owner and owner.touch==touch(pointer) then clear() end
+        end
         if cursor.CursorDown and cursor.CursorUp then
             hit:AddCursorEventListener(cursor.CursorDown,function(event)
                 pointerObserved=true
-                if held and not valid(held) then held=nil end
-                if held and held.touch~=touch(event) then return false end
-                held,released=nil,nil
-                if valid() then held={generation=view.generation,context=view.context,touch=touch(event),
-                    binding=current and current(),progress=current and list:progress()} end
+                local held=gesture.held
+                if held and valid(held) and held.touch~=touch(event) then return false end
+                clear()
+                if valid() then
+                    gesture.held={generation=view.generation,touch=touch(event),
+                        binding=current and current(),progress=current and list:progress()}
+                    gestures[gesture]=true
+                end
             end)
             hit:AddCursorEventListener(cursor.CursorUp,function(event)
+                local held=gesture.held
                 if not held or held.touch~=touch(event) then return false end
-                released=valid(held) and held or nil;held=nil
+                clear()
+                if valid(held) then
+                    gesture.released=held
+                    gestures[gesture]=true
+                end
             end)
             for _,event in pairs({cursor.CursorExit,cursor.CursorEndDrag}) do
-                if event then hit:AddCursorEventListener(event,function(pointer)
-                    local owner=held or released
-                    if not pointer or owner and owner.touch==touch(pointer) then held,released=nil,nil end
-                end) end
+                if event then hit:AddCursorEventListener(event,cancel) end
             end
         end
         hit:AddCursorEventListener(clickEvent,function(event)
-            if Pointer.blocked(platform)then return false end
-            if current and Pointer.dragged(event,Theme.layout.cardDrag.threshold)then
-                local owner=held or released
-                if owner and owner.touch==touch(event)then held,released=nil,nil end
+            if not alive() or hit.alive==false or Pointer.blocked(platform)
+                or current and Pointer.dragged(event,Theme.layout.cardDrag.threshold) then
+                cancel(event)
                 return false
             end
             if pointerObserved or cursor.CursorDown and cursor.CursorUp and touch(event)~=nil then
-                local token=released
-                if not token or token.touch~=touch(event) or not valid(token) then return false end
-                held,released=nil,nil
+                local token=gesture.released
+                if not token or token.touch~=touch(event) then return false end
+                clear()
+                if not valid(token) then return false end
             elseif not valid() then return false end
             return action()
         end)
+        return clear
     end
     local function bindSlot(prefix,slot)
         bind(child(prefix..slot):GetChild('hit'),function()return view:select(slot)end)
     end
     if grid then
         list=require('abyss_choice_grid').new(grid,layout.columns,function(hit,current)
-            bind(hit,function()
+            return bind(hit,function()
                 local binding=current()
                 if not binding or binding.context~=view.context then return false end
                 return view:select(binding.index)
@@ -374,7 +409,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
                 if not fresh() then return false,"stale_choice" end
                 local page=view.page+delta
                 if page<1 or (page-1)*PAGE_SIZE>=#view.cards then return false,"invalid_choice_page" end
-                view.page=page;view.generation=view.generation+1;render();return true
+                view.page=page;invalidate();render();return true
             end)
         end
     end
