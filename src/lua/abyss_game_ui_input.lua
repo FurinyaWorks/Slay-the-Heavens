@@ -29,11 +29,12 @@ function M.mapReturnAvailable(self)
         and not self.battleUI.busy and not self.motion.deathReveal
 end
 
+local weakValues={__mode='v'}
 local function mapReturnIdentity(self)
     local map,run=self.map or {},self.run or {}
-    return {map=self.map,mapAct=map.act,mapFloor=map.floor,mapNode=map.currentNodeId,mapSignature=map.sourceSignature,
+    return setmetatable({map=self.map,mapAct=map.act,mapFloor=map.floor,mapNode=map.currentNodeId,mapSignature=map.sourceSignature,
         runAct=run.act,phase=run.phase,roomGeneration=run.roomGeneration,mode=self.mode,routeOpen=self.routeOpen==true,
-        choiceGeneration=self.choiceUI and self.choiceUI.generation}
+        choiceGeneration=self.choiceUI and self.choiceUI.generation},weakValues)
 end
 
 local function sameMapReturn(self,token)
@@ -60,7 +61,7 @@ end
 
 local function potionPointer(run,slot)
     if not (run and slot) then return nil end
-    return {inventory=run.potions,id=run.potions[slot],phase=run.phase}
+    return setmetatable({inventory=run.potions,id=run.potions[slot],phase=run.phase},weakValues)
 end
 local function samePotionPointer(run,slot,held)
     if not slot then return true end
@@ -69,6 +70,11 @@ end
 
 local function otherPointer(token,event)
     return token and event and token.touch~=event.touchId and token or nil
+end
+
+-- A native press with no matching release must not own a retired run.
+local function commandOwners(run)
+    return setmetatable({run=run,pending=run and run.pendingCombatRewards},weakValues)
 end
 
 function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
@@ -156,10 +162,10 @@ function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
             end
             local function currentReward(token)
                 return not rewardAction or token.menuGeneration==owner.menuGeneration
-                    and token.pending==self.run.pendingCombatRewards and token.rewardGeneration==self.rewardReturnGeneration
+                    and token.owners.pending==self.run.pendingCombatRewards and token.rewardGeneration==self.rewardReturnGeneration
             end
             local function current(token)
-                return token and token.generation == owner.exitGeneration and token.run == self.run
+                return token and token.generation == owner.exitGeneration and token.owners.run == self.run
                     and (not utilityAction or token.deckGeneration==self.deckUI.generation and token.mode==self.mode
                         and token.potionGeneration==self.potionUI.generation)
                     and samePotionPointer(self.run,potionSlot,token.potion)
@@ -178,9 +184,9 @@ function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
                     if released and not current(released) then released = nil end
                     if held and held.touch ~= touch(event) then return end
                     observed, held, released = true, nil, nil
-                    if available() then held = {generation=owner.exitGeneration,menuGeneration=owner.menuGeneration,run=self.run,touch=touch(event),
+                    if available() then held = {generation=owner.exitGeneration,menuGeneration=owner.menuGeneration,touch=touch(event),
                         deckGeneration=self.deckUI.generation,potionGeneration=self.potionUI.generation,mode=self.mode,
-                        pending=self.run and self.run.pendingCombatRewards,rewardGeneration=self.rewardReturnGeneration,
+                        owners=commandOwners(self.run),rewardGeneration=self.rewardReturnGeneration,
                         potion=potionPointer(self.run,potionSlot),
                         mapReturn=mapContext and mapReturnIdentity(self) or nil} end
                     paintPointer('down',held~=nil)

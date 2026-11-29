@@ -80,9 +80,12 @@ function M.install(ctx)
   end
   CardDisplay.clearNativeArt(box);ctx.artFaces[box]=nil
  end
- function ctx.resetMatch()
+ function ctx.retireMatch()
   ctx.matchEpoch=ctx.matchEpoch+1
   ctx.matchClock,ctx.matchRetry=nil,nil
+ end
+ function ctx.resetMatch()
+  ctx.retireMatch()
   local picker=ctx.child('pickerView');local grid=picker:GetChild('forgeGrid')
   for i=1,12 do local box=grid:GetChild('card'..i);ctx.show(box:GetChild('matchBack'),false);restoreFace(box)end
   masks={}
@@ -97,9 +100,10 @@ function M.install(ctx)
   headers,active={},false
  end
  local function submit(choice,token,clock)
+  local epoch=ctx.matchEpoch
   ctx.matchRetry=nil
   local accepted,why=ctx.commit('chooseEvent',choice,function()return '留影牌局 · 剩余 '..ctx.self.run.nodeFlow.event.attemptsLeft..' 次机会'end,token)
-  if not accepted then
+  if not accepted and ctx.matchEpoch==epoch and ctx.self.run==clock.run then
    -- A rejected transaction retains the pair. Never retry every frame or
    -- silently abandon an earned award: expose one explicit recovery action.
    ctx.matchRetry=clock;ctx.self:render()

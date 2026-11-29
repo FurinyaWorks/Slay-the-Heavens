@@ -11,6 +11,7 @@ import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,readBeforeMas
 import {beforeShopPurchaseOwner,shopPurchaseOwner} from './shop-deck-purchase-source.mjs';
 import {beforeHotfixShopHover} from './hotfix-shop-hover-source.mjs';
 import {readCurrentNeowSource} from './hotfix-neow-render-source.mjs';
+import {readCurrentRetirementSource} from './hotfix-retirement-source.mjs';
 import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
 import {assertHotfixPortraitFeedbackCurrent} from './release-enemy-clearance-source.mjs';
 import {beforeHotfixCardReadingSource,hotfixCardReadingOwns} from './hotfix-card-reading-source.mjs';
@@ -70,7 +71,7 @@ function reviewedSelectionOwners(){
 // The original replay still walks and checks its whole closure. Bind only
 // known current owners here and reread each one whenever that closure asks.
 export function reviewedSelectionRead(read=readFileSync){
- const readOriginal=read;
+ const readOriginal=readCurrentRetirementSource(read);
  read=(path,...args)=>{
   const raw=readOriginal(path,...args);
   assertCurrentMatchTimerSource(path,raw);

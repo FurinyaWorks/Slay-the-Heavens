@@ -11,6 +11,7 @@ import {assertReleaseCandidateToolsCurrent,beforeDeckPagesSuiteSource} from './i
 import {beforeChapterBattleScene,beforeChapterPoolFixtureInventory,chapterBattleSceneReader,chapterSceneCurrentRead} from './chapter-battle-scene-source.mjs';
 import {prePosix16ReceiptSource} from './posix15-shape-source-inverse.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
+import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
 import {beforeIntegrationPrTargets} from './integration-pr-targets-source.mjs';
 import {beforeVisualLegibility} from './visual-selection-source.mjs';
 export {beforeInputRetirementTestInventory} from './input-retirement-inventory.mjs';
@@ -895,7 +896,7 @@ export function beforeShopEntryInventory(paths,kind,read=readFileSync){
  const position=paths.indexOf(path);
  if(position===-1)return paths;
  assert.equal(paths.lastIndexOf(path),position,'duplicate inventory source: '+path);
- const source=beforeUiEntranceWitness(path,read(path,'utf8'));
+ const source=beforeUiEntranceWitness(path,beforeHotfixRetirementSource(path,read(path,'utf8')));
  assert(typeof source==='string'&&!source.includes('\r\r\n')&&authenticated.includes(hash(normalize(source))),'fresh added inventory source: '+path);
  return paths.filter(test=>test!==path);
 }
@@ -1720,6 +1721,10 @@ export function assertIntegrationSuccessorsCurrent(read=readFileSync){
  read=(path,...args)=>{
   const input=readRaw(path,...args);
   let raw=input;
+  if(path===reviewedSelectionFixture){
+   raw=beforeHotfixRetirementSource(path,input);
+   assert.notStrictEqual(raw,input,'fresh complete integration source: '+path);
+  }
   if(path===officialAssetsFixture||path===officialLegibilityFixture){
    raw=beforeStsDetailInput(path,input);
    assert.notStrictEqual(raw,input,'fresh event preview fixture: '+path);

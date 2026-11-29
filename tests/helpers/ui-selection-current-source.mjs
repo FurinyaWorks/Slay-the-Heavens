@@ -3,6 +3,7 @@ import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {uiEntranceOwns} from './ui-entrance-source.mjs';
 import {beforeNodeNoticeSource} from './reward-current-source.mjs';
+import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
 import {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';
 import {beforeReleaseClosureFixture,rewardTitleSources,selectionRawEntranceReplay} from './release-closure-fixture-source.mjs';
 import {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';
@@ -896,7 +897,7 @@ const combinedNodeNotice=Object.freeze({
 });
 export function beforeSelectionNodeNoticeSource(path,raw){
  if(path!==selectionNodeNoticePath)return raw;
- const source=decodedSelectionSource(raw);
+ const source=beforeHotfixRetirementSource(path,decodedSelectionSource(raw));
  const prior=beforeReceipt(path,source,combinedNodeNotice);
  assert(prior!==source,'combined linked owner identity: '+path);
  return Buffer.isBuffer(raw)?Buffer.from(prior):prior;

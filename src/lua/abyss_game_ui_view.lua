@@ -315,7 +315,7 @@ end
 
 function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResources,nativePageLifecycle)
     local syncNative=nativePageLifecycle==true and NativePages.new(child,self) or nil
-    local coveredMapRun,coveredDeckBattle
+    local coveredDeckBattle
     local visibilityPass=0
     local function refreshMapVisibility(run,deckOpen,blocked)
         local onMap=self.mode=="map"
@@ -323,9 +323,8 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             local mapRoute=child('mapPanel'):GetChild('mapRoute')
             if mapRoute then mapRoute:SetVisible(false) end
         end
-        local returningFromDeck=coveredMapRun~=nil and coveredMapRun==run
-        coveredMapRun=onMap and deckOpen and run or nil
-        self.mapUI:setVisible(onMap and not deckOpen and not blocked,onMap,returningFromDeck,true)
+        self.mapUI:setVisible(onMap and not deckOpen and not blocked,onMap,true,true)
+        if self.sessionPaused and self.mapUI.navigationEnabled then self.mapUI:setNavigationEnabled(false) end
         child("mapPanel"):SetVisible(onMap)
         refreshMapResources(run)
     end
@@ -492,7 +491,7 @@ end
 local function showRoute(self,child)
     if not self.routeOpen then return end
     self.mapUI.map = self.map
-    self.mapUI:setVisible(true,false,false,true)
+    self.mapUI:setVisible(true,false,true,true)
     self.mapUI:setNavigationEnabled(false)
     local mapPanel=child('mapPanel')
     local mapRoute=mapPanel:GetChild('mapRoute')

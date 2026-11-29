@@ -124,7 +124,11 @@ function M.install(ctx)
         held, released, ctx.shopPointerOpened = nil, nil, nil
         local retiring = closing
         resetShelfPosition()
-        if reset then ctx.self.shopOpen = false;ctx.invalidateShopVisuals() end
+        if reset then
+            ctx.self.shopOpen=false
+            ctx.shopSelection:retire()
+            ctx.invalidateShopVisuals()
+        end
         alpha = ctx.self.shopOpen and .85 or 0
         fitShade()
         paintShade()

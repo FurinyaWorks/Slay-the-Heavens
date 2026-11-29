@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { exactSourceMatches } from './source-fingerprint.mjs';
 import { restoreExactFixtureHunks } from './exact-fixture-hunks.mjs';
+import { beforeHotfixRetirementSource } from './hotfix-retirement-source.mjs';
 
 // #964 changed the live purchase behavior. Historical owners still read the
 // exact parent of 547127993c1515b96484b31c617508f3cdcea2f2.
@@ -34,6 +35,7 @@ const purchase={
 
 export function beforeShopPurchaseOwner(path,source){
  if(path!==shopPurchaseOwner)return source;
+ source=beforeHotfixRetirementSource(path,source);
  const lf=typeof source==='string'&&source.replaceAll('\r\n','\n');
  assert(lf&&(source===lf||source===lf.replaceAll('\n','\r\n'))&&
   exactSourceMatches(lf,{sha256:purchase.afterSha256,gitBlob:purchase.afterBlob}),
