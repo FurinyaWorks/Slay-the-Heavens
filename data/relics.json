@@ -98,7 +98,7 @@
       "id": "white_beast_statue",
       "sourceId": "White Beast Statue",
       "name": "白兽雕像",
-      "description": "战斗后的药水掉落几率变为100%；房间已有4项奖励时仍不会生成药水。",
+      "description": "战斗结束后，若本房间奖励少于4项，必定掉落药水。奖励已达4项时，不额外掉落药水。",
       "rarity": "uncommon",
       "trigger": "hooks",
       "effects": []
