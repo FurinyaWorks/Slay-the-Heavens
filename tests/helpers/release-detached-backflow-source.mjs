@@ -1510,6 +1510,42 @@ const hudDeckReplayContinuations=Object.freeze([
  }
 ]);
 
+const rebuildFixtureReplay=Object.freeze([
+ {
+  "path": "tests/helpers/native-fixture-replay-source.mjs",
+  "beforeSha256": "4e48534c724b53f5b83d2709bc40308a94c3b52f885df26294ce690f581845e4",
+  "beforeBlob": "4d34f00777392e492c5a1ea4047adc79cfb81f0e",
+  "afterSha256": "f65097b9901d34ff504e599749b771e7b9ef685841ef5618888ead0e03b970e3",
+  "afterBlob": "0511c0d8f192c742999c7abbaa1f9a1238084e12",
+  "hunks": [
+   {
+    "at": 58,
+    "before": "\nfunction fixtureMatches(path,source,after,{allowArchived=true}={}){",
+    "after": "\nconst rebuildFixturePath='tests/native-candidate-rebuild.test.mjs';\nconst rebuildFixtureCurrent=['e4f1bd2f777376f7dbffe9e2ef12a701f6a863b0b5f9e4d24c8ed06120172229','16da22131e2ac68721347b3243d9a43d17e9ee45'];\n\nfunction fixtureMatches(path,source,after,{allowArchived=true}={}){"
+   },
+   {
+    "at": 65,
+    "before": " const normalized=source.replaceAll('\\r\\n','\\n'),archived=normalized===after.source;\n if(allowArchived&&archived)return true;",
+    "after": " const normalized=source.replaceAll('\\r\\n','\\n'),archived=normalized===after.source;\n if(path===rebuildFixturePath){\n  if(source!==normalized&&source!==normalized.replaceAll('\\n','\\r\\n'))return false;\n  const [currentSha,currentBlob]=rebuildFixtureCurrent;\n  if(sha256(normalized)===currentSha&&blob(normalized)===currentBlob)return true;\n  if(!allowArchived)return false;\n }\n if(allowArchived&&archived)return true;"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/current-replay-fix-sources.mjs",
+  "beforeSha256": "871ffd04d0809f56882b92f2f10083cc64304a4f393d96ed58ca978768dd51d3",
+  "beforeBlob": "6d8fa4e858027b3e5263f300a734055f34930f56",
+  "afterSha256": "e35b8b54ce1408fad62971b21b0283641f7908289cfca01eb8e86a7e257704e8",
+  "afterBlob": "5eb87c6b9188583d7c556a5c044c3f12f4f81f9d",
+  "hunks": [
+   {
+    "at": 2853,
+    "before": "const lastVerifiedProjection=new Map();\nexport function beforeCurrentReplayFixes(path, source){\n source=beforeHostedRewardLaneFixture(path,source);",
+    "after": "const lastVerifiedProjection=new Map();\nconst nativeRebuildToolchain=Object.freeze({\n \"path\": \"tests/helpers/native-toolchain-fixture.mjs\",\n \"beforeSha256\": \"59a9c6a50e488598acc03e5782a8f4ed6bab8b74cda899f18a0b06ca7b4fdcdc\",\n \"beforeBlob\": \"a5762fb74c71698e81c50ced15e5faf0cca8d299\",\n \"afterSha256\": \"cc6a8fbf8f6f214ff903a0c6d184cdc40af8091814fe68e337dac997eb462a2a\",\n \"afterBlob\": \"e48f15420b80a609b6f8e03a8da3528b298f1787\",\n \"hunks\": [\n  {\n   \"at\": 67,\n   \"before\": \" if(!Object.hasOwn(indices,name))throw Error('Unregistered native template '+name);\\n return {mapPath,templateIndex:indices[name]};\\n}\",\n   \"after\": \" if(!Object.hasOwn(indices,name))throw Error('Unregistered native template '+name);\\n const templateIndex=name==='AbyssBattlePileCard'&&scenario().aliasedDeckTemplate?indices.AbyssMonsterActor:indices[name];\\n return {mapPath,templateIndex};\\n}\"\n  }\n ]\n});\nfunction beforeNativeRebuildToolchain(path,source){\n const row=nativeRebuildToolchain;\n if(path!==row.path||typeof source!=='string')return source;\n const lf=source.replaceAll('\\r\\n','\\n');\n if((source!==lf&&source!==lf.replaceAll('\\n','\\r\\n'))||!exactSourceMatches(lf,{sha256:row.afterSha256,gitBlob:row.afterBlob}))return source;\n const prior=restoreExactFixtureHunks(row,path,lf);\n return source===lf?prior:prior.replaceAll('\\n','\\r\\n');\n}\n\nexport function beforeCurrentReplayFixes(path, source){\n source=beforeNativeRebuildToolchain(path,source);\n source=beforeHostedRewardLaneFixture(path,source);"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -1557,6 +1593,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/hotfix-feedback-publication-source.mjs':'81422fdfa0283434b243c6431cf56d62fab2993a794de6908fa13986c1ea513d',
  'tests/helpers/hotfix-node-destroy-source.mjs':'62a330e8325f16175447ad421c6498ef25a1e11512a360620c8a879bb7db8042',
  ...Object.fromEntries(nodeDestroyReplayContinuations.map(row=>[row.path,row.afterSha256])),
+ ...Object.fromEntries(rebuildFixtureReplay.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -1816,6 +1853,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of rebuildFixtureReplay)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforeHotfixNodeDestroy(path,raw);
  for(const row of nodeDestroyReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  for(const row of hudDeckReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
