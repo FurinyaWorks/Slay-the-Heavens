@@ -1,4 +1,5 @@
 // Preserve the immutable Release selection views of the merged #1132 HUD fixture.
+import {beforeHotfixOuterMetadataIntegratedSource} from './hotfix-v212-outer-metadata-source.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
@@ -45,6 +46,7 @@ const rows={
 };
 const blob=source=>createHash('sha1').update(`blob ${Buffer.byteLength(source)}\0`).update(source).digest('hex');
 export function beforeHotfixHudHistoryHelper(path,source){
+ source=beforeHotfixOuterMetadataIntegratedSource(path,source);
  const row=Object.hasOwn(rows,path)?rows[path]:null;
  if(!row||typeof source!=='string')return source;
  const lf=source.replaceAll('\r\n','\n'),crlf=source!==lf;
