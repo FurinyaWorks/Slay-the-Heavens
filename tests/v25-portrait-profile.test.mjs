@@ -188,7 +188,8 @@ for i,id in ipairs(keys)do
  panel.children[i==1 and 'lumineSelectionBackground' or id]=host
 end
 local backing=tree();backing:SetVisible(true);panel.children.v25Background=backing
-panel.children.details=tree({})
+local waitIndicator=control('text')
+panel.children.details=tree({portraitLoading=waitIndicator})
 traveler:SetVisible(false)
 local rows={}
 for i=1,130 do rows[i]=Asset.lowpolyLumine.rows[i]end
@@ -230,6 +231,72 @@ assert(not hosts.arlecchino.active);a:tick(1/60)
 local resident=LiveCount();a:sync('menu',true,false,'arlecchino');visible('arlecchino')
 a:sync('menu',true,false,'ironclad');visible('ironclad')
 assert(LiveCount()==resident)
+local allocations={}
+local instantiate=game.InstantiateClientUIControl
+game.InstantiateClientUIControl=function(id,parent)
+ local node=parent
+ while node and node~=hosts.hutao and node~=hosts.watcher do node=node.parent end
+ if node then allocations[node]=(allocations[node] or 0)+1 end
+ return instantiate(id,parent)
+end
+local clock=0
+os.clock=function()clock=clock+.005;return clock end
+panel:SetVisible(true)
+local waitVisibilityWrites=0
+local setWaitVisible=waitIndicator.SetVisible
+waitIndicator.SetVisible=function(self,value)
+ waitVisibilityWrites=waitVisibilityWrites+1
+ return setWaitVisible(self,value)
+end
+for i,role in ipairs({'hutao','watcher','hutao','watcher','hutao'})do
+ a:sync('menu',true,false,role);visible(nil)
+ local other=hosts[role=='hutao' and 'watcher' or 'hutao']
+ local parked=allocations[other]
+ local before=a:status().selection.owned
+ for _=1,2 do a:tick(1/60);visible(nil)end
+ assert(a:status().selection.owned>before and allocations[other]==parked,
+  'rapid swap '..i..' advanced stale work or stranded the selected role')
+ assert(not other.active,'superseded native host stayed active')
+ assert(waitIndicator.visible and waitIndicator.text=='···' and waitVisibilityWrites==1,
+  'loading feedback flickered or changed during rapid swaps')
+end
+a:sync('menu',false,false,'hutao');visible(nil)
+assert(not waitIndicator.visible and waitVisibilityWrites==2)
+local paused=LiveCount()
+for _=1,20 do a:tick(1/60)end
+assert(LiveCount()==paused,'cancelled page advanced hidden role work')
+a:sync('menu',true,false,'hutao');visible(nil)
+assert(a:status().selection.owned>b,'reentry dropped the parked partial drawing')
+-- Supersede the role inside the last native group setter. The completed
+-- drawing may be cached but its host must never publish for that old intent.
+local beforePublish=0
+local showHuTao=hosts.hutao.SetVisible
+hosts.hutao.SetVisible=function(self,value)
+ if value then beforePublish=beforePublish+1 end
+ return showHuTao(self,value)
+end
+local superseded=false
+game.InstantiateClientUIControl=function(index,parent)
+ local c=instantiate(index,parent)
+ if index==5678 then
+  local showGroup=c.SetVisible
+  c.SetVisible=function(self,value)
+   local state=a:status().selection
+   if value and state.phase=='building' and state.nextIndex>state.total and not superseded then
+    superseded=true;a:sync('menu',true,false,'arlecchino')
+   end
+   return showGroup(self,value)
+  end
+ end
+ return c
+end
+os.clock=function()return 0 end
+for _=1,4 do a:tick(1/60)end
+assert(superseded and beforePublish==0,'old role published after the newer role request')
+visible('arlecchino')
+local readyCount=LiveCount()
+a:sync('menu',true,false,'hutao');visible('hutao')
+assert(LiveCount()==readyCount and beforePublish==1,'completed superseded drawing was not reused')
 a:sync('menu',true,false,nil);visible(nil)
 local native=hosts.ironclad.SetVisible
 hosts.ironclad.SetVisible=function(self,value)
