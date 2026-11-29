@@ -409,6 +409,7 @@ function M.new(view, controls)
     local handBattle,handPoses,previousPiles=nil,{},{}
     local handSuspended=false
     local handPaint=0
+    local handPlayable=false
     -- Ten physical hand slots own their native animation handles until explicit
     -- release. Weak leaf caches alone cannot retire Tweens after userdata GC.
     local glowBoxes={}
@@ -428,10 +429,12 @@ function M.new(view, controls)
             handWidth,handHeight=view.canvasWidth,view.canvasHeight
         end
     end
-    local function handPose(box,instance,count,index,hot)
+    local function handPose(box,instance,count,index,hot,selected)
         -- placeCard and drag write the same native geometry outside this cache.
+        local paint=handPaint
         handGeometry[box]=nil
         local point=placeCard(box,count,index,hot)
+        if handPaint~=paint then return end
         local target=handTarget(count,index,hot,point)
         local entry=handPoses[instance.uid]
         if not entry then
@@ -448,7 +451,9 @@ function M.new(view, controls)
             handPoses[instance.uid]=entry
         end
         entry.box,entry.target,entry.visible,entry.hot=box,target,true,hot
+        if selected~=nil then entry.selected=selected end
         applyHandPose(entry,handGeometryOwner)
+        if handPaint~=paint then return end
         return {entry.current.x,entry.current.y}
     end
     local function writeName(box, card)
@@ -494,13 +499,10 @@ function M.new(view, controls)
         else
             local count = context.fighting and #context.battle.hand or #context.rewards
             local hot=card.selected or hovered
-            pose=card.instance and handPose(box,card.instance,count,i-1,hot) or placeCard(box,count,i-1,hot)
+            if card.instance then pose=handPose(box,card.instance,count,i-1,hot,card.selected)
+            else pose=placeCard(box,count,i-1,hot) end
         end
-        if card.instance then
-            local uid=card.instance.uid
-            handPoses[uid].selected=card.selected
-            view.cardPositions[uid] = pose
-        end
+        if card.instance and pose then view.cardPositions[card.instance.uid] = pose end
     end
 
     local function slotCard(context, instance, id, slot)
@@ -536,6 +538,7 @@ function M.new(view, controls)
     end
 
     local function renderSlot(context, i, aimUid, aimTarget)
+        local paint=handPaint
         local box = child("card" .. i)
         if Theme.presentationProfile=='official-assets-first' then
             if glowBoxes[i] and glowBoxes[i]~=box then CardGlow.clear(glowBoxes[i])end
@@ -544,6 +547,7 @@ function M.new(view, controls)
         local instance = context.fighting and context.battle.hand[i]
         local id = instance and instance.cardId or context.rewards[i]
         box:SetVisible(id ~= nil and id ~= false)
+        if handPaint~=paint then return end
         if not id then CardGlow.clear(box);CardDisplay.clearNativeArt(box);return end
         local card = slotCard(context, instance, id, i)
         writeName(box, card)
@@ -561,6 +565,7 @@ function M.new(view, controls)
     end
     local function renderCards(data, presentation, battle, fighting, active, reward, picking)
         handPaint=handPaint+1
+        local paint=handPaint
         handSuspended=false
         local context = { data = data, presentation = presentation, battle = battle, fighting = fighting,run=view.run,
             active = active, reward = reward, rewards = picking and Run.rewardOptions(view.run) or {} }
@@ -574,12 +579,14 @@ function M.new(view, controls)
         local playable, selectedBox = false, nil
         for i = 1, 10 do
             local card, hotBox = renderSlot(context, i, aimUid, aimTarget)
+            if handPaint~=paint then return handPlayable end
             if card then playable = playable or card.enabled end
             selectedBox = hotBox or selectedBox
         end
         for uid,entry in pairs(handPoses) do if not entry.visible then handPoses[uid]=nil end end
         previousPiles=pileMembership(fighting and battle)
         openingHand=false
+        handPlayable=playable
         if selectedBox then selectedBox:SetAsLastSibling() end
         return playable
     end

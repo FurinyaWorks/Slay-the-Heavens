@@ -107,7 +107,7 @@ test('A to B play resolves draw and reused slots without reviving old callbacks'
     assert(battle.energy == 3 and ui.selected == b, 'old field callback confirmed B')
     tap('playArea',4)
     drain()
-    assert(battle.energy == 2 and battle.discard[1].uid == b and battle.hand[1].uid == a)
+    assert(battle.energy == 2 and battle.player.block == 8 and battle.discard[1].uid == b and battle.hand[1].uid == a)
     local replacement = battle.hand[2].uid
     assert(replacement ~= b)
     assert(#battle.draw == 0 and battle.hand[5].uid == drawn)
@@ -202,6 +202,29 @@ test('nested hand render keeps replacement content when retiring a drag', functi
     end
     event('dragLayer','down',1)
     assert(rebound and card:GetChild('name').text == replacement, 'retired drag repainted a rebound slot')
+end)
+
+test('nested render to a replacement combat retains only replacement hand poses', function()
+    local host, ui, _, _, _, _, box = fixture()
+    local nextCombat = H.F.Combat.new(H.F.Data,{deck={'shrug_it_off'},enemies={'raven_adept'}})
+    local uid = nextCombat.hand[1].uid + 100
+    nextCombat.hand[1].uid = uid
+    local card = box(1)
+    local position = card.SetAnchoredPosition
+    local paints = 0
+    function card:SetAnchoredPosition(...)
+        position(self,...)
+        paints = paints + 1
+        if paints ~= 2 then return end
+        host.run.combat = nextCombat
+        ui:render(true)
+    end
+    ui:render(true)
+    assert(host.run.combat == nextCombat and ui.cardPositions[uid])
+    for key in pairs(ui.cardPositions) do
+        assert(key == uid, 'old hand pose survived replacement combat')
+    end
+    assert(not box(2).visible, 'old hand slot survived replacement combat')
 end)
 
 assert(failed == 0, failed .. ' hand focus regressions')
