@@ -99,6 +99,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
     })))
     install(services, require("abyss_battle_actions").install(self, ownership, host, ports(links, {
         "sameEnemySlot", "cardReady", "cancelCardInputs", "rewardTarget", "updateCarry",
+        "prepareRenderInputs", "handHoverReady", "renderSelectionTargets", "renderPlayArea",
         "aimReady", "cancelPotionAim", "notice", "rewardScreen", "cancelActionInputs", "updateEnemyNames", "updateEnemyIntents"
     })))
     install(services, require("abyss_battle_card_gestures").install(self, ownership, host, ports(links, {
@@ -192,6 +193,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
         assert(not failure,failure)
     end
     local poseGroundShadow
+    host.paintTargets = UnitView.paintTargets
     host.unit,poseGroundShadow,host.retireGroundShadow = UnitView.new(services.picture, services.tint, services.ink, statusKind)
     host.lines = InfoContent.lines
     host.infoContent = InfoContent.new(self, {
