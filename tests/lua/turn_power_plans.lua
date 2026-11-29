@@ -10,8 +10,12 @@ local Q=require('abyss_action_queue')
 local Build=require('abyss_build_actions')
 local M=require('abyss_mantra')
 local n=0
+local mutationCase=rawget(_G,'ABYSS_MUTATION_CASE')
 local function eq(a,b,why)assert(a==b,(why or 'value')..': '..tostring(a)..' ~= '..tostring(b))end
-local function test(name,fn)fn();n=n+1;print('ok turn_power_plans '..n..' - '..name)end
+local function test(name,fn)
+ if mutationCase and mutationCase~=name then return end
+ fn();n=n+1;print('ok turn_power_plans '..n..' - '..name)
+end
 local data=require('abyss_silent').withFoundationCards(require('abyss_data'))
 for _,spec in ipairs({{'abyss_warrior_cards','withFoundationCards'},{'abyss_warrior_strength_cards','withCards'},{'abyss_shivs','withInfiniteBladesDefinition'},
  {'abyss_defect_cards','withFoundationCards'},{'abyss_defect_utility_cards','withCards'},{'abyss_orb_powers','withCards'},{'abyss_mantra','withCards'},
@@ -24,6 +28,48 @@ for _,def in ipairs(data.statuses.statuses)do if def.id=='draw_next_turn'then de
 local function state(deck)
  return C.new(data,{seed=42,cardRandomSeed='42',deck=deck or {},enemies={'raven_adept','jaw_worm','jaw_worm'},orbSlots=3,enableStances=true})
 end
+local cardPiles={'hand','draw','discard','exhaust'}
+local function rejectTemporaryCard(s,effect,reason,scenario)
+ local R=require('abyss_sts_random')
+ local random,uid,using,events=s.cardRandomRng,s.nextUid,s.cardInUse,s.events
+ local rng=R.snapshot(random)
+ local eventCount=#events
+ local piles={}
+ for _,name in ipairs(cardPiles)do piles[name]={owner=s[name],cards={table.unpack(s[name])}}end
+ local ok,why=pcall(Build.makeCard,s,effect)
+ assert(not ok and type(why)=='string' and why:find(reason,1,true),
+  '[ABYSS_ASSERT build-actions-invalid:temporary generation refuses invalid input] '..scenario..': '..tostring(why))
+ eq(s.nextUid,uid,'next UID')
+ eq(s.cardInUse,using,'card in use')
+ eq(s.events,events,'event owner');eq(#events,eventCount,'event count')
+ eq(s.cardRandomRng,random,'card RNG owner')
+ local after=R.snapshot(random)
+ eq(after.counter,rng.counter,'card RNG counter')
+ for key,word in pairs(rng.words)do eq(after.words[key],word,'card RNG word '..key)end
+ for _,name in ipairs(cardPiles)do
+  local before=piles[name]
+  eq(s[name],before.owner,name..' owner');eq(#s[name],#before.cards,name..' count')
+  for i,card in ipairs(before.cards)do eq(s[name][i],card,name..' card '..i)end
+ end
+end
+test('temporary generation rejects unsupported destinations without changing card ownership',function()
+ local s=state({'strike','defend'})
+ for _,pile in ipairs({'discard','exhaust'})do
+  rejectTemporaryCard(s,{cardId='strike',value=1,pile=pile},'invalid temporary destination',pile)
+ end
+end)
+test('temporary generation rejects a UID already held in battle or being played',function()
+ local s=state({'strike','defend'})
+ local active,drawn=assert(s.hand[1]),assert(s.hand[2])
+ for _,owner in ipairs({'cardInUse','hand','draw','discard','exhaust'})do
+  s.hand,s.draw,s.discard,s.exhaust,s.cardInUse={},{drawn},{},{},nil
+  if owner=='cardInUse' then s.cardInUse=active else table.insert(s[owner],active) end
+  s.nextUid=active.uid
+  rejectTemporaryCard(s,{cardId='strike',value=1,pile='draw',randomSpot=true},'invalid nextUid',owner)
+ end
+end)
+if mutationCase then assert(n==1,'unknown or duplicate turn power mutation case');return end
+
 local function recorded(actor,id)
  for _,entry in ipairs(actor.powerScheduleOrder or {})do if entry.id==id then return entry end end
 end

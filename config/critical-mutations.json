@@ -108,5 +108,25 @@
     "caseName": "colosseum refuses a misbound first-wave request",
     "marker": "[ABYSS_ASSERT colosseum-stale-wave:first-wave request cannot start during the second wave]",
     "assertionSource": "assert(accepted==false and why=='invalid_event_combat_request',"
+  },
+  {
+    "id": "build-actions-destination",
+    "source": "src/lua/abyss_build_actions.lua",
+    "before": "assert(pile=='hand' or pile=='draw','invalid temporary destination')",
+    "after": "-- mutation: allow temporary generation into an unsupported pile",
+    "test": "tests/lua/turn_power_plans.lua",
+    "caseName": "temporary generation rejects unsupported destinations without changing card ownership",
+    "marker": "[ABYSS_ASSERT build-actions-invalid:temporary generation refuses invalid input]",
+    "assertionSource": "assert(not ok and type(why)=='string' and why:find(reason,1,true),"
+  },
+  {
+    "id": "build-actions-active-uid",
+    "source": "src/lua/abyss_build_actions.lua",
+    "before": "if state.cardInUse then seen[state.cardInUse.uid]=true end",
+    "after": "-- mutation: ignore the active card's reserved UID",
+    "test": "tests/lua/turn_power_plans.lua",
+    "caseName": "temporary generation rejects a UID already held in battle or being played",
+    "marker": "[ABYSS_ASSERT build-actions-invalid:temporary generation refuses invalid input]",
+    "assertionSource": "assert(not ok and type(why)=='string' and why:find(reason,1,true),"
   }
 ]
