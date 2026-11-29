@@ -17,16 +17,45 @@ test('native grid destruction invalidates handles and deck consumers survive ref
   assert.match(result.stdout,/GRID_LIFECYCLE_CONTRACT_PASS 3/);
 });
 
+function runDeckLifecycleControl(prelude){
+ const entry=`build/deck-lifecycle-mutant-${randomUUID()}.lua`;
+ writeFileSync(entry,`${prelude}\ndofile('tests/lua/deck_item_lifecycle.lua')\n`,{flag:'wx'});
+ try{
+  const result=runLua(entry);
+  assert.equal(result.status,1,result.stdout+result.stderr);
+  assert.doesNotMatch(result.stdout,/DECK_ITEM_LIFECYCLE_PASS/);
+  return result.stderr;
+ }finally{unlinkSync(entry);}
+}
+
 test('native lifecycle gate detects removal of the production dead-item guard',()=>{
  const source=readFileSync('src/lua/abyss_deck_ui.lua','utf8');
  const anchor='if control.alive==false then';
  assert.equal(source.split(anchor).length,2,'one production lifetime boundary');
  const mutant=source.replace(anchor,'if false then');
- const entry=`build/deck-lifecycle-mutant-${randomUUID()}.lua`;
- writeFileSync(entry,`ABYSS_DECK_LIFECYCLE_MUTANT=${luaString(mutant)}\ndofile('tests/lua/deck_item_lifecycle.lua')\n`);
- try{
-  const result=runLua(entry);
-  assert.notEqual(result.status,0,'removed ownership guard must fail');
-  assert.match(result.stdout+result.stderr,/GetChild.*invalid object/);
- }finally{unlinkSync(entry);}
+ const failure=runDeckLifecycleControl(`ABYSS_DECK_LIFECYCLE_MUTANT=${luaString(mutant)}`);
+ assert.match(failure,/deck update failed during native item retirement: .*GetChild.*invalid object/);
+});
+
+test('native lifecycle gate rejects a fixture that reuses every retired cell',()=>{
+ const failure=runDeckLifecycleControl(`
+local loadFile=dofile
+function dofile(path)
+ local loaded=loadFile(path)
+ if path=='tests/lua/support/game_ui_fixture.lua' then
+  local fixture=loaded.fixture
+  function loaded.fixture(...)
+   local host,root=fixture(...)
+   local grid=root:GetChild('deckPanel'):GetChild('grid')
+   local refresh=grid.RefreshItems
+   function grid:RefreshItems(...)
+    self.destroyOnRefresh=false
+    return refresh(self,...)
+   end
+   return host,root
+  end
+ end
+ return loaded
+end`);
+ assert.match(failure,/fixture must actually destroy calibration item/);
 });

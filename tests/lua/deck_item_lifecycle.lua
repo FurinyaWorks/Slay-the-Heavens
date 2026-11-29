@@ -12,7 +12,9 @@ local passed=0
 local function test(name,fn)fn();passed=passed+1;print('PASS '..name)end
 test('first open survives calibration item destruction on the next updates',function()
  local host,_,grid=setup();assert(host:openDeck())
- local first=grid.items[0];host:update(0.01)
+ local first=grid.items[0]
+ local updated,failure=pcall(host.update,host,0.01)
+ assert(updated,'deck update failed during native item retirement: '..tostring(failure))
  assert(first.alive==false,'fixture must actually destroy calibration item')
  host:update(0.01);host:update(0.01)
 end)
