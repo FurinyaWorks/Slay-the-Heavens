@@ -178,3 +178,5 @@ test('explicit output buffer reaches ordinary and historical adapters without ch
     });
   }
 });
+
+import './helpers/lua-coverage.cases.mjs';
