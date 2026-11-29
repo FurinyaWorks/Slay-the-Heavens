@@ -35,16 +35,29 @@ test('complete Host route retains final run/native graph while idle intent write
   assert.match(r.stdout,/RUNTIME_BASELINE_PASS seed=1 idleFrames=300/);
   const graphs=r.stdout.split('\n').filter(line=>line.startsWith('VISIBILITY_GRAPH '));assert.equal(graphs.length,1);
   const counts=r.stdout.split('\n').filter(line=>line.startsWith('VISIBILITY_COUNTS '));assert.equal(counts.length,1);
-  return {side,graph:graphs[0],counts:JSON.parse(counts[0].slice('VISIBILITY_COUNTS '.length))};
+  const source=r.stdout.match(/^VISIBILITY_SOURCE ([a-f0-9]{64})\r?$/m);assert.ok(source,'missing measured actor source digest');
+  return {side,source:source[1],graph:graphs[0],counts:JSON.parse(counts[0].slice('VISIBILITY_COUNTS '.length))};
  });
  assert.equal(samples[1].graph,samples[0].graph,'complete final Host/run/native graph changed');
+ const publishedSource=createHash('sha256').update(readFileSync('src/lua/abyss_battle_render_actors.lua')).digest('hex');
+ assert.equal(samples[1].source,publishedSource,'after sample must run exact production actor source');
+ assert.notEqual(samples[0].source,publishedSource,'before sample must disable cache hits');
+ assert.deepEqual(samples[0].counts.map(row=>row.phase),samples[1].counts.map(row=>row.phase));
  const idle=samples.map(s=>s.counts.find(row=>row.phase==='idle-300'));
- assert.deepEqual(idle.map(row=>row.counts),[[900,0,3600,7200,0],[900,0,1800,5400,0]]);
- for(let i=0;i<samples[0].counts.length;i++)for(const index of [0,1,4])assert.equal(samples[0].counts[i].counts[index],samples[1].counts[i].counts[index],'require/load/snapshot workload changed');
+ // Current hotfix actor/scene work changed unrelated totals, not the six
+ // repeated writes per idle frame. Keep both absolute budgets and attribution.
+ assert.deepEqual(idle.map(row=>row.counts),[[900,0,3300,8700,0],[900,0,1500,6900,0]]);
+ assert.deepEqual(idle.map(row=>row.visibility),[[1800,1800],[0,0]]);
+ for(let i=0;i<samples[0].counts.length;i++){
+  const before=samples[0].counts[i],after=samples[1].counts[i];
+  for(const index of [0,1,4])assert.equal(before.counts[index],after.counts[index],'require/load/snapshot workload changed');
+  assert.equal(before.counts[2]-before.visibility[0],after.counts[2]-after.visibility[0],`${before.phase}: non-visibility native calls changed`);
+  assert.equal(before.counts[3]-before.visibility[1],after.counts[3]-after.visibility[1],`${before.phase}: non-visibility writes changed`);
+ }
  mkdirSync('build/intent-visibility',{recursive:true});
  writeFileSync('build/intent-visibility/equivalence.json',JSON.stringify({
-  beforeSource:createHash('sha256').update(readFileSync('tests/fixtures/intent-visibility/before.lua')).digest('hex'),
-  afterSource:createHash('sha256').update(readFileSync('src/lua/abyss_battle_render_actors.lua')).digest('hex'),
+  historicalBeforeSource:createHash('sha256').update(readFileSync('tests/fixtures/intent-visibility/before.lua')).digest('hex'),
+  beforeSource:samples[0].source,afterSource:samples[1].source,
   graphBytes:Buffer.byteLength(samples[0].graph),graphSha256:createHash('sha256').update(samples[0].graph).digest('hex'),
   equal:true,samples:samples.map(({side,counts})=>({side,counts})),
   scope:'Full final Host/run/native reachable fields and alias/metatable graph after the fixed route, not per-frame output or official device evidence.'},null,2)+'\n');
