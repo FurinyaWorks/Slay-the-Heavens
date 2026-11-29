@@ -1,5 +1,5 @@
 import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';
-import {beforeBossMapScroll} from './boss-map-scroll-source.mjs';
+import {beforeBossMapScroll,beforeMapOwnerExtractionConfig} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance,beforeStsDetailInput} from './release-enemy-clearance-source.mjs';
 import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';
 import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
@@ -1725,7 +1725,9 @@ export function assertIntegrationSuccessorsCurrent(read=readFileSync){
     :path==='config/architecture.json'
      ?['4a622b868cadc22316cb7396ed31178bbe32ca58e15cbf6596f53cca4c755bf9','7e5927ec6626673d9c06023bf1999b4ded03723d']
      :['9a6b8c49884d22569429633f6bf26c352637f2dc7e2d3aafa27c95798249391a','f54bf1ee6a6b22d6628b5839437378e5814b6598'];
-   assert((!Buffer.isBuffer(raw)||Buffer.from(source).equals(raw))&&exactCheckoutSource(source,identity),
+   const predecessor=beforeMapOwnerExtractionConfig(path,source);
+   assert((path!=='config/architecture.json'||predecessor!==source)&&
+    (!Buffer.isBuffer(raw)||Buffer.from(source).equals(raw))&&exactCheckoutSource(predecessor,identity),
     'fresh complete integration source: '+path);
   }
   return raw;
