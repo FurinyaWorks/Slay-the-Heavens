@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
+import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 import {beforeStsDetailSource} from './release-sts-detail-source.mjs';
 
 // #1035's actual merge onto #1008 changed all four native button owners.
@@ -105,10 +106,15 @@ function uniformText(raw){
  if(!lf.includes('\r')&&(source===lf||source===lf.replaceAll('\n','\r\n')))return source;
 }
 
+function entranceSource(path,raw){
+ const text=beforeStsDetailSource(path,uniformText(raw));
+ return path==='src/lua/abyss_traveler_portraits.lua'?beforeReleaseEnemyClearance(path,text):text;
+}
+
 export function beforeReleaseEntranceOwner(path,raw){
  const binding=ownerGroup(path)?.owners[path];
  if(!binding)return raw;
- const text=beforeStsDetailSource(path,uniformText(raw));
+ const text=entranceSource(path,raw);
  if(!exactSourceMatches(text,binding.current))return raw;
  const prior=restoreExactFixtureHunks({path,beforeSha256:binding.previous.sha256,
   afterSha256:binding.current.sha256,hunks:binding.hunks},path,text);
@@ -124,7 +130,7 @@ export function checkedReleaseEntranceOwner(path,raw,read){
   let sample;
   try{sample=owner===path?raw:read(owner,'utf8');}
   catch(error){assert.fail('combined linked owner missing: '+owner+': '+String(error?.message??error));}
-  assert(exactSourceMatches(beforeStsDetailSource(owner,uniformText(sample)),binding.current),
+  assert(exactSourceMatches(entranceSource(owner,sample),binding.current),
    'combined linked owner identity: '+owner+' (fresh '+group.label+' owner: '+owner+')');
  }
  return beforeReleaseEntranceOwner(path,raw);

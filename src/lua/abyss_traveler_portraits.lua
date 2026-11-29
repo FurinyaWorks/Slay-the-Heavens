@@ -105,7 +105,6 @@ local function controller(host, data, display, templates, options)
     local phase,generation,nextIndex='idle',0,1
     local page,group,pageIndex,groupIndex=nil,nil,0,0
     local revealGroups,revealIndex,revealedPages={},1,{}
-    local presenting=false
     local unmaskedTemplate
     local working,pending,hiding=false,false,false
     local reason,cleanupFailures=nil,0
@@ -287,15 +286,9 @@ local function controller(host, data, display, templates, options)
             nativeActive=nativeActive,nativeStateKnown=known,nativePaused=nativePaused,
             shown=fixedSelectionTemplate and host.alive~=false and host.visible==true}
     end
-    -- Keep the first broad layers together. The initial base alone is a flat
-    -- underpaint; the second authored group gives the scene readable structure.
-    local function hasSelectionImage()
-        return revealIndex>math.min(2,math.ceil(#data.rows/GROUP_SIZE))
-    end
     function self.present(_,wanted)
-        presenting=wanted
         if phase~='building' and phase~='ready' then return false end
-        local visible=wanted and hasSelectionImage()
+        local visible=wanted and phase=='ready'
         if host.visible==visible and host.active==wanted then return true end
         return transition(wanted,visible,false)
     end
@@ -348,7 +341,6 @@ local function controller(host, data, display, templates, options)
             call(token,revealGroups[revealIndex].control,'SetVisible',true)
             revealIndex=revealIndex+1
         end
-        if presenting and hasSelectionImage() and not host.visible then call(token,host,'SetVisible',true)end
     end
     local function makeContainer(token,parent)
         local control=create(token,Asset.containerPrefabId,parent)
@@ -429,7 +421,7 @@ local function controller(host, data, display, templates, options)
     function self.release(_)
         if phase=='destroyed'then return true end
         if pending then return true end
-        local wasWorking=working;working=true;generation=generation+1;phase='released';pending=true;presenting=false
+        local wasWorking=working;working=true;generation=generation+1;phase='released';pending=true
         local hidden=hide();if wasWorking then return hidden end
         local cleaned=cleanup();working=false;return hidden and cleaned
     end
@@ -582,7 +574,7 @@ function M.new(stage,report,flags,cardTemplates)
             local adapter=controller(host,entry.drawing,1280,Asset,{fixedSelectionTemplate=true,
                 ownerEpoch=function()return epoch end,retryFailedOnPause=true})
             selections[entry.id]={name='selection',adapter=adapter,fallback=selectionFallback(panel,details,true),
-                active=false,restoreOnPause=true,progressive=true}
+                active=false,restoreOnPause=true,progressive=true,loading=details:GetChild('portraitLoading')}
         end
         for _,entry in ipairs(entries)do rows[#rows+1]=selections[entry.id]end
         selectionRow=selections.ironclad;selection=selectionRow.adapter
@@ -711,21 +703,41 @@ function M.new(stage,report,flags,cardTemplates)
         if row.progressive then return state.shown end
         return state.phase=='ready'
     end
-    local function paintRow(row)
+    local function portraitState(row)
         local state=row.adapter:status()
-        local visible=presenting(row,state)
+        if row.progressive and row.active and state.phase=='ready' and not state.shown then
+            row.adapter:present(true)
+            if destroyed or pendingSync then return end
+            return row.adapter:status()
+        end
+        return state
+    end
+    local function paintSelectionLoading(row,state)
+        local control=row.loading
+        if not control or control.alive==false then return end
+        local waiting=row.active and (state.phase=='idle' or state.phase=='building')
+        if waiting and control.text~='···' then control.text='···' end
+        paintFallback(control,waiting,state.phase)
+    end
+    local function paintRowFallback(row,state,visible)
         local fallbackVisible=(row.name~='selection' or row.restoreOnPause) and row.fallbackVisible~=false
         for _,control in ipairs(fallbackControls(row))do
-            if destroyed then return end
+            if destroyed then return false end
             if control.alive~=false then
                 paintFallback(control,not visible and fallbackVisible,state.phase)
-                if destroyed then return end
+                if destroyed then return false end
                 -- A native setter may synchronously release. Its old hide must not win.
                 if visible and not presenting(row,row.adapter:status()) then
                     paintFallback(control,fallbackVisible,row.adapter:status().phase)
                 end
             end
         end
+        return true
+    end
+    local function paintRow(row)
+        local state=portraitState(row)
+        if not state or not paintRowFallback(row,state,presenting(row,state)) then return end
+        paintSelectionLoading(row,state)
         if row.name=='selection' and row.active and state.phase=='ready' then clearPortraitPlaceholder()end
         if row.lastPhase~=state.phase then
             row.lastPhase=state.phase
