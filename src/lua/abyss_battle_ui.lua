@@ -60,6 +60,17 @@ local function configureInputSurface(host, self)
     self.instructions = self.dragEnabled and "拖到战场出牌区域松手，目标牌拖向敌人；再点原牌取消。"
         or "点选卡牌，再点敌人或战场出牌区域；再点原牌取消。"
 end
+local function ownsFeedbackCompletion(view, run, battle)
+    return view.run == run and (run and run.combat) == battle and not view.busy and not view.feedback.busy
+end
+local function checkFeedbackCompletion(failure, reconcileFailed, reconcileFailure, refreshed, refreshFailure)
+    if reconcileFailed then
+        local message = 'source intent reconciliation failed after '..tostring(failure)..': '..tostring(reconcileFailure)
+        if not refreshed then message=message..'; refresh failed: '..tostring(refreshFailure) end
+        error(message,2)
+    end
+    if not refreshed then error(refreshFailure,2) end
+end
 function M.new(root, data, presentation, clickEvent, platform, options)
     options = options or {}
     local self = { root = root, data = data, presentation = presentation, target = 1, seed = 1, busy = false, active = true }
@@ -133,7 +144,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
     services = {
         picture=services.picture, tint=services.tint, ink=services.ink, child=services.child, enemyPosition=services.enemyPosition, renderEnemies=services.renderEnemies,
         describeInfo=services.describeInfo, show=services.show, placeCard=services.placeCard, placeReward=services.placeReward, dragTarget=services.dragTarget,
-        dragPose=services.dragPose, notice=services.notice, refresh=services.refresh, bind=services.bind, cancelPotionAim=services.cancelPotionAim,
+        dragPose=services.dragPose, notice=services.notice, refresh=services.refresh, refreshAfterFeedback=services.refreshAfterFeedback, bind=services.bind, cancelPotionAim=services.cancelPotionAim,
         rewardScreen=services.rewardScreen, bindPotionControls=services.bindPotionControls, bindCardControls=services.bindCardControls, bindEnemyControl=services.bindEnemyControl, unbindEnemyControl=services.unbindEnemyControl,
         bindEnemyPowerControl=services.bindEnemyPowerControl, unbindEnemyPowerControl=services.unbindEnemyPowerControl,
         bindEnemyDetailControls=services.bindEnemyDetailControls, unbindEnemyDetailControls=services.unbindEnemyDetailControls, bindDetailControls=services.bindDetailControls,
@@ -220,29 +231,28 @@ function M.new(root, data, presentation, clickEvent, platform, options)
         self.displayBattle, self.acting = battle, acting
         self:render()
     end, function(failure)
+        if self.feedback.busy then return end
         self.busy, self.displayBattle, self.acting = false, nil, nil
         ownership.playbackIntents = nil
+        local run = self.run
+        local battle = run and run.combat
         local reconcileFailed,reconcileFailure=false,nil
-        local sameBattle=self.feedbackRun and self.feedbackRun==self.run
-            and self.feedbackBattle and self.feedbackBattle==self.run.combat
+        local sameBattle=battle and self.feedbackRun==run and self.feedbackBattle==battle
         if failure and sameBattle then
-            local ok,why=pcall(host.monsterIntentParticles.reconcile,host.monsterIntentParticles,self.feedbackBattle)
+            local ok,why=pcall(host.monsterIntentParticles.reconcile,host.monsterIntentParticles,battle)
             if not ok then reconcileFailed,reconcileFailure=true,why end
         end
-        if sameBattle and #self.feedbackBattle.events == self.feedbackLast then
+        if not ownsFeedbackCompletion(self,run,battle) then return end
+        if sameBattle and #battle.events == self.feedbackLast then
             -- UI is the event consumer. Release consumed frames; the event table identity stays stable.
-            for i = #self.feedbackBattle.events, 1, -1 do self.feedbackBattle.events[i] = nil end
+            for i = #battle.events, 1, -1 do battle.events[i] = nil end
         end
         local notice=""
         if failure then notice="演出已恢复，可继续行动。" end
         services.notice(notice)
-        local refreshed,why=pcall(services.refresh,failure ~= "cancelled")
-        if reconcileFailed then
-            local message='source intent reconciliation failed after '..tostring(failure)..': '..tostring(reconcileFailure)
-            if not refreshed then message=message..'; refresh failed: '..tostring(why)end
-            error(message)
-        end
-        if not refreshed then error(why)end
+        if not ownsFeedbackCompletion(self,run,battle) then return end
+        local refreshed,why=pcall(services.refreshAfterFeedback,failure,sameBattle)
+        checkFeedbackCompletion(failure,reconcileFailed,reconcileFailure,refreshed,why)
     end,host.pileLayout,poseGroundShadow)
     -- An open detail panel owns the next pointer sequence: its Down closes the panel and
     -- the matching Click is swallowed, so no card, target or button acts underneath it.

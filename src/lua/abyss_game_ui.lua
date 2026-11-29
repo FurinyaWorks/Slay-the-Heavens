@@ -115,7 +115,7 @@ function M.new(root, data, presentation, clickEvent, platform)
         return gate and gate.entry and gate:covered()
     end
     self.battleUI = BattleUI.new(child("battlePanel"), data, presentation, clickEvent,
-        platform, { embedded = true, onChange = changed, inputCovered=battleEntryCovered,
+        platform, { embedded = true, onChange = changed, publishFeedback = changed, inputCovered=battleEntryCovered,
             onPile=function(kind)return self:openDeck(kind)end,
             onCardFocus=function(read)return self:openDeck(nil,read)end })
     self.mapUI = MapUI.new(child("mapPanel"), nil, Navigation.requestNodeEntry(self,platform,changed),
