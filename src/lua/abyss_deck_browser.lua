@@ -2,6 +2,7 @@
 local Pointer = require('abyss_pointer_input')
 local CardDisplay = require('abyss_card_display')
 local Theme = require('abyss_theme')
+local RoundedButton = require('abyss_rounded_button')
 local M = {pageSize=10}
 local columns, stepX, stepY = 5, 177, 237
 
@@ -318,4 +319,69 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
     end
     return pool
 end
+
+function M.bindPileReturn(deck, button, platform, cursor, clickEvent, revision)
+    local hit,art=button:GetChild('hit'),button:GetChild('art')
+    local chrome=art:GetChild('roundedButton')
+    local palette=Theme.officialAssets.pileReturnPalette
+    local held,released,observed,hovered
+    local painted='normal'
+    local function available()
+        return deck.visible and deck.browserShell and not deck.choiceToken and not deck.detailOnly
+    end
+    local function current(token)
+        return token and available() and token.generation==deck.generation and token.run==deck.run
+            and token.revision==revision()
+    end
+    local function paint(state)
+        if painted==state then return end
+        painted=state
+        RoundedButton.paint(chrome,palette[state],platform.color)
+        local scale=state=='pressed' and Theme.layout.deckView.pressedScale or 1
+        art:SetLocalScale(scale,scale,1)
+    end
+    local function reset()
+        held,released,hovered=nil,nil,nil
+        paint('normal')
+    end
+    local function touch(event) return event and event.touchId end
+    if cursor.CursorEnter then
+        hit:AddCursorEventListener(cursor.CursorEnter,function()
+            if not available() or Pointer.blocked(platform) then return end
+            hovered=true
+            if not held then paint('hover') end
+        end)
+    end
+    for _,kind in pairs({cursor.CursorExit,cursor.CursorEndDrag})do
+        hit:AddCursorEventListener(kind,function(event)
+            local owner=held or released
+            if not owner or not event or owner.touch==touch(event) then reset() end
+        end)
+    end
+    if cursor.CursorDown and cursor.CursorUp then
+        hit:AddCursorEventListener(cursor.CursorDown,function(event)
+            if current(held) and held.touch~=touch(event) then return end
+            observed,held,released=true,nil,nil
+            if not available() or Pointer.blocked(platform) then reset();return end
+            if touch(event)~=nil then hovered=nil end
+            held={generation=deck.generation,run=deck.run,revision=revision(),touch=touch(event)}
+            paint('pressed')
+        end)
+        hit:AddCursorEventListener(cursor.CursorUp,function(event)
+            if not held or held.touch~=touch(event) then return end
+            released,held=current(held) and held or nil,nil
+            paint(released and hovered and 'hover' or 'normal')
+        end)
+    end
+    hit:AddCursorEventListener(clickEvent,function(event)
+        if not available() or Pointer.blocked(platform) then return false end
+        if observed or cursor.CursorDown and cursor.CursorUp and touch(event)~=nil then
+            if not current(released) or released.touch~=touch(event) then return false end
+            released=nil
+        end
+        return deck:back()
+    end)
+    return reset
+end
+
 return M
