@@ -1,4 +1,5 @@
 import {beforeCoopJsInventory,beforeShopEntryInventory,beforePreflightSource,preflightPriorRead} from './fork-preflight-source.mjs';
+import {outerIntegratedMetadataPriorRead} from './hotfix-v212-outer-metadata-source.mjs';
 // Explicit immutable source views for the reviewed integration inputs.
 // Production projectors never import this CI-only archive.
 import assert from 'node:assert/strict';
@@ -90,7 +91,7 @@ export function integratedRead(target,{read=readFileSync}={}){read=preflightPrio
 export function assertIntegratedCurrent(read=readFileSync){
  assertReleaseBootstrapCiCurrent(read);
  const readCurrent=read;
- read=preflightPriorRead(read);
+ read=outerIntegratedMetadataPriorRead(preflightPriorRead(read),readCurrent,integratedCiProof.files);
  for(const [path,row]of Object.entries(integratedCiProof.files)){
   const raw=beforeCharacterSelectionSource(path,readCurrent(path,'utf8')),predecessor=beforeReleaseSuccessor(path,raw);
   const source=predecessor===raw?read(path,'utf8'):predecessor;
