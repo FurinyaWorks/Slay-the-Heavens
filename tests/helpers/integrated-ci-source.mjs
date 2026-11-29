@@ -58,9 +58,9 @@ const jsInventorySuccessors=Object.freeze({
 });
 const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';
 const integratedEvidenceSuccessors=Object.freeze({
- // #1047 replaced the legacy artifact handoff with the unified GIL workflow.
+ // Target-aware PR verification retains the sealed integration view.
  'scripts/verify-delivery.mjs':{
-  sha256:'0cc36bf1fc188d5a0cf40163fbeb9fbbd227d1d62d98b991036b83b7d2dbd818',gitBlob:'70c27b3b02de90afe52a2800b1569181d5d5eb3d',
+  sha256:'083c724780e0c92fa8bf9e5dc27bcdf528d1201066ebc21e793484c0ef5fd9d4',gitBlob:'b271be4e74a1632856273cc5658742dfb8df61da',
  },
  // The verified Master backflow reads the v2.0.0 predecessor of #1038.
  // The exact original integration witness still identifies v1.0.0.

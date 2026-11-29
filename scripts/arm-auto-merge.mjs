@@ -5,10 +5,12 @@ import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {projectRepositoryId,currentProjectRepository,projectRepositoryMatches} from './repository-identity.mjs';
-import {collectIndependentAiReview,parseIndependentAiReview,independentAiReportErrors,INDEPENDENT_AI_REVIEW_MARKER,TRUSTED_REVIEW_COORDINATOR_IDS} from './independent-ai-review.mjs';
+import {branchRefPath,collectIndependentAiReview,isIndependentReviewTarget,isVersionPrTarget,parseIndependentAiReview,independentAiReportErrors,INDEPENDENT_AI_REVIEW_MARKER,TRUSTED_REVIEW_COORDINATOR_IDS} from './independent-ai-review.mjs';
 export {parseDependencies} from './independent-ai-review.mjs';
 export const reviewContext='independent-review';
 export const requiredContexts=['check','presentation','engineering-posix','inventory',reviewContext,'pr-quality'];
+export const hasManualMergeLabel=pr=>(pr?.labels??[]).some(label=>
+ ['hold','blocked','do-not-merge','manual-merge','merge:manual','risk:critical'].includes((typeof label==='string'?label:label.name)?.toLowerCase()));
 const validSha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
 function gh(...args){
  const p=spawnSync('gh',args,{encoding:'utf8',timeout:60000,maxBuffer:16*1024*1024});
@@ -31,7 +33,7 @@ export function mergePolicyErrors({repo,settings,pr,ruleset}){
  if(!projectRepositoryMatches(settings,repo)||!projectRepositoryMatches(pr?.head?.repo,repo)||!projectRepositoryMatches(pr?.base?.repo,repo))errors.push('Unexpected project repository identity');
  if(settings?.allow_auto_merge!==true||settings?.allow_squash_merge!==true)errors.push('Native auto-merge and squash must be enabled');
  if(pr?.state!=='open'||pr.merged||pr.draft||pr.mergeable!==true||pr.base?.ref!=='develop')errors.push('PR must be ready, mergeable and target develop');
- if((pr?.labels??[]).some(l=>['hold','blocked','do-not-merge','manual-merge','merge:manual','risk:critical'].includes((typeof l==='string'?l:l.name)?.toLowerCase())))errors.push('PR has a manual/blocked merge label');
+ if(hasManualMergeLabel(pr))errors.push('PR has a manual/blocked merge label');
  const rules=ruleset?.rules??[],checks=rules.find(r=>r.type==='required_status_checks')?.parameters;
  if(ruleset?.id!==25870651||ruleset.target!=='branch'||ruleset.enforcement!=='active'||!isDeepStrictEqual(ruleset.conditions?.ref_name,{include:['refs/heads/develop'],exclude:[]}))errors.push('Active develop ruleset is missing');
  if(checks?.strict_required_status_checks_policy!==true)errors.push('Strict required checks must remain enabled');
@@ -52,14 +54,16 @@ export function autoMergeErrors(options){
 // alone is not authorization: eligibility is collected again from real server
 // records after signing. Repeated commands reuse the same report identity and
 // cannot silently repost an old pass over a later rejection.
-export function signCloudReview(repo,number,report,query=gh,{dryRun=false}={}){
+export function signCloudReview(repo,number,report,query=gh,{dryRun=false,reviewOnly=false}={}){
  const api=path=>json(query,'api',path),repository=api('repositories/'+projectRepositoryId),actor=api('user');
  if(!TRUSTED_REVIEW_COORDINATOR_IDS.includes(actor?.id)||typeof actor.login!=='string'||!/^[-a-z0-9]+$/i.test(actor.login))throw Error('Only the existing trusted cloud coordinator can attest an actual review');
  const permission=api(`repos/${repo}/collaborators/${actor.login}/permission`),role=permission.role_name??permission.permission;
  if(permission.user?.id!==actor.id||permission.user.login!==actor.login||!(role==='admin'&&permission.permission==='admin'||role==='maintain'&&['write','maintain'].includes(permission.permission)))throw Error('Current coordinator must retain maintain/admin authority');
- const pr=api(`repos/${repo}/pulls/${number}`),target=api(`repos/${repo}/git/ref/heads/develop`),ruleset=api(`repos/${repo}/rulesets/25870651`);
- const policyErrors=mergePolicyErrors({repo,settings:repository,pr,ruleset});
- if(target.ref!=='refs/heads/develop'||target.object?.type!=='commit'||target.object.sha!==pr.base?.sha)policyErrors.push('Actual BASE changed before cloud attestation');
+ const pr=api(`repos/${repo}/pulls/${number}`),baseRef=pr.base?.ref;
+ if(!(reviewOnly?isIndependentReviewTarget(baseRef):baseRef==='develop'))throw Error('Unsupported target for this review operation');
+ const target=api(`repos/${repo}/git/ref/heads/${branchRefPath(baseRef)}`);
+ const policyErrors=reviewOnly?[]:mergePolicyErrors({repo,settings:repository,pr,ruleset:api(`repos/${repo}/rulesets/25870651`)});
+ if(target.ref!=='refs/heads/'+baseRef||target.object?.type!=='commit'||target.object.sha!==pr.base?.sha)policyErrors.push('Actual BASE changed before cloud attestation');
  if(policyErrors.length)throw Error(policyErrors.join('\n'));
  const sourceCommit=api(`repos/${repo}/git/commits/${pr.merge_commit_sha}`);
  const payloadErrors=independentAiReportErrors(report,{repository,pr,baseSha:target.object.sha,sourceCommit,coordinator:actor});
@@ -107,18 +111,39 @@ function dispatchGate(repo,number,current,query,{shadow=false,bootstrapRef}={}){
  }finally{rmSync(dir,{recursive:true,force:true});}
  return 'refs/heads/'+ref;
 }
+function currentFormalQuality(repo,number,head,query){
+ const runs=json(query,'api','--paginate','--slurp',`repos/${repo}/actions/workflows/quality.yml/runs?event=pull_request&head_sha=${head}&per_page=100`).flatMap(p=>p.workflow_runs)
+  .filter(r=>r.head_sha===head&&r.path==='.github/workflows/quality.yml'&&r.pull_requests?.some(p=>p.number===number)).sort((a,b)=>b.id-a.id);
+ const run=runs[0];
+ if(!run||run.status==='completed'&&run.conclusion!=='success')throw Error('Current formal Quality CI is missing, failed or cancelled');
+ const jobs=json(query,'api','--paginate','--slurp',`repos/${repo}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`).flatMap(p=>p.jobs);
+ if(jobs.some(j=>['failure','cancelled','timed_out','action_required'].includes(j.conclusion)))throw Error('Current formal Quality job failed');
+ return run;
+}
+// Only request the existing protected workflow. The workflow verifies exact CI
+// and releases its own status. This path never activates a native merge.
+export function requestIndependentReview(repo,number,review,query=gh,{dryRun=false,shadow=false}={}){
+ const api=path=>json(query,'api',path),nativeReview=collectIndependentAiReview({api,prNumber:number});
+ if(nativeReview.conclusion!=='pass')throw Error(nativeReview.errors.join('\n'));
+ const id=typeof review==='number'?review:review?.githubReviewId;
+ if(!Number.isSafeInteger(id)||id!==nativeReview.githubReviewId)
+  throw Error('Requested server-side Review ID differs from the verified native approval');
+ const baseRef=nativeReview.observations.prBefore.base.ref,head=nativeReview.head,base=nativeReview.base;
+ const run=currentFormalQuality(repo,number,head,query);
+ if(run.status!=='completed')throw Error('Exact formal CI must finish before independent review proof dispatch');
+ if(isVersionPrTarget(baseRef)&&api('user')?.id!==nativeReview.coordinator.id)
+  throw Error('Version review must be dispatched by the signing coordinator');
+ if(dryRun)return {state:'review-eligible',head,base,baseRef};
+ const gateRef=dispatchGate(repo,number,{defaultBranch:'develop',headSha:head},query,{shadow});
+ return {state:shadow?'shadow-requested':'review-requested',head,base,baseRef,gateRef};
+}
 export function armAutoMerge(repo,number,review,query=gh,{dryRun=false,shadow=false,bootstrapRef,persist=()=>{}}={}){
  const before=collectEligibility(repo,number,review,query);
  const blocking=record=>record.errors;
  if(blocking(before).length)throw Error(blocking(before).join('\n'));
  const current=collectEligibility(repo,number,review,query);
  if(blocking(current).length||!isDeepStrictEqual(before,current))throw Error('PR, native Review or policy changed before activation');
- const runs=json(query,'api','--paginate','--slurp',`repos/${repo}/actions/workflows/quality.yml/runs?event=pull_request&head_sha=${current.headSha}&per_page=100`).flatMap(p=>p.workflow_runs)
-  .filter(r=>r.head_sha===current.headSha&&r.path==='.github/workflows/quality.yml'&&r.pull_requests?.some(p=>p.number===number)).sort((a,b)=>b.id-a.id);
- const run=runs[0];
- if(!run||run.status==='completed'&&run.conclusion!=='success')throw Error('Current formal Quality CI is missing, failed or cancelled');
- const jobs=json(query,'api','--paginate','--slurp',`repos/${repo}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`).flatMap(p=>p.jobs);
- if(jobs.some(j=>['failure','cancelled','timed_out','action_required'].includes(j.conclusion)))throw Error('Current formal Quality job failed');
+ const run=currentFormalQuality(repo,number,current.headSha,query);
  if(dryRun)return {state:'eligible',head:current.headSha,base:current.baseSha};
  if(run.status!=='completed'&&(shadow||bootstrapRef))throw Error('Exact formal CI must finish before shadow or first-installation proof dispatch');
  // Once installed, the existing workflow_run callback releases proof after CI.
@@ -213,14 +238,18 @@ export function pauseAutoMerge(repo,number,query=gh){
 }
 export function main(args=process.argv.slice(2),query=gh){
  const [numberArg,reviewArg,...flags]=args,number=Number(numberArg),repo=currentProjectRepository(query).full_name;
- if(!/^[1-9][0-9]*$/.test(numberArg??''))throw Error('Usage: merge:auto <PR> <GitHub-Review-record-ID|review.json> [--dry-run|--shadow] [--bootstrap-ref=branch]');
+ if(!/^[1-9][0-9]*$/.test(numberArg??''))throw Error('Usage: merge:auto <PR> <GitHub-Review-record-ID|review.json> [--dry-run|--shadow] [--review-only|--bootstrap-ref=branch]');
  if(reviewArg==='--pause'&&!flags.length){const r=pauseAutoMerge(repo,number,query);console.log(JSON.stringify(r));return r;}
- if(!reviewArg||flags.some(f=>!['--dry-run','--shadow'].includes(f)&&!f.startsWith('--bootstrap-ref='))||flags.filter(f=>f.startsWith('--bootstrap-ref=')).length>1||flags.includes('--dry-run')&&flags.includes('--shadow'))throw Error('Invalid native merge options');
+ const reviewOnly=flags.includes('--review-only'),dryRun=flags.includes('--dry-run'),shadow=flags.includes('--shadow');
+ const bootstrapRefs=flags.filter(flag=>flag.startsWith('--bootstrap-ref='));
+ if(!reviewArg||flags.some(f=>!['--dry-run','--shadow','--review-only'].includes(f)&&!f.startsWith('--bootstrap-ref='))||
+  bootstrapRefs.length>1||reviewOnly&&bootstrapRefs.length||dryRun&&shadow)throw Error('Invalid native merge options');
  let review=/^[1-9][0-9]*$/.test(reviewArg)?Number(reviewArg):JSON.parse(readFileSync(reviewArg,'utf8'));
- if(review?.schemaVersion===1&&review.kind==='independent-ai-review'&&!review.githubReviewId)review=signCloudReview(repo,number,review,query,{dryRun:flags.includes('--dry-run')});
- if(!flags.includes('--dry-run'))mkdirSync('build/delivery',{recursive:true});
+ if(review?.schemaVersion===1&&review.kind==='independent-ai-review'&&!review.githubReviewId)review=signCloudReview(repo,number,review,query,{dryRun,reviewOnly});
+ if(reviewOnly){const result=requestIndependentReview(repo,number,review,query,{dryRun,shadow});console.log(JSON.stringify(result));return result;}
+ if(!dryRun)mkdirSync('build/delivery',{recursive:true});
  const journal=`build/delivery/native-auto-${number}-${Date.now()}-attempt.json`;
- const result=armAutoMerge(repo,number,review,query,{persist:record=>writeFileSync(journal,JSON.stringify(record,null,2)+'\n'),dryRun:flags.includes('--dry-run'),shadow:flags.includes('--shadow'),bootstrapRef:flags.find(f=>f.startsWith('--bootstrap-ref='))?.slice(16)});
+ const result=armAutoMerge(repo,number,review,query,{persist:record=>writeFileSync(journal,JSON.stringify(record,null,2)+'\n'),dryRun,shadow,bootstrapRef:bootstrapRefs[0]?.slice(16)});
  if(result.proof){mkdirSync('build/delivery',{recursive:true});const file=`build/delivery/auto-merge-${number}-${result.head.slice(0,12)}.json`;writeFileSync(file,JSON.stringify(result.proof,null,2)+'\n');result.proofFile=file;}
  console.log(JSON.stringify(result,null,2));return result;
 }
