@@ -9,6 +9,7 @@ import {exactSourceMatches} from './source-fingerprint.mjs';
 import {readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';
 import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
 import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
+import {closeoutCiProof} from './closeout-ci-source.mjs';
 
 const bytes=readFileSync(new URL('../fixtures/closeout-current-backflow-source.json.gz',import.meta.url));
 assert.equal(createHash('sha256').update(bytes).digest('hex'),
@@ -209,6 +210,13 @@ function readOfficialLayoutReceipt(read){
 // These are reads of the original frozen Closeout hashes. Verify the live
 // Joust projection's linked production cohort before reconstructing old bytes.
 export function readCloseoutCurrentBackflowReceipt(path,digest,read){
+ // The recorded Closeout Fast runner is historical evidence. The current
+ // Fast entrypoint has its own execution contract and need not match it.
+ if(path==='scripts/ci-fast.mjs'&&digest===closeoutCiProof.current[path]){
+  const source=closeoutCiProof.records[digest];
+  assert.equal(createHash('sha256').update(source).digest('hex'),digest,'immutable Closeout Fast runner');
+  return source;
+ }
  if(path===officialLayoutPath&&digest===frozenOfficialLayout.sha256)return readOfficialLayoutReceipt(read);
  // Test and tooling inputs have their own Git histories and complete byte proofs.
  const independent=path===tooling.path?tooling:Object.hasOwn(independentFiles,path)?independentFiles[path]:null;

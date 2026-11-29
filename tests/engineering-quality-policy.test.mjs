@@ -39,3 +39,4 @@ test('active policy preserves historical lint except exact reviewed SDK owner an
   assert.equal(JSON.parse(readFileSync('config/architecture.json','utf8')).layers.abyss_traveler_portraits,'platform');
   assert.equal(actual['config/lua-tools.json'],baseline.inputs['config/lua-tools.json']);
 });
+import './engineering/quality-architecture-metrics.test.mjs';
