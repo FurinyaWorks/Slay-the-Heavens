@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 06:04'
+updated_date: '2026-11-29 06:39'
 labels:
   - 待验
   - delivery-verify
@@ -47,6 +47,8 @@ ordinal: 163000
 2026-11-29 Owner授权 v2.1.2 正式性能兼容：独立 fix/v212-formal-performance 从 dd410cdf 起，逐文件回移 develop 32a152 的正式 workflow、同包读回、六档配对与发布验证闭包；先以 frozen Git package/branch/GIL receipt 和已批准 scene 源码选择 2.1.x 共享 V25（0 chapter slots）或 2.2.x 章节（249），未知合同拒绝。TDD 记录真实 2.1.x 红绿、2.2.x 未删场景、伪造版本/场景/恢复负控；14 core+8 Act II、6档×3反向配对、20%信号、OOM与恢复、同源有声GIL和原工具pin全部保持。只改测试/发布辅助，普通诊断保留；不带2.2美术/玩法。最终由root组合运行时与历史闭包后冻结同SHA跑Hosted Full/Licenses/GIL/正式Performance；设备和官方容量未测继续UNVERIFIED。
 
 2026-11-29 继续收敛实际 f63540f8：独立 fix/v212-retirement-followup 修复三类实证遗留边界。ChoiceGrid 清理传递当前epoch/绑定，首次原生查找后检查owner；node按钮frame/reference/Neow/rounded在每次原生读写与颜色回调后复核owner；真正releaseRun清除失败Match的retry引用，临时遮挡继续保留重试。保留原生失败传播与全部原断言，扩展已有AUD15和真实官方样式回归；latency/memory只读独审后再冻结，同SHA Hosted Full/Licenses/GIL/六档性能/官方容量及设备仍待验。
+
+2026-11-29 继续 Owner 授权的 hotfix/v2.1.2 Full 收口：从实际 #1116 合入 412de116 建立 fix/v212-host-ui-contracts，仅处理 Hosted Full 46229601798 的 Host/UI 交互失败。先核当前行为与 #908 药水点按、#930 设置许可、AUD 牌组复用合同，再修真实缺陷或最窄失效夹具；历史来源链由并行 history 片维护。Host 多行注入保留唯一边界与负控，并覆盖 LF/CRLF；官方 targeting、药水 fresh-state、牌组返回及强制选牌逐项原样复现后定向验收。沿用全部原断言和负控，不降低 CI/工程门槛，不重开性能模拟矩阵，待独审与最终组合 Hosted 证据，状态和 AC 不变。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -85,4 +87,6 @@ v2.1.2 正式性能兼容：在固定 develop 32a15219aecd145c59cb1b2fcf477e5556
 实际 f63540f8 上独立原生探针确认三类遗留缺口（非#1112新增回归）：ChoiceGrid旧清理可释放重入新卡面的租赁，首次原生查找后销毁仍继续取子控件；节点frame/reference/Neow/rounded在原生回调退休后继续写旧控件；失败Match重试闭包在真正弃局时保留Run/Map/flow。fix/v212-retirement-followup已为清理/逐次原生边界传递同一owner检查，并把纯状态retireMatch移至releaseRun，临时遮挡保留重试。严格GC三个旧owner清空，新卡面租赁保留，getter/色值/可见性/子树回调探针通过；两份扩展AUD15和官方节点16项通过。工程/架构/语法检查通过，未改阈值。game_ui_exit按#930/39ba96已合入菜单许可修正旧夹具：先验证牌组内菜单触点拒绝，再验证退出取消恢复，未绕过真实输入入口。latency与memory保持独立只读复审；最终提交ratchet、完整历史校准和同SHA Hosted Full/Licenses/GIL/正式性能及官方/设备验收仍待收口。
 
 最终运行时独立评审在未上传的候选 4ea3f322 发现同 NodeUI 二次 Match 翻牌文字不可见：弃局误丢活控件的 masks/headers 恢复元数据。已补先红后绿的同界面新局翻牌回归；弃局仍清 epoch/clock/retry 所持旧 Run/Map/flow，仅引擎销毁才丢控件恢复元数据，同时保留失败结算临时遮挡重试、严格弱引用回收检查。旧候选不作为发布证据。
+
+Host/UI Full 夹具收口（基线 412de116，fix/v212-host-ui-contracts）：Windows CRLF 让 current Host 多行观察点注入在执行前失败；仅在测试驱动读取处统一换行，LF/CRLF 同输出与缺失/重复锚点拒绝均通过，生产完整源身份核对不变。官方两项药水夹具接回已合 #908/64b74fc 的点瓶→Use→点敌人合同，保留拖拽取消、无战斗模拟、实时HP与pendingChoice变更后的资格重验。两项牌组夹具按 #1093/a8c44cdc 的父容器隐藏和卡面复用验整条可见链，继续断言隐藏hit退役、迟到点击拒绝和Run/地图/RNG不变。强制选牌按 #930/39ba96 拒绝设置且保留同token，完成选择后恢复原菜单往返；奖励选择原往返不动。官方4项、session1项Fengari通过；Host原输入对照1项通过，strength八项完整覆盖，首次最后一项历史VM固定30秒超时保留，独占按原阈值复跑通过。三个原生负控（恢复拖瓶使用、隐藏hit仍收输入、强制选牌允许菜单）均被断言抓住，原四个Host语义变异仍被拒绝。syntax/1320源文本通过；本片只改测试与本记录，不改产品Lua或门禁阈值。历史source-epoch五项由并行history片接续，最终组合Hosted Full/Licenses/GIL/正式性能及官方设备验收继续待验。
 <!-- SECTION:NOTES:END -->

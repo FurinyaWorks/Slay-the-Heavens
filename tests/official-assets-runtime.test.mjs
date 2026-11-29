@@ -29,6 +29,13 @@ local function sameColour(actual,expected,label)
   assert(actual and (actual[key]or actual[i])==(expected[key]or expected[i]or 255),label..' '..key)
  end
 end
+local function visibleInTree(control)
+ while control do
+  if control.visible==false or control.activeInHierarchy==false then return false end
+  control=control.parent
+ end
+ return true
+end
 `;
 function runOfficial(t,body,marker,overrides={},official=true,refinedReleaseMonsterArt=false,verifyOutput){
  const root=resolve('.artifacts/test-tmp');mkdirSync(root,{recursive:true});
@@ -462,19 +469,25 @@ test('official targeting keeps arrows and live HP without detached combat simula
 local Damage=require('abyss_battle_damage_view')
 Damage.preview=function()error('official card aim simulated the whole battle')end
 Damage.potionPreview=function()error('official potion aim simulated the whole battle')end
-local h,u,p,event,_,drain=H.setup({'strike','defend'},{'raven_adept'})
+local h,u,p,event,tap,drain=H.setup({'strike','defend'},{'raven_adept'})
 h.run.potions={'fire_potion'};h:refresh()
 local enemy=assert(require('abyss_monster_surfaces').get(p):find(h.run.combat.enemies[1].id))
 local hp=h.run.combat.enemies[1].hp
 event('potion1','down',7);event('potion1','drag',7,enemy.x,enemy.y)
-assert(u.potionAim and u.potionAim.moving)
-assert(p:GetChild('dragLayer'):GetChild('aim1').visible)
+assert(not u.potionAim,'#908: dragging an official bottle must not arm targeting')
+event('potion1','up',7,enemy.x,enemy.y);event('potion1','click',7)
+assert(not u.potionMenu and h.run.potions[1]=='fire_potion','cancelled drag must not become Use')
+tap('potion1',9)
+local use=p:GetChild('potionHelp'):GetChild('potionPopup'):GetChild('use')
+use.listeners.down({touchId=10});use.listeners.up({touchId=10});assert(use.click({touchId=10}))
+assert(u.potionAim and not u.potionAim.moving and not u.potionMenu,'Use must stage click-only targeting')
 assert(not enemy:GetChild('damagePreview').visible)
 assert(h.run.combat.enemies[1].hp==hp)
-event('dragLayer','up',7,enemy.x,enemy.y);drain()
+tap('enemy1',11);drain()
 assert(h.run.combat.enemies[1].hp==hp-20 and h.run.potions[1]==nil)
 event('card1','down',8);event('card1','drag',8,enemy.x,enemy.y)
 assert(u.gesture and u.gesture.moving)
+assert(p:GetChild('dragLayer'):GetChild('aim1').visible)
 assert(not enemy:GetChild('damagePreview').visible)
 assert(h.run.combat.enemies[1].hp==hp-20)
 -- Group targeting is a reticle rule, independent of simulated future HP.
@@ -900,7 +913,7 @@ unchanged(win.run,before,'late battle pointer acted after return to map')
 `, 'OFFICIAL_RUNTIME_FLOW_PASS');
 });
 
-test('official three-bottle HUD renders metadata while popup, drag and use validate fresh core state',t=>{
+test('official three-bottle HUD renders metadata while popup and Use validate fresh core state and dragging cancels',t=>{
  runOfficial(t,`
 local Run=require('abyss_run');local Candidate=require('abyss_run_potion_candidate')
 local deck={};for i=1,10 do deck[i]='strike'end
@@ -945,12 +958,24 @@ count=#calls
 assert(popup:GetChild('use').click());drain()
 for i=count+1,#calls do assert(calls[i]==3,'selected potion Use staged another inventory slot')end
 assert(not h.run.potions[3] and battle.player.block==12)
--- In-place pending choice after Down is rejected by the actual drag validator.
+-- #908: dragging only retires the bottle press; it never stages a candidate.
 event('potion1','down',8);battle.pendingChoice={}
 count=#calls;event('potion1','drag',8,enemy.x,enemy.y)
-assert(#calls>count and not u.potionAim,'potion drag trusted stale metadata')
+event('potion1','up',8);event('potion1','click',8)
+assert(#calls==count and not u.potionAim and not u.potionMenu,'cancelled drag staged or used a potion')
 assert(h.run.potions[1]=='fire_potion')
-battle.pendingChoice=nil;event('potion1','up',8)
+battle.pendingChoice=nil
+-- The actual Use command still rechecks in-place core changes after Down.
+tap('potion1',9);assert(u.potionMenu)
+local use=popup:GetChild('use')
+use.listeners.down({touchId=10});battle.pendingChoice={}
+count=#calls;use.listeners.up({touchId=10})
+assert(not use.click({touchId=10}) and #calls>count,'Use trusted stale metadata after a pending choice appeared')
+assert(not u.potionAim and h.run.potions[1]=='fire_potion' and not u.busy)
+battle.pendingChoice=nil
+use.listeners.down({touchId=11});use.listeners.up({touchId=11});assert(use.click({touchId=11}))
+assert(u.potionAim and not u.potionAim.moving and h.run.potions[1]=='fire_potion')
+tap('playArea',12);assert(not u.potionAim and h.run.potions[1]=='fire_potion')
 Candidate.prepare=prepare
 -- Unknown stored IDs remain occupied physical slots, never fabricated vacancies.
 h.run.potions[3]='not_a_potion';u:render()
@@ -1248,10 +1273,10 @@ end
 local function visible()
  local first,count=nil,0
  for _,cell in ipairs(grid:GetChildren())do
-  if cell.visible then
+  if visibleInTree(cell) then
    count=count+1
    if cell.x==-354 and cell.y==155.5 then first=cell end
-  end
+  else assert(not cell:GetChild('hit').raycastTarget) end
  end
  return count,first
 end
@@ -1275,6 +1300,7 @@ assert(grid.visible and host.deckUI.pageIndex==2 and visible()==7 and not host.d
 assert(panel:GetChild('pileReturn'):GetChild('hit').click())
 assert(not host.deckUI.visible and host.mode=='node' and host.nodeUI.visible and host.run.nodeFlow.id==shop.id)
 assert(not grid.visible and visible()==0 and #grid:GetChildren()==10)
+assert(not first:GetChild('hit').click() and not host.deckUI.visible,'retained pool accepted a closed-browser callback')
 unchanged(host.run,before,'shop deck inspection changed Run/stock/RNG')
 unchanged(host.map,mapBefore,'shop deck inspection changed the route')
 `, 'OFFICIAL_SHOP_PERMANENT_DECK_PASS');
@@ -1463,7 +1489,7 @@ end
 local function visible()
  local first,count=nil,0
  for _,cell in ipairs(grid:GetChildren())do
-  if cell.visible then
+  if visibleInTree(cell) then
    count=count+1
    if cell.x==-354 and cell.y==155.5 then first=cell end
   else assert(not cell:GetChild('hit').raycastTarget) end
@@ -1517,6 +1543,7 @@ for _,amount in ipairs({1,3,5,6,13})do
  assert(not deck.detailPages and grid.visible and deck.pageIndex==page and heading.visible and heading.text=='弃牌堆')
  assert(panel:GetChild('pileReturn'):GetChild('hit').click())
  assert(not grid.visible and visible()==0 and not panel:GetChild('pileChrome').visible)
+ assert(not hit.click() and not deck.visible,'retained pile face accepted a closed-browser callback')
  unchanged(host.run,before,'official pile inspection changed state or RNG')
 end
 assert(deck:open(host.run));settle()

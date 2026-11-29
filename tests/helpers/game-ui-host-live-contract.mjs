@@ -179,7 +179,7 @@ end
 `;
 
 export function installCurrentHostContract(directory){
- const file=path.join(directory,'tests/lua/support/game_ui_host_trace.lua');let source=fs.readFileSync(file,'utf8');
+ const file=path.join(directory,'tests/lua/support/game_ui_host_trace.lua');let source=fs.readFileSync(file,'utf8').replaceAll('\r\n','\n');
  for(const [before,after]of [
   [`local firstSync,secondSync=host.controller.sync,second.controller.sync
 host.controller.sync=function(...)record('first controller');return firstSync(...)end

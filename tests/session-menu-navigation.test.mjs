@@ -99,7 +99,7 @@ test('optional Neow flow helper retains the exact first fix and rejects changed 
   const invalid=structuredClone(extension);mutate(invalid);assert.throws(()=>extendNeowStaticEpoch(prior,invalid));
  }
 });
-test('reward and mandatory card choices resume with their original live tokens',()=>{
+test('reward menu round trips retain tokens and mandatory card choices keep foreground ownership',()=>{
  const r=runLua('tests/lua/session_menu_choices.lua');
  assert.equal(r.status,0,r.stdout+r.stderr);assert.match(r.stdout,/SESSION_MENU_CHOICES_PASS 2/);
 });

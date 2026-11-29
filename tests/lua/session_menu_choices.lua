@@ -41,10 +41,17 @@ do
  h:refresh();F.click(r,'battlePanel','card1');F.click(r,'battlePanel','enemy1')
  local pending=assert(battle.pendingPileChoice)
  assert(h.choiceUI.visible)
- roundTrip(h)
+ -- #930 gives mandatory choices the foreground; their settings entry is not
+ -- a pause route. Rejected direct/stale callbacks must preserve the live token.
+ local before=F.Combat.copy(h.run)
+ assert(not r:GetChild('exitEntry'):GetChild('open'):GetChild('hit').click())
+ assert(not h:openMenu() and not h:returnToMainMenu())
+ assert(not h.sessionPaused and not h.menuOpen and not h.exitOpen)
+ assert(same(before,h.run) and h.run.combat==battle)
  assert(battle.pendingPileChoice==pending and h.choiceUI.visible)
  assert(h.choiceUI:select(1) and h.choiceUI:confirm())
  assert(not battle.pendingPileChoice)
+ roundTrip(h)
  h:disable()
 end
 print('SESSION_MENU_CHOICES_PASS 2')

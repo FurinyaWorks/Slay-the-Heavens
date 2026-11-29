@@ -1,13 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {mkdtempSync,mkdirSync,writeFileSync,realpathSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,realpathSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,dirname,basename} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {installLuaGraphObserver} from './helpers/lua-graph-observer.mjs';
 import {runPair,mutateSource} from './helpers/game-ui-host-equivalence.mjs';
+import {installCurrentHostContract} from './helpers/game-ui-host-live-contract.mjs';
 const require=createRequire(import.meta.url);
+
+test('current Host driver injection accepts platform line endings but rejects missing or repeated boundaries',()=>{
+ const directory=mkdtempSync(join(tmpdir(),'abyss-host-driver-')),expected=realpathSync(directory),parent=realpathSync(tmpdir());
+ const original=readFileSync('tests/lua/support/game_ui_host_trace.lua','utf8').replaceAll('\r\n','\n');
+ const boundary="step('first captured controller',function()return host:syncController()end)";
+ assert.equal(original.split(boundary).length,2);
+ try{
+  const file=join(directory,'tests/lua/support/game_ui_host_trace.lua');mkdirSync(dirname(file),{recursive:true});
+  let installed;
+  for(const source of [original,original.replaceAll('\n','\r\n')]){
+   writeFileSync(file,source);installCurrentHostContract(directory);
+   const actual=readFileSync(file,'utf8');
+   if(installed)assert.equal(actual,installed,'platform EOL must preserve every injected checkpoint');
+   else installed=actual;
+  }
+  for(const source of [original.replace(boundary,'-- missing boundary'),original+'\n'+original]){
+   writeFileSync(file,source.replaceAll('\n','\r\n'));
+   assert.throws(()=>installCurrentHostContract(directory),/one original current driver observation boundary/);
+  }
+ }finally{
+  const target=realpathSync(directory);assert.equal(target,expected);assert.equal(dirname(target),parent);assert.ok(basename(target).startsWith('abyss-host-driver-'));
+  rmSync(target,{recursive:true,force:true});
+ }
+});
 
 test('the final Host window cannot silently omit extra commands',()=>{
  const directory=mkdtempSync(join(tmpdir(),'abyss-host-driver-')),expected=realpathSync(directory),parent=realpathSync(tmpdir());
