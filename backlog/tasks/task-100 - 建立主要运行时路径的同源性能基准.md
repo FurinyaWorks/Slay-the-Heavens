@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 07:50'
+updated_date: '2026-11-29 07:57'
 labels:
   - 待验
   - delivery-verify
@@ -59,6 +59,8 @@ v2.1.2 怪物命名夹具收尾：原75170基线四文件9项为5绿4红。复�
 2026-11-29 v2.1.2 intent 夹具收口（latency_audit，目标 hotfix/v2.1.2，基线 a55b1efa）：沿已合 #1128 的 compact/detailed 真实 UI 合同，在独立 fix/v212-intent-preview-fixtures 修正 Artifact 支持夹具的读取入口，保留原7个 Lua 文件全部语义断言、顺序、回滚、RNG与原超时。先运行 node --test tests/intent-artifact-preview.test.mjs 留存首个真实红，再完整运行同入口7链；补 compact 与详细卡区分的负控，不修改生产或 root 其它 live fixtures。源码通过后交 root 独立复审；Hosted、GIL、设备验收分别待验。
 
 本片以 2893793a 的真实 hotfix 为基线，在独立 native-fixture-boundaries 工作树复现候选模板注册、音频每次输出、背景原生启动、敌人状态点击和 Windows Fengari 长参数失败。保持生产 Lua/data/art、原断言和预算；先判断状态点击是否产品缺陷，再以真实输入/OnUpdate、显式模板 schema 与短入口修夹具；保留原样红、正向和原变异负控，独立评审后交根协调集成。最终同源 GIL、Hosted Full 和设备读数仍待最终冻结验证。
+
+Figma map native spike 独立片基于实际 cfb35869：先原样复现两场真实胜利后找不到可选节点，核 #902 已移除 controller focus 与真实 slots/roomFx/hit。只修过期测试目标查找，不改实验实现/生产代码；保留 Nodes.enter、Run/Map/RNG、滚动、动画、控件与原生写入预算原断言，以完整原入口及锁定/隐藏目标负控验证，最后精确身份独审交根协调。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -119,4 +121,6 @@ v2.1.2 怪物夹具：75170原四文件9项为5通过4个名称红；在f8edfd72
 2026-11-29 /root：live-fixture片7个既有测试/夹具按真实批准合同收口。#928遗物单件翻页两个profile与本地图标通过；#790 Camp使用ctx及真实Nodes.roomView，完整拷贝图、alias/cycle与升级预览只读断言保留；Geo首节点由真实OnUpdate完成；原生7个startup/update异常场景等待页面ready，exit场景先以真实confirm结束强制选牌。#902已有第28个地图用例的JS标记同步；#949仅迁移叙事archive lookup key，全文和每字段变异仍校验；#1091未完立绘保持备用背景。原样红日志保留，17个独特JS用例通过（relic1、lore4、map6、nodecopy1、nativefailure1含7Lua、Geo1含4workKey、character browser3），包含所有原业务与负控断言；原生辅助7/7另记不重复累加。未改生产、资源、原始oracle、预算或时间限制，所有LFS按原OID恢复。来源历史后继由history最终登记，待不同子会话独审和同SHA Hosted Full/Licenses/GIL/正式性能；不勾AC，发布BLOCKED。
 
 native-fixture-boundaries 已重绑定真实 abd740ff：仅 5 个测试/夹具源码文件，原生模板 mock 显式补当前 schema；音频每次独立合法目录以到达原源漂移 guard；enemy-status 逐字继承 3b1e17bc，桌面 enter / 手机 down-up-click，@more 检剩余状态并用 HP 概览检全部；deck Fengari 改临时 Lua + 短 -e dofile，保留原变异、60s/2MiB。背景 helper 已完全继承 #1143 原字节，删除本地重复实现。实际 5 audio/art + 12 background candidate + 4 enemy + 29 deck + 2 上游背景 = 52/52；deck 原6变异仍全部杀死，Windows argv 边界诊断从34266–49623降到最大304 UTF16，29启动零超限、临时体零残留。原源/负控/中间失败与最终日志保存在 memory-capacity；非 Windows 实机结论。289→abd生产根逐字无变化，Task只CLI追加，独审最终身份待绑定；Hosted Full、最终同源有声 GIL/100Run/官方容量与设备实测仍待最终冻结，不声称已完成。
+
+Figma map native spike 已实证收口：cfb35869 原入口在两场真实胜利后 scene.lua:37 红；原生trace确认 f3_l2 的真实available/visible/navigation=true，仅 #902/732a1740 已删除的 canControllerFocus 为nil。仅测试按 slots→roomFx 同owner与available、native hit可见查找，不改实验/生产实现。完整原JS入口1/1通过（29.37s，所有原30s子进程限制保留），原生完整scene通过；误选locked节点仍被实际Nodes.enter断言拒绝、隐藏available hit仍被目标断言拒绝。两场胜利、RNG快照、滚动/动画/viewport/每帧256写入与原控件预算断言逐字保留。证据 memory-capacity/map-fixture-*；独审后交根协调，最终Hosted/GIL100Run/官方容量/设备仍待最终源。
 <!-- SECTION:NOTES:END -->
