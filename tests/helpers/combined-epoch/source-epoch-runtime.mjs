@@ -56,7 +56,7 @@ function configLayoutMatcher(current){
 }
 // Use the shared exact Release inverse only for the linked runtime owners
 // whose v2.2 presentation successors postdate the frozen combined epoch.
-const releaseRuntimeOwner=path=>path==='src/lua/abyss_battle_reward_layout.lua'||path==='src/lua/abyss_map_ui.lua';
+const releaseRuntimeOwner=path=>path==='src/lua/abyss_battle_reward_layout.lua'||path==='src/lua/abyss_map_ui.lua'||path==='src/lua/abyss_battle_ui.lua';
 const validPath=p=>p==='config/architecture.json'||/^src\/lua\/[A-Za-z0-9_-]+\.lua$/.test(p);
 function freeze(value){if(value&&typeof value==='object'&&!Object.isFrozen(value)){for(const v of Object.values(value))freeze(v);Object.freeze(value);}return value;}
 // Immutable proof records are shared by complete historical targets. Their
@@ -118,13 +118,13 @@ export function readReleaseLayoutOwners(readRawInput){
   return owner=>{
    const raw=readRawInput(owner);
    if(!releaseRuntimeOwner(owner))return raw;
-   const uniform=typeof raw==='string'&&
-    (raw===normalize(raw)||raw===normalize(raw).replaceAll('\n','\r\n'));
-   const observed=uniform?normalize(raw):raw;
+   const text=typeof raw==='string'?normalize(raw):undefined;
+   const uniform=text!==undefined&&!text.includes('\r')&&(raw===text||raw===text.replaceAll('\n','\r\n'));
+   const observed=uniform?text:raw;
    if(releaseObservations.has(owner))
     assert(observed===releaseObservations.get(owner),'combined linked owner identity: '+owner+' changed during Release replay');
    else releaseObservations.set(owner,observed);
-   return beforeReleaseClosureFixture(owner,raw);
+   return text!==undefined&&!uniform?raw:beforeReleaseClosureFixture(owner,raw);
   };
 }
 

@@ -1156,6 +1156,31 @@ const cardReadingReplayContinuations=Object.freeze([
  }
 ]);
 
+const mapRoomRuntimeContinuation=Object.freeze({
+ "path": "tests/helpers/combined-epoch/source-epoch-runtime.mjs",
+ "beforeSha256": "93d263928f8b024e6cd7557e7279220237e19aa119629dc1939549902653c49a",
+ "afterSha256": "fa5b3a2714d4b6cb6bbbed9d97acd96c2cef18ade3a060ab4daa1ae76f3bf9cb",
+ "beforeBlob": "e83935e542ef13de6dfd4802edd6560bb0094d5c",
+ "afterBlob": "cc0c23f7c8fe27d5a697099b2d43beeb0d57c2d4",
+ "hunks": [
+  {
+   "at": 57,
+   "before": "// whose v2.2 presentation successors postdate the frozen combined epoch.\nconst releaseRuntimeOwner=path=>path==='src/lua/abyss_battle_reward_layout.lua'||path==='src/lua/abyss_map_ui.lua';\nconst validPath=p=>p==='config/architecture.json'||/^src\\/lua\\/[A-Za-z0-9_-]+\\.lua$/.test(p);",
+   "after": "// whose v2.2 presentation successors postdate the frozen combined epoch.\nconst releaseRuntimeOwner=path=>path==='src/lua/abyss_battle_reward_layout.lua'||path==='src/lua/abyss_map_ui.lua'||path==='src/lua/abyss_battle_ui.lua';\nconst validPath=p=>p==='config/architecture.json'||/^src\\/lua\\/[A-Za-z0-9_-]+\\.lua$/.test(p);"
+  },
+  {
+   "at": 119,
+   "before": "   if(!releaseRuntimeOwner(owner))return raw;\n   const uniform=typeof raw==='string'&&\n    (raw===normalize(raw)||raw===normalize(raw).replaceAll('\\n','\\r\\n'));\n   const observed=uniform?normalize(raw):raw;\n   if(releaseObservations.has(owner))",
+   "after": "   if(!releaseRuntimeOwner(owner))return raw;\n   const text=typeof raw==='string'?normalize(raw):undefined;\n   const uniform=text!==undefined&&!text.includes('\\r')&&(raw===text||raw===text.replaceAll('\\n','\\r\\n'));\n   const observed=uniform?text:raw;\n   if(releaseObservations.has(owner))"
+  },
+  {
+   "at": 125,
+   "before": "   else releaseObservations.set(owner,observed);\n   return beforeReleaseClosureFixture(owner,raw);\n  };",
+   "after": "   else releaseObservations.set(owner,observed);\n   return text!==undefined&&!uniform?raw:beforeReleaseClosureFixture(owner,raw);\n  };"
+  }
+ ]
+});
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -1167,7 +1192,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/chapter-battle-scene-source.mjs':'4b99dedda537ad0f729ebb4946b0003fe3dc67e5ed7681323565c630882a95b5',
  'tests/helpers/boss-map-scroll-source.mjs':'750d9b0064adcad8b4f82bb23874a921406bbda3f88612c8291caf78563075af',
  'tests/fixtures/release-map-owner-before.lua.gz':'70dced3447a73e5e40ef8237463456e567b2c84156af5b63207003334df80335',
- 'tests/helpers/combined-epoch/source-epoch-runtime.mjs':'93d263928f8b024e6cd7557e7279220237e19aa119629dc1939549902653c49a',
+ [mapRoomRuntimeContinuation.path]:mapRoomRuntimeContinuation.afterSha256,
  'tests/helpers/release-sts-detail-source.mjs':'4ec553b36f9e50f17f1a1b4ab5ac9b4ae1eb23c4b675151a1c22738d86e80ca4',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
@@ -1218,7 +1243,9 @@ function beforeStsDetailRuntime(path,raw){
 export function isStsDetailRuntimeCurrent(source){
  if(typeof source!=='string')return false;
  const lf=source.replaceAll('\r\n','\n');
- return !lf.includes('\r')&&(source===lf||source===lf.replaceAll('\n','\r\n'))&&exactSourceMatches(lf,stsDetailRuntime.current);
+ const {afterSha256,afterBlob}=mapRoomRuntimeContinuation;
+ return !lf.includes('\r')&&(source===lf||source===lf.replaceAll('\n','\r\n'))&&
+  exactSourceMatches(lf,{sha256:afterSha256,gitBlob:afterBlob});
 }
 
 const stsDetailCloseout=Object.freeze({
@@ -1452,6 +1479,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,mapRoomRuntimeContinuation);
  for(const row of cardReadingReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,matchTimerClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,matchTimerSelectionContinuation);
