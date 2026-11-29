@@ -1,3 +1,4 @@
+import {prePosix16ReceiptSource} from './helpers/posix15-shape-source-inverse.mjs';
 import { originalWorkflow } from './helpers/ci-runtime-workflow.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,8 +71,8 @@ historicalTest('original required engineering-posix aggregate runs always and re
   }
 });
 
-test('current POSIX matrix consumes fifteen shared shards with serial full regression and the authorized execution guard',()=>{
-  assert.deepEqual(qualityShardMatrices.posix,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]);
+test('current POSIX matrix consumes sixteen shared shards with serial full regression and the authorized execution guard',()=>{
+  assert.deepEqual(qualityShardMatrices.posix,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]);
   assert.ok(shards.includes('shard: ${{ fromJSON(needs.impact.outputs.posix_shards) }}'));
   assert.match(shards,/^    needs: impact\n    if: \$\{\{ !cancelled\(\) && needs\.impact\.result == 'success' && needs\.impact\.outputs\.mode == 'full' \}\}$/m);
   assert.match(shards,/^    runs-on: ubuntu-24\.04\n    timeout-minutes: 30$/m);
@@ -88,6 +89,19 @@ test('current POSIX matrix consumes fifteen shared shards with serial full regre
   assert.ok(shards.includes('      - run: npm run check:engineering\n        if: matrix.shard == 1\n'));
   assert.ok(shards.includes('        if: always() && matrix.shard == 1\n'));
   assert.match(aggregate,/^    needs: \[impact, engineering-posix-shards, fast\]\n    if: \$\{\{ !cancelled\(\) && \(github\.event_name != 'pull_request' \|\| github\.event\.pull_request\.draft == false\) \}\}$/m);
+});
+
+test('historical matrix receipts bind the exact prior 15-shard source and reject file or byte drift', () => {
+  const path = 'scripts/ci-quality-shape.mjs';
+  const current = readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
+  const prior = prePosix16ReceiptSource(path, current);
+  assert.equal(createHash('sha256').update(prior).digest('hex'),
+    '86b519a185be48c2b9417761b6a9f81ff7c30cd015c534e992f2f50da317ee78');
+  assert.equal(prePosix16ReceiptSource(path, current.replaceAll('\n', '\r\n')), prior.replaceAll('\n', '\r\n'));
+  for (const altered of [prior, current + '\n', current.slice(1), current.replace('length:16', 'length:14')]) {
+    assert.equal(prePosix16ReceiptSource(path, altered), altered);
+  }
+  assert.equal(prePosix16ReceiptSource('scripts/foreign.mjs', current), current);
 });
 
 test('native Node four-shard selection executes every current JS file name exactly once', t => {

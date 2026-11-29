@@ -548,15 +548,15 @@ test('current Full evidence cannot omit orchestration jobs, borrow Fast coverage
 test('orchestration jobs retain exact identities, latest-execution semantics and expected Full conclusions',()=>{
   for(const name of ['impact','fast'])for(const layer of ['preflight','push']) {
     for(const mutate of [
-  ...[[13,9],[14,9],[16,9],[16,12],[17,13],[17,14],[17,15]].map(([windows,posix])=>e=>{
+  ...[[13,9],[14,9],[16,9],[16,12],[17,13],[17,14],[17,15],[18,15]].map(([windows,posix])=>e=>{
    const win=e.jobs.find(j=>j.name.startsWith('rules (')),linux=e.jobs.find(j=>j.name.startsWith('engineering-posix ('));
    assert(win&&linux,'current matrices supply complete legacy-shape samples');
    e.jobs=e.jobs.filter(j=>!j.name.startsWith('rules (')&&!j.name.startsWith('engineering-posix ('));
    e.jobs.push(...Array.from({length:windows},(_,i)=>({...win,id:1000+i,name:`rules (${i+1}/${windows})`})),...Array.from({length:posix},(_,i)=>({...linux,id:2000+i,name:`engineering-posix (${i+1}/${posix})`})));
   }),
-  e=>e.jobs=e.jobs.filter(j=>j.name!=='engineering-posix (15/15)'),
-  e=>e.jobs.push({...e.jobs.find(j=>j.name==='engineering-posix (15/15)'),id:3000}),
-  e=>e.jobs.find(j=>j.name==='engineering-posix (15/15)').name='engineering-posix (15/14)',
+  e=>e.jobs=e.jobs.filter(j=>j.name!=='engineering-posix (16/16)'),
+  e=>e.jobs.push({...e.jobs.find(j=>j.name==='engineering-posix (16/16)'),id:3000}),
+  e=>e.jobs.find(j=>j.name==='engineering-posix (16/16)').name='engineering-posix (16/15)',
       (e,j)=>j.run_id++,(e,j)=>j.head_sha=sha('f'),(e,j)=>j.run_attempt=0,
       (e,j)=>j.run_attempt=e.run.run_attempt+1,(e,j)=>delete j.id,
       (e,j)=>e.jobs.push({...j,id:500}),(e,j)=>j.status='queued',
@@ -710,8 +710,8 @@ test('normal delivery includes the current complete hosted Quality matrices',()=
     assert.ok(impactSource.includes('windows_shards=${JSON.stringify(qualityShardMatrices.windows)}'));
     assert.ok(impactSource.includes('posix_shards=${JSON.stringify(qualityShardMatrices.posix)}'));
     assert.deepEqual(qualityShardMatrices.windows,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]);
-    assert.deepEqual(qualityShardMatrices.posix,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]);
-    assert.equal(qualityShardJobs.length,33,'current hosted shape is 18 Windows plus 15 POSIX shards');
+    assert.deepEqual(qualityShardMatrices.posix,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]);
+    assert.equal(qualityShardJobs.length,34,'current hosted shape is 18 Windows plus 16 POSIX shards');
     assert.deepEqual(fullQualityJobs.filter(name=>name.startsWith('engineering-posix (')),
       Array.from({length:4},(_,i)=>`engineering-posix (${i+1}/4)`));
     assert.equal(fullQualityJobs.length,15);
@@ -719,7 +719,7 @@ test('normal delivery includes the current complete hosted Quality matrices',()=
     assert.deepEqual(currentFullQualityJobs,['check','presentation','engineering-posix',...qualityShardJobs,'impact','fast']);
     assert.equal(currentFullQualityJobs.length,qualityShardJobs.length+5);
     assert.deepEqual(currentFullQualityJobs.filter(name=>name.startsWith('engineering-posix (')),
-      Array.from({length:15},(_,i)=>`engineering-posix (${i+1}/15)`));
+      Array.from({length:16},(_,i)=>`engineering-posix (${i+1}/16)`));
     assert.match(workflow,/^  impact:\n/m);
     assert.match(workflow,/^  fast:\n[\s\S]*?if: \$\{\{ !cancelled\(\) && needs\.impact\.result == 'success' && needs\.impact\.outputs\.mode == 'fast' \}\}\n/m);
     assert.match(workflow,/os: \[ubuntu-24\.04, windows-2025\]/);
@@ -729,7 +729,7 @@ test('normal delivery includes the current complete hosted Quality matrices',()=
 test('fully green former four-, six- or eight-POSIX schema-three runs cannot certify the current shape',()=>{
   for(const oldCount of [4,6,8])for(const layer of ['preflight','push']){
     const e=mergedEvidence(3),proof=layer==='preflight'?e.preflight:e;
-    const example=proof.jobs.find(job=>job.name==='engineering-posix (1/15)');
+    const example=proof.jobs.find(job=>job.name==='engineering-posix (1/16)');
     assert(example,'actual current first POSIX shard exists');
     proof.jobs=proof.jobs.filter(job=>!job.name.startsWith('engineering-posix ('));
     proof.jobs.push(...Array.from({length:oldCount},(_,i)=>({...example,id:600+i,name:`engineering-posix (${i+1}/${oldCount})`})));
@@ -738,8 +738,8 @@ test('fully green former four-, six- or eight-POSIX schema-three runs cannot cer
   }
 });
 
-test('old fully green twenty-one-, twenty-five-, twenty-seven-, twenty-eight-, thirty-, thirty-three-, thirty-five-, thirty-six- and thirty-seven-job shapes cannot certify current delivery or supply its first-shard receipt',()=>{
-  for(const [windows,posix] of [[8,8],[11,9],[13,9],[14,9],[16,9],[16,12],[17,13],[17,14],[17,15]])for(const layer of ['preflight','push']){
+test('old fully green twenty-one-, twenty-five-, twenty-seven-, twenty-eight-, thirty-, thirty-three-, thirty-five-, thirty-six-, thirty-seven- and thirty-eight-job shapes cannot certify current delivery or supply its first-shard receipt',()=>{
+  for(const [windows,posix] of [[8,8],[11,9],[13,9],[14,9],[16,9],[16,12],[17,13],[17,14],[17,15],[18,15]])for(const layer of ['preflight','push']){
     const e=mergedEvidence(3),proof=layer==='preflight'?e.preflight:e;
     const example=proof.jobs[0];
     proof.jobs=['check','presentation','engineering-posix',...Array.from({length:windows},(_,i)=>`rules (${i+1}/${windows})`),
@@ -755,7 +755,7 @@ test('old fully green twenty-one-, twenty-five-, twenty-seven-, twenty-eight-, t
   }
 });
 
-test('current PR and push delivery reject a missing eighteenth Windows or fifteenth POSIX shard, duplicates and forged job totals or source identity',()=>{
+test('current PR and push delivery reject a missing eighteenth Windows or sixteenth POSIX shard, duplicates and forged job totals or source identity',()=>{
   const windows=qualityShardMatrices.windows.length,posix=qualityShardMatrices.posix.length;
   const last=`rules (${windows}/${windows})`,lastPosix=`engineering-posix (${posix}/${posix})`;
   for(const layer of ['preflight','push'])for(const mutate of [

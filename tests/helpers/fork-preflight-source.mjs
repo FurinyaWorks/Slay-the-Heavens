@@ -1,3 +1,4 @@
+import {prePosix16ReceiptSource} from './posix15-shape-source-inverse.mjs';
 import {beforeIllustrationTestSource,beforeReleaseReplayCiSource} from './release-replay-continuations.mjs';
 import {releaseRewardDisplayPriorRead} from './release-ui-closeout-source.mjs';
 import {beforeReleaseShopEntry,releaseUiRestoreArchive,shopEntryPriorRead} from './release-ui-restore-source.mjs';
@@ -491,7 +492,8 @@ function beforeIntegrationSuccessor(path,source){
  return source.includes('\r\n')?prior.source.replaceAll('\n','\r\n'):prior.source;
 }
 export function assertIntegrationSuccessorsCurrent(read=readFileSync){
- const prior=read;
+ const originalRead=read;
+ const prior=(path,...args)=>prePosix16ReceiptSource(path,originalRead(path,...args));
  read=releaseRewardDisplayPriorRead((path,...args)=>beforeCharacterSelectionSource(path,prior(path,...args)));
  const requireCurrent=assertCapacitySources(read);
  read=beforeCapacityRead(shopEntryPreflightRead(read),requireCurrent);
@@ -508,6 +510,7 @@ export function assertIntegrationSuccessorsCurrent(read=readFileSync){
 }
 export function beforePreflightSource(path,source,view='prior'){
  if(Object.hasOwn(Object.prototype,path))return source;
+ source=prePosix16ReceiptSource(path,source);
  source=beforeCharacterSelectionSource(path,source);
  source=beforeCharacterPreparationCiSource(path,beforeV2UiAdmission(path,beforeCoopCiSource(path,source)));
  source=beforeIntegrationSuccessor(path,source);
