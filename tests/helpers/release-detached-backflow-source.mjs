@@ -4,6 +4,7 @@ import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeBossMapScroll} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 import {beforeReleaseCandidateCiSource} from './release-v220-ci-repair-source.mjs';
+import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';
 
 // The detached copy continues to execute its frozen Develop and Map Deck
 // helpers; the normal test process uses the current Release readers.
@@ -813,7 +814,7 @@ export const currentDetachedInputs=Object.freeze({
  [eventPreviewConfigLayoutHelper.path]:eventPreviewConfigLayoutHelper.current.sha256,
  'tests/helpers/develop-release-backflow-source.mjs':'11d963b4cec946627dfdcc246901d49b27ac13072151d9371f7bac935ac2a991',
  'tests/helpers/power-shop-source-inverse.mjs':'bcf4358902fff59dfb345420541b6c4ac1a71e99fda18adb500c9f7496f19424',
- 'tests/helpers/release-enemy-clearance-source.mjs':'5d72a1b510bbeff206a138e03bc6fa68aa4983abde351c0331b2caac39b2bf80',
+ 'tests/helpers/release-enemy-clearance-source.mjs':'ddc1d7c1105f4a0067dca3ed09504a17aebf5b0a7ad3d5d2a43ca9d2ca814642',
  'tests/helpers/chapter-battle-scene-source.mjs':'4b99dedda537ad0f729ebb4946b0003fe3dc67e5ed7681323565c630882a95b5',
  'tests/helpers/boss-map-scroll-source.mjs':'750d9b0064adcad8b4f82bb23874a921406bbda3f88612c8291caf78563075af',
  'tests/fixtures/release-map-owner-before.lua.gz':'70dced3447a73e5e40ef8237463456e567b2c84156af5b63207003334df80335',
@@ -832,6 +833,9 @@ export const currentDetachedInputs=Object.freeze({
  [hostedRewardLaneReplayContinuation.path]:hostedRewardLaneReplayContinuation.afterSha256,
  'tests/helpers/release-v220-ci-repair-source.mjs':'ba50f87c06bcca059d5b3024e96dc0f15b3ec323e5f6fff993f54a9018430ab2',
  'tests/helpers/ui-selection-current-source.mjs':'b556a69783b337d386fd2b8b72cbb7b82e9172875f36efcdb172134b96830e69',
+ // The current isolated replay loads the same authenticated backflow readers.
+ 'tests/helpers/release-closure-fixture-source.mjs':'0a502e3401912bbd22d59ca3be7a093d254b815c04199ba60377b1a67eadad40',
+ 'tests/helpers/stable-battle-backflow-source.mjs':'abede2dc8bc1e9c67969feceb42eb2a84256e775b8de392298230bfcfbe610e4',
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -1092,6 +1096,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 
 export function beforeDetachedReleaseBackflow(path,raw){
  raw=beforePreviewClosureContinuation(path,raw,bgmResumeReplayContinuation);
+ raw=beforeStableBattleBackflow(path,raw);
  for(const row of mapOwnerReplayContinuation)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,hostedRewardLaneReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,shockwaveTipClosureContinuation);

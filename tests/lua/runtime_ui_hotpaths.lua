@@ -6,7 +6,7 @@ local render,renders=ui.render,0
 ui.render=function(self,...)renders=renders+1;return render(self,...)end
 host:refresh()
 print('RUNTIME_HOST refresh battle renders='..renders)
-if not ABYSS_RUNTIME_BASELINE then assert(renders==2,'GameUI refresh must preserve both observable render boundaries')end
+if not ABYSS_RUNTIME_BASELINE then assert(renders==1,'stable battle refresh must paint exactly once')end
 renders=0;ui:setActive(true);assert(renders==1,'standalone activation must render')
 for _=1,180 do ui:update(1/60)end
 local counts={position=0,size=0,scale=0}
@@ -61,9 +61,8 @@ assert(name.visible and not reject,'native rejection fixture did not attempt the
 ui:update(1/60)
 assert(not name.visible,'enemy name visibility was not retried after a rejected write')
 name.SetVisible=setNameVisible
--- Native visibility writes occur between activation and the final battle paint.
--- Exercise a public command at that exact boundary; a first-paint-only shortcut
--- leaves an old energy counter even though the live command has committed.
+-- The final paint follows native visibility callbacks. An activation-only
+-- paint would leave an old energy counter after this public command commits.
 local mapPanel=root:GetChild('mapPanel')
 local visible=mapPanel.SetVisible
 local injected=false
@@ -83,4 +82,28 @@ host:refresh();mapPanel.SetVisible=visible
 assert(injected,'native visibility injection did not execute')
 assert(panel:GetChild('energy').text==require('abyss_numbers').integer(host.run.combat.energy)..'/3','GameUI final paint missed reentrant Run.play')
 print('RUNTIME_HOST native visibility reentry final paint PASS')
+
+-- An in-place publication need not create a combat event or replace its owner.
+local reveal=require('abyss_page_reveal')
+local register=reveal.registerSource
+local registrations=0
+reveal.registerSource=function(platform,page)
+ register(platform,page)
+ if page=='battlePanel' then
+  registrations=registrations+1
+  if registrations==2 then host.run.combat.energy=2 end
+ end
+end
+renders=0;host:refresh();reveal.registerSource=register
+assert(registrations>=2 and panel:GetChild('energy').text=='2/3','final paint missed synchronous in-place publication')
+if not ABYSS_RUNTIME_BASELINE then assert(renders==1,'synchronous publication painted the stable battle twice')end
+
+local failure={}
+host.run.combat.energy=1
+mapPanel.SetVisible=function()error(failure,0)end
+renders=0
+local ok,reason=pcall(host.refresh,host)
+mapPanel.SetVisible=visible
+assert(not ok and reason==failure,'sibling visibility error lost its identity')
+assert(renders==1 and panel:GetChild('energy').text=='1/3','sibling failure must leave exactly one current battle paint')
 print('RUNTIME_UI_HOTPATHS_PASS')
