@@ -104,21 +104,23 @@ local function paintTargetTone(host,tint,box,enemy,x,y,portrait,dim)
     tint(box:GetChild('portrait'),tone)
     paintEnemyArt(host,box,enemy,x,y,portrait,tone,dim)
 end
--- A tap changes the existing actor's target markers and tint only.
+-- A hand tap only changes target markers and tint, including the current art.
 local function selectionTargets(owner,host,dependencies,pendingCardTarget,enemyHighlighted)
     return function(frame)
         local pending=pendingCardTarget(frame)
         local rows=EnemyView.slots(frame.battle,owner.feedback)
         local shown=owner.feedback.enemyRows
         if not shown or #rows~=#shown then return false end
+        local revision=owner.rewardRender
         for slot,entry in ipairs(rows) do
             local box=host.monsterSurfaces:find(entry.id)
             if entry.actor~=shown[slot].actor or not box or box.alive==false then return false end
             local selected=enemyHighlighted(frame,entry.actor,entry.index,pending)==true
-            local dim=pending and not selected
             local x,_,portrait,_,y=dependencies.enemySlot(#rows,slot,entry.actor)
             host.paintTargets(box,selected,dependencies.tint)
-            paintTargetTone(host,dependencies.tint,box,entry.actor,x,y,portrait,dim)
+            if owner.rewardRender~=revision then return true end
+            paintTargetTone(host,dependencies.tint,box,entry.actor,x,y,portrait,pending and not selected)
+            if owner.rewardRender~=revision then return true end
         end
         return true
     end

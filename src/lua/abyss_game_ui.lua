@@ -55,6 +55,7 @@ function M.new(root, data, presentation, clickEvent, platform)
     if platform.presentationReady then
         local cover=assert(root:GetChild('pageReveal'),'missing shared page reveal cover')
         local function ready(intent)
+            if intent.page=='battlePanel' and self.deckUI and self.deckUI.battleBrowserRetirement then return false,nil,'deck:retiring' end
             if intent.page=='choicePanel' and self.choiceUI then
                 local painted,reason,count=self.choiceUI:presentationReady()
                 if not painted then return false,reason,'choice:'..tostring(count) end
@@ -95,6 +96,7 @@ function M.new(root, data, presentation, clickEvent, platform)
     local runMenu = child("runMenu")
     local characterPanel = child("characterPanel")
     self.characterSelection=CharacterSelect.new(data,presentation,platform.campaignProfile or platform.characterProfile)
+    local syncMenuContext=require('abyss_visual_quality').install(self,platform,View.syncMenuContext(self,owner))
     self.fastMode=false
     self.setFastMode = Overlays.setFastMode(self)
     local openingCovered = Overlays.openingCovered(self)
@@ -118,8 +120,8 @@ function M.new(root, data, presentation, clickEvent, platform)
             imageTypes = platform.imageTypes,
             imageFillRight = platform.imageFillRight,
             textAlignments = platform.textAlignments, mobileRunHud=platform.mobileRunHud,
-            cursorEvents = platform.cursorEvents, sound = platform.sound, pointerBlocked = platform.pointerBlocked, touchScreen = platform.touchScreen,
-            enhancedRooms=true, hostRendersEvents=true, hostRendersMap=true, inputCovered=inputCovered,
+            cursorEvents = platform.cursorEvents, cursorPosition=platform.cursorPosition, sound = platform.sound, pointerBlocked = platform.pointerBlocked, touchScreen = platform.touchScreen,
+            nodeCardMaterials=platform.nodeCardMaterials,nodeRoomScenery=platform.nodeRoomScenery,enhancedRooms=true, hostRendersEvents=true, hostRendersMap=true, deferHiddenShopProducts=platform.nativePageLifecycle==true, inputCovered=inputCovered,
             onInspectCard=function(definition,upgraded)
                 if not self.run or self.disabled or self.mode~='node' or self.exitOpen
                     or self.deckUI.visible or self.potionUI.visible or self.settlementRequested then return false end
@@ -165,8 +167,7 @@ function M.new(root, data, presentation, clickEvent, platform)
 
     self.openDeck = Overlays.openDeck(inputCovered,self)
     self.openStarterDeck = Overlays.openStarterDeck(inputCovered,self,platform,owner)
-    -- TASK-4.7 owned relics: icon-disc slots, not a text dump. Opening rides
-    -- the deck gate so it stays read-only for battle, map, camp and chest.
+    -- The deck gate keeps the owned relic overlay read-only in gameplay.
     self.openRelics = Overlays.openRelics(self,inputCovered,platform)
     self.closeDeck = Overlays.closeDeck(self)
 
@@ -187,7 +188,6 @@ function M.new(root, data, presentation, clickEvent, platform)
 
     local finishRunFlow = View.finishRunFlow(neowHistory,endingHistory,self)
     local selectMode = View.selectMode(self)
-    local syncMenuContext = View.syncMenuContext(self,owner)
     local syncCardChoice = View.syncCardChoice(self)
     local closeStaleDeck = View.closeStaleDeck(self)
     local openCardChoice = View.openCardChoice(self,platform)

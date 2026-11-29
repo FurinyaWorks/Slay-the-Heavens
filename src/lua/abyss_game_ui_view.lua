@@ -244,6 +244,10 @@ function M.suspendBattle(self,openingCovered)
         end
 end
 
+local function fullScreenHandCover(self,run,deckOpen)
+    return self.mode=='battle' and run and run.phase=='combat' and (self.routeOpen or deckOpen and self.deckUI.browserShell)
+end
+
 local function battlePagePhase(run)
     return run and (run.phase=='combat' or run.phase=='reward')
 end
@@ -321,13 +325,16 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             menu:SetVisible(inMenu and not self.characterOpen and not self.easterEggOpen)
             if not retireSupersededProjection(self,run) then return nil,false end
             local active=self.mode=='battle' and not deckOpen and not potionOpen and not blocked
+            if active and run and run.phase=='combat' then active=self.deckUI:retireBrowserForBattle() end
+            local retiring=self.deckUI.battleBrowserRetirement==true
+            self.battleUI.qualityHandCovered=fullScreenHandCover(self,run,deckOpen) or retiring
             local recover=stableBattleRecovery(self,run,active)
             -- Mounted combat paints once after native visibility and presentation callbacks.
             -- An inactive battle behind the map has no projection to refresh.
             local deferRender=deckOpen and self.deckUI.browserShell and (self.mode=='battle'
                 or self.mode=='map' and not self.battleUI.active) or recover~=nil
             local current,revision=coveredRefreshIdentity(self,run,deckOpen)
-            self.battleUI:setActive(active,suspendBattle(run,deckOpen,potionOpen),deferRender)
+            self.battleUI:setActive(active,suspendBattle(run,deckOpen,potionOpen) or retiring,deferRender)
             if not retireCoveredActivation(self.battleUI,current,revision) then return nil,false end
             local onFailure=siblingFailureRecovery(self,deckOpen,recover)
             if onFailure then finishBattleVisibility(onFailure,pcall(refreshSiblingVisibility,run,deckOpen,potionOpen,blocked))
@@ -409,8 +416,10 @@ function M.syncPortraits(platform,self)
             if self.characterOpen then
                 character=self.characterSelection.info and self.characterSelection.info.id
             elseif self.run then character=self.run.character or 'ironclad'end
+            local retained=not self.characterOpen and self.run and self.run.character or nil
             platform.portraits:sync(self.mode,self.characterOpen,self.settlementRequested or self.settlementBusy,character,
-                self.mode=='menu' and not self.characterOpen)
+                self.mode=='menu' and not self.characterOpen,retained,platform.nativePageLifecycle==true and self.run~=nil)
+            return retained
         end
 end
 
@@ -670,6 +679,15 @@ local function beginRefresh(self,platform,refreshForeground)
     paintReveal(self);return false
 end
 
+local function syncPageMaterials(self,platform,run)
+    if platform.titleMaterial then platform.titleMaterial:request(self.mode=='menu' and not self.characterOpen and not self.easterEggOpen) end
+    local battleVisible=self.mode=='battle' and not self.routeOpen and not (self.deckUI.visible and self.deckUI.browserShell)
+    if platform.powerTipMaterial then platform.powerTipMaterial:setPage(battleVisible)end
+    if platform.rewardMaterial then
+        platform.rewardMaterial:setPage(battleVisible and run and run.phase=='reward' or false)
+    end
+end
+
 function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleScene,syncMenuContext,platform,syncCardChoice,closeStaleDeck,openCardChoice,canManagePotions,overlaysBlocked,syncRewardReturn,refreshUtilities,refreshPageVisibility,renderCurrentPage,bgm,present,refreshForeground,syncPortraits,openingForeground)
     return function(_)
             if self.disabled then return false,"ui_disabled" end
@@ -680,6 +698,7 @@ function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleS
             selectMode(run)
             if not beginRefresh(self,platform,refreshForeground)then return end
             local surfaceFrame=CardSkin.beginFrame()
+            syncPageMaterials(self,platform,run)
             syncOfficialBattleScene(run)
             local inMenu = self.mode == "menu" or self.mode == "defeat" or self.mode == "victory"
             syncMenuContext(run,inMenu)

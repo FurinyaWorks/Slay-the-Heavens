@@ -62,6 +62,9 @@ local function drawEventShape(call, control, shape, fillRight)
   call(control,'SetFillUnused')
  end
 end
+local function image(pool,state,i)
+ return state.controls and state.controls[i] or pool:GetChild('shape'..(i-1))
+end
 local function draw(pool,icon,token,registry,asset,size,platform)
  local function call(control,method,...)
   check(pool,icon,token)
@@ -73,8 +76,9 @@ local function draw(pool,icon,token,registry,asset,size,platform)
   -- Native handles need not expose initial x/y getters before their first write.
   call(pool,'SetVisible',false)
   call(pool,'SetLocalScale',size/registry.canvas,size/registry.canvas,1)
-  for i=1,registry.capacity do
-   local control=pool:GetChild('shape'..(i-1));local shape=asset.shapes[i]
+  if token.manager then token.controls=token.manager:prepare(pool,token.region,#asset.shapes);check(pool,icon,token)end
+  for i=1,token.controls and #token.controls or registry.capacity do
+   local control=image(pool,token,i);local shape=asset.shapes[i]
    if shape then
     call(control,'SetImage',platform.imageSource,shape.image)
     if shape.pivot then
@@ -95,7 +99,17 @@ local function finish(pool,icon,token,ok)
  if ok and current(pool,icon,token)then token.ready=true;return true end
  return false
 end
-function M.paint(icon,kind,id,size,platform)
+local function reusePaint(pool,icon,asset,size,platform)
+ local old=painted[pool]
+ if not old then return end
+ if old.manager and (not old.controls or old.controls[1].alive==false)then return end
+ if matches(old,asset,size,platform)then
+  if old.failed then return old,false end
+  if old.ready then return old,reveal(pool,icon,old)end
+ end
+ return old
+end
+function M.paint(icon,kind,id,size,platform,region)
  local pool=poolFor(icon);if not pool then return false end
  local registry=Theme.lowCostArt and Theme.lowCostArt[kind]
  local asset=registry and registry.assets[id]
@@ -103,19 +117,22 @@ function M.paint(icon,kind,id,size,platform)
   M.hide(icon)
   return false
  end
- local old=painted[pool]
- if old and old.failed and matches(old,asset,size,platform)then return false end
- if old and old.ready and matches(old,asset,size,platform)then return reveal(pool,icon,old)end
+ local manager=region and platform.relicShapes
+ if manager and not manager:allowed(region)then M.hide(icon);return false end
+ local old,state=reusePaint(pool,icon,asset,size,platform)
+ if state~=nil then return state end
  local token={asset=asset,size=size,source=platform.imageSource,color=platform.color,fillRight=platform.imageFillRight,
-  parent=icon.parent,pose=old and old.pose,dim=old and old.dim}
+  manager=manager,region=region,parent=icon.parent,pose=old and old.pose,dim=old and old.dim}
  painted[pool]=token
  return finish(pool,icon,token,draw(pool,icon,token,registry,asset,size,platform))
 end
 function M.hide(icon,restore)
  local pool=poolFor(icon)
  if not pool then return end
+ local prior=painted[pool]
  local token={parent=icon.parent}
  painted[pool]=token
+ if prior and prior.manager then prior.manager:releasePool(pool)end
  fallback(pool,icon,token,restore)
  if current(pool,icon,token)then painted[pool]=nil end
 end
@@ -127,7 +144,7 @@ function M.tint(icon,ink)
  local ok=pcall(function()
   for i,shape in ipairs(state.asset.shapes)do
    local c=shape.colour
-   colour(pool,icon,state,pool:GetChild('shape'..(i-1)),math.floor(c.r*ink/255),
+   colour(pool,icon,state,image(pool,state,i),math.floor(c.r*ink/255),
     math.floor(c.g*ink/255),math.floor(c.b*ink/255),c.a or 255)
   end
   state.tint=ink
@@ -150,7 +167,7 @@ function M.pose(box,x,y,sx,sy,tone,alpha)
   if state.tone==key then return end
   for i,shape in ipairs(state.asset.shapes)do
    local c=shape.colour
-   colour(pool,icon,state,pool:GetChild('shape'..(i-1)),math.floor(c.r*tone.r/255),math.floor(c.g*tone.g/255),
+   colour(pool,icon,state,image(pool,state,i),math.floor(c.r*tone.r/255),math.floor(c.g*tone.g/255),
     math.floor(c.b*tone.b/255),math.floor((c.a or 255)*(tone.a or 255)/255*opacity))
   end
   state.tone=key

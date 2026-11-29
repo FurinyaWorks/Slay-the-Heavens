@@ -342,10 +342,11 @@ function M.install(owner, ownership, host, dependencies)
         reconcileSelection()
         local run=dependencies.prepareRenderInputs(owner)
         if not dependencies.handHoverReady() then owner.hover,owner.handHover=nil,nil end
-        local battle=run.combat
-        if not host.cardView.refreshSelection(battle) then return owner:render() end
+        local battle,revision=run.combat,owner.rewardRender
+        local painted=host.cardView.refreshSelection(battle)
+        if owner.rewardRender~=revision then return end
+        if not painted then return owner:render() end
         local frame={battle=battle,run=run,fighting=true,active=true}
-        local revision=owner.rewardRender
         if not dependencies.renderSelectionTargets(frame) then return owner:render() end
         if owner.rewardRender==revision then dependencies.renderPlayArea(frame) end
     end

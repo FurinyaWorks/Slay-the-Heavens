@@ -235,7 +235,7 @@ function M.install(ctx)
     ctx.inspectCards={}
 
 
-    ctx.roomMotion = RoomMotion.new(ctx.self,ctx.child,ctx.options)
+    ctx.roomMotion = RoomMotion.new(ctx.self,ctx.child,ctx.options,ctx.scenery)
 
     ctx.rewardDetail=RewardDetail.new(ctx.self,ctx.child('treasureView'):GetChild('details'),ctx.options)
 

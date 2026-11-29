@@ -79,6 +79,30 @@ local function showRunOptions(menu,show)
     if help then help:SetVisible(show)end
     menu:GetChild('catch').raycastTarget=show
 end
+local function showQuality(self,menu,minimal)
+    local button=menu:GetChild('qualityPreference')
+    if not button or not menu.visible then return end
+    local layout=Theme.layout.runMenu
+    local x=layout.panel[1]
+    local y=minimal and layout.title[2]-84 or menu:GetChild('dismissHint').anchoredPositionY-56
+    button:SetAnchoredPosition(x,y)
+    local text=self.visualQuality:label()
+    for _,state in ipairs({'normal','hover','pressed','disabled'})do
+        button:GetChild('hit'):GetChild(state):GetChild('label').text=text
+    end
+    local status=menu:GetChild('qualityStatus')
+    status.text=self.visualQuality:message()
+    status:SetVisible(status.text~='')
+    status:SetAnchoredPosition(x,y-44)
+    if not minimal then
+        local height=64+(status.text~='' and 36 or 0)
+        for _,name in ipairs({'border','face','catch'})do
+            local part=menu:GetChild(name)
+            part:SetAnchoredPosition(x,part.anchoredPositionY-height/2)
+            part:SetSizeDelta(part.sizeDeltaX,part.sizeDeltaY+height)
+        end
+    end
+end
 function M.runMenu(self,menu,routeEnabled)
     local minimal=Navigation.minimalRunMenu(self)
     showRunOptions(menu,not minimal)
@@ -103,5 +127,6 @@ function M.runMenu(self,menu,routeEnabled)
     else
         compact(menu,routeEnabled,mainEnabled)
     end
+    showQuality(self,menu,minimal)
 end
 return M

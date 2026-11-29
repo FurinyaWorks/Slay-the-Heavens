@@ -76,6 +76,8 @@ export function exitControls(theme = nativeTheme) {
       plate('rule', menu.rule, c.goldDim),
       button('abandon', menu.abandon, '放弃本局'),
       { ...button('quit', menu.quit, '退出游戏'), visible: false },
+      button('qualityPreference', [menu.resume[0], menu.dismissHint[1]-56, ...menu.resume.slice(2)], '均衡画质'),
+      text('qualityStatus', [menu.resume[0],menu.dismissHint[1]-100,menu.dismissHint[2],36], '', f.small, c.textMuted),
       text('dismissHint', menu.dismissHint, '点空白处继续游戏', f.small, c.textMuted),
     ] },
   ];

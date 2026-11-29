@@ -10,11 +10,29 @@ local function barGeometry(bar,desk,mobile)
     bar:SetAnchoredPosition(0,y)
     bar:SetSizeDelta(width,mobile.height)
     bar:GetChild('steel'):SetSizeDelta(width,mobile.height)
-    bar:GetChild('topLight'):SetLocalScale(1,mobile.height/desk.height,1)
+    local topLight=bar:GetChild('topLight')
+    local scale=mobile.height/desk.height
+    if topLight then
+        topLight:SetLocalScale(1,scale,1)
+    else
+        local band=desk.height/8
+        for index=0,7 do
+            local shade=bar:GetChild('shade'..index)
+            shade:SetAnchoredPosition(0,(desk.height/2-(index+.5)*band)*scale)
+            shade:SetSizeDelta(width,(band+.05)*scale)
+        end
+    end
     bar:GetChild('barShadow'):SetAnchoredPosition(0,-mobile.height/2-1.5)
     bar:GetChild('officialHeroHeading'):SetAnchoredPosition(desk.heading[1],mobile.headingY-y)
     local floorX=mobile.potionX+(Theme.layout.battlePotions.count-1)*mobile.potionStep+mobile.floorGap
-    bar:GetChild('officialStairs'):SetAnchoredPosition(floorX,mobile.y-y)
+    local stairs=bar:GetChild('officialStairs')
+    if stairs then
+        stairs:SetAnchoredPosition(floorX,mobile.y-y)
+    else
+        for index=1,3 do
+            bar:GetChild('officialStep'..index):SetAnchoredPosition(floorX+(index-2)*7,mobile.y-y-(index-1)*3)
+        end
+    end
     return floorX+33,y
 end
 

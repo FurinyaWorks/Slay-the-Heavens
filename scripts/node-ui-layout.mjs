@@ -236,3 +236,71 @@ export function nodeLayout(theme = nativeTheme) {
   return { name: 'AbyssNodes', script: 'abyss_ui', showCursor: true, blockKeys: true, blockCursor: true,
     controls: [{ name: 'nodePanel', kind: 'container', size: [...theme.canvas.base], children: controls }] };
 }
+
+// Room faces keep the authored sibling order and all input controls, including
+// items allocated and recycled by the native forge grid.
+export function prepareNodeCardMaterials(layout, templates) {
+  const children = node => node.controls ?? node.children ?? [];
+  const child = (node, name) => children(node).find(control => control.name === name);
+  const panel = child(child(layout, 'stage'), 'nodePanel');
+  const parts = ['Back', 'Chrome'].map(suffix => {
+    const template = templates.find(control => control.name === 'AbyssCardQualityhistory' + suffix);
+    if (!template?.children?.length) throw Error('Missing historical room card template ' + suffix);
+    return {role: 'stsReference' + suffix, content: JSON.stringify(template.children)};
+  });
+  const mounts = [];
+  function visit(node) {
+    if (child(node, 'stsReferenceBack') || child(node, 'stsReferenceChrome')) {
+      for (const part of parts) {
+        const mount = child(node, part.role);
+        if (!mount || JSON.stringify(mount.children) !== part.content)
+          throw Error('Room card template differs at ' + node.name + '/' + part.role);
+        mounts.push(mount);
+      }
+    } else children(node).forEach(visit);
+  }
+  visit(panel);
+  const forge = templates.find(template => template.name === 'AbyssForgeCard');
+  if (!forge) throw Error('Missing native forge cell template');
+  visit(forge);
+  if (!mounts.length) throw Error('Missing fixed room card material mounts');
+  for (const mount of mounts) mount.children = [];
+}
+
+const nodeScenery = [
+  ['AbyssNodeShopRoom', ['shopRoom']],
+  ['AbyssNodeShopCloth', ['shopView', 'v25ShopCloth']],
+  ['AbyssNodeNeowFigure', ['eventView', 'neowFigure']],
+  ['AbyssNodeTreasureField', ['treasureView', 'v25TreasureField']],
+  ['AbyssNodeTreasureClosed', ['treasureView', 'closed']],
+  ['AbyssNodeTreasureOpen', ['treasureView', 'open']],
+  ['AbyssNodeTreasurePaper', ['treasureView', 'v25RewardPaper']],
+];
+export const nodeRoomSceneryNames = nodeScenery.map(([name]) => name);
+
+export function prepareNodeRoomScenery(layout, templates) {
+  const child = (node, name) => (node.controls ?? node.children).find(item => item.name === name);
+  const panel = child(child(layout, 'stage'), 'nodePanel');
+  function passive(node) {
+    if (!['image', 'text', 'container'].includes(node.kind)) throw Error('Interactive room scenery ' + node.name);
+    node.children?.forEach(passive);
+  }
+  const rows = nodeScenery.map(([name, path]) => {
+    const mount = path.reduce(child, panel);
+    if (templates.some(t => t.name === name) || mount?.kind !== 'container' || !mount.children?.length ||
+        mount.anchor || mount.pivot) throw Error('Invalid native scenery mount ' + name);
+    passive(mount);
+    // Unlike the passive backdrop, the trailing shop label is written by the room controller.
+    const caption=mount.name==='shopRoom' && mount.children.at(-1)?.name==='shopPrompt' ? mount.children.at(-1) : null;
+    // The fixed host carries the original rotation, scale, position and sibling
+    // order. This centred child supplies exactly its original local canvas.
+    return {mount,caption,template:{name, kind:'container', position:[0,0], size:[...mount.size], children:caption ? mount.children.slice(0,-1) : mount.children}};
+  });
+  for (const {mount,caption,template} of rows) {
+    templates.push(template);
+    // The common page-material owner hides its own host while allocating.
+    // Keep visibility on the semantic parent under the room controller.
+    mount.children=[{name:'roomMaterial',kind:'container',size:[...mount.size],position:[0,0],children:[]}];
+    if(caption)mount.children.push(caption);
+  }
+}

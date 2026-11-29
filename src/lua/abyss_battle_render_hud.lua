@@ -69,7 +69,7 @@ function M.install(owner, _ownership, host, dependencies)
             frame.manual and L.battleRewards.continue[2] or -S.xxl * 3)
     end
     local function renderRewardRows(frame)
-        RewardLayout.render(frame,dependencies.child,rewardSizeOwner,mobileRewards)
+        RewardLayout.render(frame,dependencies.child,rewardSizeOwner,mobileRewards,host.platform.rewardMaterial)
     end
     local function renderRelicRewards(frame)
         local run=frame.run

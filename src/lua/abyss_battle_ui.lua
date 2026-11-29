@@ -221,7 +221,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
         kindNames = kindNames, intentColors = intentColors,
     })
     host.paginate = InfoView.paginator(host.lines)
-    host.renderInfo = InfoView.new(self, services.child, services.enemyPosition, services.describeInfo, host.paginate, services.tint, services.ink, services.picture)
+    host.renderInfo = InfoView.new(self, services.child, services.enemyPosition, services.describeInfo, host.paginate, services.tint, services.ink, services.picture,host.platform.powerTipMaterial)
     -- index 0 is the hero. Opening the same unit again closes it.
     -- Post-battle pick: centred cards on their own stage, never the hand arc.
     -- Hover/press only changes scale and a small lift, so a card's edge stays

@@ -30,11 +30,11 @@ function M.icon(id,battle)
     return atlasIcon(id,iconKey(id),battle)
 end
 -- The same stable ID selects both the native artwork and its atlas fallback.
-function M.paint(control,id,size,platform,run,fallback)
+function M.paint(control,id,size,platform,run,fallback,region)
     local key=iconKey(id,run)
     local image=key and atlasIcon(id,key,true) or iconId(fallback)
     if platform.imageSource and image then control:SetImage(platform.imageSource,image) end
-    if key then Art.paint(control,'relic',key,size,platform)
+    if key then Art.paint(control,'relic',key,size,platform,region)
     else Art.hide(control) end
 end
 local function counterValue(run,id)
@@ -187,7 +187,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         local e=self:entry(run,self.selectedIndex);self.selected=e
         local view=child('single')
         positionSingle(view,compact)
-        M.paint(view:GetChild('icon'),e.id,compact and 96 or Theme.layout.relicView.disc*2,platform,run,e.icon)
+        M.paint(view:GetChild('icon'),e.id,compact and 96 or Theme.layout.relicView.disc*2,platform,run,e.icon,'single')
         for _,name in ipairs({'name','rarity','description'})do view:GetChild(name).text=e[name]end
         view:GetChild('status').text=e.status or ''
     end
@@ -198,13 +198,16 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
             local i=(self.page-1)*n+slot
             if not single and i<=#run.relics then
                 local e=self:entry(run,i);self.rows[slot]=e
-                M.paint(row:GetChild('slot'):GetChild('icon'),e.id,Theme.layout.relicView.icon,platform,run)
+                M.paint(row:GetChild('slot'):GetChild('icon'),e.id,Theme.layout.relicView.icon,platform,run,nil,'rows')
                 row:GetChild('name').text=e.name
                 row:GetChild('description').text=e.description
                 row:GetChild('chip'):SetVisible(e.status~=nil)
                 row:GetChild('chip'):GetChild('label').text=e.status or ''
                 row:SetVisible(true)
-            else row:SetVisible(false) end
+            else
+                if platform.relicShapes then Art.hide(row:GetChild('slot'):GetChild('icon'))end
+                row:SetVisible(false)
+            end
         end
     end
     local function positionPageControls(single,compact,width,height)
@@ -230,6 +233,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
     function self.render(_)
         local run=self.run
         local single=self.selectedIndex~=nil
+        if platform.relicShapes then platform.relicShapes:setRegion('rows',not single);platform.relicShapes:setRegion('single',single)end
         local compact=single and official
         local width,height=renderFrame(run,single,compact)
         if single then renderSingle(run,compact)end
@@ -251,6 +255,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         self:resetBarHover()
         self.detailGeneration=self.detailGeneration+1
         self.visible,self.run,self.rows,self.selectedIndex,self.selected=false,nil,nil,nil,nil
+        if platform.relicShapes then platform.relicShapes:setRegion('single',false);platform.relicShapes:setRegion('rows',false)end
         root:SetVisible(false);return true
     end
     function self.turn(_,step)
@@ -275,7 +280,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         for _,name in ipairs({'rim','face'})do slot:GetChild(name):SetVisible(not official)end
         slot:GetChild('more'):SetVisible(false)
         icon:SetVisible(index~=false)
-        if index then M.paint(icon,relics[index],style.icon,platform,run)else Art.hide(icon)end
+        if index then M.paint(icon,relics[index],style.icon,platform,run,nil,'bar')else Art.hide(icon)end
         paintCounter(slot,run,index and relics[index] or nil,official,width)
     end
     local function renderBar(run)
@@ -320,6 +325,10 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
             self.selectedIndex=math.min(self.selectedIndex,#run.relics);self:render()
         end
         bar:SetVisible(visible and run~=nil)
+        if platform.relicShapes then
+            platform.relicShapes:setRegion('bar',visible and run~=nil)
+            if not visible or not run then return end
+        end
         if deferHiddenPaint and not visible then return end
         bar:GetChild('tray'):SetVisible(false)
         renderBar(run)

@@ -95,11 +95,15 @@ export async function buildNativeAudioGame({ baseMap, output, root = process.cwd
   if(refinedReleaseMonsterArtFromReceipt(audio)!==refinedReleaseMonsterArt
    ||refinedReleaseMonsterArt&&JSON.stringify(audio.nativeMonsterArt)!==JSON.stringify(full.nativeMonsterArt))throw Error('Audio refined monster artwork differs from full candidate');
   if(JSON.stringify(audio.artFeatures)!==JSON.stringify(full.artFeatures))throw Error('Audio art feature configuration differs from full candidate');
+  if(JSON.stringify(audio.pageMaterials)!==JSON.stringify(full.pageMaterials))throw Error('Audio page material template bindings differ from full candidate');
+  if(JSON.stringify(audio.cardQuality)!==JSON.stringify(full.cardQuality))throw Error('Audio card quality template bindings differ from full candidate');
   if(JSON.stringify(audio.nativeScriptStorage)!==JSON.stringify(full.nativeScriptStorage))throw Error('Audio native script storage differs from full candidate');
   Object.assign(audio, { artFeatures:full.artFeatures, sourceCommit: full.sourceCommit, sourceDirty: full.sourceDirty, payloadDigest: full.payloadDigest,
     startedAt: full.startedAt, productionManifest: full.productionManifest,
     monsterActors: full.monsterActors,
     deckBrowser: full.deckBrowser,
+    ...(full.pageMaterials ? {pageMaterials:full.pageMaterials} : {}),
+    ...(full.cardQuality ? {cardQuality:full.cardQuality} : {}),
     ...(full.officialAssetsProfile ? {officialAssetsProfile:full.officialAssetsProfile} : {}), ...refinedOptions,
     ...(full.uiProfile ? {uiProfile:full.uiProfile} : {}),
     ...(full.toolchainIdentity ? {toolchainIdentity:full.toolchainIdentity} : {}),

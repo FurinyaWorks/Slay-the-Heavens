@@ -1,3 +1,4 @@
+local QualityRoots=require('abyss_card_quality_roots')
 local AimArrow=require("abyss_battle_aim_arrow")
 local CardGlow=require('abyss_battle_card_glow')
 -- Card faces, placement and drag trajectory only. The host owns input validity
@@ -192,7 +193,7 @@ local function sameFields(value,fields)
     return true
 end
 local function selectionFaceFor(view,context,source,aimUid)
-    if not context.active or aimUid or view.potionAim then return end
+    if not context.fighting or not context.active or aimUid or view.potionAim then return end
     local battle=context.battle
     local slots={}
     for i,card in ipairs(battle.hand) do
@@ -279,13 +280,15 @@ local function releaseCoveredHand(child,current)
         if not current() then return false end
         local glow=CardGlow.clear(box,current)
         if not current() then return false end
-        local rim=box:GetChild('nativePlayableRim')
+        local rim=QualityRoots.get(box,'nativePlayableRim')
         if not current() then return false end
-        local hidden=rim:SetVisible(false)~=false
+        local hidden=not rim or rim:SetVisible(false)~=false
         if not current() then return false end
         local _,released=CardDisplay.clearNativeArt(box,nil,current)
         if not current() then return false end
-        cleared=glow~=false and hidden and released and cleared
+        local retired=QualityRoots.release(box)
+        if not current() then return false end
+        cleared=glow~=false and hidden and released and retired and cleared
     end
     return cleared
 end
@@ -467,6 +470,7 @@ function M.new(view, controls)
     local ink, tint, picture = controls.ink, controls.tint, controls.picture
     local placeCard, placeReward = controls.placeCard, controls.placeReward
     local dragTarget = controls.dragTarget
+    local handHoverReady=controls.handHoverReady or function() return true end
     local handBattle,handPoses,previousPiles=nil,{},{}
     local handSuspended=false
     local handPaint=0
@@ -598,8 +602,13 @@ function M.new(view, controls)
             local rim=assert(box:GetChild('nativePlayableRim'),'official playable rim is required')
             local ready=context.active and canAimCard(card,context.battle)
             rim:SetVisible(ready)
-            CardGlow.bind(box,rim,ready,controls.platform,card.selected,card.instance and card.instance.uid or 'preview')
+            local material=QualityRoots.get(box,'nativePlayableRim')
+            if material~=rim then material:SetVisible(ready) end
+            CardGlow.bind(box,material,ready,controls.platform,card.selected,card.instance and card.instance.uid or 'preview')
         end
+    end
+    local function slotHovered(context,i)
+        return view.hover==i and (context.reward or context.active and handHoverReady())
     end
 
     local function renderSlot(context, i, aimUid, aimTarget)
@@ -612,11 +621,20 @@ function M.new(view, controls)
         local id = instance and instance.cardId or context.rewards[i]
         box:SetVisible(id ~= nil and id ~= false)
         if handPaint~=paint then return end
-        if not id then CardGlow.clear(box);CardDisplay.clearNativeArt(box);return end
+        if not id then
+            local function current() return handPaint==paint end
+            CardGlow.clear(box,current)
+            if not current() then return end
+            CardDisplay.clearNativeArt(box,nil,current)
+            if current() then QualityRoots.release(box) end
+            return
+        end
+        QualityRoots.ensure(box)
+        if handPaint~=paint then return end
         local card = slotCard(context, instance, id, i)
         writeName(box, card)
         writeDetails(box, card, context.battle, aimUid, aimTarget)
-        local hovered = view.hover == i and (context.reward or context.active and controls.handHoverReady())
+        local hovered = slotHovered(context,i)
         writeFrame(box, card, hovered)
         writeSkin(box,card,context,hovered)
         place(box, card, context, i, hovered)
@@ -650,11 +668,13 @@ function M.new(view, controls)
             if handPaint~=paint then return false end
         end
         if focusChanged and view.hover then page.cards[view.hover].face.box:SetAsLastSibling() end
+        if handPaint~=paint then return false end
         page.focus=view.hover
         return handPaint==paint
     end
     local function suspendHand(current)
         handPaint=handPaint+1
+        selectionFace=nil
         local paint=handPaint
         local function valid()return handPaint==paint and (not current or current())end
         if not handSuspended then
@@ -665,7 +685,11 @@ function M.new(view, controls)
         end
         return valid()
     end
+    local function qualityHandIsCovered(fighting,active)
+        return view.qualityHandCovered and fighting and not active and QualityRoots.managed(child('card1'))
+    end
     local function renderCards(data, presentation, battle, fighting, active, reward, picking)
+        if qualityHandIsCovered(fighting,active) then suspendHand();return false end
         handPaint=handPaint+1
         local paint=handPaint
         handSuspended=false
@@ -712,9 +736,11 @@ function M.new(view, controls)
                 writeBorder(box,definition,Combat.canPlay(battle,instance.uid,view.target),hot)
             end
         end
+        if handPaint~=paint then return false end
         if entry.selected~=selected and Theme.presentationProfile=='official-assets-first' then
-            local rim=entry.box:GetChild('nativePlayableRim')
-            CardGlow.bind(entry.box,rim,rim.visible,controls.platform,selected,instance.uid)
+            local rim=QualityRoots.get(entry.box,'nativePlayableRim')
+            if rim then CardGlow.bind(entry.box,rim,rim.visible,controls.platform,selected,instance.uid) end
+            if handPaint~=paint then return false end
             entry.selected=selected
         end
         return poseChanged
@@ -722,7 +748,7 @@ function M.new(view, controls)
     local function refreshHandFocus(battle)
         -- Reconcile the previous projection even when the old focus token has
         -- already been dropped by an input callback.
-        local hovered=controls.handHoverReady() and view.hover
+        local hovered=handHoverReady() and view.hover
         handPaint=handPaint+1
         local paint=handPaint
         local changed=false
@@ -791,12 +817,15 @@ function M.new(view, controls)
         if handSuspended then return end
         for i=1,10 do local box=child('card'..i);CardSkin.tick(box,dt);CardGlow.tick(box,dt)end
         if not handBattle or dt<=0 then return end
+        local paint=handPaint
         local held=view.gesture or view.carry
         advanceAim(held,dt)
+        if handPaint~=paint then return end
         for uid,entry in pairs(handPoses) do
             if not (held and held.moving and held.uid==uid) then
                 advancePose(entry,dt,view.fastMode==true)
                 applyHandPose(entry,handGeometryOwner)
+                if handPaint~=paint then return end
                 view.cardPositions[uid]={entry.current.x,entry.current.y}
             end
         end

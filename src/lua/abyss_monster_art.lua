@@ -12,7 +12,7 @@ local function tint(state,colour,alpha)
  local key=table.concat({colour.r,colour.g,colour.b,opacity},':')
  if key==state.tone then return end
  state.tone=key
- local pool=state.root:GetChild('monsterSamples')
+ local pool=state.samples
  for index,slot in ipairs(state.asset.slots)do
   local group=pool:GetChild(string.format('group%03d',math.floor((index-1)/60)))
   local control=group:GetChild(string.format('shape%04d',index-1))
@@ -56,14 +56,18 @@ end
 local function newPool(stage,platform,data,poolIndex,actorBox)
  local overlay=not actorBox and optionalChild(stage,'topBar')
  local view={root=actorBox and optionalChild(actorBox,'monsterArt') or overlay and optionalChild(overlay,poolIndex and poolIndex>1 and 'monsterArt'..poolIndex or 'monsterArt'),platform=platform,data=data,origin=actorBox and {0,0} or data.hostOrigin or {0,0}}
- view.host={GetChild=function(_,name)return view.root and view.root:GetChild(name=='artSamples' and 'monsterSamples' or name)end}
+ view.samples=view.root and optionalChild(view.root,'monsterSamples')
+ view.host={GetChild=function(_,name)
+  if name=='artSamples' then return view.samples end
+  return view.root and view.root:GetChild(name)
+ end}
  function view:onEngineDestroy()
   self.engineDestroyed=true
   local owner=actorBox or self.box
   if owner then owners[owner]=nil end
   self.box,self.asset,self.tone,self.actorId,self.selectedAsset=nil,nil,nil,nil,nil
   self.ready,self.poseState,self.aimOpacity=nil,nil,nil
-  self.root=nil
+  self.root,self.samples,self.sampleScale=nil,nil,nil
  end
  function view:clear()
   if self.engineDestroyed then return end
@@ -102,9 +106,10 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
   local ok=CardDisplay.writeNativeArt(self.host,{id=self.asset.enemyId},self.asset,self.platform,fallback)
   if not ok then self.ready=false;self.root:SetVisible(false);return useFallback(self,box,colour) end
   self.x,self.y=actorBox and 0 or x,actorBox and 0 or y
-  local pool=self.root:GetChild('monsterSamples')
   local scale=portrait/math.max(self.data.canvas[1],self.data.canvas[2])
-  pool:SetLocalScale(scale,scale,1)
+  if self.sampleScale~=scale then
+   if self.samples:SetLocalScale(scale,scale,1)~=false then self.sampleScale=scale end
+  end
   self.ready=true
   local pose=self.poseState
   if pose then M.pose(box,pose.x,pose.y,pose.sx,pose.sy,pose.tone,pose.alpha)

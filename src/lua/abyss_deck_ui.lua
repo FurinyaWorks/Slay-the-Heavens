@@ -413,6 +413,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     end
     local function hideCardDetail()
         if not self.cardDetail then return end
+        CardDisplay.clearFocusedFace(detailFace)
         self.cardDetail=nil
         returnRevision=returnRevision+1
         cardFocus:SetVisible(false);upgradePreview:SetVisible(false)
@@ -739,6 +740,10 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     local function paintBrowser(entry,model,unchanged,current)
         local face,definition,instance=entry.face,model.definition,model.instance
         if not unchanged then
+            if entry.qualityTier and not entry.qualityBound then
+                CardSkin.bindBrowserTier(face,entry.qualityTier)
+                entry.qualityBound=true
+            end
             CardDisplay.writeTitle(face:GetChild('name'),model.display.name,instance.upgraded,
                 definition.repeatable and (instance.upgrades or 1) or nil,face:GetChild('type'),typeNames[definition.type] or definition.type,browserFit)
             if not current() then return end
@@ -787,6 +792,14 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     end
     function self.onEngineDestroy()
         if pool then pool:release(true) end
+    end
+    function self.retireBrowserForBattle()
+        -- Only the managed native hand acquires new material on battle return.
+        if not pool or not pool.quality then return true end
+        if self.visible and self.paged then return false end
+        local released=pool:retireHidden()
+        self.battleBrowserRetirement=not released or nil
+        return released
     end
     -- Pure presentation projection. The permanent deck and the three combat
     -- piles retain their UIDs, acquisition order and RNG state unchanged.
@@ -854,6 +867,20 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         self.pendingGrid=#cards>0
         self.preparedCards,self.prepareError=0,nil
     end
+    local function bindQualityRelease()
+        local quality=platform.visualQualityFactory
+        if not pool or not quality or not quality.onBrowserRelease then return end
+        quality.onBrowserRelease(function()
+            if not pool:releaseQuality() then return false end
+            if self.visible and self.paged and not inDetail() then
+                -- Request the same stable projections after the factory commits or rolls back.
+                self.qualityRepaint=true
+                self.pendingGrid=true
+            end
+            return true
+        end)
+    end
+    bindQualityRelease()
     local function refreshGrid()
         if self.paged then browserRequest();return end
         self.gridReady=nil
@@ -1040,7 +1067,16 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         refreshing=false
         ready()
     end
+    local function retryBattleBrowserRetirement()
+        if not self.battleBrowserRetirement or self.visible then return end
+        if self:retireBrowserForBattle() and onChanged then onChanged() end
+    end
     function self.update(_, dt)
+        retryBattleBrowserRetirement()
+        if self.qualityRepaint then
+            self.qualityRepaint=nil
+            if self.visible and self.paged and not inDetail() then browserRequest() end
+        end
         if self.focusRead and not self.focusCurrent() then return onClose() end
         if self.paged then
             if not inDetail() and self.pendingGrid then

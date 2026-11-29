@@ -311,21 +311,29 @@ local function act2Workload()
     print('ACT2_PRODUCTION_HOST_PASS seed=42')
 end
 
+local function expandBenchmarkDeck()
+    local starter={table.unpack(host.run.deck)}
+    for i=1,75 do
+        local card=F.Combat.copy(starter[(i-1)%#starter+1]);card.uid=1000+i
+        host.run.deck[i]=card
+    end
+end
+
+local function enterFirstFight()
+    local first=assert(F.Nodes.available(host.run,host.map)[1])
+    local slot
+    for i,id in pairs(host.mapUI.slots) do if id==first.id then slot=i;break end end
+    click('mapPanel','node'..assert(slot))
+    return assert(host.run.combat,'first map hit did not start combat')
+end
+
 if BASELINE_ACT2 then return act2Workload() end
 enterMap(true)
 assert(decoded(art)==0,'monster drawings were decoded before the first fight')
-local starter={table.unpack(host.run.deck)}
-for i=1,75 do
-    local card=F.Combat.copy(starter[(i-1)%#starter+1]);card.uid=1000+i
-    host.run.deck[i]=card
-end
+expandBenchmarkDeck()
 mark('start-map')
 
-local first=assert(F.Nodes.available(host.run,host.map)[1])
-local slot
-for i,id in pairs(host.mapUI.slots) do if id==first.id then slot=i;break end end
-click('mapPanel','node'..assert(slot))
-local battle=assert(host.run.combat,'first map hit did not start combat')
+local battle=enterFirstFight()
 local firstDecoded=decoded(art)
 assert(firstDecoded>0 and firstDecoded<=#battle.enemies,'formal first battle did not lazily paint its own monsters')
 local surfaces=require('abyss_monster_surfaces').get(stage:GetChild('battlePanel'))
@@ -362,6 +370,7 @@ mark('consecutive-play')
 
 local panel=stage:GetChild('deckPanel')
 local function openDeck()
+    local panel=stage:GetChild('deckPanel')
     local frames=click('deckEntry','open')
     assert(host.deckUI.paged and not host.deckUI.pendingGrid and panel.visible,'formal deck page did not publish')
     local painted,firstCard=0,nil
@@ -376,9 +385,47 @@ local function openDeck()
     assert(painted==10,'formal deck first page did not publish all ten cards')
     return frames,firstCard
 end
+local function verifyDeckFrames(label,frames)
+    assert(frames<60,'FORMAL_DECK_FRAMES '..label..'='..frames..' exceeded 59 frames at 60 Hz')
+end
+local function assertReturnedToBattle(combat)
+    assert(host.battleUI.active and host.run.combat==combat)
+    assert(#stage:GetChild('deckPanel'):GetChild('pileGrid'):GetChildren()==0,
+        'formal battle resumed while native deck roots still existed')
+end
+local function replayWarmRoute()
+    stage=start()
+    settle()
+    enterMap()
+    expandBenchmarkDeck()
+    local combat=enterFirstFight()
+    click('battlePanel','topBar/battleRoute')
+    assert(host.routeOpen and not host.battleUI.active)
+    local routeCold=openDeck()
+    local branch=stage:GetChild('deckPanel'):GetChild('pileGrid')
+    local retained=branch:GetChildren()
+    assert(deckRoots==10 and #retained==10,'route deck did not allocate exactly one page')
+    click('deckPanel','pileReturn')
+    assert(host.routeOpen and not host.deckUI.visible and #branch:GetChildren()==10)
+    local routeWarm=openDeck()
+    assert(deckRoots==10,'warm route deck reallocated cached card faces')
+    for _,cell in ipairs(retained)do assert(cell.alive and cell.visible)end
+    verifyDeckFrames('route-first-open',routeCold)
+    verifyDeckFrames('route-warm-reopen',routeWarm)
+    click('deckPanel','pileReturn')
+    tap(stage:GetChild('mapPanel'):GetChild('previewBack'),31)
+    assert(not host.routeOpen)
+    assertReturnedToBattle(combat)
+    destroy(script.object)
+    OnDestroy()
+    assert(not script.updating,'route replay left its scheduler active')
+    return routeCold,routeWarm
+end
+local retiresBeforeBattle=type(host.deckUI.retireBrowserForBattle)=='function'
 assert(deckRoots==0,'deck preallocated before its first open')
 local coldOpen,firstCard=openDeck()
 assert(deckRoots==10,'cold deck did not allocate exactly one page')
+if retiresBeforeBattle then verifyDeckFrames('battle-first-open',coldOpen) end
 mark('deck-cold-open')
 tap(firstCard,30)
 assert(host.deckUI.cardDetail,'formal deck card did not open its details')
@@ -386,11 +433,20 @@ click('deckPanel','pileReturn')
 assert(panel.visible and not host.deckUI.cardDetail,'detail return did not restore the deck page')
 click('deckPanel','pileReturn')
 assert(not panel.visible and host.run.combat==battle)
+if retiresBeforeBattle then assertReturnedToBattle(battle) end
 mark('deck-close')
 local warmOpen=openDeck()
-assert(deckRoots==10,'warm deck reallocated cached card faces')
+local battleReopen
+if retiresBeforeBattle then
+    assert(deckRoots==20,'battle deck reopen did not allocate exactly ten fresh faces')
+    verifyDeckFrames('battle-reopen',warmOpen)
+    battleReopen=warmOpen
+else
+    assert(deckRoots==10,'warm deck reallocated cached card faces')
+end
 mark('deck-warm-open')
 click('deckPanel','pileReturn')
+if retiresBeforeBattle then assertReturnedToBattle(battle) end
 click('exitEntry','open')
 click('runMenu','mainMenu')
 assert(host.mode=='menu' and host.sessionPaused and host.run.combat==battle,'title lost the in-progress battle')
@@ -414,7 +470,11 @@ destroy(script.object)
 OnDestroy()
 assert(not script.updating,'destroy left the old scheduler active')
 mark('reenter')
+local routeCold
+-- Keep the extra route scenario outside the comparable production phases.
+if retiresBeforeBattle then routeCold,warmOpen=replayWarmRoute() end
 if BASELINE_GIL then BASELINE_ART_FEATURES(require('abyss_art_features').flags) end
 print('PRODUCTION coldFrames='..coldFrames..' mapGroupLookups='..coldLookups..' monsterDecodes='..coldDecoded..'/'..firstDecoded
-    ..' deckColdFrames='..coldOpen..' deckWarmFrames='..warmOpen)
+    ..' deckColdFrames='..coldOpen..' deckWarmFrames='..warmOpen
+    ..(retiresBeforeBattle and ' deckBattleReopenFrames='..battleReopen..' deckRouteColdFrames='..routeCold or ''))
 print('PRODUCTION_HOST_PASS seed=42')

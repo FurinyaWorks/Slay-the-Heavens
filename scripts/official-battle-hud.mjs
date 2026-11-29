@@ -3,6 +3,18 @@ import {prepareOfficialRunHud,finishOfficialRunBar,mountOfficialResourceHints,
  officialRunHudComponent,mountOfficialResource,mountOfficialPotionEntry} from './official-run-hud-components.mjs';
 const child=(n,name)=>(n?.children??n?.controls??[]).find(c=>c.name===name);
 const text=(name,position,size,content,fontSize,colour)=>({name,kind:'text',position,size,text:{content,fontSize,minFontSize:fontSize,autoSize:true,align:'centre',valign:'middle',colour}});
+function finishPileFaces(pile){
+ const retired=['image','face','captionPlate','glyph'];
+ pile.children=pile.children.filter(part=>!retired.includes(part.name));
+ for(const name of ['back2','back1','front']){
+  const card=child(pile,name);
+  // The rounded layers have no local transform. Preserve paint order under
+  // the card's original rotated parent and give the images unique names.
+  card.children=card.children.flatMap(layer=>layer.children.map(part=>({
+   ...part,name:`${layer.name}_${part.name}`,
+  })));
+ }
+}
 function energyFinish(root,theme){
  const icon=child(root,'energyIcon'),chrome=child(icon,'v25Chrome'),size=icon.size[0],palette=theme.officialAssets.energyOrb.charged;
  const disc=(name,diameter,colour,position=[0,0],soft=0)=>({name,kind:'image',position,size:[diameter,diameter],image:100002,colour,
@@ -130,7 +142,7 @@ export function officialBattleHud(root,theme){
  ]});
  for(const kind of ['draw','discard']){
   const pile=child(root,kind+'Icon'),draw=kind==='draw';
-  child(pile,'glyph').visible=false;
+  finishPileFaces(pile);
   pile.children.splice(pile.children.length-1,0,{...text('nativePileMark',[0,0],[39,64],draw?'▯':'↶',draw?36:38,draw?'#B74028':'#25536D'),rotation:draw?-16:13});
   const label=child(root,kind+'Label');label.text.content=draw?'抽牌堆':'弃牌堆';label.text.fontSize=14;label.text.minFontSize=14;
   label.size=[draw?60:80,36];label.position=[draw?-595:pile.position[0],pile.position[1]+45];

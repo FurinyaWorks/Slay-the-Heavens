@@ -28,6 +28,8 @@ export function hostedGilReceipt(root, fullRoot, full, audio, candidate, sourceB
     artFeatures: audio.artFeatures, officialAssetsProfile: audio.officialAssetsProfile,
     refinedReleaseMonsterArt: audio.refinedReleaseMonsterArt, uiProfile: audio.uiProfile,
     nativeMonsterArt: audio.nativeMonsterArt, monsterActors: audio.monsterActors, deckBrowser: audio.deckBrowser,
+    ...(audio.pageMaterials ? {pageMaterials:audio.pageMaterials} : {}),
+    ...(audio.cardQuality ? {cardQuality:audio.cardQuality} : {}),
     officialPortraits: assetReceipt(root, audio.officialPortraits),
     officialBackground: assetReceipt(root, audio.officialBackground), readyCardArt: assetReceipt(root, audio.readyCardArt),
     toolchainIdentity: { ...toolchain, sourcePath: paths.source, helperPath: paths.helper },

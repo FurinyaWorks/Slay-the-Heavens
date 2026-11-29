@@ -1,3 +1,5 @@
+import {pageMaterialBindingModule,bindPageMaterials,pageMaterialBindingSource,pageMaterialNames} from './page-material-templates.mjs';
+import {cardQualityBindingModule,qualityNames,bindCardQuality,bindBrowserQuality,browserQualityManifest,cardQualityBindingSource} from './card-quality-templates.mjs';
 import {refinedMonsterTierNames,monsterPowerTemplateName,monsterActorBindingModule,monsterActorTemplateName} from './monster-art.mjs';
 import {normalizeArtFeatures,artFeatureBuildArgs,artBuildOptionsFromReceipt} from './art-features.mjs';
 import {portraitRuntimeInputs,portraitModule} from './official-portraits.mjs';
@@ -21,8 +23,20 @@ import { exportedCandidatePath, newEvidenceDirectory } from './native-audit-path
 import { releaseSourceFiles } from './release-notes.mjs';
 import { mediaFiles, mediaPointer } from './ci-media-lfs.mjs';
 
+function singleTemplate(templates,name){
+  const rows=templates.filter(row=>row?.template?.name===name);
+  return rows.length===1?rows[0]:undefined;
+}
+export function auditSharedArtBindings(templates,receipt){
+  const image=singleTemplate(templates,readyArtImageTemplate),group=singleTemplate(templates,readyArtGroupTemplate);
+  if(!Number.isSafeInteger(image?.templateIndex)||image.templateIndex<=0||
+    !Number.isSafeInteger(group?.templateIndex)||group.templateIndex<=0||image.templateIndex===group.templateIndex||
+    image.templateIndex!==receipt?.imageTemplateIndex||group.templateIndex!==receipt?.containerTemplateIndex)
+    throw Error('Artwork requires matching shared template binding');
+  return {image,group};
+}
 export function auditPortraitTemplateBindings(receipt,templates,{sourceSha,candidateHash,officialAssets=false,selectionAvatar=false}={}){
-  const single=name=>{const rows=templates.filter(row=>row?.template?.name===name);return rows.length===1?rows[0]:undefined;};
+  const single=name=>singleTemplate(templates,name);
   const image=single(readyArtImageTemplate),container=single(readyArtGroupTemplate);
   if(receipt?.sourceCommit!==sourceSha||receipt?.candidate?.sha256!==candidateHash
     ||!Number.isSafeInteger(image?.templateIndex)||image.templateIndex<=0
@@ -154,7 +168,7 @@ export async function auditNativeCandidate(options) {
     const template = save('template.json', getClientUi({ mapPath, template: 'AbyssDeckCard' }));
     const background = flags.menuBackground
       ? save('background-template.json', getClientUi({mapPath,template:backgroundTemplate})) : undefined;
-    const runtimeNames=[...(flags.cards||portraits||flags.menuBackground||buildReceipt?.v25CardAssets||buildReceipt?.v25UiMasks?[readyArtImageTemplate]:[]),readyArtGroupTemplate,monsterActorTemplateName,monsterPowerTemplateName,
+    const runtimeNames=[...Object.keys(buildReceipt?.pageMaterials?.templateIndices??{}),...Object.keys(buildReceipt?.cardQuality?.templateIndices??{}),...(flags.cards||portraits||flags.menuBackground||buildReceipt?.v25CardAssets||buildReceipt?.v25UiMasks?[readyArtImageTemplate]:[]),readyArtGroupTemplate,monsterActorTemplateName,monsterPowerTemplateName,
       ...(artOptions.refinedReleaseMonsterArt?refinedMonsterTierNames(buildReceipt):[]),
       ...(artOptions.officialAssets&&flags.selectionAvatar?[selectionHalfTemplate]:[]),...Object.keys(buildReceipt?.v25CardAssets?.templateIndices??{}),...Object.keys(buildReceipt?.v25UiMasks?.templateIndices??{}),...(buildReceipt?.deckBrowser?[deckBrowserTemplateName,...deckBrowserParts.filter(part=>buildReceipt.deckBrowser.parts?.some(row=>row.name===part.name)).map(part=>part.name)]:[])];
     const runtimeTemplates=runtimeNames.map(name=>save(name+'.json',getClientUi({mapPath,template:name})));
@@ -189,22 +203,22 @@ export async function auditNativeCandidate(options) {
     const {generatedRuntimeModules}=await import(pathToFileURL(join(snapshot,'scripts/build-native-candidate.mjs')));
     const deployment = candidateScriptFiles(join(snapshot, 'src/lua'), join(snapshot, 'build/lua'),Object.keys(generatedRuntimeModules));
     const uiBgmParameter = deployment.find(script => script.name === 'abyss_ui')?.variables?.find(variable => variable.name === 'nativeBgmEnabled');
+    const sharedReceipt=dynamicCards?buildReceipt?.readyCardArt:flags.cards||portraits?buildReceipt?.officialPortraits:buildReceipt?.officialBackground;
+    const shared=(flags.cards||portraits||flags.menuBackground)?auditSharedArtBindings(runtimeTemplates,sharedReceipt):undefined;
     if(flags.menuBackground) {
       if(buildReceipt?.sourceCommit!==sourceSha || buildReceipt?.candidate?.sha256!==before
         || buildReceipt?.officialBackground?.templateIndex!==background?.templateIndex)
         throw Error('Official background requires matching same-candidate receipt and template readback');
       const {bindBackgroundTemplate}=await import(pathToFileURL(join(snapshot,'scripts/official-background.mjs')));
-      bindBackgroundTemplate(join(snapshot,'build/lua'),background,{root:snapshot,containerTemplateIndex:runtimeTemplates?.[1]?.templateIndex});
+      bindBackgroundTemplate(join(snapshot,'build/lua'),background,{root:snapshot,containerTemplateIndex:shared.group.templateIndex});
     }
-    const sharedReceipt=dynamicCards?buildReceipt?.readyCardArt:flags.cards||portraits?buildReceipt?.officialPortraits:buildReceipt?.officialBackground;
-    if((flags.cards||portraits||flags.menuBackground)&&(runtimeTemplates[0]?.templateIndex!==sharedReceipt?.imageTemplateIndex||runtimeTemplates[1]?.templateIndex!==sharedReceipt?.containerTemplateIndex))throw Error('Artwork requires matching shared template binding');
     if(dynamicCards) {
       if(buildReceipt?.sourceCommit!==sourceSha||buildReceipt?.candidate?.sha256!==before
-        ||runtimeTemplates?.[0]?.templateIndex!==buildReceipt?.readyCardArt?.imageTemplateIndex
-        ||runtimeTemplates?.[1]?.templateIndex!==buildReceipt?.readyCardArt?.containerTemplateIndex)
+        ||shared.image.templateIndex!==buildReceipt?.readyCardArt?.imageTemplateIndex
+        ||shared.group.templateIndex!==buildReceipt?.readyCardArt?.containerTemplateIndex)
         throw Error('Ready artwork requires matching same-candidate binding and templates');
       const {bindReadyArtTemplates}=await import(pathToFileURL(join(snapshot,'scripts/art/ready-card-runtime.mjs')));
-      bindReadyArtTemplates(join(snapshot,'build/lua'),{image:runtimeTemplates[0],group:runtimeTemplates[1]},{enabled:buildReceipt.readyCardArt.enabled});
+      bindReadyArtTemplates(join(snapshot,'build/lua'),shared,{enabled:buildReceipt.readyCardArt.enabled});
     }
     if(portraits||flags.cards||flags.menuBackground) {
       const portraitBindings=auditPortraitTemplateBindings(buildReceipt,runtimeTemplates,{sourceSha,candidateHash:before,
@@ -252,6 +266,30 @@ export async function auditNativeCandidate(options) {
           imageTemplateId:runtimeTemplates.find(row=>row.template?.name===readyArtImageTemplate)?.templateIndex,
           groupTemplateId:runtimeTemplates.find(row=>row.template?.name===readyArtGroupTemplate)?.templateIndex});
     }
+    const titleBinding=deployment.find(({name})=>name===pageMaterialBindingModule);
+    if(titleBinding&&artOptions.refinedReleaseMonsterArt&&artOptions.officialAssets&&uiProfileFromReceipt(buildReceipt)){
+      const templates=runtimeTemplates.map(row=>row.template),names=pageMaterialNames(templates);
+      const indices=Object.fromEntries(runtimeTemplates.map(row=>[row.template.name,row.templateIndex]));
+      const receiptIndices=buildReceipt.pageMaterials?.templateIndices??{};
+      const sourceNames=pageMaterialNames(JSON.parse(readFileSync(join(snapshot,'build/lua/game-ui-templates.json'),'utf8')));
+      if(sourceNames.length!==names.length||sourceNames.some(name=>!names.includes(name))||names.length!==Object.keys(receiptIndices).length||names.some(name=>receiptIndices[name]!==indices[name]))
+        throw Error('Page material receipt differs from native readback');
+      writeFileSync(titleBinding.sourceFile,pageMaterialBindingSource(bindPageMaterials(indices,runtimeTemplates.map(row=>row.templateIndex),templates)));
+    }
+    const qualityBinding=deployment.find(({name})=>name===cardQualityBindingModule);
+    if(qualityBinding&&artOptions.refinedReleaseMonsterArt&&artOptions.officialAssets&&uiProfileFromReceipt(buildReceipt)){
+      const rows=Object.fromEntries(runtimeTemplates.map(row=>[row.template?.name,row.templateIndex]));
+      const native=bindCardQuality(rows,runtimeTemplates.map(row=>row.templateIndex),runtimeTemplates.map(row=>row.template));
+      const manifest=join(snapshot,'build/lua',browserQualityManifest);
+      const browserVariants=existsSync(manifest)?JSON.parse(readFileSync(manifest,'utf8')):null;
+      const expectedNames=new Set([...qualityNames,...Object.values(browserVariants??{}).flat().map(part=>part.name)]);
+      if(expectedNames.size!==Object.keys(buildReceipt?.cardQuality?.templateIndices??{}).length)throw Error('Card quality receipt inventory differs');
+      for(const name of expectedNames){
+        if(rows[name]!==buildReceipt.cardQuality?.templateIndices?.[name])throw Error('Card quality native readback mismatch '+name);
+      }
+      const browser=bindBrowserQuality(browserVariants,rows,runtimeTemplates.map(row=>row.templateIndex),runtimeTemplates.map(row=>row.template));
+      writeFileSync(qualityBinding.sourceFile,cardQualityBindingSource(native,browser));
+    }
     const browserBinding=deployment.find(({name})=>name===deckBrowserBindingModule);
     if(browserBinding){
       const browser=runtimeTemplates.find(row=>row.template?.name===deckBrowserTemplateName);
@@ -276,11 +314,11 @@ export async function auditNativeCandidate(options) {
     const expectedTemplates = JSON.parse(readFileSync(join(snapshot, 'build/lua/game-ui-templates.json'), 'utf8'));
     const expectedTemplate = expectedTemplates.find(template => template.name === 'AbyssDeckCard');
     const expectedRuntimeTemplates=runtimeNames.map(name=>({
-      template:expectedTemplates.find(row=>row.name===name),templateIndex:name===deckBrowserTemplateName?buildReceipt.deckBrowser.templateIndex:buildReceipt?.deckBrowser?.parts?.find(part=>part.name===name)?.templateIndex??buildReceipt?.v25CardAssets?.templateIndices[name]??buildReceipt?.v25UiMasks?.templateIndices[name]??(name===monsterPowerTemplateName?buildReceipt?.monsterActors?.powerTemplateIndex:
+      template:expectedTemplates.find(row=>row.name===name),templateIndex:buildReceipt?.pageMaterials?.templateIndices?.[name]??buildReceipt?.cardQuality?.templateIndices?.[name]??(name===deckBrowserTemplateName?buildReceipt.deckBrowser.templateIndex:buildReceipt?.deckBrowser?.parts?.find(part=>part.name===name)?.templateIndex??buildReceipt?.v25CardAssets?.templateIndices[name]??buildReceipt?.v25UiMasks?.templateIndices[name]??(name===monsterPowerTemplateName?buildReceipt?.monsterActors?.powerTemplateIndex:
         name===monsterActorTemplateName?buildReceipt?.monsterActors?.templateIndex:buildReceipt?.monsterActors?.tiers?.[name]?.templateIndex??(name===selectionHalfTemplate?
         buildReceipt?.officialPortraits?.selectionHalfImageTemplateIndex:name===readyArtImageTemplate?
         buildReceipt?.v25TextureRuntime?.imageTemplateIndex??sharedReceipt?.imageTemplateIndex:
-        buildReceipt?.v25TextureRuntime?.containerTemplateIndex??sharedReceipt?.containerTemplateIndex??buildReceipt?.monsterActors?.containerTemplateIndex))}));
+        buildReceipt?.v25TextureRuntime?.containerTemplateIndex??sharedReceipt?.containerTemplateIndex??buildReceipt?.monsterActors?.containerTemplateIndex)))}));
     const expectedBackgroundTemplate = expectedTemplates.find(template => template.name === backgroundTemplate);
     const expectedBackground = expectedBackgroundTemplate ? {template:expectedBackgroundTemplate,
       templateIndex:buildReceipt?.officialBackground?.templateIndex} : undefined;

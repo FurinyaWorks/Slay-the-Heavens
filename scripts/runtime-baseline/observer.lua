@@ -1,5 +1,5 @@
 local nativeMethods={}
-for _,name in ipairs({'SetVisible','SetSizeDelta','SetLocalScale','SetAnchoredPosition','SetImage','SetAnchorMin','SetAnchorMax','SetPivot','SetLocalRotation','SetAsLastSibling','AddCursorEventListener','AddKeyEventListener','AddNavigationEventListener','SetControllerNavigation','RefreshItems'})do nativeMethods[name]=true end
+for _,name in ipairs({'SetVisible','SetSizeDelta','SetLocalScale','SetAnchoredPosition','SetImage','SetAnchorMin','SetAnchorMax','SetPivot','SetLocalRotation','SetFillHorizontal','SetFillUnused','SetAsLastSibling','AddCursorEventListener','AddKeyEventListener','AddNavigationEventListener','SetControllerNavigation','RefreshItems'})do nativeMethods[name]=true end
 
 local observerState={}
 local contexts=setmetatable({},{__mode='k'})
@@ -76,6 +76,8 @@ return function(control,counts,lookups,spec)
  local chapterSlot=lookups and spec and spec.kind=='image' and spec.name:match('^paintSlot%d+$')~=nil
  if chapterSlot then
   fields.imageId=assert(spec.image)
+ end
+ if lookups and spec and spec.kind=='image' then
   fields.SetFillUnused,fields.SetFillHorizontal=clearFill,setFill
  end
  for k in pairs(fields)do rawset(control,k,nil)end

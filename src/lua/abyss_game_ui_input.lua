@@ -129,6 +129,16 @@ local function commandOwners(run)
     return setmetatable({run=run,pending=run and run.pendingCombatRewards},weakValues)
 end
 
+local function menuAvailable(self,kind,menuAction)
+    if kind=='titleQuit' or kind=='continueRun'then return titleAvailable(self,kind) end
+    if menuAction then
+        if self.exitOpen or self.deckUI.visible then return false end
+        return self.mode == "victory" or self.mode == "defeat"
+            or kind == "start" and self.mode == "menu"
+    end
+    return self.exitOpen == true
+end
+
 function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
     local function bind(box, kind, action, enabled, potionSlot)
             local outsideMenu = kind=='run_dismiss'
@@ -148,21 +158,12 @@ function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
                 if self.easterEggOpen then return kind=='egg_close' end
                 return kind=='egg_open' and self.easterEgg:refresh()
             end
-            local function menuAvailable()
-                if kind=='titleQuit' or kind=='continueRun'then return titleAvailable(self,kind) end
-                if menuAction then
-                    if self.exitOpen or self.deckUI.visible then return false end
-                    return self.mode == "victory" or self.mode == "defeat"
-                        or kind == "start" and self.mode == "menu"
-                end
-                return self.exitOpen == true
-            end
             local function resultAvailable()
                 if rewardAction then
                     return self.rewardReturnAvailable == true and self.mode == "map" and self.run and self.run.phase == "map" and self.run.pendingCombatRewards ~= nil
                         and not self.exitOpen and not self.deckUI.visible and not self.potionUI.visible
                 end
-                return menuAvailable()
+                return menuAvailable(self,kind,menuAction)
             end
             local function characterAvailable()
                 if characterAction then
@@ -177,7 +178,7 @@ function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
             end
             local function runMenuAvailable()
                 if runMenuAction then
-                    if outsideMenu then return self.exitOpen and self.menuOpen==true end
+                    if outsideMenu or kind=='run_quality' then return self.exitOpen and self.menuOpen==true end
                     if kind=='run_mainMenu' then return Navigation.canReturnToMainMenu(self) end
                     if Navigation.minimalRunMenu(self) then return false end
                     return self.exitOpen and self.menuOpen == true and not self.routeOpen and (not enabled or enabled())
@@ -359,6 +360,11 @@ function M.installRunMenu(self,bindCommand,runMenu,canViewRoute,child,owner)
     if mapShortcut then bindCommand(mapShortcut,'mapHudReturn',function()return self:closeExit()end)end
     local nodeShortcut=Theme.presentationProfile=='official-assets-first' and child('nodePanel'):GetChild('runRoute')
     if nodeShortcut then bindCommand(nodeShortcut,'runRoute',openRoute,canViewRoute)end
+    local quality=runMenu:GetChild('qualityPreference')
+    if quality then bindCommand(quality,'run_quality',function()
+        local value=self.visualQuality.preference=='balanced' and 'performance' or 'balanced'
+        return self:selectVisualQuality(value)
+    end)end
     -- Close the current menu generation and consume even rejected outside touches.
     bindCommand(runMenu:GetChild('blocker'),'run_dismiss',function()return self:closeExit()end)
     bindCommand(runMenu:GetChild('resume'), 'run_resume', function() return self:closeExit() end)

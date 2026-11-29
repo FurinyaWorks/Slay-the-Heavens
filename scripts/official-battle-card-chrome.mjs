@@ -23,6 +23,27 @@ function softOutline(name,blur,colour,opacity=1){
    {image:106057,imageType:'basic',opacity}))),
  ]};
 }
+export function buildPlayableRim(theme,playable){
+ const root={name:'nativePlayableRim',kind:'container',visible:false,size:[150,210],children:[]};
+ const art=theme.officialAssets,chrome=art.battleCardChrome;
+ if(playable){
+  const tier=art.stsCardReference?.geometry?.cardFaceTier;
+  const soft=softOutline('softEdge',2,chrome.ready,.25);
+  let layers;
+  if(tier==='C'){
+   // Four overlapping full-length edges form one continuous static outline.
+   soft.children=[[-75,0,2,212],[0,105,152,2],[75,0,2,212],[0,-105,152,2]].map(([x,y,w,h],i)=>
+    image('edge'+i,[w,h],chrome.ready,[x,y]));
+   layers=[soft];
+  }else if(tier){
+   const outer={...softOutline('pulseEdge',3,chrome.ready),visible:false};
+   layers=[soft,outer];
+   if(tier==='A')for(let i=2;i<=4;i++)layers.push({name:'pulseEdge'+i,kind:'container',size:[150,210],visible:false,children:[]});
+  }else layers=[soft,...Array.from({length:4},(_,i)=>({...softOutline(i===0?'pulseEdge':'pulseEdge'+(i+1),3,chrome.ready),visible:false}))];
+  root.children=layers;
+ }
+ return root;
+}
 export function officialBattleCardChrome(face,theme,playable){
  const art=theme.officialAssets,chrome=art.battleCardChrome;
  const material=art.battleCardBodyMaterials.red;
@@ -55,10 +76,7 @@ export function officialBattleCardChrome(face,theme,playable){
  ribbon.children.sort((a,b)=>ribbonOrder(a.name)-ribbonOrder(b.name));
  child(face,'nameBand').visible=false;child(face,'nativeBannerRight').visible=false;
  face.children.splice(face.children.indexOf(child(face,'name')),0,ribbon);
- if(playable){
-  child(face,'nativePlayableRim').children=[softOutline('softEdge',2,chrome.ready,.25),
-   ...Array.from({length:4},(_,index)=>({...softOutline(index===0?'pulseEdge':'pulseEdge'+(index+1),3,chrome.ready),visible:false}))];
- }
+ if(playable)child(face,'nativePlayableRim').children=buildPlayableRim(theme,true).children;
  const core=child(face,'costCore');core.visible=false;
  const lens=art.battleCostMaterial;
  const orb={name:'nativeCostOrb',kind:'container',position:[...core.position],size:[chrome.costSize,chrome.costSize],children:[

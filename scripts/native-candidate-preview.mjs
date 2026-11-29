@@ -31,6 +31,12 @@ if(scripts.length!==Object.keys(candidate.moduleDigests).length||scripts.some(s=
 fs.writeFileSync(path.join(pinned,'ui.json'),JSON.stringify(ui));
 fs.writeFileSync(path.join(pinned,'scripts.json'),JSON.stringify({scripts}));
 const requiredTemplates=new Set(['AbyssDeckCard','AbyssMonsterActor','AbyssMonsterPower','AbyssReadyCardGroup','AbyssReadyCardImage']);
+const liveTemplates={...candidate.cardQuality?.templateIndices,...candidate.pageMaterials?.templateIndices};
+if(candidate.deckBrowser){
+ liveTemplates.AbyssBattlePileCard=candidate.deckBrowser.templateIndex;
+ for(const part of candidate.deckBrowser.parts??[])liveTemplates[part.name]=part.templateIndex;
+}
+for(const name of Object.keys(liveTemplates))requiredTemplates.add(name);
 if(candidate.officialPortraits?.selectionHalfImageTemplateIndex)requiredTemplates.add('AbyssSelectionHalfTriangle');
 // Explicit experiment manifests may instantiate native templates from Lua IDs.
 // Read their actual GIL trees too; never synthesize them from preview geometry.
@@ -43,6 +49,7 @@ function collectTemplateReferences(node){
 collectTemplateReferences(ui.interface);
 for(const name of requiredTemplates){
  const actual=native.getClientUi({mapPath:gil,template:name});
+ if(Object.hasOwn(liveTemplates,name)&&actual.templateIndex!==liveTemplates[name])throw Error('Candidate-local template index differs: '+name);
  if(actual.template?.name!==name)throw Error('Actual template identity differs: '+name);
  collectTemplateReferences(actual.template);
  fs.writeFileSync(path.join(pinned,name+'.json'),JSON.stringify(actual));

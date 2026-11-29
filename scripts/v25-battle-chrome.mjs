@@ -4,6 +4,7 @@
 // approximations pending same-candidate visual/device review, not V25 equivalence.
 // Host/hit rectangles and live text identities belong to the existing controller.
 const states=['normal','hover','pressed','disabled'];
+const oldTurnDecoration=new Set(['border','borderLeft','borderRight','inner','innerLeft','innerRight']);
 const children=node=>node.controls??node.children??[];
 const requireChild=(node,name)=>{
  const matches=children(node).filter(child=>child.name===name);
@@ -101,11 +102,13 @@ export function applyV25BattleChrome(layout,theme){
   // The old hex button also owns border/inner side wedges. Keeping those
   // visible makes the restored 143px button sprout gold wings from the wider
   // former shell. Preserve handles for the controller, hide their paint.
-  for(const part of state.children)if(part.name!=='label')part.visible=false;
+  const official=theme.presentationProfile==='official-assets-first';
+  const compatibility=state.children.filter(node=>node.name!=='label'&&!(official&&oldTurnDecoration.has(node.name)));
+  for(const part of compatibility)part.visible=false;
   const label=requireChild(state,'label');
   label.text.colour=state.name==='disabled'?'#8F9591':'#E2DFD0';
-  // Keep original objects and paths, including Lua's invisible compatibility plates.
-  state.children=[...state.children.filter(node=>node!==label),turnChrome(state.name,turn.size,theme),label];
+  // Lua still tints the invisible legacy plate trio; the other old pieces have no writer.
+  state.children=[...compatibility,turnChrome(state.name,turn.size,theme),label];
  }
  energyChrome(icon,theme);
  orbRim.colour='#514247';orbShell.colour='#24262A';

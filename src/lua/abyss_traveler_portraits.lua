@@ -31,6 +31,7 @@ end
 local owners = setmetatable({}, {__mode='k'})
 local CANCELLED = {}
 local GROUP_SIZE, PAGE_SIZE = 60, 3600
+local SELECTION_RETIRE_RETRY_SECONDS = .25
 local SELECTION_BUILD_LIMIT, SELECTION_WARM_LIMIT = 64, 24
 local SELECTION_BUILD_SECONDS, SELECTION_WARM_SECONDS = .004, .0015
 local function integer(n) return type(n)=='number' and n>0 and n<math.huge and n%1==0 end
@@ -576,7 +577,7 @@ function M.new(stage,report,flags,cardTemplates)
     if landing and not lowpoly(Asset.lowpolyLand) then landing=false end
     if not selecting and not fighting and not carding and not landing then return nil end
     local avatar,battle,selection,selectionRow,rows=nil,nil,nil,nil,{}
-    local selections,activeSelection={},nil
+    local selections,activeSelection,residentSelection={},nil,nil
     local result,resultHost,resultRow,resultOutcome
     local templates=integer(Asset.imagePrefabId) and Asset.imagePrefabId~=100001 and integer(Asset.containerPrefabId) and Asset
         or type(cardTemplates)=='table' and {imagePrefabId=cardTemplates.imageTemplateIndex,containerPrefabId=cardTemplates.containerTemplateIndex}
@@ -694,11 +695,12 @@ function M.new(stage,report,flags,cardTemplates)
     local self,busy,destroyed,painting={},false,false,false
     local warmAdmission=false
     local pendingSync
+    local selectionRetirement,retryTime
     local function finishSync()
         busy=false
         local nextSync=pendingSync
         pendingSync=nil
-        if nextSync and not destroyed then self:sync(table.unpack(nextSync,1,5))end
+        if nextSync and not destroyed then self:sync(table.unpack(nextSync,1,7))end
     end
     local fallbackVisibility=setmetatable({},{__mode='k'})
     local function paintFallback(control,visible,phase)
@@ -766,12 +768,12 @@ function M.new(stage,report,flags,cardTemplates)
         painting=true
         for _,row in ipairs(rows)do
             if destroyed or pendingSync then break end
-            if not row.officialSelection or row==(activeSelection or selectionRow) then paintPortraitRow(row)end
+            if not row.officialSelection or row==(residentSelection or selectionRow) then paintPortraitRow(row)end
         end
         painting=false
     end
     function self.status(_)
-        local adapter=activeSelection and activeSelection.adapter or selection
+        local adapter=residentSelection and residentSelection.adapter or selection
         return {avatar=avatar and avatar:status() or {phase='disabled',owned=0},
             battle=battle and battle:status() or {phase='disabled',owned=0},selection=adapter and adapter:status(),
             result=result and result:status(),batchSize=64}
@@ -839,17 +841,40 @@ function M.new(stage,report,flags,cardTemplates)
             row.adapter:present(true)
         end
     end
-    local function syncSelected(wanted,token)
+    local function syncSelected(wanted,token,retire)
         local previous=activeSelection
-        if wanted==previous then return end
+        if wanted==previous and not retire and not (wanted and residentSelection~=wanted) then return end
         activeSelection=nil
         if previous then
             previous.active=false;previous.wait,previous.fadeTime=nil,nil
             previous.adapter:pause()
         end
+        if epoch~=token or pendingSync then return end
+        local departing=residentSelection
+        if departing and (retire or wanted and departing~=wanted) then
+            -- Release the old drawing before allocating another role. Keep the
+            -- ownership on rejected destruction so nothing can overbook it.
+            if not departing.adapter:release() then return end
+            residentSelection=nil
+        end
         if not wanted or epoch~=token or pendingSync then return end
-        activeSelection=wanted
+        activeSelection,residentSelection=wanted,wanted
         showSelected(wanted,token)
+    end
+    local function retireRunSelection(token)
+        selectionRetirement,retryTime='pending',0
+        warmAdmission=false
+        syncSelected(nil,token,true)
+        local complete=residentSelection==nil
+        for _,row in ipairs(rows)do
+            if epoch~=token or pendingSync then return end
+            if not row.officialSelection and (row.name=='avatar' or row.name=='selection'
+                or row.name=='cardFan' or row.name=='selectScene') then
+                if row.active then row.active=false;row.adapter:pause() end
+                if row.adapter:status().owned>0 and not row.adapter:release() then complete=false end
+            end
+        end
+        if complete and epoch==token then selectionRetirement,retryTime='done',nil end
     end
     local function syncRows(wanted,mode,stopped,token)
         for _,row in ipairs(rows)do
@@ -862,20 +887,26 @@ function M.new(stage,report,flags,cardTemplates)
         end
         return true
     end
-    function self.sync(_,mode,characterOpen,stopped,character,preloadSelection)
+    function self.sync(_,mode,characterOpen,stopped,character,preloadSelection,retainedCharacter,runPublished)
         if destroyed then return false end
         if busy then
             -- Native setters can synchronously dispatch newer UI input.
             -- Apply only the latest intent after the in-flight setter returns.
-            pendingSync={mode,characterOpen,stopped,character,preloadSelection}
+            pendingSync={mode,characterOpen,stopped,character,preloadSelection,retainedCharacter,runPublished}
             return false
         end
         busy=true;local token=epoch
         -- Official artwork has its own post-admission scheduler. The legacy
         -- hint also starts thumbnails and decoration and only applies there.
-        if profile or official then preloadSelection=false end
+        if profile or official or runPublished==true then preloadSelection=false end
         local wanted=presentationTargets(mode,characterOpen,stopped,character,preloadSelection)
-        syncSelected(not stopped and characterOpen and selections[character] or nil,token)
+        if runPublished==true and not characterOpen then
+            if selectionRetirement~='done' then retireRunSelection(token) end
+            wanted.avatar,wanted.selection,wanted.cardFan,wanted.selectScene=nil,nil,nil,nil
+        else
+            selectionRetirement,retryTime=nil,nil
+            syncSelected(not stopped and characterOpen and selections[character] or nil,token,stopped)
+        end
         local accepted=epoch==token and syncRows(wanted,mode,stopped,token)
         if not pendingSync then paint()end
         finishSync()
@@ -923,9 +954,13 @@ function M.new(stage,report,flags,cardTemplates)
     function self.tick(_,dt,foregroundAllowed)
         if busy or destroyed then return end
         busy=true
+        if selectionRetirement=='pending' and type(dt)=='number' and dt>0 then
+            retryTime=retryTime+dt
+            if retryTime>=SELECTION_RETIRE_RETRY_SECONDS then retireRunSelection(epoch) end
+        end
         local row=activeSelection or selectionRow
         if row and dt and dt>0 then advanceSelection(row,dt)end
-        buildForeground(foregroundAllowed)
+        if not pendingSync and not destroyed then buildForeground(foregroundAllowed) end
         if not pendingSync then paint()end
         finishSync()
     end
@@ -939,7 +974,8 @@ function M.new(stage,report,flags,cardTemplates)
         return type(dt)=='number' and dt>=0 and dt<=.05
     end
     function self.warmSelection(_,eligible,dt,frameStarted)
-        if not official or not selectionRow or destroyed then return end
+        if not official or not selectionRow or destroyed or selectionRetirement then return end
+        if residentSelection and residentSelection~=selectionRow then return end
         local admitted=warmAdmission
         warmAdmission=eligible
         -- Only the default portrait is speculative. The other role caches
@@ -951,6 +987,7 @@ function M.new(stage,report,flags,cardTemplates)
         local start=os.clock()
         if start-frameStarted>=SELECTION_BUILD_SECONDS then return end
         busy=true
+        residentSelection=selectionRow
         buildWarm(adapter,start)
         finishSync()
     end
@@ -961,15 +998,17 @@ function M.new(stage,report,flags,cardTemplates)
     function self.release(_)
         if destroyed then return true end
         warmAdmission=false;activeSelection=nil
+        selectionRetirement,retryTime=nil,nil
         pendingSync=nil;epoch=epoch+1;local old=busy;busy=true;local ok=true
         for _,row in ipairs(rows)do
             row.active=false;row.wait,row.fadeTime=nil,nil
             if not row.adapter:release()then ok=false end
         end
+        if ok then residentSelection=nil end
         paint();pendingSync=nil;busy=old;return ok
     end
     function self.onEngineDestroy(_)
-        pendingSync=nil;epoch=epoch+1;destroyed=true;for _,row in ipairs(rows)do row.active=false;row.adapter:destroy()end
+        pendingSync=nil;residentSelection=nil;epoch=epoch+1;destroyed=true;for _,row in ipairs(rows)do row.active=false;row.adapter:destroy()end
         -- Keep owners[stage] as a weak-key tombstone even before engine alive=false.
     end
     owners[stage]=self;return self

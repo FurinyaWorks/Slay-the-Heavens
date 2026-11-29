@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync, writeFileSync} from 'node:fs';
+import {existsSync,readFileSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
@@ -31,7 +31,8 @@ export async function prepareProductionInputs(directory) {
 
   // The generator leaves template IDs unbound until import. Use the same binding
   // writers with local IDs, backed by the actual generated template definitions.
-  const names = JSON.parse(readFileSync(join(directory, 'game-ui-templates.json'), 'utf8')).map(({name}) => name);
+  const templates=JSON.parse(readFileSync(join(directory,'game-ui-templates.json'),'utf8'));
+  const names=templates.map(({name})=>name);
   const indices = new Map(names.map((name, i) => [name, i + 1]));
   const binding = name => ({templateIndex: assertIndex(name)});
   function assertIndex(name) {
@@ -52,6 +53,21 @@ export async function prepareProductionInputs(directory) {
   }, {...options.artFeatures, officialAssets: options.officialAssets});
   writeFileSync(join(directory, 'abyss_deck_browser_binding.lua'), deckBrowserBindingSource(
     assertIndex(deckBrowserTemplateName), deckBrowserParts.map(part => ({...part, templateIndex: assertIndex(part.name)}))));
+  const titleBinding=join(directory,'abyss_page_material_binding.lua');
+  if(existsSync(titleBinding)){
+    const {bindPageMaterials,pageMaterialBindingSource}=await import(pathToFileURL(resolve('scripts/page-material-templates.mjs')));
+    writeFileSync(titleBinding,pageMaterialBindingSource(bindPageMaterials(Object.fromEntries(indices),[...indices.values()],templates)));
+  }
+  const qualityBinding=join(directory,'abyss_card_quality_binding.lua');
+  if(existsSync(qualityBinding)){
+    const {bindCardQuality,bindBrowserQuality,browserQualityManifest,cardQualityBindingSource}=await import(
+      pathToFileURL(resolve('scripts/card-quality-templates.mjs')));
+    const rows=Object.fromEntries(indices),occupied=[...indices.values()];
+    const tiers=bindCardQuality(rows,occupied,templates);
+    const manifest=browserQualityManifest&&join(directory,browserQualityManifest);
+    const browser=manifest&&bindBrowserQuality(JSON.parse(readFileSync(manifest,'utf8')),rows,occupied,templates);
+    writeFileSync(qualityBinding,cardQualityBindingSource(tiers,browser));
+  }
   writeFileSync(join(directory, 'performance_templates.lua'), 'return ' + toLua(names) + '\n');
   return options;
 }

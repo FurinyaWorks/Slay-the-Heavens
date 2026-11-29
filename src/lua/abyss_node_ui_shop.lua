@@ -48,8 +48,16 @@ function M.install(ctx)
     end
 
     local panel, back, room = ctx.child('shopView'), ctx.child('back'), ctx.child('shopRoom')
-    local prompt = room:GetChild('shopPrompt')
-    local promptText = prompt.text
+    local fixedPrompt = room:GetChild('shopPrompt')
+    local roomMaterial = not fixedPrompt and room:GetChild('roomMaterial')
+    local promptText = fixedPrompt and fixedPrompt.text or '查看商品'
+    local function shopPrompt()
+        if fixedPrompt then return fixedPrompt end
+        -- The native prefab owns the prompt with the scenery; it can be
+        -- absent or replaced between any two visits to this room.
+        local figure = roomMaterial and roomMaterial:GetChildren()[1]
+        return figure and figure:GetChild('shopPrompt')
+    end
     local layout = require('abyss_theme').layout.nativeNode
     local duration = .3
     local shelfBack = { math.min(layout.back[1], -510), layout.back[2] }
@@ -137,11 +145,15 @@ function M.install(ctx)
         local farewell = ctx.self:holding() and ctx.self.result.view=='farewell'
         -- Keep the complete scene behind the shelf for the entire transition.
         ctx.showShopRoom(entering or farewell or (main and ctx.shopTime ~= nil), entering and not opening)
-        local caption = opening and '正在展开' or promptText
-        if prompt.text~=caption then prompt.text=caption end
         if main and ctx.shopTime then moveShelf() end
         local showShelf = main and ctx.self.shopOpen == true
         if panel.visible ~= showShelf then panel:SetVisible(showShelf) end
+        if ctx.scenery then ctx.scenery:sync() end
+        if room.visible then
+            local prompt = shopPrompt()
+            local caption = opening and '正在展开' or promptText
+            if prompt and prompt.text~=caption then prompt.text=caption end
+        end
     end
     local function shelfPreparationView()
         local self = ctx.self
@@ -178,19 +190,31 @@ function M.install(ctx)
         if closing then
             ctx.self.shopOpen=false
             ctx.commit('leaveShop',nil,function()return '',{}end)
-        else ctx.showShopRoom(false, false) end
+        else
+            ctx.showShopRoom(false, false)
+            if ctx.scenery then ctx.scenery:sync() end
+        end
     end
 
     ctx.self.merchant = ctx.merchant
 
     local function refreshSelection(previous)
         local self=ctx.self
-        if not refreshFocus(previous) then self:render();return end
+        local view,actions=self.view,self.actions
+        local function sameProjection() return self.visible and self.view==view and self.actions==actions end
+        if not refreshFocus(previous) then
+            if sameProjection() then self:render() end
+            return
+        end
         ctx.resetButtons(true)
+        if not sameProjection() then return end
         ctx.shopSelection:refresh(ctx.action)
-        ctx.refreshNodeNotice(self.view.node,true,'','shopView')
+        if not sameProjection() then return end
+        ctx.refreshNodeNotice(view.node,true,'','shopView')
+        if not sameProjection() then return end
         local backLabel,confirmLabel,enabled,buy,_,observe=ctx.shopFooter()
         ctx.bindFooter(back,ctx.child('confirm'),backLabel,confirmLabel,enabled)
+        if not sameProjection() then return end
         ctx.action('confirm',enabled,buy,nil,nil,observe)
         self.failed=false
     end

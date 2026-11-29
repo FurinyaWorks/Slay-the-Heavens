@@ -1,8 +1,32 @@
 local view, Viewport, background, cardArt, portraits, v25Textures, nativeStage, componentBridge
+local qualityFactory,qualityCleanupElapsed,titleMaterial,rewardMaterial,powerTipMaterial,relicShapes
 local artFailures={}
 local canvasWidth, canvasHeight
+local function qualityDevice()
+    return require('abyss_visual_quality').device(game.GetDevice,Enum.Device)
+end
+local function mobileCanvas()
+    return qualityDevice()=='mobile'
+end
 local attempted = false
 local fatalMusic
+local function retireQuality()
+    local titleReleased=true
+    for _,owner in pairs({titleMaterial,rewardMaterial,relicShapes})do
+        local ok,released=pcall(owner.release,owner)
+        titleReleased=titleReleased and ok and released
+    end
+    if powerTipMaterial then
+        local ok,released=pcall(powerTipMaterial.setPage,powerTipMaterial,false)
+        titleReleased=titleReleased and ok and released
+    end
+    if not qualityFactory then return titleReleased end
+    local ok,retired=pcall(function()return qualityFactory.stop() and qualityFactory.release() end)
+    if not ok or not retired then return false end
+    qualityFactory.abandon()
+    qualityFactory=nil
+    return titleReleased
+end
 local function failed(phase, reason)
     -- The independent server music graph survives a disabled Lua UI. Retire
     -- this live signal port before cleanup; failure must never retry it.
@@ -18,7 +42,8 @@ local function failed(phase, reason)
         local cleaned,why=pcall(function()view:disable()end)
         if cleaned then view=nil else print('ABYSS_UI cleanup_failed '..tostring(why))end
     end
-    script:EnableUpdate(false)
+    if not retireQuality() then qualityCleanupElapsed=0 end
+    script:EnableUpdate(qualityCleanupElapsed~=nil)
     pcall(function()
         local stage = script.object:GetChild("stage")
         for _, name in ipairs({"battlePanel", "mapPanel", "nodePanel", "deckEntry", "deckPanel",
@@ -107,15 +132,29 @@ local function deckPending(intent)
     end
     return deck.pending or deck.calibrating or deck.pendingGrid,painted
 end
-local function presentationReady(intent)
-    local prepared,why,progress=preparedArtOwners(intent.page)
-    if not prepared then return false,why,'component:'..tostring(progress) end
-    -- Selection has its own static fallbacks. Keep the page/component and
-    -- input gates below, with native portrait readiness still required elsewhere.
-    if portraits and intent.page~='characterPanel' then
-        local ready,reason,cursor=portraits:readyForPage(intent.mode,intent.characterOpen,intent.character,intent.page)
-        if not ready then return false,reason,'portrait:'..tostring(cursor) end
+local function portraitReady(intent)
+    -- Selection retains static fallbacks while its decorative portrait loads.
+    if not portraits or intent.page=='characterPanel' then return true end
+    return portraits:readyForPage(intent.mode,intent.characterOpen,intent.character,intent.page)
+end
+local function pageMaterialReady(page)
+    if titleMaterial then
+        local ready,why,cursor=titleMaterial:ready()
+        if not ready then return false,why,'title:'..tostring(cursor) end
     end
+    if rewardMaterial then
+        local ready,why,cursor=rewardMaterial:ready()
+        if not ready then return false,why,'reward:'..tostring(cursor)end
+    end
+    local prepared,why,progress=preparedArtOwners(page)
+    if not prepared then return false,why,'component:'..tostring(progress) end
+    return true
+end
+local function presentationReady(intent)
+    local prepared,why,progress=pageMaterialReady(intent.page)
+    if not prepared then return false,why,progress end
+    local portraitsReady,portraitReason,portraitCursor=portraitReady(intent)
+    if not portraitsReady then return false,portraitReason,'portrait:'..tostring(portraitCursor) end
     local pendingDeck,painted=deckPending(intent)
     if intent.page=='deckPanel' and view and view.deckUI.prepareError then
         return false,view.deckUI.prepareError
@@ -140,9 +179,35 @@ local function presentationPage(page)
     require('abyss_card_art_runtime').setPresentationPage(page)
     if v25Textures then v25Textures:setPresentationPage(page)end
 end
+local function cardQualityFactory(stage,destroy)
+    local binding=require('abyss_card_quality_binding')
+    if not binding.tiers then return nil end
+    local function instantiate(index,parent,name)
+        if componentBridge then return componentBridge.instantiateBusiness(index,parent,name) end
+        return game.InstantiateClientUIControl(index,parent)
+    end
+    return require('abyss_card_quality_factory').new(stage,instantiate,destroy,binding,function(owner)qualityFactory=owner end)
+end
+local function readNativePageLifecycle()
+    local uiProfile=require('abyss_ui_profile')
+    assert(type(uiProfile)=='table' and uiProfile.schemaVersion==1 and type(uiProfile.nativePageLifecycle)=='boolean','invalid UI profile')
+    for key in pairs(uiProfile)do assert(key=='schemaVersion' or key=='nativePageLifecycle','unknown UI profile field '..tostring(key))end
+    return uiProfile.nativePageLifecycle
+end
 local function traceEntry(phase,requestId,detail)
     print(string.format('ABYSS_ROOM_ENTRY phase=%s request=%s lua_clock_ms=%.3f detail=%s',
         phase,tostring(requestId),os.clock()*1000,tostring(detail or '')))
+end
+local function mountPageMaterials(stage,actorInstantiate,actorDestroy)
+    local visualBinding=require('abyss_page_material_binding')
+    local createVisual=componentBridge and componentBridge.instantiateBusiness or function(index,parent)return actorInstantiate(index,parent)end
+    titleMaterial=require('abyss_title_material').new(stage,visualBinding,createVisual,actorDestroy)
+    powerTipMaterial=require('abyss_power_tip_material').new(stage,visualBinding.powerTip,createVisual,actorDestroy)
+    relicShapes=require('abyss_relic_shapes').new(visualBinding.relicShape,createVisual,actorDestroy)
+    rewardMaterial=require('abyss_reward_material').new(stage,visualBinding.rewardBag,createVisual,actorDestroy,relicShapes)
+    local cards=qualityFactory and {readOnlyParts=qualityFactory.readOnlyParts,createReadOnlyPart=qualityFactory.createReadOnlyPart,destroy=actorDestroy}
+    local scenery=visualBinding.roomScenery and {templates=visualBinding.roomScenery,instantiate=createVisual,destroy=actorDestroy}
+    return cards,scenery
 end
 function OnStart()
     if attempted then return end
@@ -231,10 +296,7 @@ function OnStart()
             fatalMusic=music
         end
         local isTest, testPlay = pcall(function()return game.IsTestPlay()end)
-        local uiProfile=require('abyss_ui_profile')
-        assert(type(uiProfile)=='table' and uiProfile.schemaVersion==1 and type(uiProfile.nativePageLifecycle)=='boolean','invalid UI profile')
-        for key in pairs(uiProfile)do assert(key=='schemaVersion' or key=='nativePageLifecycle','unknown UI profile field '..tostring(key))end
-        local nativePageLifecycle=uiProfile.nativePageLifecycle
+        local nativePageLifecycle=readNativePageLifecycle()
         local build = require('abyss_narrative').build
         local alpha = type(build)=='table' and build.workKey=='alpha-test'
         local deckBinding=require('abyss_deck_browser_binding')
@@ -258,9 +320,13 @@ function OnStart()
             end
             actorDestroy=function(control)return game.DestroyClientUIControl(componentBridge.unwrap(control))end
         end
+        qualityFactory=cardQualityFactory(stage,actorDestroy)
+        local nodeCards,nodeScenery=mountPageMaterials(stage,actorInstantiate,actorDestroy)
         view = GameUI.new(stage, Data, Presentation, Enum.CursorEventType.CursorClick,
             { background = background, portraits = portraits, cardArt = cardArt, music = music, prologue = true, campaign = true, campaignProfile = "competition-two-act",
-              nativePageLifecycle = nativePageLifecycle,presentationReady=presentationReady,presentationPage=presentationPage,
+              nativePageLifecycle = nativePageLifecycle,titleMaterial=titleMaterial,rewardMaterial=rewardMaterial,powerTipMaterial=powerTipMaterial,relicShapes=relicShapes,
+              nodeCardMaterials=nodeCards,nodeRoomScenery=nodeScenery,
+              presentationReady=presentationReady,presentationPage=presentationPage,
               entryTrace=isTest and testPlay==true and traceEntry or nil,
               -- Native OnUpdate timing has not been verified across mobile
               -- foreground/background transitions. Do not publish it as accurate
@@ -285,10 +351,8 @@ function OnStart()
               imageFillRight = Enum.ImageFillHorizontalType and Enum.ImageFillHorizontalType.Right,
               textAlignments = {horizontal=Enum.TextHorizontalAlignment,vertical=Enum.TextVerticalAlignment},
               cursorPosition = function() return game.GetCursorUIPos() end,
-              touchScreen = function()
-                  local device=game.GetDevice()
-                  return device==Enum.Device.Mobile or device==Enum.Device.MobileController
-              end,
+              touchScreen = mobileCanvas,
+              visualQualityDevice=qualityDevice(),visualQualityFactory=qualityFactory,
               sound = function(cue)
                 local id = Theme.sound[cue]
                 if id and game.PlayAudio2D then
@@ -339,8 +403,18 @@ local function prewarmSelection(gate,dt,frameStarted)
         and not view.sessionPaused and not view.easterEggOpen and not view.deckUI.visible
     portraits:warmSelection(eligible==true,dt,frameStarted)
 end
+local function serviceQualityCleanup(dt)
+    if qualityCleanupElapsed==nil then return false end
+    qualityCleanupElapsed=qualityCleanupElapsed+(tonumber(dt) or 0)
+    if qualityCleanupElapsed>=.25 then
+        qualityCleanupElapsed=0
+        if retireQuality() then qualityCleanupElapsed=nil;script:EnableUpdate(false) end
+    end
+    return true
+end
 function OnUpdate(dt)
-    if not view or view.disabled then return end
+    if serviceQualityCleanup(dt) then return end
+    if not view or view.disabled or view.visualQuality and view.visualQuality.switching then return end
     local ok, reason = pcall(function()
         local frameStarted=portraits and view.mode=='menu' and os.clock()
         local width, height = game.GetUICanvasSize()
@@ -383,6 +457,7 @@ function OnUpdate(dt)
 end
 
 function OnDestroy()
+    qualityCleanupElapsed=nil
     fatalMusic=nil -- Engine teardown only forgets ownership; no native signals.
     pcall(function()require('abyss_card_skin').destroySurface()end)
     if v25Textures then pcall(function()v25Textures:onDestroy()end)end
@@ -390,9 +465,10 @@ function OnDestroy()
     if cardArt then cardArt.onEngineDestroy() end
     if portraits then portraits:onEngineDestroy() end
     if background then background:onEngineDestroy() end
+    if qualityFactory then pcall(qualityFactory.abandon);qualityFactory=nil end
     if componentBridge then componentBridge:onEngineDestroy()end
     background, portraits, cardArt, view = nil, nil, nil, nil
-    v25Textures,nativeStage=nil,nil
+    v25Textures,nativeStage,titleMaterial,rewardMaterial,powerTipMaterial,relicShapes=nil,nil,nil,nil,nil,nil
     componentBridge=nil
     script:EnableUpdate(false)
 end

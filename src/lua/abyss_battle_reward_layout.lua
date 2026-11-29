@@ -17,8 +17,11 @@ local function paintRelic(cached,index,run,platform,size)
  local rewards=run and run.rewards
  local item=rewards and rewards.relics and rewards.relics[index]
  local id=item and (item.id or item.sourceId) or false
- if cached.relic==id then return end
- RelicView.paint(cached.icon,id or nil,size,platform,run,Theme.icon.node.treasure)
+ local region='relicReward'..index
+ local revision=platform.relicShapes and platform.relicShapes:revision(region)
+ if cached.relic==id and cached.revision==revision then return end
+ RelicView.paint(cached.icon,id or nil,size,platform,run,Theme.icon.node.treasure,region)
+ cached.revision=revision
  cached.relic=id
 end
 local function paintIcon(cached,name,run,platform,size)
@@ -103,15 +106,27 @@ local function positionHost(box,layout)
  local stage=layout.stage
  local field=box:GetChild('v25RewardField')
  if field then field:SetAnchoredPosition(-stage[1],-stage[2])end
- if Theme.presentationProfile=='official-assets-first'and Theme.officialAssets.rewardRows then
-  local token=Theme.officialAssets.rewardRows
-  local panel=box:GetChild('stsRewardPanel')
-  panel:SetAnchoredPosition(token.panelPosition[1]-stage[1],(layout.panelY or token.panelPosition[2])-stage[2])
-  local height=layout.panelHeight or token.panelSize[2]+stage[4]-Theme.layout.battleRewards.stage[4]
-  panel:SetLocalScale(1,height/token.panelSize[2],1)
+ local token=Theme.presentationProfile=='official-assets-first' and Theme.officialAssets.rewardRows
+ if not token then return false end
+ local panel=box:GetChild('stsRewardPanel')
+ panel:SetAnchoredPosition(token.panelPosition[1]-stage[1],(layout.panelY or token.panelPosition[2])-stage[2])
+ local height=layout.panelHeight or token.panelSize[2]+stage[4]-Theme.layout.battleRewards.stage[4]
+ panel:SetLocalScale(1,height/token.panelSize[2],1)
+ return true
+end
+local function placeRows(child,visible,layout,material)
+ local row=0
+ for _,name in ipairs(names)do
+  local control=child(name)
+  if material then material:setRow(name,not not visible[name])end
+  control:SetVisible(not not visible[name])
+  if visible[name]then
+   control:SetAnchoredPosition(layout.rowOrigin[1],layout.rowOrigin[2]-row*layout.rowStep)
+   row=row+1
+  end
  end
 end
-function M.render(frame,child,sizeOwner,mobileLayouts)
+function M.render(frame,child,sizeOwner,mobileLayouts,material)
  local visible=visibleRewards(frame)
  local count=0;for _,name in ipairs(names)do if visible[name]then count=count+1 end end
  local base=Theme.layout.battleRewards
@@ -119,9 +134,10 @@ function M.render(frame,child,sizeOwner,mobileLayouts)
  if mobileLayouts then layout=mobileLayouts[count>4 and 2 or 1] end
  local box=child('rewardList');local stage=layout.stage
  box:SetAnchoredPosition(stage[1],stage[2]);size(box,stage[3],stage[4],sizeOwner)
- positionHost(box,layout)
- size(box:GetChild('border'),stage[3],stage[4],sizeOwner)
- size(box:GetChild('plate'),stage[3]-Theme.space.border*2,stage[4]-Theme.space.border*2,sizeOwner)
+ if not positionHost(box,layout)then
+  size(box:GetChild('border'),stage[3],stage[4],sizeOwner)
+  size(box:GetChild('plate'),stage[3]-Theme.space.border*2,stage[4]-Theme.space.border*2,sizeOwner)
+ end
  local paper=box:GetChild('v25RewardPaper')
  for _,name in ipairs({'title','subtitle'})do
   local pos=layout[name]
@@ -131,14 +147,7 @@ function M.render(frame,child,sizeOwner,mobileLayouts)
   size(control,pos[3],pos[4],sizeOwner)
   if paper and name=='title' then paper:SetAnchoredPosition(x,y) end
  end
- local row=0
- for _,name in ipairs(names)do
-  local control=child(name);control:SetVisible(not not visible[name])
-  if visible[name]then
-   control:SetAnchoredPosition(layout.rowOrigin[1],layout.rowOrigin[2]-row*layout.rowStep)
-   row=row+1
-  end
- end
+ placeRows(child,visible,layout,material)
  if frame.manual then child('continue'):SetAnchoredPosition(layout.continue[1],layout.continue[2])end
  local caption=child('potionReward');local position=layout.potionLabel
  caption:SetVisible(frame.pendingPotion==true)

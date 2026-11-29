@@ -45,18 +45,20 @@ export function finishOfficialRunBar(root,theme){
  const hud=theme.officialAssets.battleHud,bar=child(root,'topBar');
  bar.position=[0,hud.y];bar.size[1]=hud.height;
  const steel=child(bar,'steel');steel.size[1]=hud.height;steel.colour=hud.barColour;
- for(const name of ['edge','leftRule','rightRule'])child(bar,name).visible=false;
+ bar.children=bar.children.filter(part=>!['edge','leftRule','rightRule','floorIcon'].includes(part.name));
  const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),top=rgb(hud.barTopColour),bottom=rgb(hud.barColour);
- bar.children.splice(bar.children.indexOf(steel)+1,0,
-  {name:'topLight',kind:'container',size:[1280,hud.height],children:Array.from({length:8},(_,i)=>({name:'shade'+i,kind:'image',position:[0,hud.height/2-(i+.5)*hud.height/8],size:[1280,hud.height/8+.05],image:100001,colour:'#'+top.map((v,c)=>Math.round(v+(bottom[c]-v)*i/7).toString(16).padStart(2,'0')).join('')}))},
+ const band=hud.height/8;
+ const shades=Array.from({length:8},(_,i)=>({name:'shade'+i,kind:'image',
+  position:[0,hud.height/2-(i+.5)*band],size:[1280,band+.05],image:100001,
+  colour:'#'+top.map((v,c)=>Math.round(v+(bottom[c]-v)*i/7).toString(16).padStart(2,'0')).join('')}));
+ bar.children.splice(bar.children.indexOf(steel)+1,0,...shades,
   {name:'barShadow',kind:'image',position:[0,-hud.height/2-1.5],size:[1280,3],image:100001,colour:'#000000',opacity:.25});
  const heading=child(bar,'officialHeroHeading');if(heading)heading.text.colour=hud.headingColour;
  const floorX=hud.potionX+(theme.layout.battlePotions.count-1)*hud.potionStep+hud.floorGap;
- bar.children.push({name:'officialStairs',kind:'container',position:[floorX,0],size:[24,20],
-  children:[[-7,0,7,18],[0,-3,7,12],[7,-6,7,6]].map(([x,y,width,height],index)=>({
-   name:'step'+(index+1),kind:'image',image:theme.image.rect,position:[x,y],size:[width,height],colour:'#D6CBA5',
-  })),
- });
+ // The old group only applied a translation. Store its steps in bar coordinates.
+ bar.children.push(...[[-7,0,7,18],[0,-3,7,12],[7,-6,7,6]].map(([x,y,width,height],index)=>({
+  name:'officialStep'+(index+1),kind:'image',image:theme.image.rect,position:[floorX+x,y],size:[width,height],colour:'#D6CBA5',
+ })));
  const title=child(root,'title');
  title.visible=true;title.position=[floorX+33,hud.y];title.size=[34,36];
  Object.assign(title.text,{content:'',fontSize:hud.numberSize,minFontSize:hud.numberSize,autoSize:false,align:'left',colour:'#D6CBA5'});
@@ -86,12 +88,16 @@ export function finishOfficialPotionFace(variant){
  const bottle=child(variant,'bottle'),shadow=child(empty,'dashes');
  shadow.children=[{name:'bottleShadow',kind:'image',image:bottle.image,
   position:[...bottle.position],size:[...bottle.size],colour:'#000000',opacity:.5}];
- for(const name of ['filledShell','fireShell'])for(const node of parts(child(variant,name)))node.visible=false;
+ for(const name of ['filledShell','fireShell']){
+  const shell=child(variant,name),rim=child(shell,'rim');
+  // The battle selection writer still tints each rim. The other leaves never paint.
+  rim.visible=false;shell.children=[rim];
+ }
 }
 
 export function officialRunHudComponent(battle){
  const bar=clone(child(battle,'topBar'));bar.name='officialRunBar';
- bar.children=bar.children.filter(part=>!['battleRoute','floorIcon'].includes(part.name));
+ bar.children=bar.children.filter(part=>part.name!=='battleRoute');
  const resources=Object.fromEntries([['hpIcon','hpIcon'],['hp','player'],['goldIcon','goldIcon'],['gold','piles']]
   .map(([role,name])=>[role,clone(child(battle,name))]));
  const title=clone(child(battle,'title'));

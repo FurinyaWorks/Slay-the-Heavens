@@ -62,6 +62,13 @@ function M.install(ctx)
         ..(not option.enabled and '（当前条件不足）'or'')
     end
 
+    function ctx.clearPreviewCard(box)
+        if ctx.materials then box=ctx.materials:touch(box) end
+        ctx.skinFaces[box],ctx.artFaces[box],ctx.inspectCards[ctx.controlKey(box)]=nil,nil,nil
+        CardDisplay.clearNativeArt(box)
+        if ctx.materials then ctx.materials:drop(box) end
+    end
+
     function ctx.relicText(id,heldRun)
         local data=(heldRun or ctx.self.run).data
         return require('abyss_relic_text').describe(data,id)
@@ -72,6 +79,11 @@ function M.install(ctx)
     ctx.skinFaces={}
 
     ctx.artFaces={}
+    if ctx.options.nodeCardMaterials then
+        ctx.materials=require('abyss_node_ui_materials').new(ctx.options.nodeCardMaterials,function(box)
+            ctx.skinFaces[box]=nil
+        end)
+    end
 
     function ctx.fillNativeCardArt(box, definition, art, uid)
         local kind = Theme.icon.cardArt[definition.type] and definition.type or "status"
@@ -87,6 +99,7 @@ function M.install(ctx)
 
     function ctx.fillCard(box, id, upgraded, look)
         look = look or {}
+        if ctx.materials then box=ctx.materials:ensure(box,look.forgeCell) end
         local definition, display = ctx.card(id) or {}, ctx.self.presentation[id] or {}
         local printedCost, title = definition.cost, displayName(id, display, definition)
         ctx.skinFaces[box]=true

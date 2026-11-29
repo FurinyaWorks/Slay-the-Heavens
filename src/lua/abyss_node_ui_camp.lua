@@ -152,7 +152,15 @@ function M.new(ctx)
         if control.visible ~= visible then ctx.show(control, visible) end
     end
 
+    local function dropMaterial(box,binding)
+        if ctx.materials then
+            ctx.materials:drop(box)
+            binding.face=nil
+        end
+    end
+
     local function forget(box, binding)
+        dropMaterial(box,binding)
         if binding.art then CardDisplay.clearNativeArt(box) end
         ctx.skinFaces[box], bindings[box] = nil, nil
     end
@@ -175,6 +183,7 @@ function M.new(ctx)
         showList(nil)
         for box, binding in pairs(bindings) do
             binding.press = nil
+            dropMaterial(box,binding)
             if box.alive ~= false then pose(box, binding, false) end
             -- Release optional artwork so it can use its native pools in the preview.
             if binding.art then
@@ -202,7 +211,10 @@ function M.new(ctx)
             if list then list.resetScroll = true end
         else
             session, list, queuedNode = nil, nil, nil
-            for _, binding in pairs(bindings) do binding.list, binding.face = nil, nil end
+            for box,binding in pairs(bindings) do
+                dropMaterial(box,binding)
+                binding.list,binding.face=nil,nil
+            end
         end
     end
 
@@ -252,7 +264,7 @@ function M.new(ctx)
         end
         if changed then
             binding.definition = ctx.fillCard(box, card.cardId, card.upgraded, {
-                instance = card, templateKind = 'attack', templateMaterials = true, deferNativeArt = true,
+                instance = card, forgeCell=true, templateKind = 'attack', templateMaterials = true, deferNativeArt = true,
             })
             binding.face, binding.display, binding.data = card, display, owner.run.data
         end

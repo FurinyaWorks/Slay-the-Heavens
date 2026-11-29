@@ -110,7 +110,7 @@ local function create(pool,job)
         retire(pool,{root=root})
         return
     end
-    local entry={root=root,version=0,parts={},nextPart=1}
+    local entry={root=root,version=0,parts={},nextPart=1,qualityTier=job.qualityTier}
     -- Track the allocation before child discovery so a failed bind can clean up.
     pool.incomplete=entry
     root:SetVisible(false)
@@ -129,42 +129,55 @@ local function create(pool,job)
     end
 end
 
-local function mountPart(pool,entry,part)
+local function mountPart(pool,entry,part,job)
     local mount=entry.root
     for _,name in ipairs(part.path)do mount=assert(mount:GetChild(name),'missing deck browser mount '..name) end
     entry.mounting=true
-    entry.parts[part.name]=assert(pool.factory.create(mount,part),'deck browser chunk creation failed')
+    local createPart=job.qualityTier and pool.quality.createBrowserPart or pool.factory.create
+    local control=assert(createPart(mount,part),'deck browser chunk creation failed')
+    entry.parts[part.role or part.name]=control
     entry.mounting=nil
     entry.nextPart=entry.nextPart+1
 end
 
-local function match(entries,models,job)
-    local used,positions={},{}
+local function matchPositions(entries,models,slots,used)
+    local positions={}
     for _,entry in ipairs(entries)do
         if entry.position then positions[entry.position]=entry end
     end
     for i,model in ipairs(models)do
         local entry=positions[i]
-        if entry and M.sameLook(entry.model and entry.model.look,model.look) then job.slots[i],used[entry]=entry,true end
+        if entry and M.sameLook(entry.model and entry.model.look,model.look) then slots[i],used[entry]=entry,true end
     end
-    for i,model in ipairs(models) do
-        if not job.slots[i] then
-            for _,entry in ipairs(entries) do
-                if not used[entry] and M.sameLook(entry.model and entry.model.look,model.look) then
-                    job.slots[i],used[entry]=entry,true
-                    break
-                end
-            end
+end
+
+local function findLook(entries,used,look)
+    for _,entry in ipairs(entries)do
+        if not used[entry] and M.sameLook(entry.model and entry.model.look,look) then return entry end
+    end
+end
+
+local function match(entries,models,job)
+    local used,slots={},job.slots
+    -- Preserve same-position faces, then reuse warm faces elsewhere on the page.
+    matchPositions(entries,models,slots,used)
+    for i,model in ipairs(models)do
+        if not slots[i] then
+            local entry=findLook(entries,used,model.look)
+            if entry then slots[i],used[entry]=entry,true end
         end
     end
+    local available={}
+    for _,entry in ipairs(entries)do
+        if not used[entry] then available[#available+1]=entry end
+    end
+    local nextAvailable=1
     for i=1,#models do
-        if not job.slots[i] then
-            for _,entry in ipairs(entries) do
-                if not used[entry] then
-                    job.slots[i],used[entry]=entry,true
-                    break
-                end
-            end
+        local entry=available[nextAvailable]
+        if not entry then break end
+        if not slots[i] then
+            slots[i],used[entry]=entry,true
+            nextAvailable=nextAvailable+1
         end
     end
     return used
@@ -190,36 +203,21 @@ local function assign(pool,job)
     job.assigned,job.next,job.priorModels=true,1,nil
 end
 
-local function prepare(pool,job)
+local function showHit(hit)
+    if hit.visible~=true then
+        assert(hit:SetVisible(true)~=false,'deck browser hit visibility rejected')
+    end
+end
+
+local function prepareModels(pool,job)
     local i=job.next
-    if not job.assigned then
-        if i<=#job.cards then
-            local instance=job.cards[i]
-            job.models[i]=pool.model(instance,job.priorModels[instance.uid])
-            job.next=i+1
-            return
-        end
-        assign(pool,job)
-        return
-    end
-    if i>#job.cards then
-        assert(pool.container:SetVisible(true)~=false,'deck browser container visibility rejected')
-        if not live(pool,job) then return end
-        job.ready=true
-        return
-    end
-    local entry=job.slots[i]
-    if not entry then
-        assert(#pool.entries+#pool.retired<M.pageSize,'deck browser still owns retired native controls')
-        job.slots[i]=create(pool,job)
-        return -- Template creation is an independent budgeted operation.
-    end
-    assert(entryAlive(entry),'deck browser entry was destroyed')
-    local part=pool.factory.parts and pool.factory.parts[entry.nextPart]
-    if part then
-        mountPart(pool,entry,part)
-        return
-    end
+    if i>#job.cards then return assign(pool,job) end
+    local instance=job.cards[i]
+    job.models[i]=pool.model(instance,job.priorModels[instance.uid])
+    job.next=i+1
+end
+
+local function publishEntry(pool,job,entry,i)
     local model=job.models[i]
     local unchanged=M.sameLook(entry.model and entry.model.look,model.look)
     entry.model=nil
@@ -232,9 +230,7 @@ local function prepare(pool,job)
     entry.position,entry.model,entry.instance=i,model,job.cards[i]
     entry.hit.raycastTarget=true
     if not live(pool,job) then return end
-    if entry.hit.visible~=true then
-        assert(entry.hit:SetVisible(true)~=false,'deck browser hit visibility rejected')
-    end
+    showHit(entry.hit)
     if not live(pool,job) then return end
     if entry.root.visible~=true then
         assert(entry.root:SetVisible(true)~=false,'deck browser entry visibility rejected')
@@ -246,8 +242,37 @@ local function prepare(pool,job)
     job.next=i+1
 end
 
+local function prepare(pool,job)
+    if not job.assigned then return prepareModels(pool,job) end
+    local i=job.next
+    if i>#job.cards then
+        assert(pool.container:SetVisible(true)~=false,'deck browser container visibility rejected')
+        if live(pool,job) then job.ready=true end
+        return
+    end
+    local entry=job.slots[i]
+    if not entry then
+        assert(#pool.entries+#pool.retired<M.pageSize,'deck browser still owns retired native controls')
+        job.slots[i]=create(pool,job)
+        return -- Template creation is an independent budgeted operation.
+    end
+    assert(entryAlive(entry),'deck browser entry was destroyed')
+    assert(entry.qualityTier==job.qualityTier,'stale deck browser quality template')
+    local part=job.parts and job.parts[entry.nextPart]
+    if part then return mountPart(pool,entry,part,job) end
+    publishEntry(pool,job,entry,i)
+end
+
+local function releaseAndVerify(pool)
+    pool:release()
+    if pool.container.alive==false then return true end
+    if #pool.retired>0 then return false end
+    if #pool.container:GetChildren()>0 then recoverShell(pool) end
+    return #pool.retired==0 and #pool.container:GetChildren()==0
+end
+
 function M.new(container,factory,platform,click,startY,model,paint,pick)
-    local pool={container=container,factory=factory,pointerBlocked=platform.pointerBlocked,
+    local pool={container=container,factory=factory,quality=platform.visualQualityFactory,pointerBlocked=platform.pointerBlocked,
         cursor=platform.cursorEvents or {},click=click,startY=startY,model=model,paint=paint,pick=pick,
         entries={},retired={},revision=0,changing=0}
     function pool:cancel(keepFaces)
@@ -284,6 +309,22 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
         if incomplete then retire(self,incomplete) end
         for _,entry in ipairs(entries) do retire(self,entry) end
     end
+    function pool:releaseQuality()
+        if self.stepping or self.changing>0 then return false end
+        -- A native destroy may synchronously request another page paint. Keep
+        -- the transaction locked until the native host has been read back.
+        self.changing=self.changing+1
+        local ok,cleared=pcall(releaseAndVerify,self)
+        self.changing=self.changing-1
+        local verified=ok and cleared
+        self.retirementUnconfirmed=not verified or nil
+        return verified
+    end
+    function pool:retireHidden()
+        if not self.job and not self.incomplete and #self.entries==0 and #self.retired==0
+            and not self.retirementUnconfirmed and not self.stepping and self.changing==0 then return true end
+        return self:releaseQuality()
+    end
     function pool:request(cards)
         local revision=self:cancel(#cards>0)
         if self.revision~=revision or self.dead then return end
@@ -300,7 +341,12 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
             local cached=entry.model
             if cached then priorModels[cached.instance.uid]=cached end
         end
-        self.job={cards=cards,models={},priorModels=priorModels,slots={},next=1,yielded=false,ready=#cards==0}
+        local tier,parts
+        if self.quality and self.quality.browserParts then
+            tier,parts=self.quality.browserParts()
+            if tier then assert(#parts==5,'quality browser requires five material chunks') end
+        end
+        self.job={qualityTier=tier,parts=parts or self.factory.parts,cards=cards,models={},priorModels=priorModels,slots={},next=1,yielded=false,ready=#cards==0}
     end
     function pool:step()
         local job=self.job

@@ -26,6 +26,7 @@ function H.control(spec,parent)
  local c={name=spec.name,parent=parent,children={},listeners={},visible=spec.visible~=false,
   text=spec.text and spec.text.content or '',scale={1,1,1}}
  function c:GetChild(name)return self.children[name]end
+ function c:GetChildren()local out={} for _,child in pairs(self.children)do out[#out+1]=child end return out end
  function c:SetVisible(value)assert(type(value)=='boolean');self.visible=value end
  function c:SetImage(source,id)assert(source=='static' and type(id)=='number');self.imageId=id end
  function c:SetSizeDelta(width,height)
@@ -33,6 +34,7 @@ function H.control(spec,parent)
      self.size={width,height};self.sizeDeltaX,self.sizeDeltaY=width,height
  end
  function c:SetLocalScale(x,y,z)self.scale={x,y,z}end
+ function c:SetLocalRotation(x,y,z)self.rotation={x,y,z}end
  function c:SetAnchoredPosition(x,y)self.x,self.y=x,y end
  function c:AddCursorEventListener(event,fn)assert(not self.listeners[event]);self.listeners[event]=fn end
  function c:emit(event,id)return assert(self.listeners[event],event)({touchId=id})end
@@ -65,11 +67,12 @@ function H.boolean(r,wanted)
  end
  error('bounded seeded boolean input missing')
 end
-function H.setup(run,map)
+function H.setup(run,map,options)
  local host=H.control({name='host',children={assert(find(Layout,'nodePanel'))}})
  local root=host:GetChild('nodePanel');local changes={}
- local ui=H.UI.new(root,run,map,Presentation,'click',function(ok,why)changes[#changes+1]={ok,why}end,
-  {cursorEvents=events,imageSource='static',color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end})
+ local platform={cursorEvents=events,imageSource='static',color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end}
+ for name,value in pairs(options or {})do platform[name]=value end
+ local ui=H.UI.new(root,run,map,Presentation,'click',function(ok,why)changes[#changes+1]={ok,why}end,platform)
  ui:setVisible(true)
  local function get(path)
   local node=root;for part in path:gmatch('[^/]+')do node=assert(node:GetChild(part),path)end;return node
