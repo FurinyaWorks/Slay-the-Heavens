@@ -225,6 +225,29 @@ function M.install(owner, ownership, host, dependencies)
         preview.text = loss and loss.loss > 0 and (loss.hp <= 0 and '击杀' or '−' .. number(loss.loss)) or ''
         if loss and loss.loss > 0 then box:GetChild('hpFill').fillAmount = math.max(0, loss.hp / enemy.maxHp) end
     end
+    local function paintTargetTone(box,enemy,x,y,portrait,dim)
+        local base=C.text
+        local tone={r=base.r,g=base.g,b=base.b,a=dim and 102 or 255}
+        dependencies.tint(box:GetChild('portrait'),tone)
+        paintEnemyArt(host,box,enemy,x,y,portrait,tone,dim)
+    end
+    -- A tap changes the existing actor's target markers and tint only.
+    local function renderSelectionTargets(frame)
+        local pending=pendingCardTarget(frame)
+        local rows=EnemyView.slots(frame.battle,owner.feedback)
+        local shown=owner.feedback.enemyRows
+        if not shown or #rows~=#shown then return false end
+        for slot,entry in ipairs(rows) do
+            local box=host.monsterSurfaces:find(entry.id)
+            if entry.actor~=shown[slot].actor or not box or box.alive==false then return false end
+            local selected=enemyHighlighted(frame,entry.actor,entry.index,pending)==true
+            local dim=pending and not selected
+            local x,_,portrait,_,y=dependencies.enemySlot(#rows,slot,entry.actor)
+            host.paintTargets(box,selected,dependencies.tint)
+            paintTargetTone(box,entry.actor,x,y,portrait,dim)
+        end
+        return true
+    end
     local function renderEnemySlot(frame, box, entry, slot, count, aim)
         local enemy = entry.actor
         local x, width, portrait, step, y = dependencies.enemySlot(count, slot, enemy)
@@ -243,10 +266,7 @@ function M.install(owner, ownership, host, dependencies)
         box:GetChild('hit'):SetSizeDelta(geometry.hitWidth,geometry.hitHeight)
         box:GetChild('hit'):SetAnchoredPosition(geometry.hitX-x,geometry.hitY-y)
         local dim = (aim.pendingTarget or owner.potionAim ~= nil) and not selected
-        local portraitTone = C.text
-        local tone={r=portraitTone.r,g=portraitTone.g,b=portraitTone.b,a=dim and 102 or 255}
-        dependencies.tint(box:GetChild('portrait'),tone)
-        paintEnemyArt(host,box,enemy,x,y,portrait,tone,dim)
+        paintTargetTone(box,enemy,x,y,portrait,dim)
         renderDamagePreview(box, enemy, portrait, width, loss)
         renderEnemyIntent(box, enemyIntentFace(frame, enemy, entry.index), portrait,geometry,
             enemyIntentAllowed(enemy,frame.battle),host.monsterIntentParticles:alpha(enemy.id))
@@ -443,7 +463,7 @@ function M.install(owner, ownership, host, dependencies)
 
     return {
         updateEnemyNames=updateEnemyNames, updateEnemyIntents=updateEnemyIntents, pendingCardTarget=pendingCardTarget, enemyHighlighted=enemyHighlighted, enemyIntentFace=enemyIntentFace, renderEnemyIntent=renderEnemyIntent, enemyAimProjection=enemyAimProjection,
-        renderDamagePreview=renderDamagePreview, enemyPortraitIcon=enemyPortraitIcon, renderEnemySlot=renderEnemySlot, renderEnemies=renderEnemies, renderDetails=renderDetails,
+        renderSelectionTargets=renderSelectionTargets, renderDamagePreview=renderDamagePreview, enemyPortraitIcon=enemyPortraitIcon, renderEnemySlot=renderEnemySlot, renderEnemies=renderEnemies, renderDetails=renderDetails,
         renderRewardActions=renderRewardActions, renderContinue=renderContinue, bindPotionSlots=bindPotionSlots, boundPotion=boundPotion, renderPotions=renderPotions,
         potionSelected=potionSelected, paintPotionShell=paintPotionShell
     }

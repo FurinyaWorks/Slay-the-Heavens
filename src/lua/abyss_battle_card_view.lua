@@ -181,6 +181,36 @@ local function handMetadata(view,fighting)
     local battle=fighting and view.run and view.run.combat
     if battle then return battle,battle.turn,#battle.hand end
 end
+local function copyFields(value)
+    local fields={}
+    for key,field in pairs(value) do fields[key]=field end
+    return fields
+end
+local function sameFields(value,fields)
+    for key,field in pairs(value) do if fields[key]~=field then return false end end
+    for key in pairs(fields) do if value[key]==nil then return false end end
+    return true
+end
+local function selectionFaceFor(view,context,source,aimUid)
+    if not context.active or aimUid or view.potionAim then return end
+    local battle=context.battle
+    local slots={}
+    for i,card in ipairs(battle.hand) do
+        local display=context.presentation[card.cardId]
+        slots[i]={fields=copyFields(card),display=display,nativeArt=display.nativeArt,base=battle.catalog.cards[card.cardId]}
+    end
+    return {data=context.data,presentation=context.presentation,source=source,target=view.target,slots=slots,
+        energy=battle.energy,statuses=copyFields(battle.player.statuses)}
+end
+local function sameSelectionCards(face,battle)
+    if face.energy~=battle.energy or not sameFields(battle.player.statuses,face.statuses) then return false end
+    for i,card in ipairs(battle.hand) do
+        local slot=face.slots[i]
+        if not slot or slot.display~=face.presentation[card.cardId] or slot.base~=battle.catalog.cards[card.cardId]
+            or slot.nativeArt~=slot.display.nativeArt or not sameFields(card,slot.fields) then return false end
+    end
+    return true
+end
 local function localBattle(view)
     local run=view.run
     if Theme.presentationProfile~='official-assets-first' or not view.active or view.busy
@@ -417,6 +447,7 @@ function M.new(view, controls)
     local handSuspended=false
     local handPaint=0
     local handPlayable=false
+    local selectionFace
     -- Ten physical hand slots own their native animation handles until explicit
     -- release. Weak leaf caches alone cannot retire Tweens after userdata GC.
     local glowBoxes={}
@@ -570,6 +601,7 @@ function M.new(view, controls)
         handPaint=handPaint+1
         local paint=handPaint
         handSuspended=false
+        selectionFace=nil
         local context = { data = data, presentation = presentation, battle = battle, fighting = fighting,run=view.run,
             active = active, reward = reward, rewards = picking and Run.rewardOptions(view.run) or {} }
         local aimUid, aimTarget = currentAim(view,dragTarget)
@@ -590,6 +622,7 @@ function M.new(view, controls)
         previousPiles=pileMembership(fighting and battle)
         openingHand=false
         handPlayable=playable
+        selectionFace=selectionFaceFor(view,context,controls.platform.imageSource,aimUid)
         if selectedBox then selectedBox:SetAsLastSibling() end
         return playable
     end
@@ -611,7 +644,7 @@ function M.new(view, controls)
                 writeBorder(box,definition,Combat.canPlay(battle,instance.uid,view.target),hot)
             end
         end
-        if entry.selected~=selected then
+        if entry.selected~=selected and Theme.presentationProfile=='official-assets-first' then
             local rim=entry.box:GetChild('nativePlayableRim')
             CardGlow.bind(entry.box,rim,rim.visible,controls.platform,selected,instance.uid)
             entry.selected=selected
@@ -631,6 +664,15 @@ function M.new(view, controls)
         end
         if changed then raiseHand(battle,handPoses) end
         return handPaint==paint
+    end
+    local function refreshSelection(battle)
+        local face=selectionFace
+        if not face or face.data~=view.data or face.presentation~=view.presentation
+            or face.source~=controls.platform.imageSource or face.target~=view.target then return false end
+        if handSuspended or view.cardAim or view.info or view.carry or view.gesture or child('dragLayer').visible
+            or not matchingHand(view,battle,geometryPorts()) then return false end
+        if eventTail~=battle.events[#battle.events] or not sameSelectionCards(face,battle) then return false end
+        return refreshHandFocus(battle)
     end
     local function refreshHover()
         local battle=localBattle(view)
@@ -693,7 +735,7 @@ function M.new(view, controls)
         for _,box in pairs(glowBoxes)do CardGlow.clear(box)end
         glowBoxes={}
     end
-    return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = renderDrag, refreshHover=refreshHover,
+    return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = renderDrag, refreshHover=refreshHover, refreshSelection=refreshSelection,
         refreshAim=refreshAim, refreshRetiredDrag=refreshRetiredDrag, update=update, destroy=destroy }
 end
 return M

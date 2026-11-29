@@ -305,17 +305,28 @@ function M.install(owner, ownership, host, dependencies)
         dependencies.notice(ok and "卡牌已加入牌组。" or reasons[reason] or "当前无法领取奖励。")
         refresh(ok)
     end
+    local function refreshSelection()
+        reconcileSelection()
+        local run=dependencies.prepareRenderInputs(owner)
+        if not dependencies.handHoverReady() then owner.hover,owner.handHover=nil,nil end
+        local battle=run.combat
+        if not host.cardView.refreshSelection(battle) then return owner:render() end
+        local frame={battle=battle,run=run,fighting=true,active=true}
+        local revision=owner.rewardRender
+        if not dependencies.renderSelectionTargets(frame) then return owner:render() end
+        if owner.rewardRender==revision then dependencies.renderPlayArea(frame) end
+    end
     local function selectCombatCard(index, run)
         dependencies.cancelPotionAim("已取消药水瞄准。")
         local instance = run.combat.hand[index]
         if not instance then return end
         owner.selectionEpoch = (owner.selectionEpoch or 0) + 1
-        if owner.selected == instance.uid then owner.selected = nil dependencies.notice("") refresh() return end
+        if owner.selected == instance.uid then owner.selected = nil dependencies.notice("") refreshSelection() return end
         local ok, reason = Combat.canPlay(run.combat, instance.uid, owner.target)
         if not ok then dependencies.notice(reasons[reason] or "当前无法使用这张牌。") refresh() return end
         owner.selected = instance.uid
         dependencies.notice("")  -- STS 式：选牌只靠抬起/发光反馈，不显示任何教学字幕
-        refresh()
+        refreshSelection()
     end
     function owner:playSlot(index)
         local run = self.run
