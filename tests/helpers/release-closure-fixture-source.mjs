@@ -1,3 +1,4 @@
+import {beforeHotfixChoiceOwnership} from './hotfix-choice-ownership-source.mjs';
 import {beforeHotfixDeckVisibility} from './hotfix-deck-visibility-source.mjs';
 import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import {beforeHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
@@ -2706,6 +2707,7 @@ export function beforeIntentVisibilityComparison(path,raw){
 }
 
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeHotfixChoiceOwnership(path,raw);
  raw=beforeIntentVisibilityComparison(path,raw);
  raw=beforeHotfixAbandonedMatchSource(path,raw);
  raw=beforeHotfixDeckVisibility(path,raw);

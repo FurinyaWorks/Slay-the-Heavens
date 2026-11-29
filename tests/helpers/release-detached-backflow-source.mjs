@@ -1,3 +1,4 @@
+import {beforeHotfixChoiceOwnership} from './hotfix-choice-ownership-source.mjs';
 import {beforeHotfixDeckVisibility} from './hotfix-deck-visibility-source.mjs';
 import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import assert from 'node:assert/strict';
@@ -2241,6 +2242,81 @@ const rewardHostPublicationReplay=Object.freeze({
   }
  ]
 });
+const choiceOwnershipReplayContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/hotfix-node-destroy-source.mjs",
+  "beforeSha256": "9732a361a8314ab89b9e88b251e0e984cac521158dea6cdc64a4bc374be3effd",
+  "beforeBlob": "cc318f4a829df21ce297569603f3575d36b991ae",
+  "afterSha256": "0edbab94bd1c76e18a52fda3b828680f6d36ef89cec0f7d5dc03a7a545c9031c",
+  "afterBlob": "599a91be912ab210755df031a5ccd7f5697785e0",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import assert from 'node:assert/strict';",
+    "after": "import {beforeHotfixChoiceOwnership,beforeCurrentChoiceOwnership} from './hotfix-choice-ownership-source.mjs';\nimport assert from 'node:assert/strict';"
+   },
+   {
+    "at": 551,
+    "before": "export function beforeHotfixNodeDestroy(path,raw){\n const beforePointer=beforeCurrentNodePointer(path,raw);",
+    "after": "export function beforeHotfixNodeDestroy(path,raw){\n raw=beforeHotfixChoiceOwnership(path,raw);\n const beforePointer=beforeCurrentNodePointer(path,raw);"
+   },
+   {
+    "at": 559,
+    "before": " return (path,...args)=>{\n  const raw=read(path,...args);\n  if(!path.startsWith('src/lua/'))return raw;",
+    "after": " return (path,...args)=>{\n  const raw=beforeCurrentChoiceOwnership(path,read(path,...args));\n  if(!path.startsWith('src/lua/'))return raw;"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/release-closure-fixture-source.mjs",
+  "beforeSha256": "8ab229504fef07a7c313655fb51363987d29d83725f3bfc87ee873b8aa628760",
+  "beforeBlob": "768ed76c5ef2fa4036befb88e00aa985245363ed",
+  "afterSha256": "b73e09b8a481e87994acd0454894a2fcfb7565a30d403751c28681753b1ce336",
+  "afterBlob": "ef60699207a517fd4ef0477b0e5761b1fd8f38e7",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import {beforeHotfixDeckVisibility} from './hotfix-deck-visibility-source.mjs';",
+    "after": "import {beforeHotfixChoiceOwnership} from './hotfix-choice-ownership-source.mjs';\nimport {beforeHotfixDeckVisibility} from './hotfix-deck-visibility-source.mjs';"
+   },
+   {
+    "at": 2708,
+    "before": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeIntentVisibilityComparison(path,raw);",
+    "after": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixChoiceOwnership(path,raw);\n raw=beforeIntentVisibilityComparison(path,raw);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/release-enemy-clearance-source.mjs",
+  "beforeSha256": "1e11f2ed8a5027c0e9ea3a1573ca14971500389cf314b58a7f9fc4c890bb96e2",
+  "beforeBlob": "697b1ff99a3796b551d7b5fee08a577e3680a6d5",
+  "afterSha256": "6e142f244e270b6c90c68afb3ded5f8d492685cf4ec1c10f946c2f90f2799c66",
+  "afterBlob": "c91d395b826bb23528ce7d92283b1fdcea5e6ac6",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import {beforeHotfixDeckVisibility,hotfixDeckVisibilityIdentity} from './hotfix-deck-visibility-source.mjs';",
+    "after": "import {beforeHotfixChoiceOwnership,hotfixChoiceOwnershipIdentity} from './hotfix-choice-ownership-source.mjs';\nimport {beforeHotfixDeckVisibility,hotfixDeckVisibilityIdentity} from './hotfix-deck-visibility-source.mjs';"
+   },
+   {
+    "at": 530,
+    "before": "export function releaseEnemyClearanceIdentity(path,source) {\n const visibility=hotfixDeckVisibilityIdentity(path,source);",
+    "after": "export function releaseEnemyClearanceIdentity(path,source) {\n const choiceOwner=hotfixChoiceOwnershipIdentity(path,source);\n if(choiceOwner)return choiceOwner;\n const visibility=hotfixDeckVisibilityIdentity(path,source);"
+   },
+   {
+    "at": 545,
+    "before": "export function releaseEnemyClearanceStage(path,source) {\n source=beforeHotfixDeckVisibility(path,source);",
+    "after": "export function releaseEnemyClearanceStage(path,source) {\n source=beforeHotfixChoiceOwnership(path,source);\n source=beforeHotfixDeckVisibility(path,source);"
+   },
+   {
+    "at": 759,
+    "before": "export function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeHotfixDeckVisibility(path,raw);",
+    "after": "export function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeHotfixChoiceOwnership(path,raw);\n raw=beforeHotfixDeckVisibility(path,raw);"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2309,6 +2385,8 @@ export const currentDetachedInputs=Object.freeze({
  ...Object.fromEntries(intentVisibilityReplay.map(row=>[row.path,row.afterSha256])),
  [intentVisibilityIntegrationReplay.path]:intentVisibilityIntegrationReplay.afterSha256,
  [rewardHostPublicationReplay.path]:rewardHostPublicationReplay.afterSha256,
+ ...Object.fromEntries(choiceOwnershipReplayContinuations.map(row=>[row.path,row.afterSha256])),
+ 'tests/helpers/hotfix-choice-ownership-source.mjs':'5dd5032eaf8fcccb3d28dd72886aa2de575d59ef3ee16c677aaf1903f128e3f6',
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2568,6 +2646,8 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforeHotfixChoiceOwnership(path,raw);
+ for(const row of choiceOwnershipReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,rewardPublicationReplay);
  raw=beforePreviewClosureContinuation(path,raw,rewardHostPublicationReplay);
  raw=beforePreviewClosureContinuation(path,raw,coveredHandHelperReplay);
