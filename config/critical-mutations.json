@@ -80,6 +80,16 @@
     "assertionSource": "assert(not ok and why==expected,"
   },
   {
+    "id": "emerald-stale-battle",
+    "source": "src/lua/abyss_emerald_rewards.lua",
+    "before": " or battle.combatGeneration~=owner.combatGeneration",
+    "after": "",
+    "test": "tests/lua/emerald_key_run.lua",
+    "caseName": "emerald key refuses a different battle generation before claim",
+    "marker": "[ABYSS_ASSERT emerald-stale-battle:an offer cannot outlive its battle generation]",
+    "assertionSource": "assert(claimed==false and why=='no_pending_emerald_key',"
+  },
+  {
     "id": "neow-stale-purge",
     "source": "src/lua/abyss_neow.lua",
     "before": "if not card or not find(candidates(run,kind),id,'uid')then",

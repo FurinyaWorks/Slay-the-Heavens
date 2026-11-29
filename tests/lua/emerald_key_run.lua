@@ -4,7 +4,11 @@ local R=require('abyss_sts_random')
 assert(type(Run.freezeMapContext)=='function','missing Run trusted map-birth boundary')
 assert(type(Run.claimEmeraldKey)=='function','missing independent Emerald claim')
 local count=0
-local function test(fn)fn();count=count+1;print('PASS emerald run '..count)end
+local mutationCase=rawget(_G,'ABYSS_MUTATION_CASE')
+local function test(fn,name)
+ if mutationCase and mutationCase~=name then return end
+ fn();count=count+1;print('PASS emerald run '..count)
+end
 test(function()
  local run,map=F.fixture();local birth=assert(Run.mapContext(run))
  assert(birth.endingUnlocked and not birth.emeraldOwned)
@@ -45,6 +49,20 @@ test(function()
  local run,map,id=F.fixture(true);assert(Nodes.enter(run,map,id));local rewards=F.victory(run)
  assert(rewards.emeraldKey and #rewards.relics==2 and not rewards.emeraldKey.relicLink)
  local gold,held=run.gold,#run.relics
+ local battle,flow,offer=run.combat,run.nodeFlow,rewards.emeraldKey
+ local generation=battle.combatGeneration
+ assert(generation==offer.combatGeneration and Run.canClaimEmeraldKey(run))
+ -- Keep the original reward and move only its battle to a stale generation.
+ battle.combatGeneration=generation+1
+ local before=F.snapshot(run)
+ local claimed,why=Run.claimEmeraldKey(run)
+ assert(claimed==false and why=='no_pending_emerald_key',
+  '[ABYSS_ASSERT emerald-stale-battle:an offer cannot outlive its battle generation] '..tostring(claimed)..' '..tostring(why))
+ assert(not Run.canClaimEmeraldKey(run) and not run.keys.emerald and not offer.claimed)
+ F.same(run,before)
+ assert(run.combat==battle and run.nodeFlow==flow and run.rewards==rewards and rewards.emeraldKey==offer)
+ battle.combatGeneration=generation
+ assert(Run.canClaimEmeraldKey(run))
  assert(Run.claimEmeraldKey(run));assert(run.keys.emerald and run.rewards.emeraldKey.claimed)
  assert(run.gold==gold and #run.relics==held and not run.rewards.goldClaimed)
  assert(not Run.claimEmeraldKey(run))
@@ -52,7 +70,7 @@ test(function()
  assert(#run.relics==held+2 and run.rewards.relics[1].claimed and run.rewards.relics[2].claimed)
  assert(Run.claimGoldReward(run));assert(run.gold>gold)
  assert(not Run.mapContext(run).emeraldOwned,'this map keeps its pre-claim birth context')
-end)
+end,'emerald key refuses a different battle generation before claim')
 test(function()
  local run,map,id=F.fixture();assert(Nodes.enter(run,map,id));F.victory(run)
  local offer=run.rewards.emeraldKey
@@ -74,4 +92,5 @@ test(function()
  run,map,id=F.fixture();assert(Nodes.enter(run,map,id));run.combat.player.hp=0
  assert(Run.finishCombat(run));assert(run.phase=='defeat'and not run.rewards and not run.keys.emerald)
 end)
-print('EMERALD_KEY_RUN 6 groups; 0 failed; natural/platform NOT_RUN')
+assert(not mutationCase or count==1,'unknown or duplicate Emerald Key mutation case')
+print('EMERALD_KEY_RUN '..count..' groups; 0 failed; natural/platform NOT_RUN')
