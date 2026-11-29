@@ -1,4 +1,4 @@
-// Exact v2.1.2 test-only #949 fixture continuation into frozen historical CI.
+// Exact v2.1.2 test-only fixture continuation into frozen historical CI.
 // Present-day Lua execution and its raw discovery always use the current tests.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -7,6 +7,30 @@ import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 const hash=source=>createHash('sha256').update(source).digest('hex');
 const blob=source=>createHash('sha1').update(`blob ${Buffer.byteLength(source)}\0`).update(source).digest('hex');
 const rows={
+ "tests/lua/support/official_background_native_fixture.lua": {
+  "path": "tests/lua/support/official_background_native_fixture.lua",
+  "beforeSha256": "b7e4e67a55eeaa593cd5d511b9001f31ae9dd40fbb672c241324af599670186b",
+  "beforeBlob": "411240107ced3aaa65b56254fa8fe384b1d8331a",
+  "afterSha256": "362938fe41a9b602bc54c0513f3cc195a5181989c856936c7b8a29764b8efe1a",
+  "afterBlob": "3237e779e0d4db36353fd5d212f78163fa9532e1",
+  "hunks": [
+   {
+    "at": 60,
+    "before": "  assert(F.start(self.ui));assert(self.attempts==0,'ordinary play eagerly created artwork')\n  for _=1,80 do\n   if not self.ui.starting and not self.ui.prologue:covering()and not self.ui.pageReveal:covered()then break end\n   OnUpdate(0.05)",
+    "after": "  local function pageReady()\n   return not self.ui.starting and not (self.ui.prologue and self.ui.prologue:covering()) and not self.ui.pageReveal:covered()"
+   },
+   {
+    "at": 63,
+    "before": "  assert(self.ui.run and not self.ui.starting and not self.ui.prologue:covering()and not self.ui.pageReveal:covered(),'native artwork opening did not finish')",
+    "after": "  local function finishPage()\n   for _=1,240 do\n    if pageReady()then return end\n    assert(self.ui.pageReveal.state~='failed',self.ui.pageReveal.error)\n    OnUpdate(0.05)\n   end\n   error('native artwork opening did not finish')\n  end\n  finishPage();assert(self.ui:start())\n  finishPage();assert(self.ui:selectCharacter('traveler'))\n  finishPage();assert(self.ui:selectElement('ironclad'))\n  finishPage();assert(self.ui:confirmCharacter())\n  assert(self.attempts==0,'ordinary play eagerly created artwork')\n  finishPage()\n  assert(self.ui.run and pageReady(),'native artwork opening did not finish')"
+   },
+   {
+    "at": 80,
+    "before": "  assert(self.root:GetChild('menuPanel'):GetChild('result'):GetChild('viewEasterEgg'):GetChild('hit').click())",
+    "after": "  finishPage()\n  assert(self.root:GetChild('menuPanel'):GetChild('result'):GetChild('viewEasterEgg'):GetChild('hit').click())"
+   }
+  ]
+ },
  "tests/lua/library_event_rng.lua": {
   "path": "tests/lua/library_event_rng.lua",
   "beforeSha256": "ad4cb9658539a64f00897a083a3a98ad0a55c821f256f2107f43a94878de9a9e",
@@ -129,7 +153,7 @@ export function beforeHotfixV212RelicFixtureSource(path,source){
  if(lf.includes('\r')||(source!==lf&&source!==lf.replaceAll('\n','\r\n'))
    ||hash(lf)!==row.afterSha256||blob(lf)!==row.afterBlob)return source;
  const prior=restoreExactFixtureHunks(row,path,lf);
- assert.equal(hash(prior),row.beforeSha256,'exact original #949 fixture: '+path);
- assert.equal(blob(prior),row.beforeBlob,'exact original #949 fixture Git blob: '+path);
+ assert.equal(hash(prior),row.beforeSha256,'exact original Hotfix fixture: '+path);
+ assert.equal(blob(prior),row.beforeBlob,'exact original Hotfix fixture Git blob: '+path);
  return source===lf?prior:prior.replaceAll('\n','\r\n');
 }
