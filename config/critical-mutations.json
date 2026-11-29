@@ -38,5 +38,15 @@
     "caseName": "potion finalization failure preserves complete state and original references",
     "marker": "[ABYSS_ASSERT M4:finalization atomic]",
     "assertionSource": "assert(called and ok == false and reason =="
+  },
+  {
+    "id": "map-winged-replay",
+    "source": "src/lua/abyss_map.lua",
+    "before": "not array(snapshot.wingedJumps,3)",
+    "after": "not array(snapshot.wingedJumps,2)",
+    "test": "tests/lua/rare_relics_nodes.lua",
+    "caseName": "restored Winged Greaves path retains the full three-jump budget",
+    "marker": "[ABYSS_ASSERT map-winged-replay:authorized jump restores]",
+    "assertionSource": "assert(restored and restored.currentNodeId==map.currentNodeId,"
   }
 ]
