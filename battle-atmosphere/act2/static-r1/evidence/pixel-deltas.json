@@ -1,0 +1,50 @@
+{
+  "1280": {
+    "changedPixels": 86084,
+    "maxRGBDelta": 89,
+    "maxDifferenceBBox": [
+      0,
+      128,
+      1280,
+      423
+    ],
+    "enemyIntentQuietRegionXYXY": [
+      700,
+      140,
+      1150,
+      225
+    ],
+    "enemyIntentQuietRegionChangedPixels": 0,
+    "lowerFloorAndCardsXYXY": [
+      0,
+      428,
+      1280,
+      720
+    ],
+    "lowerFloorAndCardsChangedPixels": 0
+  },
+  "1560": {
+    "changedPixels": 144660,
+    "maxRGBDelta": 89,
+    "maxDifferenceBBox": [
+      0,
+      128,
+      1560,
+      423
+    ],
+    "enemyIntentQuietRegionXYXY": [
+      840,
+      140,
+      1290,
+      225
+    ],
+    "enemyIntentQuietRegionChangedPixels": 0,
+    "lowerFloorAndCardsXYXY": [
+      0,
+      428,
+      1560,
+      720
+    ],
+    "lowerFloorAndCardsChangedPixels": 0
+  }
+}

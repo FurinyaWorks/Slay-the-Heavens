@@ -1,0 +1,185 @@
+{
+  "browser": "138.0.7204.0",
+  "htmlSha256": "6b9b4ded54405e9ebe75313fdf7b22fcdc8d6d58051334991d2049745537cf64",
+  "samples": 191,
+  "period": 5700,
+  "visibleSamples": 79,
+  "maxRGBDelta": 49,
+  "maxChangedPixels": 233,
+  "checkpoints": {
+    "0": {
+      "state": {
+        "ready": true,
+        "enabled": true,
+        "other": 26,
+        "lease": 2,
+        "rendered": 0,
+        "load": 28,
+        "frame": 0,
+        "pendingRaf": true,
+        "staticRows": 249,
+        "period": 5700,
+        "enter": 720,
+        "duration": 2400,
+        "headId": 106057,
+        "tailId": 100003,
+        "head": null,
+        "velocity": [
+          -58.516666666666666,
+          -24.083333333333332
+        ],
+        "dirty": [
+          448,
+          195,
+          195,
+          94
+        ],
+        "mooring": "between Depth and Gallery/Paving"
+      },
+      "pixels": {
+        "max": 0,
+        "n": 0,
+        "d10": 0,
+        "bbox": null
+      },
+      "raf": 1
+    },
+    "1200": {
+      "state": {
+        "ready": true,
+        "enabled": true,
+        "other": 26,
+        "lease": 2,
+        "rendered": 2,
+        "load": 28,
+        "frame": 16,
+        "pendingRaf": true,
+        "staticRows": 249,
+        "period": 5700,
+        "enter": 720,
+        "duration": 2400,
+        "headId": 106057,
+        "tailId": 100003,
+        "head": {
+          "ms": 480,
+          "x": 572.912,
+          "y": 252.44,
+          "ha": 0.38823529411764707,
+          "ta": 0.27058823529411763
+        },
+        "velocity": [
+          -58.516666666666666,
+          -24.083333333333332
+        ],
+        "dirty": [
+          448,
+          195,
+          195,
+          94
+        ],
+        "mooring": "between Depth and Gallery/Paving"
+      },
+      "pixels": {
+        "max": 46,
+        "n": 226,
+        "d10": 137,
+        "bbox": [
+          566,
+          245,
+          603,
+          265
+        ]
+      },
+      "raf": 1
+    },
+    "1590": {
+      "state": {
+        "ready": true,
+        "enabled": true,
+        "other": 26,
+        "lease": 2,
+        "rendered": 2,
+        "load": 28,
+        "frame": 29,
+        "pendingRaf": true,
+        "staticRows": 249,
+        "period": 5700,
+        "enter": 720,
+        "duration": 2400,
+        "headId": 106057,
+        "tailId": 100003,
+        "head": {
+          "ms": 870,
+          "x": 550.0905,
+          "y": 243.0475,
+          "ha": 0.38823529411764707,
+          "ta": 0.27058823529411763
+        },
+        "velocity": [
+          -58.516666666666666,
+          -24.083333333333332
+        ],
+        "dirty": [
+          448,
+          195,
+          195,
+          94
+        ],
+        "mooring": "between Depth and Gallery/Paving"
+      },
+      "pixels": {
+        "max": 41,
+        "n": 223,
+        "d10": 129,
+        "bbox": [
+          543,
+          236,
+          579,
+          256
+        ]
+      },
+      "raf": 1
+    },
+    "5700": {
+      "state": {
+        "ready": true,
+        "enabled": true,
+        "other": 26,
+        "lease": 2,
+        "rendered": 0,
+        "load": 28,
+        "frame": 80,
+        "pendingRaf": true,
+        "staticRows": 249,
+        "period": 5700,
+        "enter": 720,
+        "duration": 2400,
+        "headId": 106057,
+        "tailId": 100003,
+        "head": null,
+        "velocity": [
+          -58.516666666666666,
+          -24.083333333333332
+        ],
+        "dirty": [
+          448,
+          195,
+          195,
+          94
+        ],
+        "mooring": "between Depth and Gallery/Paving"
+      },
+      "pixels": {
+        "max": 0,
+        "n": 0,
+        "d10": 0,
+        "bbox": null
+      },
+      "raf": 1
+    }
+  },
+  "attackAttribution": "none; environmental prototype",
+  "fullyAtomic": true,
+  "errors": [],
+  "external": []
+}

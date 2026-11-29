@@ -1,0 +1,325 @@
+{
+  "renderer": "7fb3af67d6fd775f5662c1ca0d90748cc94d5627",
+  "rendererFiles": {
+    "studio/host-png.js": "166a2dccefb760707507260e93d03f4da9d7dfb5",
+    "studio/assets/image-stretch.js": "c4b43abc6e85f4c9b496e05e3eb7eda7d9309150",
+    "studio/assets/catalog.js": "b8009a2e24141e475f6bf28978da1ba0bfead4e3",
+    "studio/ui/layout.js": "91b919d2b8472aeb3188aec4d20bfc7e6d5a075a",
+    "studio/play/image-fill.js": "0f50618645d944a34bec3bc4e801f1a85046752c",
+    "studio/play/image-mask.js": "962872782d3c1b506a948829cd51be09d363da60",
+    "studio/assets/raster.js": "69b55f31da63ba4d2bdec11b96a4983b2aad4252",
+    "studio/assets/primitives.js": "75e936b1696218ca1ee71cf3e9c19418357d510e",
+    "studio/play/scroll-geometry.js": "4bd46e695a115f185cd9f079773931b38efc36a3",
+    "studio/host/local-font.js": "79db32cced4e8fc8634633e97528b01fef265764",
+    "studio/play/text-layout.js": "6e72f2f113df86b9a9a1f8c27e7302e61116d96a",
+    "studio/play/rich-text-paint.js": "a5d88d5b05f0e4258a2379f8e400e4a0ebbf7cfb",
+    "studio/play/key-hint-paint.js": "fe8568d73b1635bae0f2b68824bfcc7c0dab6a71",
+    "studio/assets/prefab-catalog.js": "6cc3a5cb699599dd092b3eeae432dc7a9f35a4e0",
+    "studio/constants.js": "68c2144e478af063e6407b2601f98d1b714ec0e9",
+    "studio/play/image-mask-raster.js": "b2eab0afe1f39416ac1561a7db39289a69caf2d6",
+    "studio/fonts.js": "49b48417be2472de2adb231aff6415506f3629a1",
+    "studio/host/font-config.js": "86992298925d716d2758f335c695d53b7d36bbcf",
+    "studio/play/rich-text.js": "87c869d1c40c116e049f5d0abca291cb0134e886"
+  },
+  "canvasNpmVersion": "0.1.100",
+  "atlasCatalogueSha256": "e59e5bb00b042cf948a60a59281316deb887578f46f2499ff2d6bfc6bb36b697",
+  "variantsInput": "9a0692d7210d3c2d0b41c60f122a5f9ef9dac3b77ef13ac8fba708be304c5f71",
+  "frames": [
+    {
+      "name": "1280-A.png",
+      "sha256": "aecf0349874e00b1b9a019b03478937677c087a2944f550cd5e457d870c6da01",
+      "variant": "A",
+      "size": [
+        1280,
+        720
+      ],
+      "paintItems": 1894,
+      "atlasIds": [
+        100001,
+        100002,
+        100003,
+        100114,
+        100128,
+        100161,
+        102012,
+        102014,
+        102018,
+        102020,
+        102035,
+        106029,
+        106056,
+        106057,
+        106095,
+        111046
+      ],
+      "missingAtlas": 0,
+      "invariantForegroundPngSha256": "33e8f79f9c194014fa3fe8244b1fc3b28dbad38ad3066568f082337a212be3ac"
+    },
+    {
+      "name": "1280-B.png",
+      "sha256": "61ed4531eeaa844bf4599513b8996a3f6be966ea2bf068551de0378f4b547825",
+      "variant": "B",
+      "size": [
+        1280,
+        720
+      ],
+      "paintItems": 1894,
+      "atlasIds": [
+        100001,
+        100002,
+        100003,
+        100114,
+        100128,
+        100161,
+        102012,
+        102014,
+        102018,
+        102020,
+        102035,
+        106029,
+        106056,
+        106057,
+        106095,
+        111046
+      ],
+      "missingAtlas": 0,
+      "invariantForegroundPngSha256": "33e8f79f9c194014fa3fe8244b1fc3b28dbad38ad3066568f082337a212be3ac"
+    }
+  ],
+  "atlas": {
+    "100114": {
+      "pngSha256": "566baa19da2033352fa07498342309a54a35ff078bfdab6dd6f885d1a7a3bd42",
+      "metadataSha256": "804f832cbff0cf3840fa677cd79b26a18830d7339c7d1bdb3dfcdd7dc7ed79ce",
+      "physical": [
+        22,
+        32
+      ],
+      "logical": [
+        32,
+        32
+      ],
+      "border": {
+        "left": 0,
+        "bottom": 0,
+        "right": 0,
+        "top": 0
+      }
+    },
+    "100128": {
+      "pngSha256": "e9a472d172cd6dfc9cec1c71509074875e246eef86d600856ee9b87743e999be",
+      "metadataSha256": "62d0fc933f848f6a4e6e770a7d188d1ec37eba401bbda807736e973c476b31c3",
+      "physical": [
+        24,
+        30
+      ],
+      "logical": [
+        32,
+        32
+      ],
+      "border": {
+        "left": 0,
+        "bottom": 0,
+        "right": 0,
+        "top": 0
+      }
+    },
+    "100161": {
+      "pngSha256": "e6c3009946cf1c8cd9b914cf0f99ae632c532ab86374f2ac07d1a73d053b85ba",
+      "metadataSha256": "966c930203c88992bc2d53ae6c72f4892f91fc2ed78800668536987c643c30ef",
+      "physical": [
+        60,
+        56
+      ],
+      "logical": [
+        64,
+        64
+      ],
+      "border": {
+        "left": 0,
+        "bottom": 0,
+        "right": 0,
+        "top": 0
+      }
+    },
+    "102012": {
+      "pngSha256": "69ce05a4109152ee83616b98b91af1abdaccc5f1297b6c68f1d36509b26541bd",
+      "metadataSha256": "2ec26a25511f66eac5b002b2b3d0740498e97f755ff40f7484a6ef35999dac3e",
+      "physical": [
+        32,
+        32
+      ],
+      "logical": [
+        32,
+        32
+      ],
+      "border": {
+        "left": 0,
+        "bottom": 0,
+        "right": 0,
+        "top": 0
+      }
+    },
+    "102014": {
+      "pngSha256": "4ca15ae086e79937ae619663f127cde2f1c1671a51c7d2f52e8a9bf480dd3382",
+      "metadataSha256": "20eaecd2e5dd186ca6ecec97ca7201293eeaea1d396d85f9e3bf4eb1b14ac067",
+      "physical": [
+        30,
+        32
+      ],
+      "logical": [
+        32,
+        32
+      ],
+      "border": {
+        "left": 0,
+        "bottom": 0,
+        "right": 0,
+        "top": 0
+      }
+    },
+    "102018": {
+      "pngSha256": "7fdf1b7aa2b88d789e06589de76800a433a5138d08fe2218a425343d5a2ae01a",
+      "metadataSha256": "e53aab0592998e692d652d9999490afb5f57696d1242b7d12b174d94745614b9",
+      "physical": [
+        34,
+        30
+      ],
+      "logical": [
+        36,
+        32
+      ],
+      "border": {
+        "left": 0,
+        "bottom": 0,
+        "right": 0,
+        "top": 0
+      }
+    },
+    "102020": {
+      "pngSha256": "3a6ca1abf47e21bd621336802d7e3477d46fa2ea8eaa2f087583f59f8abac73f",
+      "metadataSha256": "c5abbe7f67f82b88d354069b05faeed6d7a4f1567ac6210b9c1a831e997cca44",
+      "physical": [
+        32,
+        28
+      ],
+      "logical": [
+        32,
+        32
+      ],
+      "border": {
+        "left": 0,
+        "bottom": 0,
+        "right": 0,
+        "top": 0
+      }
+    },
+    "102035": {
+      "pngSha256": "4163aa2c728437ec6f777746a27315b5206725bf389af5ae0d989729fd7560a0",
+      "metadataSha256": "cecfdee072e9c536758e905657e03802846241cf7663d6188437751f24f7c903",
+      "physical": [
+        64,
+        60
+      ],
+      "logical": [
+        64,
+        64
+      ],
+      "border": {
+        "left": 0,
+        "bottom": 0,
+        "right": 0,
+        "top": 0
+      }
+    },
+    "106029": {
+      "pngSha256": "494d6be2d19a8b619d92c74a91b1e1232f8c26e96444c419de2a87c30dd7fd60",
+      "metadataSha256": "f14128ea8c9399603f747ca0f1c6919b46cd7887949abd9761d0ea237d85dc0f",
+      "physical": [
+        90,
+        90
+      ],
+      "logical": [
+        90,
+        90
+      ],
+      "border": {
+        "left": 45,
+        "bottom": 45,
+        "right": 45,
+        "top": 45
+      }
+    },
+    "106056": {
+      "pngSha256": "62492988816157c79d460d97d32238e16e40b8d72b7c3be192b11f764332c9cb",
+      "metadataSha256": "8f2aeda1221dd260f8d2cc3f1a5a8c7da35fbd67b582c9644d61c87bf9366ef1",
+      "physical": [
+        96,
+        96
+      ],
+      "logical": [
+        96,
+        96
+      ],
+      "border": {
+        "left": 48,
+        "bottom": 48,
+        "right": 48,
+        "top": 48
+      }
+    },
+    "106057": {
+      "pngSha256": "dc2484a8c1dc677deb2f7f28ca33932a83abf7c88ed320d69da903d37c11b963",
+      "metadataSha256": "8509ec762fe8b2df246d3e0c3705861e8ecb34876867ce5cfa78872b6c7570a7",
+      "physical": [
+        192,
+        192
+      ],
+      "logical": [
+        192,
+        192
+      ],
+      "border": {
+        "left": 96,
+        "bottom": 96,
+        "right": 96,
+        "top": 96
+      }
+    },
+    "106095": {
+      "pngSha256": "6def3884d9f9de3654c673136661ec994be3d63a6520356d9094c2ed4bf7eebb",
+      "metadataSha256": "db0b73d6df2847b0559d1b1259684991aeed981d4c6e79595f8e95688a20a5dd",
+      "physical": [
+        16,
+        64
+      ],
+      "logical": [
+        16,
+        64
+      ],
+      "border": {
+        "left": 2,
+        "bottom": 2,
+        "right": 2,
+        "top": 1
+      }
+    },
+    "111046": {
+      "pngSha256": "0e5d6a34896a9fb28cbce91d73890ea4b3d07879714c0aff3fc500aa8d9945c4",
+      "metadataSha256": "ec2cbbef2763288a18c9ce1009aba3dd7d909c341cb463e7a63a56f03b6e1e7e",
+      "physical": [
+        164,
+        212
+      ],
+      "logical": [
+        256,
+        256
+      ],
+      "border": {
+        "left": 0,
+        "bottom": 0,
+        "right": 0,
+        "top": 0
+      }
+    }
+  }
+}

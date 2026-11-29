@@ -1,0 +1,2609 @@
+{
+  "release": "1f1349ca0d46531e4c7ce9dc06f1ca615282c6e4",
+  "sourceDonor": "3fc5818cdb0d75eb993b6725e36d676a4c01b2aa",
+  "sourceCaptureSha256": "68fdc407b69ae6ed089ab3f022835a7675bd02f554406f7867e6f50692d95e41",
+  "size": [
+    1560,
+    720
+  ],
+  "states": {
+    "A": {
+      "visibleRows": 249,
+      "changed": 0
+    },
+    "B": {
+      "visibleRows": 249,
+      "changed": 48
+    }
+  },
+  "allocations": {
+    "total": 256,
+    "added": 0,
+    "removed": 0
+  },
+  "protections": {
+    "sameFullNonSceneTree": true,
+    "existingAtlasUnchanged": true,
+    "controllerFamilyUnchanged": true,
+    "changedOnly": [
+      "40 far skyline and window slots",
+      "8 near edge former railing scratch slots"
+    ],
+    "geometryUnchanged": [
+      "all primary columns",
+      "original central water gate and rail structural rows",
+      "paving and foreground fade",
+      "viewport, characters, cards, HUD"
+    ]
+  },
+  "changes": [
+    {
+      "slot": "paintSlot42",
+      "priorAuthored": "FarCivicHall0",
+      "experiment": "SmallAnnexWest",
+      "before": {
+        "children": {},
+        "colour": "#414B4EFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot42",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -414.5,
+          -29
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          33,
+          112
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#354447",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot42",
+        "position": [
+          -467,
+          -27
+        ],
+        "size": [
+          44,
+          112
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot43",
+      "priorAuthored": "FarHallEave00",
+      "experiment": "SmallAnnexEast",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot43",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -425.5,
+          30.5
+        ],
+        "rotation": [
+          0,
+          0,
+          21.371
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          24.698,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#364347",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot43",
+        "position": [
+          -407,
+          -17.5
+        ],
+        "size": [
+          38,
+          133
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot44",
+      "priorAuthored": "FarHallEave01",
+      "experiment": "SmallPavilion",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot44",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -402,
+          30.5
+        ],
+        "rotation": [
+          0,
+          0,
+          -20.556
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          25.632,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#334044",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot44",
+        "position": [
+          -443.5,
+          -2
+        ],
+        "size": [
+          57,
+          164
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot45",
+      "priorAuthored": "FarLamp0",
+      "experiment": "SmallPavilionCrown",
+      "before": {
+        "children": {},
+        "colour": "#93836BAB",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot45",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -413.5,
+          7.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          5,
+          11
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#3b494c",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot45",
+        "position": [
+          -443.5,
+          79
+        ],
+        "size": [
+          67,
+          10
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot46",
+      "priorAuthored": "FarCivicHall1",
+      "experiment": "SmallRoofWest",
+      "before": {
+        "children": {},
+        "colour": "#485252FF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot46",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -348.5,
+          -19.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          33,
+          131
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#364548",
+        "image": 100003,
+        "kind": "image",
+        "name": "paintSlot46",
+        "pivot": [
+          0.5,
+          0
+        ],
+        "position": [
+          -444,
+          84
+        ],
+        "rotation": 180,
+        "scale": [
+          1,
+          -1
+        ],
+        "size": [
+          68,
+          27
+        ],
+        "opacity": 1,
+        "fill": {
+          "shape": "horizontal",
+          "from": "right",
+          "amount": 0.5
+        }
+      }
+    },
+    {
+      "slot": "paintSlot47",
+      "priorAuthored": "FarHallEave10",
+      "experiment": "SmallRoofEast",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot47",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -359.5,
+          49.5
+        ],
+        "rotation": [
+          0,
+          0,
+          21.371
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          24.698,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#364548",
+        "image": 100003,
+        "kind": "image",
+        "name": "paintSlot47",
+        "pivot": [
+          0.5,
+          0
+        ],
+        "position": [
+          -444,
+          84
+        ],
+        "rotation": 0,
+        "scale": [
+          1,
+          1
+        ],
+        "size": [
+          68,
+          27
+        ],
+        "opacity": 1,
+        "fill": {
+          "shape": "horizontal",
+          "from": "right",
+          "amount": 0.5
+        }
+      }
+    },
+    {
+      "slot": "paintSlot48",
+      "priorAuthored": "FarHallEave11",
+      "experiment": "SmallWindowWest",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot48",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -336,
+          49.5
+        ],
+        "rotation": [
+          0,
+          0,
+          -20.556
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          25.632,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#796955",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot48",
+        "position": [
+          -456.5,
+          57
+        ],
+        "size": [
+          5,
+          12
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot49",
+      "priorAuthored": "FarLamp1",
+      "experiment": "SmallWindowEast",
+      "before": {
+        "children": {},
+        "colour": "#93836BAB",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot49",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -347.5,
+          26.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          5,
+          11
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#6e6456",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot49",
+        "position": [
+          -434.5,
+          57
+        ],
+        "size": [
+          5,
+          12
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot50",
+      "priorAuthored": "FarCivicHall2",
+      "experiment": "MidAlley",
+      "before": {
+        "children": {},
+        "colour": "#414B4EFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot50",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -109.5,
+          -14.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          33,
+          141
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#374648",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot50",
+        "position": [
+          -335,
+          -39
+        ],
+        "size": [
+          54,
+          90
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot51",
+      "priorAuthored": "FarHallEave20",
+      "experiment": "MidAlleyCornice",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot51",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -120.5,
+          59.5
+        ],
+        "rotation": [
+          0,
+          0,
+          21.371
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          24.698,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#404f50",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot51",
+        "position": [
+          -335,
+          6.5
+        ],
+        "size": [
+          62,
+          5
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot52",
+      "priorAuthored": "FarHallEave21",
+      "experiment": "HallWestWing",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot52",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -97,
+          59.5
+        ],
+        "rotation": [
+          0,
+          0,
+          -20.556
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          25.632,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#324044",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot52",
+        "position": [
+          -135.5,
+          -29
+        ],
+        "size": [
+          63,
+          110
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot53",
+      "priorAuthored": "FarLamp2",
+      "experiment": "HallEastWing",
+      "before": {
+        "children": {},
+        "colour": "#93836BAB",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot53",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -108.5,
+          36.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          5,
+          11
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#364547",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot53",
+        "position": [
+          -10,
+          -18.5
+        ],
+        "size": [
+          44,
+          131
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot54",
+      "priorAuthored": "FarCivicHall3",
+      "experiment": "TallHallBody",
+      "before": {
+        "children": {},
+        "colour": "#485252FF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot54",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -48.5,
+          -3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          33,
+          164
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#364347",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot54",
+        "position": [
+          -70.5,
+          25
+        ],
+        "size": [
+          109,
+          218
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot55",
+      "priorAuthored": "FarHallEave30",
+      "experiment": "TallHallLeftFace",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot55",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -59.5,
+          82.5
+        ],
+        "rotation": [
+          0,
+          0,
+          21.371
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          24.698,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#313e41",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot55",
+        "position": [
+          -114.5,
+          24
+        ],
+        "size": [
+          19,
+          214
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot56",
+      "priorAuthored": "FarHallEave31",
+      "experiment": "HallCornerStone",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot56",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -36,
+          82.5
+        ],
+        "rotation": [
+          0,
+          0,
+          -20.556
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          25.632,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#465557",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot56",
+        "position": [
+          -25.5,
+          24.5
+        ],
+        "size": [
+          7,
+          211
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot57",
+      "priorAuthored": "FarLamp3",
+      "experiment": "HallDeepLowerDoor",
+      "before": {
+        "children": {},
+        "colour": "#93836BAB",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot57",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -47.5,
+          59.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          5,
+          11
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#2c3a3f",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot57",
+        "position": [
+          -70.5,
+          -39
+        ],
+        "size": [
+          55,
+          86
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot58",
+      "priorAuthored": "FarCivicHall4",
+      "experiment": "HallLowerDoorLintel",
+      "before": {
+        "children": {},
+        "colour": "#414B4EFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot58",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          18.5,
+          -6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          33,
+          158
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#495756",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot58",
+        "position": [
+          -70,
+          8
+        ],
+        "size": [
+          76,
+          12
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot59",
+      "priorAuthored": "FarHallEave40",
+      "experiment": "HallMainCrown",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot59",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          7.5,
+          76.5
+        ],
+        "rotation": [
+          0,
+          0,
+          21.371
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          24.698,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#3f4e51",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot59",
+        "position": [
+          -70.5,
+          131.5
+        ],
+        "size": [
+          149,
+          47
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot60",
+      "priorAuthored": "FarHallEave41",
+      "experiment": "HallUpperCrown",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot60",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          31,
+          76.5
+        ],
+        "rotation": [
+          0,
+          0,
+          -20.556
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          25.632,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#3a494b",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot60",
+        "position": [
+          -79,
+          165
+        ],
+        "size": [
+          118,
+          22
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot61",
+      "priorAuthored": "FarLamp4",
+      "experiment": "HallHighDrum",
+      "before": {
+        "children": {},
+        "colour": "#93836BAB",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot61",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          19.5,
+          53.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          5,
+          11
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#384748",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot61",
+        "position": [
+          -90,
+          201.5
+        ],
+        "size": [
+          30,
+          17
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot62",
+      "priorAuthored": "FarCivicHall5",
+      "experiment": "HallFinialWest",
+      "before": {
+        "children": {},
+        "colour": "#485252FF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot62",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          220.5,
+          -28.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          33,
+          113
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#354244",
+        "image": 100003,
+        "kind": "image",
+        "name": "paintSlot62",
+        "pivot": [
+          0.5,
+          0
+        ],
+        "position": [
+          -89,
+          161
+        ],
+        "rotation": 180,
+        "scale": [
+          1,
+          -1
+        ],
+        "size": [
+          122,
+          45
+        ],
+        "opacity": 1,
+        "fill": {
+          "shape": "horizontal",
+          "from": "right",
+          "amount": 0.5
+        }
+      }
+    },
+    {
+      "slot": "paintSlot63",
+      "priorAuthored": "FarHallEave50",
+      "experiment": "HallFinialEast",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot63",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          209.5,
+          31.5
+        ],
+        "rotation": [
+          0,
+          0,
+          21.371
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          24.698,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#414f4f",
+        "image": 100003,
+        "kind": "image",
+        "name": "paintSlot63",
+        "pivot": [
+          0.5,
+          0
+        ],
+        "position": [
+          -89,
+          161
+        ],
+        "rotation": 0,
+        "scale": [
+          1,
+          1
+        ],
+        "size": [
+          144,
+          45
+        ],
+        "opacity": 1,
+        "fill": {
+          "shape": "horizontal",
+          "from": "right",
+          "amount": 0.5
+        }
+      }
+    },
+    {
+      "slot": "paintSlot64",
+      "priorAuthored": "FarHallEave51",
+      "experiment": "HallUpperEave",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot64",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          233,
+          31.5
+        ],
+        "rotation": [
+          0,
+          0,
+          -20.556
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          25.632,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#535d57",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot64",
+        "position": [
+          -82.5,
+          159.5
+        ],
+        "size": [
+          137,
+          5
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot65",
+      "priorAuthored": "FarLamp5",
+      "experiment": "HallMainEave",
+      "before": {
+        "children": {},
+        "colour": "#93836BAB",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot65",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          221.5,
+          8.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          5,
+          11
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#4e5b57",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot65",
+        "position": [
+          -70.5,
+          111
+        ],
+        "size": [
+          157,
+          8
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot66",
+      "priorAuthored": "FarCivicHall6",
+      "experiment": "HallMiddleFrieze",
+      "before": {
+        "children": {},
+        "colour": "#414B4EFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot66",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          277.5,
+          -14.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          33,
+          141
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#4e5d59",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot66",
+        "position": [
+          -92,
+          84
+        ],
+        "size": [
+          64,
+          4
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot67",
+      "priorAuthored": "FarHallEave60",
+      "experiment": "HallCrownWindow1",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot67",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          266.5,
+          59.5
+        ],
+        "rotation": [
+          0,
+          0,
+          21.371
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          24.698,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#968166",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot67",
+        "position": [
+          -127,
+          135
+        ],
+        "size": [
+          8,
+          18
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot68",
+      "priorAuthored": "FarHallEave61",
+      "experiment": "HallCrownWindow2",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot68",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          290,
+          59.5
+        ],
+        "rotation": [
+          0,
+          0,
+          -20.556
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          25.632,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#a38b6c",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot68",
+        "position": [
+          -110.5,
+          136.5
+        ],
+        "size": [
+          11,
+          23
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot69",
+      "priorAuthored": "FarLamp6",
+      "experiment": "HallCrownWindow3",
+      "before": {
+        "children": {},
+        "colour": "#93836BAB",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot69",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          278.5,
+          36.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          5,
+          11
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#9b8466",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot69",
+        "position": [
+          -59.5,
+          135
+        ],
+        "size": [
+          11,
+          20
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot70",
+      "priorAuthored": "FarCivicHall7",
+      "experiment": "HallCrownWindow4",
+      "before": {
+        "children": {},
+        "colour": "#485252FF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot70",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          339.5,
+          -30
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          33,
+          110
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#8e795f",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot70",
+        "position": [
+          -41.5,
+          133.5
+        ],
+        "size": [
+          7,
+          17
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot71",
+      "priorAuthored": "FarHallEave70",
+      "experiment": "HallTallWindow1",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot71",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          328.5,
+          28.5
+        ],
+        "rotation": [
+          0,
+          0,
+          21.371
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          24.698,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#776c59",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot71",
+        "position": [
+          -99.5,
+          56.5
+        ],
+        "size": [
+          7,
+          17
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot72",
+      "priorAuthored": "FarHallEave71",
+      "experiment": "HallTallWindow2",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot72",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          352,
+          28.5
+        ],
+        "rotation": [
+          0,
+          0,
+          -20.556
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          25.632,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#8a7a62",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot72",
+        "position": [
+          -69.5,
+          60.5
+        ],
+        "size": [
+          11,
+          25
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot73",
+      "priorAuthored": "FarLamp7",
+      "experiment": "HallTallWindow3",
+      "before": {
+        "children": {},
+        "colour": "#93836BAB",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot73",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          340.5,
+          5.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          5,
+          11
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#7c6f59",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot73",
+        "position": [
+          -44.5,
+          57
+        ],
+        "size": [
+          7,
+          18
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot74",
+      "priorAuthored": "FarCivicHall8",
+      "experiment": "HallLowerStair",
+      "before": {
+        "children": {},
+        "colour": "#414B4EFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot74",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          450.5,
+          -23
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          33,
+          124
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#415253",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot74",
+        "position": [
+          -83,
+          -38
+        ],
+        "size": [
+          48,
+          4
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot75",
+      "priorAuthored": "FarHallEave80",
+      "experiment": "HallLowerLanding",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot75",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          439.5,
+          42.5
+        ],
+        "rotation": [
+          0,
+          0,
+          21.371
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          24.698,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#475553",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot75",
+        "position": [
+          -69.5,
+          -63.5
+        ],
+        "size": [
+          107,
+          5
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot76",
+      "priorAuthored": "FarHallEave81",
+      "experiment": "RightHallDistant",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot76",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          463,
+          42.5
+        ],
+        "rotation": [
+          0,
+          0,
+          -20.556
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          25.632,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#3b4a4e",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot76",
+        "position": [
+          239,
+          -37.5
+        ],
+        "size": [
+          58,
+          93
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot77",
+      "priorAuthored": "FarLamp8",
+      "experiment": "RightHallDistantEave",
+      "before": {
+        "children": {},
+        "colour": "#93836BAB",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot77",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          451.5,
+          19.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          5,
+          11
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#475556",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot77",
+        "position": [
+          239,
+          9.5
+        ],
+        "size": [
+          68,
+          5
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot78",
+      "priorAuthored": "FarCivicHall9",
+      "experiment": "RightTinyWindow",
+      "before": {
+        "children": {},
+        "colour": "#485252FF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot78",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          691.5,
+          -15.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          33,
+          139
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#786d5b",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot78",
+        "position": [
+          238,
+          -8
+        ],
+        "size": [
+          4,
+          8
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot79",
+      "priorAuthored": "FarHallEave90",
+      "experiment": "RightHallSmall",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot79",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          680.5,
+          57.5
+        ],
+        "rotation": [
+          0,
+          0,
+          21.371
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          24.698,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#3f4c4e",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot79",
+        "position": [
+          399.5,
+          -45
+        ],
+        "size": [
+          51,
+          78
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot80",
+      "priorAuthored": "FarHallEave91",
+      "experiment": "RightHallSmallEave",
+      "before": {
+        "children": {},
+        "colour": "#4F5C5CFF",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot80",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          704,
+          57.5
+        ],
+        "rotation": [
+          0,
+          0,
+          -20.556
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          25.632,
+          4
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#485657",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot80",
+        "position": [
+          399.5,
+          -5
+        ],
+        "size": [
+          59,
+          4
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot81",
+      "priorAuthored": "FarLamp9",
+      "experiment": "RightSmallLamp",
+      "before": {
+        "children": {},
+        "colour": "#93836BAB",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot81",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          692.5,
+          34.5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          5,
+          11
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#766c5b",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot81",
+        "position": [
+          400,
+          -21.5
+        ],
+        "size": [
+          4,
+          7
+        ],
+        "opacity": 1
+      }
+    },
+    {
+      "slot": "paintSlot175",
+      "priorAuthored": "RailMasonry00",
+      "experiment": "WestOuterMass",
+      "before": {
+        "children": {},
+        "colour": "#4F5658A6",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot175",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -512.5,
+          -64
+        ],
+        "rotation": [
+          0,
+          0,
+          -112.62
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          13,
+          2
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#282f30",
+        "image": 100003,
+        "kind": "image",
+        "name": "paintSlot175",
+        "pivot": [
+          0.5,
+          0
+        ],
+        "position": [
+          -792,
+          -78
+        ],
+        "rotation": 0,
+        "scale": [
+          1,
+          1
+        ],
+        "size": [
+          442,
+          105
+        ],
+        "opacity": 1,
+        "fill": {
+          "shape": "horizontal",
+          "from": "right",
+          "amount": 0.5
+        }
+      }
+    },
+    {
+      "slot": "paintSlot176",
+      "priorAuthored": "RailMasonry01",
+      "experiment": "WestOuterInnerFace",
+      "before": {
+        "children": {},
+        "colour": "#4F5658A6",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot176",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -511,
+          -74
+        ],
+        "rotation": [
+          0,
+          0,
+          -45
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          11.314,
+          2
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#323a3c",
+        "image": 100003,
+        "kind": "image",
+        "name": "paintSlot176",
+        "pivot": [
+          0.5,
+          0
+        ],
+        "position": [
+          -716,
+          -78
+        ],
+        "rotation": 0,
+        "scale": [
+          1,
+          1
+        ],
+        "size": [
+          276,
+          58
+        ],
+        "opacity": 1,
+        "fill": {
+          "shape": "horizontal",
+          "from": "right",
+          "amount": 0.5
+        }
+      }
+    },
+    {
+      "slot": "paintSlot177",
+      "priorAuthored": "RailMasonry10",
+      "experiment": "WestOuterCap",
+      "before": {
+        "children": {},
+        "colour": "#4F5658A6",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot177",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -401.5,
+          -64
+        ],
+        "rotation": [
+          0,
+          0,
+          -112.62
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          13,
+          2
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#39423f",
+        "image": 100003,
+        "kind": "image",
+        "name": "paintSlot177",
+        "pivot": [
+          0.5,
+          0
+        ],
+        "position": [
+          -669,
+          -69
+        ],
+        "rotation": 0,
+        "scale": [
+          1,
+          1
+        ],
+        "size": [
+          110,
+          26
+        ],
+        "opacity": 1,
+        "fill": {
+          "shape": "horizontal",
+          "from": "right",
+          "amount": 0.5
+        }
+      }
+    },
+    {
+      "slot": "paintSlot178",
+      "priorAuthored": "RailMasonry11",
+      "experiment": "WestOuterTrim",
+      "before": {
+        "children": {},
+        "colour": "#4F5658A6",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot178",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          -400,
+          -74
+        ],
+        "rotation": [
+          0,
+          0,
+          -45
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          11.314,
+          2
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#3e4744",
+        "image": 100003,
+        "kind": "image",
+        "name": "paintSlot178",
+        "pivot": [
+          0.5,
+          0
+        ],
+        "position": [
+          -710,
+          -80
+        ],
+        "rotation": 0,
+        "scale": [
+          1,
+          1
+        ],
+        "size": [
+          314,
+          12
+        ],
+        "opacity": 1,
+        "fill": {
+          "shape": "horizontal",
+          "from": "right",
+          "amount": 0.5
+        }
+      }
+    },
+    {
+      "slot": "paintSlot187",
+      "priorAuthored": "RailMasonry60",
+      "experiment": "EastOuterMass",
+      "before": {
+        "children": {},
+        "colour": "#4F5658A6",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot187",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          420.5,
+          -64
+        ],
+        "rotation": [
+          0,
+          0,
+          -112.62
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          13,
+          2
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#282f30",
+        "image": 100003,
+        "kind": "image",
+        "name": "paintSlot187",
+        "pivot": [
+          0.5,
+          0
+        ],
+        "position": [
+          791,
+          -79
+        ],
+        "rotation": 180,
+        "scale": [
+          1,
+          -1
+        ],
+        "size": [
+          474,
+          115
+        ],
+        "opacity": 1,
+        "fill": {
+          "shape": "horizontal",
+          "from": "right",
+          "amount": 0.5
+        }
+      }
+    },
+    {
+      "slot": "paintSlot188",
+      "priorAuthored": "RailMasonry61",
+      "experiment": "EastOuterInnerFace",
+      "before": {
+        "children": {},
+        "colour": "#4F5658A6",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot188",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          422,
+          -74
+        ],
+        "rotation": [
+          0,
+          0,
+          -45
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          11.314,
+          2
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#323a3c",
+        "image": 100003,
+        "kind": "image",
+        "name": "paintSlot188",
+        "pivot": [
+          0.5,
+          0
+        ],
+        "position": [
+          729,
+          -79
+        ],
+        "rotation": 180,
+        "scale": [
+          1,
+          -1
+        ],
+        "size": [
+          306,
+          60
+        ],
+        "opacity": 1,
+        "fill": {
+          "shape": "horizontal",
+          "from": "right",
+          "amount": 0.5
+        }
+      }
+    },
+    {
+      "slot": "paintSlot189",
+      "priorAuthored": "RailMasonry70",
+      "experiment": "EastOuterCap",
+      "before": {
+        "children": {},
+        "colour": "#4F5658A6",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot189",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          498.5,
+          -64
+        ],
+        "rotation": [
+          0,
+          0,
+          -112.62
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          13,
+          2
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#39423f",
+        "image": 100003,
+        "kind": "image",
+        "name": "paintSlot189",
+        "pivot": [
+          0.5,
+          0
+        ],
+        "position": [
+          676,
+          -70
+        ],
+        "rotation": 180,
+        "scale": [
+          1,
+          -1
+        ],
+        "size": [
+          110,
+          26
+        ],
+        "opacity": 1,
+        "fill": {
+          "shape": "horizontal",
+          "from": "right",
+          "amount": 0.5
+        }
+      }
+    },
+    {
+      "slot": "paintSlot190",
+      "priorAuthored": "RailMasonry71",
+      "experiment": "EastOuterTrim",
+      "before": {
+        "children": {},
+        "colour": "#4F5658A6",
+        "image": 100001,
+        "kind": "image",
+        "name": "paintSlot190",
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "position": [
+          500,
+          -74
+        ],
+        "rotation": [
+          0,
+          0,
+          -45
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "size": [
+          11.314,
+          2
+        ]
+      },
+      "after": {
+        "children": {},
+        "colour": "#3c4543",
+        "image": 100003,
+        "kind": "image",
+        "name": "paintSlot190",
+        "pivot": [
+          0.5,
+          0
+        ],
+        "position": [
+          725,
+          -80
+        ],
+        "rotation": 180,
+        "scale": [
+          1,
+          -1
+        ],
+        "size": [
+          340,
+          12
+        ],
+        "opacity": 1,
+        "fill": {
+          "shape": "horizontal",
+          "from": "right",
+          "amount": 0.5
+        }
+      }
+    }
+  ]
+}

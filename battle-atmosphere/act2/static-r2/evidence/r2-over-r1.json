@@ -1,0 +1,90 @@
+{
+  "1280": {
+    "frames": {
+      "A": "aecf0349874e00b1b9a019b03478937677c087a2944f550cd5e457d870c6da01",
+      "R1": "742bf84796baaaaaab23f372b554991e9f55c18eb8e6d573a03adaed7adb7c48",
+      "R2": "61ed4531eeaa844bf4599513b8996a3f6be966ea2bf068551de0378f4b547825"
+    },
+    "commonForegroundSha256": "33e8f79f9c194014fa3fe8244b1fc3b28dbad38ad3066568f082337a212be3ac",
+    "changedOriginalSlotsInR2": 48,
+    "changedR2OverR1Slots": [
+      "HallUpperCrown",
+      "HallHighDrum",
+      "HallFinialWest",
+      "HallFinialEast",
+      "HallUpperEave",
+      "HallMiddleFrieze",
+      "HallCrownWindow1",
+      "HallCrownWindow2",
+      "HallCrownWindow3",
+      "HallCrownWindow4",
+      "HallLowerStair",
+      "WestOuterMass",
+      "WestOuterInnerFace",
+      "WestOuterCap",
+      "WestOuterTrim",
+      "EastOuterMass",
+      "EastOuterInnerFace",
+      "EastOuterCap",
+      "EastOuterTrim"
+    ],
+    "newAllocatedControlCount": 0,
+    "visibleBackgroundRows": 249,
+    "r1_r2_difference": {
+      "pixels": 26550,
+      "bbox": [
+        0,
+        128,
+        1280,
+        418
+      ],
+      "maxRGBDelta": 100,
+      "groundCardsDifference": 0,
+      "enemyIntentDifference": 0
+    }
+  },
+  "1560": {
+    "frames": {
+      "A": "8ce13813bd14f4fc6d60538178ab97329b51f9aef454494faf2509dd4e6e19e0",
+      "R1": "e1392a77054a86b00455518bc4881fbc62e509fc8149acd39dc36576274caf23",
+      "R2": "941e06501ac8628a6282a099e279c707f480e06318c640e759ec2e94b2c6869f"
+    },
+    "commonForegroundSha256": "a0521418fb73dca3c93e4ca37bdcec54bd475fccce7b75754a11e01b86013962",
+    "changedOriginalSlotsInR2": 48,
+    "changedR2OverR1Slots": [
+      "HallUpperCrown",
+      "HallHighDrum",
+      "HallFinialWest",
+      "HallFinialEast",
+      "HallUpperEave",
+      "HallMiddleFrieze",
+      "HallCrownWindow1",
+      "HallCrownWindow2",
+      "HallCrownWindow3",
+      "HallCrownWindow4",
+      "HallLowerStair",
+      "WestOuterMass",
+      "WestOuterInnerFace",
+      "WestOuterCap",
+      "WestOuterTrim",
+      "EastOuterMass",
+      "EastOuterInnerFace",
+      "EastOuterCap",
+      "EastOuterTrim"
+    ],
+    "newAllocatedControlCount": 0,
+    "visibleBackgroundRows": 249,
+    "r1_r2_difference": {
+      "pixels": 81619,
+      "bbox": [
+        0,
+        128,
+        1560,
+        418
+      ],
+      "maxRGBDelta": 100,
+      "groundCardsDifference": 0,
+      "enemyIntentDifference": 0
+    }
+  }
+}
