@@ -55,6 +55,7 @@ const releaseSuccessors=Object.freeze({
  "tests/sts-reward-row.test.mjs":"433e516c4c968fb92149327a24d513e4b33c12e5e87eff83cf865d4b9d338b4a",
 });
 const releaseSuccessorAliases=Object.freeze({
+ "tests/official-assets-legibility.test.mjs":"4ae08d3eeea9ccf5caffe833078ccba075c81340bb004db8f1a2da1d5bd8d29a",
  "tests/official-assets-runtime.test.mjs":"c3a2d41c98153f669ef3ba0acc20a19c6a5a1d1dd400e6bb044bc0fa00ae4299",
  "scripts/cinematic-ui-layout.mjs":"e6e8045a5037de59c451cb752b42b99020bbdb07b4b681e72715ce6403d81c9d",
  "tests/lua/full_source_campaign_entry.lua":"81464e0e868a6d654767497fee3fd1c2cb69b089f0572196c0950cfff97e7c25",
@@ -62,6 +63,8 @@ const releaseSuccessorAliases=Object.freeze({
 function beforeReleaseSuccessor(path,source){
  if(!Object.hasOwn(releaseSuccessors,path)||typeof source!=='string'||source.includes('\r\r\n'))return source;
  const digest=hash(norm(source));
+ if(path==='tests/official-assets-legibility.test.mjs'&&digest===releaseSuccessorAliases[path]&&
+  source!==norm(source)&&source!==norm(source).replaceAll('\n','\r\n'))return source;
  if(digest!==releaseSuccessors[path]&&digest!==releaseSuccessorAliases[path])return source;
  return integratedCiProof.files[path].current.source;
 }

@@ -1,3 +1,4 @@
+import {beforeHotfixHudHistoryHelper} from './hotfix-v212-hud-legibility-source.mjs';
 import {beforeReleaseUiCloseoutSource} from './release-ui-closeout-source.mjs';
 // Exact full-source continuation. Unknown or modified bytes never project.
 import {readFileSync} from 'node:fs';
@@ -34,7 +35,7 @@ function beforeTest(source,record){
  return source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
 }
 export function beforeCharacterSelectionSource(path,source){
- return beforeTest(source,Object.hasOwn(selection,path)?selection[path]:null);
+ return beforeTest(beforeHotfixHudHistoryHelper(path,source),Object.hasOwn(selection,path)?selection[path]:null);
 }
 export function beforeSts1MenuCiSource(path,source){
  source=beforeCharacterSelectionSource(path,source);
