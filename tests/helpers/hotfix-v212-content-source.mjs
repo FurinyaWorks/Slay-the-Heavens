@@ -50,6 +50,26 @@ assert.equal(deckBrowserSuccessor.beforeBlob,deckBrowserPrevious.afterBlob,'exac
 const isDeckBrowserSuccessor=(path,source)=>path===deckBrowserSuccessor.path&&
  hash(source)===deckBrowserSuccessor.afterSha256&&blob(source)===deckBrowserSuccessor.afterBlob;
 
+// #1147 reconciled the approved raven_adept lookup without changing lore text.
+// Keep the live test intact; only the authenticated historical view reverses it.
+const loreLookupSuccessor=Object.freeze({
+ "path": "tests/lore-v2.test.mjs",
+ "beforeSha256": "2291dec3b039b914d31e64b366fe9718913636b1095f60005becab39c1823fb8",
+ "beforeBlob": "f242663a52c58bf7b3583cc96158f0f6196034fa",
+ "afterSha256": "98ac012f7bf9474704b9cb48f4ad03464bcc18ac04f71e807788f2a6d34edc60",
+ "afterBlob": "546a552f5374f4c6a29f7a6210bc48ce832400d9",
+ "hunks": [
+  {
+   "at": 35,
+   "before": "    eventCopy:{...support.eventCopy,living_wall:livingWallCopy}});",
+   "after": "    eventCopy:{...support.eventCopy,living_wall:livingWallCopy}});\n  // #949 renamed only this lookup key; the archived paragraph stays verbatim.\n  assert.equal(typeof expected.combatIntros.cultist,'string');\n  assert.equal(Object.hasOwn(expected.combatIntros,'raven_adept'),false);\n  expected.combatIntros.raven_adept=expected.combatIntros.cultist;\n  delete expected.combatIntros.cultist;"
+  }
+ ]
+});
+const loreLookupPrevious=packet.files[loreLookupSuccessor.path];
+assert.equal(loreLookupSuccessor.beforeSha256,loreLookupPrevious.afterSha256,'exact #1147 lore fixture predecessor');
+assert.equal(loreLookupSuccessor.beforeBlob,loreLookupPrevious.afterBlob,'exact #1147 lore fixture predecessor blob');
+
 function uniformLf(source){
  if(typeof source!=='string')return null;
  const lf=source.replaceAll('\r\n','\n');
@@ -57,7 +77,8 @@ function uniformLf(source){
 }
 function current(path,source){
  const lf=uniformLf(source),row=packet.files[path];
- assert(lf!==null&&(isDeckBrowserSuccessor(path,lf)||hash(lf)===row.afterSha256&&blob(lf)===row.afterBlob),
+ const owner=path===loreLookupSuccessor.path?loreLookupSuccessor:row;
+ assert(lf!==null&&(isDeckBrowserSuccessor(path,lf)||hash(lf)===owner.afterSha256&&blob(lf)===owner.afterBlob),
   'fresh linked v2.1.2 content source: '+path);
  return lf;
 }
@@ -74,7 +95,9 @@ export function hotfixV212ContentPriorRead(read,rawRead,currentHotfix){
   for(const [owner,expected] of sealed)
    assert.equal(current(owner,rawRead(owner,'utf8')),expected,'fresh linked v2.1.2 raw content source: '+owner);
   const row=packet.files[path];
-  const fixture=isDeckBrowserSuccessor(path,lf)?restoreExactFixtureHunks(deckBrowserSuccessor,path,lf):lf;
+  const successor=path===loreLookupSuccessor.path?loreLookupSuccessor:
+   isDeckBrowserSuccessor(path,lf)?deckBrowserSuccessor:null;
+  const fixture=successor?restoreExactFixtureHunks(successor,path,lf):lf;
   assert.equal(blob(fixture),row.afterBlob,'exact before-browser fixture blob: '+path);
   const prior=restoreExactFixtureHunks(row,path,fixture);
   assert.equal(hash(prior),row.beforeSha256,'exact earlier content source hash: '+path);

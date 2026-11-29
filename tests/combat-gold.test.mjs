@@ -78,7 +78,14 @@ print('SOURCE_COMBAT_GOLD_VECTORS_PASS 42')`);
 test('combat gold bounds, escape, explicit ownership and atomic failure guards',()=>{
  const source=readFileSync('tests/lua/support/combat_gold_cases.lua','utf8').replaceAll('\r\n','\n');
  const body=source.slice(source.indexOf('\ntest('),source.lastIndexOf('\nassert(registered')).trim();
- assert.equal(createHash('sha256').update(body).digest('hex'),'55d702dc8de66e9f0385693ccc702d8fa9137a54b5d96e742fd60ab060b7e696','all thirteen original case bodies remain unchanged');
+ // #949 renamed this encounter ID in exactly one live setup line. Verify the
+ // frozen witness by reversing only that approved rename, never the executed Lua.
+ const liveSetup=" local run=Run.new(Data,'42');assert(Run.startCombat(run,'raven_adept_solo'))";
+ const frozenSetup=" local run=Run.new(Data,'42');assert(Run.startCombat(run,'cultist_solo'))";
+ const setupParts=body.split('\n'+liveSetup+'\n');
+ assert.equal(setupParts.length,2,'the reviewed live encounter setup appears exactly once');
+ const frozenBody=setupParts.join('\n'+frozenSetup+'\n');
+ assert.equal(createHash('sha256').update(frozenBody).digest('hex'),'55d702dc8de66e9f0385693ccc702d8fa9137a54b5d96e742fd60ab060b7e696','all thirteen original case bodies match after the exact #949 encounter rename');
  const seen=[];
  for(const [file,first,last]of [['combat_gold.lua',1,7],['combat_gold_transactions.lua',8,9],['combat_gold_potion_rollback.lua',10,10],['combat_gold_claims.lua',11,13]]){
   const started=Date.now();

@@ -11,13 +11,17 @@ import { beforeDraftQualityWorkflow, draftQualityWorkflowEdits } from './helpers
 import { beforeAutoMergeWorkflow, beforeExecutionTimeoutWorkflow } from './helpers/auto-merge-workflow.mjs';
 import {closeoutRead,closeoutInventory} from './helpers/closeout-ci-source.mjs';
 import {beforeHostedCheckoutWorkflow} from './helpers/hosted-checkout-workflow.mjs';
+import {beforeHotfixBootstrapWorkflowSource} from './helpers/hotfix-v212-bootstrap-workflow-source.mjs';
 
-const workflow = beforePreflightSource('.github/workflows/quality.yml', readFileSync('.github/workflows/quality.yml', 'utf8')).replaceAll('\r\n', '\n');
+const qualityPath = '.github/workflows/quality.yml';
+const currentWorkflow = () => readFileSync(qualityPath, 'utf8').replaceAll('\r\n', '\n');
+const workflow = closeoutRead('pr620')(qualityPath, 'utf8').replaceAll('\r\n', '\n');
 const job = (name,source=workflow) => source.match(new RegExp(`^  ${name}:\\n([\\s\\S]*?)(?=^  [\\w-]+:|(?![\\s\\S]))`, 'm'))[1];
 const digest = text => createHash('sha256').update(text).digest('hex');
 
 test('current control jobs use the existing standard hosted pool after slim acquisition failures', () => {
-  const current = readFileSync('.github/workflows/quality.yml', 'utf8').replaceAll('\r\n', '\n');
+  const current = currentWorkflow();
+  assert.doesNotMatch(current, /^    runs-on: ubuntu-slim$/m);
   for (const name of ['impact', 'check', 'engineering-posix']) {
     assert.match(job(name, current), /^    runs-on: ubuntu-24\.04$/m);
     assert.match(job(name, current), new RegExp(`^    timeout-minutes: ${name === 'impact' ? 6 : 2}$`, 'm'));
@@ -28,7 +32,7 @@ test('current control jobs use the existing standard hosted pool after slim acqu
   assert.match(job('cancel-obsolete-queue', licenses), /^    runs-on: ubuntu-24\.04$/m);
 });
 
-test('only the lightweight impact planner and two required summaries use slim', () => {
+test('[historical PR620 workflow] only the lightweight impact planner and two required summaries use slim', () => {
   assert.equal((workflow.match(/^    runs-on: ubuntu-slim$/gm) ?? []).length, 3);
   const impact = job('impact');
   assert.match(impact, /^    runs-on: ubuntu-slim$/m);
@@ -62,12 +66,13 @@ test('only the lightweight impact planner and two required summaries use slim', 
 });
 
 test('draft Quality is deferred, Ready and integration retain the real gates', () => {
-  const types = workflow.match(/^    types: \[([^\]]+)\]/m)[1].split(',').map(value => value.trim());
+  const current = currentWorkflow();
+  const types = current.match(/^    types: \[([^\]]+)\]/m)[1].split(',').map(value => value.trim());
   for (const type of ['opened', 'synchronize', 'reopened', 'ready_for_review', 'converted_to_draft', 'labeled', 'unlabeled'])
     assert.ok(types.includes(type), type);
-  assert.match(workflow, /^  cancel-in-progress: true$/m);
-  for (const name of ['impact', 'presentation', 'check', 'engineering-posix']) {
-    const condition = job(name).match(/^    if: (.+)$/m)?.[1];
+  assert.match(current, /^  cancel-in-progress: true$/m);
+  for (const name of ['impact', 'check', 'engineering-posix']) {
+    const condition = job(name, current).match(/^    if: (.+)$/m)?.[1];
     assert.ok(condition, name + ' must explicitly gate drafts');
     const expression = condition.replace(/^\$\{\{\s*|\s*\}\}$/g, '');
     const evaluate = compileFunction('return (' + expression + ');', ['github', 'cancelled']);
@@ -80,11 +85,27 @@ test('draft Quality is deferred, Ready and integration retain the real gates', (
     for (const event_name of ['merge_group', 'push', 'workflow_dispatch'])
       assert.equal(evaluate({event_name, event: {}}, () => false), true, name + '/' + event_name);
   }
-  const fast = job('fast');
+  // Presentation and the POSIX matrix inherit draft deferral from the
+  // explicit impact dependency, and must not execute after a failed plan.
+  for (const name of ['presentation', 'engineering-posix-shards']) {
+    const body = job(name, current);
+    assert.match(body, /^    needs: impact$/m);
+    const condition = body.match(/^    if: (.+)$/m)?.[1];
+    assert.ok(condition, name + ' must gate on its impact dependency');
+    const expression = condition.replace(/^\$\{\{\s*|\s*\}\}$/g, '');
+    const evaluate = compileFunction('return (' + expression + ');', ['needs', 'cancelled']);
+    for (const result of ['success', 'failure', 'skipped', 'cancelled', undefined])
+      for (const mode of ['fast', 'full'])
+        for (const cancelled of [false, true])
+          assert.equal(evaluate({impact:{result,outputs:{mode}}}, () => cancelled),
+            !cancelled && result==='success' && (name==='presentation'||mode==='full'),
+            name + '/' + result + '/' + mode + '/cancelled=' + cancelled);
+  }
+  const fast = job('fast', current);
   assert.match(fast, /^        os: \[ubuntu-24\.04, windows-2025\]$/m);
   assert.match(fast, /^    timeout-minutes: \$\{\{ matrix\.os == 'windows-2025' && 45 \|\| 30 \}\}$/m);
-  assert.match(job('rules'), /timeout-minutes: \$\{\{ inputs\.runner_pool == 'local-special' && 75 \|\| 45 \}\}/);
-  assert.match(job('engineering-posix-shards'), /^    timeout-minutes: 30$/m);
+  assert.match(job('rules', current), /timeout-minutes: \$\{\{ inputs\.runner_pool == 'local-special' && 75 \|\| 45 \}\}/);
+  assert.match(job('engineering-posix-shards', current), /^    timeout-minutes: 30$/m);
 });
 
 test('[historical PR620 workflow] complete Draft/Fast projection restores exact develop workflow bytes with LF and CRLF', () => {
@@ -246,15 +267,26 @@ test('workflow-only historical views cannot project production sources or test i
  assert.throws(()=>closeoutInventory(['tests/current.test.mjs'],'qualityRatchetIntegrated'),/workflow-only/);
 });
 
+function preHotfixWorkflow(path,hotfix){
+ const source=beforeHotfixBootstrapWorkflowSource(path,hotfix);
+ assert.notEqual(source,hotfix,'exact #1113 Hotfix workflow');
+ assert.match(hotfix,/^        run: node scripts\/release-ci\.mjs verify-hotfix-pr$/m);
+ assert.doesNotMatch(source,/verify-hotfix-pr/);
+ return source;
+}
+
 test('preflight continuation authenticates complete LF/CRLF input and rejects foreign or partial bytes',()=>{
- const path='.github/workflows/quality.yml',live=readFileSync(path,'utf8').replaceAll('\r\n','\n');
+ const path=qualityPath,hotfix=currentWorkflow(),live=preHotfixWorkflow(path,hotfix);
  const before=beforePreflightSource(path,live);assert.notEqual(before,live);
  for(const eol of ['\n','\r\n']){
-  const input=live.replaceAll('\n',eol);
+  const input=live.replaceAll('\n',eol),current=hotfix.replaceAll('\n',eol);
   assert.equal(beforePreflightSource(path,input),before.replaceAll('\n',eol));
+  assert.equal(beforePreflightSource(path,current),current,'default history must not remove the Hotfix gate');
   for(const drift of [input+'# foreign'+eol,input.replace('contents: read','contents: write'),
-   input.replace('    needs: impact'+eol,''),input.replace('run: node scripts/ci-media-lfs.mjs','run: echo forged')])
+   input.replace('    needs: impact'+eol,''),input.replace('run: node scripts/ci-media-lfs.mjs','run: echo forged')]){
+   assert.notEqual(drift,input);
    assert.equal(beforePreflightSource(path,drift),drift,'unbound workflow stays visible');
+  }
  }
  assert.equal(beforePreflightSource(path,live.replaceAll('\n','\r\r\n')),live.replaceAll('\n','\r\r\n'));
  const buffer=Buffer.from(live);assert.equal(beforePreflightSource(path,buffer),buffer);
@@ -263,20 +295,27 @@ test('preflight continuation authenticates complete LF/CRLF input and rejects fo
 });
 
 test('combined preflight selects a complete fixed Release predecessor without masking source drift',()=>{
- const path='.github/workflows/quality.yml',live=readFileSync(path,'utf8').replaceAll('\r\n','\n');
- const prior=beforePreflightSource(path,live),release=beforePreflightSource(path,live,'release-bootstrap');
- assert.notEqual(prior,release);assert.notEqual(live,release);
+ const path=qualityPath,hotfix=currentWorkflow(),live=preHotfixWorkflow(path,hotfix);
+ const prior=beforePreflightSource(path,live),release=beforePreflightSource(path,hotfix,'release-bootstrap');
+ assert.notEqual(prior,release);assert.notEqual(hotfix,release);
+ assert.equal(release,beforePreflightSource(path,live,'release-bootstrap'));
+ assert.doesNotMatch(release,/verify-hotfix-pr/);
  assert.match(release,/release-ci.mjs verify-pr/);assert.doesNotMatch(release,/fork-preflight.mjs/);
  assert.doesNotMatch(prior,/release-ci.mjs verify-pr|fork-preflight.mjs/);
  for(const eol of ['\n','\r\n']){
-  const source=live.replaceAll('\n',eol);
+  const source=hotfix.replaceAll('\n',eol);
   assert.equal(beforePreflightSource(path,source,'release-bootstrap'),release.replaceAll('\n',eol));
   for(const changed of [source+'# foreign'+eol,source.replace('verify-pr','forged'),
-   source.replace('run: node scripts/ci-media-lfs.mjs','run: echo skipped')])
+   source.replace('run: node scripts/ci-media-lfs.mjs','run: echo skipped'),
+   source.replace('verify-hotfix-pr','forged-hotfix'),
+   source.replace("&& startsWith(github.event.pull_request.head.ref, 'hotfix/')",
+    "&& startsWith(github.event.pull_request.head.ref, 'release/')")]){
+   assert.notEqual(changed,source);
    assert.equal(beforePreflightSource(path,changed,'release-bootstrap'),changed);
+  }
  }
- const bad=live.replaceAll('\n','\r\r\n');assert.equal(beforePreflightSource(path,bad,'release-bootstrap'),bad);
- for(const source of [Buffer.from(live),null,{},17])assert.equal(beforePreflightSource(path,source,'release-bootstrap'),source);
+ const bad=hotfix.replaceAll('\n','\r\r\n');assert.equal(beforePreflightSource(path,bad,'release-bootstrap'),bad);
+ for(const source of [Buffer.from(hotfix),null,{},17])assert.equal(beforePreflightSource(path,source,'release-bootstrap'),source);
  assert.equal(beforePreflightSource('__proto__',live,'release-bootstrap'),live);
  assert.throws(()=>beforePreflightSource(path,live,'unknown'),/explicit preflight predecessor/);
 });

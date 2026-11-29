@@ -21,5 +21,6 @@ export function currentEnemyIntentCase(row){
 
 const releasedEncounterNames=new Map([
  ['Cultist','Raven Adept'],['Blue Slaver','Blue Guard'],['Red Slaver','Red Guard'],
+ ['Cultist and Chosen','Raven Adept and Chosen'],['3 Cultists','3 Raven Adepts'],['Slavers','Arena Guards'],
 ]);
 export const currentSourceEncounter=source=>releasedEncounterNames.get(source)??source;
