@@ -8,6 +8,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { compareCoverage, coverageDiagnostics, mergeCoverage, reportCoverage } from '../../scripts/check-lua-coverage.mjs';
 import { sha256 } from '../../scripts/evidence-files.mjs';
+import { qualityContract } from '../../scripts/check-engineering-quality.mjs';
+import { reuseEngineeringComplexity } from '../../scripts/lua-coverage-engineering.mjs';
 import { readCoverageShards } from '../../scripts/lua-coverage-shards.mjs';
 import { measureSources } from '../../scripts/lua-quality-metrics.mjs';
 
@@ -199,5 +201,55 @@ test('shard artifacts require exact fixture partition, producer, checkout and va
   ]) {
     save('second.json', { ...second, ...changed });
     assert.match(merge().errors.join(), reason);
+  }
+});
+
+test('authenticated engineering rows must match the exact producer, inputs and live Lua AST', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'sth-engineering-coverage-'));
+  t.after(() => rmSync(directory, { force: true, recursive: true }));
+  const file = join(directory, 'engineering-quality.json');
+  const revision = 'a'.repeat(40);
+  const context = { identity: { revision }, tools: { luaparse: '0.3.1' } };
+  const producer = { platform: 'win32', arch: 'x64' };
+  const pins = JSON.parse(readFileSync('config/lua-tools.json', 'utf8'));
+  const detectorInputs = ['.luacheckrc', 'config/lua-tools.json', 'scripts/check-lua-static.mjs',
+    'scripts/lua-quality-metrics.mjs', 'scripts/check-engineering-quality.mjs',
+    'scripts/check-engineering.mjs', 'package.json', 'package-lock.json'];
+  const rows = metrics.modules.reduce((sum, module) => sum + module.functions.length, 0);
+  const clean = {
+    revision, schemaVersion: 1, mode: 'report-only', status: 'reported', errors: [],
+    tools: { parser: 'luaparse@0.3.1', luacheck: { asset: pins.win32.asset, sha256: pins.win32.sha256, version: pins.version } },
+    inputs: Object.fromEntries(detectorInputs.map(path => [path, sha256(readFileSync(path, 'utf8').replaceAll('\r\n', '\n'))])),
+    snapshot: { schemaVersion: 1, mode: 'report-only', contract: qualityContract, modules: metrics.modules },
+    coverage: { modules: metrics.modules.length, measurements: rows, expectedMeasurements: rows,
+      functions: rows - metrics.modules.length }
+  };
+  function save(report) {
+    const bytes = JSON.stringify(report);
+    writeFileSync(file, bytes);
+    return sha256(bytes);
+  }
+  const exact = save(clean);
+  const run = digest => reuseEngineeringComplexity(file, digest, { sources, context, producer });
+  assert.deepEqual(run(exact).measurements, metrics);
+  assert.throws(() => run('0'.repeat(64)), /report SHA-256/);
+  const changedComplexity = structuredClone(clean);
+  changedComplexity.snapshot.modules[0].functions[1].complexity++;
+  save(changedComplexity);
+  assert.throws(() => run(exact), /report SHA-256/);
+  for (const [tamper, problem] of [
+    [report => { report.revision = 'b'.repeat(40); }, /report checkout/],
+    [report => { report.status = 'failed'; }, /report checkout/],
+    [report => { report.tools.luacheck.sha256 = pins.linux.sha256; }, /pinned Luacheck/],
+    [report => { report.inputs['.luacheckrc'] = 'foreign'; }, /detector input/],
+    [report => { report.snapshot.modules.pop(); }, /module inventory/],
+    [report => { report.snapshot.modules[0].sha256 = 'foreign'; }, /source or module membership/],
+    [report => { report.snapshot.modules[0].functions[1].endLine++; }, /live|AST inventory/],
+    [report => { report.snapshot.modules[0].functions[1].id += 'foreign'; }, /AST inventory/],
+    [report => { report.coverage.functions++; }, /coverage counts/]
+  ]) {
+    const report = structuredClone(clean);
+    tamper(report);
+    assert.throws(() => run(save(report)), problem);
   }
 });

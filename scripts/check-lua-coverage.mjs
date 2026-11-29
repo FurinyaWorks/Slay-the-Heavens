@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { timings } from './ci-shards.mjs';
 import { runStatic } from './check-lua-static.mjs';
 import { sha256 } from './evidence-files.mjs';
+import { reuseEngineeringComplexity } from './lua-coverage-engineering.mjs';
 import { coverageShardPlan, readCoverageShards } from './lua-coverage-shards.mjs';
 import { discoverLuaFixtures } from './lua-fixtures.mjs';
 import { discoverSources, measureSources } from './lua-quality-metrics.mjs';
@@ -20,7 +21,7 @@ const sourceHash = file => sha256(readFileSync(file));
 const textHash = file => sha256(readFileSync(file, 'utf8').replaceAll('\r\n', '\n'));
 const reportFile = 'build/lua-coverage.json';
 const collectorHash = () => sha256(['check-lua-coverage.mjs', 'lua-coverage-hook.cjs',
-  'lua-coverage-shards.mjs', 'lua-fixtures.mjs', 'lua-quality-metrics.mjs', 'check-lua-static.mjs']
+  'lua-coverage-shards.mjs', 'lua-coverage-engineering.mjs', 'lua-fixtures.mjs', 'lua-quality-metrics.mjs', 'check-lua-static.mjs']
   .map(file => textHash(new URL(file, import.meta.url))).join(':'));
 
 function executablePrototypes(file, source) {
@@ -286,7 +287,8 @@ function coverageOptions(args) {
   const options = new Map();
   for (let i = 0; i < args.length; i += 2) {
     const [option, value] = [args[i], args[i + 1]];
-    if (!['--suite', '--against', '--capture-shard', '--merge-shards', '--shards', '--workers', '--variant'].includes(option)
+    if (!['--suite', '--against', '--capture-shard', '--merge-shards', '--shards', '--workers', '--variant',
+      '--engineering-report', '--engineering-report-sha256'].includes(option)
       || !value || value.startsWith('--') || options.has(option)) {
       throw new Error('See the coverage command options in docs/ENGINEERING_QUALITY.md');
     }
@@ -296,6 +298,11 @@ function coverageOptions(args) {
   const variant = options.get('--variant'), workers = options.get('--workers');
   const shards = options.get('--shards');
   const sharded = Boolean(capture || merge);
+  const evidence = options.get('--engineering-report');
+  const evidenceHash = options.get('--engineering-report-sha256');
+  if ((evidence || evidenceHash) && (!merge || !evidence || !/^[a-f0-9]{64}$/.test(evidenceHash ?? ''))) {
+    throw new Error('Reducer report reuse needs an engineering report and its verified SHA-256');
+  }
   if (sharded ? (capture && merge) || (capture && shards) || (merge && !shards)
     || options.has('--against') || !/^[12]$/.test(workers ?? '') || !variant?.trim() : variant || workers || shards) {
     throw new Error('Sharded coverage needs a variant, worker count and exactly one capture or merge operation');
@@ -305,11 +312,11 @@ function coverageOptions(args) {
     throw new Error('Expected --capture-shard i/n or --merge-shards directory --shards n');
   }
   return { options, index: match ? Number(match[1]) : null, count: Number(match?.[2] ?? shards),
-    workers: Number(workers), variant, merge, sharded };
+    workers: Number(workers), variant, merge, sharded, evidence, evidenceHash };
 }
 
 async function main(args) {
-  const { options, index, count, workers, variant, merge, sharded } = coverageOptions(args);
+  const { options, index, count, workers, variant, merge, sharded, evidence, evidenceHash } = coverageOptions(args);
   const discovered = discoverLuaFixtures();
   const fixtures = options.has('--suite') ? readFileSync(options.get('--suite'), 'utf8').split(/\r?\n/).map(s => s.trim()).filter(Boolean).sort() : discovered;
   if (!fixtures.length || new Set(fixtures).size !== fixtures.length || fixtures.some(f => !discovered.includes(f))) {
@@ -331,15 +338,26 @@ async function main(args) {
   if ([...result.points.keys(), ...result.unknown].some(file => !Object.hasOwn(sources, file))) {
     result.errors.push('Coverage traces contain foreign production source paths');
   }
-  const staticResult = runStatic(['--max-cyclomatic-complexity', '0', '--only', '561']);
-  const measurements = measureSources(sources, staticResult.diagnostics);
+  const complexityStarted = Date.now();
+  let measurements, tool;
+  if (evidence) {
+    ({ measurements, tool } = reuseEngineeringComplexity(evidence, evidenceHash,
+      { sources, context, producer: observed.producer }));
+  } else {
+    const staticResult = runStatic(['--max-cyclomatic-complexity', '0', '--only', '561']);
+    tool = staticResult.tool;
+    measurements = measureSources(sources, staticResult.diagnostics);
+  }
+  const complexityMs = Date.now() - complexityStarted;
   verifyContext(context, producer, sharded, result.errors);
   if (measurements.errors.length) result.errors.push('Complexity measurements were incomplete');
   const modules = reportCoverage(sources, measurements, result);
   const functions = modules.flatMap(m => m.functions.map(f => ({ file: m.file, ...f })));
   const ranked = functions.filter(f => f.crap !== null).sort((a,b) => b.crap - a.crap);
   const report = { mode: 'report-only', identity, tools: { ...tools,
-    luacheck: staticResult.tool.version, luacheckSha256: staticResult.tool.sha256 },
+    luacheck: tool.version, luacheckSha256: tool.sha256 },
+    complexityEvidence: evidence ? { origin: 'engineering-report', sha256: evidenceHash, elapsedMs: complexityMs }
+      : { origin: 'local-luacheck', elapsedMs: complexityMs },
     ...(merge ? { shards: { count, workers, variant, plan: plan.digest, sourceInventory: context.sources, producer: observed.producer } } : {}),
     suite: { kind: 'raw-lua-fixtures', selection: options.has('--suite') ? 'explicit' : 'all-raw',
       files: fixtureHashes, generatedLua: (producer ?? observed.producer)?.generatedLua ?? {},

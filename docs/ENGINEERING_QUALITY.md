@@ -124,3 +124,12 @@ node scripts/check-lua-coverage.mjs --merge-shards "$RUNNER_TEMP/lua-coverage" -
 ```
 
 `WINDOWS_SHARDS` 取现有 impact 输出的 Windows 分片 JSON。合并重新计算原分片清单与输入身份，完整输出仍为 `build/lua-coverage.json`。缺片、重复、用例失败、采集失败或混入其他产物时保持 `unknown`。本地探针可在捕获和汇总使用同一 `--suite` 清单。串行采集使用现有单 worker，每个 fixture 保留独立包装进程。接入前继续使用原有工作流和 Fast 路径。
+
+可复用第一片已有的 `engineering-quality-windows-<run>-<attempt>` 工件，省去聚合机再次运行 Luacheck。由调用方从已核实的同一运行、同一 attempt 的成功 Windows 第一片工件取得 `engineering-quality.json`，并传入已核实的文件 SHA-256。摘要用于绑定文件字节，工件来源由既有交付流程核实。
+
+```sh
+node scripts/check-lua-coverage.mjs --merge-shards "$RUNNER_TEMP/lua-coverage" --shards "$shards" --workers 2 --variant "$variant" \
+  --engineering-report "$verified_engineering_report" --engineering-report-sha256 "$verified_report_sha256"
+```
+
+聚合继续核对现行源码、检测输入、生产端 Luacheck/解析器身份及每个函数的 AST 归属。显式提供的工程报告与复核输入不符时，结果保持 `unknown`。省略两项参数时沿用聚合机静态测量。
