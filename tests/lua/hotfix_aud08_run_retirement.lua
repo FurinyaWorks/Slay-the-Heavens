@@ -38,6 +38,9 @@ function panel:SetVisible(value)
         local confirm=root:GetChild('exitPanel'):GetChild('confirm'):GetChild('hit')
         confirm.listeners.down({touchId=74});confirm.listeners.up({touchId=74})
         nested=confirm.click({touchId=74})
+        host:refresh()
+        assert(not host.run and not host.map and not root:GetChild('battlePanel').visible,
+            'native refresh republished the retired battle')
     end
 end
 assert(host:confirmNavigation())

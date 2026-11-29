@@ -118,9 +118,9 @@ function M.retireRun(self)
     if not self.run then return end
     battle.feedbackRun,battle.feedbackBattle,battle.feedbackLast=nil,nil,nil
     battle.run,battle.reuseRetiredProjection=nil,true
+    self.run,self.map,self.runSeed,self.presentedBattle=nil,nil,nil,nil
     self.nodeUI:retireRun()
     self.mapUI:retireMap()
-    self.run,self.map,self.runSeed,self.presentedBattle=nil,nil,nil,nil
 end
 
 function M.install(self,owner,neowHistory)
