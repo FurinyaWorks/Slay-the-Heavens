@@ -1,15 +1,15 @@
 -- Each drawable actor owns its source-art surface independently.
 local CardDisplay=require('abyss_card_display')
 local M={}
-local bindings=setmetatable({},{__mode='k'})
--- Failed writes still have an owner, but never a paintable pose binding.
+-- The actor owns aim and feedback even when only its fallback is drawable.
 local owners=setmetatable({},{__mode='k'})
 local function optionalChild(box,name)
  local ok,control=pcall(box.GetChild,box,name)
  return ok and control or nil
 end
 local function tint(state,colour,alpha)
- local key=table.concat({colour.r,colour.g,colour.b,colour.a or 255,alpha},':')
+ local opacity=(colour.a or 255)/255*alpha
+ local key=table.concat({colour.r,colour.g,colour.b,opacity},':')
  if key==state.tone then return end
  state.tone=key
  local pool=state.root:GetChild('monsterSamples')
@@ -18,17 +18,35 @@ local function tint(state,colour,alpha)
   local control=group:GetChild(string.format('shape%04d',index-1))
   local c=slot.colour
   control.imageColor=state.platform.color(math.floor(c[1]*colour.r/255),math.floor(c[2]*colour.g/255),
-   math.floor(c[3]*colour.b/255),math.floor(c[4]*(colour.a or 255)/255*alpha))
+   math.floor(c[3]*colour.b/255),math.floor(c[4]*opacity))
  end
 end
+function M.aimOpacity(box)
+ local state=owners[box]
+ return state and state.aimOpacity or 1
+end
 function M.pose(box,x,y,sx,sy,colour,alpha)
- local state=bindings[box]
+ local state=owners[box]
  if not state then return end
- state.poseState={x,y,sx,sy,colour,alpha}
+ local pose=state.poseState or {}
+ pose.x,pose.y,pose.sx,pose.sy,pose.tone,pose.alpha=x,y,sx,sy,colour,alpha
+ state.poseState=pose
+ if not state.ready then return end
  state.root:SetAnchoredPosition(state.x+x-state.origin[1],state.y+y-state.origin[2])
  state.root:SetLocalScale(sx,sy,1)
  state.root:SetVisible(alpha>0)
- tint(state,colour,alpha)
+ tint(state,colour,alpha*state.aimOpacity)
+end
+local function useFallback(state,box,base)
+ local pose=state.poseState
+ if not pose then return false end
+ local tone=pose.tone
+ local alpha=math.floor((tone.a or 255)*(pose.alpha*state.aimOpacity))
+ -- The slot already applied its base aim tint. Replay only an active feedback change.
+ if tone.r~=base.r or tone.g~=base.g or tone.b~=base.b or alpha~=(base.a or 255) then
+  box:GetChild('portrait').imageColor=state.platform.color(tone.r,tone.g,tone.b,alpha)
+ end
+ return false
 end
 local function assetFor(data,definitionId)
  local identity=data.bindings and data.bindings[definitionId]
@@ -41,20 +59,24 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
  view.host={GetChild=function(_,name)return view.root and view.root:GetChild(name=='artSamples' and 'monsterSamples' or name)end}
  function view:onEngineDestroy()
   self.engineDestroyed=true
-  if self.box then bindings[self.box]=nil;owners[self.box]=nil end
-  self.box,self.asset,self.tone,self.actorId,self.selectedAsset,self.poseState=nil,nil,nil,nil,nil,nil
+  local owner=actorBox or self.box
+  if owner then owners[owner]=nil end
+  self.box,self.asset,self.tone,self.actorId,self.selectedAsset=nil,nil,nil,nil,nil
+  self.ready,self.poseState,self.aimOpacity=nil,nil,nil
   self.root=nil
  end
  function view:clear()
   if self.engineDestroyed then return end
+  local owner=actorBox or self.box
+  if owner then owners[owner]=nil end
+  self.ready,self.poseState,self.aimOpacity=nil,nil,nil
   if not self.root then return end
   if self.box then
-   bindings[self.box]=nil;owners[self.box]=nil
    self.box:GetChild('portrait'):SetVisible(true)
   end
   CardDisplay.clearNativeArt(self.host)
   self.root:SetVisible(false)
-  self.box,self.asset,self.tone,self.actorId,self.selectedAsset,self.poseState=nil,nil,nil,nil,nil,nil
+  self.box,self.asset,self.tone,self.actorId,self.selectedAsset=nil,nil,nil,nil,nil
  end
  function view:select(rows)
   assert(not self.engineDestroyed,'monster art engine destroyed')
@@ -67,23 +89,26 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
   end
   if wanted~=self.box or wantedId~=self.actorId or wantedAsset~=self.selectedAsset then self:clear();self.box,self.actorId=wanted,wantedId end
   self.selectedAsset=wantedAsset
-  if wanted then owners[wanted]=self end
+  local owner=actorBox or wanted
+  if owner then owners[owner]=self end
  end
  function view:write(box,x,y,portrait,colour)
   assert(not self.engineDestroyed,'monster art engine destroyed')
-  if box~=self.box then return false end
+  if box~=(actorBox or self.box) then return false end
+  self.aimOpacity=(colour.a or 255)/255
+  if box~=self.box then return useFallback(self,box,colour) end
   self.asset=self.selectedAsset or self.data.asset
   local fallback=box:GetChild('portrait')
   local ok=CardDisplay.writeNativeArt(self.host,{id=self.asset.enemyId},self.asset,self.platform,fallback)
-  if not ok then bindings[box]=nil;self.root:SetVisible(false);return false end
+  if not ok then self.ready=false;self.root:SetVisible(false);return useFallback(self,box,colour) end
   self.x,self.y=actorBox and 0 or x,actorBox and 0 or y
   local pool=self.root:GetChild('monsterSamples')
   local scale=portrait/math.max(self.data.canvas[1],self.data.canvas[2])
   pool:SetLocalScale(scale,scale,1)
-  bindings[box]=self
+  self.ready=true
   local pose=self.poseState
-  if pose then M.pose(box,pose[1],pose[2],pose[3],pose[4],pose[5],pose[6])
-  else M.pose(box,0,0,1,1,colour,1)end
+  if pose then M.pose(box,pose.x,pose.y,pose.sx,pose.sy,pose.tone,pose.alpha)
+  else M.pose(box,0,0,1,1,{r=colour.r,g=colour.g,b=colour.b},1)end
   return true
  end
  return view
@@ -120,7 +145,7 @@ function M.new(stage,platform,data,surfaces)
  return view
 end
 function M.forgetBox(box)
- local state=owners[box];bindings[box]=nil;owners[box]=nil
+ local state=owners[box]
  if state then state:onEngineDestroy()end
 end
 function M.clearBox(box)
