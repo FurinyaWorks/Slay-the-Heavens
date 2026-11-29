@@ -395,6 +395,17 @@ function beforeMapOwnerSplit(path,source) {
  return predecessor;
 }
 
+function beforeNativeCenterPivotFixture(path,source){
+ if(path!=='tests/native-candidate-audit.test.mjs')return source;
+ const current={sha256:'f02094f0b027d404b483d76a2c597e4b5f06984f811686698505b2c63d17e58f',gitBlob:'dc89dd819edbb9eb1167d457648c10f4ae23f839'};
+ if(!exactSourceMatches(source,current))return source;
+ const previous=changes[path].current;
+ const hunks=[{at:40,before:'});',after:source.split('\n').slice(40,50).join('\n')}];
+ const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,source);
+ assert(exactSourceMatches(prior,previous),'exact pre-pivot native audit fixture');
+ return prior;
+}
+
 export function beforeBossMapScroll(path,raw) {
  if (!Object.hasOwn(changes,path)) return raw;
  const buffer=Buffer.isBuffer(raw),source=buffer ? raw.toString('utf8') : raw;
@@ -402,7 +413,7 @@ export function beforeBossMapScroll(path,raw) {
  if (typeof source!=='string' || buffer&&!Buffer.from(source).equals(raw)) return raw;
  const lf=source.replaceAll('\r\n','\n');
  if (lf.includes('\r') || source!==lf && source!==lf.replaceAll('\n','\r\n')) return raw;
- const owner=beforeMapOwnerSplit(path,lf);
+ const owner=beforeNativeCenterPivotFixture(path,beforeMapOwnerSplit(path,lf));
  if(!exactSourceMatches(owner,current))return raw;
  const lines=owner.split('\n');
  const proof=hunks.map(({at,count,before})=>({at,before,after:lines.slice(at,at+count).join('\n')}));

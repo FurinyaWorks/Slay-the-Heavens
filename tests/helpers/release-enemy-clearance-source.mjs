@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeStsDetailSource} from './release-sts-detail-source.mjs';
+import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';
 
 // Exact pre-fix Release base: 7dded1e93f169f319c4a52e38f1ba47943ac4463.
 // Only historical readers apply this inverse. Live battle checks use current files.
@@ -382,6 +383,19 @@ const changes = {
 
 // The default relic paging fix and its historical reader preserve the prior Release inputs.
 const successorInputs = {
+ 'scripts/native-candidate-audit.mjs': {
+  current:{sha256:'db721b37d02f8136bb301572763b8d4e4576fee14d398122873fbe05401701ea',gitBlob:'f2abb31b029c2ecf02da3a45223b1afefd71a954'},
+  previous:{sha256:'ff7bf31b05dbc23da226256983216bb9b6afac325a1f0d86f0a5698f7f8bf9d6',gitBlob:'0bf3bd9d84678ba81de82c511468dd102b2451a2'},
+  hunks:[{at:40,count:3,before:"      || name === 'visible' && item === true || name === 'rotation' && item === 0"}],
+ },
+ 'scripts/build-native-audio-game.mjs': {
+  current:{sha256:'b4b638d0abae36d7b87a101143e52b700f2a74c1be0ef0730aa2c4c93ada65bb',gitBlob:'5cd12a35c3e17bb3eee672f81d99fbbb65c0852f'},
+  previous:{sha256:'70bcab1973a06fa2e8ce07a80e934d38de22dd54c7bbbbaecce223207104bb96',gitBlob:'8a35a8bd0a9b7085ff896702756ce8034dea3b26'},
+  hunks:[
+   {at:55,count:2,before:"  const outputRoot = prepareOutputDirectory(root, output ?? 'build/native-audio-game');"},
+   {at:119,count:1,before:'    assertCandidateArtPolicy(options.artFeatures);\n    const receipt = await buildNativeAudioGame({ baseMap: paths[0], output: paths[1], ...options });'},
+  ],
+ },
  'data/presentation/ui_theme.json': {
   current:{sha256:'3064b9786b7747de554e6b03f9d96b3a0b9da36bb5f34f97093fa6ebc7e17c23',gitBlob:'4579798f475ca5a9758f4adddce4221e48af9e9f'},
   previous:changes['data/presentation/ui_theme.json'].current,
@@ -621,6 +635,7 @@ function restoreReleaseInput(path,raw,row) {
 }
 
 export function beforeReleaseEnemyClearance(path,raw) {
+ if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);
  raw=beforeStsDetailInput(path,raw);
  raw=restoreReleaseInput(path,raw,Object.hasOwn(successorInputs,path)&&successorInputs[path]);
  return restoreReleaseInput(path,raw,Object.hasOwn(changes,path)&&changes[path]);
