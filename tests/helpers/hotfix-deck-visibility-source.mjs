@@ -63,8 +63,79 @@ const receipts=Object.freeze({
 });
 const receipt=path=>Object.hasOwn(receipts,path)?receipts[path]:undefined;
 
-export function beforeHotfixDeckVisibility(path,raw){
- const row=receipt(path);
+// #1111 activation ownership extends the exact #1158 visibility reader.
+const activationReceipts=Object.freeze({
+ "src/lua/abyss_battle_actions.lua": {
+  "path": "src/lua/abyss_battle_actions.lua",
+  "beforeSha256": "7a83b3e4574fd9599e6928f67c45ef7a3b8c8414882ea178a3c8b688fefea6f8",
+  "beforeBlob": "3ea4aaff326c3c57a4b882cfc47632f53032881b",
+  "afterSha256": "88bdbad7a0a3160d9e3d8a36ba6dde4fffc749d56e12f672942ae8a2e434f923",
+  "afterBlob": "b93850f4f80635b6226cb0017fab1d200672cf32",
+  "hunks": [
+   {
+    "at": 130,
+    "before": "        host.root:SetVisible(active)\n        if deferRender then return end\n        if active or self.run or not self.reuseRetiredProjection then",
+    "after": "        host.root:SetVisible(active)\n        if deferRender or host.monsterSurfaces.engineDestroyed then return end\n        if active or self.run or not self.reuseRetiredProjection then"
+   }
+  ]
+ },
+ "src/lua/abyss_game_ui_view.lua": {
+  "path": "src/lua/abyss_game_ui_view.lua",
+  "beforeSha256": "226d365a135b911a29966486b3e8ee460bf31e8b1437146a24ab7c83473c6cf5",
+  "beforeBlob": "9b0c9e3688acef84747b00a9fe4479b85d076f19",
+  "afterSha256": "d00340c182019d4cfceb9927c0cde357ff9c6db751a0a0a1eb95e9c1d80c6140",
+  "afterBlob": "3d49108b1c24b5c996b498b4f2dd7faf24e2938b",
+  "hunks": [
+   {
+    "at": 310,
+    "before": "\nlocal function retireSupersededProjection(self,run)",
+    "after": "\nlocal function visibilityRunCurrent(self,run,battle)\n    return not self.disabled and self.run==run and (not run or run.combat==battle)\nend\n\nlocal function retireSupersededProjection(self,run)"
+   },
+   {
+    "at": 320,
+    "before": "    -- Native destruction can reenter the Host or tear down every panel.\n    return not self.disabled and self.run==run and view.run==run and (not run or run.combat==battle)\n        and view.rewardRender==revision and self.mode==mode and deck.openSession==session and deck.visible==visible",
+    "after": "    -- Native destruction can reenter the Host or tear down every panel.\n    return visibilityRunCurrent(self,run,battle) and view.run==run\n        and view.rewardRender==revision and self.mode==mode and deck.openSession==session and deck.visible==visible"
+   },
+   {
+    "at": 397,
+    "before": "            menu:SetVisible(inMenu and not self.characterOpen and not self.easterEggOpen)\n            if visibilityPass~=pass or self.disabled or self.run~=run or (run and run.combat)~=battle then\n                return nil,nil,false",
+    "after": "            menu:SetVisible(inMenu and not self.characterOpen and not self.easterEggOpen)\n            if visibilityPass~=pass or not visibilityRunCurrent(self,run,battle) then\n                return nil,nil,false"
+   },
+   {
+    "at": 406,
+    "before": "            local coveredPaint=refreshBattleVisibility(run,deckOpen,potionOpen,active,pass,recover)\n            local onFailure=siblingFailureRecovery(self,deckOpen,recover)",
+    "after": "            local coveredPaint=refreshBattleVisibility(run,deckOpen,potionOpen,active,pass,recover)\n            if visibilityPass~=pass or not visibilityRunCurrent(self,run,battle) then return nil,nil,false end\n            local onFailure=siblingFailureRecovery(self,deckOpen,recover)"
+   }
+  ]
+ },
+ "tests/runtime-ui-hotpaths.test.mjs": {
+  "path": "tests/runtime-ui-hotpaths.test.mjs",
+  "beforeSha256": "e1e301e836e93eff89deceb3444eab6c735c803dd0f283a1d618a55280bef757",
+  "beforeBlob": "b510fa7344862044ae5b08bf86964c65be887998",
+  "afterSha256": "6dfbdc61b15893dd3f877d5717d22276263eccc1fbcf11ccaeccf4f38df16ee5",
+  "afterBlob": "0cf0de04095b6acf99318f2d132078c4a463d8f2",
+  "hunks": [
+   {
+    "at": 1,
+    "before": "import assert from 'node:assert/strict';\nimport {readFileSync,writeFileSync,unlinkSync} from 'node:fs';\nimport {join} from 'node:path';",
+    "after": "import assert from 'node:assert/strict';\nimport {readFileSync,writeFileSync,unlinkSync,mkdtempSync,readdirSync,rmSync} from 'node:fs';\nimport {join} from 'node:path';"
+   },
+   {
+    "at": 6,
+    "before": "import {runLua} from '../scripts/test-lua.mjs';\nimport {luaString} from '../scripts/build-lua-data.mjs';\nfor(const name of ['runtime_ui_hotpaths','hand_geometry_cache','potion_drag_hotpath'])test(`runtime UI: ${name}`,()=>{",
+    "after": "import {runLua} from '../scripts/test-lua.mjs';\nimport {buildLuaData,luaString} from '../scripts/build-lua-data.mjs';\nimport {buildUI} from '../scripts/build-ui.mjs';\nimport {luaTimeoutMs} from '../scripts/ci-timeout-policy.mjs';\nimport {spawnSync} from 'node:child_process';\nimport {createRequire} from 'node:module';\nfor(const name of ['runtime_ui_hotpaths','hand_geometry_cache','potion_drag_hotpath'])test(`runtime UI: ${name}`,()=>{"
+   },
+   {
+    "at": 14,
+    "before": " assert.equal(result.status,0,result.stdout+result.stderr);\n});",
+    "after": " assert.equal(result.status,0,result.stdout+result.stderr);\n});\ntest('official deck activation stops after native close, cover, or teardown',t=>{\n const out=mkdtempSync(join(tmpdir(),'deck-cover-activation-'));t.after(()=>rmSync(out,{recursive:true,force:true}));\n buildLuaData('data',join(out,'abyss_data.lua'));buildUI(out,undefined,{officialAssets:true});\n const preloads=readdirSync(out).filter(name=>name.endsWith('.lua')).map(name=>\n  `package.preload[${luaString(name.slice(0,-4))}]=function(...)return assert(loadfile(${luaString(join(out,name).replaceAll('\\\\','/'))})) (...) end`).join('\\n');\n const body=`package.path='src/lua/?.lua;'..package.path\\n${preloads}\\ndofile('tests/lua/support/hotfix_deck_cover_activation.lua')`;\n const require=createRequire(import.meta.url);\n const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body],\n  {encoding:'utf8',timeout:luaTimeoutMs.heavy,maxBuffer:2*1024*1024});\n assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);\n for(const name of ['activation-close','activation-cover','activation-destroy'])assert.ok(result.stdout.includes('DECK_COVER_ACTIVATION_PASS '+name));\n});"
+   }
+  ]
+ }
+});
+const activationReceipt=path=>Object.hasOwn(activationReceipts,path)?activationReceipts[path]:undefined;
+
+function restoreDeckVisibility(path,raw,row){
  if(!row)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
  if(typeof source!=='string'||buffered&&!Buffer.from(source).equals(raw))return raw;
@@ -78,14 +149,25 @@ export function beforeHotfixDeckVisibility(path,raw){
  return buffered?Buffer.from(restored):restored;
 }
 
+export function beforeHotfixDeckVisibility(path,raw){
+ const prior=restoreDeckVisibility(path,raw,activationReceipt(path));
+ return restoreDeckVisibility(path,prior,receipt(path));
+}
+
 export function beforeCurrentDeckVisibility(path,raw){
- const previous=beforeHotfixDeckVisibility(path,raw);
+ const activation=activationReceipt(path);
+ const prior=restoreDeckVisibility(path,raw,activation);
+ if(path.startsWith('src/lua/')&&activation)
+  assert.notStrictEqual(prior,raw,'fresh current production owner: '+path+' (production source)');
+ const previous=restoreDeckVisibility(path,prior,receipt(path));
  if(path.startsWith('src/lua/')&&receipt(path))
-  assert.notStrictEqual(previous,raw,'fresh current production owner: '+path+' (production source)');
+  assert.notStrictEqual(previous,prior,'fresh current production owner: '+path+' (production source)');
  return previous;
 }
 
 export function hotfixDeckVisibilityIdentity(path,raw){
- const row=receipt(path);
- if(row&&beforeHotfixDeckVisibility(path,raw)!==raw)return {sha256:row.afterSha256,gitBlob:row.afterBlob};
+ const activation=activationReceipt(path);
+ const prior=restoreDeckVisibility(path,raw,activation);
+ const row=prior!==raw?activation:receipt(path);
+ if(row&&restoreDeckVisibility(path,raw,row)!==raw)return {sha256:row.afterSha256,gitBlob:row.afterBlob};
 }
