@@ -4,6 +4,7 @@ import {readFileSync,mkdtempSync,writeFileSync,mkdirSync,existsSync,rmSync} from
 import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
+import {runInNewContext} from 'node:vm';
 import {projectRepositoryId} from '../scripts/repository-identity.mjs';
 import {armAutoMerge,autoMergeErrors,collectEligibility,pauseAutoMerge,requestIndependentReview,signCloudReview} from '../scripts/arm-auto-merge.mjs';
 import {independentReviewGate,independentReviewProofReady} from '../scripts/publish-pr-quality.mjs';
@@ -449,6 +450,43 @@ test('gate-only workflow keeps Required inventory distinct and uses a separate c
  const text=readFileSync(new URL('../.github/workflows/licenses.yml',import.meta.url),'utf8');
  assert.match(text,/license-audit-not-requested/);assert.match(text,/format\('ai-review-/);assert.match(text,/statuses: write/);
  assert(text.indexOf('--independent-review')<text.indexOf('id: proof'));assert(text.indexOf('id: proof')<text.indexOf('--release-independent-review'));
+});
+
+test('only the trusted develop controller or authenticated develop bootstrap can run the write-capable review job',()=>{
+ const workflow=readFileSync(new URL('../.github/workflows/licenses.yml',import.meta.url),'utf8').replaceAll('\r\n','\n');
+ const job=workflow.split('  independent-ai-review:\n')[1].split('  cancel-obsolete-queue:\n')[0];
+ const condition=job.match(/^    if: >-\n([\s\S]*?)^    permissions:/m)[1];
+ const group=workflow.match(/^  group: >-\n([\s\S]*?)^  cancel-in-progress:/m)[1];
+ const evaluate=(expression,github,inputs)=>runInNewContext(expression.trim().slice(3,-2).trim(),{
+  github,inputs,startsWith:(value,prefix)=>value.startsWith(prefix),format:(template,value)=>template.replace('{0}',value),
+ });
+ const main={repository_id:String(projectRepositoryId),ref:'refs/heads/develop',event_name:'workflow_dispatch',
+  sha:sha('a'),actor_id:String(aiRoleId),actor:'FurinyaDev',triggering_actor:'FurinyaDev',run_id:41,event:{}};
+ const inputs={ai_review_pr:'712',ai_review_head:main.sha,ai_review_bootstrap:false};
+ const bootstrap={...inputs,ai_review_bootstrap:true};
+ assert(evaluate(condition,main,inputs));
+ assert.equal(evaluate(group,main,inputs),'ai-review-712');
+ for(const ref of ['refs/heads/release/v2.3.0','refs/heads/hotfix/v2.3.1','refs/heads/master','refs/tags/rc','refs/heads/feature/installer']){
+  const candidate={...main,ref};
+  assert(!evaluate(condition,candidate,inputs),ref);
+  assert.notEqual(evaluate(group,candidate,inputs),'ai-review-712');
+  assert.equal(evaluate(condition,candidate,bootstrap),ref==='refs/heads/feature/installer');
+ }
+ const installer={...main,ref:'refs/heads/feature/installer'};
+ for(const mutation of [{actor_id:'999'},{triggering_actor:'Other'},{sha:sha('b')},{repository_id:'999'}])
+  assert(!evaluate(condition,{...installer,...mutation},bootstrap));
+ assert(!evaluate(condition,main,bootstrap));
+ for(const base of ['develop','release/v2.3.0','hotfix/v2.3.1','']){
+  const github={...main,event_name:'workflow_run',run_id:42,event:{workflow_run:{
+   event:'pull_request',conclusion:'success',pull_requests:[{number:712,base:{ref:base}}],
+  }}};
+  assert.equal(evaluate(condition,github,{ai_review_pr:''}),base==='develop');
+  assert.equal(evaluate(group,github,{ai_review_pr:''}),base==='develop'?'ai-review-712':'ai-review-ignored-42');
+ }
+ assert(job.indexOf('Verify the native develop installation PR before checkout')<job.indexOf('uses: actions/checkout'));
+ assert.match(job,/\.base\.ref == "develop" and \.base\.repo\.id == \$repo/);
+ assert.match(job,/\.head\.ref == \$branch and \.head\.sha == \$head and \.head\.repo\.id == \$repo/);
+ assert.match(job,/ref: \$\{\{ github\.sha \}\}/);
 });
 
 test('rerun proof names bind the immutable gate run and attempt without overwriting earlier evidence',()=>{
