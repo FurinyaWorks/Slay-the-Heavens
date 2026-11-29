@@ -160,7 +160,7 @@ test('core high-risk business boundaries',{skip:process.env.GITHUB_JOB==='fast'}
       after:'-- mutation: allow temporary generation into an unsupported pile',
       caseName:'temporary generation refuses an unsupported destination',
       marker:'[ABYSS_ASSERT build-actions-invalid:temporary generation refuses invalid input]',
-      assertionSource:"assert(not ok and type(why)=='string' and why:find(reason,1,true),",
+      assertionSource:'assert(not ok,',
     },
     {
       id:'build-actions-active-uid',
@@ -169,7 +169,25 @@ test('core high-risk business boundaries',{skip:process.env.GITHUB_JOB==='fast'}
       after:"-- mutation: ignore the active card's reserved UID",
       caseName:'temporary generation refuses the active card UID',
       marker:'[ABYSS_ASSERT build-actions-invalid:temporary generation refuses invalid input]',
-      assertionSource:"assert(not ok and type(why)=='string' and why:find(reason,1,true),",
+      assertionSource:'assert(not ok,',
+    },
+    {
+      id:'neow-boss-swap-tier',
+      source:'src/lua/abyss_neow.lua',
+      before:"elseif kind=='BOSS_RELIC'then return obtainRelic(run,event,'boss')",
+      after:"elseif kind=='BOSS_RELIC'then return obtainRelic(run,event,'rare')",
+      caseName:'boss swap spends starter before drawing the boss queue',
+      marker:'[ABYSS_ASSERT NEOW_BOSS_SWAP]',
+      assertionSource:"assert(ok and status=='pending' and #run.relics==1",
+    },
+    {
+      id:'neow-full-potion-claim',
+      source:'src/lua/abyss_neow.lua',
+      before:'local ok,why=Run.obtainPotion(run,offer.id);if not ok then return false,why end',
+      after:'local ok,why=Run.obtainPotion(run,offer.id)',
+      caseName:'full potion claim fails atomically and retries the same offer',
+      marker:'[ABYSS_ASSERT NEOW_FULL_POTION]',
+      assertionSource:"assert(ok==false and why=='potion_slots_full',",
     },
   ];
   const deadline=Date.now()+120000;

@@ -182,7 +182,8 @@ local function rejectTemporaryCard(state,effect,reason)
   piles[name]={owner=state[name],cards={table.unpack(state[name])}}
  end
  local ok,why=pcall(Build.makeCard,state,effect)
- assert(not ok and type(why)=='string' and why:find(reason,1,true),
+ assert(ok or type(why)=='string' and why:find(reason,1,true),tostring(why))
+ assert(not ok,
   '[ABYSS_ASSERT build-actions-invalid:temporary generation refuses invalid input] '..reason..': '..tostring(why))
  assert(state.nextUid==uid and state.cardInUse==active and state.events==events and #events==eventCount)
  assert(state.cardRandomRng==random)
@@ -203,6 +204,64 @@ cases['temporary generation refuses the active card UID']=function()
  state.draw={assert(table.remove(state.hand,1))}
  state.nextUid=state.cardInUse.uid
  rejectTemporaryCard(state,{cardId='strike',value=1,pile='draw',randomSpot=true},'invalid nextUid')
+end
+
+local function mapNeowBlessing()
+ local Nodes,Run,Map=require('abyss_nodes'),require('abyss_run'),require('abyss_map')
+ local run=Run.new(require('abyss_data'),'0')
+ local map=Map.generate(run.data,run.runSeed)
+ assert(Nodes.beginNeow(run,map,{bossCount=1}))
+ assert(Nodes.chooseEvent(run,'continue'))
+ return run
+end
+
+cases['boss swap spends starter before drawing the boss queue']=function()
+ local Nodes,Pool,Random=require('abyss_nodes'),require('abyss_relic_pool'),require('abyss_sts_random')
+ local run=mapNeowBlessing()
+ assert(run.relics[1]=='burning_blood' and #run.relics==1)
+ assert(run.nodeFlow.event.rewards[4].type=='BOSS_RELIC')
+ local snapshot=Pool.snapshot(run.relicPool)
+ snapshot.queues.boss={'Black Blood','Busted Crown'}
+ snapshot.queues.rare={'Old Coin'}
+ run.relicPool=Pool.restore(snapshot,run.relicPool.catalog)
+ local neowRng=Random.snapshot(run.nodeFlow.event.neowRng)
+ local ok,status=Nodes.chooseEvent(run,'reward_4')
+ assert(ok and status=='pending' and #run.relics==1 and run.relics[1]=='busted_crown',
+  '[ABYSS_ASSERT NEOW_BOSS_SWAP] '..tostring(ok)..' '..tostring(status)..' '..table.concat(run.relics,','))
+ local settled=Pool.snapshot(run.relicPool)
+ assertSameValues(settled.queues.boss,{})
+ for tier,queue in pairs(snapshot.queues) do
+  if tier~='boss' then assertSameValues(settled.queues[tier],queue) end
+ end
+ assertSameValues(settled.rng,snapshot.rng)
+ assertSameValues(Random.snapshot(run.nodeFlow.event.neowRng),neowRng)
+ assert(run.nodeFlow.event.stage=='neow_result')
+end
+
+cases['full potion claim fails atomically and retries the same offer']=function()
+ local Nodes,Run,Combat=require('abyss_nodes'),require('abyss_run'),require('abyss_combat')
+ local run=mapNeowBlessing()
+ assert(run.nodeFlow.event.rewards[2].type=='THREE_SMALL_POTIONS')
+ assert(Nodes.chooseEvent(run,'reward_2'))
+ for _=1,Run.potionCapacity(run) do assert(Run.obtainPotion(run,'fire_potion')) end
+ assert(Run.potionCapacity(run)>=2)
+ local before,flow=Combat.copy(run,{[run.data]=run.data}),run.nodeFlow
+ local id=flow.event.potionOffers[1].id
+ local ok,why=Nodes.chooseEvent(run,'potion_1')
+ assert(ok==false and why=='potion_slots_full',
+  '[ABYSS_ASSERT NEOW_FULL_POTION] '..tostring(ok)..' '..tostring(why))
+ assert(run.nodeFlow==flow and not flow.event.potionOffers[1].claimed)
+ assertSameValues(run,before)
+ assert(Run.discardPotion(run,2))
+ ok,why=Nodes.chooseEvent(run,'potion_1')
+ local event=run.nodeFlow.event
+ assert(ok and why=='pending' and event.stage=='neow_potions')
+ assert(run.potions[2]==id and event.potionOffers[1].id==id)
+ assert(event.potionOffers[1].claimed and event.potionOffers[1].slot==2)
+ assertSameValues(event.potionOffers[2],before.nodeFlow.event.potionOffers[2])
+ assertSameValues(event.potionOffers[3],before.nodeFlow.event.potionOffers[3])
+ assertSameValues(run.shopRng,before.shopRng)
+ assertSameValues(event.neowRng,before.nodeFlow.event.neowRng)
 end
 
 local name=rawget(_G,'ABYSS_MUTATION_CASE')
