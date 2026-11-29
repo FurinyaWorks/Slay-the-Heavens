@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 05:03'
+updated_date: '2026-11-29 05:15'
 labels:
   - 待验
   - delivery-verify
@@ -43,6 +43,8 @@ ordinal: 163000
 2026-11-07：复用#532已审六intent控件增量，在当前核心加#538候选依赖组合执行一次原48样本固定协议，不重采求绿；依赖实际落地后核对494输入同源，和既有成本/协议/回滚保护共用正常Full与独审。
 
 2026-11-29 本轮收口，目标 hotfix/v2.1.2：从 dd410cdf 建立独立 fix/v212-cover-lifecycle。保留完整 game_ui_visibility_failure 的失败证据，限定只读 browserShell 的延后绘制，恢复普通牌组及强制选牌在原生页面异常前的退休顺序；正式浏览器仍须保持单次绘制和零遮挡手牌预览。菜单历史快照只逆映射 #935 的已批准间距与 8cff1cb8 的显式 outlineOpacity，保留原完整 hash 与实际操作断言。验收既有完整 visibility、runtime UI hotpaths、deck-browser reveal/reuse、AUD01 与完整 noncombat-v25-layout，并由独立子代理复审。正式浏览器同义异常另做故障注入，不以普通路径通过替代。AC 2/3 继续保持待验，最终组合 SHA 再跑 Full、Licenses、有声 GIL 与性能证据。
+
+2026-11-29 Owner授权 v2.1.2 正式性能兼容：独立 fix/v212-formal-performance 从 dd410cdf 起，逐文件回移 develop 32a152 的正式 workflow、同包读回、六档配对与发布验证闭包；先以 frozen Git package/branch/GIL receipt 和已批准 scene 源码选择 2.1.x 共享 V25（0 chapter slots）或 2.2.x 章节（249），未知合同拒绝。TDD 记录真实 2.1.x 红绿、2.2.x 未删场景、伪造版本/场景/恢复负控；14 core+8 Act II、6档×3反向配对、20%信号、OOM与恢复、同源有声GIL和原工具pin全部保持。只改测试/发布辅助，普通诊断保留；不带2.2美术/玩法。最终由root组合运行时与历史闭包后冻结同SHA跑Hosted Full/Licenses/GIL/正式Performance；设备和官方容量未测继续UNVERIFIED。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -71,4 +73,10 @@ PR #523 首份离线Host全路径基线已实现：固定实际seed、源摘要�
 v2.1.2 收敛排查发现官方牌组遮挡时，兄弟原生回调失败可遗留可见怪物；重入关闭/重开又可让旧清理误释放新手牌资源。已补遮挡前局部退役与代际检查，保持最终完整绘制一次、隐藏手牌零预览；18 个异常/重入场景及 5 个变异检查通过。独立重跑 14 组 AUD/可见性/手牌回归通过，邻接原生资源测试通过；菜单完整旧快照按已合入的精确变更还原，商店美术旧夹具补真实货架打开入口后原 30 场景通过。此为 fix/v212-cover-lifecycle 工作片验证，正式 Full、Licenses、同 SHA 有声 GIL、正式性能和设备验收仍待最终组合，AC2/AC3 保持未勾选。
 
 最终独审补获并修复 UNKNOWN 粒子销毁回调重入的失败恢复退化：成功的新完整绘制保留，未完成的新绘制清理失败资源；原异常继续上抛，下一次普通 refresh 恢复，与 dd410 基线一致。最终 browser 文件 29/29（19 正向、6 变异及原场景），原生 19/19、工程检查通过；memory_capacity_audit 独立复跑 art lease 和粒子/成功新视图边界并通过源码审查，根协调独立核验原始探针和日志。保持发布 BLOCKED，等待最终组合正式证据。
+
+正式兼容基线：v2.1.1公开发布源06c2577与热修dd410cdf的 scripts/v25-battle-scene.mjs 均SHA256 7456e0019b9762ee2d81a75ff6ee773f69cf7df38a0ce9cc9664231baea09beb。当前develop 32a152 verifier无条件要求249，不能接受2.1.x实际共享背景；版本合同必须由冻结源码选择，不得报告自报或缺场景fallback。
+
+v2.1.2 正式性能兼容：在固定 develop 32a15219aecd145c59cb1b2fcf477e5556766e5d 的正式依赖闭包上，按冻结 Git 工程版本与批准布局源码选择 v2.1.x 完整 V25 共享背景/0 章节槽或 v2.2.x/249 槽；保留 14+8 阶段、六档三组配对、20% 信号、极端 OOM 与同包恢复及精确 GIL 托管合同。对真实 v2.1.1 原包和 dd410 有声候选独立读回完整背景摘要，实际 GIL 的 core 14 与 Act II 8 阶段通过，伪 249 槽拒绝。修正既有 REVIEW_REQUIRED 状态重算不一致，真实信号仍阻断发布。已授权精准回移 Quality impact 内 Hotfix→master 五行校验接线；Full 矩阵、阈值不变。保留 hotfix 原 shop_timeline 18 帧，不回移 develop 45 帧。45 项正式合同、19 项 observer、10 项 GIL 邻接和语法检查通过。本记录不代表最终组合 SHA 的 Full/Licenses、Hosted 六档正式性能或官方容量/设备验收完成，均待冻结后验证。
+
+本片 Quality 五行接线的精确逆变换已通过负控；补齐全部原始 LFS 输入后三个 Quality 邻接文件 23 项为 16 通过、7 个旧工作流投影失败，原因是外层历史来源包尚未登记新增完整 Quality 源。后续 history slice 由 release_gate_audit 基于真实最终 Git 端点补齐 before/after 后原样重跑；本片不宣称这些 7 项或 Hosted 正式门禁已通过。
 <!-- SECTION:NOTES:END -->
