@@ -9,13 +9,13 @@ import {officialBattleHud,officialBattleUtilityFaces} from './official-battle-hu
 import {officialBattleCardChrome} from './official-battle-card-chrome.mjs';
 import {installStsReferenceCardChrome,cardTierGeometry,stsReferenceRuntimeGeometry,geoCardReferenceTokens} from './sts-card-reference-profile.mjs';
 import {loadLowCostArt,attachLowCostArt} from './lowcost-art.mjs';
-import {preflightOfficialRoots,composeOfficialRun,finishOfficialComposition} from './official-run-layout.mjs';
+import {preflightOfficialRoots,composeOfficialRun,finishOfficialComposition,officialButtonRegistration} from './official-run-layout.mjs';
 import {roundedButtonPalettes} from './native-rounded-button.mjs';
 import {applyOfficialChoiceLayout} from './character-ui-layout.mjs';
 const children=node=>node?.controls??node?.children??[];
 const child=(node,name)=>children(node).find(item=>item.name===name);
 const required=(node,name)=>{const value=child(node,name);if(!value)throw Error('Official assets missing '+name);return value;};
-const walk=(node,visit)=>{visit(node);for(const item of children(node))walk(item,visit);};
+const walk=(node,visit,path=node.name)=>{visit(node,path);for(const item of children(node))walk(item,visit,path+'/'+item.name);};
 const setImage=(control,id,colour)=>{
  if(!control||control.kind!=='image')throw Error('Official asset target must be an existing image');
  control.image=id;if(colour)control.colour=colour;
@@ -152,7 +152,7 @@ function battleSurfaces(root,theme){
   }
  });
 }
-function buttonFaces(node,theme){
+function buttonFaces(node,theme,path){
  // The play area is a transparent battlefield-wide hit surface.
  if(node.name==='playArea')return;
  if(node.name==='endTurn'&&child(child(node,'normal'),'v25Chrome'))return;
@@ -164,6 +164,9 @@ function buttonFaces(node,theme){
   for(const face of faces){
   if(child(face,'roundedButton'))continue;
   const label=child(face,'label');if(!label||!face.size||face.size[0]<face.size[1]*1.8)continue;
+  const registration=officialButtonRegistration(path);
+  if(!registration)throw Error(`Unregistered official button: ${path}`);
+  if(registration==='settings')return;
   for(const name of ['plate','normal','hover','pressed','disabled','selected']){
    const plate=child(face,name);
     if(plate?.kind==='image')setImage(plate,theme.officialAssets.images.button,
@@ -265,13 +268,13 @@ export function applyOfficialAssets(trees,theme){
    // Battle hand slots own the only active rim renderer. Other card views
    // retain the same hidden rim handle for shared card reset paths.
    const handSlots=new Set(children(battle).filter(node=>/^card\d+$/.test(node.name)));
-   walk(tree,node=>{
+   walk(tree,(node,path)=>{
     // Several native 28px labels are only 44px high. Their formerly identical
     // preferred/minimum sizes leave no whole line in the real renderer. Keep
     // geometry and preferred sizes, and let the existing autosizer fit the text.
     if(node.kind==='text'&&node.text?.autoSize&&node.text.minFontSize*1.45+4>node.size?.[1])node.text.minFontSize=theme.font.minimum;
    if(child(node,'roundFrame')&&child(node,'skin')&&child(node,'costDisc')){cardFace(node,theme,handSlots.has(node));cardHosts++;}
-   else {buttonFaces(node,theme);pageBackgrounds(node,theme);roomTextFits(node,theme);}
+   else {buttonFaces(node,theme,path);pageBackgrounds(node,theme);roomTextFits(node,theme);}
   });
   const deckSort=child(child(child(tree,'stage')??tree,'deckPanel'),'deckSort');
   for(const control of children(deckSort)){

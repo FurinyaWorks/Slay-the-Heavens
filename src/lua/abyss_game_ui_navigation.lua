@@ -82,10 +82,6 @@ function M.hasRun(self)
     return self.run~=nil and self.run.phase~='victory' and self.run.phase~='defeat'
         and not self.settlementRequested
 end
-function M.minimalRunMenu(self)
-    return Theme.presentationProfile=='official-assets-first' and M.hasRun(self)
-        and not self.sessionPaused and not self.characterOpen
-end
 function M.routeAllowsMenu(self)
     return not self.routeOpen or Theme.presentationProfile=='official-assets-first'
 end

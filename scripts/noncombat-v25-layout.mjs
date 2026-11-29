@@ -10,15 +10,23 @@ import {characterSelectionComposition,styleCharacterFlag} from './character-sele
 const parts=n=>n?.controls??n?.children??[];
 const child=(n,name)=>parts(n).find(c=>c.name===name);
 function positionRunMenu(panel,theme){
- const layout=theme.layout.runMenu;
- for(const name of ['map','mainMenu','rule','abandon','quit','dismissHint']){
-  child(panel,name).position=layout[name].slice(0,2);
- }
+ const frames={title:[0,116,420,46],qualityPreference:[0,60,376,48],qualityStatus:[0,12,440,42],
+  resume:[-108,-42,180,60],mainMenu:[108,-42,180,60],rule:[0,-80,400,2],quit:[0,-114,152,44]};
  for(const name of ['border','face','catch']){
   const part=child(panel,name),inset=name==='face'?theme.space.border*2:0;
-  part.position=layout.panel.slice(0,2);
-  part.size=layout.panel.slice(2).map(value=>value-inset);
+  part.position=[0,0];part.size=[496-inset,308-inset];
  }
+ for(const [name,frame] of Object.entries(frames)){
+  const part=child(panel,name);part.position=frame.slice(0,2);part.size=frame.slice(2);
+  const hit=child(part,'hit');
+  if(!hit)continue;
+  hit.size=part.size;
+  for(const state of parts(hit)){
+   state.size=part.size;child(state,'label').size=[part.size[0]-20,part.size[1]-8];
+  }
+ }
+ child(panel,'title').text.content='设置';
+ for(const name of ['map','abandon','dismissHint'])child(panel,name).visible=false;
 }
 
 export function applyOfficialNoncombatLayout(layout,theme){

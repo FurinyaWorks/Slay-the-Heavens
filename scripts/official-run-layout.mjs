@@ -6,7 +6,7 @@ import {applyV25MapLayout} from './v25-map-layout.mjs';
 import {applyOfficialMapReturnControls} from './official-map-return-controls.mjs';
 import {applyV25RewardLayout,styleMerchant,styleEvent} from './v25-node-layout.mjs';
 import {officialRunChrome} from './official-battle-hud.mjs';
-import {roundedButtonState,roundedFramedButton,roundedPresetButton} from './native-rounded-button.mjs';
+import {roundedButtonMaterial,roundedButtonState,roundedFramedButton,roundedPresetButton} from './native-rounded-button.mjs';
 import {monsterActorTierNames,monsterActorTemplateName} from './monster-art.mjs';
 import {applyStsRewardRows} from './sts-reward-row-layout.mjs';
 
@@ -19,6 +19,57 @@ const templates=new Set(['AbyssDeckCard','AbyssBattlePileCard','AbyssReadyCardGr
  ...monsterActorTierNames]);
 const composed=new WeakSet();
 const retiredPanelImage=107311;
+// Existing faces registered by exact owner. Track B removes the remaining legacy
+// artwork by owner; new candidates must select a material explicitly.
+const existingButtons=[
+ /^(?:battlePanel|AbyssBattle\/stage)\/(?:cardReward|claimPotion|continue|goldReward|skip|start|stolenGold|potionHelp\/(?:emeraldKeyReward|potionPopup\/(?:discard|use)|relicReward[12]))$/,
+ /^(?:characterPanel\/(?:cancel|confirm|deckView\/close|details\/deckOpen|elements\/element[1-4])|choicePanel\/(?:after|before|confirm|option[12])|(?:deckEntry|potionEntry)\/open|deckPanel\/(?:close|next|previous|sort(?:cost|original|type)|upgradePreview)|exitPanel\/(?:cancel|confirm)|potionPanel\/(?:cancel|discard|use)|relicPanel\/(?:close|next|previous)|runMenu\/(?:abandon|map))\/hit$/,
+ /^(?:combatRewards|deckPanel\/deckSort\/(?:cost|original|type)|mapPanel\/previewBack|menuPanel\/(?:continueRun|result\/viewEasterEgg|settle|start|titleQuit)|nodePanel\/(?:back|confirm|pickerView\/matchRetry|treasureView\/take)|pageReveal\/cancel|victoryEasterEgg\/close)$/,
+];
+const settingsActions={resume:'primary',mainMenu:'secondary',quit:'quiet'};
+export function officialButtonRegistration(path){
+ const role=path.replace(/^SlayTheAbyss\/(?:stage\/)?/,'');
+ const settings=role.match(/^runMenu\/([^/]+)\/hit$/);
+ if(settings&&Object.hasOwn(settingsActions,settings[1]))return 'settings';
+ if(/^runMenu\/qualityPreference\/(?:balanced|performance)$/.test(role))return 'settings';
+ if(existingButtons.some(pattern=>pattern.test(role)))return 'existing';
+}
+function composeSettings(host,theme){
+ const menu=required(host,'runMenu'),c=theme.color;
+ const quality=required(menu,'qualityPreference');
+ for(const name of ['balanced','performance']){
+  const option=required(quality,name),art=required(option,'art');
+  const label=required(art,'label'),selected=required(art,'selected');
+  const highlight=roundedButtonMaterial('highlight',option.size,[c.goldBright,c.buttonPressedFill]);
+  highlight.visible=selected.visible;
+  art.children=[roundedButtonMaterial('roundedButton',option.size,[c.line,c.panelRaised]),highlight,label,selected];
+ }
+ for(const [name,style] of Object.entries(settingsActions)){
+  const button=required(menu,name),hit=required(button,'hit');
+  for(const state of parts(hit)){
+   state.children=state.children.filter(part=>part.name!=='v25Flag');
+   const label=required(state,'label');
+   label.text.colour=state.name==='disabled'?c.textMuted:style==='quiet'?c.textDim:c.goldBright;
+  }
+  const normal=style==='primary'?[c.gold,c.panel]:style==='quiet'?[c.panel,c.panel]:[c.line,c.panelRaised];
+  roundedPresetButton(hit,theme,{normal});
+ }
+}
+
+function assertSettings(host){
+ const menu=required(host,'runMenu'),quality=required(menu,'qualityPreference');
+ for(const name of ['balanced','performance']){
+  const option=required(quality,name),art=required(option,'art');
+  if(!child(art,'roundedButton')||child(art,'plate'))
+   throw Error(`Unregistered official button material: runMenu/qualityPreference/${name}`);
+ }
+ for(const name of Object.keys(settingsActions)){
+  const hit=required(required(menu,name),'hit');
+  for(const state of parts(hit))if(!child(state,'roundedButton'))
+   throw Error(`Unregistered official button material: runMenu/${name}/${state.name}`);
+ }
+}
+
 const runRoles=['menuPanel','characterPanel','mapPanel','nodePanel','battlePanel',
  'deckPanel','potionEntry','relicBar','relicPanel'];
 function required(node,name){
@@ -71,7 +122,7 @@ function roundRunActions(host,theme){
   potionPanel:{cancel:secondary,use:primary,discard:secondary},
   choicePanel:{confirm:primary,before:secondary,after:secondary,option1:secondary,option2:secondary},
   relicPanel:{close:secondary,previous:secondary,next:secondary},
-  runMenu:{resume:primary,map:secondary,abandon:cancel},
+  runMenu:{map:secondary,abandon:cancel},
   exitPanel:{cancel:secondary,confirm:cancel},
  };
  const deck=required(host,'deckPanel');
@@ -113,6 +164,7 @@ export function composeOfficialRun(tree,theme){
   applyV25MapLayout(tree,theme);
   applyOfficialMapReturnControls(child(stage(tree),'mapPanel'),child(stage(tree),'characterPanel'),theme);
   roundRunActions(stage(tree),theme);
+  composeSettings(stage(tree),theme);
  }
  if(kind!=='template'){
   applyV25RewardLayout(tree,theme);
@@ -141,6 +193,7 @@ export function assertOfficialRunContracts(trees){
    else if(material!==cardReference){const a=JSON.parse(material),b=JSON.parse(cardReference);throw Error('Shared card material drift: '+tree.name+'/'+node.name+' '+cardRoles.filter((_,i)=>JSON.stringify(a[i])!==JSON.stringify(b[i])).join(','));}
   });
   if(kind!=='run')continue;
+  assertSettings(host);
   for(const role of runRoles)required(host,role);
   const battle=child(host,'battlePanel'),bar=required(battle,'topBar');
   const source=structuredClone(bar);source.name='officialRunBar';

@@ -32,7 +32,7 @@ if ABYSS_DETAIL_TIER then
   local host,panel,root=result[2],result[4],result[9]
   if ABYSS_DETAIL_TIER=='C' then
    assert(host:openMenu())
-   assert(root:GetChild('runMenu'):GetChild('qualityPreference'):GetChild('hit').click())
+   assert(root:GetChild('runMenu'):GetChild('qualityPreference'):GetChild('performance'):GetChild('hit').click())
    assert(root:GetChild('runMenu'):GetChild('mainMenu'):GetChild('hit').click() and host:continueRun())
   end
   assert(host.visualQuality.current==ABYSS_DETAIL_TIER)

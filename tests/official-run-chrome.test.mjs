@@ -30,6 +30,30 @@ test('official HUD renders a native settings icon in every button state',()=>{
  }
 });
 
+test('official settings registers two rounded quality segments and rejects a legacy face',()=>{
+ const {layout,theme}=officialLayout(),menu=child(layout,'runMenu'),quality=child(menu,'qualityPreference');
+ assert.deepEqual(child(menu,'face').position,[0,0]);
+ assert(child(menu,'qualityStatus').size[0]>=360);
+ assert(child(menu,'quit').position[1]<child(menu,'resume').position[1]);
+ for(const [name,label] of [['balanced','均衡画质'],['performance','性能优先']]){
+  const option=child(quality,name),art=child(option,'art'),material=child(art,'roundedButton');
+  assert(material,`unregistered quality segment ${name}`);
+  assert.equal(child(art,'label').text.content,label);
+  assert(!all(option).some(part=>part.image===theme.officialAssets.images.button));
+  art.children=art.children.filter(part=>part!==material);
+  art.children.push({name:'plate',kind:'image',image:theme.officialAssets.images.button});
+  assert.throws(()=>assertOfficialRunContracts([layout]),/qualityPreference/);
+  art.children.pop();art.children.unshift(material);
+ }
+});
+
+test('an unregistered formal action fails instead of getting a legacy backing',()=>{
+ const theme=officialAssetsTheme(nativeTheme),layout=gameLayout(theme);
+ const menu=child(layout,'runMenu'),action=structuredClone(child(menu,'resume'));
+ action.name='unregisteredAction';menu.children.push(action);
+ assert.throws(()=>applyOfficialAssets([layout],theme),/unregisteredAction/);
+});
+
 test('official HUD shows a fanned stack of cards alongside the count in every deck button state',()=>{
  const layout=gameLayout(),theme=officialAssetsTheme(nativeTheme);
  const open=child(child(layout,'deckEntry'),'open'),hit=child(open,'hit');

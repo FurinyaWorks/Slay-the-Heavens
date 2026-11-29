@@ -180,7 +180,10 @@ function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
                 if runMenuAction then
                     if outsideMenu or kind=='run_quality' then return self.exitOpen and self.menuOpen==true end
                     if kind=='run_mainMenu' then return Navigation.canReturnToMainMenu(self) end
-                    if Navigation.minimalRunMenu(self) then return false end
+                    if Theme.presentationProfile=='official-assets-first' then
+                        if kind=='run_resume' then return self.exitOpen and self.menuOpen==true end
+                        if kind~='run_quit' then return false end
+                    end
                     return self.exitOpen and self.menuOpen == true and not self.routeOpen and (not enabled or enabled())
                 end
                 if self.menuOpen or self.routeOpen then return false end
@@ -361,10 +364,11 @@ function M.installRunMenu(self,bindCommand,runMenu,canViewRoute,child,owner)
     local nodeShortcut=Theme.presentationProfile=='official-assets-first' and child('nodePanel'):GetChild('runRoute')
     if nodeShortcut then bindCommand(nodeShortcut,'runRoute',openRoute,canViewRoute)end
     local quality=runMenu:GetChild('qualityPreference')
-    if quality then bindCommand(quality,'run_quality',function()
-        local value=self.visualQuality.preference=='balanced' and 'performance' or 'balanced'
-        return self:selectVisualQuality(value)
-    end)end
+    if quality then
+        for _,value in ipairs({'balanced','performance'})do
+            bindCommand(quality:GetChild(value),'run_quality',function()return self:selectVisualQuality(value)end)
+        end
+    end
     -- Close the current menu generation and consume even rejected outside touches.
     bindCommand(runMenu:GetChild('blocker'),'run_dismiss',function()return self:closeExit()end)
     bindCommand(runMenu:GetChild('resume'), 'run_resume', function() return self:closeExit() end)
@@ -372,7 +376,7 @@ function M.installRunMenu(self,bindCommand,runMenu,canViewRoute,child,owner)
     bindCommand(runMenu:GetChild('quit'),'run_quit',function()
         owner.exitGeneration=owner.exitGeneration+1
         self.menuOpen=false;self.navigationAction=nil;self:refresh();return true
-    end,function()return Navigation.hasRun(self) and not self.sessionPaused end)
+    end,function()return Theme.presentationProfile=='official-assets-first' or Navigation.hasRun(self) and not self.sessionPaused end)
     bindCommand(runMenu:GetChild('abandon'), 'run_abandon', function()
         if Navigation.hasRun(self) then return self:requestNavigation('abandon') end
         owner.exitGeneration = owner.exitGeneration + 1

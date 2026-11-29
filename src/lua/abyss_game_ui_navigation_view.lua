@@ -79,34 +79,39 @@ local function showRunOptions(menu,show)
     if help then help:SetVisible(show)end
     menu:GetChild('catch').raycastTarget=show
 end
-local function showQuality(self,menu,minimal)
-    local button=menu:GetChild('qualityPreference')
-    if not button or not menu.visible then return end
-    local layout=Theme.layout.runMenu
-    local x=layout.panel[1]
-    local y=minimal and layout.title[2]-84 or menu:GetChild('dismissHint').anchoredPositionY-56
-    button:SetAnchoredPosition(x,y)
-    local text=self.visualQuality:label()
-    for _,state in ipairs({'normal','hover','pressed','disabled'})do
-        button:GetChild('hit'):GetChild(state):GetChild('label').text=text
+local function updateQuality(self,menu)
+    local chooser=menu:GetChild('qualityPreference')
+    if not chooser or not menu.visible then return end
+    for _,name in ipairs({'balanced','performance'})do
+        local art=chooser:GetChild(name):GetChild('art')
+        local selected=self.visualQuality.preference==name
+        art:GetChild('selected'):SetVisible(selected)
+        local highlight=art:GetChild('highlight')
+        if highlight then highlight:SetVisible(selected)end
     end
     local status=menu:GetChild('qualityStatus')
     status.text=self.visualQuality:message()
     status:SetVisible(status.text~='')
-    status:SetAnchoredPosition(x,y-44)
-    if not minimal then
-        local height=64+(status.text~='' and 36 or 0)
-        for _,name in ipairs({'border','face','catch'})do
-            local part=menu:GetChild(name)
-            part:SetAnchoredPosition(x,part.anchoredPositionY-height/2)
-            part:SetSizeDelta(part.sizeDeltaX,part.sizeDeltaY+height)
-        end
+    return chooser,status
+end
+local function officialSettings(self,menu)
+    local hasRun=Navigation.hasRun(self) and not self.sessionPaused
+    local resume=menu:GetChild('resume')
+    local main=menu:GetChild('mainMenu')
+    local available=Navigation.canReturnToMainMenu(self)==true
+    main:SetVisible(hasRun)
+    local hit=main:GetChild('hit')
+    hit.interactable,hit.raycastTarget=available,available
+    for _,state in ipairs({'normal','hover','pressed','disabled'})do
+        hit:GetChild(state):GetChild('label').text='返回主菜单'
     end
+    resume:SetAnchoredPosition(hasRun and -108 or 0,resume.anchoredPositionY)
+    menu:GetChild('quit'):SetVisible(not self.routeOpen)
+    updateQuality(self,menu)
 end
 function M.runMenu(self,menu,routeEnabled)
-    local minimal=Navigation.minimalRunMenu(self)
-    showRunOptions(menu,not minimal)
-    if minimal then routeEnabled=false end
+    if Theme.presentationProfile=='official-assets-first' then return officialSettings(self,menu)end
+    showRunOptions(menu,true)
     local hasRun=Navigation.hasRun(self)
     local mainEnabled=hasRun and not self.sessionPaused
     local main=menu:GetChild('mainMenu')
@@ -121,12 +126,19 @@ function M.runMenu(self,menu,routeEnabled)
     local route=menu:GetChild('map')
     route:SetVisible(routeEnabled)
     route:GetChild('hit').interactable,route:GetChild('hit').raycastTarget=routeEnabled,routeEnabled
-    if minimal then
-        local R=Theme.layout.runMenu
-        menu:GetChild('mainMenu'):SetAnchoredPosition(R.panel[1],R.title[2]-20)
-    else
-        compact(menu,routeEnabled,mainEnabled)
+    compact(menu,routeEnabled,mainEnabled)
+    local chooser,status=updateQuality(self,menu)
+    if chooser then
+        local x=Theme.layout.runMenu.panel[1]
+        local y=menu:GetChild('dismissHint').anchoredPositionY-56
+        chooser:SetAnchoredPosition(x,y)
+        status:SetAnchoredPosition(x,y-44)
+        local height=64+(status.text~='' and 36 or 0)
+        for _,name in ipairs({'border','face','catch'})do
+            local part=menu:GetChild(name)
+            part:SetAnchoredPosition(x,part.anchoredPositionY-height/2)
+            part:SetSizeDelta(part.sizeDeltaX,part.sizeDeltaY+height)
+        end
     end
-    showQuality(self,menu,minimal)
 end
 return M
