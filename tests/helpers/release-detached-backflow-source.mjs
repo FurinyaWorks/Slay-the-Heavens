@@ -1,3 +1,4 @@
+import {beforeHotfixDeckVisibility} from './hotfix-deck-visibility-source.mjs';
 import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import assert from 'node:assert/strict';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
@@ -1922,6 +1923,81 @@ const choiceRetirementContinuation=Object.freeze({
   }
  ]
 });
+const deckVisibilityReplayContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/hotfix-retirement-source.mjs",
+  "beforeSha256": "6c095bb8820c2c1e340d7c5e6592d9d88a36bae38deb726a6cfe1c6bfddead6a",
+  "beforeBlob": "2b9faeac9a9a9691cc85752bea157154de58cfd9",
+  "afterSha256": "07d21f41c3092a11b32841eb961aba439c41fe4d99fddf3992cd8abae00ed6d1",
+  "afterBlob": "71168acc286e7f37775a8e144ef7817bf65089ca",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import assert from 'node:assert/strict';",
+    "after": "import {beforeHotfixDeckVisibility,beforeCurrentDeckVisibility} from './hotfix-deck-visibility-source.mjs';\nimport assert from 'node:assert/strict';"
+   },
+   {
+    "at": 436,
+    "before": "export function beforeHotfixRetirementSource(path,raw){\n const source=beforeHotfixHudDeckSource(path,beforeHotfixChoiceRetry(path,raw));",
+    "after": "export function beforeHotfixRetirementSource(path,raw){\n raw=beforeHotfixDeckVisibility(path,raw);\n const source=beforeHotfixHudDeckSource(path,beforeHotfixChoiceRetry(path,raw));"
+   },
+   {
+    "at": 444,
+    "before": " return (path,...args)=>{\n  const raw=read(path,...args);\n  const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];",
+    "after": " return (path,...args)=>{\n  const raw=beforeCurrentDeckVisibility(path,read(path,...args));\n  const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/release-closure-fixture-source.mjs",
+  "beforeSha256": "718da31be1c28e6ea62dd9a3bdee34f14fc9c48e452246946834d45bda4df1da",
+  "beforeBlob": "bf573b5f1e611629410d6755df0c20eecb747c5d",
+  "afterSha256": "c88009ffc60525bb6b7d35dad803f27f4556857aa49bda43567665ca0252df25",
+  "afterBlob": "1348d5f485a3f3abe40b4c502e12ac13b63e534a",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';",
+    "after": "import {beforeHotfixDeckVisibility} from './hotfix-deck-visibility-source.mjs';\nimport {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';"
+   },
+   {
+    "at": 2603,
+    "before": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixChoiceRetry(path,raw);",
+    "after": "export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixDeckVisibility(path,raw);\n raw=beforeHotfixChoiceRetry(path,raw);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/release-enemy-clearance-source.mjs",
+  "beforeSha256": "29b26d99a1b4cd13a0119835ab4781d9965690db1c871524eccb6680d0d362d8",
+  "beforeBlob": "3d7c73d9658916e485b3371d59ad7d0fc0028441",
+  "afterSha256": "1e11f2ed8a5027c0e9ea3a1573ca14971500389cf314b58a7f9fc4c890bb96e2",
+  "afterBlob": "697b1ff99a3796b551d7b5fee08a577e3680a6d5",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import assert from 'node:assert/strict';",
+    "after": "import {beforeHotfixDeckVisibility,hotfixDeckVisibilityIdentity} from './hotfix-deck-visibility-source.mjs';\nimport assert from 'node:assert/strict';"
+   },
+   {
+    "at": 529,
+    "before": "export function releaseEnemyClearanceIdentity(path,source) {\n const reward=hotfixRewardAnimationIdentity(path,source);",
+    "after": "export function releaseEnemyClearanceIdentity(path,source) {\n const visibility=hotfixDeckVisibilityIdentity(path,source);\n if(visibility)return visibility;\n const reward=hotfixRewardAnimationIdentity(path,source);"
+   },
+   {
+    "at": 542,
+    "before": "export function releaseEnemyClearanceStage(path,source) {\n source=beforeHotfixRewardAnimation(path,source);",
+    "after": "export function releaseEnemyClearanceStage(path,source) {\n source=beforeHotfixDeckVisibility(path,source);\n source=beforeHotfixRewardAnimation(path,source);"
+   },
+   {
+    "at": 755,
+    "before": "export function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeHotfixRewardAnimation(path,raw);",
+    "after": "export function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeHotfixDeckVisibility(path,raw);\n raw=beforeHotfixRewardAnimation(path,raw);"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -1983,6 +2059,8 @@ export const currentDetachedInputs=Object.freeze({
  [choiceEntranceContinuation.path]:choiceEntranceContinuation.afterSha256,
  [choiceRetirementContinuation.path]:choiceRetirementContinuation.afterSha256,
  'tests/helpers/hotfix-choice-retry-source.mjs':'e6d9f58824cb9ad99764f0e9eeb7a3ee63cab41efd945e1d39f53b8220750330',
+ ...Object.fromEntries(deckVisibilityReplayContinuations.map(row=>[row.path,row.afterSha256])),
+ 'tests/helpers/hotfix-deck-visibility-source.mjs':'24dfbc009742fde3b15c3631e9d8f46485a4666f34f8953dd234065e355ccea2',
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2242,6 +2320,8 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforeHotfixDeckVisibility(path,raw);
+ for(const row of deckVisibilityReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,choiceClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,choiceSelectionContinuation);
  raw=beforePreviewClosureContinuation(path,raw,choiceEntranceContinuation);

@@ -10,6 +10,11 @@ for(const name of ['runtime_ui_hotpaths','hand_geometry_cache','potion_drag_hotp
  const result=runLua(`tests/lua/${name}.lua`);
  assert.equal(result.status,0,result.stdout+result.stderr);
 });
+test('deck visibility failures retire superseded native actors and preserve current projections',()=>{
+ const result=runLua('tests/lua/support/hotfix_deck_visibility_retirement.lua');
+ assert.equal(result.status,0,result.stdout+result.stderr);
+ assert.match(result.stdout,/DECK_VISIBILITY_RETIREMENT_PASS/);
+});
 for(const caseName of ['hover-leave','fresh-press','passive-help','drag-switch','play-and-draw','interrupted-drag',
  'replacement-slot','help-retirement','hover-reentry','drag-reentry','battle-reentry'])test(`battle hand focus: ${caseName}`,()=>{
  const result=runLua('tests/lua/support/battle_hand_focus.lua',{caseName});

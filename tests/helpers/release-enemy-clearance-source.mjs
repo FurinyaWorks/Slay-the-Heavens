@@ -1,3 +1,4 @@
+import {beforeHotfixDeckVisibility,hotfixDeckVisibilityIdentity} from './hotfix-deck-visibility-source.mjs';
 import assert from 'node:assert/strict';
 import {beforeHotfixRewardAnimation,hotfixRewardAnimationIdentity} from './hotfix-reward-animation-source.mjs';
 import {beforeHotfixFeedbackPublication,hotfixFeedbackPublicationIdentity} from './hotfix-feedback-publication-source.mjs';
@@ -527,6 +528,8 @@ const successorInputs = {
 };
 
 export function releaseEnemyClearanceIdentity(path,source) {
+ const visibility=hotfixDeckVisibilityIdentity(path,source);
+ if(visibility)return visibility;
  const reward=hotfixRewardAnimationIdentity(path,source);
  if(reward)return reward;
  const hotfix=hotfixCardChoiceIdentity(path,source)??hotfixDetailReentryIdentity(path,source)??hotfixFeedbackPublicationIdentity(path,source)
@@ -538,6 +541,7 @@ export function releaseEnemyClearanceIdentity(path,source) {
 }
 
 export function releaseEnemyClearanceStage(path,source) {
+ source=beforeHotfixDeckVisibility(path,source);
  source=beforeHotfixRewardAnimation(path,source);
  const prior=beforeHotfixDetailReentrySource(path,beforeHotfixCardChoiceSource(path,source));
  source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,prior)));
@@ -750,6 +754,7 @@ export function assertHotfixPortraitFeedbackCurrent(path,raw){
 }
 
 export function beforeReleaseEnemyClearance(path,raw) {
+ raw=beforeHotfixDeckVisibility(path,raw);
  raw=beforeHotfixRewardAnimation(path,raw);
  raw=beforeHotfixDetailReentrySource(path,beforeHotfixCardChoiceSource(path,raw));
  raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,raw)));
