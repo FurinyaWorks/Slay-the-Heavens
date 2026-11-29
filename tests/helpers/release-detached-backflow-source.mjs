@@ -2130,6 +2130,30 @@ const intentVisibilityReplay=Object.freeze([
  }
 ]);
 
+const deckActorFailureReplay=Object.freeze({
+ "path": "tests/helpers/hotfix-deck-visibility-source.mjs",
+ "beforeSha256": "84107f35285a6f8e9db382bef3d097dd5725ab552e52948185330c68ed59f199",
+ "beforeBlob": "1159d5b05040fd2a2a3b21d45695576c555ec96d",
+ "afterSha256": "8acd4a105958cdf0c335b67fab37b2dd5118534a4b2166fc53dbf532ea874e1c",
+ "afterBlob": "6c92e70280d789ec81e3ed638c34c3a0e79a312b",
+ "hunks": [
+  {
+   "at": 135,
+   "before": "const activationReceipt=path=>Object.hasOwn(activationReceipts,path)?activationReceipts[path]:undefined;\n\nfunction restoreDeckVisibility(path,raw,row){\n if(!row)return raw;",
+   "after": "const activationReceipt=path=>Object.hasOwn(activationReceipts,path)?activationReceipts[path]:undefined;\n\n// #1111 native actor failure follows the retained activation proof.\nconst actorFailureReceipt=Object.freeze({\n \"path\": \"src/lua/abyss_battle_render_actors.lua\",\n \"beforeSha256\": \"ec132fafa212b9a57cbaaa7ce340aec31d2a50d6b91a08b5733718ae6d8fb7a2\",\n \"beforeBlob\": \"3f3674458bc5d740a339a2b5314d0dc3e21cb93d\",\n \"afterSha256\": \"4324e743fe30f9633163653918f4a62b6199e93c4e967ac81f37204bea2811d5\",\n \"afterBlob\": \"7ad93b4a5cf6fdb170946a13b5e8d5345202f902\",\n \"hunks\": [\n  {\n   \"at\": 355,\n   \"before\": \"    end\\n    local function suspendEnemies(rows)\\n        local ok,why=pcall(function()\\n            host.monsterSurfaces:select(rows,owner.run.combat)\",\n   \"after\": \"    end\\n    local function suspendEnemies(rows)\\n        local revision=owner.rewardRender\\n        local ok,why=pcall(function()\\n            host.monsterSurfaces:select(rows,owner.run.combat)\"\n  },\n  {\n   \"at\": 365,\n   \"before\": \"        end)\\n        if not ok then\\n            local cleaned,reason=pcall(owner.releaseMonsterSurfaces,owner)\\n            error(tostring(why)..(cleaned and '' or '; cleanup: '..tostring(reason)))\\n        end\\n    end\",\n   \"after\": \"        end)\\n        if not ok then\\n            -- A native callback can synchronously publish a newer render.\\n            if owner.rewardRender==revision or owner.completedRender~=owner.rewardRender then\\n                pcall(owner.releaseMonsterSurfaces,owner)\\n            end\\n            error(why,0)\\n        end\\n    end\"\n  }\n ]\n});\nconst actorFailure=path=>path===actorFailureReceipt.path?actorFailureReceipt:undefined;\n\nfunction restoreDeckVisibility(path,raw,row){\n if(!row)return raw;"
+  },
+  {
+   "at": 172,
+   "before": "\nexport function beforeHotfixDeckVisibility(path,raw){\n const prior=restoreDeckVisibility(path,raw,activationReceipt(path));\n return restoreDeckVisibility(path,prior,receipt(path));\n}\n\nexport function beforeCurrentDeckVisibility(path,raw){\n const activation=activationReceipt(path);\n const prior=restoreDeckVisibility(path,raw,activation);\n if(path.startsWith('src/lua/')&&activation)\n  assert.notStrictEqual(prior,raw,'fresh current production owner: '+path+' (production source)');\n const previous=restoreDeckVisibility(path,prior,receipt(path));\n if(path.startsWith('src/lua/')&&receipt(path))",
+   "after": "\nexport function beforeHotfixDeckVisibility(path,raw){\n const actor=restoreDeckVisibility(path,raw,actorFailure(path));\n const prior=restoreDeckVisibility(path,actor,activationReceipt(path));\n return restoreDeckVisibility(path,prior,receipt(path));\n}\n\nexport function beforeCurrentDeckVisibility(path,raw){\n const actor=restoreDeckVisibility(path,raw,actorFailure(path));\n if(actorFailure(path))\n  assert.notStrictEqual(actor,raw,'fresh current production owner: '+path+' (production source)');\n const activation=activationReceipt(path);\n const prior=restoreDeckVisibility(path,actor,activation);\n if(path.startsWith('src/lua/')&&activation)\n  assert.notStrictEqual(prior,actor,'fresh current production owner: '+path+' (production source)');\n const previous=restoreDeckVisibility(path,prior,receipt(path));\n if(path.startsWith('src/lua/')&&receipt(path))"
+  },
+  {
+   "at": 192,
+   "before": "\nexport function hotfixDeckVisibilityIdentity(path,raw){\n const activation=activationReceipt(path);\n const prior=restoreDeckVisibility(path,raw,activation);",
+   "after": "\nexport function hotfixDeckVisibilityIdentity(path,raw){\n const actor=actorFailure(path);\n if(actor&&restoreDeckVisibility(path,raw,actor)!==raw)return {sha256:actor.afterSha256,gitBlob:actor.afterBlob};\n const activation=activationReceipt(path);\n const prior=restoreDeckVisibility(path,raw,activation);"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2194,7 +2218,7 @@ export const currentDetachedInputs=Object.freeze({
  ...Object.fromEntries(deckVisibilityReplayContinuations.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(abandonedMatchReplayContinuations.map(row=>[row.path,row.afterSha256])),
  [deckModelContinuation.path]:deckModelContinuation.afterSha256,
- [deckActivationReplayContinuation.path]:deckActivationReplayContinuation.afterSha256,
+ [deckActorFailureReplay.path]:deckActorFailureReplay.afterSha256,
  ...Object.fromEntries(intentVisibilityReplay.map(row=>[row.path,row.afterSha256])),
 });
 
@@ -2455,6 +2479,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,deckActorFailureReplay);
  for(const row of intentVisibilityReplay)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,deckActivationReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,deckModelContinuation);

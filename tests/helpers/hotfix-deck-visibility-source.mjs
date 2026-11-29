@@ -135,6 +135,28 @@ const activationReceipts=Object.freeze({
 });
 const activationReceipt=path=>Object.hasOwn(activationReceipts,path)?activationReceipts[path]:undefined;
 
+// #1111 native actor failure follows the retained activation proof.
+const actorFailureReceipt=Object.freeze({
+ "path": "src/lua/abyss_battle_render_actors.lua",
+ "beforeSha256": "ec132fafa212b9a57cbaaa7ce340aec31d2a50d6b91a08b5733718ae6d8fb7a2",
+ "beforeBlob": "3f3674458bc5d740a339a2b5314d0dc3e21cb93d",
+ "afterSha256": "4324e743fe30f9633163653918f4a62b6199e93c4e967ac81f37204bea2811d5",
+ "afterBlob": "7ad93b4a5cf6fdb170946a13b5e8d5345202f902",
+ "hunks": [
+  {
+   "at": 355,
+   "before": "    end\n    local function suspendEnemies(rows)\n        local ok,why=pcall(function()\n            host.monsterSurfaces:select(rows,owner.run.combat)",
+   "after": "    end\n    local function suspendEnemies(rows)\n        local revision=owner.rewardRender\n        local ok,why=pcall(function()\n            host.monsterSurfaces:select(rows,owner.run.combat)"
+  },
+  {
+   "at": 365,
+   "before": "        end)\n        if not ok then\n            local cleaned,reason=pcall(owner.releaseMonsterSurfaces,owner)\n            error(tostring(why)..(cleaned and '' or '; cleanup: '..tostring(reason)))\n        end\n    end",
+   "after": "        end)\n        if not ok then\n            -- A native callback can synchronously publish a newer render.\n            if owner.rewardRender==revision or owner.completedRender~=owner.rewardRender then\n                pcall(owner.releaseMonsterSurfaces,owner)\n            end\n            error(why,0)\n        end\n    end"
+  }
+ ]
+});
+const actorFailure=path=>path===actorFailureReceipt.path?actorFailureReceipt:undefined;
+
 function restoreDeckVisibility(path,raw,row){
  if(!row)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
@@ -150,15 +172,19 @@ function restoreDeckVisibility(path,raw,row){
 }
 
 export function beforeHotfixDeckVisibility(path,raw){
- const prior=restoreDeckVisibility(path,raw,activationReceipt(path));
+ const actor=restoreDeckVisibility(path,raw,actorFailure(path));
+ const prior=restoreDeckVisibility(path,actor,activationReceipt(path));
  return restoreDeckVisibility(path,prior,receipt(path));
 }
 
 export function beforeCurrentDeckVisibility(path,raw){
+ const actor=restoreDeckVisibility(path,raw,actorFailure(path));
+ if(actorFailure(path))
+  assert.notStrictEqual(actor,raw,'fresh current production owner: '+path+' (production source)');
  const activation=activationReceipt(path);
- const prior=restoreDeckVisibility(path,raw,activation);
+ const prior=restoreDeckVisibility(path,actor,activation);
  if(path.startsWith('src/lua/')&&activation)
-  assert.notStrictEqual(prior,raw,'fresh current production owner: '+path+' (production source)');
+  assert.notStrictEqual(prior,actor,'fresh current production owner: '+path+' (production source)');
  const previous=restoreDeckVisibility(path,prior,receipt(path));
  if(path.startsWith('src/lua/')&&receipt(path))
   assert.notStrictEqual(previous,prior,'fresh current production owner: '+path+' (production source)');
@@ -166,6 +192,8 @@ export function beforeCurrentDeckVisibility(path,raw){
 }
 
 export function hotfixDeckVisibilityIdentity(path,raw){
+ const actor=actorFailure(path);
+ if(actor&&restoreDeckVisibility(path,raw,actor)!==raw)return {sha256:actor.afterSha256,gitBlob:actor.afterBlob};
  const activation=activationReceipt(path);
  const prior=restoreDeckVisibility(path,raw,activation);
  const row=prior!==raw?activation:receipt(path);
