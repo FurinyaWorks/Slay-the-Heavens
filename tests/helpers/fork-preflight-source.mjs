@@ -1,4 +1,9 @@
 import {prePosix16ReceiptSource} from './posix15-shape-source-inverse.mjs';
+import {beforeHotfixContentPreflightSource,hotfixV212ContentPriorRead} from './hotfix-v212-content-source.mjs';
+import {beforeHotfixMetadataPreflightSource,hotfixMetadataPriorRead} from './hotfix-v212-metadata-source.mjs';
+import {beforeHotfixRefinedPreflightSource,hotfixRefinedPriorRead} from './hotfix-v212-refined-release-source.mjs';
+import {beforeHotfixLegalPreflightSource,hotfixLegalEvidenceSource} from './hotfix-v212-legal-source.mjs';
+import {beforeHotfixCapacityPreflightSource,beforeHotfixCapacitySource,hotfixCapacityChangedPaths,isHotfixCapacitySuccessor,uniformCapacityText} from './hotfix-v212-capacity-source.mjs';
 import {beforeIllustrationTestSource,beforeReleaseReplayCiSource} from './release-replay-continuations.mjs';
 import {releaseRewardDisplayPriorRead} from './release-ui-closeout-source.mjs';
 import {beforeReleaseShopEntry,releaseUiRestoreArchive,shopEntryPriorRead} from './release-ui-restore-source.mjs';
@@ -77,20 +82,47 @@ const capacitySuccessor=releaseUiRestoreArchive(readFileSync(new URL('./release-
  '82a4d72f5d4accce0cf01ac66871640454b62a788fae894384debb2059bb3373','013bdffb7d4767075d7ebcf0be9eacd275bfbe89');
 const menuProofSuccessor=releaseUiRestoreArchive(readFileSync(new URL('./release-menu-proof-successor-source.json.gz',import.meta.url)),
  'd3f739fafbf65fab9015fef7bbf37b08aebd9669fa38df56b38d2bc00a4deb07','ee9f461337e8ae4c84735f0b5461f2be643ef5cd');
-const beforeCapacitySource=(path,source)=>capacity.project(path,capacitySuccessor.project(path,source));
-function assertCapacitySources(read){
+const currentHotfixCapacity='current-hotfix-v2.1.2';
+const legacyCapacity='historical-release';
+function beforeCapacitySource(path,source){
+ return capacity.project(path,capacitySuccessor.project(path,beforeHotfixCapacitySource(path,source)));
+}
+function assertCapacitySources(read,admission){
+ assert([currentHotfixCapacity,legacyCapacity].includes(admission),'known Release capacity admission');
  const inputs=Object.keys(capacity.files).map(path=>[path,read(path,'utf8')]);
  const isCurrent=([path,source])=>beforeCapacitySource(path,source)!==source;
+ // Explicit current mode may never fall into the historical all-predecessor
+ // path, even if every hotfix source was replaced before the first read.
+ const hotfix=admission===currentHotfixCapacity||inputs.some(([path,source])=>isHotfixCapacitySuccessor(path,source));
+ if(hotfix){
+  const observed=new Map();
+  for(const [path,source] of inputs){
+   const lf=uniformCapacityText(source),after=capacitySuccessor.files[path]?.after;
+   const exact=hotfixCapacityChangedPaths.includes(path)?isHotfixCapacitySuccessor(path,source):
+    lf!==null&&after&&hash(lf)===after.sha256&&blob(lf)===after.gitBlob;
+   assert(exact&&isCurrent([path,source]),'fresh Release capacity source: '+path);
+   observed.set(path,lf);
+  }
+  return observed;
+ }
+ // Frozen callers deliberately inject predecessor views. Preserve the original
+ // legacy decision and reread semantics when no hotfix owner is present.
  if(!inputs.some(isCurrent))return false;
  for(const input of inputs)assert(isCurrent(input),'fresh Release capacity source: '+input[0]);
  return true;
 }
-function beforeCapacityRead(read,requireCurrent=false){
+function beforeCapacityRead(read,guard=false){
  return (path,encoding)=>{
   const source=read(path,encoding),prior=beforeCapacitySource(path,source);
-  if(requireCurrent&&Object.hasOwn(capacity.files,path))assert.notEqual(prior,source,'fresh Release capacity source: '+path);
+  if(guard&&Object.hasOwn(capacity.files,path))assert(prior!==source&&
+    (guard===true||uniformCapacityText(source)===guard.get(path)), 'fresh Release capacity source: '+path);
   return prior;
  };
+}
+
+export function releaseCapacityPriorRead(read=readFileSync,{admission=legacyCapacity}={}){
+ const guard=assertCapacitySources(read,admission);
+ return beforeCapacityRead(shopEntryPreflightRead(read),guard);
 }
 
 // Preserve the exact historical copier and regression source after Traveler status coverage.
@@ -280,8 +312,9 @@ function beforeShopPurchaseRegression(path,source){
  assert.equal(hash(prior),'0097a0c33630ce01495b99601c4220dc424295ca6dadade7967bbf9106be2ad8','exact pre-shop-purchase fixture');
  return source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
 }
-function beforeReleaseUiBuildSource(path,source){
- source=beforeCheckoutStorageSource(path,source);
+function beforeReleaseUiBuildSource(path,source,hotfixLegalRead){
+ source=beforeCheckoutStorageSource(path,beforeHotfixCapacityPreflightSource(path,beforeHotfixRefinedPreflightSource(path,beforeHotfixLegalPreflightSource(path,beforeHotfixMetadataPreflightSource(path,beforeHotfixContentPreflightSource(path,source))))));
+ source=hotfixLegalEvidenceSource(path,source,hotfixLegalRead);
  if(path==='tests/build-ui-input-protection.test.mjs'&&typeof source==='string'&&!source.includes('\r\r\n')&&hash(normalize(source))==='350b6053009eb11736bca1646c4193d15413e7a3d3971ac7de55250f78d01138'){
   const prior=normalize(source).replace("'abyss_ui_templates.lua', 'abyss_deck_browser_binding.lua', 'abyss_ui_profile.lua'","'abyss_ui_templates.lua', 'abyss_ui_profile.lua'");
   assert.equal(hash(prior),'ee2171a48378827f623bed2795c7924c5cf1c2548fecc1dfce016cb4e9620318','exact output inventory before deck browser coverage');
@@ -491,26 +524,33 @@ function beforeIntegrationSuccessor(path,source){
  assert.equal(hash(prior.source),prior.sha256,'immutable integration predecessor: '+path);
  return source.includes('\r\n')?prior.source.replaceAll('\n','\r\n'):prior.source;
 }
-export function assertIntegrationSuccessorsCurrent(read=readFileSync){
+export function assertIntegrationSuccessorsCurrent(read=readFileSync,{capacityAdmission=legacyCapacity}={}){
  const originalRead=read;
  const prior=(path,...args)=>prePosix16ReceiptSource(path,originalRead(path,...args));
  read=releaseRewardDisplayPriorRead((path,...args)=>beforeCharacterSelectionSource(path,prior(path,...args)));
- const requireCurrent=assertCapacitySources(read);
- read=beforeCapacityRead(shopEntryPreflightRead(read),requireCurrent);
- assertRefinedReleaseSourcesCurrent(read);
+ read=releaseCapacityPriorRead(read,{admission:capacityAdmission});
+ const refinedRead=hotfixRefinedPriorRead(read,originalRead,capacityAdmission===currentHotfixCapacity);
+ assertRefinedReleaseSourcesCurrent(refinedRead);
+ const hotfixLegalRead=refinedRead===read?undefined:originalRead;
  read=combatVisualPriorRead(read);
  for(const [path,row] of Object.entries(coopLabCi.files)){
-  const source=beforeV2UiEvidence(path,beforeReleaseUiBuildSource(path,read(path,'utf8')));
+  const source=beforeV2UiEvidence(path,beforeReleaseUiBuildSource(path,read(path,'utf8'),hotfixLegalRead));
   assert(typeof source==='string'&&!source.includes('\r\r\n')&&hash(normalize(source))===row.afterSha,'fresh complete integration source: '+path);
  }
+ // Only the already authenticated Hotfix cohort uses this read view.
+ const metadataRead=hotfixLegalRead?hotfixMetadataPriorRead(read,hotfixLegalRead):read;
+ const contentRead=hotfixV212ContentPriorRead(metadataRead,originalRead,Boolean(hotfixLegalRead));
  for(const [path,sha] of Object.entries(sourceSuccessors)){
-  const source=beforeV2UiAdmission(path,beforeCoopCiSource(path,read(path,'utf8')));
+  const input=contentRead(path,'utf8');
+  const historical=hotfixLegalRead&&path==='docs/legal/assets.json'?
+   hotfixLegalEvidenceSource(path,beforeCheckoutStorageSource(path,input),hotfixLegalRead):input;
+  const source=beforeV2UiAdmission(path,beforeCoopCiSource(path,historical));
   assert(typeof source==='string'&&!source.includes('\r\r\n')&&hash(normalize(source))===sha,'fresh complete integration source: '+path);
  }
 }
 export function beforePreflightSource(path,source,view='prior'){
  if(Object.hasOwn(Object.prototype,path))return source;
- source=prePosix16ReceiptSource(path,source);
+ source=prePosix16ReceiptSource(path,beforeHotfixCapacityPreflightSource(path,beforeHotfixRefinedPreflightSource(path,beforeHotfixLegalPreflightSource(path,beforeHotfixMetadataPreflightSource(path,beforeHotfixContentPreflightSource(path,source))))));
  source=beforeCharacterSelectionSource(path,source);
  source=beforeCharacterPreparationCiSource(path,beforeV2UiAdmission(path,beforeCoopCiSource(path,source)));
  source=beforeIntegrationSuccessor(path,source);
