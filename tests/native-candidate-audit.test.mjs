@@ -40,6 +40,15 @@ test('fill progress matches only the exact native percentage encoding, never an 
  const omitted=image(undefined);assert(nativeControlsEqual([omitted],[image(1)]));
 });
 
+test('only the exact native rectangle center pivot can be omitted in readback',()=>{
+ const image={name:'image',kind:'image'};
+ assert(nativeControlsEqual([{...image,pivot:[.5,.5]}],[image]));
+ assert(nativeControlsEqual([image],[{...image,pivot:[.5,.5]}]));
+ for(const pivot of [[.5,.49],[.49,.5],[.5,.5,0]])assert(!nativeControlsEqual([{...image,pivot}],[image]));
+ assert(!nativeControlsEqual([{...image,kind:'unregistered',pivot:[.5,.5]}],[{...image,kind:'unregistered'}]));
+ assert(!nativeControlsEqual([{...image,metadata:{pivot:[.5,.5]}}],[{...image,metadata:{}}]));
+});
+
 test('native anchor f32 and XYZ-to-Z projection retain one-ULP and opaque metadata rejection',()=>{
  const box={name:'box',kind:'container',size:[150,150],anchor:{min:[.185,.31],max:[.435,.56]},rotation:[71.71453027000204,0,-102.00624798435123]};
  const decoded={...box,anchor:{min:box.anchor.min.map(Math.fround),max:box.anchor.max.map(Math.fround)},rotation:box.rotation.map(Math.fround)};
