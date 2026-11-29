@@ -129,7 +129,7 @@ local function installActivation(owner,host,dependencies)
         self.suspendedBattle = not active and suspend == true and self.run and self.run.combat or nil
         if not active then self.help=nil;dependencies.cancelPotionAim("已取消药水瞄准。") end
         host.root:SetVisible(active)
-        if deferRender then return end
+        if deferRender or host.monsterSurfaces.engineDestroyed then return end
         if active or self.run or not self.reuseRetiredProjection then
             revision=nil;self:render(nil,deckCoversHand)
         else retireOrReuse(wasActive) end
