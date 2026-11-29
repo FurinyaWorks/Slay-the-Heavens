@@ -583,7 +583,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         local visible
         if fit then
             local circled=fx.state=='current' or fx.state=='visited'
-            visible=BossMap.overlaps(fx,circled and M.roomRadius(fx))
+            visible=BossMap.overlaps(Layout.viewport,fx,circled and M.roomRadius(fx))
         else visible=roomVisible(fx,Layout.viewport) end
         fx.visible=visible
         -- Hidden transitions still lerp to rest; otherwise a temporarily

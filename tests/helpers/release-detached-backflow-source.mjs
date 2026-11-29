@@ -742,6 +742,51 @@ const hostedRewardLaneReplayContinuation=Object.freeze({
   }
  ]
 });
+const mapOwnerReplayContinuation=Object.freeze([
+ {
+  "path": "tests/helpers/master-backflow-source.mjs",
+  "beforeSha256": "73b8c380cae30d3dfca7bf91e9272e47ecbaaa5dca3a1abfce35a5c41e9d61cc",
+  "beforeBlob": "16549e4ba75b8016dadb88ac249698604c0e9685",
+  "afterSha256": "6014caac1014eae826148c7da3c2d7d3d3bb585ea7c168e247d974c5503d7b67",
+  "afterBlob": "a8d83792b7dbe0ae780c97469b2882d0114c732a",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import assert from 'node:assert/strict';",
+    "after": "import {beforeMapOwnerExtractionConfig} from './boss-map-scroll-source.mjs';\nimport assert from 'node:assert/strict';"
+   },
+   {
+    "at": 150,
+    "before": "\nexport function beforeMasterBackflowSource(path, source) {\n  source = beforeReleaseClosureFixture(path, beforeReleaseEntranceOwner(path, source));",
+    "after": "\nfunction beforeMapOwnerConfig(path,source) {\n  if (path !== 'config/architecture.json' || !Buffer.isBuffer(source)) return beforeMapOwnerExtractionConfig(path,source);\n  const text=source.toString('utf8');\n  if (!Buffer.from(text).equals(source)) return source;\n  const prior=beforeMapOwnerExtractionConfig(path,text);\n  return prior===text?source:Buffer.from(prior);\n}\n\nexport function beforeMasterBackflowSource(path, source) {\n  source = beforeMapOwnerConfig(path, source);\n  source = beforeReleaseClosureFixture(path, beforeReleaseEntranceOwner(path, source));"
+   },
+   {
+    "at": 178,
+    "before": "export function beforeKnownMasterBackflowSource(path, source) {\n  source = beforeReleaseClosureFixture(path, beforeReleaseEntranceOwner(path, source));",
+    "after": "export function beforeKnownMasterBackflowSource(path, source) {\n  source = beforeMapOwnerConfig(path, source);\n  source = beforeReleaseClosureFixture(path, beforeReleaseEntranceOwner(path, source));"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/reviewed-selection-current-source.mjs",
+  "beforeSha256": "2554762d30b68c49b60288f9866e7f56a9e4562e010fc8b5ef7a3bd90581be81",
+  "beforeBlob": "1cacad326b3910a334f787796d0956839a9c56f2",
+  "afterSha256": "9a6c53df8e822e3a2b493ecdb109d401b51ff9da97447dfda4c1f3e730c0e389",
+  "afterBlob": "8539a965915a22d18c48b27b69dd9c25f66c558d",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import assert from 'node:assert/strict';",
+    "after": "import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';\nimport assert from 'node:assert/strict';"
+   },
+   {
+    "at": 188,
+    "before": " assert.equal(current.size,paths.length,'unique live StS runtime inventory');\n if(releaseDetails)for(const [path,[sha256,gitBlob]] of Object.entries(releaseDetailInventoryOwners)){",
+    "after": " assert.equal(current.size,paths.length,'unique live StS runtime inventory');\n removeMapOwnerFromHistoricalInventory(current,read);\n if(releaseDetails)for(const [path,[sha256,gitBlob]] of Object.entries(releaseDetailInventoryOwners)){"
+   }
+  ]
+ }
+]);
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -751,14 +796,16 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/power-shop-source-inverse.mjs':'bcf4358902fff59dfb345420541b6c4ac1a71e99fda18adb500c9f7496f19424',
  'tests/helpers/release-enemy-clearance-source.mjs':'86e9557adf8f8e556ae1b577f575ff7b3a614cdce4a9c90019ff29e584344752',
  'tests/helpers/chapter-battle-scene-source.mjs':'799040ad7eef63281029b16094e95292b14df23692208a00639cd4ce7d8113e2',
- 'tests/helpers/boss-map-scroll-source.mjs':'32086e0a0b75e11efba16ff7ac9de4151b9e6443448480fcd28859c7d01d0884',
+ 'tests/helpers/boss-map-scroll-source.mjs':'0361414ad886d171563d8da7b6d36ba2413e469b868a2538aedc0130bcb63eaa',
+ 'tests/fixtures/release-map-owner-before.lua.gz':'70dced3447a73e5e40ef8237463456e567b2c84156af5b63207003334df80335',
  'tests/helpers/combined-epoch/source-epoch-runtime.mjs':'93d263928f8b024e6cd7557e7279220237e19aa119629dc1939549902653c49a',
- 'tests/helpers/release-sts-detail-source.mjs':'6334d692dfad5d76de62a0e6829529973d5d98bfacd8a805ac3ff2eea89ffd21',
+ 'tests/helpers/release-sts-detail-source.mjs':'9dd763bea7cdb13736214a03762dc4221d54e0d340bf818ab36fd2c2914bbb47',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
  [defectClosureContinuation.path]:defectClosureContinuation.afterSha256,
  [formationClosureContinuation.path]:formationClosureContinuation.afterSha256,
  ...Object.fromEntries(releaseDetailInventoryContinuation.map(row=>[row.path,row.afterSha256])),
+ ...Object.fromEntries(mapOwnerReplayContinuation.map(row=>[row.path,row.afterSha256])),
  [releaseLuaInventoryClosureContinuation.path]:releaseLuaInventoryClosureContinuation.afterSha256,
  [shockwaveTipClosureContinuation.path]:shockwaveTipClosureContinuation.afterSha256,
  [hostedRewardLaneReplayContinuation.path]:hostedRewardLaneReplayContinuation.afterSha256,
@@ -1023,6 +1070,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of mapOwnerReplayContinuation)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,hostedRewardLaneReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,shockwaveTipClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,coldMediaCheckoutClosureContinuation);

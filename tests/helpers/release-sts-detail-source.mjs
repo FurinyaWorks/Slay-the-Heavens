@@ -1,3 +1,4 @@
+import {beforeMapOwnerExtractionConfig} from './boss-map-scroll-source.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -109,6 +110,7 @@ function beforeDeckReturnExtraction(path,source){
 }
 
 export function beforeStsDetailSource(path,source){
+ source=beforeMapOwnerExtractionConfig(path,source);
  source=beforeDeckReturnExtraction(path,source);
  const binding=owned(path)&&files[path];
  if(!binding||lineFormat(source)===undefined||!exactSourceMatches(source,binding.after))return source;

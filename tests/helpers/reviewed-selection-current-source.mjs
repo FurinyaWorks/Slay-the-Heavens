@@ -1,3 +1,4 @@
+import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
@@ -186,6 +187,7 @@ const releaseDetailInventoryOwners=Object.freeze({
 export function reviewedStsStyleInventory(paths,read=readFileSync,{releaseDetails=false}={}){
  const current=new Set(paths);
  assert.equal(current.size,paths.length,'unique live StS runtime inventory');
+ removeMapOwnerFromHistoricalInventory(current,read);
  if(releaseDetails)for(const [path,[sha256,gitBlob]] of Object.entries(releaseDetailInventoryOwners)){
   assert(current.delete(path),'missing live StS runtime module: '+path);
   const source=read(path,'utf8'),lf=typeof source==='string'&&source.replaceAll('\r\n','\n');

@@ -62,8 +62,7 @@ function M.routeColours(mounted, defaults, pathColour)
     return {taken=active,next=active,future=locked,far=locked}
 end
 
-function M.overlaps(fx, radius)
-    local v=Layout.viewport
+function M.overlaps(v,fx,radius)
     local r=math.max(Layout.bossInk.size/2,radius or 0)
     local x,y=fx.x,fx.y
     return x+r>v.left and x-r<v.right and y+r>v.bottom and y-r<v.top

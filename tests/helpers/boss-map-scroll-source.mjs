@@ -353,9 +353,40 @@ export function bossMapScrollIdentity(path) {
 
 const splitMapPath='src/lua/abyss_map_ui.lua';
 const splitMapSource={
- sha256:'2a657add7afe72b2b594aae78f2276542d07a38e6423e4757619f7bf35a39c27',
- gitBlob:'6b7d1495f94b3b13f496575f71a74e076646bfea',
+ sha256:'10d2832ac7d8a7d0f097d2c2edff5743e421adb48848c6af1da7018076c64a79',
+ gitBlob:'575e04edf43182521b7c349f907b98382a2ebb38',
 };
+
+const mapOwnerConfigPath='config/architecture.json';
+const mapOwnerModulePath='src/lua/abyss_map_boss_view.lua';
+const mapOwnerConfigCurrent={sha256:'85ec70fce90d47a2f1d062ec302a225b9abf7828677c66784171c142bcd2131e',gitBlob:'208231857093300a090c7349e1ea6b2227384bef'};
+const mapOwnerConfigPrior={sha256:'4a622b868cadc22316cb7396ed31178bbe32ca58e15cbf6596f53cca4c755bf9',gitBlob:'7e5927ec6626673d9c06023bf1999b4ded03723d'};
+const mapOwnerModuleCurrent={sha256:'99394585a3730dcd0455cd3cf2c92bf554da9cba0807cbec06c94b4d089630ec',gitBlob:'7e64a2d7064826c4acc8f84a19b7fae4f067d467'};
+
+// The extracted rendering owner is a single addition to the current graph.
+export function beforeMapOwnerExtractionConfig(path,source) {
+ if(path!==mapOwnerConfigPath||!exactSourceMatches(source,mapOwnerConfigCurrent))return source;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n'))return source;
+ const prior=lf.replace('    "abyss_map_boss_view": "ui",\n','');
+ assert(exactSourceMatches(prior,mapOwnerConfigPrior),'exact pre-extraction map architecture');
+ return source===lf?prior:prior.replaceAll('\n','\r\n');
+}
+
+export function removeMapOwnerFromHistoricalInventory(current,read) {
+ if(!current.has(mapOwnerModulePath)){
+  if(!current.has(mapOwnerConfigPath))return;
+  const config=read(mapOwnerConfigPath,'utf8');
+  assert.equal(beforeMapOwnerExtractionConfig(mapOwnerConfigPath,config),config,
+   'missing live StS runtime module: '+mapOwnerModulePath);
+  return;
+ }
+ const source=read(mapOwnerModulePath,'utf8');
+ const lf=typeof source==='string'&&source.replaceAll('\r\n','\n');
+ assert(typeof lf==='string'&&!lf.includes('\r')&&(source===lf||source===lf.replaceAll('\n','\r\n'))
+  &&exactSourceMatches(lf,mapOwnerModuleCurrent),'fresh added StS runtime module: '+mapOwnerModulePath);
+ current.delete(mapOwnerModulePath);
+}
 
 function beforeMapOwnerSplit(path,source) {
  if(path!==splitMapPath||!exactSourceMatches(source,splitMapSource))return source;

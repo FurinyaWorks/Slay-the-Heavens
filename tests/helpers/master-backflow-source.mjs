@@ -1,3 +1,4 @@
+import {beforeMapOwnerExtractionConfig} from './boss-map-scroll-source.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -148,7 +149,16 @@ function matchesSuccessor(path, source, original) {
   return updated !== undefined && exactSourceMatches(source, { sha256: updated[0], gitBlob: updated[1] });
 }
 
+function beforeMapOwnerConfig(path,source) {
+  if (path !== 'config/architecture.json' || !Buffer.isBuffer(source)) return beforeMapOwnerExtractionConfig(path,source);
+  const text=source.toString('utf8');
+  if (!Buffer.from(text).equals(source)) return source;
+  const prior=beforeMapOwnerExtractionConfig(path,text);
+  return prior===text?source:Buffer.from(prior);
+}
+
 export function beforeMasterBackflowSource(path, source) {
+  source = beforeMapOwnerConfig(path, source);
   source = beforeReleaseClosureFixture(path, beforeReleaseEntranceOwner(path, source));
   if (!Object.hasOwn(files, path)) return source;
   const { before, after } = files[path];
@@ -167,6 +177,7 @@ export function beforeMasterBackflowSource(path, source) {
 }
 
 export function beforeKnownMasterBackflowSource(path, source) {
+  source = beforeMapOwnerConfig(path, source);
   source = beforeReleaseClosureFixture(path, beforeReleaseEntranceOwner(path, source));
   const scope = beforeProductionReadingBackflow(path, source);
   if (scope !== source) return scope;

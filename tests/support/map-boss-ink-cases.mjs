@@ -9,7 +9,7 @@ import { buildLuaData, toLua } from '../../scripts/build-lua-data.mjs';
 import { buildUiTheme } from '../../scripts/build-ui-theme.mjs';
 import { loadMapTheme, mapBossInk, mapGeometry, mapLayout } from '../../scripts/map-ui-layout.mjs';
 import { applyV25MapLayout } from '../../scripts/v25-map-layout.mjs';
-import { beforeBossMapScroll } from '../helpers/boss-map-scroll-source.mjs';
+import { beforeBossMapScroll, beforeMapOwnerExtractionConfig, removeMapOwnerFromHistoricalInventory } from '../helpers/boss-map-scroll-source.mjs';
 import { beforeReleaseEnemyClearance } from '../helpers/release-enemy-clearance-source.mjs';
 
 const require = createRequire(import.meta.url);
@@ -108,6 +108,24 @@ test('Boss scroll replay only restores exact known live owners in uniform LF or 
     for (const mutated of malformed)
       assert.equal(restore(path, mutated), mutated, 'unknown raw source must not project: '+path);
   }
+});
+
+test('historical map inventory authenticates the new rendering owner and exact architecture', () => {
+  const config='config/architecture.json', owner='src/lua/abyss_map_boss_view.lua';
+  const architecture=readFileSync(config,'utf8').replaceAll('\r\n','\n');
+  const prior=beforeMapOwnerExtractionConfig(config,architecture);
+  assert.notEqual(prior,architecture);
+  assert.equal(beforeMapOwnerExtractionConfig(config,architecture.replaceAll('\n','\r\n')),
+    prior.replaceAll('\n','\r\n'));
+  for (const invalid of [architecture+'\n',architecture.replace('\n','\r\n'),prior]) {
+    assert.equal(beforeMapOwnerExtractionConfig(config,invalid),invalid);
+  }
+  const inventory=new Set([config,owner]);
+  const source=readFileSync(owner,'utf8');
+  removeMapOwnerFromHistoricalInventory(inventory,path=>readFileSync(path,'utf8'));
+  assert.deepEqual([...inventory],[config]);
+  assert.throws(()=>removeMapOwnerFromHistoricalInventory(new Set([config]),()=>architecture),/missing live StS runtime module/);
+  assert.throws(()=>removeMapOwnerFromHistoricalInventory(new Set([config,owner]),()=>source+'\n'),/fresh added StS runtime module/);
 });
 
 const runtime = `
@@ -344,6 +362,12 @@ local mobile=UI.new(mobileRoot,map,function()error('unexpected mobile choose')en
 assert(mobile:setScroll(99999))
 local mobileMask=mobileRoot:GetChild('stage'):GetChild('mapPanel'):GetChild('bossViewport')
 assert(mobileMask.y+mobileMask.h/2==168 and mobileMask.y-mobileMask.h/2==Layout.viewport.bottom)
-assert(mobileMask:GetChild('bossInkHost').visible and near(mobileMask:GetChild('bossInkHost').y+mobileMask.y,78))
+local mobileArt=mobileMask:GetChild('bossInkHost')
+assert(mobileArt.visible and near(mobileArt.y+mobileMask.y,78))
+local mobileBossWorldY=mobileArt.y+mobileMask.y+mobile.scroll
+local mobileBoundary=mobileBossWorldY-mobileOptions.hudTop-Layout.bossInk.size/2
+assert(mobileOptions.hudTop+2<Layout.viewport.top)
+assert(mobile:setScroll(mobileBoundary-2) and not mobileArt.visible,'mobile Boss ink stayed live above the HUD-capped viewport')
+assert(mobile:setScroll(mobileBoundary+2) and mobileArt.visible,'the Boss ink must reappear when it crosses the mobile clip edge')
 print('BOSS_INK_RUNTIME_PASS')
 `;
