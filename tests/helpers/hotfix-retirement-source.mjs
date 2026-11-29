@@ -434,7 +434,95 @@ function restoreRetirementSource(path,raw,receipt){
  return buffered?Buffer.from(restored):restored;
 }
 
+const abandonedMatchSources=Object.freeze({
+ "src/lua/abyss_match_event_ui.lua": {
+  "before": {
+   "sha256": "4da4c26d8eb5c17571ce85602342d7d7ce793d495094cace76a247eafaae016d",
+   "gitBlob": "61b19f1d977e7269b5cab6307f0acdeff408a3de"
+  },
+  "after": {
+   "sha256": "829d985596f71990e0bd9b7774f09ec5460b0da3d4f932191416d514ef3eba9c",
+   "gitBlob": "60c04fe914cee4e386d62c0e45620c3f1e73793d"
+  },
+  "hunks": [
+   {
+    "at": 28,
+    "before": " local hit=box and box:GetChild('hit')",
+    "after": " local boxName=box and box.name\n local hit=box and box:GetChild('hit')"
+   },
+   {
+    "at": 31,
+    "before": " local function hostLinks(owner)",
+    "after": " local function alive()return ctx.nativeAlive(hit or panel)end\n local function sameChild(owner,name,child)\n  return alive()and ctx.nativeAlive(owner)and owner:GetChild(name)==child\n end\n local function expectedTree(owner)\n  if not sameChild(root,'pickerView',panel)then return false end\n  if grid and not sameChild(panel,'forgeGrid',grid)then return false end\n  if box and (not sameChild(owner,boxName,box)or not sameChild(box,'hit',hit))then return false end\n  return not parent or sameChild(parent,'nodePanel',root)\n end\n local function hostLinks(owner)"
+   },
+   {
+    "at": 55,
+    "before": "  local attached=root:GetChild('pickerView')==panel\n  if grid then attached=panel:GetChild('forgeGrid')==grid and attached end",
+    "after": "  if not self.visible or self.run~=run then retired=true;return false end"
+   },
+   {
+    "at": 57,
+    "before": "  if box then\n   local actualBox,actualHit=owner:GetChild(box.name),box:GetChild('hit')\n   attached=actualBox==box and actualHit==hit and attached\n  end\n  -- Native reads may reenter. Check the immutable host last, then all captured\n  -- parent links and mutable owners after that final native call.\n  local hostAttached=not parent or parent:GetChild('nodePanel')==root\n  local linked=hostLinks(owner)\n  local valid=attached and hostAttached and linked and contextValid() and flowValid()",
+    "after": "  -- Native reads may reenter. Check liveness and ownership again after the last lookup.\n  local valid=expectedTree(owner)and alive()and hostLinks(owner)and contextValid()and flowValid()"
+   }
+  ]
+ },
+ "tests/lua/match_event_ui.lua": {
+  "before": {
+   "sha256": "b7325016afe3b49d1ce43a8c1e9ba8923ab172247b964a6cebaf020247625c4e",
+   "gitBlob": "99cefe643462eb5dd65d1e1e8344f04e24634227"
+  },
+  "after": {
+   "sha256": "23ced4df125edb68a6fabb5918bbb39fc1fdc86491112ddcbba307b84d0b7100",
+   "gitBlob": "bf05a359372c029b81b60667a041dd11b5c07e84"
+  },
+  "hunks": [
+   {
+    "at": 3,
+    "before": "local control=dofile('tests/lua/support/game_ui_fixture.lua').control",
+    "after": "local fixture=dofile('tests/lua/support/game_ui_fixture.lua')\nlocal control=fixture.control"
+   },
+   {
+    "at": 10,
+    "before": "local Layout=assert(ABYSS_MATCH_LAYOUT or find(require('abyss_ui_layout')),'Match test must use the generated native layout')",
+    "after": "local function rejectLookup()error('retired Match callback attempted a native lookup',0)end\nlocal Layout=assert(ABYSS_MATCH_LAYOUT or find(require('abyss_ui_layout')),'Match test must use the generated native layout')"
+   },
+   {
+    "at": 32,
+    "before": " ctx.self.presentation=require('abyss_presentation')",
+    "after": " -- This isolated Match/Camp installer fixture supplies the NodeUI liveness contract.\n function ctx.nativeAlive(box)\n  if self.destroyed or root.alive==false then return false end\n  while box do\n   if box.alive==false then return false end\n   box=box.parent\n  end\n  return true\n end\n ctx.self.presentation=require('abyss_presentation')"
+   },
+   {
+    "at": 109,
+    "before": "  if kind=='hidden'then ctx.self.visible=false elseif kind=='map'then ctx.self.map={}",
+    "after": "  local getChild=ctx.root.GetChild\n  if kind=='hidden'then ctx.self.visible=false elseif kind=='map'then ctx.self.map={}"
+   },
+   {
+    "at": 112,
+    "before": "  eq(action(),false);same(r,before);ctx.self.visible=true;ctx.self.map=map;ctx.self.run=r",
+    "after": "  if kind=='hidden'or kind=='run'then ctx.root.GetChild=rejectLookup end\n  eq(action(),false);same(r,before);ctx.self.visible=true;ctx.self.map=map;ctx.self.run=r"
+   },
+   {
+    "at": 116,
+    "before": " end",
+    "after": "  ctx.root.GetChild=getChild\n end"
+   },
+   {
+    "at": 118,
+    "before": "end)",
+    "after": "end)\ntest('a destroyed but still linked native hit cannot flip a Match card',function()\n local r=H.play(H.fixture());local ctx,get=setup(r)\n local path='pickerView/forgeGrid/card1';local box=get(path);local hit=get(path..'/hit')\n local action=ctx.self.actions[path].handler;local before=H.C.copy(r)\n -- Use the shared engine fixture to destroy the handle, then simulate a native\n -- child lookup still returning it without treating that as proof of liveness.\n fixture.monsterActors().destroy(hit);box.children.hit=hit\n eq(box:GetChild('hit'),hit);eq(hit.parent,box);eq(hit.alive,false)\n ctx.root.GetChild=rejectLookup\n eq(action(),false);same(r,before)\nend)\ntest('a lookup which destroys a Match card cannot read its native name',function()\n local r=H.play(H.fixture());local ctx,get=setup(r)\n local panel=get('pickerView');local grid=get('pickerView/forgeGrid')\n local path='pickerView/forgeGrid/card1';local box=get(path)\n local action=ctx.self.actions[path].handler;local before=H.C.copy(r)\n local lookup=panel.GetChild\n local mt={};for key,value in pairs(getmetatable(box))do mt[key]=value end\n local prior=mt.__index\n mt.__index=function(control,key)\n  assert(key~='name','native name read on destroyed Match box')\n  return prior(control,key)\n end\n panel.GetChild=function(control,key)\n  if key~='forgeGrid'then return lookup(control,key)end\n  panel.GetChild=lookup\n  fixture.monsterActors().destroy(box)\n  rawset(box,'name',nil);setmetatable(box,mt)\n  return grid\n end\n eq(action(),false);eq(box.alive,false);same(r,before)\n ctx.root.GetChild=rejectLookup\n eq(action(),false);same(r,before)\nend)"
+   }
+  ]
+ }
+});
+
+export function beforeHotfixAbandonedMatchSource(path,raw){
+ const receipt=Object.hasOwn(abandonedMatchSources,path)&&abandonedMatchSources[path];
+ return receipt?restoreRetirementSource(path,raw,receipt):raw;
+}
+
 export function beforeHotfixRetirementSource(path,raw){
+ raw=beforeHotfixAbandonedMatchSource(path,raw);
  raw=beforeHotfixDeckVisibility(path,raw);
  const source=beforeHotfixHudDeckSource(path,beforeHotfixChoiceRetry(path,raw));
  const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];
@@ -443,7 +531,11 @@ export function beforeHotfixRetirementSource(path,raw){
 
 export function readCurrentRetirementSource(read){
  return (path,...args)=>{
-  const raw=beforeCurrentDeckVisibility(path,read(path,...args));
+  const live=read(path,...args);
+  const match=beforeHotfixAbandonedMatchSource(path,live);
+  if(Object.hasOwn(abandonedMatchSources,path))
+   assert.notStrictEqual(match,live,'fresh current production owner: '+path);
+  const raw=beforeCurrentDeckVisibility(path,match);
   const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];
   if(!receipt)return raw;
   const choice=beforeCurrentHotfixChoiceRetry(path,raw,'fresh current production source: ');
