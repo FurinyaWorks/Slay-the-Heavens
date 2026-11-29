@@ -468,5 +468,27 @@
         "after": "  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n // Earlier authenticated source readers may already have restored a predecessor.\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\n  !(binding.predecessor&&matchesIntegratedEvidence(path,source,binding.predecessor)))return source;\n const prior=integratedCiProof.files[path].current.source;"
       }
     ]
+  },
+  {
+    "path": "tests/ci-posix-concurrency.test.mjs",
+    "beforeSha256": "e765a7022f427ecb89b1420d961355fd3ee4820cc19a28a7a2bc30f3f8b9c3cd",
+    "afterSha256": "8918a84c631dd8a33e37a4bf9ba9e8ab898359c00d77529bcb779bb1ab55e4a3",
+    "hunks": [
+      {
+        "at": 6,
+        "before": "import {beforeAutoMergeWorkflow} from './helpers/auto-merge-workflow.mjs';\nimport {beforePlatformWorkflow} from './helpers/platform-load-wiring.mjs';",
+        "after": "import {beforeAutoMergeWorkflow} from './helpers/auto-merge-workflow.mjs';\nimport {beforeIntegrationPrTargets} from './helpers/integration-pr-targets-source.mjs';\nimport {beforePlatformWorkflow} from './helpers/platform-load-wiring.mjs';"
+      },
+      {
+        "at": 19,
+        "before": "test('physical Quality workflow caps concurrent POSIX shards at twelve',()=>{\n  assert.equal((current.match(/^\\s*max-parallel:/gm)??[]).length,1);",
+        "after": "test('physical Quality workflow caps concurrent POSIX shards at twelve',()=>{\n  assert.match(current,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*', 'hotfix\\/\\*\\*'\\]/);\n  assert.equal((current.match(/^\\s*max-parallel:/gm)??[]).length,1);"
+      },
+      {
+        "at": 37,
+        "before": "test('exact concurrency inverse preserves old bytes and LF or CRLF endings',()=>{\n  assert.match(current,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  const historical=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',current);",
+        "after": "test('exact concurrency inverse preserves old bytes and LF or CRLF endings',()=>{\n  const legacy = beforeIntegrationPrTargets('.github/workflows/quality.yml',current);\n  assert.match(legacy,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  const historical=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',current);"
+      }
+    ]
   }
 ]
