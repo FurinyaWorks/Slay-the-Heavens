@@ -1,7 +1,8 @@
-import {currentProductionRereads} from './helpers/current-production-source-reads.mjs';
+import {v212CurrentSourceEpoch,v212HistoricalRead,withV212RuntimeBatch} from './helpers/v212-historical-source.mjs';
 import {preDefectActorSource} from './helpers/defect-actor-source-epoch.mjs';
 import {originalPlanningSource} from './helpers/ci-complete-calibration-source-inverse.mjs';
-import test from 'node:test';
+import nativeTest from 'node:test';
+const test=(name,callback)=>nativeTest('[historical source receipt] '+name,()=>withV212RuntimeBatch(callback));
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -12,7 +13,8 @@ import {preCurrentCiPlacementSource,preCiCompleteCalibrationSource,ciCompleteCal
 import {preM7FinalSource} from './helpers/m7-core-final-source-inverse.mjs';
 import {preDefectUtilitySource,defectUtilitySourceProof} from './helpers/defect-utility-source-inverse.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
-const read=p=>readFileSync(p,'utf8').replaceAll('\r\n','\n');
+const historicalInput=v212HistoricalRead(readFileSync,readFileSync,true);
+const read=p=>historicalInput(p,'utf8').replaceAll('\r\n','\n');
 const path=proof.path,current=originalPlanningSource(path,read(path),'seven');
 
 test('combined planning authenticates both exact preserved parents without accepting unrelated source changes',()=>{
@@ -133,16 +135,20 @@ test('foreign capability source bytes cannot trigger reader calls or hide unknow
  const source=actorRaw(actorPaths[1]);let calls=0;
  assert.equal(preDefectActorSource('foreign/'+actorPaths[1],source,{readSource:()=>{calls++;}}),source);assert.equal(calls,0);
 });
-test('the full current facade freshly checks every original owner including after warm success',()=>{
- const epoch=actorCurrentEpoch,proof=epoch.proof,p=actorPaths[0],source=read(p);
- const admittedReads=[...proof.owners,...currentProductionRereads];
- const actual=Object.fromEntries(proof.owners.map(q=>[q,read(q)]));let bad,value,reads=[];
- const reader=q=>{reads.push(q);if(q===bad){if(value instanceof Error)throw value;return value;}return actual[q];};
- const project=()=>epoch.preCombinedSource(p,source,{target:'develop',readSource:reader});
- const expected=proof.targets.develop.files[p].source;
+nativeTest('current v2.1.2 Actor entry freshly checks every actual raw owner including after warm success',()=>{
+ const epoch=actorCurrentEpoch,proof=epoch.proof,p=defectUtilitySourceProof.path,source=readFileSync(p,'utf8');
+ const config='config/architecture.json';
+ assert.equal(v212CurrentSourceEpoch(epoch).preCombinedSource(config,readFileSync(config,'utf8'),{target:'develop'}),proof.targets.develop.files[config].source);
+ // Invoke the actual M7/Actor facade with its unchanged oracle after raw admission.
+ const current=v212CurrentSourceEpoch({...epoch,preCombinedSource:preM7FinalSource}),owners=current.owners,admittedReads=[...owners,...owners];
+ const actual=Object.fromEntries(owners.map(q=>[q,readFileSync(q,'utf8')]));let bad,value,reads=[];
+ const reader=q=>{reads.push(q);if(q===bad){if(value instanceof Error)throw value;return value;}return readFileSync(q,'utf8');};
+ const project=()=>current.preCombinedSource(p,source,{target:'develop',readSource:reader});
+ const expected=beforeUtility();
+ assert.equal(proof.targets.pr618.files[p].source,actorProof.current[p].source,'the original Actor target remains exact');
  assert.equal(project(),expected);assert.deepEqual(reads,admittedReads);
- for(const owner of proof.owners)for(value of [actual[owner]+'\n',null,new Error('unavailable')]){
-  bad=owner;reads=[];assert.throws(project,/combined linked owner/);assert.deepEqual(reads,proof.owners.slice(0,proof.owners.indexOf(owner)+1));
+ for(const owner of owners)for(value of [actual[owner]+'\n',null,new Error('unavailable')]){
+  bad=owner;reads=[];assert.throws(project,/linked runtime/);assert.deepEqual(reads,owners.slice(0,owners.indexOf(owner)+1));
   bad=undefined;reads=[];assert.equal(project(),expected);assert.deepEqual(reads,admittedReads);
  }
 });
@@ -161,8 +167,8 @@ import {m7FinalReader} from './helpers/m7-core-final-source-inverse.mjs';
 import {classPotionWatcherSourceProof} from './helpers/class-potion-watcher-source-inverse.mjs';
 test('M7 live and explicit current readers preserve the queued historical capability chain',()=>{
  const p=actorPaths[1],source=read(p),expected=classPotionWatcherSourceProof[p].beforeSha256;
- assert.equal(hash(preM7FinalSource(p,source)),expected);
- assert.equal(hash(m7FinalReader()(p)),expected);
+ assert.equal(hash(preM7FinalSource(p,source,{readSource:read})),expected);
+ assert.equal(hash(m7FinalReader(read)(p)),expected);
  const raw=q=>actorCurrentEpoch.proof.current[q]?.source??null;
  for(const input of [source,source.replaceAll('\n','\r\n')])assert.equal(hash(preM7FinalSource(p,input,{readSource:raw})),expected);
  assert.equal(hash(m7FinalReader(raw)(p)),expected);
@@ -172,7 +178,7 @@ test('M7 live and explicit current readers preserve the queued historical capabi
  assert.equal(preM7FinalSource('foreign/'+p,source,{readSource:fail}),source);
  for(const readSource of [null,false,0,{},[]])assert.throws(()=>preM7FinalSource(p,source,{readSource}),/reader/);
  const config=actorPaths[0];
- assert.equal(preM7FinalSource(config,read(config)),actorCurrentEpoch.proof.targets.develop.files[config].source);
+ assert.equal(preM7FinalSource(config,read(config),{readSource:read}),actorCurrentEpoch.proof.targets.develop.files[config].source);
 });
 test('M7 queued capability authenticates all current owners freshly after warm success',()=>{
  const p=actorPaths[1],source=read(p),proof=actorCurrentEpoch.proof;
@@ -190,7 +196,7 @@ test('M7 queued capability authenticates all current owners freshly after warm s
  }
 });
 
-test('Actor entry authenticates the complete raw current closure before exposing its real historical target',()=>{
+test('frozen 116-owner Actor entry retains complete raw receipt authentication before its original target',()=>{
  const epoch=actorCurrentEpoch,p=defectUtilitySourceProof.path,source=read(p),proof=epoch.proof;
  assert.equal(proof.targets.pr618.commit,'5fb26dcc5b00637785b4d926839c296a735a305a');
  for(const owner of actorPaths)for(const key of ['source','sha256','gitBlob'])

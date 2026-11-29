@@ -1,5 +1,8 @@
 import {copyIntegrationSourceClosure} from './helpers/copy-integration-source-closure.mjs';
 import test from 'node:test';
+import {v212HistoricalRead,withV212RuntimeBatch,v212CurrentSourceEpoch} from './helpers/v212-historical-source.mjs';
+import {projectPotionPointerSource} from './helpers/potion-pointer-source.mjs';
+const historicalTest=(name,callback)=>test('[historical source receipt] '+name,(...args)=>withV212RuntimeBatch(()=>callback(...args)));
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,linkSync} from 'node:fs';
 import {join,dirname,resolve,relative,isAbsolute} from 'node:path';
@@ -10,25 +13,34 @@ import {gameUiExtractionProof as proof,gameUiExtractionAddedPaths as added,preGa
 import {preCoreLifecycleSource} from './helpers/core-lifecycle-source-inverse.mjs';
 import {preRelicQuerySource} from './helpers/relic-query-source-inverse.mjs';
 import {sourceEpoch,preNoncombatDemandEpoch,preCursesEpoch as portraitDemandEpoch} from './helpers/combined-epoch/source-epoch.mjs';
-import {sourceSlice} from './helpers/closeout-source-epoch.mjs';
-import {beforePc13ThenV2UiHudSource} from './helpers/pc13-reward-cover-source.mjs';
-import {beforeLumineSource} from './helpers/lumine-portrait-source.mjs';
 // Keep the existing two/four-owner contracts in their original source epochs.
-const nativeRead=p=>preNativePageSource(p,readFileSync(p,'utf8').replaceAll('\r\n','\n'));
+const lifecycleInput=v212HistoricalRead(readFileSync,readFileSync,'coreLifecycle');
+const lifecycleRaw=p=>lifecycleInput(p,'utf8');
+const nativeRead=p=>preNativePageSource(p,lifecycleRaw(p).replaceAll('\r\n','\n'),{readSource:lifecycleRaw});
 const read=p=>preRelicQuerySource(p,nativeRead(p),{readSource:nativeRead});
 const host='src/lua/abyss_game_ui.lua',architecture='config/architecture.json';
 const paths=Object.keys(proof.files);
-const currentRaw=p=>readFileSync(p,'utf8');
-const cursesPriorRead=p=>{
- const source=sourceSlice(p,currentRaw(p),'cursesPrior',currentRaw);
- return beforeLumineSource(p,beforePc13ThenV2UiHudSource(p,source,currentRaw),currentRaw);
-};
+const historicalInput=v212HistoricalRead(readFileSync,readFileSync,true);
+const currentRaw=p=>historicalInput(p,'utf8');
+// This complete existing target is exactly the original portrait-demand input.
+// Authenticate it once as an immutable oracle; each reader invocation still
+// validates the live historical-input closure through the original projector.
+for(const [path,binding]of Object.entries(portraitDemandEpoch.proof.current)){
+ assert.equal(sourceEpoch.proof.targets.cursesPrior.files[path]?.source,binding?.source,'complete portrait-demand target: '+path);
+ assert.equal(sourceEpoch.proof.targets.cursesPrior.files[path]?.sha256,binding?.sha256,'complete portrait-demand target identity: '+path);
+}
+const cursesTargetRead=sourceEpoch.combinedReader(currentRaw,'cursesPrior');
+const potionPointerInput=v212HistoricalRead(readFileSync,readFileSync,'potionPointer');
 // The new potion source witness reads these owners again after the frozen layer's owner scan.
 const potionRereads=['src/lua/abyss_battle_card_gestures.lua','src/lua/abyss_battle_ui.lua'];
-test('portrait demand layer authenticates fresh complete owners and rejects warm drift before entering the prior epoch',()=>{
+// Preserve the original witness-after inputs that make those extra reads real.
+// Their exact #763 Git source still projects to the untouched portrait target.
+const cursesPriorRead=p=>potionRereads.includes(p)?potionPointerInput(p,'utf8'):cursesTargetRead(p);
+historicalTest('portrait demand layer authenticates fresh complete owners and rejects warm drift before entering the prior epoch',()=>{
  const sourceEpoch=portraitDemandEpoch;
  const path='src/lua/abyss_traveler_portraits.lua',raw=cursesPriorRead;
  const source=raw(path).replaceAll('\r\n','\n'),target=sourceEpoch.proof.targets.noncombatDemandPrior;
+ for(const owner of potionRereads)assert.equal(projectPotionPointerSource(owner,raw(owner),sourceEpoch.proof.current[owner]),sourceEpoch.proof.current[owner].source,'complete original potion witness predecessor: '+owner);
  assert.equal(sourceEpoch.proof.currentCommit,'6702ed26d779eec4d237aa991471b0344c3c3f92');
  assert.equal(target.commit,'bd9fc7ee15bca14a9ad7fe43f6fc9d1c35aa4bf9');
  assert.equal(target.files[path].source,preNoncombatDemandEpoch.proof.current[path].source);
@@ -51,7 +63,7 @@ test('portrait demand layer authenticates fresh complete owners and rejects warm
   assert.equal(seen,2);
  }
 });
-test('noncombat committed source layer authenticates all linked owners and rejects each new owner drift',()=>{
+historicalTest('noncombat committed source layer authenticates all linked owners and rejects each new owner drift',()=>{
  const sourceEpoch=portraitDemandEpoch;
  const epoch=preNoncombatDemandEpoch;
  const changed=['src/lua/abyss_character_select_view.lua','src/lua/abyss_game_ui_input.lua','src/lua/abyss_game_ui_menu_view.lua','src/lua/abyss_v25_menu_view.lua'];
@@ -92,7 +104,7 @@ function copyHistorical(root,path){
 }
 function isolated(t){const root=mkdtempSync(join(tmpdir(),'game-ui-source-proof-'));copyIntegrationSourceClosure(root);t.after(()=>rmSync(root,{recursive:true,force:true}));return root;}
 
-test('one complete extraction restores immutable full Host/config and authenticates each fresh owner',()=>{
+historicalTest('one complete extraction restores immutable full Host/config and authenticates each fresh owner',()=>{
  assert.equal(proof.baseCommit,'78e4e746a7f05754f0d838999c466cd88630368c');
  assert.equal(proof.files[host].beforeSource,read('tests/fixtures/game-ui-host/old-host.lua'));
  assert.equal(proof.files[host].beforeSha256,JSON.parse(read('tests/fixtures/game-ui-host/identity.json')).sha256);
@@ -119,7 +131,7 @@ test('one complete extraction restores immutable full Host/config and authentica
  assert.ok(Object.isFrozen(proof)&&Object.isFrozen(proof.files)&&Object.isFrozen(proof.files[host]));
 });
 
-test('foreign and old epochs perform zero linked reads, including duplicate keys and escaped JSON tokens',()=>{
+historicalTest('foreign and old epochs perform zero linked reads, including duplicate keys and escaped JSON tokens',()=>{
  let reads=0;const readSource=()=>{reads++;throw Error('must not read');};
  const source=read(host),config=read(architecture),policy=JSON.parse(config);
  const foreign=structuredClone(policy);foreign.layers.abyss_game_ui_input='core';
@@ -130,7 +142,7 @@ test('foreign and old epochs perform zero linked reads, including duplicate keys
  assert.equal(reads,0);
 });
 
-test('configuration owner names never waive complete tokens or fresh linked validation',()=>{
+historicalTest('configuration owner names never waive complete tokens or fresh linked validation',()=>{
  const config=read(architecture),names=added.map(path=>path.split('/').at(-1).slice(0,-4));
  const oldWithNames=JSON.parse(proof.files[architecture].beforeSource);oldWithNames.note=names;
  const escapedWithNames=config.replace('"abyss_game_ui_input"','"abyss_game_ui_inp\\u0075t"').replace(/\n}\s*$/,
@@ -149,7 +161,7 @@ test('configuration owner names never waive complete tokens or fresh linked vali
  assert.equal(reads,(paths.length+lifecycleReads*2)*6,'exact and layout-equivalent config admission rereads all owners each time');
 });
 
-test('nested linked readers keep fresh raw identities across composed historical boundaries',()=>{
+historicalTest('nested linked readers keep fresh raw identities across composed historical boundaries',()=>{
  const original=originalInputs();let originalReads=0;
  const originalReader=gameUiExtractionReader(p=>{originalReads++;return original[p];});
  for(let i=0;i<2;i++){
@@ -170,6 +182,14 @@ test('nested linked readers keep fresh raw identities across composed historical
 });
 
 test('actual current Host reaches every direct and transitive consumer with frozen historical results',async()=>{
+ const developRead=sourceEpoch.combinedReader(path=>sourceEpoch.proof.current[path]?.source??null,'develop');
+ for(const path of [...new Set([...paths,...lifecycleSources])])
+  assert.equal(developRead(path),sourceEpoch.proof.targets.develop.files[path]?.source??null,'complete frozen develop input equals the original projector: '+path);
+ const rawHost=readFileSync(host,'utf8'),cwd=process.cwd(),elsewhere=mkdtempSync(join(tmpdir(),'game-ui-current-cwd-'));
+ try{
+  process.chdir(elsewhere);
+  assert.equal(project(host,rawHost),proof.files[host].beforeSource,'the default current reader and discovery share the module root, independently of cwd');
+ }finally{process.chdir(cwd);rmSync(elsewhere,{recursive:true,force:true});}
  const consumers=[
   ['compendium-source-inverse','preCompendiumSource'],
   ['round2-ui-source-inverse','preRound2UiSource'],
@@ -191,7 +211,7 @@ test('actual current Host reaches every direct and transitive consumer with froz
  for(const [module,name,target]of consumers){
   const fn=(await import('./helpers/'+module+'.mjs'))[name];
   for(const path of [host,architecture]){
-   const current=read(path),old=proof.files[path].beforeSource;
+   const current=readFileSync(path,'utf8'),old=proof.files[path].beforeSource;
    const expected=fn(path,old,target),actual=fn(path,current,target);
    assert.equal(actual,expected,module+' '+target+' '+path);
    assert.notEqual(actual,current,'the current extraction must be consumed: '+module+' '+path);
@@ -199,10 +219,11 @@ test('actual current Host reaches every direct and transitive consumer with froz
  }
 });
 
-test('injected readers at shared consumer seams never fall back to live owners',async()=>{
+test('[historical source receipt] injected readers at shared consumer seams never fall back to live owners',async()=>{
  const {preDeckDeliverySource}=await import('./helpers/deck-delivery-source-composition.mjs');
  const {preIntegrationSource}=await import('./helpers/pr372-integration-source.mjs');
  const {preRound2UiSource}=await import('./helpers/round2-ui-source-inverse.mjs');
+ withV212RuntimeBatch(()=>{
  const consumers=[
   readSource=>preDeckDeliverySource(host,read(host),'delivery',{readSource}),
   readSource=>preIntegrationSource(host,read(host),'base',{readSource}),
@@ -216,12 +237,14 @@ test('injected readers at shared consumer seams never fall back to live owners',
   }
   for(const invalid of [null,{},'invalid'])assert.throws(()=>consume(invalid),/linked reader/);
  }
+ });
 });
 
-test('actual detached filesystem owners reject warm drift and deletion separately for every module',async t=>{
+test('[historical source receipt] detached filesystem owners reject warm drift and deletion separately for every module',async t=>{
  const root=isolated(t);
- for(const path of [...paths,...lifecycleSources,...lifecycleHelpers,'tests/helpers/game-ui-extraction-source-inverse.mjs','tests/helpers/game-ui-extraction-source-layer.json'])copyHistorical(root,path);
+ withV212RuntimeBatch(()=>{for(const path of [...paths,...lifecycleSources,...lifecycleHelpers,'tests/helpers/game-ui-extraction-source-inverse.mjs','tests/helpers/game-ui-extraction-source-layer.json'])copyHistorical(root,path);});
  const {preGameUiExtractionSource:detached}=await import(pathToFileURL(join(root,'tests/helpers/game-ui-extraction-source-inverse.mjs')));
+ withV212RuntimeBatch(()=>{
  for(const input of [host,architecture])for(const owner of paths){
   const source=read(input),file=join(root,owner),original=read(owner),expected=detached(input,source);
   writeFileSync(file,original+'\n-- warm linked drift\n');
@@ -230,13 +253,25 @@ test('actual detached filesystem owners reject warm drift and deletion separatel
   rmSync(file);assert.throws(()=>detached(input,source),/ENOENT/);
   writeFileSync(file,original);assert.equal(detached(input,source),expected);
  }
+ });
+});
+
+test('retirement refuses a disappeared prepared destination without deleting any remaining module',t=>{
+ const root=mkdtempSync(join(tmpdir(),'game-ui-prepared-missing-'));
+ t.after(()=>rmSync(root,{recursive:true,force:true}));
+ for(const path of added){const target=join(root,path);mkdirSync(dirname(target),{recursive:true});copyFileSync(path,target);}
+ const cleanup=prepare(root),missing=added[0];rmSync(join(root,missing));
+ assert.throws(cleanup,/retirement module missing after preparation/);
+ for(const path of added.slice(1))assert.doesNotThrow(()=>readFileSync(join(root,path)),'no partial retirement after a prepared destination disappears');
+ // An independently prepared absent destination remains a legitimate scope.
+ prepare(root)();for(const path of added)assert.throws(()=>readFileSync(join(root,path)),/ENOENT/);
 });
 
 test('retirement verifies the full isolated destination before deleting, and revalidates deferred cleanup',t=>{
  const root=isolated(t);for(const path of added)copy(root,path);
  const sourceRoot=process.cwd();
  assert.throws(()=>prepare(sourceRoot,{sourceRoot}),/isolated historical/);
- const last=added.at(-1),file=join(root,last),original=read(last);
+ const last=added.at(-1),file=join(root,last),original=readFileSync(last,'utf8');
  writeFileSync(file,original+'\n-- foreign\n');assert.throws(()=>prepare(root,{sourceRoot}),/retirement module/);
  for(const path of added)assert.doesNotThrow(()=>readFileSync(join(root,path)));
  writeFileSync(file,original);const retire=prepare(root,{sourceRoot});
@@ -261,15 +296,16 @@ test('retirement verifies the full isolated destination before deleting, and rev
  nativeRetire();for(const path of added)assert.throws(()=>readFileSync(join(destination,path)),/ENOENT/);
 });
 
-test('combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>{
+function checkCombinedRetirement(t,current=false){
  const build=resolve('build');mkdirSync(build,{recursive:true});
  const root=mkdtempSync(join(build,'combined-retirement-'));
  t.after(()=>{const rel=relative(build,root);assert(rel&&!isAbsolute(rel)&&!rel.startsWith('..'));rmSync(root,{recursive:true,force:true});});
  const live=join(root,'combined-live'),destination=join(root,'combined-copy');
- for(const path of sourceEpoch.proof.owners){const target=join(live,path);mkdirSync(dirname(target),{recursive:true});copyFileSync(path,target);}
- for(const path of added){const target=join(destination,path);mkdirSync(dirname(target),{recursive:true});copyFileSync(path,target);}
+ const owners=current?v212CurrentSourceEpoch(sourceEpoch).owners:sourceEpoch.proof.owners;
+ for(const path of owners){const target=join(live,path);mkdirSync(dirname(target),{recursive:true});if(current)copyFileSync(path,target);else writeFileSync(target,sourceEpoch.proof.current[path].source);}
+ for(const path of added){const target=join(destination,path);mkdirSync(dirname(target),{recursive:true});if(current)copyFileSync(path,target);else writeFileSync(target,sourceEpoch.proof.current[path].source);}
  const retire=prepare(destination,{sourceRoot:live});
- for(const owner of sourceEpoch.proof.owners){
+ for(const owner of owners){
   const file=join(live,owner),original=readFileSync(file,'utf8');
   writeFileSync(file,original+'\n-- late combined owner drift\n');assert.throws(retire,/retirement module/);
   for(const path of added)assert.doesNotThrow(()=>readFileSync(join(destination,path)),'no deletion before complete source admission');
@@ -280,7 +316,9 @@ test('combined retirement freshly authenticates every changed source owner and r
  mkdirSync(dirname(target),{recursive:true});linkSync(resolve(path),target);
  assert.throws(()=>prepare(hardCopy,{sourceRoot:process.cwd()}),/single link|aliases source/);
  assert.equal(readFileSync(target,'utf8'),readFileSync(path,'utf8'));
-});
+}
+test('[historical source receipt] combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>checkCombinedRetirement(t));
+test('current retirement freshly authenticates the complete raw runtime at its sourceRoot and refuses every drift and deletion',t=>checkCombinedRetirement(t,true));
 
 test('retirement rejects a destination or nested owner junction aliasing the live source',t=>{
  const root=isolated(t),alias=join(root,'live');
@@ -333,7 +371,7 @@ test('repository-local cleanup rejects nested symlink escapes and revalidates al
  for(const path of added)assert(readFileSync(path).equals(live.get(path)),`symlink escape preserved live owner: ${path}`);
 });
 
-test('real filesystem traces distinguish foreign/old inputs from fresh equivalent and warm owner reads',t=>{
+historicalTest('real filesystem traces distinguish foreign/old inputs from fresh equivalent and warm owner reads',t=>{
  const root=isolated(t),reads={},opens={};
  for(const mode of ['foreign','old','equivalent','warm-drift','warm-missing']){
   const directory=join(root,mode);mkdirSync(directory);

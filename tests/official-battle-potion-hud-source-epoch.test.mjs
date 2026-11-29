@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {componentUiSourceEpoch} from './helpers/component-ui-source-epoch.mjs';
 import {sourceSlice} from './helpers/closeout-source-epoch.mjs';
+import {v212HistoricalRead,v212RuntimeProjectionReader} from './helpers/v212-historical-source.mjs';
 import {
  officialBattlePotionHudSourceProof as proof,preOfficialBattlePotionHudSource,
  preOfficialBattleSource,officialBattleResponseSourceProof as response,
@@ -16,7 +17,8 @@ import {
 const hash=source=>createHash('sha256').update(source).digest('hex');
 // This literal Git contract predates shared CardSkin; authenticate the current
 // closure before selecting the exact reviewed pre-repair battle source view.
-const historical=path=>sourceSlice(path,readFileSync(path,'utf8'),'officialUiRepairPrior');
+const readHistorical=v212HistoricalRead(readFileSync,readFileSync,true);
+const historical=v212RuntimeProjectionReader(path=>sourceSlice(path,readHistorical(path,'utf8'),'officialUiRepairPrior',p=>readHistorical(p,'utf8')));
 const changed=[
  'src/lua/abyss_battle_actions.lua','src/lua/abyss_battle_card_gestures.lua',
  'src/lua/abyss_battle_card_view.lua','src/lua/abyss_battle_info_content.lua',

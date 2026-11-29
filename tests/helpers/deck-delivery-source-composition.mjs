@@ -34,7 +34,7 @@ function projectSource(path,source,target){
  assert.equal(forward.join('\n'),text,'exact deck delivery forward identity');return old;
 }
 const projectedSource=cachePureSourceProjection(proof.targets,projectSource);
-export function preDeckDeliverySource(path,source,target='delivery',{readSource=p=>readFileSync(p,'utf8')}={}){
+export function preDeckDeliverySource(path,source,target='delivery',{readSource}={}){
  assert.ok(proof.targets[target],'registered deck delivery target');
  source=preGameUiExtractionSource(path,source,{readSource});
  readSource=gameUiExtractionReader(readSource);

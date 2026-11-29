@@ -2,6 +2,12 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
+import {beforeV212HistoricalSource,v212HistoricalProof} from './v212-historical-source.mjs';
+
+// #1169 changed two complete build owners. The fixed Git checkpoint keeps
+// those predecessors separate from the actual current raw admission.
+const approvedBuildSuccessors=v212HistoricalProof.historicalCheckpoints.capacityHotfix.files;
+const priorBuildSource=(path,source)=>beforeV212HistoricalSource(path,source,undefined,'capacityHotfix');
 
 // In order: #906 release-text change, #902 backflow and #955 lazy decoding.
 const bindings = {
@@ -196,13 +202,16 @@ function project(path,source,chain){
  return source===lf?prior:prior.replaceAll('\n','\r\n');
 }
 export const hotfixCapacityChangedPaths=Object.freeze(Object.keys(bindings));
+export const hotfixCapacityCurrentDiscriminators=Object.freeze(Object.keys(approvedBuildSuccessors));
 export function isHotfixCapacitySuccessor(path,source){
  if(!Object.hasOwn(bindings,path))return false;
- const lf=uniformCapacityText(source),entry=bindings[path][0];
+ const raw=uniformCapacityText(source),successor=approvedBuildSuccessors[path];
+ if(successor&&(raw===null||!exact(raw,successor.after.sha256,successor.after.gitBlob)))return false;
+ const lf=uniformCapacityText(priorBuildSource(path,source)),entry=bindings[path][0];
  return lf!==null&&exact(lf,entry.afterSha256,entry.afterBlob);
 }
 export function beforeHotfixCapacitySource(path,source){
- return project(path,source,Object.hasOwn(bindings,path)?bindings[path]:null);
+ return project(path,priorBuildSource(path,source),Object.hasOwn(bindings,path)?bindings[path]:null);
 }
 export function beforeHotfixCapacityPreflightSource(path,source){
  return path===preflight.path?project(path,source,[preflight]):source;

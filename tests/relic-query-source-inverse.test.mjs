@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync,copyFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
 import {join,dirname} from 'node:path';
@@ -9,6 +9,7 @@ import {pathToFileURL} from 'node:url';
 import {copyIntegrationSourceClosure} from './helpers/copy-integration-source-closure.mjs';
 import {copyCurrentSourceFixture} from './helpers/isolated-current-source.mjs';
 import {sourceEpoch} from './helpers/combined-epoch/source-epoch.mjs';
+import {v212CurrentSourceEpoch,v212HistoricalProof} from './helpers/v212-historical-source.mjs';
 import {preCoreLifecycleSource as frozenCore,coreLifecycleSourceProof} from './helpers/epochs/develop/tests/helpers/core-lifecycle-source-inverse.mjs';
 import {preGameUiExtractionSource as frozenGameUi} from './helpers/epochs/develop/tests/helpers/game-ui-extraction-source-inverse.mjs';
 import * as epoch from './helpers/epochs/develop/tests/helpers/relic-query-source-inverse.mjs';
@@ -162,10 +163,15 @@ test('real isolated thirty-five-owner files reject warm source edits, configurat
 });
 
 
-test('the isolated current relic facade reads all owners per entry and rejects real filesystem drift',async()=>{
+test('the historical 116-owner relic facade and actual current 371-owner public facade reject detached filesystem drift',async()=>{
  const directory=mkdtempSync(join(tmpdir(),'relic-query-current-source-'));
  try{
-  const raw=copyCurrentSourceFixture(directory);
+  // Preserve the original complete canonical inventory, including retired
+  // owners, for the unchanged historical 116-owner admission and fault matrix.
+  const raw=copyCurrentSourceFixture(directory,{readSource:path=>sourceEpoch.proof.current[path]?.source??null});
+  for(const [path,row]of Object.entries(sourceEpoch.proof.current)){
+   const target=join(directory,path);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,row.source);
+  }
   const {preRelicQuerySource:prior}=await import(pathToFileURL(join(directory,'tests/helpers/relic-query-source-inverse.mjs')).href);
   const {sourceEpoch:detachedEpoch}=await import(pathToFileURL(join(directory,'tests/helpers/combined-epoch/source-epoch.mjs')).href);
   assert.deepEqual(detachedEpoch.proof,sourceEpoch.proof);
@@ -187,7 +193,44 @@ test('the isolated current relic facade reads all owners per entry and rejects r
   }
   writeFileSync(join(directory,config),JSON.stringify(JSON.parse(source[config])));
   for(const host of paths){
-   assert.throws(()=>prior(host,source[host]),/linked owner identity: config\/architecture\.json/,'input layout permission cannot excuse drift in the actual detached configuration');
+   assert.throws(()=>prior(host,source[host]),/linked owner identity: config\/architecture\.json/,'input layout permission cannot excuse drift in the historical detached configuration');
   }
+
+  // Reuse the same immutable dependency modules while replacing the detached
+  // source tree with the complete actual inventory. The imported public facade
+  // below is this checkout's complete source; its default reader is module-local.
+  rmSync(join(directory,'src/lua'),{recursive:true,force:true});
+  const actualRead=copyCurrentSourceFixture(directory);
+  const facade='tests/helpers/relic-query-source-inverse.mjs';
+  assert.equal(hash(readFileSync(facade)),v212HistoricalProof.wiring[facade].after.sha256,'exact complete current public relic facade');
+  for(const path of [facade,'tests/helpers/v212-historical-source.mjs','tests/helpers/v212-historical-source.json.gz'])
+   copyFileSync(path,join(directory,path));
+  const {preRelicQuerySource:actualPrior,relicQueryReader:actualReader}=await import(pathToFileURL(join(directory,facade)).href+'?actual-v212');
+  const actualOwners=v212CurrentSourceEpoch(sourceEpoch,{sourceRoot:directory}).owners;
+  assert.equal(actualOwners.length,371,'all actual owners, including additions and excluding retired paths, are admitted');
+  const actual=Object.fromEntries(actualOwners.map(path=>[path,actualRead(path)]));
+  for(const path of Object.keys(epoch.relicQuerySourceProof.files)){
+   assert.equal(sourceEpoch.combinedReader(p=>sourceEpoch.proof.current[p]?.source??null,'develop')(path),target.files[path].source,'immutable complete develop target equals the original projection: '+path);
+  }
+  for(const host of paths){
+   assert.equal(actualPrior(host,actual[host]),expected[host],'actual default public facade: '+host);
+   assert.equal(actualReader()(host),expected[host],'actual default wrapper: '+host);
+  }
+  const actualActor=actual[actor];
+  let oldReads=0;
+  assert.equal(actualPrior(actor,actualActor,{readSource:path=>{oldReads++;return sourceEpoch.proof.current[path]?.source??null;}}),actualActor,'an explicit old reader cannot acquire current admission');
+  assert.equal(oldReads,0);
+  assert.throws(()=>actualPrior(actor,sourceEpoch.proof.current[actor].source),/linked owner identity/,'historical input cannot borrow the actual filesystem as its old closure');
+  for(const linked of actualOwners){
+   const file=join(directory,linked);
+   writeFileSync(file,actual[linked]+'\n');
+   assert.throws(()=>actualPrior(actor,actualActor),error=>{assert.match(error.message,/v2\.1\.2 linked runtime identity/);assert(error.message.includes(linked));return true;});
+   rmSync(file);
+   assert.throws(()=>actualPrior(actor,actualActor),error=>{assert.match(error.message,linked===config?/linked runtime missing/:/complete raw v2\.1\.2 runtime discovery/);return true;});
+   writeFileSync(file,actual[linked]);assert.equal(actualPrior(actor,actualActor),expected[actor]);
+  }
+  const cwd=process.cwd();
+  try{process.chdir(tmpdir());assert.equal(actualPrior(actor,actualActor),expected[actor],'the default reader and discovery both use the detached module root');}
+  finally{process.chdir(cwd);}
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

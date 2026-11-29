@@ -1,4 +1,8 @@
+import {v212HistoricalRead,withV212RuntimeBatch} from './helpers/v212-historical-source.mjs';
 import test from 'node:test';
+const historicalTest=(name,callback)=>test('[historical source receipt] '+name,()=>withV212RuntimeBatch(callback,{read:diskReadFileSync}));
+const historicalInput=v212HistoricalRead(diskReadFileSync,diskReadFileSync,true);
+const historicalRaw=file=>historicalInput(file,'utf8');
 import assert from 'node:assert/strict';
 import {readFileSync as diskReadFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -11,10 +15,10 @@ import {preComponentUiCiSource} from './helpers/component-ui-ci-source-inverse.m
 import {sourceSlice} from './helpers/closeout-source-epoch.mjs';
 // These original49-owner contracts authenticate the pre-component Silent epoch;
 // the public current68-owner facade is independently checked in Formation/Run.
-const readFileSync=(file,...args)=>preComponentUiCiSource(file,sourceSlice(file,diskReadFileSync(file,...args).replaceAll('\r\n','\n'),'componentUiPrior'));
+const readFileSync=(file,...args)=>preComponentUiCiSource(file,sourceSlice(file,historicalInput(file,...args).replaceAll('\r\n','\n'),'componentUiPrior',historicalRaw));
 const path='src/lua/abyss_silent_final_cards.lua',proof=sourceEpoch.proof,prior=preSilentFinalEpoch.proof;
 const raw=p=>proof.current[p]?.source??null;
-test('Silent final outer epoch preserves every prior binding and exact frozen production byte',()=>{
+historicalTest('Silent final outer epoch preserves every prior binding and exact frozen production byte',()=>{
  assert.equal(silentFinalEpoch.proof.currentCommit,'d2ed1bbfdb1bc9e000870f38037592cc60ab4068');
  assert.equal(proof.currentCommit,prior.currentCommit);
  assert.equal(proof.currentTreeCommitted,false);
@@ -99,7 +103,7 @@ test('outer foreign-source fallback preserves invalid raw-reader semantics',()=>
   assert.equal(sourceEpoch.preCombinedSource(path,source,{target,readSource}),source);
 });
 
-test('live LF and CRLF raw owner reads authenticate 49 current owners on every call',()=>{
+historicalTest('live LF and CRLF raw owner reads authenticate 49 current owners on every call',()=>{
  const config='config/architecture.json',input=readFileSync(config,'utf8'),expected=proof.targets.actor.files[config].source;
  for(const crlf of [false,true]){
   const seen=[];let corrupt=null,missing=null;

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync,copyFileSync,cpSync,symlinkSync,realpathSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync,copyFileSync,cpSync,symlinkSync,realpathSync,readdirSync} from 'node:fs';
 import {join,dirname,resolve,relative,isAbsolute} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync,execFileSync} from 'node:child_process';
@@ -11,6 +11,7 @@ import {historicalReleaseBuildInput} from './fork-preflight-source.mjs';
 import {stsStylePriorRuntime} from './sts-style-prior-runtime.mjs';
 import {stageReleaseReplayDependencies} from './release-selection-replay-dependencies.mjs';
 import {beforeCharacterSelectionSource} from './sts1-menu-ci-source.mjs';
+import {v212HistoricalProof,beforeV212HistoricalSource,v212HistoricalRead,withV212RuntimeBatch,beforeV212RuntimeInventory} from './v212-historical-source.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex'),norm=s=>s.replaceAll('\r\n','\n');
 const reviewedContracts=Object.freeze({
  'tests/sts-character-reference.test.mjs':5,
@@ -31,6 +32,17 @@ function historicalSelectionOwner(path,source,row,read){
  return row.source;
 }
 const readLiveOwner=path=>readFileSync(path,'utf8');
+function currentRuntimeScope(callback){
+ const root=resolve(process.cwd()),read=(path,encoding)=>readFileSync(join(root,path),encoding);
+ const inventory=()=>['config/architecture.json',...readdirSync(join(root,'src/lua'),{recursive:true})
+  .filter(path=>path.endsWith('.lua')).map(path=>'src/lua/'+path.replaceAll('\\','/'))].sort();
+ return withV212RuntimeBatch(()=>{
+  beforeV212RuntimeInventory(inventory(),read);
+  const result=callback(read,root);
+  beforeV212RuntimeInventory(inventory(),read);
+  return result;
+ },{read});
+}
 export function readReviewedSelectionSource(path,read=readLiveOwner){
  assert(Object.hasOwn(sourceEpoch.proof.current,path),'registered historical selection owner: '+path);
  const row=sourceEpoch.proof.current[path];
@@ -38,16 +50,33 @@ export function readReviewedSelectionSource(path,read=readLiveOwner){
  const live=read(path);
  assert(typeof live==='string'&&!live.includes('\r\r\n')&&
   (read===readLiveOwner||norm(live)===norm(readLiveOwner(path))),'fresh current production owner: '+path);
+ if(read===readLiveOwner){
+  // Only the actual default filesystem entry selects current admission. An
+  // explicit reader retains the original live-byte guard and historical domain.
+  assert(Object.hasOwn(v212HistoricalProof.currentRuntime,path),'fresh current production owner: '+path);
+  return currentRuntimeScope(raw=>{
+   assert.equal(norm(raw(path,'utf8')),norm(live),'fresh current production owner: '+path);
+   const source=beforeV212HistoricalSource(path,live,raw,true);
+   assert.equal(hash(norm(source)),row.sha256,'fresh current production owner: '+path);
+   return source;
+  });
+ }
  const source=historicalSelectionOwner(path,live,row,read);
  assert.equal(hash(norm(source)),row.sha256,'fresh current production owner: '+path);
  return source;
 }
 export function replayReviewedSelection(script='tests/sts-character-reference.test.mjs'){
  assert(Object.hasOwn(reviewedContracts,script),'exact reviewed selection contract');
- const expected=reviewedContracts[script],root=process.cwd();
- assertIntegratedCurrent();
+ return currentRuntimeScope((read,root)=>replayAuthenticatedSelection(script,read,root));
+}
+function replayAuthenticatedSelection(script,readCurrent,root){
+ const expected=reviewedContracts[script];
+ assertIntegratedCurrent(readCurrent);
+ // Retired owners are available only inside this admitted, bounded historical
+ // replay. The independent complete receipt and original target remain fixed.
+ const historicalRead=v212HistoricalRead(readCurrent,readCurrent,true);
  for(const [path,row]of Object.entries(sourceEpoch.proof.current)){
-  const source=historicalSelectionOwner(path,readFileSync(path,'utf8'),row);
+  const source=historicalRead(path,'utf8');
   assert.equal(hash(norm(source)),row.sha256,'fresh current production owner: '+path);
  }
  assert.equal(integratedCiProof.sources.release,'900527d931df941eed642a9667ccde92f76b73db');

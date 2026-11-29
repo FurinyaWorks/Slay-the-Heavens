@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 11:16'
+updated_date: '2026-11-29 11:38'
 labels:
   - 待验
   - delivery-verify
@@ -75,6 +75,14 @@ Figma map native spike 独立片基于实际 cfb35869：先原样复现两场真
 保留 e558 为 quality 合入前的固定证据，以 #1169 b44daff 为起点接回原7个 runtime 边界和2个既有测试。保留 QualityRoots 的 cacheKey/managed/实际 root 读回、A/B/C 几何与槽位工厂、遮挡退休、handPaint 与选中动作归属；重验原 default/official help、原移动端5种释放，补真实生成 A/B/C 工厂、动态原生提示文本及菜单返回继续后的 C 档。root 单独负责基线 scope 与正式计时边界，不改质量阈值、资源门槛或正式 phase。
 
 基于实际 #1173/d5fa85da，仅修 shared official/STS closeout 的当前 quality 原生前提。先保留 runOfficial 静态48框原红，再在现有 game_ui_fixture 显式opt-in绑定实际candidate-local模板id/name及原质量/标题/提示/遗物/奖励/节点材料owner。既有已提供ports不重复创建，缺绑定立即失败；默认/历史STS_UI_BASELINE与原fixture调用不变。读取动态可见native提示控件和实际几何快照，保留全部文字/顺序/边界/五种释放/退出取消断言。验证原6个refined入口、当前STScloseout、原非refined入口和实际native文本/几何负控；不改生产、预算、runner或时限。
+
+2026-11-29 Owner 授权接续 hotfix/v2.1.2，第一片为历史校准来源修复：基线 dd410cdfba19475b99ae3e2aa89a5d1aa36d2e7c；已实际复现 73 项中 47 项来源闭包失败。独立分支 fix/v212-history-evidence 仅补已合入 Git 身份与旧 receipt 之间的精确来源接续，保留全部历史 before/after oracle、不可变 archive、业务断言、阈值及负控。验收为完整 73 项重跑、未知来源/单字节漂移/缺失与重复库存负控、具体来源提交映射，以及协调者对精确 diff 的独立评审；随后由协调者在冻结 hotfix SHA 触发正式 Full/Licenses/GIL。AC2、AC3 和已有状态不提前勾选，不发布 master。
+
+历史预测合同收口（目标 hotfix/v2.1.2）：依据 docs/CI.md 已存在的 2026-11-07 Owner 决定，将重复的 menu 预测准入明确归档为 dd410cdf 历史检查点；895 JS / 1439 Lua、成本文件、调度算法和 18/16 形状均从真实 Git bytes 生成并提供 --check，保留原菜单断言及 30/20 分钟数值。现行 raw Full 继续验证最终全部发现、未知成本、完整唯一覆盖及 45/30 分钟执行 guard，30/20 仅诊断；不声称新候选 live forecast 通过。新增来源/漂移负控，最终由独立评审复核，AC2/AC3 不提前完成。
+
+Hosted Full 来源扩展收口：据 run 46229601798 的 f635 完整失败日志，149 个失败 JS 文件中历史来源/校准组由本片继续处理，99 局部通过不代表 Full 恢复。先以 8 个真实代表文件区分 CI reader、生产 source epoch、隔离 copier、历史 cwd、725 旧库存；仅在明确历史断言入口绑定真实 Git 全文和 fresh raw owner，保留原 hash/阈值/业务断言/负控及当前完整 Full 发现。数据/启动组、素材/构建组、Host/交互组由并行片负责，最终按实际组合源与完整 Hosted 证据验收，AC2/AC3 保持待验。
+
+2026-11-29 历史来源查漏：六个原入口在 e82f 完整 54 项复现 27 红，限定 class-potion 四 owner、Colorless/Potion/Reward/Session/Round3 与 PowerShop 公开来源边界。保留原 4/5/116 owner、全部 hash、读序、错误、负控与超时；历史域显式完整 canonical reader，当前域从隔离目录实际 import 公开 facade 并鲜验真实完整运行时前后闭包及逐 owner 漂移/缺失。只对本片精确 whole-file wiring 后继做原 cohort 接线；最终 actual Git 源冻结后 --check、原入口和独审，Full 同 SHA 等最终门禁，AC 不提前勾选。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -167,4 +175,20 @@ v2.1.2 当前 quality 原生夹具已组合 #1176/9764，生产0行。显式opt-
 2026-11-29 hotfix/v2.1.2 Potion 完整图流兼容收口：原冻结 2ad07111 与真实 extraction after 11042528 的 333→334 Lua 全库存逐项核对 Git；after 保留真实4项源码差分（含同期 catalog 拆分），不拼混合 revision、不过滤或重命名 graph 字段。原图/字节/日志/RNG/队列/身份/回滚断言完整保留；新增 raw current 全契约31图流入口，3个当前语义 mutant 和3个冷加载/双向 slot 替换入口保持原样。默认 Node 原完整测试11/11、54.02秒，子VM原1024MiB/30秒限制未改。独立短分支 fix/v212-potion-graph，源码0生产变更；独立评审与PR交付待验，发布仍BLOCKED，TASK-100状态及AC不变。
 
 Potion 补强：当前31个未过滤完整图hash、字节数、对象定义数及日志固定为既有原始失败回放的当前侧，运行时不从候选重生成期望；全部358处字符串差分逐项对应#906/#939/#949真实Git hunk，共11类批准名称/标点。与真实11042528历史pair分开验证，当前路径仍读取全部370份原始Lua。最终原完整11项默认Node再次全绿（55.75秒），原VM 1024MiB/30秒不变，生产源码和数据不变。
+
+2026-11-29 history 片继续核完整 Full 范围：补齐 f635 Hosted 日志后共 202 个失败 JS 文件，独立查漏分出 108 个历史或混合入口归本片；原 99 通过仅局部来源验收，不代表 Full 恢复。已完整验证 core 四项、GameUI 原 16 项加实际 current360 retirement 共 17 项；原 Git/hash/读取数/所有拒绝与文件退休边界均保留。最终生成器和 current/source 绑定待实际组合 SHA 冻结后独审；本任务 AC 与发布待验状态不变。
+
+2026-11-29 history 片冻结前补证：原98fef三来源入口以真实Git99资源闭包在隔离默认FS执行，完整10/10默认Node通过；原helper guard、原hash与负控保留。#949/55d639唯一action admission和rare公开slot名称精确接续，原89字段/10策略变异保留并加2别名负控，两原文件完整17/17默认Node通过。root实施integration完整49/49默认Node通过且525 helper前后SHA一致；Seven25/25默认Node保留全部原正文与负控。覆盖表明确109历史/混合入口仍含尚未完整重跑项及Potion当前图差异，局部通过不等于Full；先绑定9764真实370Lua+config及完整906JS/1450Lua发现交独立评审，再由协调者跑诊断Full，后续生产组合仍需最终同SHA Full/Licenses/GIL，AC保持待验。
+
+2026-11-29 历史验证来源收口片（目标 hotfix/v2.1.2，固定实际源码 96a5a53ff1e6f58f97029effff8faaca34840112）：
+
+来源生成器从真实 Git 对象重建 707 份完整历史输入，保留原 352 份 runtime receipt 的固定 8c8d8f32… 身份；当前准入覆盖实际 370 Lua + architecture 共 371 路径，发现、raw reader、模块根一致，入口/出口双摘要鲜验，无跨调用授权缓存。67 份自身接线以完整 before/after 身份登记；所有原库存、业务 oracle、漂移/缺失负控和原超时保留。历史来源包 4,202,527 bytes，SHA-256 50e582430985b738585ec5690b442affb29b27cfda40ecd5c11e03acde012186；可运行 tests/helpers/v212-historical-source.generate.py --check 独立从 Git 重建核对。
+
+沿用 docs/CI.md 已存在的 Owner 政策：仅把重复旧菜单预测准入明确固定为 dd410 的 895 JS / 1439 Lua 历史检查点，保留原 30/20 数字、60 秒预留与全部断言；当前 raw Full 继续使用完整实际 906 JS / 1450 Lua、18/16 分片和 45/30 物理 guard，live 预测只作诊断。新容量来源接续先验原始五个 owner；refined 当前完整 14 项与 legacy 原 13 项分域，旧单项、全旧、混搭及第二次读漂移仍拒绝，纯 legacy 不要求新 preview companion。
+
+原完整默认命令 node --test --test-concurrency=1 --test-reporter=tap tests/ci-complete-calibration.test.mjs tests/ci-posix-shards.test.mjs tests/ci-summary-runners.test.mjs tests/ci-windows-shards.test.mjs：106/106、0 fail、0 skip、0 cancel，Node 183.759 s / wall 184.331 s，NODE_OPTIONS 未设置、原 heap limit 2348810240，992 输入前后 SHA 完全一致。原日志 SHA-256 ac29f98a45845407f9ea7bca6591dc95cb08da487f7c14f3c5aa2f2b51f0dcc1。此前 100/106 和 6/4/2 个首错的日志全部保留；只用于枚举 receipt 输入差异的诊断副本不计作通过，原断言正文未改。
+
+独立 reviewer 已复验默认 core 5、integration 历史/current 2、GameUI 当前/退休 2；最终包另独立复验 capacity/refined 原 5 项与 generator --check，448 输入前后一致，并从 Git 核新增 25 行及两个当前 cohort 的端点。integration 与 Seven 测试接线由另一实施者完成，整片交未实施本片的 reviewer 绑定最终提交身份。旧 4 GiB 诊断与默认 Node、Hosted 结果分开记录。
+
+本片仅测试/历史验证辅助文件，生产改动为零。204 个已观察失败文件库存中的未完整复跑入口继续列入覆盖表，局部绿不代表 Hosted Full；合入后先执行诊断 Full，后续生产片合成后再按实际 Git 重绑当前库存，并取得同 SHA Full/Licenses/GIL。AC2/AC3 不提前勾选，master 不发布。
 <!-- SECTION:NOTES:END -->

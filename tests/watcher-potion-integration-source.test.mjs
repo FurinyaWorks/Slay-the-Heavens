@@ -1,5 +1,7 @@
 import {sevenRefactorEpoch} from './helpers/seven-refactor-source-epoch.mjs';
 import test from 'node:test';
+import {v212HistoricalRead,withV212RuntimeBatch} from './helpers/v212-historical-source.mjs';
+const historicalTest=(name,callback)=>test('[historical Watcher/Potion receipt] '+name,()=>withV212RuntimeBatch(callback));
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -7,13 +9,14 @@ import {createHash} from 'node:crypto';
 import {preClassPotionWatcherSource as prior,classPotionWatcherReader,preIntegratedCapabilitySource, classPotionWatcherSourceProof as proof,standaloneArchitectureSource} from './helpers/class-potion-watcher-source-inverse.mjs';
 import {preM7FinalSource,m7FinalReader} from './helpers/m7-core-final-source-inverse.mjs';
 import {sourceEpoch} from './helpers/combined-epoch/source-epoch.mjs';
-// Authenticate the complete live closure before entering the original Seven
+// Authenticate the complete current closure before entering the original Seven
 // epoch; its six-owner contracts and all injected-reader failures stay intact.
-const read=sevenRefactorEpoch.combinedReader(sourceEpoch.combinedReader(p=>readFileSync(p,'utf8').replaceAll('\r\n','\n'),'watcherFlowPrior'),'localSeven');
+const historicalInput=v212HistoricalRead(readFileSync,readFileSync,true);
+const read=sevenRefactorEpoch.combinedReader(sourceEpoch.combinedReader(p=>historicalInput(p,'utf8').replaceAll('\r\n','\n'),'watcherFlowPrior'),'localSeven');
 const {before}=JSON.parse(gunzipSync(readFileSync('tests/fixtures/class-potion-watcher-before.json.gz')));
-const owners=Object.keys(proof),live=Object.fromEntries(owners.map(p=>[p,read(p)]));
+const owners=Object.keys(proof),live=withV212RuntimeBatch(()=>Object.fromEntries(owners.map(p=>[p,read(p)])));
 const hash=s=>createHash('sha256').update(s).digest('hex');
-test('all six combined owners bind actual complete sources and preserve independent frozen identities',()=>{
+historicalTest('all six combined owners bind their complete historical sources and preserve independent frozen identities',()=>{
  assert.deepEqual(owners,['src/lua/abyss_class_potions.lua','src/lua/abyss_card_actions.lua','src/lua/abyss_combat_effect_dispatch.lua','src/lua/abyss_watcher_attack_cards.lua','src/lua/abyss_combat_queued_play.lua','config/architecture.json']);
  for(const path of owners){
   assert.equal(hash(live[path]),proof[path].afterSha256);
@@ -21,7 +24,7 @@ test('all six combined owners bind actual complete sources and preserve independ
   for(const project of [prior,preIntegratedCapabilitySource,preM7FinalSource])for(const source of [live[path],live[path].replaceAll('\n','\r\n')])assert.equal(project(path,source,{readSource:read}),before[path]);
  }
 });
-test('combined reads freshly authenticate all six owners on every call and reused wrapper',()=>{
+historicalTest('combined reads freshly authenticate all six owners on every call and reused wrapper',()=>{
  for(const wrap of [r=>r,classPotionWatcherReader]){
   const calls=[],reader=wrap(p=>{calls.push(p);return live[p];});
   for(const path of owners)for(let repeat=0;repeat<2;repeat++){
@@ -29,12 +32,12 @@ test('combined reads freshly authenticate all six owners on every call and reuse
   }
  }
 });
-test('combined old, foreign, partial, duplicated and drifted inputs never authorize reads',()=>{
+historicalTest('combined old, foreign, partial, duplicated and drifted inputs never authorize reads',()=>{
  for(const path of [...owners,'foreign'])for(const source of [before[path],live[path]+'\n',live[path]?.slice(1),live[path]+live[path],null,{},false,10]){
   assert.equal(prior(path,source,{readSource(){assert.fail('foreign input must not read');}}),source);
  }
 });
-test('every combined linked owner rejects drift, mixed epochs and missing sources after warmed projections',()=>{
+historicalTest('every combined linked owner rejects drift, mixed epochs and missing sources after warmed projections',()=>{
  for(const project of [prior,preIntegratedCapabilitySource,preM7FinalSource])for(const path of owners)for(const owner of owners){
   const current={...live};const raw=p=>{if(!Object.hasOwn(current,p))throw Error('missing owner');return current[p];};
   const reader=project===preM7FinalSource?m7FinalReader(raw):classPotionWatcherReader(raw);
@@ -47,7 +50,7 @@ test('every combined linked owner rejects drift, mixed epochs and missing source
  }
 });
 
-test('standalone config entry rejects every opposite-owner mixed epoch, drift and deletion after warmup',()=>{
+historicalTest('standalone config entry rejects every opposite-owner mixed epoch, drift and deletion after warmup',()=>{
  const config='config/architecture.json';
  for(const [epoch,opposite]of [['potion',owners.slice(3,5)],['watcher',owners.slice(0,3)]]){
   const historical={...live,[config]:standaloneArchitectureSource[epoch]};

@@ -1,3 +1,4 @@
+import {v212HistoricalRead,withV212RuntimeBatch} from './helpers/v212-historical-source.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {battleLayout,theme} from '../scripts/ui-layout.mjs';
 import {assertNativeUiCapacity} from '../scripts/build-ui.mjs';
@@ -59,7 +60,8 @@ test('A completed neutral potion panel touch releases its pointer without dismis
  assert.match(result.stdout,/POTION_NEUTRAL_POINTER_PASS/);
 });
 
-test('Recovered potion pointer sources restore only the three exact predecessors with fresh authorization',()=>{
+test('Recovered potion pointer sources restore only the three exact #763 predecessors with fresh authorization',()=>withV212RuntimeBatch(()=>{
+ const historicalRead=v212HistoricalRead(readFileSync,readFileSync,'potionPointer');
  const priorWitnesses=[
   ['src/lua/abyss_battle_card_gestures.lua','de9e504ed35a936825925169fd031f9144645c95f3d15fbbbb8d73a92d009153'],
   ['src/lua/abyss_battle_ui.lua','c703bb46e116735b9c3805bacc814cee8ade3ea07bb39f79c75151b6fa728481'],
@@ -67,7 +69,7 @@ test('Recovered potion pointer sources restore only the three exact predecessors
  ];
  assert.deepEqual(potionPointerSourcePaths,priorWitnesses.map(([path])=>path));
  for(const [path,sha256] of priorWitnesses){
-  const source=readFileSync(path,'utf8');
+  const source=historicalRead(path,'utf8');
   const prior=beforePotionPointerSource(path,source,()=>source);
   assert.equal(createHash('sha256').update(prior).digest('hex'),sha256);
   const crlf=source.replaceAll('\r\n','\n').replaceAll('\n','\r\n');
@@ -77,4 +79,4 @@ test('Recovered potion pointer sources restore only the three exact predecessors
   }
   assert.equal(beforePotionPointerSource(path,source,()=>source),prior);
  }
-});
+}));

@@ -1,4 +1,5 @@
 import {readHistoricalReleaseCheckpoint} from './helpers/release-historical-source-checkpoints.mjs';
+import {sourceEpoch} from './helpers/combined-epoch/source-epoch.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -6,6 +7,7 @@ import {runStatic,reviewResponsibilityComplexity} from '../scripts/check-lua-sta
 import {discoverSources,measureSources} from '../scripts/lua-quality-metrics.mjs';
 const file='src/lua/abyss_act1_events.lua';
 const read=p=>readFileSync(p,'utf8').replaceAll('\r\n','\n');
+const historicalRead=p=>sourceEpoch.proof.current[p]?.source??null;
 const handlers=['sssserpent','big_fish','accursed_blacksmith','scrap_ooze','transmogrifier','bonfire'];
 test('Act1 local choices have a CC15 dispatcher and event-owned handlers',()=>{
  const sources=discoverSources();const rows=runStatic(['--max-cyclomatic-complexity','0','--only','561']).diagnostics;
@@ -73,8 +75,8 @@ for(const fixture of ['tests/lua/act1_event_content.lua','tests/lua/scrap_ooze.l
  const proof={fixture,checkpoints:current.checkpoints,bytesPerSide:current.graph.length,sha256:createHash('sha256').update(current.graph).digest('hex'),logs:current.logs};
  writeFileSync('build/act1-choice/'+fixture.split('/').at(-1)+'.json',JSON.stringify(proof,null,2)+'\n');t.diagnostic(JSON.stringify(proof));
 });
-test('Act1 source inverse authenticates fresh current bytes with exact LF and Git identity',()=>{
- const current=read(file);let live=current,reads=0;const raw=p=>{assert.equal(p,file);reads++;return live;};
+test('historical Act1 source inverse authenticates fresh canonical bytes with exact LF and Git identity',()=>{
+ const current=historicalRead(file);let live=current,reads=0;const raw=p=>{assert.equal(p,file);reads++;return live;};
  const reader=act1ChoiceReader(raw);assert.equal(act1ChoiceReader(reader),reader);
  assert.equal(preAct1ChoiceSource(file,current,{readSource:reader}),before);assert.equal(reads,1);
  assert.equal(preAct1ChoiceSource(file,current.replaceAll('\n','\r\n'),{readSource:raw}),before);
@@ -109,10 +111,11 @@ test('every extracted Act1 root and nested callback keeps the existing CC15 hard
  }
  assert(reviewResponsibilityComplexity([],{[file]:'function M.choose()end'}).errors.some(e=>e.message.includes('missing or duplicated')));
 });
-test('actual CRLF source and helper checkout retain the frozen LF Git identity',async()=>{
+test('the historical Act1 owner and copied CRLF helper retain the frozen LF Git identity',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'act1-crlf-'));
  try{
   const readSource=copyCurrentSourceFixture(dir,{crlf:true});
+  writeFileSync(join(dir,file),historicalRead(file).replaceAll('\n','\r\n'));
   const module=await import(pathToFileURL(join(dir,'tests/helpers/act1-choice-source-inverse.mjs')).href);
   assert.equal(module.act1ChoiceBefore,before);
   const source=readSource(file);
@@ -156,7 +159,7 @@ test('original Act1 chain preserves exact Git sources, reader unwrapping and one
   for(const [path,source]of Object.entries(inputs)){
    mkdirSync(dirname(join(dir,path)),{recursive:true});writeFileSync(join(dir,path),source);
   }
-  const source=target.files[file].source;assert.equal(source,read(file));
+  const source=target.files[file].source;assert.equal(source,historicalRead(file),'original Act1 source equals the immutable canonical owner');
   for(const path of [file,'config/architecture.json']){
    mkdirSync(dirname(join(dir,path)),{recursive:true});writeFileSync(join(dir,path),target.files[path].source);
   }
@@ -181,12 +184,13 @@ test('original Act1 chain preserves exact Git sources, reader unwrapping and one
   rmSync(file);assert.throws(()=>original(file,source),/Act1 choice linked owner missing/);
  }finally{process.chdir(cwd);rmSync(dir,{recursive:true,force:true});}
 });
-test('Act1 current source enters the unchanged historical chain and rereads every raw owner',async()=>{
+test('actual current Act1 public entry and historical controls chain retain every raw-owner reread',async()=>{
  const {preRelicQuerySource,relicQueryReader}=await import('./helpers/relic-query-source-inverse.mjs');
  const {sourceEpoch}=await import('./helpers/combined-epoch/source-epoch.mjs');
  const {read:readCheckpoint,rereads}=readHistoricalReleaseCheckpoint('controls');
  const source=readCheckpoint(file),owners=sourceEpoch.proof.owners;
- assert.equal(read(file),source,'the active Act1 source still enters the historical chain');
+ assert.equal(preRelicQuerySource(file,read(file)),before,'the actual current public entry retains the original Act1 oracle');
+ assert.equal(source,historicalRead(file),'fixed controls checkpoint retains the immutable canonical Act1 owner');
  const admittedReads=[...owners,...rereads];
  const checkpointSources=new Map([...new Set(admittedReads)].map(path=>[path,readCheckpoint(path)]));
  const readStable=path=>checkpointSources.get(path)??readCheckpoint(path);

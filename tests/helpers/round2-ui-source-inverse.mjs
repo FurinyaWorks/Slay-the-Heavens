@@ -31,7 +31,7 @@ for(const [path,binding]of Object.entries(round2UiSourceLayer.files)){
   if(binding.beforeSha256===null)assert.deepEqual(binding.hunks,[]);
 }
 export function preRound2UiSource(path,source,options={}){
- source=preGameUiExtractionSource(path,source,{readSource:Object.hasOwn(options,'readSource')?options.readSource:(path=>readFileSync(path,'utf8'))});
+ source=preGameUiExtractionSource(path,source,{readSource:Object.hasOwn(options,'readSource')?options.readSource:undefined});
  const {readSource=path=>projectArtPerfSource(path,preCombatVfxUpgradeSource(path,readFileSync(path,'utf8')),'perf')}=options;
  source=preIntegrationSource(path,source);
   source=projectArtPerfSource(path,preNativeMonsterArtSource(path,source),'perf');

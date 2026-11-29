@@ -19,7 +19,9 @@ export function projectArtPerfSource(path,source,target){
  source=preIntegrationSource(path,source);
   source=preNativeMonsterArtSource(path,source);
   source=preHistoricalArtFeatureSource(path,source);
-  source=preRound3CatalogSource(path,source);
+  // Keep the catalog owner in the same explicit cwd source set as the preceding
+  // inverses, including isolated historicalTest inputs.
+  source=preRound3CatalogSource(path,source,{readSource:path=>readFileSync(path,'utf8')});
   source=preRelicArtCompositionSource(path,source,'art');
   assert.ok(target==='art'||target==='perf','known art/performance target');
   const binding=artPerfSourceComposition.files[path];

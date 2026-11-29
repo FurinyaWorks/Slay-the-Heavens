@@ -1,3 +1,4 @@
+import {v212HistoricalRead,withV212RuntimeBatch} from './helpers/v212-historical-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,readFileSync,readdirSync,rmSync} from 'node:fs';
@@ -23,10 +24,10 @@ function lua(body){
  return result.stdout;
 }
 
-test('historical map deck replay authenticates every current Lua owner before restoring its predecessor',()=>{
+test('historical map deck replay authenticates every exact 3a183740 receipt owner before restoring its predecessor',()=>withV212RuntimeBatch(()=>{
  const paths=['abyss_card_skin','abyss_deck_ui','abyss_game_ui_view','abyss_map_ui'].map(name=>'src/lua/'+name+'.lua');
  const [path,other]=paths;
- const read=(name,encoding)=>readFileSync(name,encoding);
+ const read=v212HistoricalRead(readFileSync,readFileSync,'mapDeckHotfix');
  const current=read(path,'utf8');
  const prior=beforeMapDeckSource(path,current,read);
  assert.notEqual(prior,current);
@@ -41,7 +42,7 @@ test('historical map deck replay authenticates every current Lua owner before re
  }),/map deck linked owner missing/);
  const drift=current+'\n';
  assert.equal(beforeMapDeckSource(path,drift,()=>assert.fail('unknown source read another owner')),drift);
-});
+}));
 test('historical helper copy retains its original bytes and rejects foreign edits',()=>{
  const path='tests/helpers/release-map-deck-source.mjs';
  const source=readFileSync(path,'utf8');

@@ -1,4 +1,4 @@
-import {currentProductionRereads} from './helpers/current-production-source-reads.mjs';
+import {v212CurrentSourceEpoch,beforeV212Wiring} from './helpers/v212-historical-source.mjs';
 import nativeTest,{after} from 'node:test';
 import {historicalTest as test,withHistoricalBaseline,createHistoricalBaseline,historicalInputPath} from './helpers/historical-baseline-inputs.mjs';
 import assert from 'node:assert/strict';
@@ -20,7 +20,10 @@ assert.equal(hash(additionBytes),'9457f12918895fef7306aabf521c151383f2fc3adea645
 const shared=JSON.parse(gunzipSync(sharedBytes)),additions=JSON.parse(gunzipSync(additionBytes));
 const sharedManifest='c472b6d2420318936d59c4eb4a3e5aa2a9803bf29e283ab27d5b38a3e97b5ad0';
 const additionManifest='4c1a15bc6bba4a86de7ea9a3a3b231584e7c736433165e62901cc98125ad9d2a';
-const readOriginalInput=path=>readFileSync(new URL('../'+path,import.meta.url));
+const readOriginalInput=path=>{
+ const bytes=readFileSync(new URL('../'+path,import.meta.url));
+ return path.endsWith('.mjs')?Buffer.from(beforeV212Wiring(path,bytes.toString('utf8'))):bytes;
+};
 function validateOriginalChain(value,expectedManifest,readInput=readOriginalInput){
  assert.equal(value.schemaVersion,1);
  assert.equal(value.sourceCommit,'98fef95d047652aa6a8880241ddff28ef320a484','original Roster config chain commit');
@@ -191,8 +194,9 @@ nativeTest('original Roster closure rejects relabeled missing changed or redirec
 
 nativeTest('current Roster registration admission validates every raw owner freshly at the supported develop target',async()=>{
  const {sourceEpoch}=await import('./helpers/combined-epoch/source-epoch.mjs');
- const raw=readFileSync(path,'utf8').replaceAll('\r\n','\n'),layers=JSON.parse(raw).layers,owners=sourceEpoch.proof.owners;
- const admittedReads=[...owners,...currentProductionRereads];
+ const current=v212CurrentSourceEpoch(sourceEpoch);
+ const raw=readFileSync(path,'utf8').replaceAll('\r\n','\n'),layers=JSON.parse(raw).layers,owners=current.owners;
+ const admittedReads=[...owners,...owners];
  for(const file of readdirSync('src/lua',{recursive:true}).filter(file=>file.endsWith('.lua')))
   assert.ok(Object.hasOwn(layers,file.slice(0,-4).replaceAll('/','.')),'current source remains classified: '+file);
  assert.equal(layers.abyss_run_admission,'core');
@@ -202,13 +206,13 @@ nativeTest('current Roster registration admission validates every raw owner fres
  const expected='0e75d9e1f08cfb7738215b9a31cce141f03cc2469077bce0db3376fe1f446a9c';
  let changed,replacement,reads=[];
  const reader=file=>{reads.push(file);if(file===changed){if(replacement instanceof Error)throw replacement;return replacement;}return readFileSync(file,'utf8');};
- const project=input=>sourceEpoch.preCombinedSource(path,input,{target:'develop',readSource:reader});
+ const project=input=>current.preCombinedSource(path,input,{target:'develop',readSource:reader});
  const accepted=project(raw);assert.equal(hash(accepted),expected);assert.notEqual(accepted,raw);assert.deepEqual(reads,admittedReads,'complete raw owner admission in original order');
  reads=[];assert.equal(project(raw.replaceAll('\n','\r\n')),accepted);assert.deepEqual(reads,admittedReads,'CRLF is not cached authorization');
  for(const owner of owners){
   changed=owner;
   for(replacement of [readFileSync(owner,'utf8')+'\n',null,new Error('missing current owner')]){
-   reads=[];assert.throws(()=>project(raw),/linked owner (identity|missing)/);
+   reads=[];assert.throws(()=>project(raw),/linked runtime (identity|missing)/);
    assert.deepEqual(reads,owners.slice(0,owners.indexOf(owner)+1),'stop at the first untrusted raw owner');
   }
   changed=undefined;reads=[];assert.equal(project(raw),accepted);assert.deepEqual(reads,admittedReads,'each restored owner requires a new complete admission');

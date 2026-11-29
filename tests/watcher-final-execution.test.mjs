@@ -72,19 +72,23 @@ for(const [label,from,to,fixture,expected]of [
  assert.equal(result.status,2,'semantic mutant must fail at the behavior assertion');
  assert.equal(result.error,`tests/lua/${fixture}.lua:3: ${expected}`);
 });
-test('current raw source composes into the unchanged 391 proof and rejects every linked owner drift',async()=>{
+test('actual current Watcher entry and historical 391 proof retain every linked-owner drift control',async()=>{
  const {preRelicQuerySource,relicQuerySourceProof}=await import('./helpers/relic-query-source-inverse.mjs');
+ const {sourceEpoch}=await import('./helpers/combined-epoch/source-epoch.mjs');
+ const historicalRead=p=>sourceEpoch.proof.current[p]?.source??null;
  const current=read(path),expected=relicQuerySourceProof.files[path].beforeSource;
  assert.equal(preRelicQuerySource(path,current),expected);
+ const source=historicalRead(path);
  for(const linked of Object.keys(relicQuerySourceProof.files)){
-  const seen=[];let mode='good';const readSource=p=>{seen.push(p);return read(p)+(mode==='drift'&&p===linked?'\n':'');};
-  assert.equal(preRelicQuerySource(path,current,{readSource}),expected);
+  const seen=[];let mode='good';const readSource=p=>{seen.push(p);return historicalRead(p)+(mode==='drift'&&p===linked?'\n':'');};
+  assert.equal(preRelicQuerySource(path,source,{readSource}),expected);
   assert(Object.keys(relicQuerySourceProof.files).every(p=>seen.includes(p)),'every original linked owner is freshly authenticated');
-  mode='drift';assert.throws(()=>preRelicQuerySource(path,current,{readSource}),/linked owner/);
-  mode='good';assert.equal(preRelicQuerySource(path,current,{readSource}),expected);
+  mode='drift';assert.throws(()=>preRelicQuerySource(path,source,{readSource}),/linked owner/);
+  mode='good';assert.equal(preRelicQuerySource(path,source,{readSource}),expected);
  }
  let reads=0;
- assert.throws(()=>preRelicQuerySource(path,current,{readSource:p=>read(p)+(p===path&&++reads>1?'\n':'')}),/linked owner/,'later same-call reads cannot reuse the initial matching Watcher bytes');
+ assert.throws(()=>preRelicQuerySource(path,source,{readSource:p=>historicalRead(p)+(p===path&&++reads>1?'\n':'')}),/linked owner/,'later same-call reads cannot reuse the initial matching Watcher bytes');
+ assert.equal(reads,2,'the intended later Watcher read actually rejects the drift');
 });
 
 test('actual require edges and SCC membership are unchanged by card-local responsibility extraction',()=>{

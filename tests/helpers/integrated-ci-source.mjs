@@ -1,4 +1,5 @@
-import {beforeCoopJsInventory,beforeShopEntryInventory,beforePreflightSource,preflightPriorRead} from './fork-preflight-source.mjs';
+import {v212HistoricalRead} from './v212-historical-source.mjs';
+import {beforeCoopJsInventory,beforeReleaseLuaInventory,beforePreflightSource,preflightPriorRead} from './fork-preflight-source.mjs';
 import {outerIntegratedMetadataPriorRead} from './hotfix-v212-outer-metadata-source.mjs';
 // Explicit immutable source views for the reviewed integration inputs.
 // Production projectors never import this CI-only archive.
@@ -91,10 +92,13 @@ export function integratedRead(target,{read=readFileSync}={}){read=preflightPrio
 export function assertIntegratedCurrent(read=readFileSync){
  assertReleaseBootstrapCiCurrent(read);
  const readCurrent=read;
- read=outerIntegratedMetadataPriorRead(preflightPriorRead(read),readCurrent,integratedCiProof.files);
+ // Admission above used the untouched reader. This fixed integration receipt
+ // then consumes exact historical runtime/test sources, including retired tests.
+ const historicalRead=v212HistoricalRead(readCurrent,readCurrent,true);
+ read=outerIntegratedMetadataPriorRead(preflightPriorRead(historicalRead),readCurrent,integratedCiProof.files);
  for(const [path,row]of Object.entries(integratedCiProof.files)){
-  const raw=beforeCharacterSelectionSource(path,readCurrent(path,'utf8')),predecessor=beforeReleaseSuccessor(path,raw);
-  const source=predecessor===raw?read(path,'utf8'):predecessor;
+  const raw=beforeCharacterSelectionSource(path,historicalRead(path,'utf8')),predecessor=beforeReleaseSuccessor(path,raw);
+  const source=beforeReleaseSuccessor(path,predecessor===raw?read(path,'utf8'):predecessor);
   assert.equal(hash(norm(releaseBootstrapCiCheckedSource(path,source,row.current))),row.current.sha256,'fresh complete integration source: '+path);
  }
  for(const [path,row]of Object.entries(integratedCiProof.closure))assert.equal(hash(path.endsWith('.gz')?read(path):norm(releaseBootstrapCiSource(path,read(path,'utf8'),integratedCiProof.files[path]?.current))),row.after,'fresh integration copy owner: '+path);
@@ -107,11 +111,12 @@ export function extendIntegratedHelperClosure(original){
 }
 // Exact complete inventories for historical receipts; raw Full discovery remains live.
 export function integratedPriorInventory(paths,target,kind='js',read=readFileSync){
+ read=v212HistoricalRead(read);
  const current=kind==='js'?integratedCiProof.inventory:integratedCiProof.luaInventory;
  const prior=integratedCiProof.inventories[target]?.[kind];
  assert(prior,'known integration inventory');
  if(kind==='js')paths=beforeCoopJsInventory(paths,current,read);
- else paths=beforeShopEntryInventory(paths,kind,read);
+ else paths=beforeReleaseLuaInventory(paths,read);
  // New standalone reviewed views consume raw discovery. Older chained views
  // retain their existing idempotent prior-inventory contract.
  if(target==='selection'||target==='release')assert.deepEqual([...paths].sort(),current,'complete reviewed raw '+kind+' inventory');
@@ -125,7 +130,7 @@ export function integratedPriorInventory(paths,target,kind='js',read=readFileSyn
  assert.deepEqual([...paths].sort(),current,kind==='lua'?'complete integration Lua discovery inventory':'complete integration js inventory');
  for(const path of added){
   const row=integratedCiProof.files[path];assert(row,'complete added inventory source: '+path);
-  assert.equal(hash(norm(releaseBootstrapCiSource(path,beforePreflightSource(path,read(path,'utf8')),row.current))),row.current.sha256,'fresh added inventory source: '+path);
+  assert.equal(hash(norm(releaseBootstrapCiSource(path,beforeReleaseSuccessor(path,beforePreflightSource(path,read(path,'utf8'))),row.current))),row.current.sha256,'fresh added inventory source: '+path);
  }
  return [...prior];
 }

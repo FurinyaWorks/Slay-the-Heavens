@@ -6,9 +6,14 @@ import {preIntegratedCapabilitySource} from './class-potion-watcher-source-inver
 export * from './epochs/develop/tests/helpers/m7-core-final-source-inverse.mjs';
 import { preM7FinalSource as original } from './epochs/develop/tests/helpers/m7-core-final-source-inverse.mjs';
 import {sourceEpoch} from './combined-epoch/source-epoch.mjs';
+import {v212CurrentSourceEpoch} from './v212-historical-source.mjs';
 import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 const live=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
+const currentDefault=v212CurrentSourceEpoch({...sourceEpoch,preCombinedSource(path,source,{readSource}){
+ return historicalM7FinalSource(path,source,{readSource});
+}},{sourceRoot:fileURLToPath(new URL('../../',import.meta.url))});
 const actorTarget=sourceEpoch.proof.targets.pr618,actorAnchor='config/architecture.json';
 // This real preserved PR contains the exact three-owner Actor after-image.
 // Keep the original verifier and hashes; only adapt its live input boundary.
@@ -29,7 +34,7 @@ function actorReader(raw){
 }
 // Explicit compatibility readers share this same full-current admission gate.
 export {actorReader as currentDefectActorReader};
-export function preM7FinalSource(path,source,{readSource=live}={}){
+function historicalM7FinalSource(path,source,{readSource=live}={}){
  readSource=readers.get(readSource)??readSource;
  const input=source;source=preDefectActorSource(path,source,{readSource:actorReader(readSource)});
  const utility=preDefectUtilitySource(path,source);if(utility!==source)return utility;
@@ -41,6 +46,14 @@ export function preM7FinalSource(path,source,{readSource=live}={}){
  if(capability!==source)return capability;
  const projected=sourceEpoch.preCombinedSource(path,input,{target:'develop',readSource});
  return original(path,projected,{readSource:(typeof readSource==='function'?sourceEpoch.combinedReader(readSource,'develop'):readSource)});
+}
+export function preM7FinalSource(path,source,{readSource=live}={}){
+ readSource=readers.get(readSource)??readSource;
+ if(readSource===live){
+  const previous=currentDefault.preCombinedSource(path,source,{target:'develop',readSource});
+  if(previous!==source)return previous;
+ }
+ return historicalM7FinalSource(path,source,{readSource});
 }
 const readers=new WeakMap();
 export function m7FinalReader(readSource=live){

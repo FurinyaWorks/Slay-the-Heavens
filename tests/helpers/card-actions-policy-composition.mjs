@@ -57,6 +57,17 @@ export function preRelicActionPolicySection(section,kind){
   assert.notEqual(at,undefined,'known policy section');
   const hunk=assertHunk(binding.hunks.find(h=>h.at===at));
   const after=hunk.after.join('\n')+'\n';
+  // #949 / 55d6396cf315cf1e30085d9521fdb3bfaadeb2ad renamed this
+  // single operation in the complete approved admission line. Keep the locked
+  // relic hunk and the original full policy oracle unchanged.
+  if(kind==='admission'){
+    const renamed=after.replace("'rareGamblingChip'","'rareTacticalBadge'");
+    assert.notEqual(renamed,after,'exact approved admission rename');
+    if(section.includes(renamed)){
+      assert.equal(section.split(renamed).length-1,1,'single renamed admission hunk');
+      section=section.replace(renamed,after);
+    }
+  }
   assert.equal(section.split(after).length-1,1,`exact single approved ${kind} hunk`);
   const index=section.indexOf(after);
   const before=hunk.before.length?hunk.before.join('\n')+'\n':'';

@@ -96,7 +96,10 @@ test('Defect current owner composes into the unchanged full historical lifecycle
  const {preRelicQuerySource,relicQuerySourceProof}=await import('./helpers/relic-query-source-inverse.mjs');
  const current=read(file),expected=relicQuerySourceProof.files[file].beforeSource;
  assert.equal(preRelicQuerySource(file,current),expected);
- let changed=false;assert.throws(()=>preRelicQuerySource(file,current,{readSource:p=>{const value=read(p);if(p===file){if(changed)return value+'\n';changed=true;}return value;}}),/linked owner/);
+ const {sourceEpoch}=await import('./helpers/combined-epoch/source-epoch.mjs');
+ const historicalRead=p=>sourceEpoch.proof.current[p]?.source??null;
+ let reads=0;assert.throws(()=>preRelicQuerySource(file,historicalRead(file),{readSource:p=>historicalRead(p)+(p===file&&++reads>1?'\n':'')}),/linked owner/);
+ assert.equal(reads,2,'the intended later Defect read actually rejects the drift');
 });
 test('moved assert observations keep exact bodies, foreign locations and thrown object identity',()=>{
  verifyDefectPlanErrorSites(read(file));assert.equal(defectPlanErrorSites.length,15);

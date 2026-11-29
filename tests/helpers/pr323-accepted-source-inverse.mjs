@@ -33,7 +33,7 @@ function preRunScoreArchitecture(path,source){
  try{
   const {formatted,tokensEqual}=architectureSourceFormat(path,source);
   if(!tokensEqual||hash(formatted)!=='009a174ae8da6d258c7631e97e8549494b5111748024b68036af5acce6fa0521')return source;
-  const live=preCardOriginSource(path,normalize(readFileSync(new URL('../../config/architecture.json',import.meta.url),'utf8')));
+  const live=preCardOriginSource(path,normalize(readFileSync(path,'utf8')));
   if(hash(live)!=='640bb51f60c831ad2162de7907b5b7e6a241dfa6f50b15b8527234eb2da47b64')return source;
   const previous=live.replace('    "abyss_run_score": "core",\n    "abyss_run_scoring": "core",\n','');
   assert.equal(hash(previous),'1a8c11ac9930e5eab26526f2a5a1318469c39dcbabf174ba8ecba01cc127afb1','complete pre-#412 architecture identity');

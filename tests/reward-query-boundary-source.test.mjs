@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {join} from 'node:path';
+import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
 import {rewardQueryBoundaryProof as proof,preRewardQueryBoundarySource as project,rewardQueryBoundaryReader as reader} from './helpers/reward-query-boundary-source-inverse.mjs';
 import {preM7FinalSource,m7FinalReader} from './helpers/m7-core-final-source-inverse.mjs';
@@ -58,13 +58,15 @@ test('LF CRLF and exact configuration token layouts restore complete frozen rewa
  }
 });
 
-test('the current reward and final M7 entries retain LF CRLF layout and the older relic epoch',()=>{
- for(const path of paths)for(const input of [read(path),read(path).replaceAll('\n','\r\n')])for(const consume of [project,preM7FinalSource]){
+test('the historical combined reward and final M7 entries retain LF CRLF layout and the older relic epoch',()=>{
+ const read=path=>sourceEpoch.proof.current[path]?.source??null;
+ const consumers=[project,preM7FinalSource].map(consume=>(path,source,options={})=>consume(path,source,{readSource:read,...options}));
+ for(const path of paths)for(const input of [read(path),read(path).replaceAll('\n','\r\n')])for(const consume of consumers){
   assert.equal(consume(path,input),before[path]);
   assert.equal(consume(path,input,{readSource:p=>read(p).replaceAll('\n','\r\n')}),before[path]);
  }
- for(const input of [JSON.stringify(JSON.parse(read(config))),JSON.stringify(JSON.parse(read(config)),null,'\t'),read(config)+'\n\t '])for(const consume of [project,preM7FinalSource])assert.equal(consume(config,input),before[config]);
- assert.equal(hash(preRelicQuerySource(config,read(config))),'68d46e73d734f9684326b24ba040706d768349ce9a552daf52006bb900bfaabf','the original 391 epoch remains reachable');
+ for(const input of [JSON.stringify(JSON.parse(read(config))),JSON.stringify(JSON.parse(read(config)),null,'\t'),read(config)+'\n\t '])for(const consume of consumers)assert.equal(consume(config,input),before[config]);
+ assert.equal(hash(preRelicQuerySource(config,read(config),{readSource:read})),'68d46e73d734f9684326b24ba040706d768349ce9a552daf52006bb900bfaabf','the original 391 epoch remains reachable');
 });
 
 test('unknown original partial raw and duplicate escaped reordered inputs preserve identity with zero linked IO',()=>{
@@ -112,6 +114,7 @@ test('each warm projection freshly authenticates all three owners and configurat
 });
 
 test('reader wrappers never retain successful permissions and later same-call configuration drift is rejected',()=>{
+ const read=path=>sourceEpoch.proof.current[path]?.source??null;
  let reads=0,corrupt=false;
  const raw=p=>{reads++;return current[p]+(corrupt&&p===config?'\n':'');};
  const wrapped=frozenReader(frozenReader(raw));assert.equal(frozenReader(wrapped),wrapped);
@@ -124,10 +127,14 @@ test('reader wrappers never retain successful permissions and later same-call co
  assert(configReads>1);
 });
 
-test('an isolated copied helper has a complete closure and cannot borrow live owners after warm edits or deletion',()=>{
+test('an isolated historical copied helper has a complete canonical closure and cannot borrow live owners after warm edits or deletion',()=>{
  const root=mkdtempSync(join(tmpdir(),'reward-query-source-'));
  try{
-  copyCurrentSourceFixture(root);
+  const canonical=path=>sourceEpoch.proof.current[path]?.source??null;
+  copyCurrentSourceFixture(root,{readSource:canonical});
+  for(const [path,row]of Object.entries(sourceEpoch.proof.current)){
+   const target=join(root,path);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,row.source);
+  }
   const script=`
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,rmSync} from 'node:fs';
@@ -151,7 +158,8 @@ console.log('ISOLATED_REWARD_QUERY_SOURCE_PASS');`;
 });
 
 
-test('current reward and M7 wrappers freshly reject every expanded owner and recover after each fault',()=>{
+test('historical 116-owner reward and M7 wrappers freshly reject every frozen owner and recover after each fault',()=>{
+ const read=path=>sourceEpoch.proof.current[path]?.source??null;
  const sources=Object.fromEntries(sourceEpoch.proof.owners.map(p=>[p,read(p)]));
  for(const [consume,wrap]of [[project,reader],[preM7FinalSource,m7FinalReader]])for(const host of paths){
   let bad=null,mode='good',seen=[];

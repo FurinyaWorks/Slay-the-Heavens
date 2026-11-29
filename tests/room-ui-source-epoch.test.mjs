@@ -1,28 +1,33 @@
+import {v212HistoricalRead,withV212RuntimeBatch,beforeV212RuntimeInventory} from './helpers/v212-historical-source.mjs';
 import {sourceEpoch as combinedCurrent,sourceSlice,ciRepairSourceEpoch} from './helpers/closeout-source-epoch.mjs';
-import test from 'node:test';
+import nativeTest from 'node:test';
+const test=(name,callback)=>nativeTest('[historical source receipt] '+name,()=>withV212RuntimeBatch(callback,{read:nativeReadFileSync}));
 import assert from 'node:assert/strict';
 import {readFileSync as nativeReadFileSync} from 'node:fs';
-import {jointUiSourceAt} from './helpers/joint-ui-source-epoch.mjs';
 import {preDefectActorSource} from './helpers/defect-actor-source-epoch.mjs';
-import {beforeCurrentProductionSource} from './helpers/character-preparation-source.mjs';
-import {beforePc13ThenV2UiHudSource,beforeAuthenticatedPc13RewardCover} from './helpers/pc13-reward-cover-source.mjs';
+import {beforeAuthenticatedPc13RewardCover} from './helpers/pc13-reward-cover-source.mjs';
 // Original assertions retain their explicit frozen source view.
-const currentRaw=p=>nativeReadFileSync(p,'utf8');
+const historicalInput=v212HistoricalRead(nativeReadFileSync,nativeReadFileSync,true);
+const currentRaw=p=>historicalInput(p,'utf8');
 const roomPriorRead=combinedCurrent.combinedReader(currentRaw,'jointUiPrior');
 import {roomUiSourceEpoch as room} from './helpers/room-ui-source-epoch.mjs';
 import {componentUiSourceEpoch as component} from './helpers/component-ui-source-epoch.mjs';
 import {preJointUiEpoch as epoch,preRoomUiEpoch as prior} from './helpers/combined-epoch/source-epoch.mjs';
-const live=p=>jointUiSourceAt(p,beforePc13ThenV2UiHudSource(p,roomPriorRead(p),currentRaw),'room'),raw=p=>epoch.proof.current[p]?.source??null;
+const live=roomPriorRead,raw=p=>epoch.proof.current[p]?.source??null;
 const changed=['src/lua/abyss_game_ui_view.lua','src/lua/abyss_map_ui.lua','src/lua/abyss_node_ui_faces.lua'];
 import {preJoustEpoch as joint,joustIntegratedEpoch as current} from './helpers/combined-epoch/source-epoch.mjs';
 import {joustSourceProof} from './helpers/joust-source-epoch.mjs';
 import {readdirSync} from 'node:fs';
-const admittedRaw=p=>beforeCurrentProductionSource(p,currentRaw(p),currentRaw);
-const currentLive=p=>{try{return sourceSlice(p,admittedRaw(p),'pr612',admittedRaw).replaceAll('\r\n','\n');}catch(e){if(e.code==='ENOENT')return null;throw e;}};
+const currentLive=p=>{try{return sourceSlice(p,currentRaw(p),'pr612',currentRaw).replaceAll('\r\n','\n');}catch(e){if(e.code==='ENOENT')return null;throw e;}};
 // Preserve the original joint UI assertions against their explicit predecessor.
-const jointLive=current.combinedReader(currentLive,'joustPrior');
+const jointLive=combinedCurrent.combinedReader(currentRaw,'joustPrior');
+for(const [target,original]of [['jointUiPrior',epoch],['joustPrior',joint],['pr612',current]])for(const [path,binding]of Object.entries(original.proof.current)){
+ assert.equal(combinedCurrent.proof.targets[target].files[path]?.source,binding?.source,'complete original UI target: '+target+'/'+path);
+ assert.equal(combinedCurrent.proof.targets[target].files[path]?.sha256,binding?.sha256,'complete original UI target identity: '+target+'/'+path);
+}
 function retainedPaths(historical){
- const live=['config/architecture.json',...readdirSync('src/lua').filter(p=>p.endsWith('.lua')).map(p=>'src/lua/'+p)];
+ const discovered=['config/architecture.json',...readdirSync('src/lua').filter(p=>p.endsWith('.lua')).map(p=>'src/lua/'+p)];
+ const live=beforeV212RuntimeInventory(discovered,nativeReadFileSync);
  assert.deepEqual(live.slice().sort(),Object.keys(combinedCurrent.proof.current).sort(),'complete live production inventory');
  const styleAdded=live.filter(p=>!Object.hasOwn(ciRepairSourceEpoch.proof.current,p)).sort();
  assert.deepEqual(styleAdded,['game_ui_navigation','game_ui_navigation_view','lowcost_art','merchant_pages','page_reveal'].map(name=>'src/lua/abyss_'+name+'.lua'),'exact registered post-closeout source additions');

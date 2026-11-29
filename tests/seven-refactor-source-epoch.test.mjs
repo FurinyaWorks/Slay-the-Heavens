@@ -1,3 +1,4 @@
+import {v212HistoricalRead,withV212RuntimeBatch} from './helpers/v212-historical-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync as nativeReadFileSync} from 'node:fs';
@@ -6,7 +7,9 @@ import {preDefectActorSource} from './helpers/defect-actor-source-epoch.mjs';
 import {beforePc13ThenV2UiHudSource} from './helpers/pc13-reward-cover-source.mjs';
 import {beforePotionPointerSource} from './helpers/potion-pointer-source.mjs';
 // Original assertions retain their explicit frozen source view.
-const currentRaw=p=>nativeReadFileSync(p,'utf8');
+const historicalInput=v212HistoricalRead(nativeReadFileSync,nativeReadFileSync,true);
+const currentRaw=p=>historicalInput(p,'utf8');
+const historicalTest=(name,callback)=>test('[historical source receipt] '+name,()=>withV212RuntimeBatch(callback));
 const noncombatPriorRead=currentSourceEpoch.combinedReader(currentRaw,'noncombatPrior');
 // noncombatPrior may leave unchanged owners at their newer live identity.
 const beforePointerRead=p=>beforePotionPointerSource(p,noncombatPriorRead(p),currentRaw);
@@ -35,7 +38,7 @@ const preLocalRenderRead=path=>preOfficialBattleLocalRenderSource(path,preRespon
 const preTargetRead=path=>preOfficialBattleTargetSource(path,preLocalRenderRead(path));
 const preFeedbackRead=path=>preOfficialBattleFeedbackSource(path,preTargetRead(path));
 
-test('official response repair binds exactly the protected intersection and keeps new glow outside historical admission',()=>{
+historicalTest('official response repair binds exactly the protected intersection and keeps new glow outside historical admission',()=>{
  assert.equal(responseRepair.beforeCommit,'f47441142e1e40e3e05fc0222594b4e32e95858a');
  assert.equal(responseRepair.afterCommit,'de029d631eb53196f24e3f515eb4e62423b6bd99');
  assert.deepEqual(Object.keys(responseRepair.files),['src/lua/abyss_battle_actions.lua','src/lua/abyss_feedback.lua']);
@@ -71,7 +74,7 @@ test('official response repair binds exactly the protected intersection and keep
  assert.ok(Object.isFrozen(responseRepair)&&Object.isFrozen(responseRepair.files)&&Object.isFrozen(responseRepair.unprojectedChanges));
 });
 
-test('official local-render continuation authenticates all seven changed protected owners and rejects late source drift',()=>{
+historicalTest('official local-render continuation authenticates all seven changed protected owners and rejects late source drift',()=>{
  assert.equal(localRender.beforeCommit,'38ed037c1d8880560b9788e659d57722fa54a84c');
  assert.equal(localRender.afterCommit,'181f1692a410ec039e92eee566768e2b04f347f2');
  const owners=['src/lua/abyss_battle_card_gestures.lua','src/lua/abyss_battle_card_layout.lua',
@@ -104,7 +107,7 @@ test('official local-render continuation authenticates all seven changed protect
  assert.ok(Object.isFrozen(localRender)&&Object.isFrozen(localRender.files));
 });
 
-test('official targeting continuation binds one complete committed owner and refuses nonexact source',()=>{
+historicalTest('official targeting continuation binds one complete committed owner and refuses nonexact source',()=>{
  assert.equal(targeting.beforeCommit,'0fd7b052293857637483e55a0e8d009ef3583a49');
  assert.equal(targeting.afterCommit,'fd868b338bc6b0aa053c78a0e8c099a230593dc2');
  assert.deepEqual(Object.keys(targeting.files),['src/lua/abyss_battle_render_actors.lua']);
@@ -135,7 +138,7 @@ test('official targeting continuation binds one complete committed owner and ref
  }
 });
 
-test('official feedback continuation authenticates all twelve changed historical linked witnesses and rejects nonexact input',()=>{
+historicalTest('official feedback continuation authenticates all twelve changed historical linked witnesses and rejects nonexact input',()=>{
  assert.equal(feedback.beforeCommit,'a1a3ba4b6b83ab1ddca76268e08bba9c014ad375');
  assert.equal(feedback.afterCommit,'5489e9659b05c614ace0cfeb5f3f0ad5632ef624');
  const protectedProof=JSON.parse(gunzipSync(readFileSync(new URL('./helpers/combined-epoch/source-epoch.json.gz',import.meta.url))));
@@ -164,7 +167,7 @@ test('official feedback continuation authenticates all twelve changed historical
  // flattened runtime filters unchanged target owners out of its 68-owner loop.
  for(const path of ['src/lua/abyss_battle_info_view.lua','src/lua/abyss_battle_info_content.lua','src/lua/abyss_battle_render_actors.lua'])assert.ok(Object.hasOwn(feedback.files,path));
 });
-test('seven-refactor exact outer epoch restores every complete predecessor owner',()=>{
+historicalTest('seven-refactor exact outer epoch restores every complete predecessor owner',()=>{
  assert.equal(proof.owners.length,11);
  for(const path of proof.owners){
   const source=currentEpoch.preCombinedSource(path,componentRead(path),{target:'watcherFlowPrior',readSource:componentRead}).replaceAll('\r\n','\n');
@@ -174,7 +177,7 @@ test('seven-refactor exact outer epoch restores every complete predecessor owner
  }
 });
 
-test('component UI outer epoch authenticates its exact committed slice and original predecessor',()=>{
+historicalTest('component UI outer epoch authenticates its exact committed slice and original predecessor',()=>{
  const current=componentEpoch.proof;
  assert.equal(current.currentCommit,'a0c2dc558b2a37f26678dc104bb98df194b0f2d8');
  assert.equal(current.currentTreeCommitted,true);
@@ -193,7 +196,7 @@ test('component UI outer epoch authenticates its exact committed slice and origi
   assert.deepEqual(preComponentUiEpoch.proof.targets.watcherFlowPrior.files[path],proof.current[path],path);
 });
 
-test('official battle interaction continuation binds only three complete frozen owners and rejects foreign inputs',()=>{
+historicalTest('official battle interaction continuation binds only three complete frozen owners and rejects foreign inputs',()=>{
  assert.equal(interaction.beforeCommit,'fa67d2fea098218cebe464851d9ee1f1905c7818');
  assert.equal(interaction.afterCommit,'e4b2e702a89b0f09650e0c47e3a80434488470cd');
  assert.deepEqual(Object.keys(interaction.files),['config/architecture.json','src/lua/abyss_battle_card_view.lua','src/lua/abyss_deck_ui.lua']);
@@ -216,7 +219,7 @@ test('official battle interaction continuation binds only three complete frozen 
  }
 });
 
-test('official battle historical view binds complete committed sources and rejects partial or foreign inputs',()=>{
+historicalTest('official battle historical view binds complete committed sources and rejects partial or foreign inputs',()=>{
  assert.equal(officialBattleSourceProof.beforeCommit,componentEpoch.proof.currentCommit);
  assert.equal(officialBattleSourceProof.afterCommit,'5b3e9f11a25211173a3710d570ca8e4c22664d25');
  assert.equal(Object.keys(officialBattleSourceProof.files).length,4);
@@ -262,7 +265,7 @@ test('official battle historical view binds complete committed sources and rejec
  }
 });
 
-test('official battle projected live closure rejects every late owner drift and deletion',()=>{
+historicalTest('official battle projected live closure rejects every late owner drift and deletion',()=>{
  const path='config/architecture.json',source=componentRead(path);
  for(const owner of currentEpoch.proof.owners){
   let bad=false;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
+import {v212HistoricalProof} from './v212-historical-source.mjs';
 
 const sha256=source=>createHash('sha256').update(source).digest('hex');
 const blob=source=>createHash('sha1').update(`blob ${Buffer.byteLength(source)}\0`).update(source).digest('hex');
@@ -12,6 +13,11 @@ const {schemaVersion,base,owners,unchanged,preflight}=JSON.parse(gunzipSync(evid
 assert.equal(schemaVersion,1);
 assert.equal(base,'9abb1f5075837d024dae5727600a03f401fee9be');
 const paths=Object.keys(owners), companionPaths=Object.keys(unchanged);
+const currentCohort=v212HistoricalProof.historicalCheckpoints.refinedHotfix.files;
+const currentCompanions=['scripts/native-candidate-preview.mjs'];
+const currentPaths=[...paths,...companionPaths,...currentCompanions];
+assert.deepEqual(Object.keys(currentCohort),[...currentPaths].sort(),'complete approved refined Hotfix cohort');
+const currentChanged=Object.keys(currentCohort).filter(path=>currentCohort[path].before.sha256!==currentCohort[path].after.sha256);
 assert.equal(paths.length,12);
 assert.deepEqual(companionPaths,['src/lua/abyss_monster_surfaces.lua']);
 const preflightPath='tests/helpers/fork-preflight-source.mjs';
@@ -91,6 +97,26 @@ export function hotfixRefinedPriorRead(read,rawRead=read,requireCurrent=false){
  for(const path of [...paths,...companionPaths]){
   try{observed.set(path,rawRead(path,'utf8'));}catch(error){missing.set(path,error);}
  }
+ // Admit the complete actual Git cohort before exposing any old source to the
+ // unchanged historical guard. A new/old mixture cannot choose an older mode.
+ const current=requireCurrent||currentChanged.some(path=>matches(uniformText(observed.get(path)),currentCohort[path].after));
+ if(current)for(const path of currentCompanions){
+  try{observed.set(path,rawRead(path,'utf8'));}catch(error){missing.set(path,error);}
+ }
+ const rawObserved=new Map(observed);
+ const prior=(path,source)=>{
+  if(!current)return source;
+  const row=currentCohort[path],lf=uniformText(source);
+  assert(matches(lf,row.after),'fresh complete integration source: refined Release '+path);
+  return source===lf?row.before.source:row.before.source.replaceAll('\n','\r\n');
+ };
+ if(current){
+  for(const path of currentPaths){
+   if(missing.has(path))throw new Error('missing linked Hotfix refined Release owner: '+path,{cause:missing.get(path)});
+   assert(matches(uniformText(observed.get(path)),currentCohort[path].after),'fresh complete integration source: refined Release '+path);
+  }
+  for(const path of currentPaths)observed.set(path,prior(path,observed.get(path)));
+ }
  // An old, unmodified detached view is still authenticated by the original guard.
  if(!requireCurrent&&!paths.some(path=>matches(uniformText(observed.get(path)),path===nativeFixturePath?nativeFixtureSuccessor.after:owners[path][0].after)))return read;
  const audioSteps=matches(uniformText(observed.get(audioPath)),audioPolicySuccessor.after)
@@ -104,7 +130,8 @@ export function hotfixRefinedPriorRead(read,rawRead=read,requireCurrent=false){
  return (path,encoding)=>{
   if(!observed.has(path))return read(path,encoding);
   const raw=rawRead(path,encoding);
-  assert.equal(raw,observed.get(path),'Hotfix refined Release owner changed during reread: '+path);
-  return Object.hasOwn(owners,path)?project(path,raw,path===audioPath?audioSteps:path===nativeFixturePath?nativeFixtureSteps:owners[path]):raw;
+  assert.equal(raw,rawObserved.get(path),'Hotfix refined Release owner changed during reread: '+path);
+  const input=prior(path,raw);
+  return Object.hasOwn(owners,path)?project(path,input,path===audioPath?audioSteps:path===nativeFixturePath?nativeFixtureSteps:owners[path]):input;
  };
 }

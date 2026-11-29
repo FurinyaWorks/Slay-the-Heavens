@@ -1,5 +1,6 @@
 import {beforePc13ThenV2UiHudSource} from './helpers/pc13-reward-cover-source.mjs';
 import {beforeCharacterPreparationSource} from './helpers/character-preparation-source.mjs';
+import {v212HistoricalRead,withV212RuntimeBatch,beforeV212RuntimeInventory} from './helpers/v212-historical-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runLua} from '../scripts/test-lua.mjs';
@@ -12,16 +13,20 @@ import {nativeTheme} from '../scripts/native-ui-theme.mjs';
 import {withViewport} from '../scripts/viewport-layout.mjs';
 import {gunzipSync,gzipSync} from 'node:zlib';
 import {assertOriginalSessionMenuWitness,assertNavigationRetirementPredecessor,extendNeowRetirementEpoch,assertNeowStaticPredecessor,extendNeowStaticEpoch} from './helpers/session-menu-source-epoch.mjs';
-const readLive = path => readFileSync(path,'utf8');
-const readBeforeUiCloseout = path => beforePc13ThenV2UiHudSource(path,readLive(path),readLive);
+// These source receipts retain their original 352 Git inputs. Runtime cases below
+// still execute the current tree; every source batch freshly checks its full closure.
+const historicalInput=v212HistoricalRead(readFileSync,readFileSync,true);
+const readHistoricalRuntime = path => historicalInput(path,'utf8');
+const readBeforeUiCloseout = path => beforePc13ThenV2UiHudSource(path,readHistoricalRuntime(path),readHistoricalRuntime);
 const readHistoricalMenu = liveEpoch.combinedReader(readBeforeUiCloseout,'v2RunMenuPrior');
+const sourceTest=(name,callback)=>test('[historical source receipt] '+name,()=>withV212RuntimeBatch(callback));
 test('session menu preserves live state, confirms destructive actions and uses platform settlement',()=>{
  const r=runLua('tests/lua/session_menu_navigation.lua');
  assert.equal(r.status,0,r.stdout+r.stderr);
  assert.match(r.stdout,/SESSION_MENU_NAVIGATION_PASS 4/);
 });
 
-test('deck notification continuation preserves immutable menu sources and authenticates both exact current owners',()=>{
+sourceTest('deck notification continuation preserves immutable menu sources and authenticates both exact receipt owners',()=>{
  const packet=JSON.parse(gunzipSync(readFileSync('tests/helpers/session-menu-source-epoch.json.gz')));
  assertNeowStaticPredecessor(packet);
  const {neowRetirementStaticContinuation,neowRetirementContinuation,continuation,...menu}=packet;
@@ -53,7 +58,7 @@ test('deck notification continuation preserves immutable menu sources and authen
  }
 });
 
-test('Neow retirement continuation keeps the complete prior corpus and rejects fresh owner drift',()=>{
+sourceTest('Neow retirement continuation keeps the complete prior corpus and rejects fresh owner drift',()=>{
  const packet=JSON.parse(gunzipSync(readFileSync('tests/helpers/session-menu-source-epoch.json.gz'))),retirement=packet.neowRetirementContinuation;
  assertNeowStaticPredecessor(packet);
  const proof=sourceEpoch.proof,path='src/lua/abyss_node_ui_feedback.lua',read=p=>readHistoricalMenu(p).replaceAll('\r\n','\n');
@@ -80,7 +85,7 @@ test('Neow retirement continuation keeps the complete prior corpus and rejects f
  assert.equal(calls,0);
 });
 
-test('optional Neow flow helper retains the exact first fix and rejects changed producer bytes',()=>{
+sourceTest('optional Neow flow helper retains the exact first fix and rejects changed producer bytes',()=>{
  const packet=JSON.parse(gunzipSync(readFileSync('tests/helpers/session-menu-source-epoch.json.gz'))),extension=packet.neowRetirementStaticContinuation;
  assertNeowStaticPredecessor(packet);
  const proof=sourceEpoch.proof,path='src/lua/abyss_node_ui_feedback.lua',read=p=>readHistoricalMenu(p).replaceAll('\r\n','\n');
@@ -114,9 +119,10 @@ test('real V25 menu controls support controller round trips without overlapping 
  }finally{unlinkSync(path);}
 });
 
-test('menu source continuation retains the complete release corpus and rejects new owner drift',()=>{
+sourceTest('menu source continuation retains the complete release corpus and rejects new owner drift',()=>{
  const read=p=>readHistoricalMenu(p).replaceAll('\r\n','\n');
- const paths=['config/architecture.json',...readdirSync('src/lua').filter(p=>p.endsWith('.lua')).map(p=>'src/lua/'+p)].sort();
+ const rawPaths=['config/architecture.json',...readdirSync('src/lua').filter(p=>p.endsWith('.lua')).map(p=>'src/lua/'+p)].sort();
+ const paths=beforeV212RuntimeInventory(rawPaths);
  assert.deepEqual(paths,Object.keys(sourceEpoch.proof.current).sort());
  const added=paths.filter(p=>!Object.hasOwn(releaseSourceEpoch.proof.current,p));
  assert.deepEqual(added,['src/lua/abyss_game_ui_navigation.lua','src/lua/abyss_game_ui_navigation_view.lua']);
@@ -133,7 +139,7 @@ test('menu source continuation retains the complete release corpus and rejects n
  }
 });
 
-test('v2 run menu continuation preserves the prior owner and rejects changed siblings',()=>{
+sourceTest('v2 run menu continuation preserves the prior owner and rejects changed siblings',()=>{
  const read=p=>readBeforeUiCloseout(p).replaceAll('\r\n','\n');
  const changed=['src/lua/abyss_game_ui_input.lua','src/lua/abyss_game_ui_navigation.lua','src/lua/abyss_game_ui_navigation_view.lua'];
  for(const path of changed) {

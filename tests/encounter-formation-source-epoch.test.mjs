@@ -1,7 +1,9 @@
-import {currentProductionRereads} from './helpers/current-production-source-reads.mjs';
-import {beforePc13ThenV2UiHudSource} from './helpers/pc13-reward-cover-source.mjs';
+import {v212CurrentSourceEpoch,v212HistoricalRead,withV212RuntimeBatch} from './helpers/v212-historical-source.mjs';
 import {preDefectActorSource} from './helpers/defect-actor-source-epoch.mjs';
 import test from 'node:test';
+const historicalTest=(name,callback)=>test('[historical source receipt] '+name,()=>withV212RuntimeBatch(callback,{read:diskReadFileSync}));
+const historicalInput=v212HistoricalRead(diskReadFileSync,diskReadFileSync,true);
+const historicalRaw=file=>historicalInput(file,'utf8');
 import {officialUiRepairProof,preOfficialUiRepairSource} from './helpers/official-ui-repair-source-epoch.mjs';
 import {preOfficialUiRepairEpoch} from './helpers/combined-epoch/source-epoch.mjs';
 import {closeoutRead} from './helpers/closeout-ci-source.mjs';
@@ -13,8 +15,6 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {sourceEpoch as currentSourceEpoch,preComponentUiEpoch as sourceEpoch,preEncounterFormationEpoch} from './helpers/combined-epoch/source-epoch.mjs';
 import {preComponentUiCiSource} from './helpers/component-ui-ci-source-inverse.mjs';
-import {componentUiSourceEpoch} from './helpers/component-ui-source-epoch.mjs';
-import {jointUiSourceAt} from './helpers/joint-ui-source-epoch.mjs';
 import {encounterFormationEpoch} from './helpers/encounter-formation-source-epoch.mjs';
 import {copyIntegrationSourceClosure} from './helpers/copy-integration-source-closure.mjs';
 import {closeoutPriorEpoch,ciRepairSourceEpoch,stsStyleEpoch,menuRedEpoch} from './helpers/closeout-source-epoch.mjs';
@@ -24,12 +24,15 @@ const raw=p=>proof.current[p]?.source??null;
 // Current UI admission is independently checked against all raw owners below.
 // Original Formation assertions read its explicit frozen predecessor view.
 // Actual composed raw owners are independently checked by currentSourceEpoch below.
-const rawCurrent=file=>diskReadFileSync(file,'utf8');
-const noncombatPriorRead=currentSourceEpoch.combinedReader(rawCurrent,'noncombatPrior');
-const componentRead=file=>jointUiSourceAt(file,beforePc13ThenV2UiHudSource(file,noncombatPriorRead(file),rawCurrent),'component');
-const formationRead=file=>preComponentUiCiSource(file,
- componentUiSourceEpoch.preCombinedSource(file,componentRead(file),{target:'componentPrior',readSource:componentRead}));
-test('Encounter formation outer epoch preserves every prior binding and exact frozen production byte',()=>{
+const rawCurrent=historicalRaw;
+// The complete fixed target is identical to the original Formation input.
+// Avoid replaying noncombat -> joint -> component closures for each owner read.
+for(const [file,binding]of Object.entries(proof.current)){
+ assert.equal(currentSourceEpoch.proof.targets.componentPrior.files[file]?.source,binding?.source,'complete original Formation target: '+file);
+ assert.equal(currentSourceEpoch.proof.targets.componentPrior.files[file]?.sha256,binding?.sha256,'complete original Formation target identity: '+file);
+}
+const formationRead=file=>preComponentUiCiSource(file,currentSourceEpoch.preCombinedSource(file,rawCurrent(file),{target:'componentPrior',readSource:rawCurrent}));
+historicalTest('Encounter formation outer epoch preserves every prior binding and exact frozen production byte',()=>{
  assert.equal(encounterFormationEpoch.proof.currentCommit,'fb04fd36ab4fbdba71c0da08bf71d2899143f69b');
  assert.equal(proof.currentCommit,prior.currentCommit);
  assert.equal(proof.currentTreeCommitted,false);
@@ -114,7 +117,7 @@ test('outer foreign-source fallback preserves invalid raw-reader semantics',()=>
   assert.equal(sourceEpoch.preCombinedSource(path,source,{target,readSource}),source);
 });
 
-test('live LF and CRLF raw owner reads authenticate 51 current owners on every call',()=>{
+historicalTest('live LF and CRLF raw owner reads authenticate 51 current owners on every call',()=>{
  const config='config/architecture.json',input=formationRead(config),expected=proof.targets.actor.files[config].source;
  for(const crlf of [false,true]){
   const seen=[];let corrupt=null,missing=null;
@@ -210,7 +213,7 @@ test('pre-feedback UI facade retains all 104 frozen owners and their original au
  }
 });
 
-test('current UI facade authenticates all 116 disk owners and their continuations in order and rejects every warm drift or removal',()=>{
+test('current UI admission authenticates the full v2.1.2 disk closure twice and retains the original 116-owner oracle',()=>{
  const current=currentSourceEpoch.proof,file='config/architecture.json',input=diskReadFileSync(file,'utf8'),target='develop';
  const pad=files=>Object.fromEntries(Object.keys(current.current).map(path=>[path,files[path]??null]));
  assert.deepEqual(current.targets.stsFeedbackPrior.files,pad(stsStyleEpoch.proof.current),'complete 104-owner predecessor remains available, new modules have no invented source');
@@ -219,16 +222,16 @@ test('current UI facade authenticates all 116 disk owners and their continuation
  const additions=['character_select','game_ui_navigation','game_ui_navigation_view','lowcost_art','merchant_pages','node_ui_reward_detail','node_ui_shop','node_ui_treasure','node_ui_treasure_list','prologue','treasure_ui'].map(name=>'src/lua/abyss_'+name+'.lua');
  assert.deepEqual(current.owners,[...menuRedEpoch.proof.owners,...additions].sort());
  assert.equal(current.owners.length,116);
- const admittedReads=[...current.owners,...currentProductionRereads];
+ const actual=v212CurrentSourceEpoch(currentSourceEpoch),owners=actual.owners,admittedReads=[...owners,...owners];
  const expected=current.targets[target].files[file].source;
  for(const crlf of [false,true]){
   const reads=[];let bad=null,missing=false;
   const live=owner=>{reads.push(owner);if(owner===bad&&missing)return null;const bytes=diskReadFileSync(owner,'utf8').replaceAll('\r\n','\n');return owner===bad?bytes+'\n':crlf?bytes.replaceAll('\n','\r\n'):bytes;};
-  for(let repeat=0;repeat<2;repeat++){reads.length=0;assert.equal(currentSourceEpoch.preCombinedSource(file,input,{target,readSource:live}),expected);assert.deepEqual(reads,admittedReads);}
-  for(const owner of current.owners){
-   for(const absent of [false,true]){bad=owner;missing=absent;reads.length=0;assert.throws(()=>currentSourceEpoch.preCombinedSource(file,input,{target,readSource:live}),/linked owner identity/,owner);assert.deepEqual(reads,current.owners.slice(0,current.owners.indexOf(owner)+1));}
-   bad=null;reads.length=0;assert.equal(currentSourceEpoch.preCombinedSource(file,input,{target,readSource:live}),expected);assert.deepEqual(reads,admittedReads);
+  for(let repeat=0;repeat<2;repeat++){reads.length=0;assert.equal(actual.preCombinedSource(file,input,{target,readSource:live}),expected);assert.deepEqual(reads,admittedReads);}
+  for(const owner of owners){
+   for(const absent of [false,true]){bad=owner;missing=absent;reads.length=0;assert.throws(()=>actual.preCombinedSource(file,input,{target,readSource:live}),/linked runtime identity/,owner);assert.deepEqual(reads,owners.slice(0,owners.indexOf(owner)+1));}
+   bad=null;reads.length=0;assert.equal(actual.preCombinedSource(file,input,{target,readSource:live}),expected);assert.deepEqual(reads,admittedReads);
   }
-  reads.length=0;assert.equal(currentSourceEpoch.preCombinedSource(file,'foreign source',{target,readSource:live}),'foreign source');assert.deepEqual(reads,[]);
+  reads.length=0;assert.equal(actual.preCombinedSource(file,'foreign source',{target,readSource:live}),'foreign source');assert.deepEqual(reads,[]);
  }
 });

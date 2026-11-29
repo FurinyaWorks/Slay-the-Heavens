@@ -1,3 +1,4 @@
+import {v212HistoricalRead} from './helpers/v212-historical-source.mjs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -315,9 +316,12 @@ test('checkout storage preserves the reviewed binary fixtures, paths, and origin
 });
 
 test('checkout migration admits only exact CI sources into the earlier receipts',()=>{
+ // The original checkout witness owns this exact helper epoch; later wiring
+ // enters it only through complete-byte continuations, including this test.
+ const receiptRead=v212HistoricalRead(readFileSync,readFileSync,'checkoutHelper');
  for(const path of ['.gitattributes','config/ci-media-lfs.json','docs/legal/assets.json','scripts/ci-media-lfs.mjs',
   'tests/ci-reviewed-lfs.test.mjs','tests/helpers/fork-preflight-source.mjs']){
-  const current=readFileSync(path,'utf8').replaceAll('\r\n','\n');
+  const current=receiptRead(path,'utf8').replaceAll('\r\n','\n');
   const prior=beforeCheckoutStorageSource(path,current);
   assert.notEqual(prior,current,path);
   assert.equal(beforeCheckoutStorageSource(path,current.replaceAll('\n','\r\n')),prior.replaceAll('\n','\r\n'),path);

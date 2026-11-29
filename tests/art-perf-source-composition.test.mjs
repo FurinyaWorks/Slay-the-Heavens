@@ -1,18 +1,24 @@
-import {preHistoricalArtFeatureSource as preArtFeatureSource} from './helpers/art-feature-source-inverse.mjs';
-import {preRound3CatalogSource} from './helpers/round3-catalog-source-inverse.mjs';
-import {preNativeMonsterArtSource} from './helpers/native-monster-art-source-inverse.mjs';
+import {after} from 'node:test';
+import {createV212OriginalArtHelpers} from './helpers/v212-original-art-helpers.mjs';
+const originalHelpers=createV212OriginalArtHelpers();
+after(()=>originalHelpers.cleanup());
+const original=name=>originalHelpers.module(name);
+const {preHistoricalArtFeatureSource:preArtFeatureSource}=await original('art-feature-source-inverse');
+const {preRound3CatalogSource}=await original('round3-catalog-source-inverse');
+const {preNativeMonsterArtSource}=await original('native-monster-art-source-inverse');
 import {historicalTest as test} from './helpers/historical-baseline-inputs.mjs';
 import assert from 'node:assert/strict';
-import {preRelicArtCompositionSource} from './helpers/relic-art-composition.mjs';
+const {preRelicArtCompositionSource}=await original('relic-art-composition');
 import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,existsSync,rmSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join,dirname} from 'node:path';
 import {tmpdir} from 'node:os';
-import {artPerfSourceComposition as proof,projectArtPerfSource as project} from './helpers/art-perf-source-composition.mjs';
-import {readyArtSourceLayer} from './helpers/ready-art-source-inverse.mjs';
-import {round2UiSourceLayer,round2UiAddedPaths,preRound2UiSource} from './helpers/round2-ui-source-inverse.mjs';
-import {preBattleLifeOuterSource,prepareBattleLifeModuleRetirement} from './helpers/battle-life-source-inverse.mjs';
-const read=path=>preRelicArtCompositionSource(path,preRound3CatalogSource(path,preArtFeatureSource(path,preNativeMonsterArtSource(path,readFileSync(path,'utf8')))),'art').replaceAll('\r\n','\n');
+const {artPerfSourceComposition:proof,projectArtPerfSource:project}=await original('art-perf-source-composition');
+const {readyArtSourceLayer}=await original('ready-art-source-inverse');
+const {round2UiSourceLayer,round2UiAddedPaths,preRound2UiSource}=await original('round2-ui-source-inverse');
+const {preBattleLifeOuterSource,prepareBattleLifeModuleRetirement}=await original('battle-life-source-inverse');
+const originalRead=path=>readFileSync(path,'utf8');
+const read=path=>preRelicArtCompositionSource(path,preRound3CatalogSource(path,preArtFeatureSource(path,preNativeMonsterArtSource(path,originalRead(path))),{readSource:originalRead}),'art').replaceAll('\r\n','\n');
 const hash=source=>source===null?null:createHash('sha256').update(source).digest('hex');
 
 test('two-way art/performance composition retains both original complete source identities',()=>{
