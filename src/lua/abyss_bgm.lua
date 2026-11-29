@@ -18,8 +18,8 @@ function M.scene(mode, run, busy, previous)
     return "map"
 end
 function M.new(send)
-    local self = {}
-    function self:update(cue)
+    local player = {}
+    function player:update(cue)
         if not signals[cue] or type(send) ~= "function" then return false end
         if cue == self.cue then return not self.error end
         self.cue = cue -- A broken audio path must not create a retry storm on UI refresh.
@@ -27,6 +27,6 @@ function M.new(send)
         self.error = not ok or accepted == false
         return not self.error
     end
-    return self
+    return player
 end
 return M
