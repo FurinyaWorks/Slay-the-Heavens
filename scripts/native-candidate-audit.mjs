@@ -38,6 +38,8 @@ export function normalizeUi(value, context = Array.isArray(value) ? 'controls' :
     if(context==='control'&&rectangleKinds.has(value.kind)&&name==='rotation'&&Array.isArray(item)&&item.length===3&&item.every(Number.isFinite)
       &&item[0]===0&&item[1]===0)item=item[2];
     if (context === 'control' && (name === 'mask' && value.fill || name === 'position' && JSON.stringify(item) === '[0,0]'
+      // Native rectangles encode the omitted pivot as center and read back without it.
+      || name==='pivot' && rectangleKinds.has(value.kind) && Array.isArray(item) && item.length===2 && item[0]===.5 && item[1]===.5
       || name === 'visible' && item === true || name === 'rotation' && item === 0
       || name === 'scale' && ['[1,1]', '[1,1,1]'].includes(JSON.stringify(item)) || name === 'focusable' && item === false
       // The native reader emits child lists only when nonempty.

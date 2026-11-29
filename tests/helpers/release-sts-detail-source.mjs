@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
+import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
 
 // The combined replay verifies its old owners byte-for-byte. Admit only the
 // reviewed STS details replacements before entering that frozen proof.
@@ -97,21 +98,34 @@ const deckReturnOwners=Object.freeze({
   ]
  }
 });
-function beforeDeckReturnExtraction(path,source){
- const row=Object.hasOwn(deckReturnOwners,path)&&deckReturnOwners[path];
+// #1108 retains a weak bookmark in the current deck browser. Historical
+// owners still require the full pre-backflow source and its original hash.
+const deckBookmarkOwners=Object.freeze({
+ 'src/lua/abyss_deck_ui.lua': {
+  current:{sha256:'b1899419a940920043ecbab46f6834846687823988a04462ea71a5dc7bc010a6',gitBlob:'3c2dbbbb6e7cef3c15bfde3df89cd7f7c109dda8'},
+  previous:{sha256:'d7df73de29fbb74a427e14ba1cdeeb3e9cf4aace6361972b6c9754b7d149b8c2',gitBlob:'5a000245a0808ddd27fcb0b6dea102a4c94e1a16'},
+  hunks:[
+   {at:891,count:3,before:"        if self.paged then\n            self.savedPage={entry=self.entry,battle=self.pileKind and self.battle,page=self.pageIndex}\n            pool:cancel()"},
+  ],
+ },
+});
+function beforeReviewedDeckOwner(path,source,owners){
+ const row=Object.hasOwn(owners,path)&&owners[path];
  const lf=lineFormat(source);
  if(!row||lf===undefined||!exactSourceMatches(lf,row.current))return source;
  const lines=lf.split('\n');
  const {current,previous,hunks}=row;
  const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,
   hunks:hunks.map(({at,count,before})=>({at,before,after:lines.slice(at,at+count).join('\n')}))},path,lf);
- assert(exactSourceMatches(prior,previous),'exact pre-extraction deck owner: '+path);
+ assert(exactSourceMatches(prior,previous),'exact reviewed deck owner predecessor: '+path);
  return source===lf?prior:prior.replaceAll('\n','\r\n');
 }
 
 export function beforeStsDetailSource(path,source){
+ source=beforeHotfixRetirementSource(path,source);
  source=beforeMapOwnerExtractionConfig(path,source);
- source=beforeDeckReturnExtraction(path,source);
+ source=beforeReviewedDeckOwner(path,source,deckBookmarkOwners);
+ source=beforeReviewedDeckOwner(path,source,deckReturnOwners);
  const binding=owned(path)&&files[path];
  if(!binding||lineFormat(source)===undefined||!exactSourceMatches(source,binding.after))return source;
  return source.includes('\r\n')?binding.before.source.replaceAll('\n','\r\n'):binding.before.source;

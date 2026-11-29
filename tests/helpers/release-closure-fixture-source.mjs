@@ -1,4 +1,7 @@
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
 import assert from 'node:assert/strict';
+import {beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeReleaseMetadata} from './release-metadata-source.mjs';
@@ -6,6 +9,10 @@ import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
 import {beforeBossMapScroll} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 import {beforeReleaseCandidateCiSource} from './release-v220-ci-repair-source.mjs';
+import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';
+import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
+import {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';
+import {beforeHotfixShopHover} from './hotfix-shop-hover-source.mjs';
 
 export const selectionRawEntranceReplay=Object.freeze({
  "current": {
@@ -2548,7 +2555,58 @@ const formationMapReplayTest=Object.freeze({
   }
  ]
 });
+const matchTimerBackflow=Object.freeze([
+ {
+  "path": "src/lua/abyss_match_event_ui.lua",
+  "beforeSha256": "8e4c0b53fa6560029e2964801c78e128ba91589dea3469743f770d96a7a67673",
+  "beforeBlob": "0e22ba852785eb2fd59bf21b59c9839443e5a944",
+  "afterSha256": "8a6c7a9ffafa96bf0972ac1685f01db38267b111822f6f54d33bc15b1e450f42",
+  "afterBlob": "740d636c1ebf337e82c4e3b43be82287b48b57c0",
+  "hunks": [
+   {
+    "at": 170,
+    "before": "  local clock=ctx.matchClock\n  if not clock then return end\n  if not clock.owned()then ctx.matchClock=nil;return end\n  if type(dt)~='number'or dt~=dt or dt<0 or dt==math.huge then return end\n  clock.elapsed=clock.elapsed+dt",
+    "after": "  local clock=ctx.matchClock\n  if not clock then return end\n  local owned=clock.owned()\n  -- Native ownership checks can render a replacement timer.\n  if ctx.matchClock~=clock then return end\n  if not owned then ctx.matchClock=nil;return end\n  if type(dt)~='number'or dt~=dt or dt<0 or dt==math.huge then return end\n  clock.elapsed=clock.elapsed+dt"
+   }
+  ]
+ },
+ {
+  "path": "tests/lua/match_timer_host_ownership.lua",
+  "beforeSha256": "442541bf0edfbc12eda97390d33a4a5422c548f2e708c9f9df1d9d1013efd4be",
+  "beforeBlob": "a9485e8e9b46d5fd550a7f172ea83fbdf113d7e6",
+  "afterSha256": "328d325af6f5804be1e89f055d913f7df9f3991312312342c617222af23b0d3d",
+  "afterBlob": "f5aecb128032ce6ac13b9d53a39d59a3c5695d7c",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "local H=dofile('tests/helpers/act2_event_ui.lua')\nfor _,variant in ipairs({'host','root','reparent-render','nested-host-swap','host-reparent','host-root-swap','host-panel-reparent'})do\nlocal r,m=H.fixture('match_game');local ui,get,shown,click,changes,root,host=H.setup(r,m)\nassert(click('eventView/option1'));assert(click('eventView/option1'))",
+    "after": "local H=dofile('tests/helpers/act2_event_ui.lua')\nfor _,variant in ipairs({'host','root','reparent-render','nested-host-swap','host-reparent','host-root-swap','host-panel-reparent','reentrant-render'})do\nlocal r,m=H.fixture('match_game');local ui,get,shown,click,changes,root,host=H.setup(r,m)\nassert(click('eventView/option1'));assert(click('eventView/option1'))"
+   },
+   {
+    "at": 7,
+    "before": "local before=H.snapshot(r);local n=#r.deck\nlocal panel=root:GetChild('pickerView')\nif variant=='host'then host.children.nodePanel=H.control({name='nodePanel',children={}},host)\nelseif variant=='root'then ui.root={}",
+    "after": "local before=H.snapshot(r);local n=#r.deck\nlocal panel=root:GetChild('pickerView')\nif variant=='reentrant-render'then\n local original=root.GetChild\n local reentered=0\n root.GetChild=function(owner,name)\n  local child=original(owner,name)\n  if name=='pickerView'then\n   root.GetChild=original;reentered=reentered+1;ui:render()\n  end\n  return child\n end\n ui:update(2);H.eq(reentered,1);H.same(r,before)\n ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)\n ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)\n goto finished\nend\nif variant=='host'then host.children.nodePanel=H.control({name='nodePanel',children={}},host)\nelseif variant=='root'then ui.root={}"
+   },
+   {
+    "at": 52,
+    "before": "ui:render();ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)\nui:update(2);H.eq(#r.deck,n+1)\nend\nprint('MATCH_TIMER_HOST_PASS')",
+    "after": "ui:render();ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)\nui:update(2);H.eq(#r.deck,n+1)\n::finished::\nend\nprint('MATCH_TIMER_HOST_PASS')"
+   }
+  ]
+ }
+]);
+export function assertCurrentMatchTimerSource(path,raw){
+ const row=matchTimerBackflow.find(owner=>owner.path===path);
+ if(row)assert.notEqual(beforeReleaseInventoryReplayTest(path,raw,row),raw,'fresh current production owner: '+path);
+}
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeHotfixRewardAnimation(path,raw);
+ raw=beforeHotfixNodeDestroy(path,raw);
+ raw=beforeHotfixFeedbackPublication(path,raw);
+ for(const row of matchTimerBackflow)if(row.path===path)
+  raw=beforeReleaseInventoryReplayTest(path,beforeHotfixRetirementSource(path,raw),row);
+ raw=beforeHotfixShopHover(path,beforeHotfixNeowRender(path,raw));
+ raw=beforeStableBattleBackflow(path,raw);
  raw=beforeReleaseInventoryReplayTest(path,raw,formationMapReplayTest);
  raw=beforeReleaseInventoryReplayTest(path,raw,releaseLuaInventoryReplayTest);
  raw=beforeReleaseInventoryReplayTest(path,raw,Object.hasOwn(releaseInventoryReplayTests,path)&&releaseInventoryReplayTests[path]);

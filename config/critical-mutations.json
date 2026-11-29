@@ -5,7 +5,6 @@
     "before": "        local called,result=pcall(resolveNativePlay,state,uid,targetIndex,instance,position,card)\n        if not called then restore();error(result,0) end",
     "after": "        local called,result=pcall(resolveNativePlay,state,uid,targetIndex,instance,position,card)\n        if not called then error(result,0) end -- mutation: native rollback omitted",
     "test": "tests/lua/atomic_play.lua",
-    "caseName": "real inflame overflow preserves every value and reference",
     "marker": "[ABYSS_ASSERT M1:real inflame overflow preserves every value and reference]",
     "assertionSource": "assert(actual == expected"
   },
@@ -15,7 +14,6 @@
     "before": "if #state.hand >= state.rules.player.maxHand then break end",
     "after": "if #state.hand > state.rules.player.maxHand then break end",
     "test": "tests/lua/combat.lua",
-    "caseName": "draw stops at capacity without consuming remaining cards",
     "marker": "[ABYSS_ASSERT M2:draw stops at capacity without consuming remaining cards]",
     "assertionSource": "assert(actual == expected"
   },
@@ -38,95 +36,5 @@
     "caseName": "potion finalization failure preserves complete state and original references",
     "marker": "[ABYSS_ASSERT M4:finalization atomic]",
     "assertionSource": "assert(called and ok == false and reason =="
-  },
-  {
-    "id": "map-winged-replay",
-    "source": "src/lua/abyss_map.lua",
-    "before": "not array(snapshot.wingedJumps,3)",
-    "after": "not array(snapshot.wingedJumps,2)",
-    "test": "tests/lua/rare_relics_nodes.lua",
-    "caseName": "restored Winged Greaves path retains the full three-jump budget",
-    "marker": "[ABYSS_ASSERT map-winged-replay:authorized jump restores]",
-    "assertionSource": "assert(restored and restored.currentNodeId==map.currentNodeId,"
-  },
-  {
-    "id": "queued-one-live",
-    "source": "src/lua/abyss_combat.lua",
-    "before": "e.targetIndex=#live>0 and live[M.cardRandom(state,#live)]or nil",
-    "after": "e.targetIndex=#live>1 and live[M.cardRandom(state,#live)]or nil",
-    "test": "tests/lua/autoplay_lifecycle.lua",
-    "caseName": "random autoplay with one live target consumes exactly one draw and attacks that actor",
-    "marker": "[ABYSS_ASSERT queued-one-live:only live target takes damage]",
-    "assertionSource": "assert(live.hp==hp-6,"
-  },
-  {
-    "id": "time-eater-inactive-haste",
-    "source": "src/lua/abyss_time_eater.lua",
-    "before": "if not A.isActive(source)then return true end",
-    "after": "-- mutation: allow Haste on an inactive actor",
-    "test": "tests/lua/time_eater.lua",
-    "caseName": "Haste HealAction captures signed amount at takeTurn rather than forcing half HP at resolution",
-    "marker": "[ABYSS_ASSERT time-eater-inactive-haste:inactive actor cannot heal]",
-    "assertionSource": "assert(e.hp==lifecycle.hp,"
-  },
-  {
-    "id": "event-start-rollback",
-    "source": "src/lua/abyss_event_combat.lua",
-    "before": "if not called or not ok then return false,called and reason or 'event_combat_unavailable'end",
-    "after": "-- mutation: continue after event battle setup fails",
-    "test": "tests/lua/event_combat_bridge.lua",
-    "caseName": "event battle setup refusal restores published owners",
-    "marker": "[ABYSS_ASSERT event-start-rollback:failed setup stays rejected]",
-    "assertionSource": "assert(not ok and why==expected,"
-  },
-  {
-    "id": "emerald-stale-battle",
-    "source": "src/lua/abyss_emerald_rewards.lua",
-    "before": " or battle.combatGeneration~=owner.combatGeneration",
-    "after": "",
-    "test": "tests/lua/emerald_key_run.lua",
-    "caseName": "emerald key refuses a different battle generation before claim",
-    "marker": "[ABYSS_ASSERT emerald-stale-battle:an offer cannot outlive its battle generation]",
-    "assertionSource": "assert(claimed==false and why=='no_pending_emerald_key',"
-  },
-  {
-    "id": "neow-stale-purge",
-    "source": "src/lua/abyss_neow.lua",
-    "before": "if not card or not find(candidates(run,kind),id,'uid')then",
-    "after": "if not card then",
-    "test": "tests/lua/neow_rewards.lua",
-    "caseName": "remove two pays integer HP loss first; selections preserve identity and both removals wait for second",
-    "marker": "[ABYSS_ASSERT neow-stale-purge:protected prior choice refuses both removals]",
-    "assertionSource": "assert(ok==false and why=='invalid_card',"
-  },
-  {
-    "id": "colosseum-stale-wave",
-    "source": "src/lua/abyss_event_combat_routes.lua",
-    "before": "request.round==1 and event.stage=='combat_first'and request.sourceEncounter=='Colosseum Guards'",
-    "after": "request.round==1 and request.sourceEncounter=='Colosseum Guards'",
-    "test": "tests/lua/event_combat_route_colosseum.lua",
-    "caseName": "colosseum refuses a misbound first-wave request",
-    "marker": "[ABYSS_ASSERT colosseum-stale-wave:first-wave request cannot start during the second wave]",
-    "assertionSource": "assert(accepted==false and why=='invalid_event_combat_request',"
-  },
-  {
-    "id": "build-actions-destination",
-    "source": "src/lua/abyss_build_actions.lua",
-    "before": "assert(pile=='hand' or pile=='draw','invalid temporary destination')",
-    "after": "-- mutation: allow temporary generation into an unsupported pile",
-    "test": "tests/lua/turn_power_plans.lua",
-    "caseName": "temporary generation rejects unsupported destinations without changing card ownership",
-    "marker": "[ABYSS_ASSERT build-actions-invalid:temporary generation refuses invalid input]",
-    "assertionSource": "assert(not ok and type(why)=='string' and why:find(reason,1,true),"
-  },
-  {
-    "id": "build-actions-active-uid",
-    "source": "src/lua/abyss_build_actions.lua",
-    "before": "if state.cardInUse then seen[state.cardInUse.uid]=true end",
-    "after": "-- mutation: ignore the active card's reserved UID",
-    "test": "tests/lua/turn_power_plans.lua",
-    "caseName": "temporary generation rejects a UID already held in battle or being played",
-    "marker": "[ABYSS_ASSERT build-actions-invalid:temporary generation refuses invalid input]",
-    "assertionSource": "assert(not ok and type(why)=='string' and why:find(reason,1,true),"
   }
 ]

@@ -7,6 +7,7 @@ import {join,resolve} from 'node:path';
 import {assertCandidateArtPolicy,assertCandidateArtReceipt} from '../scripts/candidate-art-policy.mjs';
 import {artFeatureReceipt} from '../scripts/art-features.mjs';
 import {sourceInputs,payloadDigest} from '../scripts/build-native-candidate.mjs';
+import {buildNativeAudioGame} from '../scripts/build-native-audio-game.mjs';
 
 function candidateOutputFixture(t){
  const build=resolve('build');
@@ -40,6 +41,15 @@ test('policy allows disabled cards without disabling independent portrait featur
  assert.throws(()=>assertCandidateArtReceipt({artFeatures:artFeatureReceipt({cards:true})}),/CANDIDATE_ART_DISABLED: cards/);
  for(const extra of [{readyCardArt:{enabled:true}},{nativeCardArt:{registry:'stale'}}])
   assert.throws(()=>assertCandidateArtReceipt({artFeatures:artFeatureReceipt({cards:false}),...extra}),/payload conflicts/);
+});
+
+test('native audio API rejects deferred card art before reserving its output',async t=>{
+ const root=candidateOutputFixture(t);
+ mkdirSync(join(root,'data/release'),{recursive:true});
+ writeFileSync(join(root,'data/release/candidate-art-policy.json'),JSON.stringify({schemaVersion:1,disabledFeatures:{cards:'deferred'}}));
+ const output=join(root,'output');
+ await assert.rejects(buildNativeAudioGame({root,baseMap:'missing.gil',output,artFeatures:{cards:true}}),/CANDIDATE_ART_DISABLED: cards/);
+ assert.equal(existsSync(output),false);
 });
 
 for(const entry of ['build-native-candidate.mjs','build-native-audio-game.mjs'])

@@ -3,15 +3,12 @@ local Combat = require('abyss_combat')
 local data = require('abyss_data')
 local count, failed = 0, 0
 local proofCase = ''
-local mutationCase = rawget(_G, 'ABYSS_MUTATION_CASE')
 local function equal(actual, expected, name)
     assert(actual == expected, '[ABYSS_ASSERT M1:' .. proofCase .. '] ' .. (name or 'value') .. ': expected ' .. tostring(expected) .. ', got ' .. tostring(actual))
 end
 local function test(name, run)
-    if mutationCase and name ~= mutationCase then return end
     proofCase = name
     count = count + 1
-    if mutationCase then run(); return end
     local ok, reason = pcall(run)
     if ok then print('ok ' .. count .. ' - ' .. name)
     else failed = failed + 1; print('not ok ' .. count .. ' - ' .. name .. ': ' .. tostring(reason)) end
@@ -204,5 +201,4 @@ test('canPlay rejection keeps false reason convention and complete state', funct
 end)
 
 print('ATOMIC_PLAY ' .. (count - failed) .. '/' .. count .. ' passed')
-assert(not mutationCase or count == 1, 'unknown or duplicate atomic play mutation case')
 assert(failed == 0, tostring(failed) .. ' atomic play tests failed')

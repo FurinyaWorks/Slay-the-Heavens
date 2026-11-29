@@ -254,6 +254,8 @@ local F=dofile('tests/lua/support/game_ui_fixture.lua')
 local root=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
 local panel=root:GetChild('characterPanel');panel:SetVisible(true)
 local art=panel:GetChild('lumineSelectionBackground')
+local figure=art:GetChild('figure')
+local loading=panel:GetChild('details'):GetChild('portraitLoading')
 local legacy=panel:GetChild('officialBackdropVeil')
 local fallback=panel:GetChild('v25Background')
 local landscape,transition=fallback:GetChild('landscape'),fallback:GetChild('selectionShade')
@@ -305,7 +307,20 @@ end
 portraits:sync('menu',true,false,'ironclad');scope('building')
 assert(fallback.visible and landscape.visible and not transition.visible,'loading fallback is effectively unshaded')
 assert(portraits:readyForPage('menu',true,'ironclad','characterPanel'))
-for _=1,600 do portraits:tick();if portraits:status().selection.phase=='ready'then break end end
+local partialFrames,waitFrames,crossedOldBoundary=0,0,false
+local clock=os.clock
+os.clock=function()return 0 end
+for _=1,600 do
+ portraits:tick()
+ local state=portraits:status().selection
+ if state.phase=='ready'then break end
+ if figure.visible then partialFrames=partialFrames+1 end
+ if loading.visible and loading.text=='···' then waitFrames=waitFrames+1 end
+ if state.revealIndex>=3 then crossedOldBoundary=true end
+end
+os.clock=clock
+assert(crossedOldBoundary and partialFrames==0,'selection figure became visible before the full drawing')
+assert(waitFrames>0 and not loading.visible,'selection wait feedback must clear on publication')
 motion:show({id='ironclad'},true)
 motion:update(1)
 assert(portraits:status().selection.phase=='ready' and art.visible and art:GetChild('figure').visible and not landscape.visible and not transition.visible and transition.imageColor.a==0)

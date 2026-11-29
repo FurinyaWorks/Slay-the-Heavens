@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
+import {beforeHotfixRewardAnimation,hotfixRewardAnimationIdentity} from './hotfix-reward-animation-source.mjs';
+import {beforeHotfixFeedbackPublication,hotfixFeedbackPublicationIdentity} from './hotfix-feedback-publication-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeStsDetailSource} from './release-sts-detail-source.mjs';
+import {beforeHotfixCardReadingSource,hotfixCardReadingIdentity} from './hotfix-card-reading-source.mjs';
+import {beforeHotfixDetailReentrySource,hotfixDetailReentryIdentity} from './hotfix-detail-reentry-source.mjs';
+import {beforeHotfixCardChoiceSource,hotfixCardChoiceIdentity} from './hotfix-card-choice-source.mjs';
+import {beforeHotfixHandFocusSource,hotfixHandFocusIdentity} from './hotfix-hand-focus-source.mjs';
+import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';
 
 // Exact pre-fix Release base: 7dded1e93f169f319c4a52e38f1ba47943ac4463.
 // Only historical readers apply this inverse. Live battle checks use current files.
@@ -380,11 +387,164 @@ const changes = {
  }
 };
 
-export const releaseEnemyClearanceIdentity = path => Object.hasOwn(changes,path) ? changes[path].current : undefined;
+// The default relic paging fix and its historical reader preserve the prior Release inputs.
+const successorInputs = {
+ 'tests/helpers/replay-reviewed-selection.mjs': {
+  current:{sha256:'28df1c87d01c6169666fd9f3f69734bca371c4d15e14b63440f3e3761e049592',gitBlob:'f33fdea7306c7c65e24e23ff9d50f17808352f39'},
+  previous:{sha256:'8e559a827f7b38a40082b5788c46d368497edfbd29dbcbfdc75aa5ba35f2fc35',gitBlob:'9ac20430030fdf2966f8de291c2f01213028f98d'},
+  hunks:[
+   {at:30,count:1,before:" const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead((path,encoding)=>{\n  const raw=read(path,encoding);"},
+  ],
+ },
+ 'tests/helpers/release-entrance-owner-source.mjs': {
+  current:{sha256:'98b8369fb8724d2a512bf76cafae8a1d32a5a885e5f0262401f9f8193e601154',gitBlob:'c66e54d79372f69798ec463d3801848097931a2f'},
+  previous:{sha256:'a74c303053062a39fa4731644758808026c8bce5024ff186c6017a016932f97b',gitBlob:'3dd525ff967f254417ab79d24638ea79895c0342'},
+  hunks:[
+   {at:6,count:2,before:"import {beforeStsDetailSource} from './release-sts-detail-source.mjs';"},
+   {at:108,count:6,before:"export function beforeReleaseEntranceOwner(path,raw){"},
+   {at:116,count:1,before:" const text=beforeStsDetailSource(path,uniformText(raw));"},
+   {at:132,count:1,before:"  assert(exactSourceMatches(beforeStsDetailSource(owner,uniformText(sample)),binding.current),"},
+  ],
+ },
+ 'src/lua/abyss_traveler_portraits.lua': {
+  current:{sha256:'27fd2bd7c70757324fff61645512e5b9a2d47fb4942458689dc13f7fa97445b0',gitBlob:'11d62f3b7ba8537dff3dd99bbaf466519ac3c759'},
+  previous:{sha256:'f8b14bc57b393cd65c13dba180f3b3cff5c1a519b0b8d613b2b28a1bf7269793',gitBlob:'3dc3d956908dd2da84b049ad4f75fcdd13fe2c50'},
+  hunks:[
+   {at:107,count:1,before:"    local presenting=false\n    local unmaskedTemplate"},
+   {at:288,count:1,before:"    -- Keep the first broad layers together. The initial base alone is a flat\n    -- underpaint; the second authored group gives the scene readable structure.\n    local function hasSelectionImage()\n        return revealIndex>math.min(2,math.ceil(#data.rows/GROUP_SIZE))\n    end\n    function self.present(_,wanted)"},
+   {at:289,count:1,before:"        presenting=wanted\n        if phase~='building' and phase~='ready' then return false end"},
+   {at:290,count:1,before:"        local visible=wanted and hasSelectionImage()"},
+   {at:343,count:1,before:"        if presenting and hasSelectionImage() and not host.visible then call(token,host,'SetVisible',true)end\n    end"},
+   {at:423,count:1,before:"        local wasWorking=working;working=true;generation=generation+1;phase='released';pending=true;presenting=false"},
+   {at:576,count:1,before:"                active=false,restoreOnPause=true,progressive=true}"},
+   {at:705,count:1,before:"    local function paintRow(row)"},
+   {at:707,count:15,before:"        local visible=presenting(row,state)"},
+   {at:724,count:1,before:"            if destroyed then return end"},
+   {at:727,count:1,before:"                if destroyed then return end"},
+   {at:734,count:7,before:"        if row.name=='selection' and row.active and state.phase=='ready' then clearPortraitPlaceholder()end"},
+  ],
+ },
+ 'tests/noncombat-v25-layout.test.mjs': {
+  current:{sha256:'e5facea8a6b1550086391446002db9b012760a65eeeb5fd53b5f14d0e92f0b17',gitBlob:'5891ccf4664921e25ea745963cf8882cac46259b'},
+  previous:{sha256:'c97ed0609e04042432caaaf06c66cc1955cce9a2d9da17417fdf0aab8ca290c9',gitBlob:'22332dafe5fbd4cbbc14aeaef90d833ce10a112a'},
+  hunks:[
+   {at:256,count:3,before:"local legacy=panel:GetChild('officialBackdropVeil')"},
+   {at:309,count:14,before:"for _=1,600 do portraits:tick();if portraits:status().selection.phase=='ready'then break end end"},
+  ],
+ },
+ 'tests/v25-portrait-profile.test.mjs': {
+  current:{sha256:'8a7fbea7652885da4fade1cb5852d0c7bce314001bd2a6b92267382f046877d3',gitBlob:'5136de589b07953ead933434c63269c541c55e20'},
+  previous:{sha256:'bbd878eba6f75c900babf2385bc430d79916799e5f2b3f159c627220c9050727',gitBlob:'75843c981e5d2b1b30e2d2e98460972a9f271d58'},
+  hunks:[
+   {at:111,count:1,before:"test('native page readiness allows staged selection art and ignores the hidden legacy avatar',()=>{"},
+   {at:122,count:1,before:"local partial=false"},
+   {at:127,count:2,before:" if selectionHost.visible then\n  assert(state.revealIndex>2,'selection published before its first two complete groups')\n  partial=true\n end"},
+   {at:130,count:2,before:"assert(partial,'selection waited for all 1600 images before publishing its first groups')\nassert(a:status().selection.total==1600 and a:status().selection.phase=='ready')"},
+   {at:257,count:2,before:"local panel=stage.children.characterPanel"},
+  ],
+ },
+ 'src/lua/abyss_monster_art.lua': {
+  current:{sha256:'1bea2bfbcedc92c59c730cafe86e4696d7751b3c10d09d4231e64605c99190cd',gitBlob:'d3abf4c68d070314d7c363902c076b8da2029e93'},
+  previous:{sha256:'7d5ff55a116dbb08f769cb6e5cc302ae653ade8be6e24f5557a88566f9506ff3',gitBlob:'9223e45bcd58c37b861c38d2d5421b1a35151010'},
+  hunks:[
+   {at:5,count:1,before:"-- Failed writes still have an owner, but never a paintable pose binding."},
+   {at:12,count:2,before:" local key=table.concat({colour.r,colour.g,colour.b,colour.a or 255,alpha},':')"},
+   {at:22,count:1,before:"   math.floor(c[3]*colour.b/255),math.floor(c[4]*(colour.a or 255)/255*alpha))"},
+   {at:25,count:8,before:"function M.pose(box,x,y,sx,sy,colour,alpha)"},
+   {at:33,count:1,before:" local state=bindings[box]"},
+   {at:35,count:10,before:" local previous=state.poseState\n if state.asset.grounded and previous and previous[1]==x and previous[2]==y\n  and previous[3]==sx and previous[4]==sy and previous[6]==alpha then\n  previous[5]=colour\n  tint(state,colour,alpha)\n  return"},
+   {at:46,count:18,before:" state.poseState={x,y,sx,sy,colour,alpha}\n state.root:SetAnchoredPosition(state.x+x-state.origin[1],state.y+y-state.origin[2])\n state.root:SetLocalScale(sx,sy,1)\n state.root:SetVisible(alpha>0)\n tint(state,colour,alpha)"},
+   {at:88,count:2,before:"  if self.box then bindings[self.box]=nil;owners[self.box]=nil end"},
+   {at:91,count:2,before:"  self.root,self.samples,self.sampleScale=nil,nil,nil"},
+   {at:96,count:4,before:"  if not self.root then return end"},
+   {at:101,count:1,before:"   bindings[self.box]=nil;owners[self.box]=nil\n   self.box:GetChild('portrait'):SetVisible(true)"},
+   {at:105,count:1,before:"  self.box,self.asset,self.tone,self.actorId,self.selectedAsset,self.poseState=nil,nil,nil,nil,nil,nil"},
+   {at:123,count:2,before:"  if wanted then owners[wanted]=self end"},
+   {at:128,count:3,before:"  if box~=self.box then return false end"},
+   {at:134,count:1,before:"  if not ok then bindings[box]=nil;self.root:SetVisible(false);return false end"},
+   {at:139,count:1,before:"  bindings[box]=self\n  local pose=self.poseState\n  if pose then M.pose(box,pose[1],pose[2],pose[3],pose[4],pose[5],pose[6])\n  else M.pose(box,0,0,1,1,colour,1)end"},
+  ],
+ },
+ 'src/lua/abyss_feedback_actor_painter.lua': {
+  current:{sha256:'ae32f051e06c536a6ef4f5b7711b5bfd98d8cb589a1e3f2d6d62cf6254f56338',gitBlob:'f8437d92ec370c575f4142ca11d9efe245ff1dc2'},
+  previous:{sha256:'159b982eba8798bce6791fa1fc5708b8d8b321de25704009429e867fa8cea00e',gitBlob:'a4a487e2b59e6508e2cf67ec2deee41d8f5f0bdb'},
+  hunks:[
+   {at:314,count:1,before:"    tint(ctx,portrait,tone,alpha)"},
+  ],
+ },
+ 'tests/game-ui.test.mjs': {
+  current:{sha256:'ecbe981a380eba08ee70d944bfd617c07d62de1fb707edad1a11ad18615f2887',gitBlob:'fd45d3ddb09a43d7ea1fdd79b730dd2ccbf401bf'},
+  previous:{sha256:'d933d7eeb771b4d734e26442d6b9753d294dbce91ba598bd6c14b057730e35fd',gitBlob:'6bc3277ff827023bafbf12c25ea8afd93e2c7b6a'},
+  hunks:[
+   {at:7,count:8,before:"import narrativeCopy from '../data/presentation/narrative.zh-CN.json' with { type: 'json' };\n"},
+  ],
+ },
+ 'scripts/native-candidate-audit.mjs': {
+  current:{sha256:'db721b37d02f8136bb301572763b8d4e4576fee14d398122873fbe05401701ea',gitBlob:'f2abb31b029c2ecf02da3a45223b1afefd71a954'},
+  previous:{sha256:'ff7bf31b05dbc23da226256983216bb9b6afac325a1f0d86f0a5698f7f8bf9d6',gitBlob:'0bf3bd9d84678ba81de82c511468dd102b2451a2'},
+  hunks:[{at:40,count:3,before:"      || name === 'visible' && item === true || name === 'rotation' && item === 0"}],
+ },
+ 'scripts/build-native-audio-game.mjs': {
+  current:{sha256:'b4b638d0abae36d7b87a101143e52b700f2a74c1be0ef0730aa2c4c93ada65bb',gitBlob:'5cd12a35c3e17bb3eee672f81d99fbbb65c0852f'},
+  previous:{sha256:'70bcab1973a06fa2e8ce07a80e934d38de22dd54c7bbbbaecce223207104bb96',gitBlob:'8a35a8bd0a9b7085ff896702756ce8034dea3b26'},
+  hunks:[
+   {at:55,count:2,before:"  const outputRoot = prepareOutputDirectory(root, output ?? 'build/native-audio-game');"},
+   {at:119,count:1,before:'    assertCandidateArtPolicy(options.artFeatures);\n    const receipt = await buildNativeAudioGame({ baseMap: paths[0], output: paths[1], ...options });'},
+  ],
+ },
+ 'data/presentation/ui_theme.json': {
+  current:{sha256:'3064b9786b7747de554e6b03f9d96b3a0b9da36bb5f34f97093fa6ebc7e17c23',gitBlob:'4579798f475ca5a9758f4adddce4221e48af9e9f'},
+  previous:changes['data/presentation/ui_theme.json'].current,
+  hunks:[{at:1819,count:1,before:'      "bar": { "origin": [-584, 270], "step": 38, "disc": 34, "face": 30, "icon": 24, "count": 12, "tray": [-376, 270, 456, 38], "trayBorder": 1, "more": [10, 0, 56, 40] },'}],
+ },
+ 'tests/helpers/chapter-battle-scene-source.mjs': {
+  current:{sha256:'4b99dedda537ad0f729ebb4946b0003fe3dc67e5ed7681323565c630882a95b5',gitBlob:'8b11d26f4918ed0f9f82e1c9eb7052f74a78aebf'},
+  previous:changes['tests/helpers/chapter-battle-scene-source.mjs'].current,
+  hunks:[{at:907,count:1,before:'  const clearanceIdentity = releaseSource!==source ? releaseEnemyClearanceIdentity(path) : undefined;'}],
+ },
+ 'tests/lua/relic_view_input.lua': {
+  current:{sha256:'1e38796d82b0aead7e8da51e1252f061a50f827e0479ddc626b97c14d1cb2c93',gitBlob:'787488f94a1212e8afeb0fca8d9ca715a46c647a'},
+  previous:{sha256:'51c3fd87398467523b6216edc7fc481cfbd6ae915a79b94255d89ce2c5e2a79b',gitBlob:'b443bb5e0080870f73629d58b5e6563205f3830e'},
+  hunks:[
+   {at:18,count:27,before:"local previous,next=bar:GetChild('previous'):GetChild('hit'),bar:GetChild('next'):GetChild('hit')"},
+   {at:47,count:2,before:"assert(not tap(previous,1) and h.relicUI.barPage==1,'owned strip must stop at its first page')"},
+   {at:50,count:2,before:'local staleSlot={touchId=3}'},
+   {at:54,count:2,before:'slot.listeners.up(staleSlot)'},
+   {at:59,count:2,before:'assert(tap(slot,7) and opens==1 and h.relicUI.selectedIndex==capacity+1)'},
+   {at:75,count:3,before:"print('RELIC_POINTER_PASS next previous close bar')"},
+  ],
+ },
+ 'tests/relic-view-input.test.mjs': {
+  current:{sha256:'c0e9b337a6e26f074a0a5e1bd196ad0100787933d45b9321726f2094c9792958',gitBlob:'fd87c4a58eccb5fe4310f47dc92edfcadfda445e'},
+  previous:{sha256:'3d81f6f567a976437c867e242ef5f3beb03a68ccbfef39647af6f384bce4cf62',gitBlob:'8bf1c9021c1b5088a55ab68aa645e75bbcce7ae8'},
+  hunks:[
+   {at:5,count:1,before:"import {mkdtempSync,mkdirSync,readdirSync,rmSync} from 'node:fs';"},
+   {at:9,count:26,before:''},
+   {at:40,count:2,before:'});'},
+   {at:60,count:2,before:'});'},
+  ],
+ },
+};
+
+export function releaseEnemyClearanceIdentity(path,source) {
+ const reward=hotfixRewardAnimationIdentity(path,source);
+ if(reward)return reward;
+ const hotfix=hotfixCardChoiceIdentity(path,source)??hotfixDetailReentryIdentity(path,source)??hotfixFeedbackPublicationIdentity(path,source)
+  ??hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);
+ if(hotfix)return hotfix;
+ const baseline=Object.hasOwn(changes,path)?changes[path].current:undefined;
+ const next=Object.hasOwn(successorInputs,path)&&successorInputs[path];
+ return next && restoreReleaseInput(path,source,next)!==source ? next.current : baseline;
+}
 
 export function releaseEnemyClearanceStage(path,source) {
+ source=beforeHotfixRewardAnimation(path,source);
+ const prior=beforeHotfixDetailReentrySource(path,beforeHotfixCardChoiceSource(path,source));
+ source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,prior)));
  const row=Object.hasOwn(changes,path)&&changes[path];
  if(!row||typeof source!=='string')return undefined;
+ const next=Object.hasOwn(successorInputs,path)&&successorInputs[path];
+ if(next)source=restoreReleaseInput(path,source,next);
  const lf=source.replaceAll('\r\n','\n');
  if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n'))return undefined;
  if(exactSourceMatches(lf,row.current))return 'current';
@@ -564,9 +724,7 @@ export function beforeStsDetailInput(path,raw){
  return prior===source?raw:buffered?Buffer.from(prior):prior;
 }
 
-export function beforeReleaseEnemyClearance(path,raw) {
- raw=beforeStsDetailInput(path,raw);
- const row=Object.hasOwn(changes,path)&&changes[path];
+function restoreReleaseInput(path,raw,row) {
  if(!row)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
  if(!exactSourceMatches(source,row.current)||buffered&&!Buffer.from(source).equals(raw))return raw;
@@ -578,4 +736,25 @@ export function beforeReleaseEnemyClearance(path,raw) {
  assert(exactSourceMatches(prior,row.previous),'exact pre-clearance release source: '+path);
  const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
  return buffered?Buffer.from(restored):restored;
+}
+
+const portraitFeedbackOwners=new Set([
+ 'src/lua/abyss_traveler_portraits.lua',
+ 'src/lua/abyss_monster_art.lua',
+ 'src/lua/abyss_feedback_actor_painter.lua',
+]);
+export function assertHotfixPortraitFeedbackCurrent(path,raw){
+ if(portraitFeedbackOwners.has(path))
+  assert.notEqual(restoreReleaseInput(path,raw,successorInputs[path]),raw,'fresh current production owner: '+path);
+ return raw;
+}
+
+export function beforeReleaseEnemyClearance(path,raw) {
+ raw=beforeHotfixRewardAnimation(path,raw);
+ raw=beforeHotfixDetailReentrySource(path,beforeHotfixCardChoiceSource(path,raw));
+ raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,raw)));
+ if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);
+ raw=restoreReleaseInput(path,raw,Object.hasOwn(successorInputs,path)&&successorInputs[path]);
+ raw=beforeStsDetailInput(path,raw);
+ return restoreReleaseInput(path,raw,Object.hasOwn(changes,path)&&changes[path]);
 }

@@ -10,9 +10,10 @@ import { counters, phases, validateSample } from '../benchmark-runtime-path.mjs'
 import { compareSamples, formalImageId, guardExtremeCgroup, lockfileIdentity, matchingResourceCaps, parseResources, profiles,
   productionHeapMiB, productionReportKind, productionWorkload, resourceImage as image, resourceResultStatus, selectResourceReference, summarize,
   unsupportedFormalProfile, workload, workloadIdentity } from './resource-receipt.mjs';
-import { act2ProductionPhases, formalAct2SceneSlots, productionPhases } from './production-inputs.mjs';
+import { act2ProductionPhases, productionPhases } from './production-inputs.mjs';
 import { gilModuleInventoryHash, gilRuntimeKind } from './gil-inputs.mjs';
 import { lfsArguments, lfsEnvironment } from '../ci-reviewed-lfs.mjs';
+import {verifyPerformanceLayoutReceipt, verifyPerformanceLayoutSource} from './release-performance-layout.mjs';
 
 const modes = { fast: ['baseline', 'medium'], full: Object.keys(profiles) };
 const sourceInputs = ['src/lua', 'data', 'config', 'package-lock.json', ...workload];
@@ -96,7 +97,16 @@ function prepareProduction(root, harnessRoot, gil, nativeTool) {
   if (gil) {
     const prepare = resolve(harnessRoot, 'scripts/runtime-baseline/gil-inputs.mjs');
     const runtime = JSON.parse(run(process.execPath, [prepare, directory, gil, nativeTool], root, undefined, 240_000).split('\n').at(-1));
-    return {directory, runtime};
+    const fromHead = path => run('git', ['--no-replace-objects', 'show', 'HEAD:' + path], root);
+    const version = JSON.parse(fromHead('package.json')).version;
+    // Hash raw Git bytes: the run helper trims text output.
+    const layout = verifyPerformanceLayoutSource(version, path => {
+      const result = spawnSync('git', ['--no-replace-objects', 'show', 'HEAD:' + path], {cwd:root});
+      assert.equal(result.status, 0, 'Missing frozen layout source');
+      return result.stdout;
+    });
+    verifyPerformanceLayoutReceipt(runtime.layout, version);
+    return {directory, runtime, expectedSceneSlots:layout.sceneSlots};
   }
   const prepare = resolve(harnessRoot, 'scripts/runtime-baseline/production-inputs.mjs');
   const configuration = JSON.parse(run(process.execPath, [prepare, directory], root).split('\n').at(-1));
@@ -131,7 +141,7 @@ function measure(root, profile, production, harnessRoot, act2 = false) {
   }
   const workerArgs = productionWorkerArguments(root, production);
   const requireChapterScene = act2 && root === harnessRoot;
-  if (act2) workerArgs.push(requireChapterScene ? '--act2-candidate=' + formalAct2SceneSlots : '--act2');
+  if (act2) workerArgs.push(requireChapterScene ? '--act2-candidate=' + production.expectedSceneSlots : '--act2');
   const successMarker = act2 ? 'ACT2_PRODUCTION_HOST_PASS seed=42'
     : production ? 'PRODUCTION_HOST_PASS seed=42' : 'RUNTIME_BASELINE_PASS seed=1 idleFrames=300';
   const start = performance.now();
@@ -151,7 +161,7 @@ function measure(root, profile, production, harnessRoot, act2 = false) {
       const [, sceneSlots, openingTurnFrames, attackTurnFrames] =
         /^PRODUCTION act2Enemies=3 act2Hand=10 act2OverlappingEffects=3 act2SceneSlots=(\d+) act2OpeningTurnFrames=(\d+) act2AttackTurnFrames=(\d+)$/m.exec(output) ?? [];
       assert(sceneSlots !== undefined, 'Missing measured Act II scene and turn evidence');
-      if (requireChapterScene) assert.equal(Number(sceneSlots), formalAct2SceneSlots,
+      if (requireChapterScene) assert.equal(Number(sceneSlots), production.expectedSceneSlots,
         'Formal candidate Act II scene differs from approved slot count');
       sample.scenario = {sceneSlots:Number(sceneSlots), openingTurnFrames:Number(openingTurnFrames), attackTurnFrames:Number(attackTurnFrames)};
     }

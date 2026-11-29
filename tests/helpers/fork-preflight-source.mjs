@@ -5,11 +5,14 @@ import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionRea
 import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
 import {beforePosixDeadlineWorkflow,beforeWindowsDeadlineWorkflow} from './auto-merge-workflow.mjs';
 import {beforeHotfixPublicationGate} from './release-ci-workflow.mjs';
+import {beforePerformanceBackflow,currentPerformancePredecessor} from './release-performance-backflow-source.mjs';
 import {assertInputRetirementLuaCurrent,beforeInputRetirementTestInventory,readRetiredInputLuaReceipt} from './input-retirement-inventory.mjs';
 import {assertReleaseCandidateToolsCurrent,beforeDeckPagesSuiteSource} from './input-retirement-source.mjs';
 import {beforeChapterBattleScene,beforeChapterPoolFixtureInventory,chapterBattleSceneReader,chapterSceneCurrentRead} from './chapter-battle-scene-source.mjs';
 import {prePosix16ReceiptSource} from './posix15-shape-source-inverse.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
+import {beforeHotfixRetirementSource,currentHudDeckPredecessor} from './hotfix-retirement-source.mjs';
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import {beforeVisualLegibility} from './visual-selection-source.mjs';
 export {beforeInputRetirementTestInventory} from './input-retirement-inventory.mjs';
 import {assertDevelopBackflowCurrent,authenticateDevelopBackflow,beforeDevelopBackflow,developBackflowOwns} from './develop-release-backflow-source.mjs';
@@ -866,7 +869,7 @@ export function beforeReleaseAdditionalInventory(paths,kind,read=readFileSync){
   const count=paths.filter(candidate=>candidate===path).length;
   if(!count)continue;
   assert.equal(count,1,'single added Release test: '+path);
-  const live=read(path,'utf8');
+  const live=beforePerformanceBackflow(path,read(path,'utf8'));
   if(kind==='lua'&&exactCurrentReleaseLuaFixture(path,live))continue;
   if(kind==='js'&&path!==gilCandidateTest&&Object.hasOwn(unifiedReleaseTestCurrent,path)
     &&exactCheckoutSource(live,unifiedReleaseTestCurrent[path]))continue;
@@ -891,7 +894,7 @@ export function beforeShopEntryInventory(paths,kind,read=readFileSync){
  const position=paths.indexOf(path);
  if(position===-1)return paths;
  assert.equal(paths.lastIndexOf(path),position,'duplicate inventory source: '+path);
- const source=beforeUiEntranceWitness(path,read(path,'utf8'));
+ const source=beforeUiEntranceWitness(path,beforeHotfixRetirementSource(path,read(path,'utf8')));
  assert(typeof source==='string'&&!source.includes('\r\r\n')&&authenticated.includes(hash(normalize(source))),'fresh added inventory source: '+path);
  return paths.filter(test=>test!==path);
 }
@@ -902,7 +905,7 @@ export function assertCurrentJsInventory(paths,preceding,read=readFileSync){
   assert.equal(paths.filter(candidate=>candidate===path).length,1,'complete current raw discovery inventory: '+path);
  const readCurrent=read;
  read=(path,...args)=>{
-  const source=readCurrent(path,...args);
+  const source=currentPerformancePredecessor(path,readCurrent(path,...args));
   if(Object.hasOwn(unifiedReleaseTestCurrent,path))
    assert(exactCheckoutSource(source,unifiedReleaseTestCurrent[path]),'fresh current unified release test source: '+path);
   if(path===formalAct2ReleaseTest)
@@ -1713,7 +1716,13 @@ export function assertIntegrationSuccessorsCurrent(read=readFileSync){
  const readRaw=read;
  read=(path,...args)=>{
   const input=readRaw(path,...args);
-  let raw=input;
+  let raw=path===prologueRuntimeFixture.path?currentHudDeckPredecessor(path,input):input;
+  if(path===reviewedSelectionFixture){
+   const prior=beforeHotfixNodeDestroy(path,input);
+   assert.notStrictEqual(prior,input,'fresh complete integration source: '+path);
+   raw=beforeHotfixRetirementSource(path,prior);
+   assert.notStrictEqual(raw,prior,'fresh complete integration source: '+path);
+  }
   if(path===officialAssetsFixture||path===officialLegibilityFixture){
    raw=beforeStsDetailInput(path,input);
    assert.notStrictEqual(raw,input,'fresh event preview fixture: '+path);

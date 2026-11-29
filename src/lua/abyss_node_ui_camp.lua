@@ -43,21 +43,21 @@ local function touch(event)
 end
 
 local function pose(box, binding, hovered)
-    if binding.hovered == hovered then return end
+    if box.alive==false or binding.glow.alive==false or binding.hovered == hovered then return end
     binding.hovered = hovered
     local scale = hovered and L.hoverScale or 1
     box:SetLocalScale(scale, scale, 1)
-    binding.glow:SetVisible(hovered)
+    if box.alive~=false and binding.glow.alive~=false then binding.glow:SetVisible(hovered) end
 end
 
 local function bindCard(ctx, box, resolveAction)
     local hit = box:GetChild('hit')
     local b = { hit = hit, glow = box:GetChild('glow'), hovered = false }
     local function entry()
-        if box.alive ~= false then return resolveAction(b) end
+        if ctx.nativeAlive(hit) then return resolveAction(b) end
     end
     local function enabled()
-        if not box.visible then return false end
+        if not ctx.nativeAlive(hit) or not box.visible then return false end
         local action = entry()
         return action and action.observe()
     end
@@ -88,10 +88,11 @@ local function bindCard(ctx, box, resolveAction)
         end)
         ctx.listen(hit,cursor.CursorExit, function(event)
             if b.touch == touch(event) then b.press = nil end
-            pose(box, b, false)
+            if ctx.nativeAlive(hit) then pose(box, b, false) end
         end)
     end
     hit:AddCursorEventListener(ctx.clickEvent, function(event)
+        if not ctx.nativeAlive(hit) then return false end
         local id = touch(event)
         if ctx.cardInspection:consume(box,event) then
             b.press,b.x,b.y=nil,nil,nil
@@ -193,6 +194,12 @@ function M.new(ctx)
         end
     end
 
+    function state.onEngineDestroy(_)
+        session,list,actions,queuedNode=nil,nil,nil,nil
+        for _,binding in pairs(bindings)do binding.press,binding.list,binding.face=nil,nil,nil end
+        bases,bindings={},{}
+    end
+
     function state.hide(_, keepList)
         if not keepList then queuedNode = nil end
         if not session then return end
@@ -273,7 +280,7 @@ function M.new(ctx)
             return list == source and source.request == request and currentSession()
         end
         local function paint(box, index)
-            if not ownsRequest() then return end
+            if not ownsRequest() or not ctx.nativeAlive(box) then return end
             local binding = bindings[box]
             if not binding then
                 binding = bindCard(ctx, box, resolveAction)
@@ -298,7 +305,8 @@ function M.new(ctx)
         end
         local function refresh()
             if not ownsRequest() then return end
-            submitGrid(source, #rows, function(box, index) paint(box, index - bases[grid] + 1) end)
+            local base=bases[grid]
+            submitGrid(source, #rows, function(box, index) paint(box, index - base + 1) end)
             if not ownsRequest() then return end
             if grid == scroll and scroll.scrollProgress ~= source.progress then scroll.scrollProgress = source.progress end
             source.resetScroll = false

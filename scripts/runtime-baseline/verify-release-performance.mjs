@@ -7,10 +7,12 @@ import {pathToFileURL} from 'node:url';
 import {validateSample} from '../benchmark-runtime-path.mjs';
 import {compareSamples, formalImageId, guardExtremeCgroup, matchingResourceCaps, parseResources, profiles, productionHeapMiB,
   productionReportKind, productionWorkload, resourceImage, workloadIdentity} from './resource-receipt.mjs';
-import {act2ProductionPhases, formalAct2SceneSlots, productionPhases} from './production-inputs.mjs';
+import {act2ProductionPhases, productionPhases} from './production-inputs.mjs';
 import {resolvePublishedBaseline} from './published-baseline.mjs';
 import {gilModuleInventoryHash, gilRuntimeKind} from './gil-inputs.mjs';
 import {encoderSha256, toolCommit} from '../gil-candidate-preflight.mjs';
+
+import {performanceLayout, verifyPerformanceLayoutSource, verifyPerformanceLayoutReceipt} from './release-performance-layout.mjs';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const hash = /^[a-f0-9]{64}$/;
@@ -56,7 +58,7 @@ function verifySample(sample, profile, executions, runtime, artFeatures, phases 
   ].map(([key, value]) => `RESOURCE ${key} ${value}`).join('\n'), profile);
 }
 
-function verifyCompleteSample(sample, profile, executions, runtime, artFeatures, requireChapterScene = false) {
+function verifyCompleteSample(sample, profile, executions, runtime, artFeatures, expectedSceneSlots) {
   verifySample(sample, profile, executions, runtime, artFeatures);
   assert(sample.act2, 'Missing Act II workload in formal Host sample');
   verifySample(sample.act2, profile, executions, runtime, artFeatures, act2ProductionPhases);
@@ -65,11 +67,11 @@ function verifyCompleteSample(sample, profile, executions, runtime, artFeatures,
   assert(Number.isSafeInteger(sceneSlots) && sceneSlots >= 0 &&
     [openingTurnFrames, attackTurnFrames].every(frames => Number.isInteger(frames) && frames > 0 && frames <= 360),
   'Missing measured Act II scene and turn evidence');
-  if (requireChapterScene) assert.equal(sceneSlots, formalAct2SceneSlots,
+  if (expectedSceneSlots !== undefined) assert.equal(sceneSlots, expectedSceneSlots,
     'Formal candidate Act II scene differs from approved slot count');
 }
 
-function verifyExtreme(extreme, candidate, executions, artFeatures) {
+function verifyExtreme(extreme, candidate, executions, artFeatures, expectedSceneSlots) {
   assert(extreme?.status === 'PASS' && extreme.probe && extreme.recovery, 'Independent extreme failure and recovery proof required');
   assert.deepEqual(extreme.candidate, candidate, 'Extreme probe and formal source/configuration differ');
   const {containerId, executionId, resources, state, stdout} = extreme.probe;
@@ -83,12 +85,13 @@ function verifyExtreme(extreme, candidate, executions, artFeatures) {
     assert.deepEqual(lines, ['RESOURCE ' + key + ' ' + value], 'Extreme raw cgroup readback differs');
   }
   assert(Date.parse(extreme.recovery.recordedAt) >= Date.parse(state.FinishedAt), 'Recovery must follow the observed extreme failure');
-  verifyCompleteSample(extreme.recovery.sample, profiles.stress, executions, candidate.runtime, artFeatures, true);
+  verifyCompleteSample(extreme.recovery.sample, profiles.stress, executions, candidate.runtime, artFeatures, expectedSceneSlots);
 }
 
-function verifyRuntime(runtime, gilSha256, sourceCommit) {
+function verifyRuntime(runtime, gilSha256, sourceCommit, version) {
   assert(runtime?.kind === gilRuntimeKind && hash.test(gilSha256) && runtime.gilSha256 === gilSha256,
     'Exact audited and published GIL readback required for both arms');
+  verifyPerformanceLayoutReceipt(runtime.layout, version);
   assert.equal(runtime.bgmSourceCommit, sourceCommit, 'BGM source differs from the measured arm');
   assert(runtime.readerCommit === toolCommit && runtime.encoderSha256 === encoderSha256 &&
     Number.isSafeInteger(runtime.moduleCount) && runtime.moduleCount > 0 && hash.test(runtime.moduleDigestsSha256) &&
@@ -98,10 +101,11 @@ function verifyRuntime(runtime, gilSha256, sourceCommit) {
   'Native script, UI, template or audio readback identity is incomplete');
 }
 
-export function verifyResourceReport(report, sourceCommit, sourceTree, published, receipt, expectedWorkload) {
+export function verifyResourceReport(report, sourceCommit, sourceTree, published, receipt, expectedWorkload, version) {
+  const expectedSceneSlots = performanceLayout(version).sceneSlots;
   assert(report.schemaVersion === 1 && report.release === true && report.kind === productionReportKind,
     'Formal production release resource report required');
-  assert.equal(report.status, 'PASS', 'Resource workload failed');
+  assert(['PASS','REVIEW_REQUIRED'].includes(report.status), 'Resource workload failed');
   assert.equal(report.mode, 'full', 'All six tiers required');
   assert.equal(report.comparisonStatus, 'PAIRED', 'Same-workload cgroup pairs required');
   assert(report.seed === 42 && report.alertPercent === 20 && Number.isInteger(report.repetitions) &&
@@ -125,8 +129,8 @@ export function verifyResourceReport(report, sourceCommit, sourceTree, published
   assert.equal(report.candidate.lockfile.dependencies, report.baseline.lockfile.dependencies, 'Dependency graphs differ');
   const candidateGil = receipt.candidate?.sha256 ?? receipt.gil?.gilSha256;
   assert.notEqual(candidateGil, published.gilSha256, 'Use a distinct previously published GIL');
-  verifyRuntime(report.candidate.runtime, candidateGil, sourceCommit);
-  verifyRuntime(report.baseline.runtime, published.gilSha256, published.commit);
+  verifyRuntime(report.candidate.runtime, candidateGil, sourceCommit, version);
+  verifyRuntime(report.baseline.runtime, published.gilSha256, published.commit, published.version);
   assert.equal(report.candidate.runtime.moduleDigestsSha256,
     receipt.moduleDigests ? gilModuleInventoryHash(receipt.moduleDigests) : receipt.moduleDigestsSha256,
     'Measured packed Lua module inventory differs from the audited GIL receipt');
@@ -149,8 +153,8 @@ export function verifyResourceReport(report, sourceCommit, sourceTree, published
     const after = result.candidate.samples;
     assert.equal(before.length, report.repetitions, 'Incomplete reference samples: ' + name);
     assert.equal(after.length, report.repetitions, 'Incomplete candidate samples: ' + name);
-    for (const sample of before) verifyCompleteSample(sample, profile, executions, report.baseline.runtime, artFeatures);
-    for (const sample of after) verifyCompleteSample(sample, profile, executions, report.candidate.runtime, artFeatures, true);
+    for (const sample of before) verifyCompleteSample(sample, profile, executions, report.baseline.runtime, artFeatures, report.baseline.runtime.layout.sceneSlots);
+    for (const sample of after) verifyCompleteSample(sample, profile, executions, report.candidate.runtime, artFeatures, expectedSceneSlots);
     assert(matchingResourceCaps(before, after), 'Measured cgroup limits differ: ' + name);
     const beforeAct2 = before.map(sample => sample.act2);
     const afterAct2 = after.map(sample => sample.act2);
@@ -162,7 +166,9 @@ export function verifyResourceReport(report, sourceCommit, sourceTree, published
     assert.deepEqual(result.signals, observed, 'Source evidence signals differ from samples: ' + name);
     if (observed.length) signals[name] = observed;
   }
-  verifyExtreme(report.extreme, report.candidate, executions, artFeatures);
+  verifyExtreme(report.extreme, report.candidate, executions, artFeatures, expectedSceneSlots);
+  assert.equal(report.status, Object.keys(signals).length ? 'REVIEW_REQUIRED' : 'PASS',
+    'Resource status differs from measured signals');
   return signals;
 }
 
@@ -188,9 +194,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const raw = JSON.parse(bytes);
     const fromHead = path => execFileSync('git', ['show', sourceCommit + ':' + path], {maxBuffer: 4 * 1024 * 1024});
     const version = frozenReleaseVersion(receipt, fromHead('package.json'), readFileSync('package.json'));
+    verifyPerformanceLayoutSource(version, fromHead);
     const published = await resolvePublishedBaseline(version);
     const expectedWorkload = workloadIdentity(productionWorkload, fromHead);
-    const signals = verifyResourceReport(raw, sourceCommit, sourceTree, published, receipt, expectedWorkload);
+    const signals = verifyResourceReport(raw, sourceCommit, sourceTree, published, receipt, expectedWorkload, version);
     const status = Object.keys(signals).length ? 'REVIEW_REQUIRED' : 'OFFLINE_RESOURCE_VERIFIED';
     write({status, sourceCommit, sourceTree, gilSha256, buildId: receipt.buildId, payloadDigest: receipt.payloadDigest,
       published, runtime:raw.candidate.runtime, environment: raw.engine,
