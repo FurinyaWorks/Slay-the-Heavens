@@ -20,10 +20,17 @@ for _,upgraded in ipairs({false,true}) do
         assert(card:GetChild('label').text:find('消耗',1,true))
         event('card1','enter',7);h:update(0.4)
         local info=p:GetChild('statusInfo');assert(info.visible)
-        assert(info:GetChild('name1').text:find('虚弱',1,true))
-        assert(info:GetChild('name2').text:find('易伤',1,true))
-        assert(info:GetChild('name3').text:find('消耗',1,true))
+        local tips=info:GetChild('powerTips');assert(tips.visible)
+        local expected={'虚弱','易伤','消耗'}
+        for i,title in ipairs(expected) do
+            local tip=tips:GetChild('tip'..i);assert(tip.visible)
+            local copy=tip:GetChild('copy').text
+            eq(copy:match('^<color=[^>]+>(.-)</color>'),title,'keyword row '..i)
+            assert(copy:match('</color>\n(.+)'),'keyword explanation '..i)
+        end
+        assert(not tips:GetChild('tip4').visible,'exactly three keyword rows')
         event('card1','exit',7)
+        assert(not info.visible,'card hover closes on exit')
         local first=s.enemies[1]
         eq(first.definitionId,'raven_adept','controlled front actor')
         sourceGeometry(assert(monsterControl(p,'enemy1')),first)

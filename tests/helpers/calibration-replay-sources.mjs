@@ -1,5 +1,6 @@
 import {beforeMapRoomReplayCohort} from './develop-replay-merge-source.mjs';
 import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay} from './release-detached-backflow-source.mjs';
+import {beforeReleaseCandidateCiSource,releaseCandidateCiPriorIdentity} from './release-v220-ci-repair-source.mjs';
 import {readStsDetailOwners} from './release-sts-detail-source.mjs';
 import {beforeMapNodeVisualsLineEndings} from './input-retirement-sts-binding.mjs';
 import {readCloseoutLuaVocabularyReceipt} from './closeout-lua-vocabulary-source.mjs';
@@ -716,7 +717,32 @@ function readCapacityMaskReceipt(path,digest,readCurrent){
  assert(matches(prior,before),'exact pre-mask capacity fixture: '+path);
  return prior;
 }
+// These two immutable floor inputs predate the live #1080 layout gates.
+const layoutCalibrationReceipts=Object.freeze({
+ 'tests/helpers/actor-presence-source-inverse.mjs':{
+  current:{sha256:'c23911ba7de2ff5959b5ba9b83a650288eb11198fe77c476b5c91d267f2bf64e',gitBlob:'ce604a030e09e12d4670039cfa0cfe51826ecbe0'},
+  prior:{sha256:'9f90f6908fe07fffa80dc254723f64e5e64162e4197ef0651c51d21483babb28',gitBlob:'b69bba93b9f1e8a450212e97a7487afb78f422cc'},
+ },
+ 'tests/helpers/potion-callback-source-inverse.mjs':{
+  current:{sha256:'dbe10f2f55ded5f3264b9ef09158b4a9c92b84f620cb6883704965d0f425630f',gitBlob:'f8acedf98c21c525dbcc5d556417c4bb2176079f'},
+  prior:{sha256:'7164f8e40e7a9d014c1eac7759095442b4c4c187bbce62bdd0823100d9a67b4f',gitBlob:'9be4f6c119845c5115840f8e851882deb69b7a71'},
+ },
+});
 export function readCalibrationReceiptInput(path,digest,read,readCurrent=readFileSync){
+ const layout=Object.hasOwn(layoutCalibrationReceipts,path)&&layoutCalibrationReceipts[path];
+ if(layout&&digest===layout.prior.sha256){
+  const raw=readCurrent(path,'utf8'),normalized=typeof raw==='string'&&lf(raw);
+  assert(matches(raw,layout.current)&&(raw===normalized||raw===normalized.replaceAll('\n','\r\n')),
+   'current layout calibration receipt input changed: '+path);
+  const prior=beforeDetachedReleaseBackflow(path,Buffer.from(raw)).toString('utf8');
+  assert(matches(prior,layout.prior),'exact pre-layout calibration receipt: '+path);
+  return lf(prior);
+ }
+ if(path==='tests/helpers/power-shop-source-inverse.mjs'&&digest===releaseCandidateCiPriorIdentity(path)?.sha256){
+  const prior=beforeReleaseCandidateCiSource(path,readCurrent(path,'utf8'));
+  assert(matches(prior,releaseCandidateCiPriorIdentity(path)),'current Power Shop receipt source changed: '+path);
+  return prior.replaceAll('\r\n','\n');
+ }
  const capacity=readCapacityMaskReceipt(path,digest,readCurrent);
  if(capacity!==undefined)return capacity;
  const phaseFour=readContinuingVocabularyReceipt(path,digest,readCurrent);

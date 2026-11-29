@@ -5,6 +5,7 @@ import {beforeReleaseMetadata} from './release-metadata-source.mjs';
 import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
 import {beforeBossMapScroll} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
+import {beforeReleaseCandidateCiSource} from './release-v220-ci-repair-source.mjs';
 
 export const selectionRawEntranceReplay=Object.freeze({
  "current": {
@@ -2255,7 +2256,309 @@ const backgroundBannerFixture=Object.freeze({
  ]
 });
 
+// This continuation repairs live Session Menu admission. Do not rewrite
+// the original fixture witness used by the older release cohorts.
+const sessionMenuHistoryRepair=Object.freeze({
+ "path": "tests/session-menu-navigation.test.mjs",
+ "beforeSha256": "26b72dbb78c945d991a18e00ce6c73653b41676f2855f05ae3e08856c778ebde",
+ "afterSha256": "04e16eea6d55b385c811060c4941ea7c36d210d7708705123779405a16842a9b",
+ "beforeBlob": "0af89cb251f99e534a2c17c4a4e863c673314a23",
+ "afterBlob": "dcc17499e85983eb0f8d59c5c7db0875163fae03",
+ "hunks": [
+  {
+   "at": 2,
+   "count": 5,
+   "before": "import {beforeCharacterPreparationSource} from './helpers/character-preparation-source.mjs';\nimport {entranceInventory} from './helpers/ui-entrance-source.mjs';"
+  },
+  {
+   "at": 14,
+   "count": 3,
+   "before": "import {readFileSync,writeFileSync,unlinkSync,readdirSync} from 'node:fs';\nimport {sourceEpoch as liveEpoch,sessionMenuSourceEpoch as sourceEpoch,releaseSourceEpoch} from './helpers/closeout-source-epoch.mjs';\nimport {toLua} from '../scripts/build-lua-data.mjs';"
+  },
+  {
+   "at": 24,
+   "count": 30,
+   "before": "const neowFeedbackPath='src/lua/abyss_node_ui_feedback.lua';\nconst readCurrentMenuPrior=liveEpoch.combinedReader(reviewedRenamedStsStyleRead(readLive),'v2RunMenuPrior');\nconst readPreStyle=actorFocusPreStyleReader(readLive);\nfunction readHistoricalMenu(path){\n if(path===neowFeedbackPath)return beforeCharacterPreparationSource(path,readLive(path),readLive);\n if(path===retiredControllerPath){\n  const restored=beforeInputRetirementReader(readLive)(path);\n  return liveEpoch.preCombinedSource(path,restored,{target:'v2RunMenuPrior',readSource:readLive});\n }"
+  },
+  {
+   "at": 173,
+   "count": 9,
+   "before": " const luaPaths=readdirSync('src/lua').filter(p=>p.endsWith('.lua')).map(p=>'src/lua/'+p).sort();\n assertActorFocusInventory(luaPaths,readLive);\n const paths=Object.keys(sourceEpoch.proof.current).sort();"
+  },
+  {
+   "at": 183,
+   "count": 4,
+   "before": " const later=['src/lua/abyss_power_membership.lua',...stasisUpgradeAddedPaths,...actorFocusAdded,...deckPagesAdded,pointerInputPath];\n const reviewed=reviewedStsStyleInventory(['config/architecture.json',...luaPaths],readLive);\n assert.deepEqual(entranceInventory(reviewed,readLive),[...paths.filter(path=>path!==retiredControllerPath),...later].sort());\n assert.throws(()=>readLive(retiredControllerPath),{code:'ENOENT'});"
+  },
+  {
+   "at": 221,
+   "count": 11,
+   "before": ""
+  }
+ ]
+});
+// The seven-refactor fixture shares the Release-backed Boss map reader.
+const sevenRefactorMapRepair=Object.freeze({
+ "path": "tests/seven-refactor-source-epoch.test.mjs",
+ "beforeSha256": "fec46a900fac83aa67ce2975bb4f93dd3a633f0ed30c5251e7bcc27705386803",
+ "afterSha256": "19e9094628032f3453d63337ba224a6dd14e8d10fbc1cbfbdd77afeeafba8690",
+ "beforeBlob": "5c6e73f8335fd05a346e0b615d96bee81e47bfc1",
+ "afterBlob": "679fe5f5fc9ad9c6db501a663672f0bb81b78938",
+ "hunks": [
+  {
+   "at": 7,
+   "count": 3,
+   "before": "import {beforeCurrentProductionSource} from './helpers/character-preparation-source.mjs';\n// Original assertions retain their explicit frozen source view."
+  },
+  {
+   "at": 13,
+   "count": 6,
+   "before": "const beforePointerRead=p=>{\n const current=currentRaw(p),prior=noncombatPriorRead(p);\n const source=prior===current&&p.startsWith('src/lua/')?beforeCurrentProductionSource(p,current,currentRaw):prior;"
+  }
+ ]
+});
+function beforeSessionMenuHistoryRepair(path,raw){
+ const proof=path===sevenRefactorMapRepair.path?sevenRefactorMapRepair:sessionMenuHistoryRepair;
+ if(path!==proof.path)return raw;
+ const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
+ if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+  !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return raw;
+ const lines=lf.split('\n');
+ const hunks=proof.hunks.map(({at,count,before})=>({at,before,after:lines.slice(at,at+count).join('\n')}));
+ const prior=restoreExactFixtureHunks({...proof,hunks},path,lf);
+ assert(exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),
+  'exact pre-repair session menu fixture');
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return buffered?Buffer.from(restored):restored;
+}
+
+const releasePreviewLegacyConfigFixture=Object.freeze({
+ "path": "tests/helpers/pr323-accepted-source-inverse.mjs",
+ "previous": {
+  "sha256": "09a393bb0cac34f4f6ea319905486f36ccb3ce39468c712c195bbbfd512b118b",
+  "gitBlob": "ebaedb48d3128518a3a1654c5990b8dbed8d958c"
+ },
+ "current": {
+  "sha256": "fec784918feba80f80d9ffed3f0b0f81c97dc08973eb148503ef12e65b111aae",
+  "gitBlob": "534ced0ae03e0f1119863d5549eb5908dea93b30"
+ },
+ "hunks": [
+  {
+   "at": 136,
+   "before": "export function preAcceptedPr323Source(path,source){",
+   "after": "// #1080 registers the event reward preview owner in Release architecture.\nconst releasePreviewArchitecture={\n sha256:'4a622b868cadc22316cb7396ed31178bbe32ca58e15cbf6596f53cca4c755bf9',\n gitBlob:'7e5927ec6626673d9c06023bf1999b4ded03723d',\n};\nfunction matchesReleasePreviewArchitecture(source){\n if(typeof source!=='string')return false;\n const lf=normalize(source);\n return !lf.includes('\\r')&&(source===lf||source===lf.replaceAll('\\n','\\r\\n'))&&\n  exactSourceMatches(lf,releasePreviewArchitecture);\n}\nexport function preAcceptedPr323Source(path,source){"
+  },
+  {
+   "at": 149,
+   "before": " if(path==='config/architecture.json'&&exactSourceMatches(source,releaseArchitecture))return source;",
+   "after": " if(path==='config/architecture.json'&&\n  (exactSourceMatches(source,releaseArchitecture)||matchesReleasePreviewArchitecture(source)))return source;"
+  }
+ ]
+});
+function beforeReleasePreviewLegacyConfigFixture(path,raw){
+ const {path:owner,current,previous,hunks}=releasePreviewLegacyConfigFixture;
+ if(path!==owner)return raw;
+ const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
+ if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+  !exactSourceMatches(lf,current))return raw;
+ const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,lf);
+ assert(exactSourceMatches(prior,previous),'exact pre-preview PR323 legacy adapter');
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return buffered?Buffer.from(restored):restored;
+}
+
+const formationReplayContinuation=Object.freeze({
+ "path": "tests/encounter-formation-source-epoch.test.mjs",
+ "beforeSha256": "b272d2bed86eea32b1db4e0627990b57f2497e940a0094ac65cbd63b29fd5f0d",
+ "beforeBlob": "1680aa396a2188621c444bbdfb3891e9a8555eae",
+ "afterSha256": "c1cccb61e7c3211494d19cdfc45e7c758badb2f6a2a889a7e45e9bda1ad35e5a",
+ "afterBlob": "1379e8453b0e53d39d3462db5eb6695e5e7c5e83",
+ "hunks": [
+  {
+   "at": 8,
+   "before": "import {exactSourceMatches} from './helpers/source-fingerprint.mjs';",
+   "after": "import {exactSourceMatches} from './helpers/source-fingerprint.mjs';\nimport {beforeReleaseEnemyClearance} from './helpers/release-enemy-clearance-source.mjs';"
+  },
+  {
+   "at": 224,
+   "before": "  assert((raw===lf||raw===lf.replaceAll('\\n','\\r\\n'))&&exactSourceMatches(lf,releaseRepairOwners[file]),",
+   "after": "  const input=beforeReleaseEnemyClearance(file,lf);\n  assert((raw===lf||raw===lf.replaceAll('\\n','\\r\\n'))&&exactSourceMatches(input,releaseRepairOwners[file]),"
+  }
+ ]
+});
+function beforeFormationReplayContinuation(path,raw){
+ const row=formationReplayContinuation;
+ if(path!==row.path)return raw;
+ const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
+ if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+    !exactSourceMatches(lf,{sha256:row.afterSha256,gitBlob:row.afterBlob}))return raw;
+ const prior=restoreExactFixtureHunks(row,path,lf);
+ assert(exactSourceMatches(prior,{sha256:row.beforeSha256,gitBlob:row.beforeBlob}),'exact pre-clearance Formation test fixture');
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return buffered?Buffer.from(restored):restored;
+}
+
+const releaseInventoryReplayTests=Object.freeze({
+ "tests/lua/shockwave_feedback.lua": {
+  "path": "tests/lua/shockwave_feedback.lua",
+  "beforeSha256": "4f774854b232d93d42b95a5a341a2c93eeeaa8a790fbdb0a363743c6e2943251",
+  "beforeBlob": "b9b56573863fd89e765a5e1c857152a86e487975",
+  "afterSha256": "d121bda4f1e1a9bada7239abfab19c486d53b5affb8e6932ca39e781c97e57c1",
+  "afterBlob": "f0abbaa6b9e6f6a82a21b556d72d6c010ba51a5d",
+  "hunks": [
+   {
+    "at": 21,
+    "before": "        local info=p:GetChild('statusInfo');assert(info.visible)\n        assert(info:GetChild('name1').text:find('虚弱',1,true))\n        assert(info:GetChild('name2').text:find('易伤',1,true))\n        assert(info:GetChild('name3').text:find('消耗',1,true))\n        event('card1','exit',7)\n        local first=s.enemies[1]",
+    "after": "        local info=p:GetChild('statusInfo');assert(info.visible)\n        local tips=info:GetChild('powerTips');assert(tips.visible)\n        local expected={'虚弱','易伤','消耗'}\n        for i,title in ipairs(expected) do\n            local tip=tips:GetChild('tip'..i);assert(tip.visible)\n            local copy=tip:GetChild('copy').text\n            eq(copy:match('^<color=[^>]+>(.-)</color>'),title,'keyword row '..i)\n            assert(copy:match('</color>\\n(.+)'),'keyword explanation '..i)\n        end\n        assert(not tips:GetChild('tip4').visible,'exactly three keyword rows')\n        event('card1','exit',7)\n        assert(not info.visible,'card hover closes on exit')\n        local first=s.enemies[1]"
+   }
+  ]
+ },
+ "tests/ci-reviewed-lfs.test.mjs": {
+  "path": "tests/ci-reviewed-lfs.test.mjs",
+  "beforeSha256": "2a9a520742fc514b7edfad5ae8b636caf5834cfd8e7c8cd49b971ea054a9c119",
+  "beforeBlob": "0d61e4d967a2a9946cd2adb9d32762064215a73c",
+  "afterSha256": "f3850d517f008e9e94862b7bf6fca19bc0eb08cec5f546fce091068a0702727a",
+  "afterBlob": "7cdab5da6e936a557c5a4f6a27e8ffb118be9ce8",
+  "hunks": [
+   {
+    "at": 409,
+    "before": " const run=(cwd,args,input,extra={})=>{const result=spawnSync('git',args,{cwd,input,env:{...env,...extra},encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:8*1024*1024});assert.equal(result.status,0,result.stdout+result.stderr);return result.stdout.trim();};",
+    "after": " const run=(cwd,args,input,extra={})=>{const result=spawnSync('git',args,{cwd,input,env:{...env,...extra},encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:8*1024*1024});assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);return result.stdout.trim();};"
+   },
+   {
+    "at": 413,
+    "before": " run(source,['add','--force','.']);",
+    "after": " // These fixture files are already canonical LFS pointers. Bypass only the host\n // LFS clean driver for this initial bulk add, not Git's text/attribute rules.\n run(source,['-c','filter.lfs.process=','-c','filter.lfs.clean=','-c','filter.lfs.required=false','add','--force','.']);"
+   }
+  ]
+ },
+ "tests/room-ui-source-epoch.test.mjs": {
+  "path": "tests/room-ui-source-epoch.test.mjs",
+  "beforeSha256": "feb48d79e83e2bf0f0e3dc3c992b4247bb8f5ec9e626a7a6bfad530c76c7118f",
+  "beforeBlob": "64bb184b63bda96a35bb9c4fafe2986c3bd80543",
+  "afterSha256": "9b1541642cea6a63ef09393c2096a6e99c15f941d8d56f02b577acedae7a0e22",
+  "afterBlob": "dff1058fdcb4b2b579f4ce1e071d5b8759294a61",
+  "hunks": [
+   {
+    "at": 78,
+    "before": " assertActorFocusInventory(liveLua,currentRaw);",
+    "after": " assertActorFocusInventory(liveLua,currentRaw,{releaseDetails:true});"
+   },
+   {
+    "at": 81,
+    "before": " const reviewed=reviewedStsStyleInventory(['config/architecture.json',...liveLua],currentRaw);",
+    "after": " const reviewed=reviewedStsStyleInventory(['config/architecture.json',...liveLua],currentRaw,{releaseDetails:true});"
+   }
+  ]
+ },
+ "tests/sts-style-source-epoch.test.mjs": {
+  "path": "tests/sts-style-source-epoch.test.mjs",
+  "beforeSha256": "c63fff45f811b6c1e9abe11c29503b5cc6eb447abab0da044d07cc914c50841c",
+  "beforeBlob": "aea9ea1ede0a23d2ddfb8cae38b34aee239206e2",
+  "afterSha256": "089b8f5c2d6c60b75fbc130fbb8fdbc7bc3ee34aaf7c719f59f69309553bbf2d",
+  "afterBlob": "70797267a5f96bc3b15b339a1683800dcea936ce",
+  "hunks": [
+   {
+    "at": 138,
+    "before": " const inventory=reviewedStsStyleInventory(actual,readProduction);",
+    "after": " const inventory=reviewedStsStyleInventory(actual,readProduction,{releaseDetails:true});"
+   },
+   {
+    "at": 144,
+    "before": "  assert.throws(()=>reviewedStsStyleInventory(actual.filter(owner=>owner!==path),readProduction),inventoryError);\n  assert.throws(()=>reviewedStsStyleInventory([...actual,path],readProduction),inventoryError);",
+    "after": "  assert.throws(()=>reviewedStsStyleInventory(actual.filter(owner=>owner!==path),readProduction,{releaseDetails:true}),inventoryError);\n  assert.throws(()=>reviewedStsStyleInventory([...actual,path],readProduction,{releaseDetails:true}),inventoryError);"
+   },
+   {
+    "at": 147,
+    "before": "   assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===path?invalid:readProduction(owner)),",
+    "after": "   assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===path?invalid:readProduction(owner),{releaseDetails:true}),"
+   },
+   {
+    "at": 151,
+    "before": "  assert.throws(()=>reviewedStsStyleInventory([...actual,retired],readProduction),/legacy StS runtime module must stay absent/);\n  assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===retired?'return {}':readProduction(owner)),/legacy Selection owner must stay absent/);",
+    "after": "  assert.throws(()=>reviewedStsStyleInventory([...actual,retired],readProduction,{releaseDetails:true}),/legacy StS runtime module must stay absent/);\n  assert.throws(()=>reviewedStsStyleInventory(actual,owner=>owner===retired?'return {}':readProduction(owner),{releaseDetails:true}),/legacy Selection owner must stay absent/);"
+   }
+  ]
+ }
+});
+const releaseLuaInventoryReplayTest=Object.freeze({
+ "path": "tests/sts-style-source-epoch.test.mjs",
+ "beforeSha256": "089b8f5c2d6c60b75fbc130fbb8fdbc7bc3ee34aaf7c719f59f69309553bbf2d",
+ "beforeBlob": "70797267a5f96bc3b15b339a1683800dcea936ce",
+ "afterSha256": "2146550fcd64ee2e19bab94e1a5e7d24614097839f914a20a9879783b7fbba37",
+ "afterBlob": "3e086b70aca8ec0ac76f4fe7afcbe8104e2c3eb4",
+ "hunks": [
+  {
+   "at": 50,
+   "before": " const liveLuaAdditions=['tests/lua/battle_ui_publication.lua','tests/lua/card_body_catalog.lua',",
+   "after": " const stsDetailLuaAdditions=new Set(['tests/lua/event_option_preview.lua',\n  'tests/lua/sts_browse_keywords.lua','tests/lua/sts_forge_keywords.lua']);\n const liveLuaAdditions=[...stsDetailLuaAdditions,'tests/lua/battle_ui_publication.lua','tests/lua/card_body_catalog.lua',"
+  },
+  {
+   "at": 59,
+   "before": "  const prior=beforeShopEntryInventory(paths,'lua',read);",
+   "after": "  // The live check above requires every added file exactly once and authenticates\n  // its full source; only the old Shop Entry replay predates these three.\n  const prior=beforeShopEntryInventory(paths.filter(path=>!stsDetailLuaAdditions.has(path)),'lua',read);"
+  },
+  {
+   "at": 72,
+   "before": "   assert.throws(()=>historicalLua(rawLua,(file,encoding)=>file===path?foreign:readFileSync(file,encoding)),/fresh .*?(?:test|source)/);",
+   "after": "   assert.throws(()=>historicalLua(rawLua,(file,encoding)=>file===path?foreign:readFileSync(file,encoding)),\n    stsDetailLuaAdditions.has(path)?{message:'fresh STS detail Lua coverage: '+path}:/fresh .*?(?:test|source)/);"
+  }
+ ]
+});
+function beforeReleaseInventoryReplayTest(path,raw,row){
+ if(!row||path!==row.path)return raw;
+ const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
+ if(typeof source!=='string'||buffered&&!raw.equals(Buffer.from(source)))return raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+    !exactSourceMatches(lf,{sha256:row.afterSha256,gitBlob:row.afterBlob}))return raw;
+ const prior=restoreExactFixtureHunks(row,path,lf);
+ assert(exactSourceMatches(prior,{sha256:row.beforeSha256,gitBlob:row.beforeBlob}),'exact pre-preview release inventory test fixture');
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return buffered?Buffer.from(restored):restored;
+}
+
+const formationMapReplayTest=Object.freeze({
+ "path": "tests/encounter-formation-source-epoch.test.mjs",
+ "beforeSha256": "c1cccb61e7c3211494d19cdfc45e7c758badb2f6a2a889a7e45e9bda1ad35e5a",
+ "beforeBlob": "1379e8453b0e53d39d3462db5eb6695e5e7c5e83",
+ "afterSha256": "75653c9f3cbbf5738d608b0208151323c2b4d84b23a95c2585bca73a32fe2502",
+ "afterBlob": "996c9383b8467637d64f8b2f68879cf4f4e19be3",
+ "hunks": [
+  {
+   "at": 9,
+   "before": "import {beforeReleaseEnemyClearance} from './helpers/release-enemy-clearance-source.mjs';",
+   "after": "import {beforeReleaseEnemyClearance} from './helpers/release-enemy-clearance-source.mjs';\nimport {beforeMapDeckSource} from './helpers/release-map-deck-source.mjs';"
+  },
+  {
+   "at": 45,
+   "before": "  const readComponent=file=>jointUiSourceAt(file,beforePc13ThenV2UiHudSource(file,readPrior(file),observe),'component');",
+   "after": "  const mapOwner='src/lua/abyss_map_ui.lua';\n  const readComponent=file=>{\n   if(file===mapOwner){\n    const live=observe(file);\n    const checked=beforeMapDeckSource(file,live,observe);\n    assert(exactSourceMatches(checked,{sha256:'fb810b72598b856b1c28b9c9fedd52642fed5052a5670a6aebe84f0d28def11b',gitBlob:'6908675cbbd22c020ea7bdea316c2b600481bc49'}),\n     'exact checked Map Deck owner before replaying the sealed Component UI input');\n    return componentUiSourceEpoch.proof.current[file].source;\n   }\n   return jointUiSourceAt(file,beforePc13ThenV2UiHudSource(file,readPrior(file),observe),'component');\n  };"
+  },
+  {
+   "at": 168,
+   "before": "  /fresh Formation raw owner: src\\/lua\\/abyss_battle_actions.lua/);",
+   "after": "  /fresh Formation raw owner: src\\/lua\\/abyss_battle_actions.lua/);\n rawDrift='src/lua/abyss_map_ui.lua';\n assert.throws(()=>withFormationRead(()=>assert.fail('drifted raw map authorized the old view')),\n  /fresh Formation raw owner: src\\/lua\\/abyss_map_ui.lua/);"
+  }
+ ]
+});
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeReleaseInventoryReplayTest(path,raw,formationMapReplayTest);
+ raw=beforeReleaseInventoryReplayTest(path,raw,releaseLuaInventoryReplayTest);
+ raw=beforeReleaseInventoryReplayTest(path,raw,Object.hasOwn(releaseInventoryReplayTests,path)&&releaseInventoryReplayTests[path]);
+ raw=beforeFormationReplayContinuation(path,raw);
+ raw=beforeReleasePreviewLegacyConfigFixture(path,raw);
+ if(path==='tests/integration-source-epoch.test.mjs'||path==='scripts/node-ui-layout.mjs'||
+    path==='tests/official-background-build.test.mjs'||path==='tests/native-ui-theme.test.mjs'||
+    path==='tests/watcher-actor-boundary.test.mjs'||path==='tests/defect-actor-boundary.test.mjs')
+  raw=beforeReleaseCandidateCiSource(path,raw);
+ raw=beforeSessionMenuHistoryRepair(path,raw);
  // Current integration authenticates the live delivery owner through its own archive.
  if(path==='scripts/verify-delivery.mjs'&&!reviewedBuild)return raw;
  raw=beforeReleaseEnemyClearance(path,beforeReleaseMetadata(path,raw));

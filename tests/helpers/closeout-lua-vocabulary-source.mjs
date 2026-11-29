@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
+import {beforeReleaseCandidateCiSource,releaseCandidateCiPriorIdentity} from './release-v220-ci-repair-source.mjs';
 import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
 import {beforeDetachedReleaseBackflow} from './release-detached-backflow-source.mjs';
 
@@ -76,6 +77,9 @@ export function readCloseoutLuaVocabularyReceipt(path,digest,readCurrent){
  if(sourcePath!==path)assert.throws(()=>readCurrent(path,'utf8'),{code:'ENOENT'},'renamed closeout Lua receipt input reappeared: '+path);
  const current={sha256:row.afterSha256,gitBlob:row.afterBlob};
  let live=beforeReleaseClosureFixture(sourcePath,readCurrent(sourcePath,'utf8'));
+ if((sourcePath==='tests/lua/card_help_release.lua'||sourcePath==='tests/lua/relic_upgrade_feedback.lua')&&
+    current.gitBlob===releaseCandidateCiPriorIdentity(sourcePath)?.gitBlob)
+  live=beforeReleaseCandidateCiSource(sourcePath,live);
  // Relic fixture history and the copier share the same authenticated inverse.
  if(sourcePath==='tests/helpers/relic-query-source-inverse.mjs'&&typeof live==='string')
   live=beforeDetachedReleaseBackflow(sourcePath,Buffer.from(live)).toString('utf8');

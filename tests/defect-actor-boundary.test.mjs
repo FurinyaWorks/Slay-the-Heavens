@@ -178,7 +178,8 @@ test('all original 345 modules plus the admitted idle retain complete graphs and
  assert.throws(()=>capabilityPreStyle(extra),/complete live source inventory/,'preStyle must reject rather than drop unknown live source owners');
  for(const path of Object.keys(detailUiOwners)){
   const checked=discoverSources();
-  const raw=checked[path];
+  // Build explicit EOL variants from LF regardless of the checkout format.
+  const raw=checked[path].replaceAll('\r\n','\n');
   checked[path]=raw.replaceAll('\n','\r\n');
   assert.equal(beforeDetailUiInventory(Object.keys(checked),p=>checked[p]).includes(path),false,'exact CRLF UI successor: '+path);
   checked[path]=raw.replace('\n','\r\n');

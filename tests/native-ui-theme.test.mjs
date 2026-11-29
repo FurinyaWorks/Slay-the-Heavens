@@ -43,10 +43,14 @@ test('native image colours serialize as RGB with independent opacity', () => {
     if (control.opacity !== undefined) assert.ok(control.opacity >= 0 && control.opacity <= 1);
   });
   const node = nodeLayout().controls[0].children;
-  const veils = [];
-  walk(node, control => { if (control.name === 'veil') veils.push(control); });
-  assert.equal(veils.length, 34, 'shop, legacy picker and twelve-card forge veils use the supported colour representation');
-  for (const veil of veils) {
+  const veils = [], eventCardVeils = [];
+  walk(node, (control, path) => {
+    if (control.name === 'veil')
+      (path === 'eventView/previewCard/veil' ? eventCardVeils : veils).push(control);
+  });
+  assert.equal(veils.length, 34, 'shop, legacy picker and twelve-card forge retain all original veils');
+  assert.equal(eventCardVeils.length, 1, 'only the event preview card adds a veil at its authored path');
+  for (const veil of [...veils, ...eventCardVeils]) {
     assert.equal(veil.colour, nativeTheme.color.backdropVeil.slice(0, 7));
     assert.equal(veil.opacity, parseInt(nativeTheme.color.backdropVeil.slice(7), 16) / 255);
   }
@@ -116,6 +120,7 @@ test('host preserves the approved battle and scrollable map while composing node
   theme.layout.nativeNode.topBar.hp[2]+=12;
   theme.layout.nativeNode.topBar.gold[0]+=8;
   theme.canvas.base = [1600, 900];
+  Object.assign(theme.layout.powerTips, {width:280,padding:9,font:22,fill:'#334455',border:'#556677'});
   const panels = gameLayout(theme).controls, battle = find(panels, 'battlePanel').children;
   const approvedBattle = find(battleLayout().controls, 'stage').children;
   // Only the host's two read-only resource hit areas may extend the approved tree.
@@ -160,12 +165,26 @@ test('host preserves the approved battle and scrollable map while composing node
     mapGeometry(theme).maxNodes);
   assert.equal(find(find(panels, 'nodePanel').children, 'confirm').size[0], 220);
   assert.equal(find(find(panels, 'menuPanel').children, 'start').position[1], -220);
-  // Page/overlay roots still fill the canvas. The reward-return control is
-  // a standalone button on the same stage, with its own themed touch region.
+  // Page/overlay roots still fill the canvas. The reward return and passive
+  // keyword tooltip are the two compact stage siblings, not full-page roots.
   const rewardReturn = find(panels, 'combatRewards');
   assert.ok(rewardReturn, 'the standalone reward-return action must exist');
-  panels.filter(panel => panel !== rewardReturn).forEach(panel =>
+  const tips = panels.filter(panel => panel.name === 'cardKeywordTip');
+  assert.equal(tips.length, 1, 'exactly one standalone keyword tooltip');
+  const [tip] = tips;
+  panels.filter(panel => panel !== rewardReturn && panel !== tip).forEach(panel =>
     assert.deepEqual(panel.size, theme.canvas.base, `${panel.name}: full-page root`));
+  const {width, padding, font, fill, border} = theme.layout.powerTips;
+  const height = theme.layout.nativeText.lineHeight;
+  assert.deepEqual(tip, {name:'cardKeywordTip', kind:'container', size:[width,height], visible:false, children:[
+    {name:'border',kind:'image',position:[0,0],size:[width,height],image:theme.image.rect,colour:border,raycastTarget:false},
+    {name:'plate',kind:'image',position:[0,0],size:[width-2,height-2],image:theme.image.rect,colour:fill,raycastTarget:false},
+    {name:'copy',kind:'text',position:[0,0],size:[width-2*padding,height],raycastTarget:false,
+      text:{content:'',fontSize:font,colour:theme.color.text,align:'left',valign:'top',autoSize:false,minFontSize:font}},
+  ]}, 'keyword tip uses the compact themed geometry and consumes no input');
+  const tipIndex = panels.indexOf(tip);
+  assert.equal(panels[tipIndex-1]?.name, 'choicePanel', 'keyword tip sits over the choice panel');
+  assert.equal(panels[tipIndex+1]?.name, 'prologuePanel', 'keyword tip remains below later stage layers');
   for (const currentTheme of [nativeTheme, theme]) {
     const action = find(gameLayout(currentTheme).controls, 'combatRewards');
     const frame = currentTheme.layout.battleRewards.return;

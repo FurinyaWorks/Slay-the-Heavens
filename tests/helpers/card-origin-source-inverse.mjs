@@ -25,7 +25,8 @@ export function normalizeCardOriginReleaseArchitecture(path,source,readSource=re
  if(path!==architecturePath||typeof source!=='string'||!uniformLayout(source)||exactSourceMatches(source,releaseArchitecture))return source;
  try{
   const input=architectureSourceFormat(path,source);
-  if(!input.tokensEqual)return source;
+  // Foreign token streams cannot authorize a read of this checkout.
+  if(!input.tokensEqual||!exactSourceMatches(input.formatted,releaseArchitecture))return source;
   const live=readSource(path);
   if(typeof live!=='string'||!uniformLayout(live)||!exactSourceMatches(live,releaseArchitecture))return source;
   const canonical=architectureSourceFormat(path,live);

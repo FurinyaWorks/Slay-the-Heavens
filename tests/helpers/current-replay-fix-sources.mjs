@@ -2787,9 +2787,74 @@ function beforeGameUiPortraitTrace(path,source){
  return source===current?prior:prior.replaceAll('\n','\r\n');
 }
 
+// The #1080 additions are admitted only in the Actor test's current view.
+const actorFocusDetailRepair=Object.freeze({
+ "path": "tests/actor-damage-pipeline.test.mjs",
+ "beforeSha256": "52fe8390ef0c92d7a81647fb8201dfdb069a7ccd4d4e6088e6f8991bd9bc3bac",
+ "afterSha256": "495bd982edd16efc5e2b38f92b03f0f17a6099e34d5ad6452081d3de53db9d34",
+ "beforeBlob": "fefdd9d1fd478bacd04498b9528d20e19ee9bdf9",
+ "afterBlob": "a570d5e533baf777ac11a89cf245ff7fa8a42dbe",
+ "hunks": [
+  {
+   "at": 9,
+   "count": 22,
+   "before": "import {luaString} from '../scripts/build-lua-data.mjs';\nimport {assertActorFocusInventory,assertDevelopBackflowCurrent,authenticateDevelopBackflow,beforeDevelopBackflow} from './helpers/develop-release-backflow-source.mjs';"
+  },
+  {
+   "at": 40,
+   "count": 13,
+   "before": "  const config='config/architecture.json';\n  const read=path=>readFileSync(path,'utf8').replaceAll('\\r\\n','\\n');\n  const paths=readdirSync('src/lua').filter(path=>path.endsWith('.lua')).map(path=>'src/lua/'+path);\n  assertActorFocusInventory(paths,read);"
+  }
+ ]
+});
+function beforeActorFocusDetailRepair(path,raw){
+ const proof=actorFocusDetailRepair;
+ if(path!==proof.path||typeof raw!=='string')return raw;
+ const source=raw;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+  !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return raw;
+ const lines=lf.split('\n');
+ const hunks=proof.hunks.map(({at,count,before})=>({at,before,after:lines.slice(at,at+count).join('\n')}));
+ const prior=restoreExactFixtureHunks({...proof,hunks},path,lf);
+ if(!exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}))throw Error('invalid exact fixture predecessor: '+path);
+ const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
+ return restored;
+}
+
+const hostedRewardLaneFixture=Object.freeze({
+ "path": "tests/reward-query-boundary-source.test.mjs",
+ "beforeSha256": "2eacd8d9d134eebb67a15b93e929f9831af0061fdbfe2153ae2ba09efe5663a7",
+ "beforeBlob": "d9d594d52229da3e95b7759c64b040c64cfeaa77",
+ "afterSha256": "c0db3e2c9d0b366e899e13af9f5624f07caaeb5b58f4e337382b6ffd7ef21973",
+ "afterBlob": "a5542dc4357c37441eff79244d98ea5a646227af",
+ "hunks": [
+  {
+   "at": 196,
+   "before": "  hosts=paths.filter((_,position)=>position%2===index);\n }else if(process.platform==='win32'&&process.env.GITHUB_ACTIONS==='true'&&process.env.RUNNER_ENVIRONMENT==='github-hosted'\n  &&availableParallelism()>=2&&!hasTestNameFilter()){\n  // This case alone used over 35 minutes in Windows job 137628123978.\n  const outcomes=await Promise.allSettled([0,1].map(index=>runIsolatedTest(import.meta.url,",
+   "after": "  hosts=paths.filter((_,position)=>position%2===index);\n }else if((process.platform==='win32'||process.platform==='linux'&&availableParallelism()>=4)\n  &&process.env.GITHUB_ACTIONS==='true'&&process.env.RUNNER_ENVIRONMENT==='github-hosted'\n  &&availableParallelism()>=2&&!hasTestNameFilter()){\n  // Keep coverage and split the four hosts on supported hosted runners.\n  const outcomes=await Promise.allSettled([0,1].map(index=>runIsolatedTest(import.meta.url,"
+  }
+ ]
+});
+// The Linux executor changes only the live test; historical replay still sees
+// the exact prior test source before applying its existing bound inverse.
+function beforeHostedRewardLaneFixture(path,source){
+ const proof=hostedRewardLaneFixture;
+ if(path!==proof.path||typeof source!=='string')return source;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+    !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return source;
+ const prior=restoreExactFixtureHunks(proof,path,lf);
+ if(!exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}))
+  throw Error('invalid hosted Reward lane predecessor: '+path);
+ return source===lf?prior:prior.replaceAll('\n','\r\n');
+}
+
 // Retain at most one verified byte-for-byte projection per declared path.
 const lastVerifiedProjection=new Map();
 export function beforeCurrentReplayFixes(path, source){
+ source=beforeHostedRewardLaneFixture(path,source);
+ source=beforeActorFocusDetailRepair(path,source);
  source=beforeGameUiPortraitTrace(path,source);
  source=beforeCombinedCharacterBackflow(path,source);
  source=beforeOfficialCharacterBackflow(path,beforeApprovedUiEntrance(path,source));

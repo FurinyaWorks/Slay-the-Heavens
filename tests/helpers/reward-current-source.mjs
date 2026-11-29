@@ -15,6 +15,11 @@ const rewardHosts=Object.freeze({
  'src/lua/abyss_relic_choices.lua':{sha256:'0a56dd716ccd996d14e70b9e0239db7f749e753349248d41e92cbd166e324e4e',gitBlob:'ce47be3293cd3ee262971e51518bb827f2c9b3e3'},
  'src/lua/abyss_relic_pending.lua':{sha256:'471aafeb33a1868158723ce9e5ec231b12e186ae2f94e8de045cd1dc9c4a08d6',gitBlob:'5dfa1dd5f4aa68663770f565c3df1b50a87f08be'},
 });
+const eventPreviewConfig=Object.freeze({
+ sha256:'4a622b868cadc22316cb7396ed31178bbe32ca58e15cbf6596f53cca4c755bf9',
+ gitBlob:'7e5927ec6626673d9c06023bf1999b4ded03723d',
+});
+const eventPreviewConfigTokens='c1ee54706a79c23ccfb712c291282a07203011e7f8c8551f0248aa370b33bbf3';
 const configTokens='3924ed90aa88922ca9fc97df398cb67b7cf61892933901213ef911fc3b6f3e52';
 // The joined battle scenes change only these raw owners in the existing reward cohort.
 const joinedRewardOwners=Object.freeze({
@@ -152,6 +157,19 @@ function joinedRewardPredecessor(owner,raw){
 // Historical-only callers continue through the verifier they already use.
 export function currentRewardReplay(path,source,read){
  if(path!==config&&!Object.hasOwn(rewardHosts,path))return {source,read};
+ // Format tolerance belongs to the entry input only. Authenticate the live
+ // #1080 owner before the combined replay projects it to older snapshots.
+ if(path===config&&!exactJoinedRewardOwner(source,eventPreviewConfig)&&
+  sourceConfigLayoutMatches(source,eventPreviewConfigTokens)){
+  assert.equal(typeof read,'function','combined linked owner reader');
+  const raw=freshOwner(read,config);
+  assert(exactJoinedRewardOwner(raw,eventPreviewConfig),'combined linked owner identity: '+config);
+  return {source:raw,read(owner,...args){
+   const current=read(owner,...args);
+   if(owner===config)assert(exactJoinedRewardOwner(current,eventPreviewConfig),'combined linked owner identity: '+config);
+   return current;
+  }};
+ }
  const files=rewardSourceFiles(),anchor=files[config];
  const joinedInput=path===config&&(exactJoinedRewardOwner(source,joinedRewardOwners[config])
   ||sourceConfigLayoutMatches(source,joinedConfigTokens));

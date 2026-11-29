@@ -407,11 +407,13 @@ test('cold partial checkout checks all text and exact media pointers without dow
  const directory=mkdtempSync(join(tmpdir(),'media-ws-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
  const source=join(directory,'source'),clone=join(directory,'clone');mkdirSync(source);
  const env={...process.env,CI_COMPARISON_BASE:'',GIT_LFS_SKIP_SMUDGE:'1',GIT_TERMINAL_PROMPT:'0',GIT_NO_LAZY_FETCH:'1'};
- const run=(cwd,args,input,extra={})=>{const result=spawnSync('git',args,{cwd,input,env:{...env,...extra},encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:8*1024*1024});assert.equal(result.status,0,result.stdout+result.stderr);return result.stdout.trim();};
+ const run=(cwd,args,input,extra={})=>{const result=spawnSync('git',args,{cwd,input,env:{...env,...extra},encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:8*1024*1024});assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);return result.stdout.trim();};
  run(source,['init']);run(source,['config','user.name','Media CI fixture']);run(source,['config','user.email','media@example.invalid']);run(source,['config','core.longpaths','true']);run(source,['config','uploadpack.allowFilter','true']);run(source,['config','uploadpack.allowAnySHA1InWant','true']);
  for(const row of mediaFiles){const path=join(source,row.path);mkdirSync(resolve(path,'..'),{recursive:true});writeFileSync(path,mediaPointer(row));}
  writeFileSync(join(source,'.gitattributes'),readFileSync('.gitattributes'));writeFileSync(join(source,'source.txt'),'before\n');
- run(source,['add','--force','.']);
+ // These fixture files are already canonical LFS pointers. Bypass only the host
+ // LFS clean driver for this initial bulk add, not Git's text/attribute rules.
+ run(source,['-c','filter.lfs.process=','-c','filter.lfs.clean=','-c','filter.lfs.required=false','add','--force','.']);
  const small=mediaFiles.find(row=>row.path==='art/cards/shared/type-attack.png');
  const original=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAAgUlEQVR4nO3XsQnDMAAF0dNN4p1SZMYU2cmbJBO4MCj4iPx6CXGg4sNq9vfrM/M+ifMX9faJFfMFx4xL9oNi2+M5/r6gxEmcxEmcxEmcxEmcxEmcxEmcxEmcxEmcxI2zB2YMou3EFMgXlDiJkxV28dHnuXdxgcRJnMRJnFc/4La8LwVtFeMzsF6fAAAAAElFTkSuQmCC','base64');
  assert.equal(createHash('sha256').update(original).digest('hex'),small.sha256);assert(original.subarray(0,8000).includes(0));
