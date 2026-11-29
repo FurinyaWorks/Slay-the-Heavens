@@ -3,10 +3,35 @@ import assert from 'node:assert/strict';
 import {buildLuaData,luaString,toLua} from '../scripts/build-lua-data.mjs';
 import {buildUI} from '../scripts/build-ui.mjs';
 import {runLua} from '../scripts/test-lua.mjs';
-import {mkdtempSync,mkdirSync,readdirSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,readdirSync,readFileSync,rmSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
+import {beforeReleaseEnemyClearance,releaseEnemyClearanceStage} from './helpers/release-enemy-clearance-source.mjs';
+import {chapterBattleSceneReader} from './helpers/chapter-battle-scene-source.mjs';
+import {exactSourceMatches} from './helpers/source-fingerprint.mjs';
+
+test('relic paging theme restores the exact prior clearance input for historical reads',()=>{
+ const path='data/presentation/ui_theme.json';
+ const source=readFileSync(path,'utf8');
+ const prior=beforeReleaseEnemyClearance(path,source);
+ assert(exactSourceMatches(prior,{
+  sha256:'ecffd748962d2e8193599992639ab8ccc43018fd6ff2c7252c85a48ea31fdfb8',
+  gitBlob:'20e31d0c2b6d65d97fabbe16606f1d7ddbd8ccce',
+ }));
+ const lf=source.replaceAll('\r\n','\n');
+ assert.equal(releaseEnemyClearanceStage(path,lf),'current');
+ const crlf=lf.replaceAll('\n','\r\n');
+ assert.equal(beforeReleaseEnemyClearance(path,crlf),prior.replaceAll('\r\n','\n').replaceAll('\n','\r\n'));
+ assert.deepEqual(beforeReleaseEnemyClearance(path,Buffer.from(source)),Buffer.from(prior));
+ for(const bad of [lf+'\n',lf.replace('\n','\r\n'),lf.replace('[-583, 270]','[-582, 270]')]){
+  assert.equal(beforeReleaseEnemyClearance(path,bad),bad);
+  assert.equal(releaseEnemyClearanceStage(path,bad),undefined);
+ }
+ const historical=chapterBattleSceneReader(path,source,owner=>readFileSync(owner,'utf8'));
+ assert.equal(historical.read(path,'utf8'),historical.source);
+ assert.throws(()=>chapterBattleSceneReader(path,source,()=>lf+'\n'),/combined linked owner identity/);
+});
 
 test('relic pointer opens, pages, and closes without reopening on a stale close',()=>{
   buildLuaData();buildUI();

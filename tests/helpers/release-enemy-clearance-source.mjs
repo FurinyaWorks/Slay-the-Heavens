@@ -380,11 +380,53 @@ const changes = {
  }
 };
 
-export const releaseEnemyClearanceIdentity = path => Object.hasOwn(changes,path) ? changes[path].current : undefined;
+// The default relic paging fix and its historical reader preserve the prior Release inputs.
+const successorInputs = {
+ 'data/presentation/ui_theme.json': {
+  current:{sha256:'3064b9786b7747de554e6b03f9d96b3a0b9da36bb5f34f97093fa6ebc7e17c23',gitBlob:'4579798f475ca5a9758f4adddce4221e48af9e9f'},
+  previous:changes['data/presentation/ui_theme.json'].current,
+  hunks:[{at:1819,count:1,before:'      "bar": { "origin": [-584, 270], "step": 38, "disc": 34, "face": 30, "icon": 24, "count": 12, "tray": [-376, 270, 456, 38], "trayBorder": 1, "more": [10, 0, 56, 40] },'}],
+ },
+ 'tests/helpers/chapter-battle-scene-source.mjs': {
+  current:{sha256:'4b99dedda537ad0f729ebb4946b0003fe3dc67e5ed7681323565c630882a95b5',gitBlob:'8b11d26f4918ed0f9f82e1c9eb7052f74a78aebf'},
+  previous:changes['tests/helpers/chapter-battle-scene-source.mjs'].current,
+  hunks:[{at:907,count:1,before:'  const clearanceIdentity = releaseSource!==source ? releaseEnemyClearanceIdentity(path) : undefined;'}],
+ },
+ 'tests/lua/relic_view_input.lua': {
+  current:{sha256:'1e38796d82b0aead7e8da51e1252f061a50f827e0479ddc626b97c14d1cb2c93',gitBlob:'787488f94a1212e8afeb0fca8d9ca715a46c647a'},
+  previous:{sha256:'51c3fd87398467523b6216edc7fc481cfbd6ae915a79b94255d89ce2c5e2a79b',gitBlob:'b443bb5e0080870f73629d58b5e6563205f3830e'},
+  hunks:[
+   {at:18,count:27,before:"local previous,next=bar:GetChild('previous'):GetChild('hit'),bar:GetChild('next'):GetChild('hit')"},
+   {at:47,count:2,before:"assert(not tap(previous,1) and h.relicUI.barPage==1,'owned strip must stop at its first page')"},
+   {at:50,count:2,before:'local staleSlot={touchId=3}'},
+   {at:54,count:2,before:'slot.listeners.up(staleSlot)'},
+   {at:59,count:2,before:'assert(tap(slot,7) and opens==1 and h.relicUI.selectedIndex==capacity+1)'},
+   {at:75,count:3,before:"print('RELIC_POINTER_PASS next previous close bar')"},
+  ],
+ },
+ 'tests/relic-view-input.test.mjs': {
+  current:{sha256:'c0e9b337a6e26f074a0a5e1bd196ad0100787933d45b9321726f2094c9792958',gitBlob:'fd87c4a58eccb5fe4310f47dc92edfcadfda445e'},
+  previous:{sha256:'3d81f6f567a976437c867e242ef5f3beb03a68ccbfef39647af6f384bce4cf62',gitBlob:'8bf1c9021c1b5088a55ab68aa645e75bbcce7ae8'},
+  hunks:[
+   {at:5,count:1,before:"import {mkdtempSync,mkdirSync,readdirSync,rmSync} from 'node:fs';"},
+   {at:9,count:26,before:''},
+   {at:40,count:2,before:'});'},
+   {at:60,count:2,before:'});'},
+  ],
+ },
+};
+
+export function releaseEnemyClearanceIdentity(path,source) {
+ const baseline=Object.hasOwn(changes,path)?changes[path].current:undefined;
+ const next=Object.hasOwn(successorInputs,path)&&successorInputs[path];
+ return next && restoreReleaseInput(path,source,next)!==source ? next.current : baseline;
+}
 
 export function releaseEnemyClearanceStage(path,source) {
  const row=Object.hasOwn(changes,path)&&changes[path];
  if(!row||typeof source!=='string')return undefined;
+ const next=Object.hasOwn(successorInputs,path)&&successorInputs[path];
+ if(next)source=restoreReleaseInput(path,source,next);
  const lf=source.replaceAll('\r\n','\n');
  if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n'))return undefined;
  if(exactSourceMatches(lf,row.current))return 'current';
@@ -564,9 +606,7 @@ export function beforeStsDetailInput(path,raw){
  return prior===source?raw:buffered?Buffer.from(prior):prior;
 }
 
-export function beforeReleaseEnemyClearance(path,raw) {
- raw=beforeStsDetailInput(path,raw);
- const row=Object.hasOwn(changes,path)&&changes[path];
+function restoreReleaseInput(path,raw,row) {
  if(!row)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
  if(!exactSourceMatches(source,row.current)||buffered&&!Buffer.from(source).equals(raw))return raw;
@@ -578,4 +618,10 @@ export function beforeReleaseEnemyClearance(path,raw) {
  assert(exactSourceMatches(prior,row.previous),'exact pre-clearance release source: '+path);
  const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
  return buffered?Buffer.from(restored):restored;
+}
+
+export function beforeReleaseEnemyClearance(path,raw) {
+ raw=beforeStsDetailInput(path,raw);
+ raw=restoreReleaseInput(path,raw,Object.hasOwn(successorInputs,path)&&successorInputs[path]);
+ return restoreReleaseInput(path,raw,Object.hasOwn(changes,path)&&changes[path]);
 }
