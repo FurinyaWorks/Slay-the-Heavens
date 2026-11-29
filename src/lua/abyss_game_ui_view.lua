@@ -272,7 +272,7 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
         local returningFromDeck=coveredMapRun~=nil and coveredMapRun==run
         coveredMapRun=onMap and deckOpen and run or nil
         self.mapUI:setVisible(onMap and not deckOpen and not blocked,onMap,returningFromDeck,true)
-        if self.sessionPaused then self.mapUI:setNavigationEnabled(false) end
+        if self.sessionPaused and self.mapUI.navigationEnabled then self.mapUI:setNavigationEnabled(false) end
         child("mapPanel"):SetVisible(onMap)
         refreshMapResources(run)
     end

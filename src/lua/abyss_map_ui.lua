@@ -639,9 +639,12 @@ function M.new(root, map, onChoose, clickEvent, options)
         assert(type(enabled) == "boolean", "navigation enabled must be boolean")
         if not enabled then
             cancelDrag()
-            -- A covering deck already gates all map input and retains the map's
-            -- drawing. Repaint the navigation state when the map is uncovered.
-            if retainBackdrop and not self.visible then self.navigationEnabled=false;return end
+            -- Hidden routes and routes retained under the deck paint the new
+            -- navigation state when their owner shows the map again.
+            if not self.visible and (retainBackdrop or not root.visible) then
+                self.navigationEnabled=false
+                return
+            end
         end
         -- An explicit coordinator grant acknowledges any external map advance.
         if not chapterFor(self.map) then self:render() return false,"invalid_map_context" end
