@@ -868,7 +868,7 @@ export function beforeReleaseAdditionalInventory(paths,kind,read=readFileSync){
   const count=paths.filter(candidate=>candidate===path).length;
   if(!count)continue;
   assert.equal(count,1,'single added Release test: '+path);
-  const live=read(path,'utf8');
+  const live=beforeIntegrationPrTargets(path,read(path,'utf8'));
   if(kind==='lua'&&exactCurrentReleaseLuaFixture(path,live))continue;
   if(kind==='js'&&path!==gilCandidateTest&&Object.hasOwn(unifiedReleaseTestCurrent,path)
     &&exactCheckoutSource(live,unifiedReleaseTestCurrent[path]))continue;
