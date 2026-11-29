@@ -309,13 +309,17 @@ local function stableBattleRecovery(self,run,active)
     end
 end
 
+local function visibilityRunCurrent(self,run,battle)
+    return not self.disabled and self.run==run and (not run or run.combat==battle)
+end
+
 local function retireSupersededProjection(self,run)
     local view,deck=self.battleUI,self.deckUI
     local battle,revision=run and run.combat,view.rewardRender
     local mode,session,visible=self.mode,deck.openSession,deck.visible
     if not view:retireSupersededActors(run) then return true end
     -- Native destruction can reenter the Host or tear down every panel.
-    return not self.disabled and self.run==run and view.run==run and (not run or run.combat==battle)
+    return visibilityRunCurrent(self,run,battle) and view.run==run
         and view.rewardRender==revision and self.mode==mode and deck.openSession==session and deck.visible==visible
 end
 
@@ -392,7 +396,7 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             local pass,battle=visibilityPass,run and run.combat
             if syncNative then syncNative(run) end
             menu:SetVisible(inMenu and not self.characterOpen and not self.easterEggOpen)
-            if visibilityPass~=pass or self.disabled or self.run~=run or (run and run.combat)~=battle then
+            if visibilityPass~=pass or not visibilityRunCurrent(self,run,battle) then
                 return nil,nil,false
             end
             if not retireSupersededProjection(self,run) or visibilityPass~=pass then return nil,nil,false end
@@ -401,6 +405,7 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             -- continues to carry its own projection validity check.
             local recover=stableBattleRecovery(self,run,active)
             local coveredPaint=refreshBattleVisibility(run,deckOpen,potionOpen,active,pass,recover)
+            if visibilityPass~=pass or not visibilityRunCurrent(self,run,battle) then return nil,nil,false end
             local onFailure=siblingFailureRecovery(self,deckOpen,recover)
             recoverBattleVisibility(onFailure,refreshSiblingVisibility,run,deckOpen,potionOpen,blocked)
             return coveredPaint,recover
