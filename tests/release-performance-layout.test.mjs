@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {performanceLayout, verifyPerformanceLayoutSource, verifyNativePerformanceLayout} from '../scripts/runtime-baseline/release-performance-layout.mjs';
 
 const shared = JSON.parse(readFileSync(new URL('./fixtures/release-performance-v211-shared-scene.json', import.meta.url)));
-const legacySource = readFileSync(new URL('../scripts/v25-battle-scene.mjs', import.meta.url));
+// Match the formal verifier's committed Git bytes, not checkout line endings.
+const legacySource = execFileSync('git', ['show', 'HEAD:scripts/v25-battle-scene.mjs'],
+  {cwd:fileURLToPath(new URL('..', import.meta.url))});
 const readLegacy = path => {assert.equal(path, 'scripts/v25-battle-scene.mjs'); return legacySource;};
 
 test('accepts the approved v2.1 shared scene from the published GIL and frozen source', () => {

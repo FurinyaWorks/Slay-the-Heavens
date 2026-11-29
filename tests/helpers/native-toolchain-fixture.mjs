@@ -64,7 +64,8 @@ export function addClientTemplate({mapPath,name,...template}){
   AbyssMonsterActor:1073741849,AbyssMonsterPower:1073741850,AbyssOfficialBackgroundImage:1073741851,
   AbyssSelectionHalfTriangle:1073741852,AbyssBattlePileCard:1073741853,AbyssForgeCard:1073741854};
  if(!Object.hasOwn(indices,name))throw Error('Unregistered native template '+name);
- return {mapPath,templateIndex:indices[name]};
+ const templateIndex=name==='AbyssBattlePileCard'&&scenario().duplicateDeckIndex?indices.AbyssMonsterActor:indices[name];
+ return {mapPath,templateIndex};
 }
 export function addClientUi(args){
  fixtureRectangleWrite(args.ui??args);

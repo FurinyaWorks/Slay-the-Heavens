@@ -120,6 +120,13 @@ local function defeat()
     assert(F.statValue(root,'time')=='暂不可用','unverified native time must stay unavailable')
 end
 
+-- OnStart starts the real title reveal; its input gate opens on OnUpdate.
+assert(host.pageReveal:covered(),'native title must start covered')
+for _=1,80 do
+    if not host.pageReveal:covered() then break end
+    OnUpdate(0.05)
+end
+assert(not host.pageReveal:covered(),'native title reveal must finish before Start')
 assert(tap('menuPanel','start',1) and F.confirmStart(host))
 OnUpdate(3600) -- resume-like input, not evidence about a device clock
 defeat()
