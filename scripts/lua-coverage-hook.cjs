@@ -13,7 +13,10 @@ if (root && directory) {
   if (resolve(process.argv[1] || '.') === join(root, 'scripts/test-lua.mjs')) {
     if (process.argv[2]) process.env.STH_COVERAGE_FIXTURE = process.argv[2];
   }
-  if (process.env.STH_COVERAGE_FIXTURE) instrument(root, directory, process.env.STH_COVERAGE_FIXTURE);
+  if (process.env.STH_COVERAGE_FIXTURE) {
+    try { instrument(root, directory, process.env.STH_COVERAGE_FIXTURE); }
+    catch (error) { process.stderr.write(`Coverage hook unavailable: ${error.message}\n`); }
+  }
 }
 
 function instrument(root, directory, fixture) {
@@ -34,7 +37,7 @@ function instrument(root, directory, fixture) {
   const unknown = new Set();
   const errors = new Set();
   const setHook = luaApi.lua_sethook;
-  let states = 0, observed = false;
+  let states = 0, observed = false, traceFailed = false;
 
   function sourcePath(filename) {
     return relative(root, resolve(filename)).replaceAll('\\', '/');
@@ -73,7 +76,7 @@ function instrument(root, directory, fixture) {
     const hit = prototypes.get(proto);
     if (hit) hit.add(line);
     else if (hit === undefined) {
-      const name = to_jsstring(proto.source.getstr());
+      const name = proto.source ? to_jsstring(proto.source.getstr()) : '';
       const file = name.startsWith('@') && sourcePath(name.slice(1));
       if (file && Object.hasOwn(sources, file)) unknown.add(file);
       prototypes.set(proto, null);
@@ -85,15 +88,23 @@ function instrument(root, directory, fixture) {
     const state = createState();
     states++;
     // Fengari copies the hook into new coroutines.
-    setHook(state, recordLine, LUA_MASKLINE, 0);
+    try { setHook(state, recordLine, LUA_MASKLINE, 0); }
+    catch (error) { errors.add(`Cannot start line collection: ${error.message}`); }
     return state;
   };
   const dispatch = vm.luaD_hook;
   vm.luaD_hook = (state, event, line) => {
     // Fengari has already selected a line event. No Lua callback runs here,
     // so there is no stack frame to construct.
-    if (state.hook === recordLine && event === LUA_HOOKLINE) recordLine(state, line);
-    else dispatch(state, event, line);
+    if (state.hook === recordLine && event === LUA_HOOKLINE) {
+      if (!traceFailed) {
+        try { recordLine(state, line); }
+        catch (error) {
+          traceFailed = true;
+          errors.add(`Cannot attribute Fengari line events: ${error.message}`);
+        }
+      }
+    } else dispatch(state, event, line);
   };
   luaApi.lua_sethook = (lua, ...args) => {
     errors.add('A fixture replaced the Fengari coverage hook');
@@ -105,8 +116,10 @@ function instrument(root, directory, fixture) {
     if (!observed) errors.add('Fengari produced no coverage line events');
     const hits = Object.fromEntries([...files].map(([file, points]) =>
       [file, Object.fromEntries(Object.entries(points).map(([key, lines]) => [key, [...lines].sort((a,b) => a-b)]))]));
-    writeFileSync(join(directory, `${process.pid}-${threadId}.json`), JSON.stringify({
-      fixture, version, hits, unknown: [...unknown], errors: [...errors]
-    }), { flag: 'wx' });
+    try {
+      writeFileSync(join(directory, `${process.pid}-${threadId}.json`), JSON.stringify({
+        fixture, version, hits, unknown: [...unknown], errors: [...errors]
+      }), { flag: 'wx' });
+    } catch (error) { process.stderr.write(`Coverage trace unavailable: ${error.message}\n`); }
   });
 }

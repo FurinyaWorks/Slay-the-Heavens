@@ -102,3 +102,25 @@ node scripts/check-lua-coverage.mjs --suite /path/to/raw-lua-fixtures.txt
 LuaCov 0.17.0 在固定 Fengari 上调用不可用的 `io.open`。采集器订阅 Fengari 行事件，按 Lua 原型分别合并命中。可执行行来自同版本 VM 编译的行表，排除无源码语句的隐式末尾返回和附加指令。函数汇总只使用自身原型，AST 位置歧义、无法确认的来源以及缺测均保留 `unknown`。冻结回放从外部快照加载的 Lua 不计入现行源码命中。全程测量成功时，未加载的可测文件作为 `unloaded` 记录 0%。CRAP > 30 当前用于定位风险。
 
 比较 BASE 与 HEAD 时在各自工作树使用同一版本采集器和测试清单。保留 BASE JSON，再在 HEAD 增加 `--against /path/to/base-report.json`。测量规则、工具、测试路径、测试入口及两次采集完整性一致时，输出逐函数跨线变化并标明测试或生成输入变化。新路径或不同测试范围须另报。现有 Luacheck、CC 和 SCC 检查照常执行。
+
+### Full 分片采集与汇总
+
+现有 Windows Full 的 Lua 回归步骤可在 `map-ui-layout.mjs` 之后用以下命令执行原测试分片并采集。填写现有矩阵序号及总数，保留现有 `workers=2`。同一运行的分片使用相同 variant，至少绑定原生运行 ID、重试次数及执行池。
+
+```powershell
+$variant = "github:${env:GITHUB_RUN_ID}:${env:GITHUB_RUN_ATTEMPT}:windows-2025"
+node scripts/check-lua-coverage.mjs --capture-shard "1/8" --workers 2 --variant $variant
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+```
+
+在 workflow 中用 `matrix.shard` 和 `strategy.job-total` 替换示例 `1/8`。捕获保持原测试退出码并保留断言输出。用现有 Artifact action 保存 `build/lua-coverage-shards/shard-<序号>-of-<总数>.json`，artifact 名含运行 ID、重试次数及序号。下载各工件到独立子目录，保留重复分片供汇总识别。
+
+在同一提交的聚合作业中安装同版 Node 与锁定的依赖，准备聚合机的固定 Luacheck。合并只运行一次静态测量并读取已执行的 Lua 分片，不重跑回归或构建 Lua。Windows 生产端和 Linux 聚合端的文本哈希统一 LF，实际生产端的生成 Lua 和布局按原字节摘要跨分片复核。
+
+```sh
+shards="$(node -p 'JSON.parse(process.env.WINDOWS_SHARDS).length')"
+variant="github:$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT:windows-2025"
+node scripts/check-lua-coverage.mjs --merge-shards "$RUNNER_TEMP/lua-coverage" --shards "$shards" --workers 2 --variant "$variant"
+```
+
+`WINDOWS_SHARDS` 取现有 impact 输出的 Windows 分片 JSON。合并重新计算原分片清单与输入身份，完整输出仍为 `build/lua-coverage.json`。缺片、重复、用例失败、采集失败或混入其他产物时保持 `unknown`。本地探针可在捕获和汇总使用同一 `--suite` 清单。串行采集使用现有单 worker，每个 fixture 保留独立包装进程。接入前继续使用原有工作流和 Fast 路径。

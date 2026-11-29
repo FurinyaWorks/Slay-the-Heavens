@@ -6,8 +6,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { compareCoverage, mergeCoverage, reportCoverage } from '../../scripts/check-lua-coverage.mjs';
+import { compareCoverage, coverageDiagnostics, mergeCoverage, reportCoverage } from '../../scripts/check-lua-coverage.mjs';
 import { sha256 } from '../../scripts/evidence-files.mjs';
+import { readCoverageShards } from '../../scripts/lua-coverage-shards.mjs';
 import { measureSources } from '../../scripts/lua-quality-metrics.mjs';
 
 const require = createRequire(import.meta.url);
@@ -52,7 +53,7 @@ const metrics = measureSources(sources, [
   diagnostic(ambiguous, 1, 46, 'function', 1)
 ]);
 
-function visit(context, fixtures, { mutate, changeHook, impersonate } = {}) {
+function visit(context, fixtures, { mutate, changeHook, impersonate, unsupportedVm, diagnostics } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'sth-coverage-test-'));
   context.after(() => rmSync(root, { force: true, recursive: true }));
   const directory = join(root, 'output');
@@ -62,7 +63,7 @@ function visit(context, fixtures, { mutate, changeHook, impersonate } = {}) {
   for (const [file, text] of Object.entries(sources)) {
     writeFileSync(join(root, file), mutate && file === main ? text.replace('return 10', 'return 11') : text);
   }
-  writeFileSync(join(directory, 'plan.json'), JSON.stringify({ fengari: version,
+  writeFileSync(join(directory, 'plan.json'), JSON.stringify({ fengari: unsupportedVm ? 'unknown' : version,
     sources: Object.fromEntries(Object.entries(sources).map(([file, text]) => [file, sha256(text)])) }));
   for (const [fixture, argument] of Object.entries(fixtures)) {
     const load = impersonate ? `assert(load("return 10", "@${main}"))()`
@@ -75,6 +76,7 @@ function visit(context, fixtures, { mutate, changeHook, impersonate } = {}) {
       encoding: 'utf8', timeout: 10000 });
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
+    if (diagnostics) diagnostics.push(...coverageDiagnostics(result.stderr));
     assert.match(result.stdout, /^(10|11|20)\r?\n$/);
   }
   return readdirSync(directory).filter(file => file !== 'plan.json')
@@ -139,4 +141,63 @@ test('CRAP trends require the same tools and complete test paths', () => {
   assert.equal(compareCoverage({ ...current, status: 'unknown' }, baseline).status, 'unknown');
   assert.equal(compareCoverage({ ...current, tools: { collector: 'v2' } }, baseline).status, 'unknown');
   assert.equal(compareCoverage({ ...current, suite: { files: { second: 'new' } } }, baseline).status, 'unknown');
+});
+
+test('a missing second VM trace stays unknown and preserves both real test exits', context => {
+  const diagnostics = [];
+  const traces = visit(context, { first: 'true' }, { diagnostics });
+  const missing = visit(context, { first: '1' }, { unsupportedVm: true, diagnostics });
+  assert.deepEqual(missing, []);
+  assert.match(diagnostics.join(), /Coverage hook unavailable: Fengari coverage version mismatch/);
+  const merged = mergeCoverage(traces, ['first'], version, 0);
+  assert.deepEqual(merged.missing, []);
+  merged.errors.push(...diagnostics);
+  assert.ok(reportCoverage(sources, metrics, merged).every(module => module.state === 'unknown'));
+});
+
+test('shard artifacts require exact fixture partition, producer, checkout and variant', context => {
+  const traces = visit(context, { first: 'true', second: '1' });
+  const directory = mkdtempSync(join(tmpdir(), 'sth-shard-artifacts-'));
+  context.after(() => rmSync(directory, { force: true, recursive: true }));
+  const fixtureHashes = { first: sha256('a'), second: sha256('b') };
+  const plan = { count: 2, workers: 2, shards: [['first'], ['second']], digest: sha256('exact plan') };
+  const checkout = { identity: { revision: 'revision' }, sources: sha256('exact source inventory'),
+    tools: { fengari: version, collector: 'tool' } };
+  const variant = 'windows-run-attempt';
+  const producer = { platform: 'win32', arch: 'x64', mapLayout: sha256('map'),
+    generatedLua: { 'build/lua/runtime.lua': sha256('generated') } };
+  const shard = (index, file) => ({
+    index, count: 2, workers: 2, variant, plan: plan.digest, context: checkout, producer,
+    fixtures: { [file]: fixtureHashes[file] }, testStatus: 0, errors: [],
+    traces: traces.filter(trace => trace.fixture === file), durations: { [file]: 10 }
+  });
+  const save = (name, value) => writeFileSync(join(directory, name), JSON.stringify(value));
+  const merge = () => readCoverageShards(directory, plan, { context: checkout, variant, fixtureHashes });
+  const first = shard(1, 'first'), second = shard(2, 'second');
+  save('first.json', first);
+  assert.match(merge().errors.join(), /Missing coverage shard 2/);
+  save('second.json', second);
+  const result = merge();
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.traces.length, 2);
+  assert.deepEqual(result.producer, producer);
+  save('duplicate.json', second);
+  assert.match(merge().errors.join(), /Duplicate coverage shard 2/);
+  rmSync(join(directory, 'duplicate.json'));
+  for (const [changed, reason] of [
+    [{ variant: 'other-attempt' }, /different inputs/],
+    [{ plan: 'foreign' }, /different inputs/],
+    [{ workers: 1 }, /different inputs/],
+    [{ context: { identity: { revision: 'foreign' } } }, /different inputs/],
+    [{ context: { ...checkout, sources: sha256('different source inventory') } }, /different inputs/],
+    [{ fixtures: { second: sha256('different fixture') } }, /different inputs/],
+    [{ producer: { ...producer, mapLayout: sha256('different map') } }, /different producing host/],
+    [{ producer: { ...producer, platform: 'linux' } }, /different producing host/],
+    [{ testStatus: 1 }, /did not complete tests/],
+    [{ errors: ['failed hook'] }, /did not complete tests/],
+    [{ traces: first.traces }, /missing or misplaced fixture traces/]
+  ]) {
+    save('second.json', { ...second, ...changed });
+    assert.match(merge().errors.join(), reason);
+  }
 });
