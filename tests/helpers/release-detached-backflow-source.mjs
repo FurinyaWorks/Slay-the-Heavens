@@ -897,11 +897,16 @@ const portraitFeedbackFreshnessContinuations=Object.freeze([
   "path": "tests/helpers/release-enemy-clearance-source.mjs",
   "beforeSha256": "acff5dc73d52bed26a01f00da9fdbb4e03a9dc980ebf15cbd213220c89f94fdf",
   "beforeBlob": "b1e9fe22fb0878d9cced85f9f23b7420783abaf8",
-  "afterSha256": "70447f368a752816f9d608e5fdee2a6ca0f02e6fa4b93e99855ae02f5ec9d717",
-  "afterBlob": "139febc12664fbdbcad933566c43bc34f9d6f8cf",
+  "afterSha256": "61b23c449befef5b41dee55e282eecea4d1992403aa300e0aad8a0e03120ce22",
+  "afterBlob": "0b339a595d9f737904c32239de261d29ef7683f8",
   "hunks": [
    {
-    "at": 723,
+    "at": 386,
+    "before": " 'tests/helpers/release-entrance-owner-source.mjs': {",
+    "after": " 'tests/helpers/replay-reviewed-selection.mjs': {\n  current:{sha256:'28df1c87d01c6169666fd9f3f69734bca371c4d15e14b63440f3e3761e049592',gitBlob:'f33fdea7306c7c65e24e23ff9d50f17808352f39'},\n  previous:{sha256:'8e559a827f7b38a40082b5788c46d368497edfbd29dbcbfdc75aa5ba35f2fc35',gitBlob:'9ac20430030fdf2966f8de291c2f01213028f98d'},\n  hunks:[\n   {at:30,count:1,before:\" const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead((path,encoding)=>{\\n  const raw=read(path,encoding);\"},\n  ],\n },\n 'tests/helpers/release-entrance-owner-source.mjs': {"
+   },
+   {
+    "at": 730,
     "before": "export function beforeReleaseEnemyClearance(path,raw) {",
     "after": "const portraitFeedbackOwners=new Set([\n 'src/lua/abyss_traveler_portraits.lua',\n 'src/lua/abyss_monster_art.lua',\n 'src/lua/abyss_feedback_actor_painter.lua',\n]);\nexport function assertHotfixPortraitFeedbackCurrent(path,raw){\n if(portraitFeedbackOwners.has(path))\n  assert.notEqual(restoreReleaseInput(path,raw,successorInputs[path]),raw,'fresh current production owner: '+path);\n return raw;\n}\n\nexport function beforeReleaseEnemyClearance(path,raw) {"
    }
@@ -930,8 +935,8 @@ const portraitFeedbackFreshnessContinuations=Object.freeze([
   "path": "tests/helpers/ui-selection-current-source.mjs",
   "beforeSha256": "dc919904de33ee87f71f4029f50fb2620e5e7e59084cfc5261c06a7123f2a163",
   "beforeBlob": "2da1e93fd89766cd2c70e5fa5c4a2b411a781e5d",
-  "afterSha256": "f646ff640968fd2342b5d9eb36c388f582f0261d4d0669fe8f3165ee67c4b496",
-  "afterBlob": "807fd3b3cde8ac048d5eb60c814979135b3d33d6",
+  "afterSha256": "3dc4e1efd1e27813958268d087746e4915a61b6bec7ec049d49c64f834e57e0f",
+  "afterBlob": "92519e07cda6a423479bc1579265cdc8ec7e383a",
   "hunks": [
    {
     "at": 7,
@@ -939,9 +944,19 @@ const portraitFeedbackFreshnessContinuations=Object.freeze([
     "after": "import {assertHotfixPortraitFeedbackCurrent,beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';"
    },
    {
-    "at": 898,
-    "before": " return (path,encoding)=>{",
-    "after": " const readCurrent=(path,encoding)=>assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));\n return (path,encoding)=>{"
+    "at": 793,
+    "before": " if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,source,selectionRawEntranceReplay),returnedReadingReplay);",
+    "after": " if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,source),selectionRawEntranceReplay),returnedReadingReplay);"
+   },
+   {
+    "at": 814,
+    "before": "   const prior=path===selectionLayoutPath?beforeReleaseEnemyClearance(path,source):source;",
+    "after": "   const prior=path===selectionLayoutPath||path===returnedReadingReplayPath?beforeReleaseEnemyClearance(path,source):source;"
+   },
+   {
+    "at": 897,
+    "before": "export function checkedSelectionEntranceRead(read){",
+    "after": "export function checkedSelectionEntranceRead(read,project=(_path,source)=>source){\n const readCurrent=(path,encoding)=>project(path,assertHotfixPortraitFeedbackCurrent(path,read(path,encoding)));"
    },
    {
     "at": 900,

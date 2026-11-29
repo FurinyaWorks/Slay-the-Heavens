@@ -384,6 +384,13 @@ const changes = {
 
 // The default relic paging fix and its historical reader preserve the prior Release inputs.
 const successorInputs = {
+ 'tests/helpers/replay-reviewed-selection.mjs': {
+  current:{sha256:'28df1c87d01c6169666fd9f3f69734bca371c4d15e14b63440f3e3761e049592',gitBlob:'f33fdea7306c7c65e24e23ff9d50f17808352f39'},
+  previous:{sha256:'8e559a827f7b38a40082b5788c46d368497edfbd29dbcbfdc75aa5ba35f2fc35',gitBlob:'9ac20430030fdf2966f8de291c2f01213028f98d'},
+  hunks:[
+   {at:30,count:1,before:" const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead((path,encoding)=>{\n  const raw=read(path,encoding);"},
+  ],
+ },
  'tests/helpers/release-entrance-owner-source.mjs': {
   current:{sha256:'98b8369fb8724d2a512bf76cafae8a1d32a5a885e5f0262401f9f8193e601154',gitBlob:'c66e54d79372f69798ec463d3801848097931a2f'},
   previous:{sha256:'a74c303053062a39fa4731644758808026c8bce5024ff186c6017a016932f97b',gitBlob:'3dd525ff967f254417ab79d24638ea79895c0342'},

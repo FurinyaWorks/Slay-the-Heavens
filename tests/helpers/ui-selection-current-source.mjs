@@ -791,7 +791,7 @@ export function beforeSelectionReceiptSource(path,source){
  if(path===mapRouteIconFixturePath)source=beforeReleaseClosureFixture(path,source);
  if(path===selectionLayoutPath)source=beforeReceipt(path,beforeReleaseEnemyClearance(path,source),releaseSelectionOverlay);
  if(path===selectionLayoutPath)source=beforeReceipt(path,source,selectionLayoutCurrent);
- if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,source,selectionRawEntranceReplay),returnedReadingReplay);
+ if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,source),selectionRawEntranceReplay),returnedReadingReplay);
  if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);
  if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,currentDetachedCopier),tinyHouseTraceCopier);
  if(path===copierPath)source=beforeReceipt(path,source,releaseDetachedBackflowCopier);
@@ -812,7 +812,7 @@ export function checkedSelectionReceiptRead(read){
   const raw=read(path,encoding),binding=activeReceipt(path);
   if(binding){
    const source=decodedSelectionSource(raw);
-   const prior=path===selectionLayoutPath?beforeReleaseEnemyClearance(path,source):source;
+   const prior=path===selectionLayoutPath||path===returnedReadingReplayPath?beforeReleaseEnemyClearance(path,source):source;
    assert(uniformSelectionSource(source)&&exactSourceMatches(prior,binding.current),
     'fresh complete integration source: '+path);
   }
@@ -895,8 +895,8 @@ export function beforeSelectionNodeNoticeSource(path,raw){
  return Buffer.isBuffer(raw)?Buffer.from(prior):prior;
 }
 
-export function checkedSelectionEntranceRead(read){
- const readCurrent=(path,encoding)=>assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));
+export function checkedSelectionEntranceRead(read,project=(_path,source)=>source){
+ const readCurrent=(path,encoding)=>project(path,assertHotfixPortraitFeedbackCurrent(path,read(path,encoding)));
  return (path,encoding)=>{
   const raw=checkedReleaseEntranceOwner(path,readCurrent(path,encoding),readCurrent);
   if(!uiEntranceOwns(path))return raw;
