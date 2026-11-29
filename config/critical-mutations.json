@@ -48,5 +48,15 @@
     "caseName": "restored Winged Greaves path retains the full three-jump budget",
     "marker": "[ABYSS_ASSERT map-winged-replay:authorized jump restores]",
     "assertionSource": "assert(restored and restored.currentNodeId==map.currentNodeId,"
+  },
+  {
+    "id": "queued-one-live",
+    "source": "src/lua/abyss_combat.lua",
+    "before": "e.targetIndex=#live>0 and live[M.cardRandom(state,#live)]or nil",
+    "after": "e.targetIndex=#live>1 and live[M.cardRandom(state,#live)]or nil",
+    "test": "tests/lua/autoplay_lifecycle.lua",
+    "caseName": "random autoplay with one live target consumes exactly one draw and attacks that actor",
+    "marker": "[ABYSS_ASSERT queued-one-live:only live target takes damage]",
+    "assertionSource": "assert(live.hp==hp-6,"
   }
 ]
