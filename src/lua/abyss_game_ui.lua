@@ -84,9 +84,7 @@ function M.new(root, data, presentation, clickEvent, platform)
         cover.disableCursorEventPassthrough=true
         cover:GetChild('blocker'):AddCursorEventListener(clickEvent,function()return true end)
         local cancel=cover:GetChild('cancel'):GetChild('hit')
-        local function recover()return Navigation.recoverPage(self)end
-        self.recoverPage=recover
-        cancel:AddCursorEventListener(clickEvent,recover)
+        Navigation.bindRecovery(self,cancel,clickEvent,platform.cursorEvents)
     end
     local newSeed = platform.newSeed or function() return require("abyss_new_run_seed").next() end
     local bgm = Bgm.new(platform.music)

@@ -89,13 +89,65 @@ end
 function M.routeAllowsMenu(self)
     return not self.routeOpen or Theme.presentationProfile=='official-assets-first'
 end
-function M.recoverPage(self)
+local choiceFields={potion='pendingPotionChoice',pile='pendingPileChoice',discard='pendingDiscard',
+    hand='pendingHandChoice',scry='pendingScry'}
+local function liveCombatChoice(self,context)
+    local run=self.run
+    if not context or context.run~=run or context.battle~=run.combat then return false end
+    local battle=context.battle
+    local pending=battle[choiceFields[context.kind]]
+    return pending and pending==context.pending and pending.token==context.token
+        and run.combatGeneration==context.combatGeneration and battle.combatGeneration==context.combatGeneration
+        and battle.turn==context.turn and battle.phase=='player'
+end
+local function recoverPage(self)
     local gate=self.pageReveal
     if gate.state~='failed' or self.exitOpen and not self.routeOpen then return false end
-    if gate.intent.mandatoryChoice then return gate:retryChoice(PageReveal.intent(self)) end
+    if gate.intent.mandatoryChoice then
+        if gate.intent.page=='choicePanel' and not liveCombatChoice(self,gate.intent.overlayRevision) then return false end
+        return gate:retryChoice(PageReveal.intent(self))
+    end
     if self.routeOpen then return self:closeExit() end
     if self.deckUI.paged then return self:closeDeck() end
     return self:openMenu()
+end
+
+function M.bindRecovery(self,hit,clickEvent,cursor)
+    local gate=self.pageReveal
+    local press
+    local observed={} -- Some native hosts supply only Click for mouse or touch.
+    local function recover()
+        press=nil -- Any accepted input consumes the original preparation attempt.
+        return recoverPage(self)
+    end
+    self.recoverPage=recover
+    if not (cursor and cursor.CursorDown and cursor.CursorUp) then
+        hit:AddCursorEventListener(clickEvent,recover)
+        return
+    end
+    local function touch(event) return event and event.touchId end
+    hit:AddCursorEventListener(cursor.CursorDown,function(event)
+        local id=touch(event)
+        observed[id~=nil]=true
+        press={touch=id,epoch=gate.state=='failed' and gate.epoch}
+    end)
+    hit:AddCursorEventListener(cursor.CursorUp,function(event)
+        if press and press.touch==touch(event) then press.released=true end
+    end)
+    local function cancel(event)
+        if press and press.touch==touch(event) then press=nil end
+    end
+    for _,event in pairs({cursor.CursorExit,cursor.CursorEndDrag}) do hit:AddCursorEventListener(event,cancel) end
+    hit:AddCursorEventListener(clickEvent,function(event)
+        local id=touch(event)
+        if press and press.touch==id then
+            local token=press;press=nil
+            if not token.released or token.epoch~=gate.epoch then return false end
+        elseif observed[id~=nil] then
+            return false
+        end
+        return recover()
+    end)
 end
 
 function M.canOpenMenu(self)

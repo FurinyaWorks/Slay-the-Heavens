@@ -1,12 +1,14 @@
 local F=dofile('tests/lua/support/game_ui_fixture.lua')
 local Reveal=require('abyss_page_reveal')
 local Run=require('abyss_run')
+local Random=require('abyss_sts_random')
 
 local function test(kind)
     local root=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
     local ready,progress=true,0
     local host=F.GameUI.new(root,F.Data,F.Presentation,'click',{
         seed=42,experimentalCharacters=true,imageSource='static',
+        cursorEvents={CursorDown='down',CursorUp='up',CursorExit='exit',CursorEndDrag='endDrag'},
         color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end,
         presentationReady=function(intent)
             if intent.page~='choicePanel' or ready then return true end
@@ -29,6 +31,14 @@ local function test(kind)
             tick(.05)
         end
         error('native page remained covered: '..tostring(gate.error))
+    end
+
+    local function untilFailed()
+        for _=1,120 do
+            tick(.2)
+            if gate.state=='failed' then return end
+        end
+        error('expected the native preparation to time out')
     end
 
     untilVisible()
@@ -70,10 +80,7 @@ local function test(kind)
     end
     local pending=assert(battle.pendingPotionChoice or battle.pendingPileChoice)
     local action,energyAfter,hpAfter=battle.pendingPlay,battle.energy,battle.enemies[1].hp
-    for _=1,120 do
-        tick(.2)
-        if gate.state=='failed' then break end
-    end
+    untilFailed()
     local reason=kind=='pile' and 'preparation_timeout' or 'preparation_stalled'
     assert(gate.error==reason and retry.visible and cover.visible)
     assert(host.choiceUI.visible and host.choiceUI.context.pending==pending)
@@ -81,11 +88,13 @@ local function test(kind)
     local choice=root:GetChild('choicePanel')
     local pick=choice:GetChild('card1'):GetChild('hit').click
     local confirm=choice:GetChild('confirm'):GetChild('hit').click
+    local rng=battle.cardRandomRng
+    local counter=Random.snapshot(rng).counter
     local function sameChoice()
         assert(host.run==run and run.combat==battle and host.choiceUI.context==context)
         assert((battle.pendingPotionChoice or battle.pendingPileChoice)==pending and battle.pendingPlay==action)
         assert(gate.epoch==epoch and battle.energy==energyAfter and battle.enemies[1].hp==hpAfter and battle.turn==turn)
-        assert(run.potions==inventory)
+        assert(run.potions==inventory and battle.cardRandomRng==rng and Random.snapshot(rng).counter==counter)
         if kind=='potion' then assert(not inventory[1] and inventory[2]=='stance_potion') end
     end
 
@@ -93,7 +102,10 @@ local function test(kind)
     assert(not host.battleUI:usePotion(2) and not pick() and not confirm())
     sameChoice()
     assert(retry:GetChild('label').text=='重试' and cover:GetChild('message').text=='画面暂未准备完成，可重试。')
-    assert(retry:GetChild('hit').click(),'mandatory choice recovery must retry the covered page')
+    local hit=retry:GetChild('hit')
+    local oldPointer={touchId=12}
+    if hit.listeners.down then hit.listeners.down(oldPointer) end
+    assert(hit.click({}),'anonymous Click must retry the current mandatory choice')
     assert(gate.state=='preparing' and gate:covered() and not retry.visible)
     assert(not retry:GetChild('hit').click() and not pick() and not confirm())
     sameChoice()
@@ -115,8 +127,59 @@ local function test(kind)
         assert(battle.draw[#battle.draw]==first and #battle.discard==2 and battle.energy==energyAfter
             and battle.enemies[1].hp==hpAfter)
     end
+    if kind=='potion' then
+        untilVisible()
+        run.phase='map' -- Start a second real replay encounter on the same host.
+        assert(Run.startCombat(run,'raven_adept_solo'))
+        host:refresh()
+        untilVisible()
+        ready=false
+        assert(host.battleUI:usePotion(2))
+        untilFailed()
+        local replacement=assert(host.choiceUI.context)
+        assert(gate.state=='failed' and gate.epoch>epoch and replacement.pending~=pending
+            and replacement.battle~=battle and replacement.combatGeneration>context.combatGeneration)
+        if hit.listeners.up then hit.listeners.up(oldPointer) end
+        assert(not hit.click(oldPointer) and gate.state=='failed','late recovery click retried a replacement potion')
+
+        local freshPointer={touchId=13}
+        local function press()
+            hit.listeners.down(freshPointer)
+            hit.listeners.up(freshPointer)
+        end
+        local combat=run.combat
+        press()
+        run.combatGeneration=run.combatGeneration+1
+        assert(not hit.click(freshPointer) and gate.state=='failed','retry accepted a retired combat generation')
+        run.combatGeneration=replacement.combatGeneration
+        press()
+        assert(hit.click(freshPointer) and gate.state=='preparing')
+        -- Keep the native preparation blocked, then retire the choice through its
+        -- public Run command while the previously published UI is still present.
+        untilFailed()
+        assert(gate.state=='failed' and combat.pendingPotionChoice==replacement.pending)
+        press()
+        assert(Run.choosePotionStance(run,{'Calm'},replacement.token,replacement.combatGeneration,combat))
+        assert(host.choiceUI.context==replacement and not combat.pendingPotionChoice)
+        assert(not hit.click(freshPointer) and gate.state=='failed','retry accepted a retired core choice')
+    end
     print('AUD12_CHOICE_RETRY_PASS '..kind)
 end
 
+local function anonymousMenuRecovery()
+    local root=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
+    local host=F.GameUI.new(root,F.Data,F.Presentation,'click',{
+        seed=42,imageSource='static',cursorEvents={CursorDown='down',CursorUp='up'},
+        color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end,
+        presentationReady=function()return false,'asset rejected'end,
+    })
+    host.pageReveal:step(Reveal.intent(host),1)
+    host:refresh()
+    local cancel=root:GetChild('pageReveal'):GetChild('cancel')
+    assert(host.pageReveal.state=='failed' and cancel.visible and not host.exitOpen)
+    assert(cancel:GetChild('hit').click({}) and host.exitOpen,'anonymous menu recovery failed')
+end
+
+anonymousMenuRecovery()
 test('potion')
 test('pile')
