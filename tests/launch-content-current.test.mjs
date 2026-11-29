@@ -1,7 +1,9 @@
 import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {cpSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
 import {buildLuaData} from '../scripts/build-lua-data.mjs';
 import {runLua} from '../scripts/test-lua.mjs';
 import {validateLaunchContent} from '../scripts/verify-launch-content.mjs';
@@ -52,7 +54,13 @@ test('Calling Bell ledger rejects ordinary transformation channels, wrong identi
 });
 
 test('current runtime retains all130 ordinary bindings and excludes eleven new SPECIAL dependencies',()=>{
- buildLuaData();writeFileSync('build/lua/current_event_relic_inventory.lua',`
+ const root=mkdtempSync(join(tmpdir(),'sth-current-relic-inventory-'));
+ try {
+  // Use real source and validated data without modifying the shared generated Lua inventory.
+  cpSync('src/lua',join(root,'src/lua'),{recursive:true});
+  buildLuaData(resolve('data'),join(root,'build/lua/abyss_data.lua'));
+  const script=join(root,'current_event_relic_inventory.lua');
+  writeFileSync(script,`
 local Run,D,Rewards=require('abyss_run'),require('abyss_data'),require('abyss_relic_rewards')
 local r=Run.new(D,42);local n=0;local special={raven_mask=true,face_of_cleric=true,gremlin_mask=true,nloths_mask=true,ssserpent_head=true,nloths_gift=true,bloody_idol=true,augmentation_core=true,necronomicon=true,enchiridion=true,nilrys_codex=true}
 for _,tier in ipairs({'common','uncommon','rare','shop','boss'})do
@@ -64,6 +72,7 @@ for _,tier in ipairs({'common','uncommon','rare','shop','boss'})do
 end
 assert(n==130);print('CURRENT_130_ORDINARY_BINDINGS_PASS')
 `);
- const r=runLua('build/lua/current_event_relic_inventory.lua');assert.equal(r.status,0,r.stdout+r.stderr);
- assert.match(r.stdout,/CURRENT_130_ORDINARY_BINDINGS_PASS/);
+  const r=runLua(script,{cwd:root});assert.equal(r.status,0,r.stdout+r.stderr);
+  assert.match(r.stdout,/CURRENT_130_ORDINARY_BINDINGS_PASS/);
+ } finally {rmSync(root,{recursive:true,force:true});}
 });
