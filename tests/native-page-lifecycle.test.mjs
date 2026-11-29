@@ -131,7 +131,9 @@ function lua(body){
   states[name]=state;controls[name]=c;return c
  end
  for _,name in ipairs({'nodePanel','choicePanel','battlePanel','mapPanel'})do control(name)end
- local owner={mode='menu',choiceUI={visible=false},battleUI={setActive=function()end},mapUI={setVisible=function()end},nodeUI={setVisible=function()end}}
+ local owner={mode='menu',choiceUI={visible=false},deckUI={visible=false},
+  battleUI={setActive=function()end,retireSupersededActors=function()return false end},
+  mapUI={setVisible=function()end},nodeUI={setVisible=function()end}}
  local function child(name)return assert(controls[name],'missing '..name)end
  local require=function(name)if name=='abyss_native_pages'then return Pages end
   if name=='abyss_numbers'then return {integer=tostring}end;return {} end

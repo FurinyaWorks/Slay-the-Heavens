@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 10:17'
+updated_date: '2026-11-29 10:25'
 labels:
   - 待验
   - delivery-verify
@@ -157,4 +157,6 @@ card-help 已组合实际 #1172/d64de93b；冻结9个行为文件逐SHA未变，
 2026-11-29 性能计量收口：默认 production Host 仅原两次实际启动，候选专有路线冷/暖检查移到显式 --quality-route-diagnostic 的独立 VM，并由普通 production.mjs 单独运行且不加入三组样本；原14核心阶段/8二幕阶段及原所有业务断言不改。修正 deckWarmFrames 被 routeWarm 覆盖，归还战斗重开值；退役断言改读夹具所有权树，去掉候选专有审计 GetChild/GetChildren 对 nativeCalls 的污染。新增实际 Host 启动次数守卫；原b44实测3个Host，修复默认2/诊断3，额外Host负控拒绝；缺路径/错flag负控拒绝；原资源比较8测试通过。原生全部实际路线断言通过，768MiB Fengari 默认/独立诊断通过。完整普通production已完成3样本+独立route，但原sts_ui_closeout:107仍红；追到旧F.fixture未接新qualityFactory导致进入战斗时card_skin portraits=nil，归独立tests-only前提接续，原断言不删。该片不声称最终性能/完整production PASS；正式同包6档配对及设备仍BLOCKED。
 
 2026-11-29 最末UI门槛：从 ctx.paintShop 原位置提取同闭包 paintPrompt，原if整段与之前全部语句AST逐值相等；不改提示内容、原生调用顺序或门槛。实际完整 engineering 在#1173合成源码+此片通过：370模块、7068/7068测量、2061依赖边、2428职责测量，原2条历史warning不变。原生shop_entry/shop_selection/AUD08商店退役全部通过，真实refined node-ui-materials原完整1/1通过。status_help原第5项读取已隐藏旧tag/name1导致b44与前片同红；该项改读既有紧凑可见powerTip，保留易伤/只读不授予状态断言，并增+50%、同UID及旧框确为隐藏校验；其余7项逐字不改，原8项 texlua及Fengari13.5秒通过。此片无新增布局/业务功能。最终容量修复、Hosted/同包GIL/正式性能/设备门禁仍待同SHA，发布BLOCKED。
+
+v2.1.2 正式 Full 46243646506 新暴露 native-page-lifecycle 单元 owner 缺当前 View 必需的 deckUI/retireSupersededActors 端口；仅补闭合 deck 与无旧投影端口，逆替换证明原测试全文其余字节相同，原断言/错误身份/重入/只读校验/时限均未改。12 单元原6红→12绿，完整19入口默认 Node 19/19（8.67秒，含真实构建标志与实际 Warcry Host）；244 LFS 输入按已核验 oid 物化并恢复。仅测试修复，生产0行；待独立评审。最终容量、Hosted/GIL/正式性能与设备仍待验，Task状态及AC不变。
 <!-- SECTION:NOTES:END -->
