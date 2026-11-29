@@ -3,14 +3,15 @@ local CardDisplay=require('abyss_card_display')
 local ByrdTrial=require('abyss_byrd_ground_trial')
 local M={}
 local bindings=setmetatable({},{__mode='k'})
--- Failed writes still have an owner, but never a paintable pose binding.
+-- Keep aim and feedback for fallback art even without a paintable native binding.
 local owners=setmetatable({},{__mode='k'})
 local function optionalChild(box,name)
  local ok,control=pcall(box.GetChild,box,name)
  return ok and control or nil
 end
 local function tint(state,colour,alpha)
- local key=table.concat({colour.r,colour.g,colour.b,colour.a or 255,alpha},':')
+ local opacity=(colour.a or 255)/255*alpha
+ local key=table.concat({colour.r,colour.g,colour.b,opacity},':')
  if key==state.tone then return end
  state.tone=key
  local pool=state.root:GetChild('monsterSamples')
@@ -19,24 +20,48 @@ local function tint(state,colour,alpha)
   local control=group:GetChild(string.format('shape%04d',index-1))
   local c=slot.colour
   control.imageColor=state.platform.color(math.floor(c[1]*colour.r/255),math.floor(c[2]*colour.g/255),
-   math.floor(c[3]*colour.b/255),math.floor(c[4]*(colour.a or 255)/255*alpha))
+   math.floor(c[3]*colour.b/255),math.floor(c[4]*opacity))
  end
 end
+function M.aimOpacity(box)
+ local state=owners[box]
+ return state and state.aimOpacity or 1
+end
+local function sameGroundedPose(state,pose,x,y,sx,sy,alpha)
+ return state.asset.grounded and pose.x==x and pose.y==y and pose.sx==sx and pose.sy==sy and pose.alpha==alpha
+end
 function M.pose(box,x,y,sx,sy,colour,alpha)
- local state=bindings[box]
+ local state=owners[box]
  if not state then return end
- local previous=state.poseState
- if state.asset.grounded and previous and previous[1]==x and previous[2]==y
-  and previous[3]==sx and previous[4]==sy and previous[6]==alpha then
-  previous[5]=colour
-  tint(state,colour,alpha)
-  return
+ local ready=bindings[box]~=nil
+ local pose=state.poseState or {}
+ local stable=ready and sameGroundedPose(state,pose,x,y,sx,sy,alpha)
+ pose.x,pose.y,pose.sx,pose.sy,pose.tone,pose.alpha=x,y,sx,sy,colour,alpha
+ state.poseState=pose
+ if not ready then return end
+ if not stable then
+  state.root:SetAnchoredPosition(state.x+x-state.origin[1],state.y+y-state.origin[2])
+  state.root:SetLocalScale(sx,sy,1)
+  state.root:SetVisible(alpha>0)
  end
- state.poseState={x,y,sx,sy,colour,alpha}
- state.root:SetAnchoredPosition(state.x+x-state.origin[1],state.y+y-state.origin[2])
- state.root:SetLocalScale(sx,sy,1)
- state.root:SetVisible(alpha>0)
- tint(state,colour,alpha)
+ tint(state,colour,alpha*state.aimOpacity)
+end
+local function useFallback(state,box,base)
+ local pose=state.poseState
+ if not pose then return false end
+ local tone=pose.tone
+ local alpha=math.floor((tone.a or 255)*(pose.alpha*state.aimOpacity))
+ if tone.r~=base.r or tone.g~=base.g or tone.b~=base.b or alpha~=(base.a or 255) then
+  box:GetChild('portrait').imageColor=state.platform.color(tone.r,tone.g,tone.b,alpha)
+ end
+ return false
+end
+local function replayPose(state,box,colour)
+ local pose=state.poseState
+ if not bindings[box] then state.poseState=nil end
+ bindings[box]=state
+ if pose then M.pose(box,pose.x,pose.y,pose.sx,pose.sy,pose.tone,pose.alpha)
+ else M.pose(box,0,0,1,1,{r=colour.r,g=colour.g,b=colour.b},1)end
 end
 local function assetFor(data,actor)
  local definitionId=actor.definitionId
@@ -61,20 +86,24 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
  end}
  function view:onEngineDestroy()
   self.engineDestroyed=true
-  if self.box then bindings[self.box]=nil;owners[self.box]=nil end
+  local owner=actorBox or self.box
+  if owner then bindings[owner]=nil;owners[owner]=nil end
   self.box,self.asset,self.tone,self.actorId,self.selectedAsset,self.poseState=nil,nil,nil,nil,nil,nil
+  self.aimOpacity=nil
   self.root,self.samples,self.sampleScale=nil,nil,nil
  end
  function view:clear()
   if self.engineDestroyed then return end
+  local owner=actorBox or self.box
+  if owner then bindings[owner]=nil;owners[owner]=nil end
+  self.poseState,self.aimOpacity=nil,nil
   if not self.root then return end
   if self.box then
-   bindings[self.box]=nil;owners[self.box]=nil
    self.box:GetChild('portrait'):SetVisible(true)
   end
   CardDisplay.clearNativeArt(self.host)
   self.root:SetVisible(false)
-  self.box,self.asset,self.tone,self.actorId,self.selectedAsset,self.poseState=nil,nil,nil,nil,nil,nil
+  self.box,self.asset,self.tone,self.actorId,self.selectedAsset=nil,nil,nil,nil,nil
   self.samples,self.sampleScale=nil,nil
  end
  function view:select(rows)
@@ -92,23 +121,23 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
    retainByrdSamplePool(self,wantedAsset)
   end
   self.selectedAsset=wantedAsset
-  if wanted then owners[wanted]=self end
+  local owner=actorBox or wanted
+  if owner then owners[owner]=self end
  end
  function view:write(box,x,y,portrait,colour)
   assert(not self.engineDestroyed,'monster art engine destroyed')
-  if box~=self.box then return false end
+  if box~=(actorBox or self.box) then return false end
+  self.aimOpacity=(colour.a or 255)/255
+  if box~=self.box then return useFallback(self,box,colour) end
   self.asset=self.selectedAsset or self.data.asset
   local fallback=box:GetChild('portrait')
   local ok=CardDisplay.writeNativeArt(self.host,{id=self.asset.enemyId},self.asset,self.platform,fallback)
-  if not ok then bindings[box]=nil;self.root:SetVisible(false);return false end
+  if not ok then bindings[box]=nil;self.root:SetVisible(false);return useFallback(self,box,colour) end
   self.x,self.y=actorBox and 0 or x,actorBox and 0 or y
   local pool=self.samples or self.root:GetChild('monsterSamples')
   local scale=portrait/math.max(self.data.canvas[1],self.data.canvas[2])
   if not self.samples or self.sampleScale~=scale then pool:SetLocalScale(scale,scale,1);self.sampleScale=scale end
-  bindings[box]=self
-  local pose=self.poseState
-  if pose then M.pose(box,pose[1],pose[2],pose[3],pose[4],pose[5],pose[6])
-  else M.pose(box,0,0,1,1,colour,1)end
+  replayPose(self,box,colour)
   return true
  end
  return view

@@ -62,12 +62,13 @@ local bodyMaterialKinds=setmetatable({},{__mode='k'})
 local ribbonColours=setmetatable({},{__mode='k'})
 local referenceRoots=setmetatable({},{__mode='k'})
 local referenceStates=setmetatable({},{__mode='k'})
-local function referenceRoot(box)
+local function referenceRoot(box,current)
     local tokens=Theme.officialAssets and Theme.officialAssets.stsCardReference
     if Theme.presentationProfile~='official-assets-first' or not tokens or not tokens.geometry then return end
     local root=referenceRoots[box]
     if root==nil then
         local ok,value=pcall(box.GetChild,box,'stsReferenceChrome')
+        if current and not current() then return end
         root=ok and value or false;referenceRoots[box]=root
     end
     return root or nil
@@ -201,21 +202,29 @@ local function painter(platform)
     -- NodeUI permits hosts without Color; keep generated colours and update visibility/text.
     return function(control,c)if platform.color then control.imageColor=platform.color(c.r,c.g,c.b,c.a or 255)end end
 end
-local function flatPart(group)
+local function flatPart(group,current)
     local flat=flatGroups[group]
     if flat==nil then
         flat=false
         if group.GetChildren then
-            for _,child in ipairs(group:GetChildren())do if child.name=='flat' then flat=true;break end end
+            local children=group:GetChildren()
+            if current and not current() then return end
+            for _,child in ipairs(children)do if child.name=='flat' then flat=true;break end end
         end
         flatGroups[group]=flat
     end
     if flat then return group:GetChild('flat')end
 end
-local function paint(group,names,c,tint)
-    local flat=flatPart(group)
+local function paint(group,names,c,tint,current)
+    local flat=flatPart(group,current)
+    if current and not current() then return end
     if flat then tint(flat,c);return end
-    for _,name in ipairs(names)do tint(group:GetChild(name),c)end
+    for _,name in ipairs(names)do
+        local part=group:GetChild(name)
+        if current and not current() then return end
+        tint(part,c)
+        if current and not current() then return end
+    end
 end
 local function identity(definition)
     if definition.originalV4 then return definition.originalV4.role end
@@ -223,14 +232,21 @@ local function identity(definition)
     if definition.color=='colorless' then return 'colorless' end
     return 'traveler'
 end
-local function frameEdge(box,rarity,selected,tint)
+local function frameEdge(box,rarity,selected,tint,current)
     local edge=rarity[1]
     if selected then edge=premium and premium.selected or Theme.color.goldBright end
-    tint(box:GetChild('border'),edge);paint(box:GetChild('roundFrame'),roundNames,edge,tint)
+    local border=box:GetChild('border')
+    if current and not current() then return end
+    tint(border,edge)
+    if current and not current() then return end
+    local group=box:GetChild('roundFrame')
+    if current and not current() then return end
+    paint(group,roundNames,edge,tint,current)
 end
-function M.paintFocus(box,definition,selected,tint)
-    if referenceRoot(box) then return false end
-    frameEdge(box,config.rarities[definition.rarity] or config.rarities.basic,selected,tint)
+function M.paintFocus(box,definition,selected,tint,current)
+    if referenceRoot(box,current) or current and not current() then return false end
+    frameEdge(box,config.rarities[definition.rarity] or config.rarities.basic,selected,tint,current)
+    if current and not current() then return false end
     decorations[box]=nil
     return true
 end

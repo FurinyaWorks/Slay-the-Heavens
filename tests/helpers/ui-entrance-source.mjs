@@ -11,6 +11,7 @@ import {beforeApprovedUiEntrance,matchesApprovedUiEntranceOwner} from './ui-entr
 import {beforeChapterBattleScene} from './chapter-battle-scene-source.mjs';
 import {beforeKnownMasterBackflowSource} from './master-backflow-source.mjs';
 import {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';
+import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
 
 const archive=readFileSync(new URL('../fixtures/ui-entrance-source.json.gz',import.meta.url));
 assert.equal(createHash('sha256').update(archive).digest('hex'),
@@ -46,6 +47,7 @@ function matchesEntrance(path,source,expected){
  return matches(normalized,expected);
 }
 function currentEntranceSource(path,source,expected){
+ source=beforeHotfixRetirementSource(path,source);
  source=beforeReleaseEntranceOwner(path,source);
  if(matchesEntrance(path,source,expected))return source;
  const masterPrior=beforeKnownMasterBackflowSource(path,source);

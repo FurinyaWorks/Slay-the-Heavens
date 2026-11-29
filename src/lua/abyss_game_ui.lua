@@ -75,15 +75,7 @@ local function installPageReveal(self,platform,owner,clickEvent,root)
     cover.disableCursorEventPassthrough=true
     cover:GetChild('blocker'):AddCursorEventListener(clickEvent,function()return true end)
     local cancel=cover:GetChild('cancel'):GetChild('hit')
-    local function canRecover()return self.pageReveal.state=='failed' and (not self.exitOpen or self.routeOpen) end
-    function self.recoverPage(_)
-        if not canRecover()then return false end
-        if self.routeOpen then return self:closeExit() end
-        if self.deckUI.paged then return self:closeDeck() end
-        return self:openMenu()
-    end
-    local function recover()return self:recoverPage()end
-    cancel:AddCursorEventListener(clickEvent,recover)
+    Navigation.bindRecovery(self,cancel,clickEvent,platform.cursorEvents)
 end
 function M.new(root, data, presentation, clickEvent, platform)
     local self = { root = root, data = data, seed = platform.seed, mode = "menu" }
@@ -115,7 +107,7 @@ function M.new(root, data, presentation, clickEvent, platform)
         return gate and gate.entry and gate:covered()
     end
     self.battleUI = BattleUI.new(child("battlePanel"), data, presentation, clickEvent,
-        platform, { embedded = true, onChange = changed, inputCovered=battleEntryCovered,
+        platform, { embedded = true, onChange = changed, publishFeedback = changed, inputCovered=battleEntryCovered,
             onPile=function(kind)return self:openDeck(kind)end,
             onCardFocus=function(read)return self:openDeck(nil,read)end })
     self.mapUI = MapUI.new(child("mapPanel"), nil, Navigation.requestNodeEntry(self,platform,changed),

@@ -14,7 +14,7 @@ function M.install(owner, ownership, host, dependencies)
         local uid = instance and instance.uid or run.phase == "reward" and Run.rewardOptions(run)[slot]
         if not uid then return end
         local g = {uid=uid,slot=slot,run=run,battle=battle,turn=battle and battle.turn,
-            phase=run.phase,touch=event and event.touchId,input=input}
+            phase=run.phase,touch=event and event.touchId,input=input,generation=owner.selectionEpoch}
         RewardOwner.capture(g, owner, run)
         return g, instance, battle
     end
@@ -31,9 +31,11 @@ function M.install(owner, ownership, host, dependencies)
         -- Up may be the first motion event. Preserve this press for the flick velocity window.
         g.intentSamples = {{t=g.elapsed,x=x,y=y}}
         g.handCancelY = L.hand.y + Theme.motion.hoverLift
-        owner.hover, owner.handHover = nil, nil
+        local carry=owner.carry
         owner.carry = nil
         owner.gesture = g
+        owner:setHover(nil)
+        if carry and not host.cardView.refreshRetiredDrag(carry) then owner:render() end
     end
     local function bindCardControls()
         for i = 1, 10 do

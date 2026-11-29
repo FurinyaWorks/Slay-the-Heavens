@@ -1,14 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync,unlinkSync} from 'node:fs';
+import {readFileSync,writeFileSync,unlinkSync,mkdtempSync,readdirSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {runLua} from '../scripts/test-lua.mjs';
-import {luaString} from '../scripts/build-lua-data.mjs';
+import {buildLuaData,luaString} from '../scripts/build-lua-data.mjs';
+import {buildUI} from '../scripts/build-ui.mjs';
+import {luaTimeoutMs} from '../scripts/ci-timeout-policy.mjs';
+import {spawnSync} from 'node:child_process';
+import {createRequire} from 'node:module';
 for(const name of ['runtime_ui_hotpaths','hand_geometry_cache','potion_drag_hotpath'])test(`runtime UI: ${name}`,()=>{
  const result=runLua(`tests/lua/${name}.lua`);
  assert.equal(result.status,0,result.stdout+result.stderr);
+});
+test('official deck activation stops after native close, cover, or teardown',t=>{
+ const out=mkdtempSync(join(tmpdir(),'deck-cover-activation-'));t.after(()=>rmSync(out,{recursive:true,force:true}));
+ buildLuaData('data',join(out,'abyss_data.lua'));buildUI(out,undefined,{officialAssets:true});
+ const preloads=readdirSync(out).filter(name=>name.endsWith('.lua')).map(name=>
+  `package.preload[${luaString(name.slice(0,-4))}]=function(...)return assert(loadfile(${luaString(join(out,name).replaceAll('\\','/'))})) (...) end`).join('\n');
+ const body=`package.path='src/lua/?.lua;'..package.path\n${preloads}\ndofile('tests/lua/support/hotfix_deck_cover_activation.lua')`;
+ const require=createRequire(import.meta.url);
+ const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body],
+  {encoding:'utf8',timeout:luaTimeoutMs.heavy,maxBuffer:2*1024*1024});
+ assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);
+ for(const name of ['activation-close','activation-cover','activation-destroy'])assert.ok(result.stdout.includes('DECK_COVER_ACTIVATION_PASS '+name));
+});
+test('deck visibility failures retire superseded native actors and preserve current projections',()=>{
+ const result=runLua('tests/lua/support/hotfix_deck_visibility_retirement.lua');
+ assert.equal(result.status,0,result.stdout+result.stderr);
+ assert.match(result.stdout,/DECK_VISIBILITY_RETIREMENT_PASS/);
+});
+for(const caseName of ['hover-leave','fresh-press','passive-help','drag-switch','play-and-draw','interrupted-drag',
+ 'replacement-slot','help-retirement','hover-reentry','drag-reentry','battle-reentry'])test(`battle hand focus: ${caseName}`,()=>{
+ const result=runLua('tests/lua/support/battle_hand_focus.lua',{caseName});
+ assert.equal(result.status,0,result.stdout+result.stderr);
+ assert.match(result.stdout,/BATTLE_HAND_FOCUS_PASS/);
 });
 function assertLaneTrajectory(stdout){
  const lines=text=>text.split(/\r?\n/).filter(line=>line.startsWith('RUNTIME_TRAJECTORY '));
@@ -72,19 +99,27 @@ for(const [name,anchor,replacement,failure]of mutations)test(`runtime UI negativ
   assert.ok((result.stdout+result.stderr).includes(failure),result.stdout+result.stderr);
  }finally{unlinkSync(entry);}
 });
-const activation='suspendBattle(run,deckOpen,potionOpen),deferDeckRender,';
-test('runtime UI negative control: deferred activation violates render ordering',()=>{
+const activation='suspendBattle(run,deckOpen,potionOpen),deferDeckRender or recover~=nil,';
+const eagerActivation='suspendBattle(run,deckOpen,potionOpen),deferDeckRender,';
+test('runtime UI negative control: eager stable activation paints the battle twice',()=>{
  const module='abyss_game_ui_view',source=readFileSync(`src/lua/${module}.lua`,'utf8');
  assert.equal(source.split(activation).length-1,1);
  const entry=join(tmpdir(),`gameui-render-mutant-${randomUUID()}.lua`);
- writeFileSync(entry,`package.preload[${luaString(module)}]=assert(load(${luaString(source.replace(activation,'suspendBattle(run,deckOpen,potionOpen),true,'))},'@${module}-mutant'))\ndofile('tests/lua/runtime_ui_hotpaths.lua')\n`);
- try{const result=runLua(entry);assert.notEqual(result.status,0);assert.match(result.stdout+result.stderr,/GameUI refresh must preserve both observable render boundaries/);}finally{unlinkSync(entry);}
+ writeFileSync(entry,`package.preload[${luaString(module)}]=assert(load(${luaString(source.replace(activation,eagerActivation))},'@${module}-mutant'))\ndofile('tests/lua/runtime_ui_hotpaths.lua')\n`);
+ try{const result=runLua(entry);assert.notEqual(result.status,0);assert.match(result.stdout+result.stderr,/stable battle refresh must paint exactly once/);}finally{unlinkSync(entry);}
+});
+test('runtime UI negative control: a failed sibling setter still publishes the active battle',()=>{
+ const module='abyss_game_ui_view',source=readFileSync(`src/lua/${module}.lua`,'utf8');
+ const anchor='    pcall(recover)\n';assert.equal(source.split(anchor).length-1,1);
+ const entry=join(tmpdir(),`gameui-render-mutant-${randomUUID()}.lua`);
+ writeFileSync(entry,`ABYSS_VISIBILITY_CASE='active';package.preload[${luaString(module)}]=assert(load(${luaString(source.replace(anchor,''))},'@${module}-mutant'))\ndofile('tests/lua/game_ui_visibility_failure.lua')\n`);
+ try{const result=runLua(entry);assert.notEqual(result.status,0);assert.match(result.stdout+result.stderr,/active display must commit before sibling failure/);}finally{unlinkSync(entry);}
 });
 test('runtime UI negative control: early paint misses a native reentrant command',()=>{
  const module='abyss_game_ui_view';let source=readFileSync(`src/lua/${module}.lua`,'utf8').replaceAll('\r\n','\n');
  assert.equal(source.split(activation).length-1,1);
  const final='\n                self.battleUI:render()';assert.equal(source.split(final).length-1,1);
- source=source.replace(final,'');
+ source=source.replace(activation,eagerActivation).replace(final,'');
  const entry=join(tmpdir(),`gameui-early-paint-${randomUUID()}.lua`);
  writeFileSync(entry,`ABYSS_RUNTIME_BASELINE=true;package.preload[${luaString(module)}]=assert(load(${luaString(source)},'@${module}-mutant'))\ndofile('tests/lua/runtime_ui_hotpaths.lua')\n`);
  try{const result=runLua(entry);assert.notEqual(result.status,0);assert.match(result.stdout+result.stderr,/GameUI final paint missed reentrant Run.play/);}finally{unlinkSync(entry);}

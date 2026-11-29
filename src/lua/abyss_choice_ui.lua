@@ -100,6 +100,10 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
             and #c.battle.hand==c.handSize and #c.battle.draw==c.drawSize
             and matches(candidates(c.run,kind,choice),c.cards,kind)
     end
+    function view:ownsRecovery(context)
+        return context~=nil and self.context==context and fresh()
+            and context.battle.combatGeneration==context.combatGeneration
+    end
     local function limit() return view.context.kind=="scry" and #view.cards or view.context.count or 1 end
     local function countAllowed()
         return view.context.kind=="scry" or #view.selected==limit()
