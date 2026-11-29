@@ -33,7 +33,11 @@ local function sourceChoices(r,colorless,rareOnly)
  return offers,rng,cardRng
 end
 local n=0
-local function test(name,fn)fn();n=n+1;print('PASS neow rewards '..n..' '..name)end
+local mutationCase=rawget(_G,'ABYSS_MUTATION_CASE')
+local function test(name,fn)
+ if mutationCase and mutationCase~=name then return end
+ fn();n=n+1;print('PASS neow rewards '..n..' '..name)
+end
 test('gold and maximum health costs precede the selected reward',function()
  local r=fixture(0);eq(r.nodeFlow.event.rewards[3].type,'TWO_FIFTY_GOLD')
  local before=snap(r);assert(choose(r,'reward_3'));eq(r.maxHp,72);eq(r.hp,72);eq(r.gold,349)
@@ -82,6 +86,14 @@ test('remove two pays integer HP loss first; selections preserve identity and bo
  assert(choose(r,'reward_3'));eq(r.hp,58);eq(r.nodeFlow.event.selectionTotal,2)
  assert(choose(r,'select',first));eq(#r.deck,size);same(r.nodeFlow.event.selectedUids,{first})
  reject(r,'select',first,'invalid_card');reject(r,'leave');reject(r,'select','1','invalid_card')
+ -- Model a stale selection after the first card becomes protected.
+ local flow,deck,card=r.nodeFlow,r.deck,r.deck[1]
+ card.inBottleFlame=true
+ local before=snap(r)
+ local ok,why=require('abyss_nodes').chooseEvent(r,'select',second)
+ assert(ok==false and why=='invalid_card','[ABYSS_ASSERT neow-stale-purge:protected prior choice refuses both removals]')
+ same(r,before);eq(r.nodeFlow,flow);eq(r.deck,deck);eq(r.deck[1],card)
+ card.inBottleFlame=nil
  assert(choose(r,'select',second));eq(#r.deck,size-2);eq(r.nodeFlow.event.stage,'neow_result');reject(r,'select',first);finish(r)
 end)
 test('upgrade allows bottles while purge excludes them and all views are detached',function()
@@ -140,4 +152,5 @@ test('stale unsupported upgrade is refused before changing permanent card then r
  reject(r,'select',uid,'card_not_upgradeable');eq(r.deck[1].upgraded,false)
  r.data=original;assert(choose(r,'select',uid));eq(r.deck[1].upgraded,true);finish(r)
 end)
+assert(not mutationCase or n==1,'unknown or duplicate Neow mutation case')
 print('NEOW_REWARDS '..n..' passed')

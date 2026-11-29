@@ -78,5 +78,15 @@
     "caseName": "event battle setup refusal restores published owners",
     "marker": "[ABYSS_ASSERT event-start-rollback:failed setup stays rejected]",
     "assertionSource": "assert(not ok and why==expected,"
+  },
+  {
+    "id": "neow-stale-purge",
+    "source": "src/lua/abyss_neow.lua",
+    "before": "if not card or not find(candidates(run,kind),id,'uid')then",
+    "after": "if not card then",
+    "test": "tests/lua/neow_rewards.lua",
+    "caseName": "remove two pays integer HP loss first; selections preserve identity and both removals wait for second",
+    "marker": "[ABYSS_ASSERT neow-stale-purge:protected prior choice refuses both removals]",
+    "assertionSource": "assert(ok==false and why=='invalid_card',"
   }
 ]
