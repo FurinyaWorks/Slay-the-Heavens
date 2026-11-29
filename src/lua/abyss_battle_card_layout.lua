@@ -52,15 +52,20 @@ function M.install(owner, _ownership, host, _dependencies)
         local hot = owner.hover == slot
         return hot and R.hoverScale or R.scale, hot and R.hoverLift or 0
     end
+    local function moveReward(box,count,index,anim,current)
+        local x=(index-1-(count-1)/2)*R.step
+        box:SetAnchoredPosition(x,R.y+anim.lift+anim.rise)
+        if current and not current() then return end
+        box:SetLocalScale(anim.scale,anim.scale,1)
+        return x
+    end
     local function placeReward(box, count, index, anim, hot)
         local hit = box:GetChild('hit')
         hit:SetAnchoredPosition(0,0)
         hit:SetSizeDelta(L.card.size[1],L.card.size[2])
         hit:SetLocalScale(1,1,1)
         hit.localRotationZ = 0
-        local x = (index - 1 - (count - 1) / 2) * R.step
-        box:SetAnchoredPosition(x, R.y + anim.lift + anim.rise)
-        box:SetLocalScale(anim.scale, anim.scale, 1)
+        local x=moveReward(box,count,index,anim)
         box.localRotationZ = 0
         box:GetChild("glow"):SetVisible(hot)
         -- Later siblings draw on top: neighbours first, the hovered card last.
@@ -85,6 +90,15 @@ function M.install(owner, _ownership, host, _dependencies)
         if focused and slot then owner:renderDetailsOnly(false,false,reader.mobileRead) end
         return focused,not helpOwnsHover(reader,slot)
     end
+    local function publishRewardHover(page,run)
+        local refreshed,current=host.cardView.refreshReward(page)
+        if not refreshed then return owner:render(true) end
+        if not current then return end
+        local ready=not owner.info or owner:cardHelpReady(owner.info)
+        if owner.run~=run or owner.rewardView~=page then return end
+        if not ready then return owner:render(true) end
+        host.renderInfo(run.combat)
+    end
     local function publishHover(request,reader,run,slot)
         if reader then
             local focused,obsolete=readHand(run,slot,reader)
@@ -92,6 +106,7 @@ function M.install(owner, _ownership, host, _dependencies)
             return owner:render(reader.mobileRead)
         end
         if request then return owner:render() end
+        if owner.rewardView then return publishRewardHover(owner.rewardView,run) end
         if not host.cardView.refreshHover() then return owner:render(true) end
         if owner.info then owner:renderDetailsOnly() end
     end
@@ -107,7 +122,7 @@ function M.install(owner, _ownership, host, _dependencies)
         return publishHover(request,reader,run,slot)
     end
     return {
-        placeCard=placeCard, rewardTarget=rewardTarget, placeReward=placeReward, canHover=canHover
+        placeCard=placeCard, rewardTarget=rewardTarget, placeReward=placeReward, moveReward=moveReward, canHover=canHover
     }
 end
 return M

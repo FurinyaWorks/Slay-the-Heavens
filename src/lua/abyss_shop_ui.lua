@@ -4,6 +4,7 @@ local Run = require("abyss_run")
 local Shop = require('abyss_shop')
 local Purge = require('abyss_purge_candidates')
 local Theme = require("abyss_theme")
+local CardSkin = require('abyss_card_skin')
 local number = require("abyss_numbers").integer
 local C = Theme.color
 local removalInk = Theme.layout.nativeNode.shop.referenceRemovalInk or C.text
@@ -110,11 +111,14 @@ function M.new(controller, ui)
         end, name, '', offerNotice("card", offer, name), availability.attention)
     end
 
-    local selectedCards = {}
-    local function paintCardSlot(box, price, offer, availability, selected)
-        fillCard(box, offer.id, offer.upgraded==true, { dim = offer.sold or availability.poor or offer.unavailable,
+    local selectedCards,cardFaces = {},{}
+    local function paintCardSlot(slot, box, price, offer, availability, selected)
+        local dim=offer.sold or availability.poor or offer.unavailable
+        local display=self.presentation[offer.id]
+        local definition=fillCard(box, offer.id, offer.upgraded==true, { dim = dim,
             veil = offer.sold, stamp = cardStamp(offer), reason = cardStamp(offer) or availability.poor and '金币不足' or nil,
             selected = selected, templateKind = 'attack', shop = true })
+        cardFaces[slot]={box=box,definition=definition,dim=dim,display=display,nativeArt=display and display.nativeArt}
         if offer.unavailable then writeMissingCard(box, offer) end
         fillPrice(price, offer.price, availability.price)
         if offer.sale and not offer.sold and not offer.unavailable then
@@ -129,13 +133,13 @@ function M.new(controller, ui)
         local offer = view.node.cards[i]
         local box, price = ui.product("card" .. i), ui.product("price" .. i)
         if paint then show(box, offer ~= nil);show(price, offer ~= nil) end
-        if not offer then return end
+        if not offer then cardFaces[i]=nil;return end
         local availability = offerState(offer)
         local selected = selection:isSelected('shopView/card' .. i) == true
         if staged then
             ui.reuseCard(box)
         elseif paint or selectedCards[i] ~= selected then
-            paintCardSlot(box, price, offer, availability, selected)
+            paintCardSlot(i, box, price, offer, availability, selected)
             selectedCards[i] = selected
         else ui.reuseCard(box) end
         local flow = self.run.nodeFlow
@@ -341,7 +345,7 @@ function M.new(controller, ui)
         local box,price=ui.product('card'..slot),ui.product('price'..slot)
         show(box,offer~=nil);show(price,offer~=nil)
         if offer then
-            paintCardSlot(box,price,offer,offerState(offer),false)
+            paintCardSlot(slot,box,price,offer,offerState(offer),false)
         end
         if warming==progress and bound==owned then
             selectedCards[slot]=false
@@ -350,10 +354,50 @@ function M.new(controller, ui)
         end
     end
 
+    local function currentFaces(binding)
+        local ready=true
+        for i,offer in ipairs(binding.view.node.cards) do
+            local box=ui.product('card'..i)
+            if not ui.live(shop) or bound~=binding then return false end
+            local face,display=cardFaces[i],self.presentation[offer.id]
+            if not face or face.box~=box or not ui.live(box)
+                or face.display~=display or face.nativeArt~=(display and display.nativeArt) then
+                selectedCards[i],ready=nil,false
+            end
+        end
+        return ready
+    end
+
+    local function paintFocus(binding,q,selected)
+        if not q or q.category~='cards' then return end
+        local face=cardFaces[q.slot]
+        local box,definition=face.box,face.definition
+        local function current()
+            return bound==binding and self.actions==binding.actions and ui.live(box)
+        end
+        if not CardSkin.paintFocus(box,definition,selected,ui.tint,current) and current() then
+            local border=box:GetChild('border')
+            if current() and ui.live(border) then
+                ui.tint(border,selected and C.goldBright or face.dim and C.line or C.rarity[definition.rarity] or C.line)
+            end
+        end
+        if current() then selectedCards[q.slot]=selected end
+    end
+
+    local function refreshFocus(previous)
+        if warming or not self.visible or not self.shopOpen or self.mode~='main' or not current() then return false end
+        local binding=bound
+        if not currentFaces(binding) then return false end
+        paintFocus(binding,previous,false)
+        if ui.live(shop) and bound==binding then paintFocus(binding,selection.selected,true) end
+        return true
+    end
+
     local function invalidate()
         previousRun, previousNode, previousQuote, bound, warming = nil,nil,nil,nil,nil
+        cardFaces={}
     end
-    return render, current, invalidate, prepare, function()return warming==nil end
+    return render, current, invalidate, prepare, function()return warming==nil end, refreshFocus
 end
 
 return M

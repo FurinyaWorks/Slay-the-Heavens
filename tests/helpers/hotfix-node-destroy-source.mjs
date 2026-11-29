@@ -1,3 +1,4 @@
+import {beforeHotfixChoiceOwnership,beforeCurrentChoiceOwnership} from './hotfix-choice-ownership-source.mjs';
 import assert from 'node:assert/strict';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
@@ -311,8 +312,226 @@ const receipts=Object.freeze({
  }
 });
 
-export function beforeHotfixNodeDestroy(path,raw){
- const row=Object.hasOwn(receipts,path)?receipts[path]:undefined;
+// The mobile selection-only refresh precedes the Node retirement projection.
+const mobileShopReceipts=Object.freeze({
+ "src/lua/abyss_node_ui_feedback.lua": {
+  "path": "src/lua/abyss_node_ui_feedback.lua",
+  "beforeSha256": "823871e513e0b79ebd178657845fb95cd9e355766a94cabb8d9b0c49e1bc88c3",
+  "beforeBlob": "3ec56f6f2a1cfeaea040b612381823b39fe9184b",
+  "afterSha256": "c87986f3b68118e912a6966a8c632b096473fc6dca4003faa9a9cea090ec866f",
+  "afterBlob": "e53f5f4dbf55c8904c89477bf7ebd3be76c8d57d",
+  "hunks": [
+   {
+    "at": 271,
+    "before": "\n    function ctx.resetButtons()\n        if not ctx.nativeAlive() then return false end\n        ctx.rewardDetail:reset()",
+    "after": "\n    function ctx.resetButtons(onlyActive)\n        if not ctx.nativeAlive() then return false end\n        local hover,press=ctx.buttonHover,ctx.buttonPress\n        ctx.rewardDetail:reset()"
+   },
+   {
+    "at": 278,
+    "before": "        ctx.cardInspection:reset()\n        for _, look in pairs(buttonLooks) do ctx.paintButton(look.box) end\n        return ctx.nativeAlive()",
+    "after": "        ctx.cardInspection:reset()\n        if onlyActive then\n            if hover then ctx.paintButton(hover) end\n            if press and press.box~=hover then ctx.paintButton(press.box) end\n        else\n            for _, look in pairs(buttonLooks) do ctx.paintButton(look.box) end\n        end\n        return ctx.nativeAlive()"
+   }
+  ]
+ },
+ "src/lua/abyss_node_ui_shop.lua": {
+  "path": "src/lua/abyss_node_ui_shop.lua",
+  "beforeSha256": "26d18670459205f4e56c4d7cd7ddddf8598448e0464e684f876aa35371ae95fd",
+  "beforeBlob": "29041276293e3aa094acca75ec631d87daeb371e",
+  "afterSha256": "52c96087e7175caaf7786a707e3d37b1ccb808cbe0878ab5bfe62d4dde3cef13",
+  "afterBlob": "ab7aed77b426a1593cc76d8d2be923abf61ce1b4",
+  "hunks": [
+   {
+    "at": 253,
+    "before": "\n    ctx.shopSelection = ShopSelection.new(ctx.self, ctx.child('shopView'), ctx.options)\n    ctx.renderShop,ctx.shopQuoteCurrent,ctx.invalidateShopVisuals,ctx.prepareShop,ctx.shopVisualsReady=ShopUI.new(ctx.self,{\n        deferHiddenProducts=ctx.options.deferHiddenShopProducts,",
+    "after": "\n    local refreshFocus\n    local function refreshSelection(previous)\n        local self=ctx.self\n        local actions=self.actions\n        if not ctx.resetButtons(true) or self.actions~=actions then return end\n        if not refreshFocus(previous) then self:render();return end\n        if not ctx.nativeAlive() or self.actions~=actions then return end\n        ctx.shopSelection:refresh(ctx.action)\n        if not ctx.nativeAlive() or self.actions~=actions then return end\n        ctx.refreshNodeNotice(self.view.node,true,'','shopView')\n        if not ctx.nativeAlive() or self.actions~=actions then return end\n        local backLabel,confirmLabel,enabled,buy,_,observe=ctx.shopFooter()\n        ctx.bindFooter(back,ctx.child('confirm'),backLabel,confirmLabel,enabled)\n        if not ctx.nativeAlive() or self.actions~=actions then return end\n        ctx.action('confirm',enabled,buy,nil,nil,observe)\n        self.failed=false\n    end\n\n    ctx.shopSelection = ShopSelection.new(ctx.self, panel, ctx.options, refreshSelection)\n    ctx.renderShop,ctx.shopQuoteCurrent,ctx.invalidateShopVisuals,ctx.prepareShop,ctx.shopVisualsReady,refreshFocus=ShopUI.new(ctx.self,{\n        deferHiddenProducts=ctx.options.deferHiddenShopProducts,"
+   },
+   {
+    "at": 276,
+    "before": "        child = ctx.child, product = ctx.shopControl, reuseCard = ctx.reuseShopFace, show = ctx.show, state = ctx.state, ink = ctx.ink, picture = ctx.picture,relicPicture=ctx.relicPicture,\n        fillCard = ctx.fillCard, cardName = ctx.cardName, relicName = ctx.relicName, relicText = ctx.relicText,\n        action = ctx.action, pageArrows = ctx.pageArrows,",
+    "after": "        child = ctx.child, product = ctx.shopControl, reuseCard = ctx.reuseShopFace, show = ctx.show, state = ctx.state, ink = ctx.ink, picture = ctx.picture,relicPicture=ctx.relicPicture,\n        fillCard = ctx.fillCard, tint = ctx.tint, live = ctx.nativeAlive, cardName = ctx.cardName, relicName = ctx.relicName, relicText = ctx.relicText,\n        action = ctx.action, pageArrows = ctx.pageArrows,"
+   }
+  ]
+ },
+ "src/lua/abyss_shop_selection.lua": {
+  "path": "src/lua/abyss_shop_selection.lua",
+  "beforeSha256": "6a7bfd7854b7323f0b01dbf3d8c5983756103f6b1d7ff6a57cda61c1774d2d93",
+  "beforeBlob": "cd00c18d54c5d7e7f4d607ba2974764737e9dfdc",
+  "afterSha256": "c0d42caa7da2f28dc6b9628d1046f9cdd1a2966f7693306aee6b5d500ccec508",
+  "afterBlob": "84eeaa59e3046d0b665ec51bb5b769c345ea01bb",
+  "hunks": [
+   {
+    "at": 71,
+    "before": "\nfunction M.new(owner, root, options)\n    local state = { entries = {}, scales = {}, revision = 0 }",
+    "after": "\nfunction M.new(owner, root, options, refreshSelection)\n    local state = { entries = {}, scales = {}, revision = 0 }"
+   },
+   {
+    "at": 75,
+    "before": "    local function mobile() return options.touchScreen and options.touchScreen() == true end\n    local function current(q)",
+    "after": "    local function mobile() return options.touchScreen and options.touchScreen() == true end\n    local function refresh(previous)\n        if mobile() and refreshSelection then refreshSelection(previous)\n        else owner:render() end\n    end\n    local function current(q)"
+   },
+   {
+    "at": 131,
+    "before": "            end\n            if q.category~='potions' and state.selected and state.selected.key==key then\n                state.selected = nil",
+    "after": "            end\n            local previous=state.selected\n            if q.category~='potions' and previous and previous.key==key then\n                state.selected = nil"
+   },
+   {
+    "at": 138,
+    "before": "            owner.notice=not q.purchasable and q.reason or ''\n            owner:render()\n            return true",
+    "after": "            owner.notice=not q.purchasable and q.reason or ''\n            refresh(previous)\n            return true"
+   },
+   {
+    "at": 150,
+    "before": "        return callbacks(key,identity)\n    end",
+    "after": "        return callbacks(key,identity)\n    end\n    function state:refresh(action)\n        if self.resetOutside then self.resetOutside() end\n        self.revision=self.revision+1\n        self.focus,self.dirty=nil,true\n        for key,quote in pairs(self.entries) do\n            local prior=owner.actions[key]\n            local invoke,observe=callbacks(key,quote.identity)\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and observe)\n        end\n        self:paint(0)\n    end"
+   },
+   {
+    "at": 182,
+    "before": "    function state:cancel()\n        if not self.selected then return false end\n        self:clear(); owner:render(); return true\n    end",
+    "after": "    function state:cancel()\n        local previous=self.selected\n        if not previous then return false end\n        self:clear(); refresh(previous); return true\n    end"
+   }
+  ]
+ },
+ "src/lua/abyss_shop_ui.lua": {
+  "path": "src/lua/abyss_shop_ui.lua",
+  "beforeSha256": "caa2a9e292c671e8caccda3c04905bad9f930b53bb5c52d14491452845b7cb1c",
+  "beforeBlob": "e7956c45a252b2595fb5af636b56e3a12d4a4581",
+  "afterSha256": "6249f8a691bdc8268a051e9dd05b54586e73d4357e9c28d0b230438308c42b58",
+  "afterBlob": "4bc13264602c4a413878efc8a483a830ebb083e8",
+  "hunks": [
+   {
+    "at": 5,
+    "before": "local Theme = require(\"abyss_theme\")\nlocal number = require(\"abyss_numbers\").integer",
+    "after": "local Theme = require(\"abyss_theme\")\nlocal CardSkin = require('abyss_card_skin')\nlocal number = require(\"abyss_numbers\").integer"
+   },
+   {
+    "at": 112,
+    "before": "\n    local selectedCards = {}\n    local function paintCardSlot(box, price, offer, availability, selected)\n        fillCard(box, offer.id, offer.upgraded==true, { dim = offer.sold or availability.poor or offer.unavailable,\n            veil = offer.sold, stamp = cardStamp(offer), reason = cardStamp(offer) or availability.poor and '金币不足' or nil,\n            selected = selected, templateKind = 'attack', shop = true })\n        if offer.unavailable then writeMissingCard(box, offer) end",
+    "after": "\n    local selectedCards,cardFaces = {},{}\n    local function paintCardSlot(slot, box, price, offer, availability, selected)\n        local dim=offer.sold or availability.poor or offer.unavailable\n        local display=self.presentation[offer.id]\n        local definition=fillCard(box, offer.id, offer.upgraded==true, { dim = dim,\n            veil = offer.sold, stamp = cardStamp(offer), reason = cardStamp(offer) or availability.poor and '金币不足' or nil,\n            selected = selected, templateKind = 'attack', shop = true })\n        cardFaces[slot]={box=box,definition=definition,dim=dim,display=display,nativeArt=display and display.nativeArt}\n        if offer.unavailable then writeMissingCard(box, offer) end"
+   },
+   {
+    "at": 134,
+    "before": "        if paint then show(box, offer ~= nil);show(price, offer ~= nil) end\n        if not offer then return end\n        local availability = offerState(offer)",
+    "after": "        if paint then show(box, offer ~= nil);show(price, offer ~= nil) end\n        if not offer then cardFaces[i]=nil;return end\n        local availability = offerState(offer)"
+   },
+   {
+    "at": 140,
+    "before": "        elseif paint or selectedCards[i] ~= selected then\n            paintCardSlot(box, price, offer, availability, selected)\n            selectedCards[i] = selected",
+    "after": "        elseif paint or selectedCards[i] ~= selected then\n            paintCardSlot(i, box, price, offer, availability, selected)\n            selectedCards[i] = selected"
+   },
+   {
+    "at": 346,
+    "before": "        if offer then\n            paintCardSlot(box,price,offer,offerState(offer),false)\n        end",
+    "after": "        if offer then\n            paintCardSlot(slot,box,price,offer,offerState(offer),false)\n        end"
+   },
+   {
+    "at": 355,
+    "before": "\n    local function invalidate()\n        previousRun, previousNode, previousQuote, bound, warming = nil,nil,nil,nil,nil\n    end\n    return render, current, invalidate, prepare, function()return warming==nil end\nend",
+    "after": "\n    local function currentFaces(binding)\n        local ready=true\n        for i,offer in ipairs(binding.view.node.cards) do\n            local box=ui.product('card'..i)\n            if not ui.live(shop) or bound~=binding then return false end\n            local face,display=cardFaces[i],self.presentation[offer.id]\n            if not face or face.box~=box or not ui.live(box)\n                or face.display~=display or face.nativeArt~=(display and display.nativeArt) then\n                selectedCards[i],ready=nil,false\n            end\n        end\n        return ready\n    end\n\n    local function paintFocus(binding,q,selected)\n        if not q or q.category~='cards' then return end\n        local face=cardFaces[q.slot]\n        local box,definition=face.box,face.definition\n        local function current()\n            return bound==binding and self.actions==binding.actions and ui.live(box)\n        end\n        if not CardSkin.paintFocus(box,definition,selected,ui.tint,current) and current() then\n            local border=box:GetChild('border')\n            if current() and ui.live(border) then\n                ui.tint(border,selected and C.goldBright or face.dim and C.line or C.rarity[definition.rarity] or C.line)\n            end\n        end\n        if current() then selectedCards[q.slot]=selected end\n    end\n\n    local function refreshFocus(previous)\n        if warming or not self.visible or not self.shopOpen or self.mode~='main' or not current() then return false end\n        local binding=bound\n        if not currentFaces(binding) then return false end\n        paintFocus(binding,previous,false)\n        if ui.live(shop) and bound==binding then paintFocus(binding,selection.selected,true) end\n        return true\n    end\n\n    local function invalidate()\n        previousRun, previousNode, previousQuote, bound, warming = nil,nil,nil,nil,nil\n        cardFaces={}\n    end\n    return render, current, invalidate, prepare, function()return warming==nil end, refreshFocus\nend"
+   }
+  ]
+ },
+ "tests/lua/shop_selection.lua": {
+  "path": "tests/lua/shop_selection.lua",
+  "beforeSha256": "b7f8ad7af3fea2589e80df4afa07489ed39e5a54f33e6aeb46b7e9890fbba8bd",
+  "beforeBlob": "51ef81a9cd20af32642f87f7e0b04016872316df",
+  "afterSha256": "d9c044005ed74044706293977fc3f9c2d150a3a14330786fe5e26fb266b2892b",
+  "afterBlob": "a3dd8c6af1eebea10e6ff562ec2730baf753c2cf",
+  "hunks": [
+   {
+    "at": 351,
+    "before": "",
+    "after": "\nlocal function selectionWork()\n local ui,get,_,tap=setup(true)\n local stable=countSameWrites(get,2,7)\n local project,projectRoom,definition=Nodes.view,Nodes.roomView,Combat.cardDefinition\n local projects,definitions=0,0\n Nodes.view=function(...) projects=projects+1;return project(...) end\n Nodes.roomView=function(...) projects=projects+1;return projectRoom(...) end\n Combat.cardDefinition=function(...) definitions=definitions+1;return definition(...) end\n assert(tap('shopView/card1',1))\n assert(tap('back',2))\n Nodes.view,Nodes.roomView,Combat.cardDefinition=project,projectRoom,definition\n assert(not get('confirm').visible and get('back/label').text=='关闭')\n print(('AUD-05 mobile select + cancel: %d node projections, %d card definitions, unchanged slots %d writes')\n  :format(projects,definitions,stable.total))\n return projects+definitions+stable.total\nend\n\n\ntest('AUD-05 mobile selection and cancellation skip unchanged shelf work',function()\n assert(selectionWork()==0,'mobile shop interaction repeated unchanged shelf work')\nend)\n\ntest('selection falls back to the shelf renderer after a different offer changes',function()\n local ui,get,_,tap=setup(true)\n local run=ui.run\n local before=ui.actions['shopView/card2'].handler\n local offer=run.nodeFlow.cards[2]\n offer.price=offer.price+7\n assert(tap('shopView/card1',1))\n assert(get('shopView/price2/value').text==tostring(offer.price))\n assert(not before(),'previous price is not an actionable quote')\n assert(tap('shopView/card2',2))\n assert(get('confirm/label').text=='购买 · '..offer.price)\n assert(tap('confirm',3));assert(get('shopView/price2/value').text=='已售出')\nend)\n\ntest('replacing the shelf list rebinds confirmation even when every offer is unchanged',function()\n local ui,_,_,tap=setup(true)\n local run,flow=ui.run,ui.run.nodeFlow\n flow.cards={table.unpack(flow.cards)}\n local gold,price=run.gold,flow.cards[1].price\n assert(tap('shopView/card1',1))\n assert(tap('confirm',2),'fresh confirmation must use the current shelf list')\n assert(run.gold==gold-price and run.nodeFlow.cards[1].sold)\nend)\n\ntest('a native art binding invalidates the selection-only refresh',function()\n local ui,get,_,tap=setup(true)\n local cards=require('abyss_card_display')\n local id=ui.run.nodeFlow.cards[2].id\n local metadata={cardId=id,runtime=true}\n local before=ui.presentation[id].nativeArt\n local write,painted=cards.writeNativeArt,false\n cards.writeNativeArt=function(box,definition,art,...)\n  if box==get('shopView/card2') and art==metadata then painted=true end\n  return write(box,definition,art,...)\n end\n cards.bindNativeAssets(ui.presentation,{[id]=metadata})\n local accepted=tap('shopView/card1',1)\n cards.writeNativeArt,ui.presentation[id].nativeArt=write,before\n assert(accepted and painted,'fresh art on an unselected slot must be submitted')\nend)\n\ntest('selection chrome matches a full shelf render and old confirmations stay stale',function()\n local ui,get,_,tap=setup(true)\n local border=get('shopView/card1/border')\n local resting=border.imageColor\n assert(tap('shopView/card1',1))\n local focused=border.imageColor\n assert(focused~=resting and get('shopView/card1/glow').visible)\n ui:render();same(focused,border.imageColor)\n local stale=ui.actions.confirm.handler\n assert(tap('back',2));same(resting,border.imageColor)\n assert(tap('shopView/card1',3))\n assert(not stale(),'an old confirmation must not regain its quote after reselecting the same card')\n assert(tap('back',4))\nend)\n\ntest('mobile focus stops reading a control after the Node UI retires',function()\n local ui,get,emit=setup(true)\n local card=get('shopView/card1')\n emit('shopView/card1','down',71)\n emit('shopView/card1','up',71)\n local read=card.GetChild\n local retired,invalidReads=false,0\n function card:GetChild(name)\n   local child=read(self,name)\n   if name=='border' then\n     self.GetChild=read\n     ui:onEngineDestroy()\n     retired=ui.destroyed and ui.run==nil\n     self.alive=false\n     self.GetChild=function()invalidReads=invalidReads+1;error('shop focus native read after retirement')end\n   end\n   return child\n end\n local ok,why=pcall(emit,'shopView/card1','click',71)\n assert(retired and invalidReads==0 and ok,'focus paint kept reading after the shop owner retired')\nend)\n\ntest('a fresh mobile touch buys the actual Courier replacement once',function()\n local ui,get,emit,tap=setup(true);local run=ui.run\n run.relics[#run.relics+1]='courier';ui:render()\n local first=run.nodeFlow.cards[1]\n assert(tap('shopView/card1',1));local stale=ui.actions.confirm.handler\n emit('confirm','down',2)\n assert(Nodes.buyCardSlot(run,1))\n local replacement=run.nodeFlow.cards[1]\n assert(replacement~=first and not replacement.sold)\n local gold,deck=run.gold,#run.deck\n ui:update(.02)\n emit('confirm','up',2);assert(not emit('confirm','click',2))\n assert(not stale())\n assert(run.gold==gold and #run.deck==deck)\n assert(tap('shopView/card1',3));assert(tap('back',4))\n assert(run.gold==gold and #run.deck==deck)\n assert(tap('shopView/card1',5))\n assert(get('confirm/label').text=='购买 · '..replacement.price)\n local confirm=ui.actions.confirm.handler\n assert(tap('confirm',6))\n assert(run.gold==gold-replacement.price and #run.deck==deck+1)\n assert(run.deck[#run.deck].cardId==replacement.id)\n assert(not confirm() and not emit('confirm','click',6))\n assert(run.gold==gold-replacement.price and #run.deck==deck+1)\nend)\n"
+   }
+  ]
+ }
+});
+
+export function beforeHotfixMobileShop(path,raw){
+ return restoreNodeSource(path,raw,Object.hasOwn(mobileShopReceipts,path)?mobileShopReceipts[path]:undefined);
+}
+
+// #1154 adds terminal pointer ownership to the existing native teardown.
+const pointerReceipts=Object.freeze({
+ "src/lua/abyss_node_ui_feedback.lua": {
+  "path": "src/lua/abyss_node_ui_feedback.lua",
+  "beforeSha256": "c87986f3b68118e912a6966a8c632b096473fc6dca4003faa9a9cea090ec866f",
+  "beforeBlob": "e53f5f4dbf55c8904c89477bf7ebd3be76c8d57d",
+  "afterSha256": "251b4c96ebeed00c3334120cff27598e42953eae5d328dd7778ab42200cf0eed",
+  "afterBlob": "0b63e6ef3b59d229aebe0d159ebbc02e8aa1fa53",
+  "hunks": [
+   {
+    "at": 259,
+    "before": "    local function clearGestures()\n        ctx.buttonHover,ctx.buttonPress,ctx.swipe,ctx.swallow=nil,nil,nil,nil\n        ctx.self.inspectPress=nil\n        for _,input in pairs(ctx.buttonInputs)do input.active,input.released={},nil end\n    end",
+    "after": "    local function clearGestures()\n        ctx.buttonHover,ctx.hoverTouch,ctx.buttonPress,ctx.swipe,ctx.swallow=nil,nil,nil,nil,nil\n        ctx.self.inspectPress=nil\n        for _,input in pairs(ctx.buttonInputs)do input.active,input.released,input.enteredTouch={},nil,nil end\n    end"
+   },
+   {
+    "at": 267,
+    "before": "        buttonLooks={}\n        ctx.buttonInputs,ctx.actionInputs,ctx.dispatch={},{},{}\n        ctx.rewardDetail.records,ctx.rewardDetail.held,ctx.rewardDetail.swallow={},nil,nil",
+    "after": "        buttonLooks={}\n        ctx.buttonInputs,ctx.actionInputs,ctx.pointerInputs,ctx.dispatch={},{},{},{}\n        ctx.rewardDetail.records,ctx.rewardDetail.held,ctx.rewardDetail.swallow={},nil,nil"
+   }
+  ]
+ },
+ "src/lua/abyss_node_ui_input.lua": {
+  "path": "src/lua/abyss_node_ui_input.lua",
+  "beforeSha256": "de1a4a3ae4acd0ac21f798823ae04a7385670c536f82227cc0a002f15db732a9",
+  "beforeBlob": "21867371de6e83a46602ba07eb4bf40c1d0b3942",
+  "afterSha256": "ca9b9870e822e9b535228d30cc85b39a4b247b5ef5a646537b421e0c7ec74534",
+  "afterBlob": "7bc01d57c0cb1c7b87fa3ba711170de98b30d393",
+  "hunks": [
+   {
+    "at": 6,
+    "before": "local M = {}\n",
+    "after": "local M = {}\n\nlocal noTouch = {} -- hosts without touch IDs still own one pointer sequence\nlocal function touchKey(event) return event and event.touchId or noTouch end\n\nlocal function ownsCrossControlUp(ctx,event)\n    -- The row can still own the swipe after leaving the source button.\n    if ctx.swipe and ctx.swipe.touch==(event and event.touchId) then return true end\n    local touch=touchKey(event)\n    for _,input in pairs(ctx.buttonInputs) do\n        if input.active[touch] then return true end\n    end\n    return false\nend\n\nlocal function ownsTerminalInput(ctx,hit,kind,event)\n    if kind~=ctx.cursor.CursorUp and kind~=ctx.cursor.CursorExit then return true end\n    local input=ctx.pointerInputs[hit]\n    if not input then return true end\n    local touch=touchKey(event)\n    if input.active[touch] then return true end\n    if kind==ctx.cursor.CursorUp then return ownsCrossControlUp(ctx,event) end\n    return input.enteredTouch==touch or ctx.buttonHover==input.box and ctx.hoverTouch==touch\n        or input.released and input.released.touch==(event and event.touchId)\nend\n"
+   },
+   {
+    "at": 69,
+    "before": "    ctx.dispatch = setmetatable({}, {__mode='k'})\n",
+    "after": "    ctx.dispatch = setmetatable({}, {__mode='k'})\n    ctx.pointerInputs = setmetatable({}, {__mode='k'})\n"
+   },
+   {
+    "at": 79,
+    "before": "            hit:AddCursorEventListener(event,function(e)\n                for _,callback in ipairs(list)do",
+    "after": "            hit:AddCursorEventListener(event,function(e)\n                -- Check the owning pointer before reading the reused native controls.\n                if not ownsTerminalInput(ctx,hit,event,e) then return end\n                for _,callback in ipairs(list)do"
+   },
+   {
+    "at": 189,
+    "before": "                    -- history of touch IDs. Render/hide and terminal events clear them.\n                    input = {active={}}\n                    ctx.buttonInputs[box] = input\n                    local noTouch = {} -- supports a complete pointer sequence without IDs\n                    local function touchKey(event) return event and event.touchId or noTouch end\n                    local function cancelInput(event)",
+    "after": "                    -- history of touch IDs. Render/hide and terminal events clear them.\n                    input = {active={},box=box}\n                    ctx.buttonInputs[box],ctx.pointerInputs[hit] = input,input\n                    local function cancelInput(event)"
+   },
+   {
+    "at": 223,
+    "before": "                        ctx.buttonPress = nil\n                        if not available() then ctx.buttonHover = nil end\n                        ctx.paintButton(box)\n                    end\n                    ctx.listen(hit, ctx.cursor.CursorEnter, function()\n                        if not available() or ctx.buttonPress and ctx.buttonPress.box ~= box then return end\n                        local previous = ctx.buttonHover\n                        ctx.buttonHover = box\n                        if previous and previous ~= box then ctx.paintButton(previous) end",
+    "after": "                        ctx.buttonPress = nil\n                        if not available() then ctx.buttonHover,ctx.hoverTouch=nil,nil end\n                        ctx.paintButton(box)\n                    end\n                    ctx.listen(hit, ctx.cursor.CursorEnter, function(event)\n                        input.enteredTouch=touchKey(event)\n                        if not available() or ctx.buttonPress and not owned(event) then return end\n                        local previous = ctx.buttonHover\n                        ctx.buttonHover,ctx.hoverTouch=box,input.enteredTouch\n                        if previous and previous ~= box then ctx.paintButton(previous) end"
+   },
+   {
+    "at": 247,
+    "before": "                        cancelInput(event)\n                        if ctx.buttonPress and not owned(event) then return end\n                        if ctx.buttonHover == box then ctx.buttonHover = nil end\n                        if owned(event) then ctx.buttonPress = nil end",
+    "after": "                        cancelInput(event)\n                        local touch=touchKey(event)\n                        if input.enteredTouch==touch then input.enteredTouch=nil end\n                        if ctx.buttonPress and not owned(event) then return end\n                        if ctx.buttonHover==box and ctx.hoverTouch==touch then ctx.buttonHover,ctx.hoverTouch=nil,nil end\n                        if owned(event) then ctx.buttonPress = nil end"
+   },
+   {
+    "at": 265,
+    "before": "                        if not owned(event) then return end\n                        ctx.buttonPress, ctx.buttonHover = nil, nil\n                        ctx.paintButton(box)",
+    "after": "                        if not owned(event) then return end\n                        ctx.buttonPress,ctx.buttonHover,ctx.hoverTouch,input.enteredTouch=nil,nil,nil,nil\n                        ctx.paintButton(box)"
+   }
+  ]
+ },
+ "tests/node-ui-layout.test.mjs": {
+  "path": "tests/node-ui-layout.test.mjs",
+  "beforeSha256": "40227b706247871db29e9b0b5c77877f3fd2976e096c6218b96c0b150dba4e59",
+  "beforeBlob": "e1b8934f77b3e64fc6040725e85b8d761fcc0f34",
+  "afterSha256": "4f66319c9e4e39ce13b19a7d8731c86165b00130718308023e307fe64d5c85f6",
+  "afterBlob": "86dddeeeccd55a6c259fa80240fc3d8853e62ad9",
+  "hunks": [
+   {
+    "at": 12,
+    "before": " assert.match(result.stdout,/AUD15_NODE_REENTRY_PASS/);\n});",
+    "after": " assert.match(result.stdout,/AUD15_NODE_REENTRY_PASS/);\n});\n\ntest('reused node controls discard old terminal touches and retain current swipes',()=> {\n const result=runLua('tests/lua/support/hotfix_aud15_reused_pointer.lua');\n assert.equal(result.status,0,result.stdout+result.stderr);\n assert.match(result.stdout,/AUD15_REUSED_NODE_POINTER_PASS/);\n assert.match(result.stdout,/AUD15_CURRENT_CROSS_CELL_SWIPE_PASS/);\n});"
+   }
+  ]
+ }
+});
+
+function restoreNodeSource(path,raw,row){
  if(!row)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
  if(typeof source!=='string'||buffered&&!Buffer.from(source).equals(raw))return raw;
@@ -321,17 +540,96 @@ export function beforeHotfixNodeDestroy(path,raw){
  if(!exactSourceMatches(lf,{sha256:row.afterSha256,gitBlob:row.afterBlob}))return raw;
  const prior=restoreExactFixtureHunks(row,path,lf);
  assert(exactSourceMatches(prior,{sha256:row.beforeSha256,gitBlob:row.beforeBlob}),
-  'exact previous native Node owner: '+path);
+  'exact previous Node or shop source: '+path);
  const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
  return buffered?Buffer.from(restored):restored;
 }
 
+// Prior Node/shop receipts predate the relic backdrop Buy ownership check.
+const relicBackdropReceipts=Object.freeze({
+ "src/lua/abyss_node_ui_input.lua": {
+  "path": "src/lua/abyss_node_ui_input.lua",
+  "beforeSha256": "ca9b9870e822e9b535228d30cc85b39a4b247b5ef5a646537b421e0c7ec74534",
+  "beforeBlob": "7bc01d57c0cb1c7b87fa3ba711170de98b30d393",
+  "afterSha256": "1b71b033ef210cffb31ab757dd5e04e9b5ebdfdcdaba7bfbba4293af0af386fc",
+  "afterBlob": "95d27b85defc472a2533aae11aa4be9d1ea551a1",
+  "hunks": [
+   {
+    "at": 147,
+    "before": "            if not ctx.nativeAlive(hit) then return false end\n            ctx.shopSelection.foregroundClick(event)",
+    "after": "            if not ctx.nativeAlive(hit) then return false end\n            if name=='confirm' and ctx.self.shopOpen and ctx.self.mode=='main'\n                and ctx.options.touchScreen and ctx.options.touchScreen()==true\n                and ctx.shopSelection.ownsOutsideRelicTouch(event) then return false,'stale_action' end\n            ctx.shopSelection.foregroundClick(event)"
+   }
+  ]
+ },
+ "src/lua/abyss_shop_selection.lua": {
+  "path": "src/lua/abyss_shop_selection.lua",
+  "beforeSha256": "c0d42caa7da2f28dc6b9628d1046f9cdd1a2966f7693306aee6b5d500ccec508",
+  "beforeBlob": "84eeaa59e3046d0b665ec51bb5b769c345ea01bb",
+  "afterSha256": "206ea808bf9172fcb6b6bb385ca1bcea1431cdfee40ee9bd445379b18daab9fa",
+  "afterBlob": "a7dea5a6f1cd155c9651cc7f5e19578f530ef1ea",
+  "hunks": [
+   {
+    "at": 9,
+    "before": "    local active,foreground,released,observed={},{},nil,false\n    local noTouch={}",
+    "after": "    local active,foreground,released,observed={},{},nil,false\n    local relicTouches,relicFlow={},nil\n    local noTouch={}"
+   },
+   {
+    "at": 17,
+    "before": "    local function matches(token,event) return token and token.touch==(event and event.touchId) end\n    local function cancel(event)",
+    "after": "    local function matches(token,event) return token and token.touch==(event and event.touchId) end\n    local function sameRelicShop()\n        return relicFlow and owner.run and owner.run.nodeFlow==relicFlow and not relicFlow.complete\n    end\n    local function cancel(event)"
+   },
+   {
+    "at": 25,
+    "before": "    end\n    state.resetOutside=function() active,foreground,released={},{},nil end\n    state.foregroundDown=function(event)\n        observed=true\n        foreground[key(event)]=true;cancel(event)",
+    "after": "    end\n    state.resetOutside=function()\n        active,foreground,released={},{},nil\n        if relicFlow and not sameRelicShop() then relicTouches,relicFlow={},nil end\n    end\n    state.ownsOutsideRelicTouch=function(event)\n        local touch=event and event.touchId\n        return touch~=nil and sameRelicShop() and relicTouches[touch]==true\n    end\n    state.foregroundDown=function(event)\n        observed=true\n        relicTouches[key(event)]=nil\n        foreground[key(event)]=true;cancel(event)"
+   },
+   {
+    "at": 53,
+    "before": "            observed=true\n            if foreground[key(event)] then return true end",
+    "after": "            observed=true\n            relicTouches[key(event)]=nil\n            if foreground[key(event)] then return true end"
+   },
+   {
+    "at": 57,
+    "before": "            local token={selection=state.selected,touch=event and event.touchId}\n            if not ready(token) then token.selection=nil end\n            active[key(event)]=token",
+    "after": "            local token={selection=state.selected,touch=event and event.touchId}\n            if not ready(token) then token.selection=nil\n            elseif token.touch~=nil and token.selection.category=='relics' then\n                -- Quote changes, cancellation and read-only covers still belong to this shop.\n                if not sameRelicShop() then relicTouches,relicFlow={},token.selection.flow end\n                relicTouches[token.touch]=true\n            end\n            active[key(event)]=token"
+   },
+   {
+    "at": 175,
+    "before": "            local prior=owner.actions[key]\n            local invoke,observe=callbacks(key,quote.identity)\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and observe)\n        end",
+    "after": "            local prior=owner.actions[key]\n            local invoke,ownsQuote=callbacks(key,quote.identity)\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and ownsQuote)\n        end"
+   }
+  ]
+ }
+});
+export function beforeShopRelicBackdrop(path,raw){
+ return restoreNodeSource(path,raw,Object.hasOwn(relicBackdropReceipts,path)?relicBackdropReceipts[path]:undefined);
+}
+
+function beforeCurrentNodePointer(path,raw){
+ return restoreNodeSource(path,raw,Object.hasOwn(pointerReceipts,path)?pointerReceipts[path]:undefined);
+}
+
+export function beforeHotfixNodeDestroy(path,raw){
+ raw=beforeHotfixChoiceOwnership(path,raw);
+ const beforePointer=beforeCurrentNodePointer(path,beforeShopRelicBackdrop(path,raw));
+ const mobile=beforeHotfixMobileShop(path,beforePointer);
+ return restoreNodeSource(path,mobile,Object.hasOwn(receipts,path)?receipts[path]:undefined);
+}
+
 export function readCurrentNodeDestroy(read){
  return (path,...args)=>{
-  const raw=read(path,...args);
-  if(!path.startsWith('src/lua/')||!Object.hasOwn(receipts,path))return raw;
-  const prior=beforeHotfixNodeDestroy(path,raw);
-  assert.notStrictEqual(prior,raw,'fresh current production owner: '+path+' (production source)');
+  const raw=beforeCurrentChoiceOwnership(path,read(path,...args));
+  if(!path.startsWith('src/lua/'))return raw;
+  const beforeBackdrop=beforeShopRelicBackdrop(path,raw);
+  if(Object.hasOwn(relicBackdropReceipts,path))assert.notStrictEqual(beforeBackdrop,raw,'fresh current production owner: '+path+' (relic backdrop)');
+  const beforePointer=beforeCurrentNodePointer(path,beforeBackdrop);
+  if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,beforeBackdrop,'fresh current production owner: '+path+' (reused pointer source)');
+  const current=beforeHotfixMobileShop(path,beforePointer);
+  if(Object.hasOwn(mobileShopReceipts,path))
+   assert.notStrictEqual(current,beforePointer,'fresh current production owner: '+path+' (mobile shop)');
+  if(!Object.hasOwn(receipts,path))return current;
+  const prior=restoreNodeSource(path,current,receipts[path]);
+  assert.notStrictEqual(prior,current,'fresh current production owner: '+path+' (production source)');
   return prior;
  };
 }

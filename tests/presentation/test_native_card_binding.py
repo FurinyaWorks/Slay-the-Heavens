@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/art/assemble-native-card-samples.py'
+SCRIPT = Path(__file__).resolve().parents[2] / 'scripts/art/assemble-native-card-samples.py'
 spec = importlib.util.spec_from_file_location('candidate_art', SCRIPT)
 assembly = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(assembly)

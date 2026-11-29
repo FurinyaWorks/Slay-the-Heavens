@@ -69,7 +69,11 @@ export function prepareGameUiExtractionModuleRetirement(directory,{sourceRoot=pr
   const result=[];
   // Validate every target path and identity before any caller may delete a file.
   for(const path of gameUiExtractionAddedPaths){
-   const target=join(directory,path);if(!existsSync(target))continue;
+   const target=join(directory,path);
+   if(!existsSync(target)){
+    assert(preparing||!initial.has(path),'GameUI extraction retirement module missing after preparation: '+path);
+    continue;
+   }
    const actual=realpathSync.native(target),info=statSync(actual);
    assert(inside(destination,actual)&&!liveOwners.has(actual)&&![...liveDirectories].some(root=>actual===root||inside(root,actual)),'GameUI extraction retirement target aliases source: '+path);
    assert.equal(info.nlink,1,'GameUI extraction retirement requires single link: '+path);

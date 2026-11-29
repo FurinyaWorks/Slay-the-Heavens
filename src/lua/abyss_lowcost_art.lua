@@ -2,6 +2,7 @@
 local Theme=require('abyss_theme')
 local M={}
 local painted=setmetatable({},{__mode='k'})
+local suppressedAtlas=setmetatable({},{__mode='k'})
 local function poolFor(icon)
  if not icon or icon.alive==false then return nil end
  if type(icon.name)~='string' then return nil end
@@ -16,6 +17,16 @@ local function current(pool,icon,state)
  return painted[pool]==state and pool.alive~=false and icon.alive~=false
   and icon.parent==state.parent and pool.parent==state.parent
 end
+local function paintAtlas(icon,pool,hide)
+ local parent=icon.parent
+ suppressedAtlas[icon]=hide or nil
+ visible(icon,not hide)
+ -- A native setter may paint the next relic and complete this older write last.
+ local nextOwner=pool and painted[pool]
+ local nextHides=suppressedAtlas[icon] or (nextOwner and nextOwner.hideAtlas)
+ if (hide==true)==(nextHides==true) or icon.alive==false or icon.parent~=parent then return end
+ if nextHides or not nextOwner or not nextOwner.ready then visible(icon,not nextHides)end
+end
 local function fallback(pool,icon,state,restore)
  visible(pool,false)
  local active=painted[pool]
@@ -25,7 +36,7 @@ local function fallback(pool,icon,state,restore)
   if not active.asset then return end
   active.ready=false
  elseif restore==false then return end
- visible(icon,true)
+ paintAtlas(icon,pool,active.hideAtlas)
 end
 local function check(pool,icon,state)
  if current(pool,icon,state)then return end
@@ -95,29 +106,55 @@ local function finish(pool,icon,token,ok)
  if ok and current(pool,icon,token)then token.ready=true;return true end
  return false
 end
+local function hidePool(pool,icon,restore,hideAtlas)
+ local token={parent=icon.parent,hideAtlas=hideAtlas}
+ painted[pool]=token
+ fallback(pool,icon,token,restore)
+ if current(pool,icon,token)then painted[pool]=nil end
+end
+local function hideRelicAtlas(kind,id)
+ -- The official atlas entry for Blue Candle is the generic treasure box.
+ return kind=='relic' and id=='blue_candle' and Theme.presentationProfile=='official-assets-first'
+end
+local function paintWithoutPool(icon,hideAtlas)
+ if icon and icon.alive~=false and (hideAtlas or suppressedAtlas[icon])then paintAtlas(icon,nil,hideAtlas)end
+ return false
+end
+local function repaintCachedArt(pool,icon,old)
+ if old.failed then
+  if old.hideAtlas and icon.visible~=false and current(pool,icon,old)then fallback(pool,icon,old)end
+  return false
+ end
+ if old.ready then return reveal(pool,icon,old)end
+end
 function M.paint(icon,kind,id,size,platform)
- local pool=poolFor(icon);if not pool then return false end
+ local hideAtlas=hideRelicAtlas(kind,id)
+ local pool=poolFor(icon)
+ if not pool then return paintWithoutPool(icon,hideAtlas)end
+ if not hideAtlas then suppressedAtlas[icon]=nil end
  local registry=Theme.lowCostArt and Theme.lowCostArt[kind]
  local asset=registry and registry.assets[id]
  if not asset or not platform.imageSource or not platform.color then
-  M.hide(icon)
+  hidePool(pool,icon,nil,hideAtlas)
   return false
  end
  local old=painted[pool]
- if old and old.failed and matches(old,asset,size,platform)then return false end
- if old and old.ready and matches(old,asset,size,platform)then return reveal(pool,icon,old)end
- local token={asset=asset,size=size,source=platform.imageSource,color=platform.color,fillRight=platform.imageFillRight,
+ if old and matches(old,asset,size,platform)then
+  local reused=repaintCachedArt(pool,icon,old)
+  if reused~=nil then return reused end
+ end
+ local token={asset=asset,size=size,source=platform.imageSource,color=platform.color,fillRight=platform.imageFillRight,hideAtlas=hideAtlas,
   parent=icon.parent,pose=old and old.pose,dim=old and old.dim}
  painted[pool]=token
  return finish(pool,icon,token,draw(pool,icon,token,registry,asset,size,platform))
 end
 function M.hide(icon,restore)
  local pool=poolFor(icon)
- if not pool then return end
- local token={parent=icon.parent}
- painted[pool]=token
- fallback(pool,icon,token,restore)
- if current(pool,icon,token)then painted[pool]=nil end
+ if not pool then
+  if restore~=false then paintWithoutPool(icon,false)end
+  return
+ end
+ hidePool(pool,icon,restore)
 end
 -- Relic consumed/charged presentation must colour the actual native shapes,
 -- not only the atlas fallback hidden behind them. Reuses the painted pool.
@@ -132,7 +169,7 @@ function M.tint(icon,ink)
   end
   state.tint=ink
  end)
- if not ok and current(pool,icon,state)then state.ready=false;visible(pool,false);visible(icon,true)end
+ if not ok and current(pool,icon,state)then state.ready=false;fallback(pool,icon,state)end
 end
 function M.scale(icon,scale)
  local pool=poolFor(icon);local state=pool and painted[pool]

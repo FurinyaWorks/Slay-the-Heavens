@@ -258,25 +258,31 @@ function M.install(ctx)
     ctx.swipe, ctx.swallow = nil, nil
 
     local function clearGestures()
-        ctx.buttonHover,ctx.buttonPress,ctx.swipe,ctx.swallow=nil,nil,nil,nil
+        ctx.buttonHover,ctx.hoverTouch,ctx.buttonPress,ctx.swipe,ctx.swallow=nil,nil,nil,nil,nil
         ctx.self.inspectPress=nil
-        for _,input in pairs(ctx.buttonInputs)do input.active,input.released={},nil end
+        for _,input in pairs(ctx.buttonInputs)do input.active,input.released,input.enteredTouch={},nil,nil end
     end
 
     function ctx.retireFeedback()
         clearGestures()
         buttonLooks={}
-        ctx.buttonInputs,ctx.actionInputs,ctx.dispatch={},{},{}
+        ctx.buttonInputs,ctx.actionInputs,ctx.pointerInputs,ctx.dispatch={},{},{},{}
         ctx.rewardDetail.records,ctx.rewardDetail.held,ctx.rewardDetail.swallow={},nil,nil
     end
 
-    function ctx.resetButtons()
+    function ctx.resetButtons(onlyActive)
         if not ctx.nativeAlive() then return false end
+        local hover,press=ctx.buttonHover,ctx.buttonPress
         ctx.rewardDetail:reset()
         if not ctx.nativeAlive() then return false end
         clearGestures()
         ctx.cardInspection:reset()
-        for _, look in pairs(buttonLooks) do ctx.paintButton(look.box) end
+        if onlyActive then
+            if hover then ctx.paintButton(hover) end
+            if press and press.box~=hover then ctx.paintButton(press.box) end
+        else
+            for _, look in pairs(buttonLooks) do ctx.paintButton(look.box) end
+        end
         return ctx.nativeAlive()
     end
 

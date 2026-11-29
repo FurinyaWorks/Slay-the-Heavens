@@ -355,6 +355,7 @@ function M.install(owner, ownership, host, dependencies)
         for id in pairs(ownership.nameStates)do if not wanted[id]then ownership.nameStates[id]=nil end end
     end
     local function suspendEnemies(rows)
+        local revision=owner.rewardRender
         local ok,why=pcall(function()
             host.monsterSurfaces:select(rows,owner.run.combat)
             host.monsterArt:select(rows)
@@ -364,8 +365,11 @@ function M.install(owner, ownership, host, dependencies)
             end)
         end)
         if not ok then
-            local cleaned,reason=pcall(owner.releaseMonsterSurfaces,owner)
-            error(tostring(why)..(cleaned and '' or '; cleanup: '..tostring(reason)))
+            -- A native callback can synchronously publish a newer render.
+            if owner.rewardRender==revision or owner.completedRender~=owner.rewardRender then
+                pcall(owner.releaseMonsterSurfaces,owner)
+            end
+            error(why,0)
         end
     end
     local function canSuspendEnemies(frame)

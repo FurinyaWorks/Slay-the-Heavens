@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 1,
+  "description": "Unfiltered complete raw-current graph expectations from the previously failing equivalence stream; only the 11 approved Git naming/punctuation changes differ from the historical stream.",
+  "verifiedCurrentRevision": "96a5a53ff1e6f58f97029effff8faaca34840112",
+  "luaFixtureSha256": "dfb0ff79db94e227e665e9d24167d6d882ec479bdee7844070e16eb89772ccc1",
+  "beforeTraceSha256": "d6c26116da36862574c3de0bb97188fabb393ad6f4738e4346520d09a6215794",
+  "currentTraceSha256": "eeed3b41654e46d44972b8c42f62dc3b4c3d7244228f36574ae498cd562c722a",
+  "approvedChanges": [
+    {
+      "before": "calculated_gamble",
+      "after": "calculated_exchange",
+      "count": 76,
+      "commit": "55d6396cf315cf1e30085d9521fdb3bfaadeb2ad",
+      "path": "src/lua/abyss_character_presentation.lua"
+    },
+    {
+      "before": "噬咬",
+      "after": "迅袭",
+      "count": 30,
+      "commit": "ab662d4aa06cd7fe35beee74672820fa54129b41",
+      "path": "src/lua/abyss_colorless_catalog.lua"
+    },
+    {
+      "before": "Calculated Gamble",
+      "after": "Calculated Exchange",
+      "count": 60,
+      "commit": "55d6396cf315cf1e30085d9521fdb3bfaadeb2ad",
+      "path": "src/lua/abyss_class_card_pools.lua"
+    },
+    {
+      "before": "calculatedGamble",
+      "after": "calculatedExchange",
+      "count": 30,
+      "commit": "55d6396cf315cf1e30085d9521fdb3bfaadeb2ad",
+      "path": "src/lua/abyss_character_presentation_text.lua"
+    },
+    {
+      "before": "获得13点格挡。本回合保留所有非虚无手牌。",
+      "after": "获得13点格挡。本回合保留所有非虚无手牌",
+      "count": 30,
+      "commit": "1e3cfe80da45820c81d734f8d7c4106250ccb1c3",
+      "path": "src/lua/abyss_defect_final_cards.lua"
+    },
+    {
+      "before": "激素",
+      "after": "元素增幅",
+      "count": 30,
+      "commit": "ab662d4aa06cd7fe35beee74672820fa54129b41",
+      "path": "src/lua/abyss_colorless_catalog.lua"
+    },
+    {
+      "before": "daggerSacrifice",
+      "after": "daggerExpenditure",
+      "count": 16,
+      "commit": "55d6396cf315cf1e30085d9521fdb3bfaadeb2ad",
+      "path": "src/lua/abyss_battle_intent_view.lua"
+    },
+    {
+      "before": "gamblingActivated",
+      "after": "tacticalBadgeActivated",
+      "count": 16,
+      "commit": "55d6396cf315cf1e30085d9521fdb3bfaadeb2ad",
+      "path": "src/lua/abyss_relic_family_combat.lua"
+    },
+    {
+      "before": "Cultist",
+      "after": "Raven Adept",
+      "count": 14,
+      "commit": "55d6396cf315cf1e30085d9521fdb3bfaadeb2ad",
+      "path": "src/lua/abyss_act2_enemies.lua"
+    },
+    {
+      "before": "Blue Slaver",
+      "after": "Blue Guard",
+      "count": 42,
+      "commit": "55d6396cf315cf1e30085d9521fdb3bfaadeb2ad",
+      "path": "src/lua/abyss_encounter_queue.lua"
+    },
+    {
+      "before": "Red Slaver",
+      "after": "Red Guard",
+      "count": 14,
+      "commit": "55d6396cf315cf1e30085d9521fdb3bfaadeb2ad",
+      "path": "src/lua/abyss_encounter_queue.lua"
+    }
+  ],
+  "graphs": [
+    {
+      "label": "unowned absent combat player",
+      "sha256": "2b855b1e7ed4632f58704dd40b077d59fff24281a916b3f443778153834825db"
+    },
+    {
+      "label": "outside Toy matrix complete owners",
+      "sha256": "4ab9003b7f313232c07fe3db2ef534af153c30d593f70243f99e0608bd94f860"
+    },
+    {
+      "label": "dynamic owns true",
+      "sha256": "e87d3fbd0bb0b43d56c8bca5abca0fddea165acb02d170daea85626bf84bd0fb"
+    },
+    {
+      "label": "dynamic owns false",
+      "sha256": "1914200745158faf588b66a46b1cc461b41e22038f00214e40b610cfb158d301"
+    },
+    {
+      "label": "owns error object",
+      "sha256": "12088e0b17dd4ea1f489950f55de85be7dc4994ea3c5eacf80ea8fe6c2f79510"
+    },
+    {
+      "label": "inactive player guard",
+      "sha256": "8a8ffb9801c834717323f7c7ee195d43b1d9edbd42c40775b86013ff9561f2d3"
+    },
+    {
+      "label": "inactive player guard",
+      "sha256": "538a132400379e33f8f1394f4e47fea2abfb5f41e655a20dea5c40dfc432569c"
+    },
+    {
+      "label": "inactive player guard",
+      "sha256": "1fd57b675cc3c3737a3837c698a3ecf329ec97850a130bdd76e34c56c33805fc"
+    },
+    {
+      "label": "inactive player guard",
+      "sha256": "8e588f701b5578488ae81afd090d3aa55607cf1c59d1e0a8ed39cf6eabd659cc"
+    },
+    {
+      "label": "dynamic Actor false",
+      "sha256": "c9f13ebc27013a3627b342cb1f904237bda1687fc3c4553827a024dda7ef175d"
+    },
+    {
+      "label": "Actor error object",
+      "sha256": "bd55fe5db48abc7fa259f6ea44f12b25dd56b9a2e526e8394b6762e4843adfc7"
+    },
+    {
+      "label": "queued Toy complete action and aliases",
+      "sha256": "b917b340c881b6f1d077b81aede91ea9823657395c26042ccc612cfe85339e90"
+    },
+    {
+      "label": "outside complete proxy accesses",
+      "sha256": "5918626148527b28ae8ee7bfab10824b2d3ef262fb71c8c4ce6ec1bc5676e25e"
+    },
+    {
+      "label": "outside error object",
+      "sha256": "a55b46ab9261d9788046e16567d5ac8c49b5e5935b4aeb016ee3a082406753cd"
+    },
+    {
+      "label": "live base before potion",
+      "sha256": "a436692abfa6eac66ec322e429c366d44daf9df2f62b24be8b5117464968eaf0"
+    },
+    {
+      "label": "candidate before drain none",
+      "sha256": "ecb403a27a2d9b15f899c527945022d4e8899cb5d3c4aa7a72ead29d6ef7fadb"
+    },
+    {
+      "label": "committed potion none",
+      "sha256": "131bae44807b9a7a61c1395d9f5ede232dcbd7412dc42c1399e8c8fc4439607e"
+    },
+    {
+      "label": "candidate before drain magic_flower",
+      "sha256": "d6000977ab7840d7504b9eabe07cb7d14d408e4111c790bbc24429460ba51f4e"
+    },
+    {
+      "label": "committed potion magic_flower",
+      "sha256": "c6a64d7fad4c04d1822a045a441c19aea9e04f10065d3d6f369bdaf4d80b536f"
+    },
+    {
+      "label": "candidate before drain mark_of_bloom",
+      "sha256": "c0c26e583038782f42a8902f6da25c11f64655854bac46884837a185bae3cba7"
+    },
+    {
+      "label": "committed potion mark_of_bloom",
+      "sha256": "b1ce420ed38fc8f22e221c272954aa282b901143eec15749c9ca39645c9496f9"
+    },
+    {
+      "label": "rollback live before hook",
+      "sha256": "68e079457fdacc558a51133f32e7add3df7728ac75845917519ad080f1810258"
+    },
+    {
+      "label": "complete rollback hook",
+      "sha256": "2c9ec15362a47f04c38b5b9874fe5c29f98491c86245414d067dc6c804daf493"
+    },
+    {
+      "label": "rollback live before caller",
+      "sha256": "8a6e0185cb90b77a3cd444fad1a2c45f21f7b37429ef3efcd5984865a2180214"
+    },
+    {
+      "label": "complete rollback caller",
+      "sha256": "2ce2fe560db85f55813a351534d6874ee3419ff61465f7dd104e5bf9da41e09c"
+    },
+    {
+      "label": "rollback live before drain",
+      "sha256": "6eb40f4f44389ed024b23c01d64cd2cb775da821856226073072a5ad230a6e37"
+    },
+    {
+      "label": "complete rollback drain",
+      "sha256": "07d904221acfb97e0edd1cce9e2c57ccc572c90d92ca6613755f89f2cf11f76b"
+    },
+    {
+      "label": "outside callback rollback",
+      "sha256": "9e56aba6b9cfd32dfe1f96ae5118898a1e7ccf88bcf6bb36134df0174c20fb25"
+    },
+    {
+      "label": "noncallable slot nil",
+      "sha256": "d976f7794c9f523d17cd0bafc2f737fd9c71644e87625c3a1ea517c68cf82e7e"
+    },
+    {
+      "label": "noncallable slot false",
+      "sha256": "e14bb5d7977d7f3d01d85fdbcb9b805fa7200a39181a86054fc3d6c17867e95c"
+    },
+    {
+      "label": "callable and saved callbacks",
+      "sha256": "55f8aa6a8007c83d0183b9183383796870059398b82b5cdeead5731bb31e0687"
+    }
+  ],
+  "logs": [
+    "POTION_CALLBACK_CONTRACT_PASS"
+  ],
+  "bytes": 23324442,
+  "definitionCount": 124975
+}

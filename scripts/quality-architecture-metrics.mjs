@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { qualityContract } from './check-engineering-quality.mjs';
+import { matchesEngineeringReport, ordinaryWarningEvidenceIssue } from './engineering-quality-evidence.mjs';
 import { sha256 } from './evidence-files.mjs';
 import { architectureSources, discoverSources } from './lua-quality-metrics.mjs';
 
@@ -133,12 +134,10 @@ export function collectArchitectureMetrics({ revision, sources, architecturePoli
   return report;
 }
 
-function reportStructure(native, revision) {
-  const { architecture, snapshot } = native;
-  if (native.revision !== revision || native.schemaVersion !== 1 || native.mode !== 'report-only'
-    || native.status !== 'reported' || !Array.isArray(native.errors) || native.errors.length
-    || snapshot?.schemaVersion !== 1 || snapshot.mode !== 'report-only'
-    || !isDeepStrictEqual(snapshot.contract, qualityContract) || architecture?.schemaVersion !== 1
+function reportStructure(native, revision, nativeExitCode) {
+  const { architecture, snapshot } = native ?? {};
+  if (!matchesEngineeringReport(native, revision)
+    || (native.status === 'failed' && nativeExitCode === 0) || architecture?.schemaVersion !== 1
     || architecture.parser !== qualityContract.parser || !Array.isArray(architecture.errors) || architecture.errors.length) {
     throw new Error('Native quality report revision, status or measurement contract differs');
   }
@@ -159,11 +158,17 @@ function reportStructure(native, revision) {
   const tool = native.tools?.luacheck;
   if (native.tools?.parser !== qualityContract.parser || tool?.version !== qualityContract.luacheck
     || tool?.sha256 !== tools[process.platform]?.sha256) throw new Error('Native quality tool identities differ');
-  if (native.baselineSha256 !== sha256(inputText(baselinePath)) || native.activePolicy?.sha256 !== sha256(inputText(policyPath))) {
+  const policyText = inputText(policyPath);
+  if (native.baselineSha256 !== sha256(inputText(baselinePath)) || native.activePolicy?.sha256 !== sha256(policyText)) {
     throw new Error('Native quality baseline or active policy differs');
   }
 
   const sources = discoverSources();
+  if (native.status === 'failed') {
+    const baseline = JSON.parse(inputText('config/luacheck-baseline.json'));
+    const issue = ordinaryWarningEvidenceIssue(native, { sources, baseline, policyText });
+    if (issue) throw new Error(`Native quality report rejected: ${issue}`);
+  }
   const { sourcePaths } = architectureSources(sources);
   const sourceHashes = Object.fromEntries(Object.entries(sourcePaths).map(([name, path]) => [name, sha256(sources[path])]));
   const moduleHashes = Object.fromEntries(Object.entries(sources).map(([path, text]) => [path, sha256(normalize(text))]));
@@ -209,7 +214,8 @@ function main(args) {
   }
   const nativeExitCode = Number(args[0]);
   const report = { mode: 'report-only', status: 'unknown', revision: null,
-    reporter: { node: process.version, sha256: sha256(readFileSync(new URL(import.meta.url))) },
+    reporter: { node: process.version, sha256: sha256(readFileSync(new URL(import.meta.url))),
+      engineeringEvidenceSha256: sha256(readFileSync(new URL('./engineering-quality-evidence.mjs', import.meta.url))) },
     native: { path: nativeReportPath, callerExitCode: nativeExitCode } };
   try {
     report.revision = git(['rev-parse', 'HEAD']).trim();
@@ -217,7 +223,7 @@ function main(args) {
     report.native.sha256 = sha256(bytes);
     const native = JSON.parse(bytes);
     Object.assign(report.native, { status: native.status, errors: native.errors, tools: native.tools });
-    report.structure = reportStructure(native, report.revision);
+    report.structure = reportStructure(native, report.revision, nativeExitCode);
     report.complexityMeasurements = native.coverage;
     report.status = nativeExitCode === 0 ? 'reported' : 'failed';
   } catch (error) {

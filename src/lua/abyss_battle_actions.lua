@@ -108,6 +108,19 @@ local function installActivation(owner,host,dependencies)
         if not ok then error(reason,0) end
         if not nested and owner.rewardRender==expected and hiddenProjectionUnowned(owner,host) then revision=expected end
     end
+    local failedRetirement
+    function owner:retireSupersededActors(run)
+        local surfaces=host.monsterSurfaces
+        if surfaces.battle then
+            if self.viewRun==run and surfaces.battle==(run and run.combat) then return end
+        elseif surfaces.generation~=failedRetirement then return end
+        -- A rejected native destroy may retain handles after detaching the
+        -- projection. Only retry the failed clear of that same generation.
+        failedRetirement=nil
+        local ok,reason=pcall(surfaces.clear,surfaces)
+        if not ok then failedRetirement=surfaces.generation;error(reason,0) end
+        return true
+    end
     function owner:setActive(active,suspend,deferRender,deckCoversHand)
         assert(type(active) == "boolean", "active must be boolean")
         local wasActive=self.active
@@ -116,7 +129,7 @@ local function installActivation(owner,host,dependencies)
         self.suspendedBattle = not active and suspend == true and self.run and self.run.combat or nil
         if not active then self.help=nil;dependencies.cancelPotionAim("已取消药水瞄准。") end
         host.root:SetVisible(active)
-        if deferRender then return end
+        if deferRender or host.monsterSurfaces.engineDestroyed then return end
         if active or self.run or not self.reuseRetiredProjection then
             revision=nil;self:render(nil,deckCoversHand)
         else retireOrReuse(wasActive) end
@@ -248,12 +261,13 @@ function M.install(owner, ownership, host, dependencies)
     local function animateRewardCards(view, dt)
         local k, moving = 1 - math.exp(-R.ease * dt), false
         for i, anim in ipairs(view.cards) do
+            anim.moved=false
             local scale, lift = dependencies.rewardTarget(i)
             for key, goal in pairs({scale = scale, lift = lift, rise = 0}) do
                 local gap = goal - anim[key]
                 if math.abs(gap) > 0.002 then
                     anim[key] = math.abs(gap) < 0.05 and goal or anim[key] + gap * k
-                    moving = true
+                    anim.moved,moving = true,true
                 end
             end
         end
@@ -262,7 +276,7 @@ function M.install(owner, ownership, host, dependencies)
     local function updateRewardCards(dt)
         local view = owner.rewardView
         if view and owner.active and not owner.busy and owner.run and owner.run.phase == "reward" and view.rewards == owner.run.rewards then
-            if animateRewardCards(view, dt) then owner:render(true) end
+            if animateRewardCards(view, dt) and not host.cardView.refreshReward(view,true) then owner:render(true) end
         end
     end
     function owner:update(dt)

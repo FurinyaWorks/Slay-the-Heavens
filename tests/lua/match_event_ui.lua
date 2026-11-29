@@ -1,12 +1,14 @@
 local H=dofile('tests/helpers/match_event.lua')
 local ok,UI=pcall(require,'abyss_match_event_ui')
 assert(ok and type(UI.install)=='function','native Match UI leaf must exist')
-local control=dofile('tests/lua/support/game_ui_fixture.lua').control
+local fixture=dofile('tests/lua/support/game_ui_fixture.lua')
+local control=fixture.control
 local function find(list)
  for _,item in ipairs(list)do if item.name=='pickerView'then return item end
   local found=item.children and find(item.children);if found then return found end
  end
 end
+local function rejectLookup()error('retired Match callback attempted a native lookup',0)end
 local Layout=assert(ABYSS_MATCH_LAYOUT or find(require('abyss_ui_layout')),'Match test must use the generated native layout')
 local eq,same,test=H.eq,H.same,H.test
 local function setup(r,beforeRender)
@@ -28,6 +30,15 @@ local function setup(r,beforeRender)
   end
  end
  local ctx={root=root,self=self,options={imageSource='static',color=function(a,b,c,d)return {r=a,g=b,b=c,a=d}end}}
+ -- This isolated Match/Camp installer fixture supplies the NodeUI liveness contract.
+ function ctx.nativeAlive(box)
+  if self.destroyed or root.alive==false then return false end
+  while box do
+   if box.alive==false then return false end
+   box=box.parent
+  end
+  return true
+ end
  ctx.self.presentation=require('abyss_presentation')
  function ctx.child(name)return assert(root:GetChild(name),name)end
  function ctx.show(c,v)c:SetVisible(v~=nil and v~=false)end
@@ -96,12 +107,49 @@ test('old callbacks cannot double flip, target a new run/map, or operate hidden/
  assert(old());local before=H.C.copy(r);eq(old(),false);same(r,before)
  for _,kind in ipairs({'hidden','map','run','detached'})do
   ctx.self:render();local action=ctx.self.actions['pickerView/forgeGrid/card2'].handler;local map=ctx.self.map
+  local getChild=ctx.root.GetChild
   if kind=='hidden'then ctx.self.visible=false elseif kind=='map'then ctx.self.map={}
   elseif kind=='run'then ctx.self.run=H.fixture()else get('pickerView/forgeGrid/card2').parent=nil end
+  if kind=='hidden'or kind=='run'then ctx.root.GetChild=rejectLookup end
   eq(action(),false);same(r,before);ctx.self.visible=true;ctx.self.map=map;ctx.self.run=r
   if kind=='detached'then get('pickerView/forgeGrid/card2').parent=get('pickerView/forgeGrid')end
   eq(action(),false);same(r,before)
+  ctx.root.GetChild=getChild
  end
+end)
+test('a destroyed but still linked native hit cannot flip a Match card',function()
+ local r=H.play(H.fixture());local ctx,get=setup(r)
+ local path='pickerView/forgeGrid/card1';local box=get(path);local hit=get(path..'/hit')
+ local action=ctx.self.actions[path].handler;local before=H.C.copy(r)
+ -- Use the shared engine fixture to destroy the handle, then simulate a native
+ -- child lookup still returning it without treating that as proof of liveness.
+ fixture.monsterActors().destroy(hit);box.children.hit=hit
+ eq(box:GetChild('hit'),hit);eq(hit.parent,box);eq(hit.alive,false)
+ ctx.root.GetChild=rejectLookup
+ eq(action(),false);same(r,before)
+end)
+test('a lookup which destroys a Match card cannot read its native name',function()
+ local r=H.play(H.fixture());local ctx,get=setup(r)
+ local panel=get('pickerView');local grid=get('pickerView/forgeGrid')
+ local path='pickerView/forgeGrid/card1';local box=get(path)
+ local action=ctx.self.actions[path].handler;local before=H.C.copy(r)
+ local lookup=panel.GetChild
+ local mt={};for key,value in pairs(getmetatable(box))do mt[key]=value end
+ local prior=mt.__index
+ mt.__index=function(control,key)
+  assert(key~='name','native name read on destroyed Match box')
+  return prior(control,key)
+ end
+ panel.GetChild=function(control,key)
+  if key~='forgeGrid'then return lookup(control,key)end
+  panel.GetChild=lookup
+  fixture.monsterActors().destroy(box)
+  rawset(box,'name',nil);setmetatable(box,mt)
+  return grid
+ end
+ eq(action(),false);eq(box.alive,false);same(r,before)
+ ctx.root.GetChild=rejectLookup
+ eq(action(),false);same(r,before)
 end)
 test('source reveal delays resolve only once, pause hidden, and cleanup waits before Leave',function()
  local r=H.play(H.fixture());local ctx=setup(r);local p=H.pairs(r)[1]
