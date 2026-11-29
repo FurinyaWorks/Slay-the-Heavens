@@ -18,7 +18,8 @@ test('actual Read opens20-card paginated acquisition picker, no reward skip, fir
  local r,m=fixture();local ui,get,shown,click=H.setup(r,m);local old=ui.actions['eventView/option1'].handler
  H.parity(r,m,'read',nil,function()return click('eventView/option1')end)
  assert(shown('pickerView'));eq(ui.picker,'library_offer');eq(#ui.offerRows,20);eq(ui.pageCount,4)
- assert(not shown('back'));eq(ui.actions.confirm.enabled,false);assert(get('pickerView/empty').text:find('不能跳过'))
+ assert(not shown('back'));eq(ui.actions.confirm.enabled,false)
+ eq(get('pickerView/empty').text,'你翻开一本书。请选择一张卡牌加入牌组。')
  H.unchanged(r,m,old);H.unchanged(r,m,function()return ui:press('back')end)
  local chosen=ui.offerRows[1];eq(chosen.uid,nil);assert(click('pickerView/card1'))
  eq(ui.selected,chosen.offerToken);assert(shown('confirm'));eq(get('pickerView/label').text,'将加入牌组')
