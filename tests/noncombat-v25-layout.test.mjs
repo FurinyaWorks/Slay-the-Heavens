@@ -1,7 +1,7 @@
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {mkdtempSync,readdirSync,readFileSync,rmSync} from 'node:fs';
+import {closeSync,mkdtempSync,openSync,readdirSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -218,7 +218,7 @@ test('official generated selection retires the legacy full-screen shade above it
  assert.deepEqual(readArtFeatures(directory),officialAssetFlags);
 });
 
-test('official selection paints completed groups, hides stale art and reuses the native cache',t=>{
+test('official selection publishes complete art, hides stale art and reuses the native cache',t=>{
  const modules=readdirSync(directory).filter(n=>n.endsWith('.lua')).map(n=>n.slice(0,-4));
  const script=`
 local generated=${luaString(directory.replaceAll('\\','/'))}
@@ -248,6 +248,18 @@ local function install(control)
 end
 install(root)
 local created,destroyed,rejectCreation=0,0,false
+local drawing={}
+local function trace(control,method,...)
+ if control.trace then
+  local values={...}
+  for i,value in ipairs(values)do values[i]=tostring(value)end
+  control.trace[#control.trace+1]=method..'='..table.concat(values,',')
+ end
+end
+for _,name in ipairs({'SetImage','SetAnchorMin','SetAnchorMax','SetPivot','SetSizeDelta','SetLocalScale','SetLocalRotation','SetAnchoredPosition','SetAsLastSibling','SetFillHorizontal','SetFillUnused'})do
+ local original=methods[name]
+ methods[name]=function(self,...)trace(self,name,...);return original(self,...)end
+end
 local unsupportedReads=0
 local templateMethods={__index=function(_,field)
  if field=='enableFill' then unsupportedReads=unsupportedReads+1;error('no fill getter')end
@@ -257,7 +269,9 @@ game={InstantiateClientUIControl=function(index,parent)
  assert(index==41 or index==73 or index==99)
  if rejectCreation then return nil end
  created=created+1
- return setmetatable({parent=parent,alive=true,active=true,visible=false,enableMask=index==99},templateMethods)
+ local c=setmetatable({parent=parent,alive=true,active=true,visible=false,enableMask=index==99,trace={'template='..index}},templateMethods)
+ drawing[#drawing+1]=c
+ return c
 end,DestroyClientUIControl=function()destroyed=destroyed+1 end}
 local portraits=require('abyss_traveler_portraits').new(root,nil,{selectionAvatar=true,battlePortrait=true})
 local covered={}
@@ -269,24 +283,50 @@ end
 local realClock=os.clock
 local clock=0
 os.clock=function()clock=clock+.005;return clock end
+local frame,partialFrames,maxCreates,firstVisible,readyFrame,loadingFrames,textChanges=0,0,0,0,0,0,0
+local previousText=dots.text
+local coveredPage=true
+local lifecycle=require('abyss_game_ui_lifecycle')
+local screen={characterOpen=true,deckUI={visible=false},pageReveal={covered=function()return coveredPage end},
+ paintArtLoading=function()end,animate=function()end}
+local update=lifecycle.update(screen,{portraits=portraits},function()return true end)
+local function tick(dt)
+ local before=created;frame=frame+1
+ assert(update(screen,dt))
+ local state=portraits:status().selection
+ maxCreates=math.max(maxCreates,created-before)
+ if art.visible then
+  if firstVisible==0 then firstVisible=frame end
+  if state.phase~='ready' then partialFrames=partialFrames+1 end
+ end
+ if state.phase=='ready' and readyFrame==0 then readyFrame=frame end
+ if dots.visible then loadingFrames=loadingFrames+1 end
+ if dots.text~=previousText then textChanges=textChanges+1;previousText=dots.text end
+end
 portraits:sync('menu',true,false,'ironclad');scope('building')
-portraits:tick(.49);assert(not dots.visible and not fade.visible)
-portraits:tick(.02);assert(dots.visible and dots.text=='• · ·' and not art.visible)
-portraits:tick(.17);assert(dots.text=='· • ·')
-portraits:tick(4.1)
-while not art.visible and created<160 do portraits:tick(1/60)end
+tick(1/60);assert(created==0 and not art.visible,'covered entry advanced foreground work')
+coveredPage=false
+for _=1,34 do tick(1/60)end
 local first=portraits:status().selection
-assert(first.phase=='building' and first.nextIndex>=121 and first.nextIndex<125 and first.revealIndex==3
- and art.visible and not fallback.visible and not dots.visible and not fade.visible,
- 'the first two completed layers must be visible above the backing before the full portrait')
-scope('partial')
+assert(first.phase=='building' and first.nextIndex>=121 and first.revealIndex>=3,
+ 'the test did not advance beyond the old progressive-publish boundary')
+scope('after-first-groups')
 os.clock=function()return 0 end
-for _=1,50 do portraits:tick(1/60)end
+for _=1,50 do tick(1/60)end
 assert(portraits:readyForPage('menu',true,'ironclad','characterPanel'))
 assert(portraits:status().selection.phase=='ready' and art.visible and not fallback.visible)
 assert(unsupportedReads==1,'unsupported fill readback did not fall back to explicit writes')
 assert(not dots.visible and not fade.visible,'cold completion replayed a matte fade')
 scope('ready')
+print('HF03_FRAMES '..table.concat({partialFrames,maxCreates,firstVisible,readyFrame,loadingFrames,textChanges,created},','))
+local ids={}
+for i,c in ipairs(drawing)do
+ local parent=c.parent
+ local colour=c.imageColor or {}
+ ids[c]=i
+ print('HF03_ART '..table.concat({ids[parent] or 0,table.concat(c.trace,';'),
+    table.concat(colour,','),tostring(c.enableMask),tostring(c.active),tostring(c.visible)},'|'))
+end
 local total=created
 portraits:sync('menu',false,false,'ironclad')
 assert(not art.visible and not art.active and fallback.visible);scope('paused')
@@ -313,13 +353,13 @@ end
 for _=1,50 do portraits:tick(1/60);if reentered then break end end
 assert(reentered and not art.visible and fallback.visible and not fade.visible and not dots.visible,
  'late Geo art became visible after the next role was chosen')
-local partial=portraits:status().selection
-assert(partial.phase=='building')
+local prior=portraits:status().selection
+assert(prior.phase=='ready' and prior.owned==total)
 for _=1,10 do portraits:tick(1/60)end
-assert(portraits:status().selection.nextIndex==partial.nextIndex)
+assert(portraits:status().selection.nextIndex==prior.nextIndex)
 portraits:sync('menu',true,false,'ironclad')
-assert(art.visible and not fallback.visible and portraits:status().selection.owned==partial.owned,
- 'partially prepared artwork rebuilt its first layers on reentry')
+assert(art.visible and not fallback.visible and portraits:status().selection.owned==prior.owned,
+ 'the complete drawing was rebuilt on reentry')
 for _=1,50 do portraits:tick(1/60)end
 assert(portraits:status().selection.phase=='ready')
 os.clock=realClock
@@ -327,11 +367,33 @@ portraits:onEngineDestroy();portraits:tick();scope('destroyed')
 assert(#covered==0,'inherited full-screen shade covers the approved selection art: '..table.concat(covered,','))
 print('SELECTION_OVERLAY_SCOPE_PASS created='..created)
 `;
- const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',script],{
-  encoding:'utf8',timeout:30000,maxBuffer:2*1024*1024,env:{...process.env,LUA_INIT:'',LUA_INIT_5_3:''}});
- assert.equal(result.status,0,result.stdout+result.stderr+String(result.error??''));
- assert.match(result.stdout,/SELECTION_OVERLAY_SCOPE_PASS/);
- t.diagnostic(result.stdout);
+ const traceFile=join(directory,'selection-trace.txt');
+ const fd=openSync(traceFile,'w');
+ let result;
+ try {
+  result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',script],{
+   encoding:'utf8',timeout:60000,stdio:['ignore',fd,'pipe'],env:{...process.env,LUA_INIT:'',LUA_INIT_5_3:''}});
+ } finally {closeSync(fd);}
+ const lines=readFileSync(traceFile,'utf8').split('\n');
+ const art=lines.filter(line=>line.startsWith('HF03_ART '));
+ const output=lines.filter(line=>!line.startsWith('HF03_ART ')).join('\n');
+ const metrics=/HF03_FRAMES ([\d,]+)/.exec(output)?.[1]?.split(',').map(Number);
+ const artSha256=createHash('sha256').update(art.join('\n')).digest('hex');
+ t.diagnostic(output);
+ t.diagnostic('Final native art ' + art.length + ' controls, SHA-256 ' + artSha256);
+ assert.ok(metrics,'fixture did not record the cold drawing');
+ const [partialFrames,maxCreates,firstVisible,readyFrame,loadingFrames,textChanges,created]=metrics;
+ assert.equal(partialFrames,0,'partial art was visible before the full drawing');
+ assert.equal(firstVisible,readyFrame,'the first visible frame did not contain the complete drawing');
+ assert.equal(maxCreates,64,'retains the split-frame creation cap');
+ assert.equal(created,1628,'preserves the full native drawing inventory');
+ assert.equal(art.length,created);
+ // Full native control trace from deployed v2.1.1 using this same fixture.
+ assert.equal(artSha256,'fe7a8dbb7dc975122e3727171702fb9b1491ad39fd86ad5926afc9ec6f2aa5c8');
+ assert.ok(loadingFrames>0,'no visible wait feedback during a cold build');
+ assert.equal(textChanges,1,'wait feedback text was rewritten while pending');
+ assert.equal(result.status,0,output+result.stderr+String(result.error??''));
+ assert.match(output,/SELECTION_OVERLAY_SCOPE_PASS/);
 });
 
 test('default opt-out retains its existing backdrop shade and no approved native selection host',()=>{

@@ -244,6 +244,26 @@ function M.suspendBattle(self,openingCovered)
         end
 end
 
+local function stableBattleRecovery(self,run,active)
+    local view=self.battleUI
+    if not (active and view.active and run and run.phase=='combat' and run.combat==self.presentedBattle
+        and view.viewRun==run and view.viewBattle==run.combat) then return end
+    local battle,revision=run.combat,view.rewardRender
+    return function()
+        -- A native callback can already have replaced or repainted this battle.
+        if self.mode=='battle' and self.run==run and view.run==run and run.phase=='combat'
+            and run.combat==battle and view.active and view.rewardRender==revision then
+            view:render()
+        end
+    end
+end
+
+local function finishBattleVisibility(recover,ok,reason)
+    if ok then return end
+    pcall(recover)
+    error(reason,0)
+end
+
 function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResources,nativePageLifecycle)
     local syncNative=nativePageLifecycle==true and NativePages.new(child,self) or nil
     local coveredMapRun
@@ -256,19 +276,25 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
         child("mapPanel"):SetVisible(onMap)
         refreshMapResources(run)
     end
+    local function refreshSiblingVisibility(run,deckOpen,potionOpen,blocked)
+        child("battlePanel"):SetVisible(self.mode == "battle")
+        refreshMapVisibility(run,deckOpen,potionOpen or blocked)
+        self.nodeUI:setVisible(self.mode == "node" and not deckOpen and not potionOpen and not blocked,self.mode == "node",true)
+        child("nodePanel"):SetVisible(self.mode == "node")
+    end
     return function(run,inMenu,deckOpen,potionOpen,blocked)
             if syncNative then syncNative(run) end
             menu:SetVisible(inMenu and not self.characterOpen and not self.easterEggOpen)
-            -- Battle mode renders below after visibility writes. An already
-            -- inactive battle behind the map has no projection to refresh.
+            local active=self.mode=='battle' and not deckOpen and not potionOpen and not blocked
+            local recover=stableBattleRecovery(self,run,active)
+            -- Mounted combat paints once after native visibility and presentation callbacks.
+            -- An inactive battle behind the map has no projection to refresh.
             local deferRender=deckOpen and (self.mode=='battle' or self.mode=='map'
-                and self.deckUI.browserShell and not self.battleUI.active)
-            self.battleUI:setActive(self.mode == "battle" and not deckOpen and not potionOpen and not blocked,
-                suspendBattle(run,deckOpen,potionOpen),deferRender)
-            child("battlePanel"):SetVisible(self.mode == "battle")
-            refreshMapVisibility(run,deckOpen,potionOpen or blocked)
-            self.nodeUI:setVisible(self.mode == "node" and not deckOpen and not potionOpen and not blocked,self.mode == "node",true)
-            child("nodePanel"):SetVisible(self.mode == "node")
+                and self.deckUI.browserShell and not self.battleUI.active) or recover~=nil
+            self.battleUI:setActive(active,suspendBattle(run,deckOpen,potionOpen),deferRender)
+            if recover then finishBattleVisibility(recover,pcall(refreshSiblingVisibility,run,deckOpen,potionOpen,blocked))
+            else refreshSiblingVisibility(run,deckOpen,potionOpen,blocked) end
+            return recover
         end
 end
 
@@ -302,10 +328,12 @@ local function recordEntryProjection(self,platform,entry,epoch)
 end
 
 function M.renderCurrentPage(self,renderBattlePage,renderMapPage,platform)
-    return function(run,deckOpen,potionOpen,blocked,covering)
+    return function(run,deckOpen,potionOpen,blocked,covering,recoverBattle)
             local entry=self.nodeEntry
             local epoch=entry and self.pageReveal.epoch
-            PageReveal.registerSource(platform,PageReveal.basePage(self.mode))
+            local page=PageReveal.basePage(self.mode)
+            if recoverBattle then finishBattleVisibility(recoverBattle,pcall(PageReveal.registerSource,platform,page))
+            else PageReveal.registerSource(platform,page) end
             if self.mode == "battle" then
                 renderBattlePage(run)
             elseif self.mode == "map" then
@@ -627,8 +655,8 @@ function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleS
             local blocked=overlaysBlocked() or covering
             local returnAvailable=syncRewardReturn(run,deckOpen,potionOpen,blocked,covering)
             refreshUtilities(run,inMenu,deckOpen,potionOpen,blocked,returnAvailable)
-            refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)
-            renderCurrentPage(run,deckOpen,potionOpen,blocked,covering)
+            local recoverBattle=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)
+            renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,recoverBattle)
             RunHud.resources(function(name)return self.root:GetChild(name)end,RunHud.visible(self))
             bgm:update(self.settlementRequested and "stop" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))
             present()

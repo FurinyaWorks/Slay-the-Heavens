@@ -105,7 +105,6 @@ local function controller(host, data, display, templates, options)
     local phase,generation,nextIndex='idle',0,1
     local page,group,pageIndex,groupIndex=nil,nil,0,0
     local revealGroups,revealIndex,revealedPages={},1,{}
-    local presenting=false
     local unmaskedTemplate
     local working,pending,hiding=false,false,false
     local reason,cleanupFailures=nil,0
@@ -290,15 +289,9 @@ local function controller(host, data, display, templates, options)
             nativeActive=nativeActive,nativeStateKnown=known,nativePaused=nativePaused,
             shown=fixedSelectionTemplate and host.alive~=false and host.visible==true}
     end
-    -- Keep the first broad layers together. The initial base alone is a flat
-    -- underpaint; the second authored group gives the scene readable structure.
-    local function hasSelectionImage()
-        return revealIndex>math.min(2,math.ceil(#data.rows/GROUP_SIZE))
-    end
     function self.present(_,wanted)
-        presenting=wanted
         if phase~='building' and phase~='ready' then return false end
-        local visible=wanted and hasSelectionImage()
+        local visible=wanted and phase=='ready'
         if host.visible==visible and host.active==wanted then return true end
         return transition(wanted,visible,false)
     end
@@ -351,7 +344,6 @@ local function controller(host, data, display, templates, options)
             call(token,revealGroups[revealIndex].control,'SetVisible',true)
             revealIndex=revealIndex+1
         end
-        if presenting and hasSelectionImage() and not host.visible then call(token,host,'SetVisible',true)end
     end
     local function makeContainer(token,parent)
         local control=create(token,Asset.containerPrefabId,parent)
@@ -432,7 +424,7 @@ local function controller(host, data, display, templates, options)
     function self.release(_)
         if phase=='destroyed'then return true end
         if pending then return true end
-        local wasWorking=working;working=true;generation=generation+1;phase='released';pending=true;presenting=false
+        local wasWorking=working;working=true;generation=generation+1;phase='released';pending=true
         local hidden=hide();if wasWorking then return hidden end
         local cleaned=cleanup();working=false;return hidden and cleaned
     end
@@ -510,7 +502,7 @@ local function battleFigure(Asset,official)
 end
 -- cardTemplates: ready-card image/container template indices, used when only the cards flag is on.
 local function requiredPortrait(row,scope,wanted,mode,character,characterOpen)
-    if row.progressive then return (not scope or scope.selection) and characterOpen and row.role==character end
+    if row.officialSelection then return (not scope or scope.selection) and characterOpen and row.role==character end
     return (not scope or scope[row.name]) and (wanted[row.name] or row.name=='result' and (mode=='victory' or mode=='defeat'))
 end
 local function portraitReadiness(row,mode,resultOutcome)
@@ -539,7 +531,7 @@ local function pendingSelection(state)
 end
 local function advanceSelection(row,dt)
     if not row.active or not row.panel.visible then return end
-    if pendingSelection(row.adapter:status()) then
+    if not row.officialSelection and pendingSelection(row.adapter:status()) then
         row.wait=(row.wait or 0)+dt
     elseif row.fadeTime then
         row.fadeTime=math.max(0,row.fadeTime-dt)
@@ -547,7 +539,7 @@ local function advanceSelection(row,dt)
 end
 local function paintSelectionWait(row,waiting)
     if waiting and row.dots and row.dots.alive~=false then
-        local label=dots[1+math.floor((row.wait-.5)*6)%#dots]
+        local label=row.officialSelection and '···' or dots[1+math.floor((row.wait-.5)*6)%#dots]
         if row.dots.text~=label then row.dots.text=label end
     end
     show(row.dots,waiting)
@@ -555,8 +547,8 @@ end
 local function paintSelection(row,state)
     local visible=row.active and row.panel.visible
     local pending=visible and pendingSelection(state)
-    paintSelectionWait(row,pending and not state.shown and (row.wait or 0)>=.5)
-    if not row.progressive and visible and state.phase=='ready' and row.wasPending then row.fadeTime=.16 end
+    paintSelectionWait(row,pending and (row.officialSelection or (row.wait or 0)>=.5))
+    if not row.officialSelection and visible and state.phase=='ready' and row.wasPending then row.fadeTime=.16 end
     row.wasPending=pending
     local fading=visible and state.phase=='ready' and (row.fadeTime or 0)>0
     if fading and row.matte and row.matte.alive~=false then
@@ -609,7 +601,7 @@ function M.new(stage,report,flags,cardTemplates)
             local adapter=controller(host,entry.drawing,1280,Asset,{fixedSelectionTemplate=true,
                 ownerEpoch=function()return epoch end,retryFailedOnPause=true})
             local row={name='selection',role=entry.id,adapter=adapter,fallback=selectionFallback(panel,details,true),
-                active=false,restoreOnPause=true,progressive=true,panel=panel,
+                active=false,restoreOnPause=true,officialSelection=true,panel=panel,
                 dots=details:GetChild('portraitLoading'),matte=details:GetChild('portraitFade')}
             selections[entry.id]=row
         end
@@ -724,7 +716,7 @@ function M.new(stage,report,flags,cardTemplates)
     end
     local function presentingRow(row,state)
         if not row.active then return false end
-        if row.progressive then return state.shown end
+        if row.officialSelection then return state.shown end
         return state.phase=='ready'
     end
     local function paintRowFallback(row,state)
@@ -734,7 +726,7 @@ function M.new(stage,report,flags,cardTemplates)
             if destroyed then return end
             if c.alive~=false then
                 local visible=not ready and fallbackVisible
-                if not row.progressive or c.visible~=visible then
+                if not row.officialSelection or c.visible~=visible then
                     local wrote=paintFallback(c,visible,state.phase)
                     -- A native setter may synchronously release. Restore the
                     -- backing if the old hide completed after its release.
@@ -748,6 +740,13 @@ function M.new(stage,report,flags,cardTemplates)
     end
     local function paintPortraitRow(row)
         local state=row.adapter:status()
+        -- Build and finish every child under the hidden host. Only the live
+        -- selection intent can publish the completed drawing.
+        if row.officialSelection and row.active and state.phase=='ready' and not state.shown then
+            row.adapter:present(true)
+            if destroyed or pendingSync then return end
+            state=row.adapter:status()
+        end
         paintRowFallback(row,state)
         if destroyed then return end
         if row.name=='selection' then
@@ -767,7 +766,7 @@ function M.new(stage,report,flags,cardTemplates)
         painting=true
         for _,row in ipairs(rows)do
             if destroyed or pendingSync then break end
-            if not row.progressive or row==(activeSelection or selectionRow) then paintPortraitRow(row)end
+            if not row.officialSelection or row==(activeSelection or selectionRow) then paintPortraitRow(row)end
         end
         painting=false
     end
@@ -855,7 +854,7 @@ function M.new(stage,report,flags,cardTemplates)
     local function syncRows(wanted,mode,stopped,token)
         for _,row in ipairs(rows)do
             if pendingSync then break end
-            if not row.progressive then
+            if not row.officialSelection then
                 local accepted=transitionRow(row,wanted,mode,stopped)
                 if epoch~=token then return false end
                 if profile and accepted==false and row.name~='selection' then return false end
@@ -905,7 +904,7 @@ function M.new(stage,report,flags,cardTemplates)
             if progressed then return true,kind,true end
         end
         for _,row in ipairs(rows)do
-            if row.active and not row.progressive then
+            if row.active and not row.officialSelection then
                 local progressed,kind=row.adapter:step()
                 if progressed then return true,kind,false end
             end
