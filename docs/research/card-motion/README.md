@@ -8,6 +8,7 @@
 - [生成、复制与自动出牌的分流](generation.md)：区别实体身份、满手去向与时序。
 - [原片时间轴与复测](frames.md)：原文件、零起始帧号和提帧命令。
 - [STH 生成流转与同屏预算验收](sth-handoff.md)：White Noise 可复跑的实施夹具、正常入口与负控。
+- [Normal/Fast 与边界动作](mode-and-edge-cases.md)：分时钟比对，区分抽堆生成和同实例升级。
 - [STH 移植边界与独立评审门槛](implementation.md)：视觉目标、低成本规则、尚缺验证。
 
 复用 [卡牌生命周期旧研究](../battle-life-cards.md)、[战斗效果旧研究](../battle-life-effects.md)及 [平台负载](../../PLATFORM_LOAD.md)。STS1 源码引用固定在[社区反编译镜像 319009d5](https://github.com/aeubanks/sts/tree/319009d5df0a82d9fb0f23cc22322286c6a87ec0)，不代表官方提供的源码，也不是历史成片的版本证明。只入库原创记录、链接、路径与复测方法，不分发原游戏代码、画面或素材。
