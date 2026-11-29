@@ -109,7 +109,7 @@ assert(a:release() and LiveCount()==0)
 `,{runtimeV2:true});
 });
 
-test('native page readiness allows staged selection art and ignores the hidden legacy avatar',()=>{
+test('native page readiness keeps inputs open until the complete selection drawing is published',()=>{
  withPortraitVm(`
 local selectionHost=tree();stage.children.characterPanel.children.lumineSelectionBackground=selectionHost
 local frame=tree();rawset(frame,'sizeDeltaX',440)
@@ -120,18 +120,16 @@ local a=Portraits.new(stage,nil,{selectionAvatar=true,battlePortrait=true})
 assert(a:sync('menu',true,false,'ironclad'))
 assert(a:readyForPage('menu',true,'ironclad','characterPanel'),'selection art delayed page input')
 assert(a:status().selection.phase=='building' and not selectionHost.visible,'cold selection published an incomplete group')
-local partial=false
+local crossedOldBoundary=false
 for _=1,1000 do
  a:tick()
  local state=a:status().selection
  if state.phase=='ready' then break end
- if selectionHost.visible then
-  assert(state.revealIndex>2,'selection published before its first two complete groups')
-  partial=true
- end
+ assert(not selectionHost.visible,'selection published partial art')
+ if state.revealIndex>2 then crossedOldBoundary=true end
 end
-assert(partial,'selection waited for all 1600 images before publishing its first groups')
-assert(a:status().selection.total==1600 and a:status().selection.phase=='ready')
+assert(crossedOldBoundary,'test never crossed the earlier introduction point')
+assert(a:status().selection.total==1600 and a:status().selection.phase=='ready' and selectionHost.visible)
 assert(a:status().avatar.owned==0 and a:readyForPage('menu',true,'ironclad','characterPanel'),
  'hidden legacy avatar blocked the complete native page')
 traveler:SetVisible(true);assert(a:sync('menu',true,false,'ironclad'))
@@ -257,6 +255,7 @@ os.clock=previousClock
 
 test('a native setter can refresh the same cold selection before its first artwork publication',()=>{
  withPortraitVm(`
+os.clock=function()return 0 end
 local panel=stage.children.characterPanel
 local selectionHost=tree()
 selectionHost:SetVisible(false);panel.children.lumineSelectionBackground=selectionHost

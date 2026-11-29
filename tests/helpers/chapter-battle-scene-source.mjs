@@ -905,7 +905,7 @@ export function chapterSceneCurrentRead(read, copier) {
 
 export function chapterBattleSceneReader(path, source, read) {
   const releaseSource = beforeReleaseEnemyClearance(path,source);
-  const clearanceIdentity = releaseSource!==source ? releaseEnemyClearanceIdentity(path) : undefined;
+  const clearanceIdentity = releaseSource!==source ? releaseEnemyClearanceIdentity(path,source) : undefined;
   const stage = releaseEnemyClearanceStage(path,source);
   const handSource = beforeResponsiveHand(path, releaseSource);
   const hand = handSource !== releaseSource ? responsiveHandProjections[path] : undefined;

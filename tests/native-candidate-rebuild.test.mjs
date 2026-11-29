@@ -74,6 +74,7 @@ function run(scenario, check) {
   // and generation boundaries are fixture-only; receipt/readback checks run.
   mkdirSync('build',{recursive:true});
   const dir = mkdtempSync(join(process.cwd(), 'build', 'abyss-rebuild-'));
+  const fixtureTemplates=scenario.missingDeckTemplate?templates.filter(template=>template.name!==deckBrowserTemplateName):templates;
   const put = (file, content) => { const target=join(dir,file);mkdirSync(join(target,'..'),{recursive:true});writeFileSync(target,content); };
   try {
     put('tool/package.json','{"type":"module","version":"fixture"}');
@@ -83,10 +84,10 @@ function run(scenario, check) {
     put('src/lua/abyss_ui.lua','return {}');
     for(const file of ['data/cards.json','data/release/candidate-art-policy.json'])put(file,readFileSync(file));
     put('scripts/build-lua-data.mjs',`import {writeFileSync} from 'node:fs';import {dirname,join} from 'node:path';writeFileSync(process.argv[3],'return {}');writeFileSync(join(dirname(process.argv[3]),'abyss_original_v4_data.lua'),'return {}');`);
-    put('scripts/build-ui.mjs',`import {writeFileSync} from 'node:fs';import {join} from 'node:path';const out=process.argv[2];for(const [name,source] of ${JSON.stringify(uiModules.map(name=>[name,generatedSource(name)]))})writeFileSync(join(out,name+'.lua'),source);writeFileSync(join(out,'game-ui.json'),JSON.stringify({name:'SlayTheAbyss',script:'abyss_ui',controls:[]}));writeFileSync(join(out,'game-ui-templates.json'),${JSON.stringify(JSON.stringify(templates))});`);
+    put('scripts/build-ui.mjs',`import {writeFileSync} from 'node:fs';import {join} from 'node:path';const out=process.argv[2];for(const [name,source] of ${JSON.stringify(uiModules.map(name=>[name,generatedSource(name)]))})writeFileSync(join(out,name+'.lua'),source);writeFileSync(join(out,'game-ui.json'),JSON.stringify({name:'SlayTheAbyss',script:'abyss_ui',controls:[]}));writeFileSync(join(out,'game-ui-templates.json'),${JSON.stringify(JSON.stringify(fixtureTemplates))});`);
     for(const name of Object.keys(generatedRuntimeModules))put('build/lua/'+name+'.lua',generatedSource(name));
     put('build/lua/game-ui.json',JSON.stringify({name:'SlayTheAbyss',script:'abyss_ui',controls:[]}));
-    put('build/lua/game-ui-templates.json',JSON.stringify(templates));
+    put('build/lua/game-ui-templates.json',JSON.stringify(fixtureTemplates));
     put('scenario.json',JSON.stringify(scenario));
     put('calls.jsonl',''); put('base.gil',fixtureMapBytes(scenario.malformedTool==='scene_list_client_scripts'?[{file:'malformed.lua',source:'return {}'}]:scenario.scripts??[]));
     const result=spawnSync(process.execPath,[builder,join(dir,'base.gil'),join(dir,'out'),'--art-cards=false','--art-menu-background=false','--art-selection-avatar=false','--art-battle-portrait=false'],{cwd:dir,encoding:'utf8',env:{...process.env,MILIASTRA_MCP_ROOT:join(dir,'tool'),REBUILD_SCENARIO:join(dir,'scenario.json'),REBUILD_CALLS:join(dir,'calls.jsonl')}});
@@ -128,6 +129,15 @@ test('rebuilding existing scene replaces UI, reuses actual graph id and preserve
   assert.equal(written.graphId,existing.id);
   assert.match(written.code,new RegExp(String(existing.id)));
 }));
+
+for(const [mode,scenario] of [['a missing',{missingDeckTemplate:true}],['an aliased',{aliasedDeckTemplate:true}]])
+ test(`candidate refuses ${mode} deck browser template index before script and graph writes`,()=>run(scenario,(result,calls)=>{
+  assert.notEqual(result.status,0);
+  assert.match(result.stderr,/Deck browser requires one candidate-local template index/);
+  assert.ok(calls.some(call=>call.name==='scene_add_client_template'));
+  assert.ok(!calls.some(call=>['native_batch_script','write_graphs','scene_check_client'].includes(call.name)));
+  assert.doesNotMatch(result.stdout,/Candidate receipt:/);
+ }));
 
 test('empty base creates both signals and one graph using the returned id',()=>run({},(result,calls)=>{
   success(result);

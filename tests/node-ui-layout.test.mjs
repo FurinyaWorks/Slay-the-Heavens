@@ -3,6 +3,41 @@ import './helpers/shop-dismiss.cases.mjs';
 import assert from 'node:assert/strict';
 import { nodeLayout } from '../scripts/node-ui-layout.mjs';
 import { nativeTheme } from '../scripts/native-ui-theme.mjs';
+import {runLua} from '../scripts/test-lua.mjs';
+import {luaTimeoutMs} from '../scripts/ci-timeout-policy.mjs';
+
+test('retired node callbacks release the old state and stop before accessing native controls',()=> {
+ const result=runLua('tests/lua/support/hotfix_aud15_node_retirement.lua');
+ assert.equal(result.status,0,result.stdout+result.stderr);
+ assert.match(result.stdout,/AUD15_NODE_RETIREMENT_PASS native destruction=10/);
+ assert.match(result.stdout,/AUD15_NODE_REENTRY_PASS/);
+});
+
+test('live node entry points stop when native feedback destroys their owner',()=> {
+ const result=runLua('tests/lua/support/node_retirement_entrypoints.lua');
+ assert.equal(result.status,0,result.stdout+result.stderr);
+ assert.match(result.stdout,/NODE_RETIREMENT_ENTRYPOINTS_PASS/);
+});
+
+test('official node feedback stops after native frame and chrome callbacks retire its owner',async t=>{
+ const {mkdtempSync,mkdirSync,readdirSync,rmSync}=await import('node:fs');
+ const {join,resolve}=await import('node:path');
+ const {spawnSync}=await import('node:child_process');
+ const {createRequire}=await import('node:module');
+ const {buildLuaData,luaString}=await import('../scripts/build-lua-data.mjs');
+ const {buildUI}=await import('../scripts/build-ui.mjs');
+ const base=resolve('.artifacts/test-tmp');mkdirSync(base,{recursive:true});
+ const out=mkdtempSync(join(base,'node-feedback-'));t.after(()=>rmSync(out,{recursive:true,force:true}));
+ buildLuaData('data',join(out,'abyss_data.lua'));buildUI(out,undefined,{officialAssets:true});
+ const preloads=readdirSync(out).filter(n=>n.endsWith('.lua')).map(n=>
+  `package.preload[${luaString(n.slice(0,-4))}]=function(...)return assert(loadfile(${luaString(join(out,n).replaceAll('\\','/'))})) (...) end`).join('\n');
+ const body=`package.path='src/lua/?.lua;'..package.path\n${preloads}\ndofile('tests/lua/support/node_feedback_retirement.lua')`;
+ const require=createRequire(import.meta.url);
+ const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body],
+  {encoding:'utf8',timeout:luaTimeoutMs.heavy,maxBuffer:2*1024*1024});
+ assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);
+ assert.match(result.stdout,/NODE_FEEDBACK_RETIREMENT_PASS/);
+});
 
 const panel = nodeLayout().controls[0];
 const find = (controls, name) => controls.find(c => c.name === name);

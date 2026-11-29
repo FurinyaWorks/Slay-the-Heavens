@@ -6,6 +6,11 @@ local SHOP_PAGE, RELIC_PAGE, PICK_PAGE = #layout.shop.columns, #layout.shop.reli
 local OPTIONS = #layout.event.options.rows
 local M = {}
 
+local function clearInspectedRelease(input,event)
+    local touch=event and event.touchId
+    if input and input.released and (touch==nil or input.released.touch==touch) then input.released=nil end
+end
+
 -- Installs the input responsibility on one node UI instance.
 function M.install(ctx)
     local function buildInputTargets()
@@ -47,7 +52,12 @@ function M.install(ctx)
         if not list then
             list = {}
             byEvent[event] = list
-            hit:AddCursorEventListener(event, function(e) for _, f in ipairs(list) do f(e) end end)
+            hit:AddCursorEventListener(event,function(e)
+                for _,callback in ipairs(list)do
+                    if not ctx.nativeAlive(hit) then return end
+                    callback(e)
+                end
+            end)
         end
         list[#list + 1] = fn
     end
@@ -108,10 +118,10 @@ function M.install(ctx)
         end
         local input
         hit:AddCursorEventListener(ctx.clickEvent, function(event)
+            if not ctx.nativeAlive(hit) then return false end
             ctx.shopSelection.foregroundClick(event)
             if ctx.rewardDetail:consume(name,event)then
-                local touch=event and event.touchId
-                if input and input.released and (touch==nil or input.released.touch==touch) then input.released=nil end
+                clearInspectedRelease(input,event)
                 return false,'inspected'
             end
             if ctx.cardInspection:consume(box,event) then

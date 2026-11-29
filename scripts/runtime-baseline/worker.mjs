@@ -29,7 +29,7 @@ if(generated){
 const sceneMode=process.argv.at(-1);
 // The published arm mounts the shared worker over its older read-only checkout.
 // Candidate expectations come from the formal controller without new imports.
-const expectedScene=/^--act2-candidate=([1-9]\d{0,5})$/.exec(sceneMode);
+const expectedScene=/^--act2-candidate=(0|[1-9]\d{0,5})$/.exec(sceneMode);
 if(sceneMode.startsWith('--act2-candidate')&&!expectedScene)throw Error('invalid approved Act II scene slot count');
 if(generated&&(sceneMode==='--act2'||expectedScene)){
  lua.lua_pushboolean(L,true);

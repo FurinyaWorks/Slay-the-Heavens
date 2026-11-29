@@ -5,6 +5,7 @@ package.path = "src/lua/?.lua;build/lua/?.lua;" .. package.path
 local UI, Nodes = require("abyss_node_ui"), require("abyss_nodes")
 local Run, Map, Combat = require("abyss_run"), require("abyss_map"), require("abyss_combat")
 local Data, Layout, Presentation = require("abyss_data"), require("abyss_ui_layout"), require("abyss_presentation")
+local Theme = require('abyss_theme')
 local cursor = {CursorEnter="enter", CursorExit="exit", CursorDown="down", CursorUp="up", CursorEndDrag="endDrag"}
 local function control(spec, parent)
     local box = {parent=parent, visible=spec.visible~=false, children={}, listeners={},
@@ -288,4 +289,63 @@ test('touch unaffordable potion reports the shortfall without opening confirmati
  local before=Combat.copy(ui.run)
  assert(not tap('shopView/potion1',1));same(before,ui.run)
  assert(not get('confirm').visible and ui.notice:find('金币不足',1,true))
+end)
+
+local function countSameWrites(get, first, last)
+ local writes={same=0,total=0}
+ local function watch(box,method,read)
+  local original=box[method]
+  box[method]=function(self,...)
+   local before={read(self)}
+   local sameValue=true
+   for i,value in ipairs({...}) do if value~=before[i] then sameValue=false end end
+   writes.total=writes.total+1
+   if sameValue then writes.same=writes.same+1 end
+   return original(self,...)
+  end
+ end
+ local function scale(box) return table.unpack(box.scale) end
+ local function position(box) return box.x,box.y end
+ for i=first,last do
+  local card=get('shopView/card'..i)
+  local hit=card:GetChild('hit')
+  watch(card,'SetLocalScale',scale)
+  watch(card,'SetAnchoredPosition',position)
+  watch(hit,'SetLocalScale',scale)
+  watch(hit,'SetAnchoredPosition',position)
+  watch(card:GetChild('glow'),'SetVisible',function(box) return box.visible end)
+  watch(get('shopView/price'..i),'SetAnchoredPosition',position)
+ end
+ return writes
+end
+
+local function hoverWrites()
+ local ui,get,emit=setup(false)
+ local target,stable=countSameWrites(get,1,1),countSameWrites(get,2,7)
+ local duration=Theme.layout.nativeNode.shop.hoverDuration
+ emit('shopView/card1','enter')
+ for _=1,36 do ui:update(duration/36) end
+ assert(get('shopView/card1').scale[1]>1,'fixture must animate the chosen face')
+ print(('AUD-05 desktop 36 frames: unchanged slots %d writes (%d same), focused slot %d writes (%d same)')
+  :format(stable.total,stable.same,target.total,target.same))
+ return stable.total+target.same
+end
+
+test('AUD-05 desktop hover skips unchanged shelf work',function()
+ assert(hoverWrites()==0,'shop hover repeated unchanged shelf work')
+end)
+
+test('a rejected final card scale is retried without repainting the other slots',function()
+ local ui,get,emit=setup(false)
+ local card=get('shopView/card1')
+ local original=card.SetLocalScale
+ local rejected=false
+ card.SetLocalScale=function(box,...)
+  if not rejected then rejected=true;return false end
+  return original(box,...)
+ end
+ local stable=countSameWrites(get,2,7)
+ emit('shopView/card1','enter');ui:update(.3);ui:update(.3)
+ assert(rejected and card.scale[1]==Theme.layout.nativeNode.shop.hoverScale)
+ assert(stable.total==0)
 end)
