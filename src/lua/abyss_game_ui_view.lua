@@ -244,14 +244,17 @@ function M.suspendBattle(self,openingCovered)
         end
 end
 
+local function battlePagePhase(run)
+    return run and (run.phase=='combat' or run.phase=='reward')
+end
 local function stableBattleRecovery(self,run,active)
     local view=self.battleUI
-    if not (active and view.active and run and run.phase=='combat' and run.combat==self.presentedBattle
+    if not (active and view.active and battlePagePhase(run) and run.combat==self.presentedBattle
         and view.viewRun==run and view.viewBattle==run.combat) then return end
     local battle,revision=run.combat,view.rewardRender
     return function()
         -- A native callback can already have replaced or repainted this battle.
-        if self.mode=='battle' and self.run==run and view.run==run and run.phase=='combat'
+        if self.mode=='battle' and self.run==run and view.run==run and battlePagePhase(run)
             and run.combat==battle and view.active and view.rewardRender==revision then
             view:render()
         end

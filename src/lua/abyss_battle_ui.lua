@@ -149,7 +149,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
     services = {
         picture=services.picture, tint=services.tint, ink=services.ink, child=services.child, enemyPosition=services.enemyPosition, renderEnemies=services.renderEnemies,
         describeInfo=services.describeInfo, show=services.show, placeCard=services.placeCard, placeReward=services.placeReward, moveReward=services.moveReward, dragTarget=services.dragTarget,
-        dragPose=services.dragPose, notice=services.notice, refresh=services.refresh, bind=services.bind, cancelPotionAim=services.cancelPotionAim,
+        dragPose=services.dragPose, notice=services.notice, refresh=services.refresh, refreshAfterFeedback=services.refreshAfterFeedback, bind=services.bind, cancelPotionAim=services.cancelPotionAim,
         rewardScreen=services.rewardScreen, bindPotionControls=services.bindPotionControls, bindCardControls=services.bindCardControls, bindEnemyControl=services.bindEnemyControl, unbindEnemyControl=services.unbindEnemyControl,
         bindEnemyPowerControl=services.bindEnemyPowerControl, unbindEnemyPowerControl=services.unbindEnemyPowerControl,
         bindEnemyDetailControls=services.bindEnemyDetailControls, unbindEnemyDetailControls=services.unbindEnemyDetailControls, bindDetailControls=services.bindDetailControls,
@@ -253,7 +253,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
         local notice=""
         if failure then notice="演出已恢复，可继续行动。" end
         services.notice(notice)
-        local refreshed,why=pcall(services.refresh,failure ~= "cancelled")
+        local refreshed,why=pcall(services.refreshAfterFeedback,failure,sameBattle)
         if reconcileFailed then
             local message='source intent reconciliation failed after '..tostring(failure)..': '..tostring(reconcileFailure)
             if not refreshed then message=message..'; refresh failed: '..tostring(why)end

@@ -14,6 +14,7 @@ function M.install(owner, _ownership, host, dependencies)
     end
     function owner:render(presentationOnly, deckCoversHand)
         local run = dependencies.prepareRenderInputs(self, presentationOnly)
+        local revision=self.rewardRender
         if not dependencies.renderFeedbackReady(run) then return end
         dependencies.syncRenderIdentity(run)
         local frame = dependencies.renderFrame(run)
@@ -49,6 +50,7 @@ function M.install(owner, _ownership, host, dependencies)
         dependencies.renderContinue(frame)
         if host.potionPopup then host.potionPopup:render() end
         dependencies.renderPotions(frame)
+        if not presentationOnly and self.rewardRender==revision then self.completedRender=revision end
     end
     return {
     }
