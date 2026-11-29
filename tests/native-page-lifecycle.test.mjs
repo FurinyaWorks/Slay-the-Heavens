@@ -133,7 +133,9 @@ function lua(body){
  for _,name in ipairs({'nodePanel','choicePanel','battlePanel','mapPanel'})do control(name)end
  local route={SetVisible=function(_,visible)assert(visible==false,'closed map route must stay hidden');tail=tail+1 end}
  function controls.mapPanel:GetChild(name)if name=='mapRoute' then return route end end
- local owner={mode='menu',choiceUI={visible=false},battleUI={setActive=function()end},mapUI={setVisible=function()end},nodeUI={setVisible=function()end}}
+ local owner={mode='menu',choiceUI={visible=false},deckUI={visible=false},
+  battleUI={setActive=function()end,retireSupersededActors=function()return false end},
+  mapUI={setVisible=function()end},nodeUI={setVisible=function()end}}
  local function child(name)return assert(controls[name],'missing '..name)end
  local require=function(name)if name=='abyss_native_pages'then return Pages end
   if name=='abyss_numbers'then return {integer=tostring}end;return {} end

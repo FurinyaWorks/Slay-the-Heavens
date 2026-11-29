@@ -110,7 +110,20 @@ assert(count==10 and created==10 and chunks==50)
 assert(legacySortReads==0 and legacySortWrites==0,'official browsing repainted hidden legacy sorting chrome')
 assert(hitShows==count,'new browser hits were not enabled exactly once')
 
+local function trackHostRefresh()
+    local refresh,count=host.refresh,0
+    function host:refresh(...)
+        count=count+1
+        return refresh(self,...)
+    end
+    return function()
+        host.refresh=refresh
+        return count
+    end
+end
+
 local function verifyWarmModels()
+    local openRefreshes=trackHostRefresh()
     local original,definitions=F.Combat.cardDefinition,0
     F.Combat.cardDefinition=function(...)
         definitions=definitions+1
@@ -124,6 +137,7 @@ local function verifyWarmModels()
         assert(select(2,cells())==10)
     end
     assert(definitions==0,'warm permanent pages recomputed card definitions')
+    assert(openRefreshes()==20,'uncovering a prepared deck repainted the Host')
     stale.listeners.up({touchId=30})
     assert(not stale.click({touchId=30}) and not deck.cardDetail)
 
@@ -218,7 +232,9 @@ run.combat.discard[1].cardId,run.combat.discard[1].costForTurn='body_slam',2
 run.combat.player.block=6
 run.combat.exhaust={}
 host:refresh();settle()
+local drawOpenRefreshes=trackHostRefresh()
 assert(host:openDeck('draw'));settle()
+assert(drawOpenRefreshes()==1,'uncovering a prepared combat pile repainted the Host')
 assert(deck.cards[1].uid==1020 and run.combat.draw[1].uid==1001)
 assert(not panel:GetChild('deckSort').visible and not panel:GetChild('rarityTip').visible)
 local chrome=panel:GetChild('pileChrome')

@@ -1,3 +1,4 @@
+import {beforeHotfixChoiceOwnership,beforeCurrentChoiceOwnership} from './hotfix-choice-ownership-source.mjs';
 import assert from 'node:assert/strict';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
@@ -549,6 +550,7 @@ function beforeCurrentNodePointer(path,raw){
 }
 
 export function beforeHotfixNodeDestroy(path,raw){
+ raw=beforeHotfixChoiceOwnership(path,raw);
  const beforePointer=beforeCurrentNodePointer(path,raw);
  const mobile=beforeHotfixMobileShop(path,beforePointer);
  return restoreNodeSource(path,mobile,Object.hasOwn(receipts,path)?receipts[path]:undefined);
@@ -556,7 +558,7 @@ export function beforeHotfixNodeDestroy(path,raw){
 
 export function readCurrentNodeDestroy(read){
  return (path,...args)=>{
-  const raw=read(path,...args);
+  const raw=beforeCurrentChoiceOwnership(path,read(path,...args));
   if(!path.startsWith('src/lua/'))return raw;
   const beforePointer=beforeCurrentNodePointer(path,raw);
   if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,raw,'fresh current production owner: '+path+' (reused pointer source)');

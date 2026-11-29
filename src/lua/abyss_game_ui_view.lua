@@ -712,14 +712,23 @@ local function paintReveal(self)
     end
 end
 local function finishReveal(self,platform,roomPainted)
+    if self.disabled then return false end
     local intent=PageReveal.intent(self)
     PageReveal.registerSource(platform,intent.page)
     if self.pageReveal then
         self.pageReveal:finish(intent,roomPainted)
+        if self.disabled then return false end
         if not self.selectionMotion and self.pageReveal.localOnly and self.pageReveal:covered()then
             CharacterView.render(self.root:GetChild('characterPanel'),self.characterSelection,platform,false)
         end
     end
+end
+local function revealPainted(self,run,battle,render)
+    if self.mode~='battle' then return self.nodeUI.visible and not self.nodeUI.pendingOwner end
+    local view=self.battleUI
+    return battle and visibilityRunCurrent(self,run,battle) and run.phase=='reward'
+        and view.active and view.viewRun==run and view.viewBattle==battle and view.rewardScreen=='list'
+        and view.rewardRender==render and view.completedRender==render
 end
 local function publishCharacter(self,platform,syncPortraits,retained)
     local motion=self.selectionMotion
@@ -830,6 +839,7 @@ function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleS
             refreshUtilities(run,inMenu,deckOpen,potionOpen,blocked,returnAvailable)
             local coveredPaint,recoverBattle,current=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)
             if current==false then return end
+            local battle,render=run and run.combat,(self.battleUI.rewardRender or 0)+1
             renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,coveredPaint,recoverBattle)
             bgm:update(self.settlementRequested and "stop" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))
             present()
@@ -837,7 +847,7 @@ function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleS
             if self.easterEgg then self.easterEgg:refresh()end
             local retained=syncPortraits()
             CardSkin.endFrame(surfaceFrame,surfaceScopes(self))
-            finishReveal(self,platform,self.nodeUI.visible and not self.nodeUI.pendingOwner)
+            if finishReveal(self,platform,revealPainted(self,run,battle,render))==false then return end
             publishCharacter(self,platform,syncPortraits,retained)
             paintReveal(self)
             openingForeground(covering)
