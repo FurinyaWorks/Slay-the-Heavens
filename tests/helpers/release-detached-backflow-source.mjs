@@ -807,6 +807,26 @@ const bgmResumeReplayContinuation=Object.freeze({
   }
  ]
 });
+const pileBookmarkClearanceReplay=Object.freeze({
+ "path": "tests/helpers/release-enemy-clearance-source.mjs",
+ "beforeSha256": "ddc1d7c1105f4a0067dca3ed09504a17aebf5b0a7ad3d5d2a43ca9d2ca814642",
+ "beforeBlob": "0060a5b007e787b16e6b9cc5062383cd5ed240ef",
+ "afterSha256": "fcabb441ddda6770c62e12e4b4c09fd0831e93eda67f995c950e43f42543deb3",
+ "afterBlob": "7839f87ce03214b88b6d576bfdafbad8efbb8448",
+ "hunks": [
+  {
+   "at": 384,
+   "before": "const successorInputs = {\n 'scripts/native-candidate-audit.mjs': {",
+   "after": "const successorInputs = {\n 'tests/game-ui.test.mjs': {\n  current:{sha256:'ecbe981a380eba08ee70d944bfd617c07d62de1fb707edad1a11ad18615f2887',gitBlob:'fd45d3ddb09a43d7ea1fdd79b730dd2ccbf401bf'},\n  previous:{sha256:'d933d7eeb771b4d734e26442d6b9753d294dbce91ba598bd6c14b057730e35fd',gitBlob:'6bc3277ff827023bafbf12c25ea8afd93e2c7b6a'},\n  hunks:[\n   {at:7,count:8,before:\"import narrativeCopy from '../data/presentation/narrative.zh-CN.json' with { type: 'json' };\\n\"},\n  ],\n },\n 'scripts/native-candidate-audit.mjs': {"
+  },
+  {
+   "at": 644,
+   "before": " if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);\n raw=beforeStsDetailInput(path,raw);\n raw=restoreReleaseInput(path,raw,Object.hasOwn(successorInputs,path)&&successorInputs[path]);\n return restoreReleaseInput(path,raw,Object.hasOwn(changes,path)&&changes[path]);",
+   "after": " if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);\n raw=restoreReleaseInput(path,raw,Object.hasOwn(successorInputs,path)&&successorInputs[path]);\n raw=beforeStsDetailInput(path,raw);\n return restoreReleaseInput(path,raw,Object.hasOwn(changes,path)&&changes[path]);"
+  }
+ ]
+});
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -814,12 +834,12 @@ export const currentDetachedInputs=Object.freeze({
  [eventPreviewConfigLayoutHelper.path]:eventPreviewConfigLayoutHelper.current.sha256,
  'tests/helpers/develop-release-backflow-source.mjs':'11d963b4cec946627dfdcc246901d49b27ac13072151d9371f7bac935ac2a991',
  'tests/helpers/power-shop-source-inverse.mjs':'bcf4358902fff59dfb345420541b6c4ac1a71e99fda18adb500c9f7496f19424',
- 'tests/helpers/release-enemy-clearance-source.mjs':'ddc1d7c1105f4a0067dca3ed09504a17aebf5b0a7ad3d5d2a43ca9d2ca814642',
+ 'tests/helpers/release-enemy-clearance-source.mjs':'fcabb441ddda6770c62e12e4b4c09fd0831e93eda67f995c950e43f42543deb3',
  'tests/helpers/chapter-battle-scene-source.mjs':'4b99dedda537ad0f729ebb4946b0003fe3dc67e5ed7681323565c630882a95b5',
  'tests/helpers/boss-map-scroll-source.mjs':'750d9b0064adcad8b4f82bb23874a921406bbda3f88612c8291caf78563075af',
  'tests/fixtures/release-map-owner-before.lua.gz':'70dced3447a73e5e40ef8237463456e567b2c84156af5b63207003334df80335',
  'tests/helpers/combined-epoch/source-epoch-runtime.mjs':'93d263928f8b024e6cd7557e7279220237e19aa119629dc1939549902653c49a',
- 'tests/helpers/release-sts-detail-source.mjs':'9dd763bea7cdb13736214a03762dc4221d54e0d340bf818ab36fd2c2914bbb47',
+ 'tests/helpers/release-sts-detail-source.mjs':'4ec553b36f9e50f17f1a1b4ab5ac9b4ae1eb23c4b675151a1c22738d86e80ca4',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
  [defectClosureContinuation.path]:defectClosureContinuation.afterSha256,
@@ -1096,6 +1116,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 
 export function beforeDetachedReleaseBackflow(path,raw){
  raw=beforePreviewClosureContinuation(path,raw,bgmResumeReplayContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,pileBookmarkClearanceReplay);
  raw=beforeStableBattleBackflow(path,raw);
  for(const row of mapOwnerReplayContinuation)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,hostedRewardLaneReplayContinuation);
