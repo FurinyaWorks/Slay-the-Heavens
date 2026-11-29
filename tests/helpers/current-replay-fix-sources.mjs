@@ -2822,9 +2822,38 @@ function beforeActorFocusDetailRepair(path,raw){
  return restored;
 }
 
+const hostedRewardLaneFixture=Object.freeze({
+ "path": "tests/reward-query-boundary-source.test.mjs",
+ "beforeSha256": "2eacd8d9d134eebb67a15b93e929f9831af0061fdbfe2153ae2ba09efe5663a7",
+ "beforeBlob": "d9d594d52229da3e95b7759c64b040c64cfeaa77",
+ "afterSha256": "c0db3e2c9d0b366e899e13af9f5624f07caaeb5b58f4e337382b6ffd7ef21973",
+ "afterBlob": "a5542dc4357c37441eff79244d98ea5a646227af",
+ "hunks": [
+  {
+   "at": 196,
+   "before": "  hosts=paths.filter((_,position)=>position%2===index);\n }else if(process.platform==='win32'&&process.env.GITHUB_ACTIONS==='true'&&process.env.RUNNER_ENVIRONMENT==='github-hosted'\n  &&availableParallelism()>=2&&!hasTestNameFilter()){\n  // This case alone used over 35 minutes in Windows job 137628123978.\n  const outcomes=await Promise.allSettled([0,1].map(index=>runIsolatedTest(import.meta.url,",
+   "after": "  hosts=paths.filter((_,position)=>position%2===index);\n }else if((process.platform==='win32'||process.platform==='linux'&&availableParallelism()>=4)\n  &&process.env.GITHUB_ACTIONS==='true'&&process.env.RUNNER_ENVIRONMENT==='github-hosted'\n  &&availableParallelism()>=2&&!hasTestNameFilter()){\n  // Keep coverage and split the four hosts on supported hosted runners.\n  const outcomes=await Promise.allSettled([0,1].map(index=>runIsolatedTest(import.meta.url,"
+  }
+ ]
+});
+// The Linux executor changes only the live test; historical replay still sees
+// the exact prior test source before applying its existing bound inverse.
+function beforeHostedRewardLaneFixture(path,source){
+ const proof=hostedRewardLaneFixture;
+ if(path!==proof.path||typeof source!=='string')return source;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n')||
+    !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return source;
+ const prior=restoreExactFixtureHunks(proof,path,lf);
+ if(!exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}))
+  throw Error('invalid hosted Reward lane predecessor: '+path);
+ return source===lf?prior:prior.replaceAll('\n','\r\n');
+}
+
 // Retain at most one verified byte-for-byte projection per declared path.
 const lastVerifiedProjection=new Map();
 export function beforeCurrentReplayFixes(path, source){
+ source=beforeHostedRewardLaneFixture(path,source);
  source=beforeActorFocusDetailRepair(path,source);
  source=beforeGameUiPortraitTrace(path,source);
  source=beforeCombinedCharacterBackflow(path,source);

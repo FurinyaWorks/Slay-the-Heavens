@@ -2405,6 +2405,39 @@ function beforeFormationReplayContinuation(path,raw){
 }
 
 const releaseInventoryReplayTests=Object.freeze({
+ "tests/lua/shockwave_feedback.lua": {
+  "path": "tests/lua/shockwave_feedback.lua",
+  "beforeSha256": "4f774854b232d93d42b95a5a341a2c93eeeaa8a790fbdb0a363743c6e2943251",
+  "beforeBlob": "b9b56573863fd89e765a5e1c857152a86e487975",
+  "afterSha256": "d121bda4f1e1a9bada7239abfab19c486d53b5affb8e6932ca39e781c97e57c1",
+  "afterBlob": "f0abbaa6b9e6f6a82a21b556d72d6c010ba51a5d",
+  "hunks": [
+   {
+    "at": 21,
+    "before": "        local info=p:GetChild('statusInfo');assert(info.visible)\n        assert(info:GetChild('name1').text:find('虚弱',1,true))\n        assert(info:GetChild('name2').text:find('易伤',1,true))\n        assert(info:GetChild('name3').text:find('消耗',1,true))\n        event('card1','exit',7)\n        local first=s.enemies[1]",
+    "after": "        local info=p:GetChild('statusInfo');assert(info.visible)\n        local tips=info:GetChild('powerTips');assert(tips.visible)\n        local expected={'虚弱','易伤','消耗'}\n        for i,title in ipairs(expected) do\n            local tip=tips:GetChild('tip'..i);assert(tip.visible)\n            local copy=tip:GetChild('copy').text\n            eq(copy:match('^<color=[^>]+>(.-)</color>'),title,'keyword row '..i)\n            assert(copy:match('</color>\\n(.+)'),'keyword explanation '..i)\n        end\n        assert(not tips:GetChild('tip4').visible,'exactly three keyword rows')\n        event('card1','exit',7)\n        assert(not info.visible,'card hover closes on exit')\n        local first=s.enemies[1]"
+   }
+  ]
+ },
+ "tests/ci-reviewed-lfs.test.mjs": {
+  "path": "tests/ci-reviewed-lfs.test.mjs",
+  "beforeSha256": "2a9a520742fc514b7edfad5ae8b636caf5834cfd8e7c8cd49b971ea054a9c119",
+  "beforeBlob": "0d61e4d967a2a9946cd2adb9d32762064215a73c",
+  "afterSha256": "f3850d517f008e9e94862b7bf6fca19bc0eb08cec5f546fce091068a0702727a",
+  "afterBlob": "7cdab5da6e936a557c5a4f6a27e8ffb118be9ce8",
+  "hunks": [
+   {
+    "at": 409,
+    "before": " const run=(cwd,args,input,extra={})=>{const result=spawnSync('git',args,{cwd,input,env:{...env,...extra},encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:8*1024*1024});assert.equal(result.status,0,result.stdout+result.stderr);return result.stdout.trim();};",
+    "after": " const run=(cwd,args,input,extra={})=>{const result=spawnSync('git',args,{cwd,input,env:{...env,...extra},encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:8*1024*1024});assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);return result.stdout.trim();};"
+   },
+   {
+    "at": 413,
+    "before": " run(source,['add','--force','.']);",
+    "after": " // These fixture files are already canonical LFS pointers. Bypass only the host\n // LFS clean driver for this initial bulk add, not Git's text/attribute rules.\n run(source,['-c','filter.lfs.process=','-c','filter.lfs.clean=','-c','filter.lfs.required=false','add','--force','.']);"
+   }
+  ]
+ },
  "tests/room-ui-source-epoch.test.mjs": {
   "path": "tests/room-ui-source-epoch.test.mjs",
   "beforeSha256": "feb48d79e83e2bf0f0e3dc3c992b4247bb8f5ec9e626a7a6bfad530c76c7118f",

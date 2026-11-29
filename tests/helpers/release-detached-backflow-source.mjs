@@ -695,6 +695,53 @@ const formationMapClosureContinuation=Object.freeze({
   }
  ]
 });
+const coldMediaCheckoutClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "790a5eabfa28642ee7f0647f555ba5958934b35fc17b72af6dcb643761e66c0e",
+ "beforeBlob": "2daa020df035d2475b3b59a89000a242845ec4e8",
+ "afterSha256": "bc0e03cbbbcbbc9d1201da8f259ebb731f0d03b6b111fa34b654f3b9ed8cccef",
+ "afterBlob": "fb957fa84443a825e5b79bf77466144668750206",
+ "hunks": [
+  {
+   "at": 2407,
+   "before": " \"tests/room-ui-source-epoch.test.mjs\": {",
+   "after": " \"tests/ci-reviewed-lfs.test.mjs\": {\n  \"path\": \"tests/ci-reviewed-lfs.test.mjs\",\n  \"beforeSha256\": \"2a9a520742fc514b7edfad5ae8b636caf5834cfd8e7c8cd49b971ea054a9c119\",\n  \"beforeBlob\": \"0d61e4d967a2a9946cd2adb9d32762064215a73c\",\n  \"afterSha256\": \"f3850d517f008e9e94862b7bf6fca19bc0eb08cec5f546fce091068a0702727a\",\n  \"afterBlob\": \"7cdab5da6e936a557c5a4f6a27e8ffb118be9ce8\",\n  \"hunks\": [\n   {\n    \"at\": 409,\n    \"before\": \" const run=(cwd,args,input,extra={})=>{const result=spawnSync('git',args,{cwd,input,env:{...env,...extra},encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:8*1024*1024});assert.equal(result.status,0,result.stdout+result.stderr);return result.stdout.trim();};\",\n    \"after\": \" const run=(cwd,args,input,extra={})=>{const result=spawnSync('git',args,{cwd,input,env:{...env,...extra},encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:8*1024*1024});assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);return result.stdout.trim();};\"\n   },\n   {\n    \"at\": 413,\n    \"before\": \" run(source,['add','--force','.']);\",\n    \"after\": \" // These fixture files are already canonical LFS pointers. Bypass only the host\\n // LFS clean driver for this initial bulk add, not Git's text/attribute rules.\\n run(source,['-c','filter.lfs.process=','-c','filter.lfs.clean=','-c','filter.lfs.required=false','add','--force','.']);\"\n   }\n  ]\n },\n \"tests/room-ui-source-epoch.test.mjs\": {"
+  }
+ ]
+});
+const shockwaveTipClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "bc0e03cbbbcbbc9d1201da8f259ebb731f0d03b6b111fa34b654f3b9ed8cccef",
+ "beforeBlob": "fb957fa84443a825e5b79bf77466144668750206",
+ "afterSha256": "c794efb63b53ed195da824676e2f43fead13a78623ca7ed288d008158315737f",
+ "afterBlob": "650f1b3dbb3b253bbc32d14b4c8480b697b7d022",
+ "hunks": [
+  {
+   "at": 2406,
+   "before": "const releaseInventoryReplayTests=Object.freeze({\n \"tests/ci-reviewed-lfs.test.mjs\": {",
+   "after": "const releaseInventoryReplayTests=Object.freeze({\n \"tests/lua/shockwave_feedback.lua\": {\n  \"path\": \"tests/lua/shockwave_feedback.lua\",\n  \"beforeSha256\": \"4f774854b232d93d42b95a5a341a2c93eeeaa8a790fbdb0a363743c6e2943251\",\n  \"beforeBlob\": \"b9b56573863fd89e765a5e1c857152a86e487975\",\n  \"afterSha256\": \"d121bda4f1e1a9bada7239abfab19c486d53b5affb8e6932ca39e781c97e57c1\",\n  \"afterBlob\": \"f0abbaa6b9e6f6a82a21b556d72d6c010ba51a5d\",\n  \"hunks\": [\n   {\n    \"at\": 21,\n    \"before\": \"        local info=p:GetChild('statusInfo');assert(info.visible)\\n        assert(info:GetChild('name1').text:find('虚弱',1,true))\\n        assert(info:GetChild('name2').text:find('易伤',1,true))\\n        assert(info:GetChild('name3').text:find('消耗',1,true))\\n        event('card1','exit',7)\\n        local first=s.enemies[1]\",\n    \"after\": \"        local info=p:GetChild('statusInfo');assert(info.visible)\\n        local tips=info:GetChild('powerTips');assert(tips.visible)\\n        local expected={'虚弱','易伤','消耗'}\\n        for i,title in ipairs(expected) do\\n            local tip=tips:GetChild('tip'..i);assert(tip.visible)\\n            local copy=tip:GetChild('copy').text\\n            eq(copy:match('^<color=[^>]+>(.-)</color>'),title,'keyword row '..i)\\n            assert(copy:match('</color>\\\\n(.+)'),'keyword explanation '..i)\\n        end\\n        assert(not tips:GetChild('tip4').visible,'exactly three keyword rows')\\n        event('card1','exit',7)\\n        assert(not info.visible,'card hover closes on exit')\\n        local first=s.enemies[1]\"\n   }\n  ]\n },\n \"tests/ci-reviewed-lfs.test.mjs\": {"
+  }
+ ]
+});
+const hostedRewardLaneReplayContinuation=Object.freeze({
+ "path": "tests/helpers/current-replay-fix-sources.mjs",
+ "beforeSha256": "6a50b2110845cbe83890011318174a6c09a219153b76a89c7ac627d41b27c6cc",
+ "beforeBlob": "1463531378f37fd8fb1d854ef9c339d17f57bdf5",
+ "afterSha256": "871ffd04d0809f56882b92f2f10083cc64304a4f393d96ed58ca978768dd51d3",
+ "afterBlob": "6d8fa4e858027b3e5263f300a734055f34930f56",
+ "hunks": [
+  {
+   "at": 2823,
+   "before": "\n// Retain at most one verified byte-for-byte projection per declared path.",
+   "after": "\nconst hostedRewardLaneFixture=Object.freeze({\n \"path\": \"tests/reward-query-boundary-source.test.mjs\",\n \"beforeSha256\": \"2eacd8d9d134eebb67a15b93e929f9831af0061fdbfe2153ae2ba09efe5663a7\",\n \"beforeBlob\": \"d9d594d52229da3e95b7759c64b040c64cfeaa77\",\n \"afterSha256\": \"c0db3e2c9d0b366e899e13af9f5624f07caaeb5b58f4e337382b6ffd7ef21973\",\n \"afterBlob\": \"a5542dc4357c37441eff79244d98ea5a646227af\",\n \"hunks\": [\n  {\n   \"at\": 196,\n   \"before\": \"  hosts=paths.filter((_,position)=>position%2===index);\\n }else if(process.platform==='win32'&&process.env.GITHUB_ACTIONS==='true'&&process.env.RUNNER_ENVIRONMENT==='github-hosted'\\n  &&availableParallelism()>=2&&!hasTestNameFilter()){\\n  // This case alone used over 35 minutes in Windows job 137628123978.\\n  const outcomes=await Promise.allSettled([0,1].map(index=>runIsolatedTest(import.meta.url,\",\n   \"after\": \"  hosts=paths.filter((_,position)=>position%2===index);\\n }else if((process.platform==='win32'||process.platform==='linux'&&availableParallelism()>=4)\\n  &&process.env.GITHUB_ACTIONS==='true'&&process.env.RUNNER_ENVIRONMENT==='github-hosted'\\n  &&availableParallelism()>=2&&!hasTestNameFilter()){\\n  // Keep coverage and split the four hosts on supported hosted runners.\\n  const outcomes=await Promise.allSettled([0,1].map(index=>runIsolatedTest(import.meta.url,\"\n  }\n ]\n});\n// The Linux executor changes only the live test; historical replay still sees\n// the exact prior test source before applying its existing bound inverse.\nfunction beforeHostedRewardLaneFixture(path,source){\n const proof=hostedRewardLaneFixture;\n if(path!==proof.path||typeof source!=='string')return source;\n const lf=source.replaceAll('\\r\\n','\\n');\n if(lf.includes('\\r')||source!==lf&&source!==lf.replaceAll('\\n','\\r\\n')||\n    !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return source;\n const prior=restoreExactFixtureHunks(proof,path,lf);\n if(!exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}))\n  throw Error('invalid hosted Reward lane predecessor: '+path);\n return source===lf?prior:prior.replaceAll('\\n','\\r\\n');\n}\n\n// Retain at most one verified byte-for-byte projection per declared path."
+  },
+  {
+   "at": 2854,
+   "before": "export function beforeCurrentReplayFixes(path, source){\n source=beforeActorFocusDetailRepair(path,source);",
+   "after": "export function beforeCurrentReplayFixes(path, source){\n source=beforeHostedRewardLaneFixture(path,source);\n source=beforeActorFocusDetailRepair(path,source);"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -713,8 +760,8 @@ export const currentDetachedInputs=Object.freeze({
  [formationClosureContinuation.path]:formationClosureContinuation.afterSha256,
  ...Object.fromEntries(releaseDetailInventoryContinuation.map(row=>[row.path,row.afterSha256])),
  [releaseLuaInventoryClosureContinuation.path]:releaseLuaInventoryClosureContinuation.afterSha256,
- [formationMapClosureContinuation.path]:formationMapClosureContinuation.afterSha256,
- 'tests/helpers/current-replay-fix-sources.mjs':linux4FixtureRepair['tests/helpers/current-replay-fix-sources.mjs'].afterSha256,
+ [shockwaveTipClosureContinuation.path]:shockwaveTipClosureContinuation.afterSha256,
+ [hostedRewardLaneReplayContinuation.path]:hostedRewardLaneReplayContinuation.afterSha256,
  'tests/helpers/release-v220-ci-repair-source.mjs':'ba50f87c06bcca059d5b3024e96dc0f15b3ec323e5f6fff993f54a9018430ab2',
  'tests/helpers/ui-selection-current-source.mjs':'b556a69783b337d386fd2b8b72cbb7b82e9172875f36efcdb172134b96830e69',
 });
@@ -976,6 +1023,9 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,hostedRewardLaneReplayContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,shockwaveTipClosureContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,coldMediaCheckoutClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,formationMapClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,releaseLuaInventoryClosureContinuation);
  for(const row of releaseDetailInventoryContinuation)raw=beforePreviewClosureContinuation(path,raw,row);

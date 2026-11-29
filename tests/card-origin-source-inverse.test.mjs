@@ -46,7 +46,10 @@ test('architecture projection rejects removed registration, wrong owner, duplica
  const reorderedLayers={...policy,layers:Object.fromEntries(Object.entries(policy.layers).reverse())};
  const reorderedLayout=JSON.stringify(reorderedLayers);
  assert.equal(preCardOriginSource(path,reorderedLayout),reorderedLayout);
- for(const variant of [JSON.stringify(policy),JSON.stringify(policy,null,'\t'),source+'\n\t ',
+ const eol=source.includes('\r\n')?'\r\n':'\n';
+ const mixed=source+(eol==='\r\n'?'\n':'\r\n')+'\t ';
+ assert.equal(preCardOriginSource(path,mixed),mixed,'mixed line endings cannot authorize an architecture projection');
+ for(const variant of [JSON.stringify(policy),JSON.stringify(policy,null,'\t'),source+eol+'\t ',
   JSON.stringify(policy,null,'\t').replaceAll('\n','\r\n')])
   assert.equal(hash(preCardOriginSource(path,variant)),'640bb51f60c831ad2162de7907b5b7e6a241dfa6f50b15b8527234eb2da47b64');
 });
