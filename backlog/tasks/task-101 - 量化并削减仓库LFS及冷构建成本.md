@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06 01:46'
-updated_date: '2026-11-14 10:12'
+updated_date: '2026-11-29 14:51'
 labels:
   - 待验
   - delivery-verify
@@ -27,7 +27,7 @@ ordinal: 164000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 绑定当前源码统计blob、LFS OID可读性、checkout下载字节及冷暖构建墙钟，区分Git pack与官方包大小
+- [x] #1 绑定当前源码统计blob、LFS OID可读性、checkout下载字节及冷暖构建墙钟，区分Git pack与官方包大小
 - [ ] #2 同环境前后证明确证重复下载或派生物成本已消除，或以实测说明保留原因；不重写历史、不删合法fixture与不可再生资源
 - [ ] #3 跨平台构建、许可和候选输入完整性保持，独立复审及实际合后Full通过；导航缺口复用TASK-87不另建指引系统
 <!-- AC:END -->
@@ -69,4 +69,6 @@ ordinal: 164000
 2026-11-14逐项对账：成本采集器与历史三组冷暖构建已保留，634另已完成738媒体LFS迁移；当前同环境前后配对/跨平台完整证据未齐。只复核缺口，不重复制造成本工具或重写历史。
 
 2026-11-14第二轮状态纠正：已有成本采集器、三组构建、LFS路径修复及634媒体迁移；剩当前配对/跨平台证据，属于进行中待验。 更正上一轮将待验统一退回To Do的处理；未勾AC及独立审批保持，In Progress表示工作已开展，不表示有人正持续占用执行窗口。
+
+2026-11-29 固定 develop accfabe49a33cdfb0686e0a202b05848e2c7f1bf，已测空对象库浅检出的实际 Git pack、逐 OID 本地可读性及三组冷暖构建。数字、命令和测量边界见 docs/backlog-details/TASK-101.md 的当日记录。仅核验 AC1，AC2/3 继续待验。
 <!-- SECTION:NOTES:END -->

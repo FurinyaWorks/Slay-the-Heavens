@@ -71,3 +71,77 @@ Owner 明确恢复 M7 剩余工程治理和现有 PR 集成。本轮从 develop 
 本轮固定 Node 24.18.0 执行 repository-costs、ci-complete-calibration、runtime-path-baseline 三文件：35 项中 32 通过、3 项按既有 Windows 符号链接权限条件跳过，0 失败；POSIX 对应边界继续由正常远端 Full 验证。指引、Backlog 范围、两份新增 JS 语法和 diff 检查通过，本机 Backlog doctor 也通过；此结果不改写历史 CLI 的碰撞记录。独立代码审查未发现阻断缺陷，待精确提交绑定和正常远端交付。
 
 最终同批还接续 #532 六控件可见性切片及其本轮一次性同源验证、#534 未执行美术实验协议，并补 Bonfire 晚失败回滚保护，共用正常完整回归；当前库存为 746 JS / 1402 Lua。可见性证据见 TASK-100-VISIBILITY-CURRENT-20261107，Bonfire 证据见 docs/evidence/bonfire-rollback-20261107.json。不启动 TASK-94、不变更其准入或正式美术策略。安全 Fast 链路使用独立 CI 指引切片验证，不与本工具批次混淆；上述历史 743/1401 段保持原身份。
+
+## 2026-11-29 · 当前浅检出与冷暖构建
+
+源码为 `develop@accfabe49a33cdfb0686e0a202b05848e2c7f1bf`，Git 树为 `625b09592c3d9ff3f328d4d852055fbc30421631`。Linux `6.18.57` 上使用 Git `2.52.0`、Node `24.22.1` 和 Python `3.12.14`。原有成本采集器回归 32/32 通过。
+
+| 观测 | 结果 |
+| --- | --- |
+| Git 检出 blob 内容 | 11,456 条路径共 292,052,701 B，按 11,064 个 blob 去重为 280,189,451 B |
+| 公网 origin 浅检出 | 从空对象库获取一条固定提交，捕获的 Git pack 与落盘的唯一 `.pack` 逐字节相同，均为 133,896,844 B、11,831 个对象。fetch 为 36,614 ms，之后的工作树检出为 8,772 ms |
+| Git pack 与协议 | pack SHA-256 `636d1f841bc733224ebe191dbc5e4d4f544f89b9ead91d365c25969441f3e8f4`。不计本地产生的 332,340 B `.idx`，未测 Git 协议帧、HTTP 或 TLS 开销 |
+| LFS 指针与缓存 | 新检出逐字节确认了全部 1,062 条指针，1,011 个唯一 OID 声明 434,596,790 B。本次下载 LFS 正文 0 B。单独查看现有本地共享缓存，9 个 OID 共 18,235,382 B 通过长度和 SHA-256 验证，1,002 个未在本地找到，远端可读性未核验 |
+| 展开逻辑字节与官方包 | 完全展开 LFS 后的理论逻辑文件量为 739,756,701 B。未构建或测量同源码官方 GIL，官方候选字节保持未知 |
+
+默认离线 data/UI/theme 共做三组配对。六次各产 26 个文件、13,682,267 B，逐文件 SHA-256 完全一致，当前 Git 树无已跟踪的 `build/` 文件。
+
+| 组 | 冷构建墙钟（ms） | 暖构建墙钟（ms） |
+| --- | ---: | ---: |
+| 1 | 3,713 | 3,844 |
+| 2 | 1,758 | 5,243 |
+| 3 | 3,414 | 4,926 |
+| P50 | 3,414 | 4,926 |
+| P95 | 3,713 | 5,243 |
+
+冷构建使用新输出目录和新进程，暖构建复用该目录并新启进程。未清理操作系统或依赖缓存，三组数据用于描述当次同环境观测。成本工具的原始 JSON SHA-256 为 `ae80056ff874f7eb7ef707b6b439680c78b7967ad7b6d9c2312bced9f774aa47`。
+
+### 复跑同一源码
+
+在项目 Git 仓库根目录执行以下命令。浅检出在新建目录中运行，不复用项目对象库或下载 LFS 正文。
+
+```bash
+set -e
+source_sha=accfabe49a33cdfb0686e0a202b05848e2c7f1bf
+origin_url=https://github.com/FurinyaWorks/Slay-the-Heavens.git
+sample_dir=$(mktemp -d)
+mkdir "$sample_dir/checkout"
+git -C "$sample_dir/checkout" init --quiet --initial-branch=task101-checkout
+fetch_start_ms=$(date +%s%3N)
+(
+  ulimit -f 262144
+  export GIT_TERMINAL_PROMPT=0 GIT_LFS_SKIP_SMUDGE=1
+  export GIT_TRACE_PACKFILE="$sample_dir/received.pack"
+  timeout --kill-after=5s 100s git -C "$sample_dir/checkout" -c fetch.unpackLimit=1 \
+    fetch --quiet --depth=1 --no-tags --no-auto-maintenance "$origin_url" "$source_sha"
+)
+fetch_end_ms=$(date +%s%3N)
+GIT_LFS_SKIP_SMUDGE=1 timeout --kill-after=5s 45s git -C "$sample_dir/checkout" \
+  -c advice.detachedHead=false checkout --quiet --detach FETCH_HEAD
+checkout_end_ms=$(date +%s%3N)
+printf 'fetch_wall_ms=%s\ncheckout_wall_ms=%s\n' \
+  "$((fetch_end_ms-fetch_start_ms))" "$((checkout_end_ms-fetch_end_ms))"
+test "$(git -C "$sample_dir/checkout" rev-parse HEAD)" = "$source_sha"
+test "$(git -C "$sample_dir/checkout" rev-list --count HEAD)" = 1
+test "$(git -C "$sample_dir/checkout" rev-parse --is-shallow-repository)" = true
+test ! -e "$sample_dir/checkout/.git/objects/info/alternates"
+test ! -d "$sample_dir/checkout/.git/lfs/objects"
+mapfile -t packs < <(find "$sample_dir/checkout/.git/objects/pack" -name '*.pack' -type f)
+test "${#packs[@]}" = 1
+cmp "$sample_dir/received.pack" "${packs[0]}"
+wc -c "$sample_dir/received.pack"
+sha256sum "$sample_dir/received.pack"
+```
+
+用现有项目对象库建立同一源码的隔离工作树，再运行成本采集器。LFS 本地可读结果随该对象库的缓存而变化。
+
+```bash
+git worktree add --detach "$sample_dir/cost-build" "$source_sha"
+cd "$sample_dir/cost-build"
+npm ci --ignore-scripts --no-audit --no-fund
+node --test tests/repository-costs.test.mjs
+node scripts/repository-costs.mjs --builds --rounds=3
+sha256sum build/repository-costs.json
+```
+
+本轮记录第一项验收。仍缺同环境调整前后证明、跨平台构建及合后 Full，任务保持进行中。该浅检出与 CI 的多父提交检出条件不同，独立保留实测结果。
