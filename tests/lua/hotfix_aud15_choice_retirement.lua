@@ -37,7 +37,11 @@ local root=F.control(choiceSpec)
 local grid=root:GetChild('cards')
 local commits=0
 local platform={imageSource='static',cursorEvents=cursor,color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end}
-local ui=Choice.new(root,presentation,'click',platform,function() commits=commits+1;return false,'fixture' end)
+local onCommit=function() return false,'fixture' end
+local ui=Choice.new(root,presentation,'click',platform,function(...)
+    commits=commits+1
+    return onCommit(...)
+end)
 local function scry(generation)
     local battle=Combat.new(data,{seed=generation,enemies={'raven_adept'},deck={'third_eye','third_eye','third_eye',
         'third_eye','third_eye','defend','defend','defend','defend'},enableStances=true})
@@ -190,6 +194,57 @@ end
 repaintReentry(true)
 repaintReentry(false)
 
+local function confirmReentry()
+
+    local old=publish(31)
+    local successor=scry(32)
+    local successorPending=successor.combat.pendingScry
+    onCommit=function(kind,uids,token,generation,battle)
+        assert(kind=='scry' and battle==old.combat and generation==old.combatGeneration)
+        assert(Combat.chooseScry(old.combat,uids,token))
+        assert(ui:refresh(successor,true))
+        ui:update();ui:update()
+        return true
+    end
+    assert(ui:confirm())
+    assert(not old.combat.pendingScry and successor.combat.pendingScry==successorPending and commits==1)
+    assert(ui.run==successor and ui.visible and ui:presentationReady(),'old confirm closed replacement')
+    local hit=grid.items[0]:GetChild('hit')
+    local currentEvent={touchId=32}
+    hit.listeners.down(currentEvent);hit.listeners.up(currentEvent)
+    assert(hit.click(currentEvent) and ui.selected[1]==ui.cards[1].uid)
+    onCommit=function(kind,uids,token,generation,battle)
+        assert(kind=='scry' and battle==successor.combat and generation==successor.combatGeneration)
+        assert(uids[1]==ui.cards[1].uid)
+        return Combat.chooseScry(successor.combat,uids,token)
+    end
+    assert(ui:confirm())
+    assert(not successor.combat.pendingScry and commits==2)
+end
+confirmReentry()
+
+local function confirmPublicationReentry()
+    local old=publish(33)
+    local pending=old.combat.pendingScry
+    local successor=scry(34)
+    local successorPending=successor.combat.pendingScry
+    platform.presentationPage=function()
+        platform.presentationPage=nil
+        assert(ui:refresh(successor,true))
+        ui:update();ui:update()
+    end
+    local accepted,reason=ui:confirm()
+    assert(not accepted and reason=='stale_choice' and commits==2,'superseded confirm submitted its callback')
+    assert(old.combat.pendingScry==pending and successor.combat.pendingScry==successorPending)
+    assert(ui.visible and ui.run==successor and ui:presentationReady())
+    local hit=grid.items[0]:GetChild('hit')
+    local currentEvent={touchId=34}
+    hit.listeners.down(currentEvent);hit.listeners.up(currentEvent)
+    assert(hit.click(currentEvent) and ui.selected[1]==ui.cards[1].uid)
+    ui:close()
+end
+confirmPublicationReentry()
+
 local function invalid(control)
     rawset(control,'alive',false)
     for _,key in ipairs({'GetChild','SetVisible','RefreshItems','SetAsLastSibling'})do
@@ -205,5 +260,5 @@ lateRefresh(oldCell,grid.indexBase)
 hit.listeners.up({touchId=22})
 hit.listeners.exit({touchId=22})
 assert(not hit.click({touchId=22}))
-assert(commits==0)
+assert(commits==2)
 print('AUD15_CHOICE_RETIREMENT_PASS control=10 delayed=10')

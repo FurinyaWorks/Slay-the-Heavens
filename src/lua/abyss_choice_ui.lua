@@ -260,6 +260,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
             paintOptions(kind)
             list:repaint()
         else paintStaticCards(kind) end
+        if view.context~=context or not alive() then return end
         local confirm=child("confirm")
         caption(confirm,kind=="scry" and (#view.selected==0 and "全部保留" or "确认弃置") or "确认选择")
         local confirmHit=confirm:GetChild("hit");confirmHit.interactable=countAllowed() and not view.confirming;confirmHit.raycastTarget=confirmHit.interactable
@@ -274,7 +275,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
     end
     local function retire(self)
         invalidate()
-        self.visible,self.enabled,self.run,self.context=false,false,nil,nil
+        self.visible,self.enabled,self.confirming,self.run,self.context=false,false,false,nil,nil
         self.cards,self.selected,self.page,self.error={}, {},1,nil
     end
     function view:close()
@@ -303,7 +304,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         local context={run=run,battle=battle,turn=battle.turn,combatGeneration=run.combatGeneration,
             kind=kind,pending=choice,token=choice.token,pendingTurn=choice.turn,count=choice.count,mode=choice.mode,
             cards=facts(cards,kind),handSize=#battle.hand,drawSize=#battle.draw}
-        view.context=context
+        view.context,view.confirming=context,false
         if list then
             if kind=='potion' then list:close() else list:open(context,cards) end
         end
@@ -366,23 +367,38 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         else return false,"too_many_choices" end
         invalidate();self.error=nil;render();return true
     end
+    local function beginConfirm(context)
+        view.confirming=true
+        invalidate()
+        local generation=view.generation
+        render()
+        if not ownsContext(context) then return false end
+        if view.generation==generation and fresh(true) then return true end
+        view.confirming=false
+        view:refresh(context.run,true)
+        return false
+    end
+    local function finishConfirm(context,ok,reason)
+        if not ownsContext(context) then return end
+        view.confirming=false
+        if ok then
+            view:refresh(context.run,true)
+        else
+            view.error=reason or "choice_rejected"
+            render()
+        end
+    end
     function view:confirm()
         if not fresh() then return false,"stale_choice" end
         if list and not self:presentationReady() then return false,"choice_preparing" end
         if not countAllowed() then return false,"invalid_choice_count" end
-        local c=self.context
+        local context=self.context
         local uids={};for i,uid in ipairs(self.selected) do uids[i]=uid end
-        self.confirming=true;invalidate();render()
-        local called,ok,reason=pcall(onConfirm,c.kind,uids,c.token,c.combatGeneration,c.battle)
-        self.confirming=false
+        if not beginConfirm(context) then return false,"stale_choice" end
+        local called,ok,reason=pcall(onConfirm,context.kind,uids,context.token,context.combatGeneration,context.battle)
         if not called then reason,ok=ok,false end
-        if not ok then
-            -- A callback can synchronously refresh or replace the Run. Never put
-            -- an old selection back onto a replacement battle.
-            if self.context==c then self.error=reason or "choice_rejected";render() end
-            return false,reason
-        end
-        self:refresh(c.run,true)
+        finishConfirm(context,ok,reason)
+        if not ok then return false,reason end
         return true,reason
     end
     local function bind(hit,action,current)
