@@ -2363,6 +2363,30 @@ const gameUiRetirementContinuations=Object.freeze([
  }
 ]);
 
+const byrdScaleReceiptReplay=Object.freeze({
+ "path": "tests/helpers/release-enemy-clearance-source.mjs",
+ "beforeSha256": "6e142f244e270b6c90c68afb3ded5f8d492685cf4ec1c10f946c2f90f2799c66",
+ "beforeBlob": "c91d395b826bb23528ce7d92283b1fdcea5e6ac6",
+ "afterSha256": "639e23e4ec52595d0aacdfb126612cc7f5818982e934642a9beb360314d0af57",
+ "afterBlob": "aab1663fc357fed3fddde758d4f79d4a939f2f72",
+ "hunks": [
+  {
+   "at": 528,
+   "before": "};\n\nexport function releaseEnemyClearanceIdentity(path,source) {\n const choiceOwner=hotfixChoiceOwnershipIdentity(path,source);\n if(choiceOwner)return choiceOwner;",
+   "after": "};\n\nconst byrdScaleRetry=Object.freeze({\n \"path\": \"src/lua/abyss_monster_art.lua\",\n \"current\": {\n  \"sha256\": \"4bc9ec7743327b9d7f3178184efc53a40cd68858adee68de04d5099a469f019a\",\n  \"gitBlob\": \"20d7843e2b72299b2f8d4310be195606c3ea2299\"\n },\n \"previous\": {\n  \"sha256\": \"1bea2bfbcedc92c59c730cafe86e4696d7751b3c10d09d4231e64605c99190cd\",\n  \"gitBlob\": \"d3abf4c68d070314d7c363902c076b8da2029e93\"\n },\n \"hunks\": [\n  {\n   \"at\": 138,\n   \"count\": 1,\n   \"before\": \"  if not self.samples or self.sampleScale~=scale then pool:SetLocalScale(scale,scale,1);self.sampleScale=scale end\"\n  }\n ]\n});\nfunction beforeByrdScaleRetry(path,raw){\n return path===byrdScaleRetry.path?restoreReleaseInput(path,raw,byrdScaleRetry):raw;\n}\n\nexport function releaseEnemyClearanceIdentity(path,source) {\n if(beforeByrdScaleRetry(path,source)!==source)return byrdScaleRetry.current;\n const choiceOwner=hotfixChoiceOwnershipIdentity(path,source);\n if(choiceOwner)return choiceOwner;"
+  },
+  {
+   "at": 567,
+   "before": "\nexport function releaseEnemyClearanceStage(path,source) {\n source=beforeHotfixChoiceOwnership(path,source);\n source=beforeHotfixDeckVisibility(path,source);",
+   "after": "\nexport function releaseEnemyClearanceStage(path,source) {\n source=beforeByrdScaleRetry(path,source);\n source=beforeHotfixChoiceOwnership(path,source);\n source=beforeHotfixDeckVisibility(path,source);"
+  },
+  {
+   "at": 776,
+   "before": "]);\nexport function assertHotfixPortraitFeedbackCurrent(path,raw){\n if(portraitFeedbackOwners.has(path))\n  assert.notEqual(restoreReleaseInput(path,raw,successorInputs[path]),raw,'fresh current production owner: '+path);\n return raw;\n}\n\nexport function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeHotfixChoiceOwnership(path,raw);\n raw=beforeHotfixDeckVisibility(path,raw);",
+   "after": "]);\nexport function assertHotfixPortraitFeedbackCurrent(path,raw){\n const prior=beforeByrdScaleRetry(path,raw);\n if(path===byrdScaleRetry.path)assert.notEqual(prior,raw,'fresh current production owner: '+path);\n if(portraitFeedbackOwners.has(path))\n  assert.notEqual(restoreReleaseInput(path,prior,successorInputs[path]),prior,'fresh current production owner: '+path);\n return raw;\n}\n\nexport function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeByrdScaleRetry(path,raw);\n raw=beforeHotfixChoiceOwnership(path,raw);\n raw=beforeHotfixDeckVisibility(path,raw);"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2435,6 +2459,7 @@ export const currentDetachedInputs=Object.freeze({
  [legacySourceReaderFixtureContinuation.path]:legacySourceReaderFixtureContinuation.afterSha256,
  ...Object.fromEntries(gameUiRetirementContinuations.map(row=>[row.path,row.afterSha256])),
  'tests/helpers/hotfix-choice-ownership-source.mjs':'5dd5032eaf8fcccb3d28dd72886aa2de575d59ef3ee16c677aaf1903f128e3f6',
+ [byrdScaleReceiptReplay.path]:byrdScaleReceiptReplay.afterSha256,
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2694,6 +2719,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,byrdScaleReceiptReplay);
  for(const row of gameUiRetirementContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,legacySourceReaderFixtureContinuation);
  raw=beforeHotfixChoiceOwnership(path,raw);

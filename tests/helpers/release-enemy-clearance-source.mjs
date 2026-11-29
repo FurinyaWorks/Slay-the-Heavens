@@ -528,7 +528,30 @@ const successorInputs = {
  },
 };
 
+const byrdScaleRetry=Object.freeze({
+ "path": "src/lua/abyss_monster_art.lua",
+ "current": {
+  "sha256": "4bc9ec7743327b9d7f3178184efc53a40cd68858adee68de04d5099a469f019a",
+  "gitBlob": "20d7843e2b72299b2f8d4310be195606c3ea2299"
+ },
+ "previous": {
+  "sha256": "1bea2bfbcedc92c59c730cafe86e4696d7751b3c10d09d4231e64605c99190cd",
+  "gitBlob": "d3abf4c68d070314d7c363902c076b8da2029e93"
+ },
+ "hunks": [
+  {
+   "at": 138,
+   "count": 1,
+   "before": "  if not self.samples or self.sampleScale~=scale then pool:SetLocalScale(scale,scale,1);self.sampleScale=scale end"
+  }
+ ]
+});
+function beforeByrdScaleRetry(path,raw){
+ return path===byrdScaleRetry.path?restoreReleaseInput(path,raw,byrdScaleRetry):raw;
+}
+
 export function releaseEnemyClearanceIdentity(path,source) {
+ if(beforeByrdScaleRetry(path,source)!==source)return byrdScaleRetry.current;
  const choiceOwner=hotfixChoiceOwnershipIdentity(path,source);
  if(choiceOwner)return choiceOwner;
  const visibility=hotfixDeckVisibilityIdentity(path,source);
@@ -544,6 +567,7 @@ export function releaseEnemyClearanceIdentity(path,source) {
 }
 
 export function releaseEnemyClearanceStage(path,source) {
+ source=beforeByrdScaleRetry(path,source);
  source=beforeHotfixChoiceOwnership(path,source);
  source=beforeHotfixDeckVisibility(path,source);
  source=beforeHotfixRewardAnimation(path,source);
@@ -752,12 +776,15 @@ const portraitFeedbackOwners=new Set([
  'src/lua/abyss_feedback_actor_painter.lua',
 ]);
 export function assertHotfixPortraitFeedbackCurrent(path,raw){
+ const prior=beforeByrdScaleRetry(path,raw);
+ if(path===byrdScaleRetry.path)assert.notEqual(prior,raw,'fresh current production owner: '+path);
  if(portraitFeedbackOwners.has(path))
-  assert.notEqual(restoreReleaseInput(path,raw,successorInputs[path]),raw,'fresh current production owner: '+path);
+  assert.notEqual(restoreReleaseInput(path,prior,successorInputs[path]),prior,'fresh current production owner: '+path);
  return raw;
 }
 
 export function beforeReleaseEnemyClearance(path,raw) {
+ raw=beforeByrdScaleRetry(path,raw);
  raw=beforeHotfixChoiceOwnership(path,raw);
  raw=beforeHotfixDeckVisibility(path,raw);
  raw=beforeHotfixRewardAnimation(path,raw);
