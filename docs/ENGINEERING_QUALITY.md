@@ -83,3 +83,22 @@ CLI只有可选基线文件路径供独立比对，无自动刷新基线、忽�
 独立评审、真实 Fast/Full GitHub 运行、队列和合后 push 验证必须基于最终精确 HEAD，当前分支不得凭本地单测直接合并。
 
 精确提交输入修复见 [前轮记录](backlog-details/M7-QUALITY-RATCHET-HEAD-20261111.md)；随后匿名身份及历史库存修复见 [本轮收口](backlog-details/M7-QUALITY-RATCHET-CLOSEOUT-20261111.md)。本地源码通过不构成最终 Hosted/原生队列准入通过。
+
+## Lua 实际行覆盖与 CRAP
+
+在已提交的工作树中使用现有 Lua 测试入口。先准备对应源码的构建输入和固定工具。
+
+```sh
+npm ci --ignore-scripts
+npm run setup:lua-static
+npm run build:data
+npm run build:ui
+node scripts/map-ui-layout.mjs
+node scripts/check-lua-coverage.mjs --suite /path/to/raw-lua-fixtures.txt
+```
+
+测试清单每行写一个当前原生 Lua fixture 路径。不传清单时执行全部原生 Lua fixture。采集复用现有 Lua 测试 worker 及其超时约束。输出 `build/lua-coverage.json`，包含准确源码提交、测试树、实际 fixture 和生成 Lua 摘要、工具身份、每个 fixture 的测试耗时、风险分布和热点。报告仅覆盖所列测试范围，包括由这些 fixture 启动的 Fengari 进程。Fast 和原有复杂度硬门槛保持原路径。
+
+LuaCov 0.17.0 在固定 Fengari 上调用不可用的 `io.open`。采集器订阅 Fengari 行事件，按 Lua 原型分别合并命中。可执行行来自同版本 VM 编译的行表，排除无源码语句的隐式末尾返回和附加指令。函数汇总只使用自身原型，AST 位置歧义、无法确认的来源以及缺测均保留 `unknown`。冻结回放从外部快照加载的 Lua 不计入现行源码命中。全程测量成功时，未加载的可测文件作为 `unloaded` 记录 0%。CRAP > 30 当前用于定位风险。
+
+比较 BASE 与 HEAD 时在各自工作树使用同一版本采集器和测试清单。保留 BASE JSON，再在 HEAD 增加 `--against /path/to/base-report.json`。测量规则、工具、测试路径、测试入口及两次采集完整性一致时，输出逐函数跨线变化并标明测试或生成输入变化。新路径或不同测试范围须另报。现有 Luacheck、CC 和 SCC 检查照常执行。
