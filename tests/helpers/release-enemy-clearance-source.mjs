@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {beforeHotfixFeedbackPublication,hotfixFeedbackPublicationIdentity} from './hotfix-feedback-publication-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeStsDetailSource} from './release-sts-detail-source.mjs';
@@ -523,6 +524,8 @@ const successorInputs = {
 };
 
 export function releaseEnemyClearanceIdentity(path,source) {
+ const feedback=hotfixFeedbackPublicationIdentity(path,source);
+ if(feedback)return feedback;
  const hotfix=hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);
  if(hotfix)return hotfix;
  const baseline=Object.hasOwn(changes,path)?changes[path].current:undefined;
@@ -531,7 +534,7 @@ export function releaseEnemyClearanceIdentity(path,source) {
 }
 
 export function releaseEnemyClearanceStage(path,source) {
- source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,source));
+ source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,source)));
  const row=Object.hasOwn(changes,path)&&changes[path];
  if(!row||typeof source!=='string')return undefined;
  const next=Object.hasOwn(successorInputs,path)&&successorInputs[path];
@@ -741,7 +744,7 @@ export function assertHotfixPortraitFeedbackCurrent(path,raw){
 }
 
 export function beforeReleaseEnemyClearance(path,raw) {
- raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,raw));
+ raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,raw)));
  if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);
  raw=restoreReleaseInput(path,raw,Object.hasOwn(successorInputs,path)&&successorInputs[path]);
  raw=beforeStsDetailInput(path,raw);

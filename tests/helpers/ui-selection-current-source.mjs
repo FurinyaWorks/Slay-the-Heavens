@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {uiEntranceOwns} from './ui-entrance-source.mjs';
@@ -906,7 +907,8 @@ export function beforeSelectionNodeNoticeSource(path,raw){
 export function checkedSelectionEntranceRead(read,project=(_path,source)=>source){
  const readCurrent=(path,encoding)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));
-  return project(path,assertHotfixCardReadingCurrent(path,raw));
+  assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: '));
+  return project(path,raw);
  };
  return (path,encoding)=>{
   const raw=checkedReleaseEntranceOwner(path,readCurrent(path,encoding),readCurrent);
