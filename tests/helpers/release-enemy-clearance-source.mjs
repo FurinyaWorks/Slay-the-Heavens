@@ -383,6 +383,13 @@ const changes = {
 
 // The default relic paging fix and its historical reader preserve the prior Release inputs.
 const successorInputs = {
+ 'tests/game-ui.test.mjs': {
+  current:{sha256:'ecbe981a380eba08ee70d944bfd617c07d62de1fb707edad1a11ad18615f2887',gitBlob:'fd45d3ddb09a43d7ea1fdd79b730dd2ccbf401bf'},
+  previous:{sha256:'d933d7eeb771b4d734e26442d6b9753d294dbce91ba598bd6c14b057730e35fd',gitBlob:'6bc3277ff827023bafbf12c25ea8afd93e2c7b6a'},
+  hunks:[
+   {at:7,count:8,before:"import narrativeCopy from '../data/presentation/narrative.zh-CN.json' with { type: 'json' };\n"},
+  ],
+ },
  'scripts/native-candidate-audit.mjs': {
   current:{sha256:'db721b37d02f8136bb301572763b8d4e4576fee14d398122873fbe05401701ea',gitBlob:'f2abb31b029c2ecf02da3a45223b1afefd71a954'},
   previous:{sha256:'ff7bf31b05dbc23da226256983216bb9b6afac325a1f0d86f0a5698f7f8bf9d6',gitBlob:'0bf3bd9d84678ba81de82c511468dd102b2451a2'},
@@ -636,7 +643,7 @@ function restoreReleaseInput(path,raw,row) {
 
 export function beforeReleaseEnemyClearance(path,raw) {
  if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);
- raw=beforeStsDetailInput(path,raw);
  raw=restoreReleaseInput(path,raw,Object.hasOwn(successorInputs,path)&&successorInputs[path]);
+ raw=beforeStsDetailInput(path,raw);
  return restoreReleaseInput(path,raw,Object.hasOwn(changes,path)&&changes[path]);
 }

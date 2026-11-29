@@ -7,6 +7,12 @@ import { nativeTheme } from '../scripts/native-ui-theme.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import narrativeCopy from '../data/presentation/narrative.zh-CN.json' with { type: 'json' };
 
+test('closed pile remembers its page without keeping the retired battle', () => {
+  const result = runLua('tests/lua/support/hotfix_aud08_pile_bookmark.lua');
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  assert.match(result.stdout, /AUD08_PILE_BOOKMARK_PASS/);
+});
+
 test('composed native tree has exactly one menu, battle, map and node panel', () => {
   const layout = gameLayout();
   assert.equal(layout.script, 'abyss_ui');
