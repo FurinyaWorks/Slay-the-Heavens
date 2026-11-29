@@ -490,5 +490,39 @@
         "after": "test('exact concurrency inverse preserves old bytes and LF or CRLF endings',()=>{\n  const legacy = beforeIntegrationPrTargets('.github/workflows/quality.yml',current);\n  assert.match(legacy,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  const historical=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',current);"
       }
     ]
+  },
+  {
+    "path": "tests/ci-complete-calibration.test.mjs",
+    "beforeSha256": "bea8d6800b26d18f3787878af8214d0c128ee4162c56995485415ed0f19ccb78",
+    "afterSha256": "992ad80dc269a08c763ca28bf6ff35ab342aac4ed65c7fac71dda94e33712a27",
+    "hunks": [
+      {
+        "at": 49,
+        "before": "import {assertCurrentJsInventory} from './helpers/fork-preflight-source.mjs';\nimport {readCalibrationReceiptInput,beforeCurrentHistoricalStsSource} from './helpers/calibration-replay-sources.mjs';",
+        "after": "import {assertCurrentJsInventory} from './helpers/fork-preflight-source.mjs';\nimport {beforeIntegrationPrTargets} from './helpers/integration-pr-targets-source.mjs';\nimport {readCalibrationReceiptInput,beforeCurrentHistoricalStsSource} from './helpers/calibration-replay-sources.mjs';"
+      },
+      {
+        "at": 2073,
+        "before": "  const source=rawBootstrapReadFileSync(path,'utf8').replaceAll('\\r\\n','\\n');\n  assert.match(source,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  assert.match(source,path==='.github/workflows/quality.yml'?",
+        "after": "  const source=rawBootstrapReadFileSync(path,'utf8').replaceAll('\\r\\n','\\n');\n  assert.match(source,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*', 'hotfix\\/\\*\\*'\\]/);\n  assert.match(beforeIntegrationPrTargets(path,source),/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  assert.match(source,path==='.github/workflows/quality.yml'?"
+      }
+    ]
+  },
+  {
+    "path": "tests/engineering-quality.test.mjs",
+    "beforeSha256": "f30f1d7fa320a16329b3e65ff51150161122b193da52414190974aceba2cac40",
+    "afterSha256": "cdbe1ae6fbfd2bc8d5da5c7643397ea43a3509cbeb3f9826d7b7a9641330df9b",
+    "hunks": [
+      {
+        "at": 0,
+        "before": "import {beforePreflightSource} from './helpers/fork-preflight-source.mjs';\nimport {createHash} from 'node:crypto';",
+        "after": "import {beforePreflightSource} from './helpers/fork-preflight-source.mjs';\nimport {beforeIntegrationPrTargets} from './helpers/integration-pr-targets-source.mjs';\nimport {createHash} from 'node:crypto';"
+      },
+      {
+        "at": 189,
+        "before": "  assert.ok(workflow.includes('        if: always() && matrix.shard == 1\\n        with:\\n          name: engineering-'));\n  assert.match(workflow,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  const historical=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',workflow);\n  const restored=beforeQualityArtifacts(historical);",
+        "after": "  assert.ok(workflow.includes('        if: always() && matrix.shard == 1\\n        with:\\n          name: engineering-'));\n  assert.match(workflow,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*', 'hotfix\\/\\*\\*'\\]/);\n  const legacy=beforeIntegrationPrTargets('.github/workflows/quality.yml',workflow);\n  assert.match(legacy,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  const historical=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',legacy);\n  const restored=beforeQualityArtifacts(historical);"
+      }
+    ]
   }
 ]

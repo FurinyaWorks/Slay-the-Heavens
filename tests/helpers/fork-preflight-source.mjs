@@ -148,6 +148,7 @@ const linuxCloseoutForecast=Object.freeze({
 });
 function beforeLinuxCloseoutForecast(path,source){
  if(path!==linuxCloseoutForecast.path||typeof source!=='string')return source;
+ source=beforeIntegrationPrTargets(path,source);
  const lf=normalize(source);
  if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n'))return source;
  if(!exactCheckoutSource(lf,[linuxCloseoutForecast.afterSha256,'4a4bb3edf6524f8bdb58acbaabdaabe3d1c33ce0']))return source;
