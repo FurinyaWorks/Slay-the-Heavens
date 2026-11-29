@@ -137,7 +137,9 @@ else
  local s,uid
  for seed=1,100 do
   local deck={'cut_through_fate'};for i=1,6 do deck[#deck+1]='defend'end
-  s=C.new(W.withFoundationCards(D),{seed=seed,enemies={'cultist'},enableStances=true,deck=deck})
+  -- The frozen Scry code and current code both run against today's real catalog.
+  -- #949 renamed the Cultist encounter identity without changing its combat setup.
+  s=C.new(W.withFoundationCards(D),{seed=seed,enemies={'raven_adept'},enableStances=true,deck=deck})
   for _,card in ipairs(s.hand)do if card.cardId=='cut_through_fate'then uid=card.uid end end
   if uid then break end
  end
