@@ -19,8 +19,14 @@ end
 local function acceptPaintedIntent(ticket, intent, roomPainted)
     local before=ticket.intent
     if same(before,intent) then return true end
-    if not roomPainted or not ticket.fast or before.page~='nodePanel'
-        or before.nodeType~='event' or not before.event then return false end
+    if not roomPainted or not ticket.fast then return false end
+    -- Reward rendering initializes the list on the already published battle.
+    if before.page=='battlePanel' and before.battle and before.phase=='reward' and before.rewards==nil
+        and intent.rewards=='list' and same(before,intent,'rewards') then
+        ticket.changed=true
+        return true
+    end
+    if before.page~='nodePanel' or before.nodeType~='event' or not before.event then return false end
     local painted={}
     for key,value in pairs(before)do painted[key]=value end
     -- Event rendering may select or clamp its picker while drawing the new
