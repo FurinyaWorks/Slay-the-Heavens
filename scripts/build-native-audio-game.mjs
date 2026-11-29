@@ -53,6 +53,7 @@ export async function buildNativeAudioGame({ baseMap, output, root = process.cwd
   const refinedOptions=refinedReleaseMonsterArt?{refinedReleaseMonsterArt:true}:{};
   validateUiProfileOptions({officialAssets,nativePageLifecycle,releaseCandidate});
   const flags=resolveArtFeatures({artFeatures:officialAssets?officialAssetFlagsFor(refinedOptions):artFeatures,readyCardArt,nativeCardArt});
+  if(buildFull===buildNativeCandidateFromToolchain)assertCandidateArtPolicy(flags,{root});
   const outputRoot = prepareOutputDirectory(root, output ?? 'build/native-audio-game');
   const directory = output === undefined ? mkdtempSync(join(outputRoot, 'candidate-')) : outputRoot;
   const audioDirectory = join(directory, 'audio');
@@ -116,7 +117,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   try {
     const { paths, options } = nativeAudioBuildArgs(process.argv.slice(2));
     if (!paths[0] || paths.length > 2) throw new Error('Usage: npm run build:native -- <base.gil> [new-output-directory] [--release-candidate] [--work-key=alpha-test] [--art-version=legacy | --official-assets] [--refined-release-monsters] [--no-ready-card-art | --native-card-art-count=0 | --native-card-art-registry=<file> --native-card-art-count=1|5|10 | --native-card-art-host=<host>]');
-    assertCandidateArtPolicy(options.artFeatures);
     const receipt = await buildNativeAudioGame({ baseMap: paths[0], output: paths[1], ...options });
     console.log(`Complete game with native music: ${receipt.receiptPath}`);
   } catch (error) { console.error(error.message); process.exitCode = 1; }

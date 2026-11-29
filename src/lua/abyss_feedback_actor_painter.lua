@@ -312,7 +312,7 @@ function M.paint(ctx,id, dt, shakes)
     portrait:SetLocalScale(sx, sy, 1)
     if id == "player" and ctx.platform.portraits then ctx.platform.portraits:battlePose(x,y,sx,sy,dt,motionState) end
     local tone=portraitTone(ctx,id,base,ink,flash)
-    tint(ctx,portrait,tone,alpha)
+    tint(ctx,portrait,tone,alpha*MonsterArt.aimOpacity(box))
     MonsterArt.pose(box,x,y,sx,sy,tone,alpha)
     LowCostArt.pose(box,x,y,sx,sy,tone,alpha,ctx.platform)
 end

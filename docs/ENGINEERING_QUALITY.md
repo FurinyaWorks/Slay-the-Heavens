@@ -83,3 +83,53 @@ CLI只有可选基线文件路径供独立比对，无自动刷新基线、忽�
 独立评审、真实 Fast/Full GitHub 运行、队列和合后 push 验证必须基于最终精确 HEAD，当前分支不得凭本地单测直接合并。
 
 精确提交输入修复见 [前轮记录](backlog-details/M7-QUALITY-RATCHET-HEAD-20261111.md)；随后匿名身份及历史库存修复见 [本轮收口](backlog-details/M7-QUALITY-RATCHET-CLOSEOUT-20261111.md)。本地源码通过不构成最终 Hosted/原生队列准入通过。
+
+## Lua 实际行覆盖与 CRAP
+
+在已提交的工作树中使用现有 Lua 测试入口。先准备对应源码的构建输入和固定工具。
+
+```sh
+npm ci --ignore-scripts
+npm run setup:lua-static
+npm run build:data
+npm run build:ui
+node scripts/map-ui-layout.mjs
+node scripts/check-lua-coverage.mjs --suite /path/to/raw-lua-fixtures.txt
+```
+
+测试清单每行写一个当前原生 Lua fixture 路径。不传清单时执行全部原生 Lua fixture。采集复用现有 Lua 测试 worker 及其超时约束。输出 `build/lua-coverage.json`，包含准确源码提交、测试树、实际 fixture 和生成 Lua 摘要、工具身份、每个 fixture 的测试耗时、风险分布和热点。报告仅覆盖所列测试范围，包括由这些 fixture 启动的 Fengari 进程。Fast 和原有复杂度硬门槛保持原路径。
+
+LuaCov 0.17.0 在固定 Fengari 上调用不可用的 `io.open`。采集器订阅 Fengari 行事件，按 Lua 原型分别合并命中。可执行行来自同版本 VM 编译的行表，排除无源码语句的隐式末尾返回和附加指令。函数汇总只使用自身原型，AST 位置歧义、无法确认的来源以及缺测均保留 `unknown`。冻结回放从外部快照加载的 Lua 不计入现行源码命中。全程测量成功时，未加载的可测文件作为 `unloaded` 记录 0%。CRAP > 30 当前用于定位风险。
+
+比较 BASE 与 HEAD 时在各自工作树使用同一版本采集器和测试清单。保留 BASE JSON，再在 HEAD 增加 `--against /path/to/base-report.json`。测量规则、工具、测试路径、测试入口及两次采集完整性一致时，输出逐函数跨线变化并标明测试或生成输入变化。新路径或不同测试范围须另报。现有 Luacheck、CC 和 SCC 检查照常执行。
+
+### Full 分片采集与汇总
+
+现有 Windows Full 的 Lua 回归步骤可在 `map-ui-layout.mjs` 之后用以下命令执行原测试分片并采集。填写现有矩阵序号及总数，保留现有 `workers=2`。同一运行的分片使用相同 variant，至少绑定原生运行 ID、重试次数及执行池。
+
+```powershell
+$variant = "github:${env:GITHUB_RUN_ID}:${env:GITHUB_RUN_ATTEMPT}:windows-2025"
+node scripts/check-lua-coverage.mjs --capture-shard "1/8" --workers 2 --variant $variant
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+```
+
+在 workflow 中用 `matrix.shard` 和 `strategy.job-total` 替换示例 `1/8`。捕获保持原测试退出码并保留断言输出。用现有 Artifact action 保存 `build/lua-coverage-shards/shard-<序号>-of-<总数>.json`，artifact 名含运行 ID、重试次数及序号。下载各工件到独立子目录，保留重复分片供汇总识别。
+
+在同一提交的聚合作业中安装同版 Node 与锁定的依赖，准备聚合机的固定 Luacheck。合并只运行一次静态测量并读取已执行的 Lua 分片，不重跑回归或构建 Lua。Windows 生产端和 Linux 聚合端的文本哈希统一 LF，实际生产端的生成 Lua 和布局按原字节摘要跨分片复核。
+
+```sh
+shards="$(node -p 'JSON.parse(process.env.WINDOWS_SHARDS).length')"
+variant="github:$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT:windows-2025"
+node scripts/check-lua-coverage.mjs --merge-shards "$RUNNER_TEMP/lua-coverage" --shards "$shards" --workers 2 --variant "$variant"
+```
+
+`WINDOWS_SHARDS` 取现有 impact 输出的 Windows 分片 JSON。合并重新计算原分片清单与输入身份，完整输出仍为 `build/lua-coverage.json`。缺片、重复、用例失败、采集失败或混入其他产物时保持 `unknown`。本地探针可在捕获和汇总使用同一 `--suite` 清单。串行采集使用现有单 worker，每个 fixture 保留独立包装进程。接入前继续使用原有工作流和 Fast 路径。
+
+可复用第一片已有的 `engineering-quality-windows-<run>-<attempt>` 工件，省去聚合机再次运行 Luacheck。由调用方从已核实的同一运行、同一 attempt 的成功 Windows 第一片工件取得 `engineering-quality.json`，并传入已核实的文件 SHA-256。摘要用于绑定文件字节，工件来源由既有交付流程核实。
+
+```sh
+node scripts/check-lua-coverage.mjs --merge-shards "$RUNNER_TEMP/lua-coverage" --shards "$shards" --workers 2 --variant "$variant" \
+  --engineering-report "$verified_engineering_report" --engineering-report-sha256 "$verified_report_sha256"
+```
+
+聚合继续核对现行源码、检测输入、生产端 Luacheck/解析器身份及每个函数的 AST 归属。原生失败仅源于按现行基线精确重建的普通 Luacheck 告警时可复用完整测量，报告保留原失败状态与错误数，原生退出码保持原值。显式提供的工程报告与复核输入不符时，结果保持 `unknown`。省略两项参数时沿用聚合机静态测量。

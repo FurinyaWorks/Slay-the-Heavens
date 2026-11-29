@@ -142,10 +142,14 @@ local function enterMap(measureEntry)
     for _,option in ipairs({1,2,1}) do click('nodePanel','eventView/option'..option) end
     assert(host.run.phase=='map' and host.mapUI.navigationEnabled)
 end
+local sharedScene
 local function chapterScene(panel)
     local scene=panel:GetChild('chapterBattleScene')
     local dataPath=package.searchpath('abyss_chapter_battle_scene_data',package.path)
-    if BASELINE_ACT2_EXPECTED_SLOTS then
+    if BASELINE_ACT2_EXPECTED_SLOTS==0 then
+        assert(not scene and not dataPath,'formal v2.1 candidate cannot include chapter scene or paint data')
+        sharedScene=assert(panel:GetChild('v25BattleScene'),'formal v2.1 candidate requires approved shared scene')
+    elseif BASELINE_ACT2_EXPECTED_SLOTS then
         assert(scene and dataPath,'formal candidate Act II requires its chapter scene and paint data')
     end
     assert((scene~=nil)==(dataPath~=nil),'Act II scene and its packaged paint data disagree')
@@ -159,7 +163,10 @@ local function sceneWrites()
 end
 
 local function assertAct2Scene(scene)
-    if not scene then return 0 end
+    if not scene then
+        if BASELINE_ACT2_EXPECTED_SLOTS==0 then assert(sharedScene and sharedScene.visible,'shared Act II scene is hidden')end
+        return 0
+    end
     local chapter=assert(package.loaded.abyss_chapter_battle_scene_data,'Act II art did not load')
     local rows=assert(chapter.rows[2])
     local visible=0

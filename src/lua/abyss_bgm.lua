@@ -6,19 +6,20 @@ local signals = {
 }
 function M.scene(mode, run, busy, previous)
     if mode == "menu" then return "stop" end
-    -- Rule state may already be terminal while hit/death feedback is still visible.
-    if busy then return previous or "battle" end
-    if mode == "victory" or mode == "defeat" then return mode end
-    if run and run.phase == "combat" then
-        local kind = run.nodeFlow and run.nodeFlow.type
+    -- A title pause sends STOP. On resume, use the encounter even when
+    -- the rule state has already advanced past combat during feedback.
+    if busy and previous and previous ~= "stop" then return previous end
+    if not busy and (mode == "victory" or mode == "defeat") then return mode end
+    if busy or (run and run.phase == "combat") then
+        local kind = run and run.nodeFlow and run.nodeFlow.type
         if kind == "elite" or kind == "boss" then return kind end
         return "battle"
     end
     return "map"
 end
 function M.new(send)
-    local self = {}
-    function self:update(cue)
+    local player = {}
+    function player:update(cue)
         if not signals[cue] or type(send) ~= "function" then return false end
         if cue == self.cue then return not self.error end
         self.cue = cue -- A broken audio path must not create a retry storm on UI refresh.
@@ -26,6 +27,6 @@ function M.new(send)
         self.error = not ok or accepted == false
         return not self.error
     end
-    return self
+    return player
 end
 return M

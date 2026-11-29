@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {policyErrors} from '../scripts/check-engineering-quality.mjs';
+import './engineering/quality-architecture-metrics.test.mjs';
 import {sha256} from '../scripts/evidence-files.mjs';
 
 const files=['.luacheckrc','config/lua-tools.json'];
@@ -39,4 +40,3 @@ test('active policy preserves historical lint except exact reviewed SDK owner an
   assert.equal(JSON.parse(readFileSync('config/architecture.json','utf8')).layers.abyss_traveler_portraits,'platform');
   assert.equal(actual['config/lua-tools.json'],baseline.inputs['config/lua-tools.json']);
 });
-import './engineering/quality-architecture-metrics.test.mjs';

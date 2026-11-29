@@ -1,11 +1,11 @@
 ---
 id: TASK-38.6
 title: 修复手机商店遗物说明，让点空白可以关闭
-status: To Do
+status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-15 19:11'
-updated_date: '2026-11-19 03:49'
+updated_date: '2026-11-29 15:32'
 labels:
   - mobile
   - playtest-20261115
@@ -53,10 +53,16 @@ ordinal: 177000
 
 <!-- SECTION:PLAN:BEGIN -->
 先查最新develop、开放PR与现有实现，在真实状态/事件层复现问题并保存RED；仅对证实的根因做最小修复，提供GREEN/负控、独立复审与候选交付。没有同候选实体手机证据时AC保留未勾，遵守独立worktree、Backlog认领、CI与用户发版边界。
+
+沿用 #776 的空白关闭链。以原生官方布局 Host 复现有归属的遗物背景触点串入 Buy，只修同商店的具名触点归属，并保留其他输入降级契约。验证只读地图覆盖、换商品、多指、取消、同 ID 新 Down、一次扣款和离店。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 依据2026-11-15用户两轮真机录音。P0/P1是体验严重度，非突破High队列上限的授权。逐字时间和截图映射见docs/backlog-details/MOBILE-QA-20261115.md。本PR仅登记任务，不代表Bug已修、代码或手机已验。
+
+2026-11-29 认领回归切片：fork-a/fix/TASK-38.6-shop-relic-backdrop；BASE 8646f8927b272caef9c7d91b927fe038d0b1134b。#672 未合入；#680 已合旧 Release；#776 已把关闭与触点归属接入 develop。仅补官方生成 Host 的跨层触点、另选遗物、准确购买及离店回归，沿用原生产接线。定向验证：node --test --test-name-pattern="shop outside dismissal|official shop return|shop dismissal background" tests/node-ui-layout.test.mjs；同候选实体手机 AC 保持未勾。
+
+本地候选基线更新至 5e1f4904b8cc532ad39d3fd5937b54e274f97c4d（#1212）。确实收到 Down 的商店遗物背景触点，其旧具名 Up/Click 在换价签、多指、取消、只读地图返回后均不能触发 Buy。真实生成布局和 GameUI 接线的离线回归证实原源失败、修复后通过；同一 ID 的新 Down 可正常购买。同候选独立评审、Hosted、官方导入/ready、实体手机待验，保留原 AC。
 <!-- SECTION:NOTES:END -->

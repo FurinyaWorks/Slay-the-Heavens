@@ -7,7 +7,6 @@ import { analyzeSources } from './check-architecture.mjs';
 import { runStatic, compareDiagnostics } from './check-lua-static.mjs';
 import { discoverSources, architectureSources, measureSources, dependencyCycles } from './lua-quality-metrics.mjs';
 import { sha256 } from './evidence-files.mjs';
-import { collectArchitectureMetrics } from './quality-architecture-metrics.mjs';
 
 export const qualityContract={
   version:1,parser:'luaparse@0.3.1',luacheck:'1.2.0',
@@ -109,11 +108,10 @@ export function policyErrors(inputs,policy) {
 export function collectEngineeringInputs({discover=discoverSources,
   policy=()=>readJson('config/architecture.json'),analyze=analyzeSources,lint=runStatic,measure=measureSources}={}) {
   const sources=discover(),{byModule,sourcePaths}=architectureSources(sources);
-  const architecturePolicy=policy();
-  const architecture=analyze(byModule,architecturePolicy,undefined,sourcePaths);
+  const architecture=analyze(byModule,policy(),undefined,sourcePaths);
   const warnings=lint([]),complexity=lint(['--max-cyclomatic-complexity','0','--only','561']);
   const measurements=measure(sources,complexity.diagnostics);
-  return {sources,byModule,sourcePaths,architecturePolicy,architecture,warnings,complexity,measurements};
+  return {sources,byModule,architecture,warnings,complexity,measurements};
 }
 export function collectQuality(collected=collectEngineeringInputs()) {
   const {sources,byModule,architecture,warnings,complexity}=collected;
@@ -127,7 +125,7 @@ export function collectQuality(collected=collectEngineeringInputs()) {
   errors.push(...warnings.diagnostics.filter(row=>/^[WE]1/.test(row.code)));
   const inputs=Object.fromEntries(['.luacheckrc','config/lua-tools.json','config/architecture.json','config/luacheck-baseline.json',
     'scripts/check-architecture.mjs','scripts/check-lua-static.mjs','scripts/lua-quality-metrics.mjs','scripts/check-engineering-quality.mjs',
-    'scripts/check-engineering.mjs','scripts/quality-architecture-metrics.mjs','package.json','package-lock.json'].map(file=>[file,digest(file)]));
+    'scripts/check-engineering.mjs','package.json','package-lock.json'].map(file=>[file,digest(file)]));
   const snapshot=qualitySnapshot(measurements,architecture,warnings.diagnostics);
   return {snapshot,errors,architecture,inputs,tools:{parser:qualityContract.parser,luacheck:warnings.tool},
     coverage:{modules:measurements.modules.length,functions:measurements.modules.reduce((n,m)=>n+m.functions.length-1,0),
@@ -139,25 +137,6 @@ function revision() {
   catch{return null;}
 }
 const escapeCell=value=>String(value).replaceAll('|','\\|').replaceAll('\n',' ');
-function renderStructure(structure,table) {
-  if(!structure)return '';
-  const {graph,directories}=structure;
-  const top=(rows,key)=>[...rows].sort((a,b)=>b[key]-a[key]).slice(0,10);
-  const scopes=directories?.filter(row=>structure.auditRoots.includes(row.path))??[];
-  const hotspots=[...new Set([...scopes,...top(directories??[],'width')])];
-  const outgoing=top(graph.modules,'fanOut');
-  return `\n\n## 目录与依赖\n\n目录统计按 Git 跟踪路径，深度从仓库根计。目录身份 ${structure.directoryRevision??'unknown'}。`
-    +`依赖图身份 ${structure.graphSourceRevision??'unknown'}，${graph.status}，${graph.uniqueEdges} 条唯一静态依赖边，`
-    +`${graph.unknownSourceEdges} 条边的来源业务域待确认。\n\n`
-    +table(['目录','深度','下级最大深度','直属文件','直属子目录','宽度'],hotspots.map(row=>
-      [row.path,row.depth,row.maxDepthBelow,row.directFiles,row.directDirectories,row.width]))+'\n\n'
-    +table(['Fan-in 热点','Fan-in','Fan-out 热点','Fan-out'],top(graph.modules,'fanIn').map((row,index)=>
-      [row.module,row.fanIn,outgoing[index].module,outgoing[index].fanOut]))+'\n\n'
-    +table(['业务域','已归属模块','域内边','跨域边','目标待归属','已归属边域内比例'],graph.domains.map(row=>
-      [row.domain,row.modules,row.internalEdges,row.crossDomainEdges,row.unknownTargetEdges,
-        row.knownInternalRatio===null?'unknown':`${(100*row.knownInternalRatio).toFixed(1)}%`]))
-    +`\n\n完整目录、依赖度数、SCC 及归属缺口见 JSON。`;
-}
 export function renderQuality(report) {
   const {snapshot,coverage,diff}=report;
   const ranked=snapshot.modules.flatMap(m=>m.functions.filter(f=>f.kind==='function').map(f=>({file:m.file,...f})));
@@ -166,7 +145,7 @@ export function renderQuality(report) {
   const topComplexity=snapshot.modules.flatMap(m=>m.functions.map(f=>({file:m.file,...f})))
     .sort((a,b)=>b.complexity-a.complexity||a.file.localeCompare(b.file,'en')).slice(0,15);
   return `# 工程质量报告\n\n${report.status}；新增数值门槛保持 report-only，不代表工程债务已治理。\n\n`
-    +`检出 HEAD ${report.revision??'unknown'}，基线 ${report.baselineRevision??'unknown'}，活动规则源 ${report.activePolicy?.sourceRevision??'unknown'}。逐模块摘要记录实际采集输入。\n\n`
+    +`源码提交：${report.revision??'unknown'}；基线：${report.baselineRevision??'unknown'}；活动规则源：${report.activePolicy?.sourceRevision??'unknown'}。以逐模块源码摘要为实际输入身份。\n\n`
     +`覆盖 ${coverage.modules} 模块、${coverage.functions} 函数；复杂度 ${coverage.measurements}/${coverage.expectedMeasurements} 项。\n\n`
     +table(['指定模块','文件行数','最长函数跨度','最高复杂度'],qualityContract.watchedModules.map(name=>{
       const m=snapshot.modules.find(m=>m.file===`src/lua/${name}.lua`);
@@ -177,7 +156,6 @@ export function renderQuality(report) {
     +'\n\n## 最高复杂度\n\n'+table(['文件:行','函数/初始化块','复杂度'],topComplexity.map(f=>[`${f.file}:${f.line}`,f.name,f.complexity]))
     +`\n\n## 完整依赖环\n\n${snapshot.cycles.length} 个强连通分量（不是简单环数量），包含延迟 require；内部调用点详见 JSON。\n\n`
     +snapshot.cycles.map(c=>`- 成员：${c.members.join('、')}；${c.edges.length} 内部调用点（成员列表不是一条环路径）`).join('\n')
-    +renderStructure(report.structure,table)
     +`\n\n## 相对固定基线\n\n静态告警 ${snapshot.diagnostics.length} 条：新增 ${diff?.diagnostics.added.length??'?'}、移除 ${diff?.diagnostics.removed.length??'?'}。精确坐标移动按一增一减报告，不自动豁免。\n\n`
     +`检测输入相对原基线变化：${(report.ruleChanges??[]).join('、')||'无'}。活动身份仅固定当前规则，不改写历史数据。\n\n`
     +(diff?table(['模块','状态','原行数','现行数','变化'],diff.modules.filter(m=>m.status!=='present'||m.lineDelta!==0||m.sourceChanged).map(m=>[m.file,m.status,m.before,m.after,m.lineDelta])):'无可比较基线。')
@@ -192,9 +170,7 @@ export function main(args=[],collect=collectEngineeringInputs) {
   mkdirSync('build',{recursive:true});
   const report={schemaVersion:1,status:'failed',mode:'report-only',revision:revision(),createdAt:new Date().toISOString(),errors:[]};
   try {
-    const collected=collect();
-    Object.assign(report,collectQuality(collected));
-    report.structure=collectArchitectureMetrics({...collected,revision:report.revision,snapshot:report.snapshot});
+    Object.assign(report,collectQuality(collect()));
     const baseline=readJson(baselineFile);
     report.baselineRevision=baseline.revision;report.baselineSha256=digest(baselineFile);
     report.diff=compareQuality(report.snapshot,baseline.snapshot);

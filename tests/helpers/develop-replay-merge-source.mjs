@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {releaseUiRestoreArchive} from './release-ui-restore-source.mjs';
 import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
+import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 
 const mergedPaths=new Set([
  'tests/deck-browser-reveal-reuse.test.mjs',
@@ -88,10 +89,26 @@ const audioDeckBrowserSuccessor=Object.freeze({
  sha256:'eb367f8721cb05af1572c26d8953f612119cff84df493c3ccebfb9520e286758',
  gitBlob:'1640fc369e4f446e919ffb57f3fe975640db4acd',
 });
+const audioStorageSource={sha256:'70bcab1973a06fa2e8ce07a80e934d38de22dd54c7bbbbaecce223207104bb96',gitBlob:'8a35a8bd0a9b7085ff896702756ce8034dea3b26'};
+function beforeAudioBuilderSuccessors(path,source){
+ if(path!==audioBuilderPath||typeof source!=='string')return source;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n'))return source;
+ let prior=beforeReleaseClosureFixture(path,lf);
+ if(exactSourceMatches(prior,audioStorageSource)){
+  const before='  Object.assign(audio, { artFeatures:full.artFeatures, sourceCommit: full.sourceCommit, sourceDirty: full.sourceDirty, payloadDigest: full.payloadDigest,';
+  const hunks=[{at:96,before,after:"  if(JSON.stringify(audio.nativeScriptStorage)!==JSON.stringify(full.nativeScriptStorage))throw Error('Audio native script storage differs from full candidate');\n"+before}];
+  prior=restoreExactFixtureHunks({path,beforeSha256:audioDeckBrowserSuccessor.sha256,afterSha256:audioStorageSource.sha256,hunks},path,prior);
+  assert(exactSourceMatches(prior,audioDeckBrowserSuccessor),'exact pre-storage audio predecessor');
+ }
+ return source===lf?prior:prior.replaceAll('\n','\r\n');
+}
 export function assertAudioDeckBrowserCurrent(read){
- assert(exactSourceMatches(read(audioBuilderPath,'utf8'),audioDeckBrowserSuccessor),'fresh current audio builder source: '+audioBuilderPath);
+ const current=beforeAudioBuilderSuccessors(audioBuilderPath,read(audioBuilderPath,'utf8'));
+ assert(exactSourceMatches(current,audioDeckBrowserSuccessor),'fresh current audio builder source: '+audioBuilderPath);
 }
 function beforeAudioDeckBrowserReceipt(path,source,archive){
+ source=beforeAudioBuilderSuccessors(path,source);
  if(path!==audioBuilderPath||!exactSourceMatches(source,audioDeckBrowserSuccessor))return source;
  // #963 carries the already-built deck browser receipt into the audio package.
  const line='    deckBrowser: full.deckBrowser,\n';

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { linkSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { analyzeSources } from '../../scripts/check-architecture.mjs';
 import { qualitySnapshot } from '../../scripts/check-engineering-quality.mjs';
+import { sha256 } from '../../scripts/evidence-files.mjs';
 import { architectureSources } from '../../scripts/lua-quality-metrics.mjs';
 import { collectArchitectureMetrics, compareTrackedDirectories, summarizeDependencies, summarizeDirectories } from '../../scripts/quality-architecture-metrics.mjs';
 
@@ -108,6 +110,7 @@ test('directory data comes from the named tree and modified or extra Lua cannot 
       assert.equal(changed.directoryRevision, revision);
       assert.match(changed.identityIssue, /differ from the Git tree/);
     }
+
     const nested = 'tests/lua/session/a.lua';
     mkdirSync(dirname(join(root, nested)), { recursive: true });
     git(['mv', 'tests/lua/a.lua', nested]);
@@ -120,28 +123,93 @@ test('directory data comes from the named tree and modified or extra Lua cannot 
     assert.equal(lua.before.directFiles, 1);
     assert.equal(lua.after.directFiles, 0);
     assert.equal(lua.after.width, 1);
-    assert.equal(delta.changed.at(-1).before, null);
+    const created = delta.changed.at(-1);
+    assert.equal(created.before, null);
+    assert.deepEqual(compareTrackedDirectories(head, revision).changed.at(-1), {
+      path: created.path, before: created.after, after: null,
+    });
     assert.deepEqual(compareTrackedDirectories(head, head).changed, []);
-    assert.equal(compareTrackedDirectories('0'.repeat(40), head).status, 'unknown');
-    if (process.platform === 'linux') {
-      for (const file of ['ci-fast.mjs', 'quality-architecture-metrics.mjs']) {
-        write(`scripts/${file}`, readFileSync(new URL(`../../scripts/${file}`, import.meta.url)));
-      }
-      write('scripts/ci-media-lfs.mjs', 'export function prepareMediaAssets() {}');
-      write('scripts/ci-reviewed-lfs.mjs', 'export function prepareReviewedAssets() {}\n'
-        + 'export function prepareRuntimePreviews() {}\nexport function needsRuntimePreviews() { return false; }');
-      write('ci-impact.json', JSON.stringify({ mode: 'fast', sha: head, base: revision, js: [], lua: [] }));
-      execFileSync(process.execPath, ['scripts/ci-fast.mjs'], {
-        cwd: root, env: { ...process.env, GITHUB_SHA: head, GITHUB_STEP_SUMMARY: join(root, 'summary.md') },
-      });
-      const summary = readFileSync(join(root, 'summary.md'), 'utf8');
-      assert.match(summary, /Fast 工程测量/);
-      assert.match(summary, /tests\/lua\/session/);
-      assert.match(summary, new RegExp(revision));
-      assert.match(summary, new RegExp(head));
+
+    git(['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'tag', '-am', 'directory test tag', 'directory-target', head]);
+    const tree = git(['rev-parse', 'HEAD^{tree}']).trim();
+    const tag = git(['rev-parse', 'directory-target^{tag}']).trim();
+    for (const invalid of ['0'.repeat(40), 'HEAD', head.slice(0, 8), tree, tag]) {
+      assert.equal(compareTrackedDirectories(invalid, head).status, 'unknown');
+      assert.equal(compareTrackedDirectories(head, invalid).status, 'unknown');
     }
+
+    git(['replace', revision, head]);
+    assert.deepEqual(compareTrackedDirectories(revision, head).changed, delta.changed);
+    const cli = fileURLToPath(new URL('../../scripts/quality-architecture-metrics.mjs', import.meta.url));
+    const compare = (base, next) => spawnSync(process.execPath, [cli, '--directories', base, next], { encoding: 'utf8' });
+    const measured = compare(revision, head);
+    assert.equal(measured.status, 0, measured.stderr);
+    assert.deepEqual(JSON.parse(measured.stdout).changed, delta.changed);
+    const unknown = compare(tree, head);
+    assert.equal(unknown.status, 1, unknown.stderr);
+    assert.equal(JSON.parse(unknown.stdout).status, 'unknown');
   } finally {
     process.chdir(oldCwd);
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the opt-in report keeps native evidence and its observed failure, and rejects stale inputs', t => {
+  const root = mkdtempSync(join(tmpdir(), 'sth-quality-report-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const script = fileURLToPath(new URL('../../scripts/quality-architecture-metrics.mjs', import.meta.url));
+  const read = path => readFileSync(join(root, path), 'utf8');
+  const write = (path, value) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), value);
+  };
+  const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  git(['init', '-q', '--object-format=sha1']);
+  const path = 'src/lua/abyss_actor.lua', text = 'return {}\n', layers = { abyss_actor: 'core' };
+  write(path, text);
+  const inputs = Object.fromEntries(['.luacheckrc', 'config/lua-tools.json', 'config/architecture.json',
+    'config/luacheck-baseline.json', 'scripts/check-architecture.mjs', 'scripts/check-lua-static.mjs',
+    'scripts/lua-quality-metrics.mjs', 'scripts/check-engineering-quality.mjs', 'scripts/check-engineering.mjs',
+    'package.json', 'package-lock.json'].map(file => {
+    const bytes = file === 'config/architecture.json' ? JSON.stringify({ layers }) : readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+    write(file, bytes);
+    return [file, sha256(bytes)];
+  }));
+  for (const file of ['config/engineering-quality-baseline.json', 'config/engineering-quality-policy.json']) write(file, '{}\n');
+  git(['add', '.']);
+  git(['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'quality evidence']);
+  const { snapshot, architecture } = graphInputs({ [path]: text }, layers);
+  snapshot.modules = [{ file: path, sha256: sha256(text), functions: [{ complexity: 1 }] }];
+  const native = { revision: git(['rev-parse', 'HEAD']), schemaVersion: 1, mode: 'report-only', status: 'reported',
+    errors: [], snapshot, architecture, inputs, baselineSha256: sha256('{}\n'), activePolicy: { sha256: sha256('{}\n') },
+    coverage: { modules: 1, functions: 0, measurements: 1, expectedMeasurements: 1 },
+    tools: { parser: 'luaparse@0.3.1', luacheck: { version: '1.2.0', sha256: JSON.parse(read('config/lua-tools.json'))[process.platform].sha256 } } };
+  const nativeFile = 'build/engineering-quality.json', reportFile = 'build/quality-architecture.json';
+  write(nativeFile, JSON.stringify(native));
+  linkSync(join(root, nativeFile), join(root, reportFile));
+  const run = code => spawnSync(process.execPath, [script, code], { cwd: root, encoding: 'utf8' });
+  const report = () => JSON.parse(read(reportFile));
+  const status = run('17');
+  assert.equal(status.status, 17, status.stderr);
+  assert.equal(read(nativeFile), JSON.stringify(native));
+  assert.equal(report().native.sha256, sha256(read(nativeFile)));
+  assert.equal(report().status, 'failed');
+  assert.equal(report().native.callerExitCode, 17);
+  assert.equal(report().structure.graphSourceRevision, native.revision);
+  assert.equal(run('0').status, 0);
+  assert.equal(report().status, 'reported');
+  assert.equal(run('bad').status, 1);
+  for (const [file, changed, reason] of [
+    [path, 'return {unexpected=true}\n', /source inventory/],
+    ['.luacheckrc', 'return {}\n', /differs from Git/],
+    [nativeFile, JSON.stringify({ ...native, revision: 'a'.repeat(40) }), /revision/],
+  ]) {
+    const original = read(file);
+    write(file, changed);
+    assert.equal(run('0').status, 1);
+    assert.equal(report().status, 'unknown');
+    assert.match(report().error, reason);
+    assert.equal(report().structure, undefined);
+    write(file, original);
   }
 });

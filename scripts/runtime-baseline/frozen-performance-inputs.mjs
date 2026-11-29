@@ -7,6 +7,7 @@ import {formalPublishBranch, githubRequest, verifyReleaseFull} from '../release-
 import {resolvePublishedBaseline, downloadPublishedBaselineGil} from './published-baseline.mjs';
 import {assertFullMatches, verifyGilArtifact} from './release-performance-artifacts.mjs';
 import {frozenReleaseVersion} from './verify-release-performance.mjs';
+import {verifyPerformanceLayoutSource} from './release-performance-layout.mjs';
 
 export async function frozenPerformanceInputs(env = process.env) {
   const branch = env.GITHUB_REF_NAME;
@@ -27,6 +28,7 @@ export async function frozenPerformanceInputs(env = process.env) {
   const {receipt, binding:gil, gilBytes} = await verifyGilArtifact(githubRequest, Number(env.GIL_ARTIFACT_ID), target);
   assertFullMatches(gil, await verifyReleaseFull(env.GITHUB_REPOSITORY, branch, head, githubRequest));
   frozenReleaseVersion(receipt, checkoutPackage, readFileSync('package.json'));
+  verifyPerformanceLayoutSource(version, fromHead);
   const published = await resolvePublishedBaseline(version);
   return {target, tree, runId, attempt, fromHead, receipt, gil, gilBytes, published};
 }
