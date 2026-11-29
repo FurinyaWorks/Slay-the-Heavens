@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import {preStsStyleCiSource,stsStylePriorInventory,stsStylePriorRead} from './sts-style-ci-source.mjs';
 import {beforePotionReadabilityEvidence} from './v2-ui-admission-ci-source.mjs';
 import {preMenuRedCiSource} from './menu-red-ci-source.mjs';
+import {beforeHotfixV212RelicFixtureSource} from './hotfix-v212-class-relic-source.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const normalize=s=>s.replaceAll('\r\n','\n');
 const toolingBytes=normalize(readFileSync(new URL('../fixtures/pr-history-tooling-continuation.json',import.meta.url),'utf8'));
@@ -44,7 +45,7 @@ export function preRunHudCiSource(path,source){
 }
 export function runHudPriorRead(read=readFileSync){return(path,encoding)=>{
  const raw=read(path,encoding),text=typeof raw==='string'?raw:raw.toString('utf8');
- const prior=preRunHudCiSource(path,text);
+ const prior=preRunHudCiSource(path,beforeHotfixV212RelicFixtureSource(path,text));
  return typeof raw==='string'?prior:prior===text?raw:Buffer.from(prior);
 };}
 export function runHudPriorInventory(paths,read=readFileSync){
