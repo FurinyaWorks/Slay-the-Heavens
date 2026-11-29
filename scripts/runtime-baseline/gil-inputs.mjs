@@ -8,6 +8,7 @@ import {toLua} from '../build-lua-data.mjs';
 import {encoderSha256, toolCommit} from '../gil-candidate-preflight.mjs';
 import {embeddedScripts} from '../native-script-inventory.mjs';
 import {loadNativeUiEncoder} from '../native-ui-encoder.mjs';
+import {verifyNativePerformanceLayout, verifyPerformanceLayoutSource} from './release-performance-layout.mjs';
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 export const gilRuntimeKind = 'gil-native-readback';
@@ -44,6 +45,9 @@ export async function prepareGilProductionInputs(directory, mapPath, toolRoot) {
   assert.equal(git('status', '--porcelain', '--untracked-files=no'), '', 'Native reader checkout changed');
   const {native, identity} = await loadNativeUiEncoder(toolRoot);
   assert.equal(identity.sourceSha256, encoderSha256, 'Unreviewed native reader bytes');
+  const fromHead = path => execFileSync('git', ['--no-replace-objects', 'show', 'HEAD:' + path]);
+  const version = JSON.parse(fromHead('package.json')).version;
+  verifyPerformanceLayoutSource(version, fromHead);
   const load = path => import(pathToFileURL(join(toolRoot, path)));
   const [wire, {inspectFile}] = await Promise.all([load('src/scene/wire.mjs'), load('src/adapter.mjs')]);
   const {container, fields, one} = wire;
@@ -64,6 +68,7 @@ export async function prepareGilProductionInputs(directory, mapPath, toolRoot) {
   const ui = native.getClientUi({mapPath, ui:'SlayTheAbyss'});
   assert(ui.interface.scripts?.includes('abyss_ui') && !ui.sameNames?.length && ui.interface.controls.length,
     'Native game interface does not bind the measured entry or has ambiguous controls');
+  const layout = verifyNativePerformanceLayout(ui.interface.controls, [...fileByModule.keys()], version);
 
   // The pinned reader lists names on TEMPLATE_NOT_FOUND. Every template is then
   // decoded by its real native index, including templates used only from Lua.
@@ -105,7 +110,7 @@ export async function prepareGilProductionInputs(directory, mapPath, toolRoot) {
   const bgmSourceCommit = verifyGilBgmSource(process.cwd(), scripts.find(script => script.name === 'abyss_bgm').source, inspection, gilSha256);
   assert.equal(sha256(readFileSync(mapPath)), gilSha256, 'GIL changed during native readback');
   const runtime = {
-    kind:gilRuntimeKind, gilSha256, readerCommit:toolCommit, encoderSha256, moduleCount:scripts.length,
+    kind:gilRuntimeKind, layout, gilSha256, readerCommit:toolCommit, encoderSha256, moduleCount:scripts.length,
     moduleDigestsSha256:gilModuleInventoryHash(moduleDigests), fixtureDigests, templateCount:ids.size, nativeBgmEnabled:true, bgmSourceCommit,
   };
   writeFileSync(join(directory, 'performance-readback.json'), JSON.stringify(runtime) + '\n', {flag:'wx'});

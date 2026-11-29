@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {latestFullRun, formalPublishBranch, pages} from '../release-ci.mjs';
 import {resolvePublishedBaseline} from './published-baseline.mjs';
+import {verifyPerformanceLayoutSource} from './release-performance-layout.mjs';
 import {productionWorkload, workloadIdentity} from './resource-receipt.mjs';
 import {verifyResourceReport} from './verify-release-performance.mjs';
 import {assertFullMatches, gilArtifactExpectation, loadArtifact, readRunArtifact, sha256} from './release-performance-artifacts.mjs';
@@ -15,9 +16,11 @@ const validId = value => Number.isSafeInteger(value) && value > 0;
 function frozenSource(head) {
   const git = (...args) => execFileSync('git', args, {maxBuffer:4 * 1024 * 1024});
   const read = path => git('show', head + ':' + path);
+  const version = JSON.parse(read('package.json')).version;
+  verifyPerformanceLayoutSource(version, read);
   return {
     tree:git('rev-parse', head + '^{tree}').toString().trim(),
-    version:JSON.parse(read('package.json')).version,
+    version,
     workloadSha256:workloadIdentity(productionWorkload, read),
   };
 }
@@ -63,7 +66,7 @@ export async function requireReleasePerformance(fullProof, request, {
   assert.deepEqual(evidence.source, {...target, tree}, 'Formal evidence and frozen source differ');
   const published = await readBaseline(version, request);
   assert.deepEqual(evidence.published, published, 'Formal evidence and published baseline differ');
-  const signals = verifyResourceReport(JSON.parse(files['report.json']), head, tree, published, evidence, workloadSha256);
+  const signals = verifyResourceReport(JSON.parse(files['report.json']), head, tree, published, evidence, workloadSha256, version);
   assert.deepEqual(signals, {}, 'Formal performance regression signals require resolution');
 
   const gil = evidence.gil;

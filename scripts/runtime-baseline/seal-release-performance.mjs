@@ -11,7 +11,7 @@ try {
   const raw = readFileSync('build/performance-regression/report.json');
   const report = JSON.parse(raw);
   const workloadSha256 = workloadIdentity(productionWorkload, fromHead);
-  const signals = verifyResourceReport(report, target.head, tree, published, receipt, workloadSha256);
+  const signals = verifyResourceReport(report, target.head, tree, published, receipt, workloadSha256, target.version);
   assert.deepEqual(signals, {}, 'Formal performance regression signals require resolution');
   const output = 'build/release-performance';
   mkdirSync(output, {recursive:true});

@@ -17,7 +17,7 @@ const repository = {id:1429751262,full_name:repo};
 const branch = 'release/v2.2.0';
 const full = {repo, branch, head, runId:10, attempt:3, checkoutArtifactId:60};
 
-function fixture(source = full, formalAttempt = 2, gilArtifactId = 30, gilAttempt = 1) {
+function fixture(source = full, formalAttempt = 2, gilArtifactId = 30, gilAttempt = 1, changeReport = () => {}) {
   const {branch} = source;
   const version = branch.split('/v').at(-1);
   const refPath = '/git/ref/heads/' + branch;
@@ -54,7 +54,9 @@ function fixture(source = full, formalAttempt = 2, gilArtifactId = 30, gilAttemp
   responses.set(workflowPath, {workflow_runs:[run]});
   responses.set(fullPath, {workflow_runs:[{id:source.runId, run_attempt:source.attempt, head_sha:head, status:'completed', conclusion:'success'}]});
   responses.set('/actions/runs/40/artifacts?per_page=100&page=1', {artifacts:[artifact]});
-  const report = Buffer.from(JSON.stringify(reportFixture()));
+  const input = reportFixture(version);
+  changeReport(input);
+  const report = Buffer.from(JSON.stringify(input));
   const evidence = {schemaVersion:1, kind:'release-performance', source:{head, branch, version, tree}, runId:40, attempt:formalAttempt,
     gil, published, workloadSha256, reportSha256:sha256(report), artFeatures:receipt.artFeatures, moduleDigestsSha256};
   const options = {
@@ -112,6 +114,24 @@ test('a new Full attempt or checkout receipt on the same run and source invalida
   await assert.rejects(requireReleasePerformance({...full, checkoutArtifactId:61}, current.request, current.options), /checkout artifact differ/);
   current.responses.get(current.fullPath).workflow_runs[0].run_attempt = 4;
   await assert.rejects(current.check(), /Frozen Full changed during performance verification/);
+});
+
+test('publication remains blocked when a complete formal report requires regression review', async () => {
+  const run = fixture(full, 2, 30, 1, report => {
+    report.status = 'REVIEW_REQUIRED';
+    for (const sample of report.results.stress.candidate.samples) sample.rows[0].elapsedMs = 1.5;
+    report.results.stress.signals = [
+      {phase:'begin',metric:'elapsedMs',before:{p50:1,p95:1,p99:1},after:{p50:1.5,p95:1.5,p99:1.5}},
+    ];
+  });
+  await assert.rejects(run.check(), /regression signals require resolution/);
+});
+
+test('the frozen v2.1.2 Hotfix uses zero chapter slots and cannot change its source version', async () => {
+  const run = fixture({...full,branch:'hotfix/v2.1.2'});
+  assert.equal((await run.check()).branch, 'hotfix/v2.1.2');
+  run.options.readSource = () => ({version:'2.2.0',tree,workloadSha256});
+  await assert.rejects(run.check(), /Frozen engineering source identity differs/);
 });
 
 test('Hotfix-to-master uses the hosted formal performance and GIL custody check', async () => {

@@ -306,8 +306,8 @@
   },
   {
     "path": "tests/release-performance-verification.test.mjs",
-    "beforeSha256": "81aad82bba133bcf372158c5163cb328438a7b4027065436105c2dbaea243fbf",
-    "afterSha256": "1646060fdc26c1d5136831f1ef2a50e0e2a31f3ce392fcfe8a3aded3655b283a",
+    "beforeSha256": "7d4b9ed0ab6176504f6636047bbba3119637b7bcb0227411e4468388ec5d2b91",
+    "afterSha256": "88f80e0a3784d772b6bf00e113200350032ab9dde0a9a20145ef7a2ffb7cae98",
     "hunks": [
       {
         "at": 11,
@@ -315,7 +315,7 @@
         "after": "import {beforeHotfixPublicationGate, hotfixPublicationGate} from './helpers/release-ci-workflow.mjs';\nimport {beforeIntegrationPrTargets} from './helpers/integration-pr-targets-source.mjs';\n"
       },
       {
-        "at": 129,
+        "at": 149,
         "before": "  assert.equal(quality.split(hotfixPublicationGate).length, 2);\n  assert(!beforeHotfixPublicationGate(quality).includes('verify-hotfix-pr'));\n  assert.equal(beforeHotfixPublicationGate(quality + hotfixPublicationGate), quality + hotfixPublicationGate);\n});",
         "after": "  assert.equal(quality.split(hotfixPublicationGate).length, 2);\n  const historicalQuality = source => beforeHotfixPublicationGate(beforeIntegrationPrTargets('.github/workflows/quality.yml', source));\n  assert(!historicalQuality(quality).includes('verify-hotfix-pr'));\n  assert.equal(historicalQuality(quality + hotfixPublicationGate), quality + hotfixPublicationGate);\n});"
       }

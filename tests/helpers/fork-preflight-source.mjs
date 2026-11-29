@@ -5,6 +5,7 @@ import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionRea
 import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
 import {beforePosixDeadlineWorkflow,beforeWindowsDeadlineWorkflow} from './auto-merge-workflow.mjs';
 import {beforeHotfixPublicationGate} from './release-ci-workflow.mjs';
+import {beforePerformanceBackflow,currentPerformancePredecessor} from './release-performance-backflow-source.mjs';
 import {assertInputRetirementLuaCurrent,beforeInputRetirementTestInventory,readRetiredInputLuaReceipt} from './input-retirement-inventory.mjs';
 import {assertReleaseCandidateToolsCurrent,beforeDeckPagesSuiteSource} from './input-retirement-source.mjs';
 import {beforeChapterBattleScene,beforeChapterPoolFixtureInventory,chapterBattleSceneReader,chapterSceneCurrentRead} from './chapter-battle-scene-source.mjs';
@@ -868,7 +869,7 @@ export function beforeReleaseAdditionalInventory(paths,kind,read=readFileSync){
   const count=paths.filter(candidate=>candidate===path).length;
   if(!count)continue;
   assert.equal(count,1,'single added Release test: '+path);
-  const live=beforeIntegrationPrTargets(path,read(path,'utf8'));
+  const live=beforePerformanceBackflow(path,beforeIntegrationPrTargets(path,read(path,'utf8')));
   if(kind==='lua'&&exactCurrentReleaseLuaFixture(path,live))continue;
   if(kind==='js'&&path!==gilCandidateTest&&Object.hasOwn(unifiedReleaseTestCurrent,path)
     &&exactCheckoutSource(live,unifiedReleaseTestCurrent[path]))continue;
@@ -904,7 +905,7 @@ export function assertCurrentJsInventory(paths,preceding,read=readFileSync){
   assert.equal(paths.filter(candidate=>candidate===path).length,1,'complete current raw discovery inventory: '+path);
  const readCurrent=read;
  read=(path,...args)=>{
-  const source=readCurrent(path,...args);
+  const source=currentPerformancePredecessor(path,beforeIntegrationPrTargets(path,readCurrent(path,...args)));
   if(Object.hasOwn(unifiedReleaseTestCurrent,path))
    assert(exactCheckoutSource(source,unifiedReleaseTestCurrent[path]),'fresh current unified release test source: '+path);
   if(path===formalAct2ReleaseTest)
