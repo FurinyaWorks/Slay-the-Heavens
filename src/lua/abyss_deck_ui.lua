@@ -1079,7 +1079,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     function self.close(_)
         if not self.visible then return false end
         if self.paged then
-            self.savedPage={entry=self.entry,battle=self.pileKind and self.battle,page=self.pageIndex}
+            self.savedPage=setmetatable({entry=self.entry,battle=self.pileKind and self.battle,page=self.pageIndex},{__mode='v'})
             pool:cancel(true)
             NativeArt.setLeasePage(nil)
             pageControls(false)
