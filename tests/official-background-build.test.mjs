@@ -4,6 +4,9 @@ import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {gameLayout} from '../scripts/game-ui-layout.mjs';
+import {nativeTheme} from '../scripts/native-ui-theme.mjs';
+import {withViewport} from '../scripts/viewport-layout.mjs';
+import {applyV25RewardLayout} from '../scripts/v25-node-layout.mjs';
 import {buildUI} from '../scripts/build-ui.mjs';
 import {sourceInputs} from '../scripts/build-native-candidate.mjs';
 import {writeBackgroundModule} from '../scripts/official-background.mjs';
@@ -38,13 +41,22 @@ test('real UI build registers one shared hidden background host and one native i
  const monsterHosts=descendants(stage).filter(n=>/^monsterArt(?:[2-5])?$/.test(n.name));
  assert.equal(monsterHosts.length,0,'dynamic actor art must not leave fixed scene pools');
  const actor=templates.find(n=>n.name==='AbyssMonsterActor');assert(actor);
- assert.equal(descendants(actor).length,647);assert.equal(actor.children[0].name,'monsterArt');
+ // v2.1.1 (#897): one dormant HP input, with no change to the actor art pool.
+ const hpHit=actor.children.filter(n=>n.name==='hpHit');
+ assert.deepEqual(hpHit,[{name:'hpHit',kind:'cursorArea',size:[106.66666666666667,12],visible:false}]);
+ const hpAt=actor.children.indexOf(hpHit[0]);assert.equal(actor.children[hpAt-1]?.name,'floating');
+ assert.equal(actor.children[hpAt+1]?.name,'intentVfxBehind');
+ assert.equal(descendants(actor).length,648);assert.equal(actor.children[0].name,'monsterArt');
  assert.equal(actor.visible,false);assert.equal(actor.children[0].visible,false);
  const original=structuredClone(stage.children.slice(1));
  const strip=nodes=>{for(const node of nodes){if(node.children){node.children=node.children.filter(c=>!['artSamples','officialAvatar','officialFigure','officialSelectionFigure','monsterArt','lowpolyScene'].includes(c.name));strip(node.children);}}};
  removeMenuEdgePlates(original);
  strip(original);
- assert.deepEqual(original,JSON.parse(JSON.stringify(gameLayout().controls)),'approved controls/input remain byte-equivalent apart from explicit empty artwork hosts');
+ // This approved reward projection runs even when all art flags are off.
+ const core=withViewport(gameLayout(),nativeTheme);
+ applyV25RewardLayout(core,nativeTheme);
+ const expected=JSON.parse(JSON.stringify(core.controls.find(n=>n.name==='stage').children));
+ assert.deepEqual(original,expected,'approved controls/input remain byte-equivalent apart from explicit empty artwork hosts');
  // Every negative starts from the same actual generated tree, never a hand-built mock.
  const changed=(mutate)=>{const c=structuredClone(stage.children.slice(1));mutate(c);return c;};
  const menuOf=c=>c.find(n=>n.name==='menuPanel');
@@ -60,7 +72,7 @@ test('real UI build registers one shared hidden background host and one native i
  ])assert.throws(()=>removeMenuEdgePlates(changed(mutate)),assert.AssertionError);
  for(const mutate of [c=>{menuOf(c).size[0]++;},c=>{menuOf(c).raycastTarget=true;}]){
   const drift=changed(mutate);removeMenuEdgePlates(drift);strip(drift);
-  assert.throws(()=>assert.deepEqual(drift,JSON.parse(JSON.stringify(gameLayout().controls))),assert.AssertionError,
+  assert.throws(()=>assert.deepEqual(drift,expected),assert.AssertionError,
    'the original full controls/input oracle must still reject unrelated drift');
  }
  const source=readFileSync(join(dir,'abyss_menu_background_asset.lua'),'utf8');

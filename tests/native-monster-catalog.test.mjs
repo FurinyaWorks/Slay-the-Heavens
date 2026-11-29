@@ -20,7 +20,12 @@ test('per-instance template preserves scene geometry and accepts every explicit 
  assert(!walk(tree).some(n=>/^enemy\d+$/.test(n.name)),'scene must not impose a five-monster visibility cap');
  const actor=monsterActorTemplate(production);assertNativeUiCapacity(actor);
  // Two source intent-particle layers surround the icon and precede damage text.
- assert.equal(walk(actor).length,647);assert.equal(actor.visible,false);
+ // v2.1.1 (#897): one dormant HP input, with no change to the actor art pool.
+ const hpHit=actor.children.filter(n=>n.name==='hpHit');
+ assert.deepEqual(hpHit,[{name:'hpHit',kind:'cursorArea',size:[106.66666666666667,12],visible:false}]);
+ const hpAt=actor.children.indexOf(hpHit[0]);assert.equal(actor.children[hpAt-1]?.name,'floating');
+ assert.equal(actor.children[hpAt+1]?.name,'intentVfxBehind');
+ assert.equal(walk(actor).length,648);assert.equal(actor.visible,false);
  const names=actor.children.map(child=>child.name);
  assert(names.indexOf('intentVfxBehind')>=0&&names.indexOf('intentVfxBehind')<names.indexOf('intentIcon'));
  assert(names.indexOf('intentVfxAfter')>names.indexOf('intentIcon')&&names.indexOf('intentVfxAfter')<names.indexOf('intent'));
