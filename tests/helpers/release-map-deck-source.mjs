@@ -13,6 +13,7 @@ import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs'
 import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
 import {beforeStsDetailSource} from './release-sts-detail-source.mjs';
 import {beforeHotfixDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
+import {beforeHotfixChoiceOwnership} from './hotfix-choice-ownership-source.mjs';
 
 const hash=(bytes,algorithm='sha256')=>createHash(algorithm).update(bytes).digest('hex');
 const normalize=source=>source.replaceAll('\r\n','\n');
@@ -200,7 +201,8 @@ export function beforeMapDeckSource(path,source,read){
  if(path===skinPath&&typeof source==='string'&&source.includes('\r\r\n'))return source;
  const beforeOwner=(owner,raw)=>owner===deckPath?beforeReleaseDeckPointer(owner,beforeStsDetailSource(owner,raw)):
   owner===mapPath?beforeReleaseClosureFixture(owner,raw):
-  owner===skinPath&&typeof raw==='string'&&!raw.includes('\r\r\n')?beforeHotfixDetailReentrySource(owner,raw):
+  owner===skinPath&&typeof raw==='string'&&!raw.includes('\r\r\n')?
+   beforeHotfixDetailReentrySource(owner,beforeHotfixChoiceOwnership(owner,raw)):
   beforeStableBattleBackflow(owner,raw);
  // Remember exact linked deck and card-skin samples before either inverse. The reviewed
  // successor and its immediate predecessor must never be interchangeable reads.
