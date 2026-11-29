@@ -19,3 +19,5 @@
 | 直接回手 flag | [UseCardAction.java](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/actions/utility/UseCardAction.java#L110-L126) 有入口；[CardGroup.java](https://github.com/aeubanks/sts/blob/319009d5df0a82d9fb0f23cc22322286c6a87ec0/cards/CardGroup.java#L861-L873) 把起点重设到抽牌堆锚点、缩放从 0.12 到目标 0.75 后重排手牌 | 现已定位该 flag 的样例来自废弃卡；不能说现役 Flurry/Weave 走这里，也不据此硬写“从中央直接折返” |
 
 这些用例分别用于实现验收：对每张牌以命令提交记录验证真实源/目的地，对动画另核渲染首末帧。尤其是先判断牌实例和归属，再选择表现轨道，不以「一张飞左边」判断随机、置顶、置底或洗牌已经发生。
+
+原片交叉检查：Setup+、Tantrum+ 与 Flurry+ 均见 [原片时间轴](frames.md)。置顶和单牌回抽有同向堆尾，Flurry 回手并没有把同片 Inner Peace 的弃牌紫弧倒放。录像和源码不能相互替代。
