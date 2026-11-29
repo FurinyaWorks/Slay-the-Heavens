@@ -324,7 +324,10 @@ function M.title(name,upgraded,upgrades,fitText)
     end
     return text,font,fits,''
 end
-function M.writeTitle(control,name,upgraded,upgrades,typeControl,typeText,fitText)
+local function controlCurrent(owns,control)
+    return not owns or owns() and control.alive~=false
+end
+function M.writeTitle(control,name,upgraded,upgrades,typeControl,typeText,fitText,owns)
     local text,font,fits,marker=M.title(name,upgraded,upgrades,fitText)
     -- Fit plain glyphs first; native inline colour belongs only to the upgrade
     -- marker, even when the readable full name moves that marker to the type.
@@ -334,9 +337,13 @@ function M.writeTitle(control,name,upgraded,upgrades,typeControl,typeText,fitTex
         local ink=string.format('<color=#%02X%02X%02X>',c.r,c.g,c.b)..suffix..'</color>'
         if marker~='' then marker=ink else text=text:sub(1,#text-#suffix)..ink end
     end
+    if not controlCurrent(owns,control) then return false end
     control.adaptiveFontSize=false
-    control.text,control.fontSize=text,font
-    if typeControl then typeControl.text=typeText..(marker~='' and ' '..marker or '') end
+    if not controlCurrent(owns,control) then return false end
+    control.text=text
+    if not controlCurrent(owns,control) then return false end
+    control.fontSize=font
+    if typeControl and controlCurrent(owns,typeControl) then typeControl.text=typeText..(marker~='' and ' '..marker or '') end
     return fits
 end
 local function bodyArtPosition(name,y,content)
@@ -345,48 +352,61 @@ local function bodyArtPosition(name,y,content)
     local position=content.icons[name:match('^art_(.+)$')] or content.icons.attack
     return position[1],position[2]
 end
-local function bodyArtSize(part,name,height,content)
+local function bodyWrite(owns,control,method,...)
+    if not controlCurrent(owns,control) then return false end
+    local accepted=control[method](control,...)~=false
+    return controlCurrent(owns,control),accepted
+end
+local function bodyArtSize(part,name,height,content,owns)
     local card=Theme.layout.card
     if name=='artPlate' or name=='artWell' then
         if content then
-            local size=content.windows.attack.size;part:SetSizeDelta(size[1],size[2])
-        else part:SetSizeDelta(card.size[1]-Theme.space.border*2,height)end
-    else part:SetLocalScale(height/card.art,height/card.art,1)end
+            local size=content.windows.attack.size
+            return bodyWrite(owns,part,'SetSizeDelta',size[1],size[2])
+        end
+        return bodyWrite(owns,part,'SetSizeDelta',card.size[1]-Theme.space.border*2,height)
+    end
+    return bodyWrite(owns,part,'SetLocalScale',height/card.art,height/card.art,1)
 end
-local function bodyArtParts(box,height,y,content)
+local function bodyArtParts(box,height,y,content,owns)
     for _,name in ipairs({'artPlate','artWell','art','art_attack','art_skill','art_power','art_status','art_curse'})do
         local ok,part=pcall(box.GetChild,box,name)
         if ok and part and part.alive~=false then
-            part:SetAnchoredPosition(bodyArtPosition(name,y,content))
-            bodyArtSize(part,name,height,content)
+            if not bodyWrite(owns,part,'SetAnchoredPosition',bodyArtPosition(name,y,content)) then return false end
+            if not bodyArtSize(part,name,height,content,owns) then return false end
         end
     end
+    return true
 end
-local function bodyTypeWindows(box,height,y,content)
+local function bodyTypeWindows(box,height,y,content,owns)
     local card=Theme.layout.card
     local reference=card.v25Content
     for _,kind in ipairs({'attack','skill','power'})do
         local part=box:GetChild('skin'):GetChild(kind)
         local base=reference and reference.windows[kind].size[2] or card.art
         local scale=content and 1 or height/base
-        if content then
-            local position=content.windows[kind].position;part:SetAnchoredPosition(position[1],position[2])
-        else part:SetAnchoredPosition(0,y)end
-        part:SetLocalScale(1,scale,1)
+        local position=content and content.windows[kind].position or {0,y}
+        if not bodyWrite(owns,part,'SetAnchoredPosition',position[1],position[2]) then return false end
+        if not bodyWrite(owns,part,'SetLocalScale',1,scale,1) then return false end
     end
+    return true
 end
-local function bodyFrame(box,extra)
+local function bodyFrame(box,extra,owns)
     if bodyFrames[box]==extra or not extra and bodyFrames[box]==nil then return end
-    bodyFrames[box]=extra
+    if not owns then bodyFrames[box]=extra end
     local card,S=Theme.layout.card,Theme.space
     local content
     if not extra then content=card.v25Content end
     local height=extra and card.longTextArt-extra or card.art
     local y=card.size[2]/2-card.nameBand-height/2-S.border
-    bodyArtParts(box,height,y,content);bodyTypeWindows(box,height,y,content)
+    if not bodyArtParts(box,height,y,content,owns) then return end
+    if not bodyTypeWindows(box,height,y,content,owns) then return end
     local typeY=card.size[2]/2-card.nameBand-height-card.typeLine/2-S.border
     if content then typeY=content.typePosition[2]end
-    for _,name in ipairs({'type','typeEdge','typeTag','tagEdge','tagBody'})do box:GetChild(name):SetAnchoredPosition(0,typeY)end
+    for _,name in ipairs({'type','typeEdge','typeTag','tagEdge','tagBody'})do
+        if not bodyWrite(owns,box:GetChild(name),'SetAnchoredPosition',0,typeY) then return end
+    end
+    if owns then bodyFrames[box]=extra end
 end
 -- Body budget keeps the reviewed 1.3x line step; wrapping itself now follows
 -- native kinsoku/Latin-run breaks (see lines above).
@@ -417,37 +437,40 @@ local function bodyLayout(text,reference,fitText)
     end
     return box,font,false,reference and box[2]-reference.body.size[2] or reading.legacyExtraHeight
 end
-local function referenceBodyFrame(box,reference,rise,parts)
-    if (bodyFrames[box] or 0)==rise then return end
-    local scale,y=referencePortraitTransform(reference,rise)
-    local chrome=box:GetChild('stsReferenceChrome')
-    local back=parts and parts.AbyssDeckBrowserBack or box:GetChild('stsReferenceBack')
-    local portraits=back:GetChild('portraits')
-    for _,part in ipairs({portraits,(chrome:GetChild('frame'))})do
-        part:SetAnchoredPosition(0,y)
-        part:SetLocalScale(1,scale,1)
-    end
-    local x,base=table.unpack(reference.type.position)
-    chrome:GetChild('plaqueFace'):SetAnchoredPosition(x,base+rise)
-    box:GetChild('type'):SetAnchoredPosition(x,base+rise)
+local function placeReferencePart(part,x,y,scaleX,scaleY,owns)
+    return bodyWrite(owns,part,'SetAnchoredPosition',x,y)
+        and bodyWrite(owns,part,'SetLocalScale',scaleX,scaleY,1)
+end
+local function referenceBodyArt(box,reference,scale,y,owns)
+    local px,py=table.unpack(reference.portrait.position)
     for _,name in ipairs({'art','art_attack','art_skill','art_power','art_status','art_curse'})do
         local ok,part=pcall(box.GetChild,box,name)
         if ok and part then
-            local px,py=table.unpack(reference.portrait.position)
             local fit=math.min(1,reference.portrait.viewport[2]*scale/reference.portrait.size[2])
-            part:SetAnchoredPosition(px,py*scale+y)
-            part:SetLocalScale(fit,fit,1)
+            if not placeReferencePart(part,px,py*scale+y,fit,fit,owns) then return false end
         end
     end
     local samples=nativePool(box)
     if samples then
         local width,height=table.unpack(reference.portrait.viewport)
         local fit=math.min(width/samples.sizeDeltaX,height*scale/samples.sizeDeltaY)
-        local px,py=table.unpack(reference.portrait.position)
-        samples:SetAnchoredPosition(px,py*scale+y)
-        samples:SetLocalScale(fit,fit,1)
+        return placeReferencePart(samples,px,py*scale+y,fit,fit,owns)
     end
-    bodyFrames[box]=rise
+    return true
+end
+local function referenceBodyFrame(box,reference,rise,parts,owns)
+    if (bodyFrames[box] or 0)==rise then return end
+    local scale,y=referencePortraitTransform(reference,rise)
+    local chrome=box:GetChild('stsReferenceChrome')
+    local back=parts and parts.AbyssDeckBrowserBack or box:GetChild('stsReferenceBack')
+    local portraits=back:GetChild('portraits')
+    for _,part in ipairs({portraits,(chrome:GetChild('frame'))})do
+        if not placeReferencePart(part,0,y,1,scale,owns) then return end
+    end
+    local x,base=table.unpack(reference.type.position)
+    if not bodyWrite(owns,chrome:GetChild('plaqueFace'),'SetAnchoredPosition',x,base+rise) then return end
+    if not bodyWrite(owns,box:GetChild('type'),'SetAnchoredPosition',x,base+rise) then return end
+    if referenceBodyArt(box,reference,scale,y,owns) then bodyFrames[box]=rise end
 end
 local function bodyPosition(box,reference,compact)
     if reference then
@@ -459,25 +482,38 @@ local function bodyPosition(box,reference,compact)
     return {0,-card.size[2]/2+box[2]/2+(compact and Theme.space.xs or Theme.space.border)}
 end
 local bodyStates=setmetatable({},{__mode='k'})
-local function placeBody(control,box,reference,compact,scale)
-    if control.SetSizeDelta then
-        local sized=control:SetSizeDelta(box[1]*scale,box[2]*scale)~=false
-        local position=bodyPosition(box,reference,compact)
-        local placed=control:SetAnchoredPosition(position[1],position[2])~=false
-        local old=bodyStates[control]
-        if control.SetLocalScale and (scale~=1 or old and old.scale~=1) then
-            placed=control:SetLocalScale(1/scale,1/scale,1)~=false and placed
-        end
-        return sized and placed
+local function placeBody(control,box,reference,compact,scale,owns)
+    if not control.SetSizeDelta then return true end
+    local current,sized=bodyWrite(owns,control,'SetSizeDelta',box[1]*scale,box[2]*scale)
+    if not current then return false end
+    local position=bodyPosition(box,reference,compact)
+    local placed
+    current,placed=bodyWrite(owns,control,'SetAnchoredPosition',position[1],position[2])
+    if not current then return false end
+    local old=bodyStates[control]
+    if control.SetLocalScale and (scale~=1 or old and old.scale~=1) then
+        local scaled
+        current,scaled=bodyWrite(owns,control,'SetLocalScale',1/scale,1/scale,1)
+        placed=current and scaled and placed
     end
-    return true
+    return sized and placed
 end
 local function focusedFit(text,box,fitText)
     local scale=reading.focusScale
     local fit=fitText or M.fit
     return fit(text,math.floor(Theme.font.card*scale),box[1]*scale,box[2]*scale,reading.lineScale,1)
 end
-local function publishBody(control,text,face,fitText,referenceParts,focus)
+local function publishBodyText(control,text,font,fits,scale,owns)
+    control.adaptiveFontSize=false
+    if not controlCurrent(owns,control) then return false end
+    control.text=fits and text or '查看卡牌'
+    if not controlCurrent(owns,control) then return false end
+    control.fontSize=font
+    if not controlCurrent(owns,control) then return false end
+    bodyStates[control]={over=not fits,scale=scale}
+    return true
+end
+local function publishBody(control,text,face,fitText,referenceParts,focus,owns)
     local reference=face and CardSkin.referenceGeometry(face)
     local box,font,fits,compact=bodyLayout(text,reference,fitText)
     local scale=1
@@ -486,16 +522,17 @@ local function publishBody(control,text,face,fitText,referenceParts,focus)
         if not fits then return false,false end
         scale=reading.focusScale
     end
-    local placed=placeBody(control,box,reference,compact,scale)
-    if reference then referenceBodyFrame(face,reference,compact or 0,referenceParts)
-    elseif face then bodyFrame(face,compact or false)end
-    control.adaptiveFontSize=false
-    control.text,control.fontSize=fits and text or '查看卡牌',font
-    bodyStates[control]={over=not fits,scale=scale}
+    if not controlCurrent(owns,control) then return false,false end
+    local placed=placeBody(control,box,reference,compact,scale,owns)
+    if not controlCurrent(owns,control) then return false,false end
+    if reference then referenceBodyFrame(face,reference,compact or 0,referenceParts,owns)
+    elseif face then bodyFrame(face,compact or false,owns)end
+    if not controlCurrent(owns,control) then return false,false end
+    if not publishBodyText(control,text,font,fits,scale,owns) then return false,false end
     return fits,placed
 end
-function M.writeBody(control,text,face,fitText,referenceParts)
-    return publishBody(control,text,face,fitText,referenceParts,false)
+function M.writeBody(control,text,face,fitText,referenceParts,owns)
+    return publishBody(control,text,face,fitText,referenceParts,false,owns)
 end
 function M.writeFocusedBody(control,text,face,fitText)
     return publishBody(control,text,face,fitText,nil,true)

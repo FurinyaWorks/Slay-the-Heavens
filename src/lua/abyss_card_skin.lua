@@ -247,21 +247,33 @@ local function neutralBattleMaterial(definition)
     if definition.type~='status' and definition.type~='curse' then return end
     return Theme.officialAssets.battleCardBodyMaterials[definition.type]
 end
-local function window(box,definition,accent,tint)
+local function skinCurrent(look,control)
+    return not look or not look.owns or look.owns() and control.alive~=false
+end
+local function showPart(look,control,visible)
+    if not skinCurrent(look,control) then return false end
+    control:SetVisible(visible)
+    return skinCurrent(look,control)
+end
+local function windowWell(shape,neutral,accent)
+    local wells=config.artWells
+    return neutral and neutral.artWell or wells and wells[shape] or mix(Theme.color.cardWell,accent,.05)
+end
+local function window(box,definition,accent,tint,look)
     local shape=definition.type
     local neutral=neutralBattleMaterial(definition)
     if neutral then shape='skill' end
     local rarity=config.rarities[definition.rarity] or config.rarities.basic
     local edge=config.rarityWindow and rarity[4] or accent
     if not windowNames[shape] then shape='attack' end
-    box:GetChild('artPlate'):SetVisible(false);box:GetChild('artWell'):SetVisible(false)
+    if not showPart(look,box:GetChild('artPlate'),false) then return end
+    if not showPart(look,box:GetChild('artWell'),false) then return end
     for kind,names in pairs(windowNames)do
-        local group=box:GetChild('skin'):GetChild(kind);group:SetVisible(kind==shape)
+        local group=box:GetChild('skin'):GetChild(kind)
+        if not showPart(look,group,kind==shape) then return end
         if kind==shape then
             paint(group:GetChild('edge'),names,edge,tint)
-            local wells=config.artWells
-            local well=neutral and neutral.artWell or wells and wells[shape] or mix(Theme.color.cardWell,accent,.05)
-            paint(group:GetChild('well'),names,well,tint)
+            paint(group:GetChild('well'),names,windowWell(shape,neutral,accent),tint)
         end
     end
     paint(box:GetChild('tagEdge'),roundNames,edge,tint)
@@ -286,9 +298,10 @@ local function battleBody(box,definition,tint)
     end
     bodyMaterialKinds[box]=kind
 end
-local function emblem(box,role,accent,tint)
+local function emblem(box,role,accent,tint,look)
     for key in pairs(config.roles)do
-        local symbol=box:GetChild('roleMark'):GetChild(key);symbol:SetVisible(key==role)
+        local symbol=box:GetChild('roleMark'):GetChild(key)
+        if not showPart(look,symbol,key==role) then return end
         if key=='RD' then
             for i=1,4 do tint(symbol:GetChild('triangle'..i):GetChild('fill'),accent)end
         else paint(symbol,emblemNames[key] or {'symbol'},accent,tint)end
@@ -305,20 +318,23 @@ local function costState(look)
     if type(current)~='number' or type(base)~='number' then return false,0,0 end
     return current>=0 and base>=0 and current~=base,current,base
 end
-local function costVisibility(box,hasCost,nativeSurface)
+local function costVisibility(box,hasCost,nativeSurface,look)
     local reference=referenceRoot(box)
     if reference then
-        referenceState(box,reference).cost:SetVisible(hasCost and not nativeSurface)
-        for _,name in ipairs({'costCore','costDisc','nativeCostOrb'})do box:GetChild(name):SetVisible(false)end
-        box:GetChild('cost'):SetVisible(hasCost);return
+        if not showPart(look,referenceState(box,reference).cost,hasCost and not nativeSurface) then return false end
+        for _,name in ipairs({'costCore','costDisc','nativeCostOrb'})do
+            if not showPart(look,box:GetChild(name),false) then return false end
+        end
+        return showPart(look,box:GetChild('cost'),hasCost)
     end
     if Theme.presentationProfile=='official-assets-first' then
         local orb=assert(box:GetChild('nativeCostOrb'),'official battle cost orb is required')
-        orb:SetVisible(hasCost and not nativeSurface)
+        if not showPart(look,orb,hasCost and not nativeSurface) then return false end
     end
     for _,name in ipairs({'costCore','costDisc','cost'})do
-        box:GetChild(name):SetVisible(hasCost and (name=='cost' or not nativeSurface))
+        if not showPart(look,box:GetChild(name),hasCost and (name=='cost' or not nativeSurface)) then return false end
     end
+    return true
 end
 local function costNumberTone(tone,changed,look)
     if changed or (look.dim==true and look.blockReason=='insufficient_energy')then return tone end
@@ -328,6 +344,14 @@ local function costRingTone(tone)
     if Theme.presentationProfile~='official-assets-first' or not config.battleCostRingOpacity then return tone end
     return {r=tone.r,g=tone.g,b=tone.b,a=math.floor((tone.a or 255)*config.battleCostRingOpacity+.5)}
 end
+local function costDirection(box,look,platform,tone,changed,hasCost,decreased)
+    local direction=box:GetChild('costDirection')
+    if not showPart(look,direction,changed and hasCost) then return false end
+    direction.text=changed and (decreased and '↓' or '↑') or ''
+    if not skinCurrent(look,direction) then return false end
+    if platform.color then direction.fontColor=platform.color(tone.r,tone.g,tone.b,255)end
+    return skinCurrent(look,box)
+end
 local function costs(box,definition,look,accent,platform,tint,nativeSurface)
     local changed,current,base=costState(look)
     local tone=accent
@@ -336,13 +360,12 @@ local function costs(box,definition,look,accent,platform,tint,nativeSurface)
     local numberTone=costNumberTone(tone,changed,look)
     if platform.color then box:GetChild('cost').fontColor=platform.color(numberTone.r,numberTone.g,numberTone.b,255)end
     local hasCost=definition.cost~=-2
-    costVisibility(box,hasCost,nativeSurface)
+    if not costVisibility(box,hasCost,nativeSurface,look) then return false end
     local halo=changed and hasCost and not look.staticCost
     activeHalos[box]=halo
-    box:GetChild('costHalo'):SetVisible(halo)
-    local direction=box:GetChild('costDirection');direction:SetVisible(changed and hasCost)
-    direction.text=changed and (current<base and '↓' or '↑') or ''
-    if platform.color then direction.fontColor=platform.color(tone.r,tone.g,tone.b,255)end
+    if not showPart(look,box:GetChild('costHalo'),halo) then return false end
+    return costDirection(box,look,platform,tone,changed,hasCost,current<base)
+
 end
 local blockedCopy={insufficient_energy='能量不足',invalid_target='请选择目标',
     not_player_turn='本回合不能打出',unplayable_card='本回合不能打出',normality_limit='本回合不能打出',entangled='本回合不能打出',
@@ -359,8 +382,10 @@ end
 local function blockedState(box,look)
     local shown=look.dim==true and not look.overlayCovered
     local original=Theme.presentationProfile=='official-assets-first' and look.surfaceScope=='battle'
-    box:GetChild('blockedVeil'):SetVisible(shown)
-    for _,name in ipairs({'blockedPill','blockedLock','blockedReason'})do box:GetChild(name):SetVisible(shown and not original)end
+    if not showPart(look,box:GetChild('blockedVeil'),shown) then return end
+    for _,name in ipairs({'blockedPill','blockedLock','blockedReason'})do
+        if not showPart(look,box:GetChild(name),shown and not original) then return end
+    end
     if original then return end
     local reason=box:GetChild('blockedReason')
     reason.text=look.reason or blockedCopy[look.blockReason] or '当前不可打出'
@@ -436,12 +461,50 @@ local function referenceInk(box,platform)
 end
 local function applyReference(box,definition,platform,look,accent,tint,reference)
     local state=referenceBanner(box,definition,tint,reference,look.templateMaterials and look.templateKind,look.referenceParts)
+    if not skinCurrent(look,box) then return end
     referenceKind(state,definition,look.templateKind,look.templateMaterials)
+    if not skinCurrent(look,box) then return end
     referenceBody(state,definition,tint)
+    if not skinCurrent(look,box) then return end
     referencePortrait(state,definition,tint)
-    costs(box,definition,look,accent,platform,tint,false)
+    if not skinCurrent(look,box) then return end
+    if not costs(box,definition,look,accent,platform,tint,false) then return end
     referenceInk(box,platform)
+    if not skinCurrent(look,box) then return end
     blockedState(box,look)
+end
+local function decorate(box,definition,look,role,accent,tint)
+    local key=table.concat({role,definition.rarity or 'basic',definition.type or 'status',tostring(look.dim),tostring(look.selected),tostring(premium~=nil),tostring(look.surfaceScope)},':')
+    if decorations[box]==key then return true end
+    frame(box,definition,look,tint)
+    if not skinCurrent(look,box) then return false end
+    window(box,definition,accent,tint,look)
+    if not skinCurrent(look,box) then return false end
+    battleBody(box,definition,tint)
+    if not skinCurrent(look,box) then return false end
+    emblem(box,role,accent,tint,look)
+    if not skinCurrent(look,box) then return false end
+    decorations[box]=key
+    return true
+end
+local function applySurface(box,definition,look)
+    if not surfaceEnabled then return false end
+    local nativeSurface=surface:apply(box,definition,look.surfaceScope)
+    if not skinCurrent(look,box) then return false end
+    surfaceHasCost[box]=definition.cost~=-2
+    surfaceDecorations(box,nativeSurface)
+    return nativeSurface
+end
+local function applyBanner(box,definition,platform,look,tint)
+    if Theme.presentationProfile=='official-assets-first' then
+        M.paintBanner(box,definition,tint)
+        if not skinCurrent(look,box) then return false end
+        if platform.color then
+            local ink=Theme.officialAssets.battleCardTitleInk
+            box:GetChild('name').fontColor=platform.color(ink.r,ink.g,ink.b,255)
+        end
+    end
+    return skinCurrent(look,box)
 end
 function M.apply(box,definition,platform,look)
     look=look or {}
@@ -452,27 +515,17 @@ function M.apply(box,definition,platform,look)
     if reference then
         applyReference(box,definition,platform,look,accent,tint,reference);return
     end
-    if Theme.presentationProfile=='official-assets-first' then
-        M.paintBanner(box,definition,tint)
-        if platform.color then
-            local ink=Theme.officialAssets.battleCardTitleInk
-            box:GetChild('name').fontColor=platform.color(ink.r,ink.g,ink.b,255)
-        end
-    end
-    local key=table.concat({role,definition.rarity or 'basic',definition.type or 'status',tostring(look.dim),tostring(look.selected),tostring(premium~=nil),tostring(look.surfaceScope)},':')
-    if decorations[box]~=key then
-        frame(box,definition,look,tint);window(box,definition,accent,tint)
-        battleBody(box,definition,tint)
-        emblem(box,role,accent,tint);decorations[box]=key
-    end
+    if not applyBanner(box,definition,platform,look,tint) then return end
+    if not decorate(box,definition,look,role,accent,tint) then return end
     local rarities=config.rarities
     tint(box:GetChild('nameRule'),(rarities[definition.rarity] or rarities.basic)[4])
-    local nativeSurface=surfaceEnabled and surface:apply(box,definition,look.surfaceScope)
-    if surfaceEnabled then surfaceHasCost[box]=definition.cost~=-2 end
-    if surfaceEnabled then surfaceDecorations(box,nativeSurface)end
-    costs(box,definition,look,accent,platform,tint,nativeSurface)
+    if not skinCurrent(look,box) then return end
+    local nativeSurface=applySurface(box,definition,look)
+    if not skinCurrent(look,box) then return end
+    if not costs(box,definition,look,accent,platform,tint,nativeSurface) then return end
     local typeInk=config.typeInk or accent
     if platform.color then box:GetChild('type').fontColor=platform.color(typeInk.r,typeInk.g,typeInk.b,255)end
+    if not skinCurrent(look,box) then return end
     blockedState(box,look)
 end
 return M

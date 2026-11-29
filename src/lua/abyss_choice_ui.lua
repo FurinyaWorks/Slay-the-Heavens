@@ -92,8 +92,12 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         return not view.destroyed and root.alive~=false
     end
     local function child(name) return assert(root:GetChild(name),"missing choice control "..name) end
-    local function caption(box,value)
-        for _,state in ipairs(states) do box:GetChild("hit"):GetChild(state):GetChild("label").text=value end
+    local function caption(box,value,owns)
+        for _,state in ipairs(states) do
+            if owns and not owns() then return false end
+            box:GetChild("hit"):GetChild(state):GetChild("label").text=value
+        end
+        return not owns or owns()
     end
     local function colour(c) return platform.color(c.r,c.g,c.b,c.a) end
     local function openForInput(duringConfirm)
@@ -127,23 +131,38 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         CardDisplay.writeNativeArt(face,definition,nativeArt,platform,art,uid)
         return owns()
     end
+    local function paintBody(face,display,definition,instance,battle,owns)
+        if not owns() then return false end
+        local label=face:GetChild('label')
+        local function ownsLabel() return owns() and label.alive~=false end
+        if not ownsLabel() then return false end
+        local text=CardDisplay.combatText(display,definition,instance,Combat.cardPreview(battle,instance),battle)
+        CardDisplay.writeBody(label,text,face,nil,nil,ownsLabel)
+        return ownsLabel()
+    end
+    local function paintTitle(face,display,definition,instance,owns)
+        CardDisplay.writeTitle(face:GetChild('name'),display.name,instance.upgraded,
+            definition.repeatable and (instance.upgrades or 1) or nil,face:GetChild('type'),types[definition.type] or definition.type,nil,owns)
+        if not owns() then return false end
+        local titleColour=colour(Theme.cardSkin.text.title)
+        if not owns() then return false end
+        face:GetChild('name').fontColor=titleColour
+        return owns()
+    end
     local function paintCard(face,instance,owns)
         local battle=view.context.battle
         local definition=Combat.cardDefinition(battle,instance)
         local display=assert(presentation[instance.cardId],"missing choice presentation "..instance.cardId)
-        CardDisplay.writeTitle(face:GetChild('name'),display.name,instance.upgraded,
-            definition.repeatable and (instance.upgrades or 1) or nil,face:GetChild('type'),types[definition.type] or definition.type)
-        face:GetChild('name').fontColor=colour(Theme.cardSkin.text.title)
-        CardDisplay.writeBody(face:GetChild('label'),CardDisplay.combatText(display,definition,instance,
-            Combat.cardPreview(battle,instance),battle),face)
+        if not paintTitle(face,display,definition,instance,owns) then return end
+        if not paintBody(face,display,definition,instance,battle,owns) then return end
         face:GetChild('cost').text=definition.cost==-2 and '' or definition.costMode=='all_energy' and 'X' or tostring(definition.cost)
         if not paintArt(face,definition,display.nativeArt,instance.uid,owns) then return end
         local printed=battle.catalog.cards[instance.cardId]
         local base=instance.upgraded and printed.upgrade and printed.upgrade.cost or printed.cost
         return definition,base
     end
-    local function paintSkin(face,definition,base,picked)
-        CardSkin.apply(face,definition,platform,{cost=definition.cost,baseCost=base,selected=picked,surfaceScope='choice'})
+    local function paintSkin(face,definition,base,picked,owns)
+        CardSkin.apply(face,definition,platform,{cost=definition.cost,baseCost=base,selected=picked,surfaceScope='choice',owns=owns})
     end
     local function faceOwner(face)
         local generation=view.generation
@@ -151,10 +170,13 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
             return view.generation==generation and alive() and face.alive~=false
         end
     end
-    local function paintCell(entry)
+    local function cellOwner(entry)
         local binding=entry.binding
         local faceCurrent=faceOwner(entry.face)
-        local function owns() return entry.binding==binding and faceCurrent() end
+        return function() return entry.binding==binding and faceCurrent() end
+    end
+    local function paintCell(entry)
+        local binding,owns=entry.binding,cellOwner(entry)
         require('abyss_page_reveal').registerSource(platform,'choicePanel')
         if not owns() then return false end
         local definition,base=paintCard(entry.face,binding.instance,owns)
@@ -165,8 +187,10 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
     local function paintCellSelection(entry)
         local order=selected(entry.binding.instance.uid) or false
         if order~=entry.order then
+            local owns=cellOwner(entry)
+            paintSkin(entry.face,entry.definition,entry.base,order~=false,owns)
+            if not owns() then return end
             entry.order=order
-            paintSkin(entry.face,entry.definition,entry.base,order~=false)
             entry.label.text=order and '已选 '..order or ''
         end
         entry.hit.raycastTarget=not view.confirming
@@ -189,13 +213,14 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
             caption(box,(order and '已选 '..order..' · ' or '')..card.name..'\n'..card.text)
             return true
         end
-        local definition,base=paintCard(face,card,faceOwner(face))
+        local owns=faceOwner(face)
+        local definition,base=paintCard(face,card,owns)
         if not definition then return false end
-        paintSkin(face,definition,base,picked)
+        paintSkin(face,definition,base,picked,owns)
+        if not owns() then return false end
         -- Keep the native button's semantic caption; only the shared face is visible.
-        caption(box,face:GetChild('name').text..'\n'..face:GetChild('type').text
-            ..' · 费用 '..face:GetChild('cost').text..'\n'..face:GetChild('label').text)
-        return true
+        return caption(box,face:GetChild('name').text..'\n'..face:GetChild('type').text
+            ..' · 费用 '..face:GetChild('cost').text..'\n'..face:GetChild('label').text,owns)
     end
     local function paintStaticCards(kind)
         for slot=1,PAGE_SIZE do

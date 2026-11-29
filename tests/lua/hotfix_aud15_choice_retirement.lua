@@ -194,6 +194,79 @@ end
 repaintReentry(true)
 repaintReentry(false)
 
+local function bodyReentry(destroy)
+    publish(35)
+    local cell=grid.items[0]
+    local label=cell:GetChild('face'):GetChild('label')
+    local successor=scry(36)
+    local replaced=false
+    local staleWrites=0
+    local setSize,setPosition=label.SetSizeDelta,label.SetAnchoredPosition
+    label.SetAnchoredPosition=function(control,...)
+        if replaced then staleWrites=staleWrites+1 end
+        return setPosition(control,...)
+    end
+    label.SetSizeDelta=function(control,...)
+        setSize(control,...)
+        label.SetSizeDelta=setSize
+        grid.destroyOnRefresh=destroy
+        assert(ui:refresh(successor,true))
+        ui:update();ui:update()
+        assert(ui.run==successor and ui:presentationReady())
+        assert(label.alive~=destroy)
+        replaced=true
+    end
+    local painted,why=pcall(grid.recycle,grid,0,grid.indexBase)
+    assert(replaced and painted,why)
+    assert(staleWrites==0,'superseded body paint wrote geometry after replacement')
+    label.SetAnchoredPosition=setPosition
+    local hit=grid.items[0]:GetChild('hit')
+    local event={touchId=36}
+    hit.listeners.down(event);hit.listeners.up(event)
+    assert(hit.click(event) and ui.run==successor and ui.selected[1]==ui.cards[1].uid)
+    grid.destroyOnRefresh=false
+    ui:close()
+end
+bodyReentry(true)
+bodyReentry(false)
+
+local function skinReentry(destroy)
+    publish(37)
+    local face=grid.items[0]:GetChild('face')
+    local cost=face:GetChild('cost')
+    local halo=face:GetChild('costHalo')
+    local successor=scry(38)
+    local replaced=false
+    local staleWrites=0
+    local setCost,setHalo=cost.SetVisible,halo.SetVisible
+    halo.SetVisible=function(control,...)
+        if replaced then staleWrites=staleWrites+1 end
+        return setHalo(control,...)
+    end
+    cost.SetVisible=function(control,...)
+        setCost(control,...)
+        cost.SetVisible=setCost
+        grid.destroyOnRefresh=destroy
+        assert(ui:refresh(successor,true))
+        ui:update();ui:update()
+        assert(ui.run==successor and ui:presentationReady())
+        assert(cost.alive~=destroy)
+        replaced=true
+    end
+    local painted,why=pcall(grid.recycle,grid,0,grid.indexBase)
+    assert(replaced and painted,why)
+    assert(staleWrites==0,'superseded skin paint published its cost halo')
+    halo.SetVisible=setHalo
+    local hit=grid.items[0]:GetChild('hit')
+    local event={touchId=38}
+    hit.listeners.down(event);hit.listeners.up(event)
+    assert(hit.click(event) and ui.run==successor and ui.selected[1]==ui.cards[1].uid)
+    grid.destroyOnRefresh=false
+    ui:close()
+end
+skinReentry(true)
+skinReentry(false)
+
 local function confirmReentry()
 
     local old=publish(31)
