@@ -4,6 +4,9 @@ package.path='src/lua/?.lua;build/lua/?.lua;'..package.path
 local Run,N,M,C,D=require('abyss_run'),require('abyss_nodes'),require('abyss_map'),require('abyss_combat'),require('abyss_data')
 local R,Pool,E=require('abyss_sts_random'),require('abyss_relic_pool'),require('abyss_external_random')
 local Rewards=require('abyss_relic_rewards')
+local expectedQueues=dofile('tests/lua/support/current_class_relic_pool_vectors.lua').currentQueues
+-- These two #949 source IDs are the only renamed potions in this JVM shelf.
+local releasedPotions={GamblersBrew='SwapBrew',SteroidPotion='SurgePotion'}
 local function same(a,b,label)
  label=label or 'state';assert(type(a)==type(b),label..' type')
  if type(a)~='table'then assert(a==b,label..': '..tostring(a)..' ~= '..tostring(b));return end
@@ -28,7 +31,7 @@ return function(f,initialQueues,externalWords)
  if f.courier then assert(Run.obtainRelic(run,'courier'))end
  if f.membership then assert(Run.obtainRelic(run,'membership_card'))end
  run.relicPool=Pool.new(f.relicSeed,run.data.relicSource)
- same(run.relicPool.queues,initialQueues,'independent host-Java initial relic queues')
+ same(run.relicPool.queues,expectedQueues(initialQueues),'independent host-Java initial relic queues')
  E.setReplayState(externalWords)
  local shop;local byId={};for _,node in ipairs(map.nodes)do byId[node.id]=node end
  local function reachesShop(node)
@@ -62,11 +65,13 @@ return function(f,initialQueues,externalWords)
    assert(#rows==wanted.traceCounts[name],wanted.label..' '..name..' exact draw count')
    for j,row in ipairs(rows)do same(row,f.trace[name][j],wanted.label..' '..name..' draw '..j)end
   end
-  same(shelf(run.nodeFlow),{cards=wanted.cards,relics=wanted.relics,potions=wanted.potions},wanted.label..' full shelf')
+  local potions=C.copy(wanted.potions)
+  for _,item in ipairs(potions)do item.sourceId=releasedPotions[item.sourceId] or item.sourceId end
+  same(shelf(run.nodeFlow),{cards=wanted.cards,relics=wanted.relics,potions=potions},wanted.label..' full shelf')
   same(R.snapshot(run.shopRng.merchant),wanted.states.merchant,wanted.label..' merchant final')
   same(R.snapshot(run.cardRng),wanted.states.card,wanted.label..' card identity final')
   same(R.snapshot(run.shopRng.potion),wanted.states.potion,wanted.label..' potion identity final')
-  same(run.relicPool.queues,wanted.queues,wanted.label..' queue consumption')
+  same(run.relicPool.queues,expectedQueues(wanted.queues),wanted.label..' queue consumption')
   same(E.snapshot().words,wanted.externalWords,wanted.label..' separate MathUtils identity state')
   assert(run.cardRarityOffset==5,'shop does not update reward blizzard offset')
   same(R.snapshot(run.relicPool.rng),relicRng,'relic queue draw does not spend its shuffle stream')
