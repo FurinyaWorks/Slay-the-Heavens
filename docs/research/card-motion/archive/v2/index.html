@@ -1,0 +1,163 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STH 卡牌流转 · 美术复审</title>
+<style>
+*{box-sizing:border-box}body{background:#15141b;color:#f0dfc5;margin:0;font:15px/1.5 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:26px 20px}header{display:flex;align-items:end;justify-content:space-between;gap:16px;border-bottom:1px solid #543f3d;padding-bottom:18px;margin-bottom:18px}.eyebrow{color:#c89872;font:700 11px/1.4 monospace;letter-spacing:.18em;text-transform:uppercase}h1{margin:4px 0 0;font-size:clamp(28px,5vw,47px);line-height:1.12}p{margin:6px 0;color:#baa69a}canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#191722}.stage{border:1px solid #67504b;background:#211a25}.tabs,.tools{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 10px}button,select{border:1px solid #6f5246;background:#2a232d;color:#e5cbb0;padding:7px 12px;border-radius:3px;font:inherit;min-height:35px}button[aria-pressed=true]{background:#ddad77;color:#241a21;font-weight:700}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #facb8c}button{cursor:pointer}input[type=range]{width:100%;accent-color:#dbab75;margin:13px 0 0}footer{display:flex;gap:10px;justify-content:space-between;color:#b39b8e;font-size:12px;margin-top:10px}.tools{margin-top:10px}label{align-self:center;color:#bba598;font-size:13px}#timing{color:#dbad82;font:13px monospace}@media(max-width:540px){main{padding:16px 12px}header{display:block}footer{display:block}}
+</style></head><body><main><header><div><div class="eyebrow">Slay the Heavens / Dot C</div><h1>卡牌流转 · 美术复审</h1><p>只看三种核心动作。不改领域结算，不用额外贴图。</p></div><div class="eyebrow">独立美术评审用 / V2</div></header>
+<div class="tabs" id="modes" aria-label="选择场景"><button data-m="draw">连续抽牌</button><button data-m="discard">出牌区 → 弃牌堆</button><button data-m="exhaust">原位消耗</button></div>
+<div class="stage"><canvas width="960" height="540" id="screen" aria-label="卡牌流转效果"></canvas></div><input id="seek" type="range" min="0" step="1" aria-label="进度">
+<div class="tools"><button id="play">播放</button><button id="again">重播</button><button id="prev">前一帧</button><button id="next">后一帧</button><label>速度 <select id="speed"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select></label><label>装饰预算 <select id="limit"><option value="12">高 12</option><option value="9">标 9</option><option value="6">低 6</option><option value="3">性能 3</option></select></label><label>Dot B 模拟 <select id="other"><option value="0">无挤占</option><option value="24">占 24</option><option value="28">占满</option></select></label></div><footer><span id="timing"></span><span id="pool"></span></footer><p id="goal"></p></main><script>
+/* Dot C. Research only. All moving decoration MUST go through one pool. */
+(()=>{
+'use strict';
+const W=960,H=540, cap=(x)=>Math.max(0,Math.min(1,x)), mix=(a,b,t)=>a+(b-a)*t, lerp=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t));
+const sm=(t)=>{t=cap(t);return t*t*(3-2*t)}, eo=t=>1-(1-cap(t))**3;
+const zone={draw:[95,444],burn:[522,247],discard:[866,444]};
+const duration={draw:1430,discard:910,exhaust:1160};
+const palettes={bronze:['#9f5a35','#d48a48','#f5bc69','#ffdf99','#fff1bb'],smoke:['#1e1a2b','#2d2538','#413444','#534154','#615061','#3e354b'],sparks:['#fff2a6','#ffc164','#ff833b','#e04c29','#faaa55','#fa6c36']};
+const curve=(a,b,c,d,t)=>lerp(lerp(lerp(a,b,t),lerp(b,c,t),t),lerp(lerp(b,c,t),lerp(c,d,t),t),t);
+const seed=(i)=>((Math.sin(i*78.223+1.231)*43758.5453)%1+1)%1;
+const events=[];
+function rect(g,x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h);}
+function tri(g,x,y,w,h,color){g.fillStyle=color;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.lineTo(x,y+h);g.closePath();g.fill();}
+function xf(g,x,y,r,s,alpha,fn){g.save();g.translate(x,y);g.rotate(r);g.scale(s,s);g.globalAlpha*=alpha;fn();g.restore();}
+function txt(g,a,x,y,s,color='#bca28a',font='Georgia, serif',align='center'){g.font=s+'px '+font;g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.fillText(a,x,y);}
+function rulesCard(g,k,x,y,z,r,a,back,shade=0){if(a<=.004)return;xf(g,x,y,r,z,a,()=>{
+ const style=[['#b97442','#55302f','#d7a45a','#692f2c','VANGUARD'],['#467d7f','#243b56','#93c0a5','#31535d','WARD'],['#745989','#332c52','#a395c7','#432d54','TEMPEST'],['#5e754f','#293748','#b8bd80','#364e40','SALVAGE'],['#986349','#542f34','#d39a77','#794638','CLASH']][k%5];
+ rect(g,-43,-63,92,132,'#17131d');rect(g,-46,-66,92,132,'#201a22');rect(g,-43,-63,86,126,'#c2a16c');
+ rect(g,-41,-61,82,122,'#5b4233');rect(g,-39,-59,78,118,'#d7be94');
+ if(back){rect(g,-36,-56,72,112,'#2d2d3d');rect(g,-32,-52,64,104,'#50465a');rect(g,-30,-50,60,100,'#292734');
+  for(let i=0;i<4;i++)xf(g,0,0,i*Math.PI/2,1,1,()=>{tri(g,0,0,22,18,'#8b7666');tri(g,3,3,13,10,'#d2ad70');});}
+ else {
+  rect(g,-36,-55,72,16,style[3]);txt(g,style[4],0,-47,8.5,'#f4dfba','Georgia, serif');
+  rect(g,-35,-36,70,48,'#191b2a');rect(g,-33,-34,66,44,style[1]);
+  tri(g,-33,10,43,-37,style[3]);tri(g,33,10,-51,-36,style[0]);tri(g,-24,-13,40,23,style[0]);
+  xf(g,0,-15,-.55,1,1,()=>{rect(g,-3,-22,6,37,style[2]);tri(g,-3,-22,6,-7,style[2]);rect(g,-11,12,22,4,'#f0d9aa');});
+  rect(g,-36,15,72,39,'#bca37d');rect(g,-34,17,68,35,'#ddc69d');rect(g,-24,24,48,2,'#76614f');
+  rect(g,-27,30,54,1,'#92806b');rect(g,-25,34,50,1,'#92806b');rect(g,-16,40,32,1,'#92806b');
+  rect(g,-43,-60,15,15,'#e3c48d');rect(g,-41,-58,11,11,style[3]);txt(g,k===2?'X':String(k%3+1),-35.5,-52,7.5,'#ffeed1');
+ }
+ if(shade>0){g.globalAlpha=a*shade;rect(g,-46,-66,92,132,'#2e2135');}
+ });}
+function panel(g){
+ rect(g,0,0,W,H,'#15141f');
+ for(let y=0;y<12;y++)rect(g,0,y*32,W,32,['#191722','#211b29','#211d2b','#24202d','#25212c','#2b2431','#312936','#352c36','#41343b','#3c3037','#352a34','#322730'][y]);
+ for(let i=0;i<64;i++){const x=seed(i*3)*W,y=45+seed(i*3+2)*260;rect(g,x,y,28+seed(i*3+1)*83,3+seed(i*3+3)*7,['#2d2632','#342a34','#292331','#2f2531'][i%4]);}
+ for(const [x,w] of [[16,100],[185,76],[693,78],[861,83]]){rect(g,x,38,w,311,'#211b28');rect(g,x+7,28,w-14,311,'#2c242f');rect(g,x+11,42,3,290,'#382d36');tri(g,x+9,250,w-15,94,'#251f2b');rect(g,x-8,332,w+16,14,'#3e3038');rect(g,x-8,344,w+16,4,'#1a1824');}
+ for(let i=0;i<7;i++){const y=359+i*28;rect(g,0,y,W,28,['#45353b','#3e3138','#382b34','#342832','#302530','#2b222c','#29212b'][i]);rect(g,0,y,W,1,'#524043');
+  for(let j=0;j<8;j++){const x=j*144+(i%2)*53;rect(g,x,y+4,2,21,'#302731');}}
+ rect(g,18,18,924,1,'#63504a');rect(g,18,521,924,1,'#63504a');rect(g,18,18,1,503,'#63504a');rect(g,941,18,1,503,'#63504a');
+}
+function pile(g,xy,label,n,impact=0){const [x,y]=xy;xf(g,x,y,0,1+.085*impact,1,()=>{
+ for(let i=5;i>=0;i--){rect(g,-27-i*.8,-35-i*2,54,67,'#201e29');rect(g,-25-i*.8,-33-i*2,50,63,i===0?'#755a51':'#92745a');}
+ rect(g,-23,-31,46,59,'#372e40');rect(g,-19,-27,38,51,'#534255');
+ tri(g,-17,17,32,-39,'#855d5c');tri(g,17,-22,-31,39,'#684b54');
+ txt(g,String(n),0,34,13,impact?'#ffe0a4':'#d9bfa1');
+ });txt(g,label,x,y+59,10,'#ab9886');}
+function release(e,x,y,r,w,h,c,a,shape='r',layer=0){if(a>.006)e.push({x,y,r,w,h,c,a,shape,layer});}
+const pool=Array.from({length:28},()=>null);
+function allocate(e,other=0,limit=12){
+ other=Math.max(0,Math.min(28,other|0));
+ const max=Math.min(12,limit,28-other,e.length);
+ pool.fill(null);
+ for(let i=0;i<other;i++)pool[i]={reserved:true};
+ for(let i=0;i<max;i++)pool[i+other]=e[i];
+ return {card:max,other,total:max+other,slots:pool.length};
+}
+function paintFx(g,layer){for(const o of pool){if(!o||o.reserved||o.layer!==layer)continue;
+ xf(g,o.x,o.y,o.r,1,o.a,()=>{if(o.shape==='t')tri(g,-o.w/2,-o.h/2,o.w,o.h,o.c);else rect(g,-o.w/2,-o.h/2,o.w,o.h,o.c);});}}
+function draw(g,t){
+ const n=4, existing=1, start=190, step=200;
+ const count=Array.from({length:n},(_,i)=>t>=start+i*step?1:0).reduce((a,b)=>a+b,0);
+ pile(g,zone.draw,'DRAW',13-count);pile(g,zone.discard,'DISCARD',4);
+ const handCount=count+existing;
+ function slot(i,q){return [480+(i-(q-1)/2)*102,449+10*Math.abs(i-(q-1)/2),.67,(i-(q-1)/2)*.14];}
+ const restElapsed=count?cap((t-start-(count-1)*step)/210):1;
+ for(let i=0;i<handCount;i++){
+  const d=slot(i,handCount), p=i===handCount-1?d:slot(i,Math.max(1,handCount-1));
+  const b=lerp(p,d,eo(restElapsed));
+  if(i===0){rulesCard(g,1,...b,1,false);continue;}
+  const q=t-start-(i-1)*step;
+  const e=1-Math.exp(-Math.max(0,q)/117);
+  const snap=sm((q-335)/110);
+  const k=curve([91,442],[201,403],[d[0]-74,d[1]-27],[b[0],b[1]],mix(e,1,snap));
+  const settle=Math.sin(Math.max(0,q-310)*.029)*Math.exp(-Math.max(0,q-310)/63)*sm((q-310)/40);
+  rulesCard(g,i+1,k[0],k[1]-4*settle,mix(.14,.67,eo(q/391))+.015*settle,mix(-.42,b[3],eo(q/390))+.018*settle,sm(q/110),q<61);
+ }
+}
+function discard(g,t,e){
+ const move=520, d=cap((t-70)/move), head=sm(d);
+ const spine=u=>curve([522,247],[643,151],[824,303],[866,443],cap(u));
+ const p=spine(head), arrived=t>=590, collapse=sm((t-455)/143);
+ const charge=sm(t/76)*(1-sm((t-72)/135));
+ const present=[522+11*charge,247-7*charge];
+ const sink=sm((t-546)/62), after=cap((t-590)/260);
+ pile(g,zone.draw,'DRAW',8);
+ const beat=(t-586)/245, bounce=beat>=0&&beat<1?Math.sin(beat*Math.PI*2)*Math.exp(-beat*3.5):0;
+ pile(g,zone.discard,'DISCARD',t<65?7:8);
+ if(bounce>0)release(e,866,478,0,37+15*bounce,2,'#ffdfa0',bounce*.65,'r',1);
+ for(let i=0;i<3;i++)rulesCard(g,i,380+i*97,462+Math.abs(i-1)*12,.62,(i-1)*.16,1,false);
+ const hi=arrived?1:head, span=mix(.12,.52,sm((t-125)/180))*(1-after*.68);
+ const tail=hi-span;
+ const n=8;
+ if(t>=140&&t<850){
+  for(let i=0;i<n;i++){
+   const v0=cap(tail+span*i/n),v1=cap(tail+span*(i+1)/n);
+   const a=spine(v0),b=spine(v1),l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<=1)continue;
+   const r=Math.atan2(b[1]-a[1],b[0]-a[0]),f=(i+.7)/n,z=(1-after)**1.7;
+   release(e,(a[0]+b[0])*.5,(a[1]+b[1])*.5,r,l+3,3.2+18*f**1.65,palettes.bronze[Math.min(3,Math.floor(i/2))],sm((t-135)/52)*z*(.25+.74*f),'r',0);
+   if(i>=4)release(e,(a[0]+b[0])*.5,(a[1]+b[1])*.5,r,l+2,.85+7.1*f,'#fff0ad',z*(.35+.53*f),'r',0);
+  }
+ }
+ return ()=>{if(sink<1)rulesCard(g,4,t<70?present[0]:p[0],t<70?present[1]:p[1],mix(1.11,.28,eo(d))+.042*charge,mix(.03,.93,sm(d))-.08*charge,1-sink,false,Math.min(.73,eo(d)*.60+collapse*.15));};
+}
+function exhaust(g,t,e){
+ pile(g,zone.draw,'DRAW',8);pile(g,zone.discard,'DISCARD',7);
+ for(let i=0;i<3;i++)rulesCard(g,i,368+i*105,461+Math.abs(i-1)*12,.62,(i-1)*.16,1,false);
+ const p=zone.burn;
+ // Compact dark plumes interlock at the card before opening. No elongated sheets.
+ const smoke=[
+  [-25,-42,78,650,40,.49], [18,-46,102,675,40,-.38],
+  [30,-13,118,624,41,.42], [-28,12,126,610,45,-.42],
+  [-2,-18,152,700,50,.64], [10,29,172,606,43,-.38],
+  [-26,-58,219,597,48,.49], [26,-62,252,564,45,-.60]];
+ for(let i=0;i<smoke.length;i++){
+  const [x,y,born,life,size,r]=smoke[i],age=(t-born)/life;
+  if(age<=0||age>=1)continue;
+  const up=i<2||i>=6, bloom=eo(age/.6), rise=sm((age-.08)/.72), spread=sm((age-.15)/.85);
+  const density=sm(age/.13)*(1-sm((age-(up?.39:.33))/(up?.61:.67)));
+  const a=(i===4?.94:i<2?.52:i>5?.76:.84)*density;
+  const w=size+bloom*(up?41:34)+(i*3)%8,h=size*.91+bloom*(up?42:37);
+  const cx=p[0]+x+Math.sign(x)*spread*(19+i*2);
+  const cy=p[1]+y-rise*(up?62+i*2:25+i*3);
+  const color=['#34303e','#51414f','#423644','#584552','#433445','#625261','#524655','#695668'][i];
+  release(e,cx,cy,r+rise*(i%2?-.26:.24),w,h,color,a,i===1||i===6?'t':'r',i<2?0:1);
+ }
+ // Four warm embers, independently drifting; the last two deliberately outlive smoke.
+ for(let i=0;i<4;i++){
+  const born=[219,276,348,393][i],life=[420,631,723,681][i],age=(t-born)/life;if(age<=0||age>=1)continue;
+  const sign=i%2?-1:1, sail=eo(age), flight=age*.68+sail*.32;
+  const x=p[0]+sign*(i*8+12+flight*(45+i*18)),y=p[1]+i*8-(79+i*9)*sail+(38+i*11)*age*age;
+  const intensity=(.82-i*.05)*sm(age/.085)*(1-sm((age-.68)/.32));
+  release(e,x,y,sign*(-.8+i*.26)+age,4.5+7*(1-age),mix(4.5,3.2,age),palettes.sparks[i],intensity,i===0?'t':'r',1);
+ }
+ const curl=sm((t-136)/356), remain=1-sm((t-192)/184);
+ return ()=>rulesCard(g,2,p[0]-4*curl,p[1]-11*curl,mix(1.15,1.04,curl),-.07*curl,remain,false,sm((t-128)/160)*.61);
+}
+function render(g,scene,t,opt={}){
+ const e=events;e.length=0;
+ panel(g);
+ const display=scene==='draw'?(draw(g,t),null):scene==='discard'?discard(g,t,e):exhaust(g,t,e);
+ const a=allocate(e,opt.other??0,opt.limit??12);
+ paintFx(g,0);if(display)display();paintFx(g,1);
+ return a;
+}
+globalThis.DotMotion={W,H,duration,render};
+})();
+const $=id=>document.getElementById(id),buttons=[...document.querySelectorAll('[data-m]')],g=$('screen').getContext('2d');
+const goals={draw:'看前一张是否在下一张抵达前自然让位；普通抽牌不靠亮拖尾。',discard:'看橙带先展开，牌抵达之后亮芯与暗边能否继续独立收尾。',exhaust:'看暗烟是否先遮住辨识中的卡面，烟退后暖粒有没有迟一拍。'};
+let scene='draw',t=0,run=false,prev=null;
+function paint(){const d=DotMotion.duration[scene];t=Math.min(d,Math.max(0,t));const p=DotMotion.render(g,scene,t,{other:+$('other').value,limit:+$('limit').value});$('seek').max=d;$('seek').value=Math.round(t);$('timing').textContent=Math.round(t)+' / '+d+' ms';$('pool').textContent='模拟：卡牌 '+p.card+' / 12 · 共享 '+p.total+' / 28';$('goal').textContent=goals[scene];}
+function play(v){run=v;prev=null;$('play').textContent=v?'暂停':'播放';}
+function select(m){scene=m;t=0;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));play(false);paint();}
+function frame(now){if(run){t+=prev===null?0:(now-prev)*+$('speed').value;prev=now;paint();if(t>=DotMotion.duration[scene])play(false);}requestAnimationFrame(frame);}
+buttons.forEach(b=>b.onclick=()=>select(b.dataset.m));$('play').onclick=()=>{if(!run&&t>=DotMotion.duration[scene])t=0;play(!run);};$('again').onclick=()=>{t=0;paint();play(true);};$('seek').oninput=()=>{play(false);t=+$('seek').value;paint();};$('prev').onclick=()=>{play(false);t-=1000/60;paint();};$('next').onclick=()=>{play(false);t+=1000/60;paint();};for(const id of ['limit','other'])$(id).onchange=paint;select('draw');requestAnimationFrame(frame);
+</script></body></html>

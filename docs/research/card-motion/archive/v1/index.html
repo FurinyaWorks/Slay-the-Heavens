@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>卡牌流转实验台 · STH</title>
+<style>
+:root{color-scheme:dark;--ink:#e9e7db;--muted:#9da9a5;--soft:#b9c3bf;--lime:#dcefa6;--line:#354548;--panel:#17272b;--outer:#0d191d;--title:#f6f2e4}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--outer);font-family:system-ui,"Microsoft YaHei","PingFang SC",sans-serif;font-size:14px;line-height:1.45}
+main{width:min(1420px,100%);padding:26px clamp(14px,3.1vw,48px) 28px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid var(--line);padding:0 0 19px;gap:16px}
+.stamp{font:700 11px/1.3 ui-monospace,monospace;letter-spacing:.16em;color:var(--lime);margin:0 0 10px}
+h1{font-size:clamp(27px,4.2vw,52px);font-weight:750;line-height:1.08;letter-spacing:-.045em;margin:0 0 8px;color:var(--title)}
+.sub,.small{color:var(--muted);margin:0}header .edition{color:var(--lime);border:1px solid #45594e;padding:7px 10px;white-space:nowrap;font-size:12px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(278px,325px);gap:16px;margin-top:17px;align-items:start}
+section.box{background:var(--panel);border:1px solid var(--line);border-radius:4px;min-width:0}
+.topbar{min-height:47px;display:flex;justify-content:space-between;align-items:center;padding:9px 13px;gap:10px;border-bottom:1px solid var(--line);color:var(--soft)}
+.topbar strong{font-size:14px;color:var(--title)}.tag{font:650 11px/1.3 ui-monospace,monospace;letter-spacing:.08em;color:var(--lime);white-space:nowrap}.stage{position:relative;background:#1d3335}
+canvas{display:block;width:100%;height:auto;aspect-ratio:900/480}
+.controls{padding:12px 13px 11px;border-top:1px solid var(--line);display:grid;gap:9px}.controlrow{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+button,select{color:var(--ink);background:#223639;border:1px solid #4b6261;border-radius:3px;min-height:34px;padding:5px 9px;font:inherit;cursor:pointer;touch-action:manipulation}
+button:hover,select:hover{background:#304541}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:2px}button[aria-pressed=true],button.primary{background:var(--lime);border-color:var(--lime);color:#1a2a26;font-weight:700}button:disabled{opacity:.5;cursor:default}
+.slider{appearance:none;width:100%;height:22px;background:transparent;margin:0;cursor:pointer;accent-color:var(--lime)}
+.slider::-webkit-slider-runnable-track{background:#45615f;height:4px}.slider::-webkit-slider-thumb{appearance:none;background:var(--lime);width:12px;height:12px;margin-top:-4px}.slider::-moz-range-track{background:#45615f;height:4px}.slider::-moz-range-thumb{background:var(--lime);width:11px;height:11px;border:0;border-radius:0}
+.linefoot{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--soft);font:600 11px/1.3 ui-monospace,monospace}
+.sidebar{display:grid;gap:12px}.aside{padding:12px 13px 14px}.aside h2{font-size:14px;letter-spacing:.02em;color:var(--title);margin:0 0 9px}.scenario{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.scenario button{padding-inline:4px;min-height:33px;font-size:13px}.scenario button[data-k=combo]{grid-column:1/-1}.details{margin:0;display:grid;gap:5px}.details div{display:grid;grid-template-columns:64px 1fr;gap:5px}.details dt{color:var(--muted);font-size:12px}.details dd{margin:0;color:#e9e9da;font-size:12px}
+.poolnums{display:flex;justify-content:space-between;gap:7px;color:var(--soft);font-size:11px}.poolnums b{color:var(--ink);font-size:13px}.poolgrid{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin:8px 0}.slot{height:9px;background:#283d3e}.slot.c{background:#dcefa6}.slot.b{background:#ca8d77}
+label{color:var(--soft);font-size:12px}input[type=checkbox]{accent-color:var(--lime);vertical-align:middle;margin:0 4px 0 0}.hint{font-size:11px;color:var(--muted);margin:6px 0 0}
+footer{border-top:1px solid var(--line);margin-top:17px;padding-top:11px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:10px}
+@media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr)}.sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar section:last-child{grid-column:1/-1}}@media(max-width:520px){main{padding-top:17px}header{align-items:start}header .edition{display:none}.sidebar{grid-template-columns:1fr}.sidebar section:last-child{grid-column:auto}.poolgrid{grid-template-columns:repeat(14,1fr)}.controlrow label{margin-top:3px}.linefoot{font-size:10px}.stage canvas{aspect-ratio:900/480}}
+</style>
+</head>
+<body>
+<main>
+<header><div><p class="stamp">SLAY THE HEAVENS / MOTION LAB</p><h1>卡牌流转实验台</h1><p class="sub">用千星可实现的纯 2D 图元，验证轨迹、拖尾与消耗节奏。</p></div><div class="edition">DOT C · 离线原型</div></header>
+<div class="layout">
+<div>
+<section class="box" aria-label="交互播放台">
+<div class="topbar"><strong id="stageTitle">抽牌 · 抽牌堆 → 手牌</strong><span class="tag" id="stagePhase">待播放</span></div>
+<div class="stage"><canvas id="table" width="900" height="480" aria-label="卡牌流转动画；可在下方逐帧浏览"></canvas></div>
+<div class="controls">
+<div class="controlrow"><button class="primary" id="play">播放</button><button id="again">从头</button><button id="prev" aria-label="后退一帧">−1 帧</button><button id="next" aria-label="前进一帧">+1 帧</button>
+<label>速率 <select id="rate" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option></select></label></div>
+<input id="seek" class="slider" type="range" min="0" step="1" value="0" aria-label="时间轴位置">
+<div class="linefoot"><span id="frame">0000 ms · F000</span><span id="end">440 ms</span></div>
+</div>
+</section>
+</div>
+<div class="sidebar">
+<section class="box aside"><h2>选择实验</h2><div class="scenario" id="scenarios"></div></section>
+<section class="box aside"><h2>当前时间轴 <span class="tag">STH 拟合</span></h2><dl class="details" id="details"></dl></section>
+<section class="box aside"><h2>全屏共享粒子池 <span class="tag">模拟预算</span></h2>
+<div class="poolnums"><span>全屏 <b id="total">0 / 28</b></span><span>卡牌 <b id="used">0 / 12</b></span><span>Dot B <b id="bused">0</b></span></div>
+<div class="poolgrid" id="slots" aria-label="28 个共享节点占用"></div>
+<div class="controlrow"><label>画质 <select id="quality" aria-label="画质档位"><option value="high">高</option><option value="normal" selected>标准</option><option value="low">低</option></select></label><label><input type="checkbox" id="perf">性能模式</label><label>Dot B <select id="contention" aria-label="Dot B 压力"><option value="0">默认情境</option><option value="24">占 24</option><option value="28">占满</option></select></label><label><input type="checkbox" id="drawTrail" checked>抽牌淡尾</label></div>
+<p class="hint" id="poolHint">28/12 是共享预算模拟，非现有原生分配；卡牌实体不占粒子池。</p>
+</section>
+</div>
+</div>
+<footer><span>粒子仅用纯色矩形 / 直角三角形 · 无渐变、阴影、纹理或叠色</span><span>空格 播放 / 暂停 · ←/→ 单步 · 模拟采样 60 fps</span></footer>
+</main>
+<script>
+'use strict';
+// STH design fit, not measured STS1. All ms values are independent proposals.
+const SCENES={
+ draw:{label:'抽牌',route:'抽牌堆 → 手牌',duration:440,moveEnd:390,ease:'出段顺滑加速，入手减速',trigger:'Draw 已提交；视觉从牌堆飞入手牌',keys:'0 起牌 · 70 可选淡短尾（STH） · 320 入手 · 390 到位 · 440 光退',tint:'#cfe6a5',path:[[105,374],[116,310],[297,350],[450,389]],scale:[.42,1],rot:[-.36,0],fx:'trail',count:4},
+ play:{label:'出牌',route:'手牌 → 出牌区',duration:310,moveEnd:258,ease:'快速离手，最后短刹车',trigger:'命令已接受；若被拒绝，不产生该动画',keys:'0 离手 · 54 加速 · 220 进出牌区 · 258 到位 · 310 光退',tint:'#f5c990',path:[[450,389],[478,310],[455,173],[450,154]],scale:[1,1.18],rot:[-.06,.03],fx:'trail',count:6},
+ discard:{label:'弃牌',route:'手牌 → 弃牌堆',duration:360,moveEnd:312,ease:'先抬后收，入堆缩小',trigger:'弃牌已提交；只改变视觉代理',keys:'0 抬牌 · 64 亮线 · 245 下收 · 312 入堆 · 360 光退',tint:'#efbd79',path:[[450,389],[601,233],[789,254],[793,375]],scale:[1,.40],rot:[0,.51],fx:'trail',count:7},
+ playedDiscard:{label:'出牌后入弃堆',route:'出牌区 → 弃牌堆',duration:760,moveEnd:520,ease:'先倾转缩小，随后弧飞；卡先停，尾后退',trigger:'已出牌的弃牌归属已提交；此路线独立于整手弃牌',keys:'0 出牌位 · 70 缩倾起段 · 100 亮尾 · 520 入堆 · 760 清屏',tint:'#f7c173',path:[[450,154],[521,136],[768,224],[793,375]],scale:[1.16,.32],rot:[0,.64],fx:'trail',count:7},
+ ret:{label:'回抽牌堆',route:'手牌 → 抽牌堆',duration:430,moveEnd:372,ease:'比弃牌更高、更长；最后收束',trigger:'领域已提交本张牌回抽牌堆',keys:'0 抬牌 · 76 亮线 · 300 接近 · 372 入堆 · 430 光退',tint:'#b8c0ee',path:[[450,389],[340,185],[147,202],[107,374]],scale:[1,.40],rot:[0,-.50],fx:'trail',count:7},
+ exhaust:{label:'消耗',route:'出牌区 → 消散',duration:960,moveEnd:315,ease:'牌面先缩暗；热片散开，碎屑晚退',trigger:'消耗已提交；牌面残影无交互，绝不回收实体',keys:'0 识别牌面 · 82 暗烟起 · 147 火星出现 · 325 牌面退尽 · 960 清场',tint:'#ef996b',path:[[450,154],[448,147],[443,132],[447,120]],scale:[1.10,.87],rot:[.02,-.09],fx:'burn',count:12},
+ shuffle:{label:'洗牌',route:'弃牌堆 → 抽牌堆',duration:680,moveEnd:590,ease:'分节错拍；末三张快速收拢',trigger:'领域已经完成确定性乱序，演出不读顺序或 RNG',keys:'0 手牌外收束 · 54/108/162 错拍 · 590 合堆 · 680 光退',tint:'#efb565',path:[[793,375],[653,151],[241,144],[107,374]],scale:[.45,.42],rot:[.50,-.35],fx:'trail',count:4},
+ create:{label:'生成',route:'空位 → 手牌',duration:520,moveEnd:435,ease:'显形再归位；不模拟抽牌',trigger:'新 UID 与目标归属已经由领域创建',keys:'0 空位 · 88 显形 · 165 离源 · 435 入手 · 520 光退',tint:'#e5d589',path:[[450,180],[486,159],[517,269],[450,389]],scale:[.55,1],rot:[-.22,0],fx:'trail',count:6},
+ copy:{label:'复制',route:'源牌旁 → 手牌',duration:490,moveEnd:426,ease:'副本侧移，源牌保持稳定',trigger:'领域分配副本 UID；源牌不换实例',keys:'0 源牌保持 · 100 副本分离 · 426 入手 · 490 光退',tint:'#c3c9e8',path:[[444,178],[541,143],[570,276],[450,389]],scale:[1,1],rot:[.03,0],fx:'trail',count:6},
+ special:{label:'弃牌回手',route:'弃牌堆 → 手牌',duration:480,moveEnd:414,ease:'先上挑，回手缓停；与抽牌反向不同弧',trigger:'有效回收命令已提交（示例：弃牌堆回手）',keys:'0 上挑 · 90 加速 · 340 收手 · 414 到位 · 480 光退',tint:'#a4d7bc',path:[[793,375],[777,196],[545,224],[450,389]],scale:[.41,1],rot:[.37,0],fx:'trail',count:7},
+ recover:{label:'消耗区回手',route:'消耗区 → 手牌',duration:520,moveEnd:448,ease:'先显形再朝手牌加速，最后缓停',trigger:'回收命令已提交；保留原 UID，不倒放燃烧',keys:'0 原 UID 已回收 · 75 显形 · 152 离源 · 448 入手 · 520 光退',tint:'#a8d3c4',path:[[704,198],[664,155],[518,285],[450,389]],scale:[.47,1],rot:[.28,0],fx:'trail',count:5},
+ cancel:{label:'取消出牌返手',route:'出牌预览 → 原手牌槽',duration:298,moveEnd:256,ease:'短程快速回弹，不跳到牌堆',trigger:'取消或命令被拒；领域没有移动，仍为原 UID',keys:'0 预览取消 · 100 回行 · 256 回原槽 · 298 稳定',tint:'#e0d2ad',path:[[481,253],[533,285],[467,356],[450,389]],scale:[1.08,1],rot:[.13,0],fx:'trail',count:0},
+ shuffleStay:{label:'同堆洗牌',route:'抽牌堆 ↺ 抽牌堆',duration:380,moveEnd:340,ease:'只做原地小收拢，不飞越战场',trigger:'领域已乱序；演出不读真实牌序或 RNG',keys:'0 启动 · 70/95/120 三次小错拍 · 340 归堆 · 380 稳定',tint:'#c9bd91',path:[[104,375],[62,335],[146,335],[104,375]],scale:[.45,.42],rot:[-.18,.19],fx:'trail',count:0},
+ burst:{label:'连续抽牌 ×5',route:'抽牌堆 → 手牌扇形',duration:760,moveEnd:702,ease:'首张建立方向，后张交错，末张稳定',trigger:'抽 5 张已提交；错拍不阻塞输入或领域',keys:'0/78/156/234/312 分批起飞 · 702 最后入手 · 752 光退',tint:'#cfe6a5'},
+ combo:{label:'联调 · 出牌 / 命中 / 消耗',route:'手牌 → 出牌区 → 消散',duration:1460,moveEnd:735,ease:'触及命中时短停，消耗到尾独立推进',trigger:'出牌/消耗按领域原有顺序提交；命中仅为模拟视觉事件',keys:'0 出牌 · 240 命中标记 · 240–300 停顿 · 410 消耗 · 1370 余烬退尽',tint:'#ef996b'}
+};
+const POOL_TOTAL=28, CARD_LIMIT=12, STEP=1000/60;
+const W=900,H=480;
+const cvs=document.getElementById('table'), ctx=cvs.getContext('2d');
+const el=id=>document.getElementById(id), CLAMP=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=t=>t*t*(3-2*t);
+const easeOut=t=>1-(1-t)**3;
+const easeIn=t=>t*t;
+const mixEase=(s,p)=>s==='play'?easeOut(p):s==='discard'||s==='playedDiscard'?smooth(p):s==='draw'||s==='ret'||s==='special'?smooth(p)*.73+easeOut(p)*.27:s==='exhaust'?easeOut(p):smooth(p);
+const cubic=(p,t)=>{const q=1-t;return [0,1].map(i=>q*q*q*p[0][i]+3*q*q*t*p[1][i]+3*q*t*t*p[2][i]+t*t*t*p[3][i]);};
+const shiftDst=(path,p)=>path.map((v,i)=>i===3?p:v);
+const stageConfig=(scene)=>{
+ if(scene==='burst')return Array.from({length:5},(_,i)=>({type:'draw',at:i*78,ix:i,px:shiftDst(SCENES.draw.path,[333+i*58,389+Math.abs(i-2)*8]),endRot:(i-2)*.105}));
+ if(scene==='combo')return [{type:'play',at:0,ix:0},{type:'exhaust',at:410,ix:1}];
+ if(scene==='shuffleStay')return Array.from({length:3},(_,i)=>({type:'shuffleStay',at:70+i*25,ix:i,moveEnd:220,duration:260,px:SCENES.shuffleStay.path.map(([x,y],j)=>[x,y+(j===1||j===2?i*6:0)])}));
+ if(scene==='shuffle')return Array.from({length:4},(_,i)=>({type:'shuffle',at:i*54,ix:i,moveEnd:428,duration:518,px:SCENES.shuffle.path.map(([x,y],j)=>[x,y+(j===1||j===2?i*13:0)])}));
+ return [{type:scene,at:0,ix:0}];
+};
+function cardAt(m,dt){
+ const cfg=SCENES[m.type], path=m.px||cfg.path, move=m.moveEnd||cfg.moveEnd;
+ const hold=m.type==='play'&&state.scene==='combo';
+ const raw=hold?Math.min(dt,240):dt;
+ let p=mixEase(m.type,CLAMP(raw/move));
+ if(m.type==='create'||m.type==='copy')p=smooth(CLAMP((dt-(m.type==='copy'?78:72))/(move-(m.type==='copy'?78:72))));
+ if(m.type==='play'&&hold&&dt>=300)p=mixEase(m.type,CLAMP((dt-60)/move));
+ const [x,y]=cubic(path,p);
+ let a=1, size=lerp(cfg.scale[0],cfg.scale[1],smooth(p)), rot=lerp(cfg.rot[0],m.endRot??cfg.rot[1],smooth(p));
+ if(m.type==='exhaust')a=1-smooth(CLAMP((dt-110)/215));
+ if(m.type==='create')a=CLAMP(dt/105);
+ if(m.type==='copy')a=CLAMP((dt-56)/100);
+ if(m.type==='recover')a=smooth(CLAMP(dt/112));
+ if(m.type==='draw'||m.type==='shuffle'||m.type==='special')a=CLAMP(.27+dt/55);
+ if(m.type==='discard'||m.type==='playedDiscard'||m.type==='ret'||m.type==='shuffle'||m.type==='shuffleStay')a*=1-smooth(CLAMP((dt-move+40)/40));
+ return {x,y,a,size,rot,p};
+}
+const effectsFor=(m,dt)=>{
+ const c=SCENES[m.type],duration=m.duration||c.duration,move=m.moveEnd||c.moveEnd;
+ if(dt<0||dt>=duration)return [];
+ if(c.fx==='burn'){
+  const palette=['#ffce83','#f59e64','#f7a453','#bc6557','#db835d','#f1aa77','#c7775f','#f2a465','#7e7479','#8f787b','#b0948b','#b47e76'];
+  const out=[];
+  for(let i=0;i<c.count;i++){
+   const smoke=i>=8, heat=i<2, born=heat?106+i*24:smoke?82+(i-8)*22:147+(i-2)*33, life=heat?235:smoke?500+(i-8)*34:555+((i*27)%116);
+   const q=(dt-born)/life;
+   if(q<=0||q>=1)continue;
+   const d=i%2?1:-1, pos=cardAt(m,Math.min(156,dt));
+   const mag=17+(i*7)%43, x=pos.x+d*((heat?14:6)+mag*easeOut(q)), y=pos.y-(heat?0:3)+(heat?7:smoke?-64:-45)*easeOut(q)+(smoke?0:43*q*q)-((i*19)%37);
+   const a=CLAMP(q*(heat?18:10))*(1-q)**(smoke?1.40:1.05)*(smoke?.58:heat?.50:1);
+   const size=heat?[5,58*lerp(.5,1,q)]:smoke?[29+48*q,25+40*q]:[5+((i*3)%6),3+((i*9)%5)];
+   out.push({group:'c',priority:heat?95-i:smoke?44-i:80-i,id:m.ix*16+i,x,y,w:size[0],h:size[1],rot:d*(heat?.11:.35+i*.08)+q*d*.65,color:palette[i],a,shape:heat||smoke?'rect':'tri',front:smoke&&i%2===0});
+  }return out;
+ }
+ const delay=m.type==='draw'?62:m.type==='discard'?48:m.type==='playedDiscard'?88:m.type==='ret'?66:m.type==='create'||m.type==='copy'||m.type==='recover'?132:36;
+ if(dt<delay)return [];
+ const tail=duration-move;
+ const top=CLAMP((duration-dt)/tail);
+ const out=[];
+ for(let i=0;i<c.count;i++){
+  const lag=(m.type==='draw'?7:10)+(m.type==='draw'?7:12)*i;
+  const t=m.type==='playedDiscard'&&dt>move?move-14-i*12:dt-lag;
+  if(t<delay-14)continue;
+  const pos=cardAt(m,t), ahead=cardAt(m,Math.min(move,t+9));
+  const dx=ahead.x-pos.x, dy=ahead.y-pos.y, speed=Math.hypot(dx,dy);
+  if(speed<.12)continue;
+  const tailAlpha=top*CLAMP((t-delay+18)/42)*(1-i/(c.count+1));
+  if(tailAlpha<=0)continue;
+  const tilt=Math.atan2(dy,dx);
+  out.push({group:'c',id:m.ix*16+i,priority:70-i*4+m.ix*.1,x:pos.x-dx*.6,y:pos.y-dy*.6,
+   w:Math.min(m.type==='draw'?21:m.type==='shuffle'?48:37,7+speed*1.4)*(1-i*.065),h:m.type==='draw'?(i===0?3:2):(i===0?6:i<3?4:3),rot:tilt,color:c.tint,a:tailAlpha*(m.type==='draw'?.38:i<3?.91:.62),shape:i%3===2?'tri':'rect'});
+ }return out;
+};
+const profiles={high:12,normal:9,low:6};
+function simulatedDotB(ms,enabled,scene){
+ const justCombo=scene==='combo'&&!enabled;
+ if(!justCombo&&!enabled)return [];
+ const start=scene==='combo'?212:80,end=scene==='combo'?665:460;
+ if(ms<start||ms>end)return [];
+ const count=justCombo?6:enabled===28?28:24;
+ return Array.from({length:count},(_,i)=>{const p=(ms-start)/(end-start),z=i%12,land=i<12?1:-1;return {
+  group:'b',x:682+land*(13+z*4)*easeOut(p),y:151+(i%5-2)*(5+12*p),
+  w:i%3===0?8:4,h:i%3===0?3:2,a:.75*(1-p),color:'#da9b81',rot:i*.55+p,shape:i%2?'tri':'rect',id:i
+ };});
+}
+const shared=Array.from({length:POOL_TOTAL},()=>({node:null})); // exactly one 28-slot pool
+function allocate(wants,others,quality,performance){
+ const quota=performance?Math.min(3,profiles[quality]):profiles[quality];
+ const b=others.slice(0,POOL_TOTAL);
+ const c=wants.slice().sort((a,b)=>b.priority-a.priority||a.id-b.id)
+  .slice(0,Math.min(POOL_TOTAL-b.length,CARD_LIMIT,quota));
+ shared.forEach((slot,i)=>{slot.node=i<b.length?b[i]:c[i-b.length]||null;});
+ return {nodes:shared,c:c.length,b:b.length,quota,dropped:wants.length-c.length};
+}
+const colors={table:'#233e3f',zone:'#294747',frame:'#42625c',line:'#4f6e67',text:'#adbfaf',
+ dark:'#1a302f',card:'#e2d7b6',cardInk:'#304035',cream:'#f2e9cf'};
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
+function tri(x,y,w,h,color){
+ ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+w,y);ctx.lineTo(x,y+h);ctx.closePath();ctx.fill();
+}
+function txt(s,x,y,size=13,color=colors.text,bold=false,align='center'){
+ ctx.fillStyle=color;ctx.font=(bold?'700 ':'500 ')+size+'px system-ui, sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y);
+}
+function frame(x,y,w,h,col,inner=colors.zone,px=1){rect(x,y,w,h,col);rect(x+px,y+px,w-2*px,h-2*px,inner);}
+function card(x,y,s,r,a,tint,back=false,selected=false){
+ if(a<=0)return;ctx.save();ctx.translate(x,y);ctx.rotate(r);ctx.scale(s,s);ctx.globalAlpha=a;
+ frame(-37,-52,74,104,selected?'#f2eeca':'#93a596',back?'#384f48':colors.card,2);
+ if(back){frame(-30,-45,60,90,'#6a8172','#314842');tri(-19,-22,34,34,'#62796d');tri(19,22,-34,-34,'#90a194');rect(-14,30,28,3,'#9aaa8c');}
+ else{frame(-29,-43,58,55,'#8b9276','#66735f');tri(-22,5,39,-41,tint);tri(22,-12,-32,19,'#c6c598');rect(-26,17,52,2,'#8b9276');rect(-20,26,40,3,'#69775f');rect(-17,33,34,2,'#929b7a');rect(-10,39,20,2,'#929b7a');}
+ ctx.restore();
+}
+function slot(x,y,w,h,name,subtitle){
+ frame(x-w/2,y-h/2,w,h,colors.frame,colors.dark,1);
+ txt(name,x,y-2,17,'#c9d6bc',true);
+ if(subtitle)txt(subtitle,x,y+18,10,'#8fa9a0');
+}
+function nodeDraw(n){
+ if(!n||n.a<=0)return;ctx.save();ctx.translate(n.x,n.y);ctx.rotate(n.rot);ctx.globalAlpha=CLAMP(n.a);
+ if(n.shape==='tri')tri(-n.w/2,-n.h/2,n.w,n.h,n.color);else rect(-n.w/2,-n.h/2,n.w,n.h,n.color);ctx.restore();
+}
+function tabletop(){
+ rect(0,0,W,H,colors.table);frame(18,17,864,445,'#4e6559','#243f40',1);
+ for(const [x,y,sw,sh] of [[18,17,20,20],[882,17,-20,20],[18,462,20,-20],[882,462,-20,-20]])tri(x,y,sw,sh,'#779078');
+ txt('上场区域',450,48,13,'#a3b9a8',true);rect(298,49,80,1,'#53756b');rect(522,49,80,1,'#53756b');
+ frame(334,89,232,131,'#4b6a63','#263f3e');rect(339,94,222,1,'#425f58');
+ txt('出牌区',450,154,15,'#91aa9d',true);
+ frame(264,333,372,115,'#496c62','#284542');txt('手牌',450,437,11,'#a1b8a6',true);
+ slot(104,375,92,104,'抽牌堆','DRAW');slot(796,375,92,104,'弃牌堆','DISCARD');
+ if(state.scene==='discard'||state.scene==='playedDiscard'){const arrival=SCENES[state.scene].moveEnd, t=state.ms-arrival+20; if(t>0&&t<70){ctx.save();ctx.globalAlpha=.54*Math.sin(Math.PI*t/70);rect(752,425,88,2,'#efd394');ctx.restore();}}
+ if(state.scene==='recover')slot(704,198,90,77,'消耗区','EXHAUST');
+ rect(37,283,154,1,'#466861');rect(709,283,154,1,'#466861');
+ txt('来源 / 目标为域事件投影',39,53,10,'#8aa89b',false,'left');txt('原型参数 · 非 STS1 实测',860,53,10,'#8aa89b',false,'right');
+}
+const state={scene:'draw',ms:0,playing:false,last:null,rate:1,quality:'normal',performance:false,contention:0,drawTrail:true};
+function stageMs(scene){return SCENES[scene].duration;}
+function poolsAt(scene,t,opts={}){
+ const prev=state.scene;state.scene=scene;
+ const wants=stageConfig(scene).flatMap(m=>m.type==='draw'&&opts.drawTrail===false?[]:effectsFor(m,t-m.at));
+ state.scene=prev;
+ return allocate(wants,simulatedDotB(t,opts.contention??false,scene),opts.quality??'normal',opts.performance??false);
+}
+function render(){
+ const t=state.ms,k=state.scene,d=SCENES[k], moves=stageConfig(k);
+ tabletop();const alloc=poolsAt(k,t,state);
+ for(const slot of alloc.nodes)if(!slot.node?.front)nodeDraw(slot.node);
+ // Baseline tableau is a presentation only, not a deck model.
+ if(k==='copy'){card(430,174,1,.025,1,'#c0b8dc');}
+ else if(!['play','discard','ret','burst','combo'].includes(k)){
+  card(343,397,.69,-.20,.72,'#c5c3a0');card(555,397,.69,.20,.72,'#adc2ad');
+ }
+ if(k==='play'||k==='discard'||k==='ret'||k==='combo'){
+  card(343,397,.69,-.20,.72,'#c5c3a0');card(554,397,.69,.20,.72,'#adc2ad');
+ }
+ if(k==='combo'&&t>=240&&t<=320){rect(596,103,210,28,'#a36557');txt('命中停顿模拟 · 60 ms',701,117,13,'#fff0ce',true);}
+ for(const m of moves){
+  const q=t-m.at;
+  if(q<0)continue;
+  if(k==='combo'&&m.type==='play'&&t>=410)continue;
+  const f=cardAt(m,q);
+  const back=(m.type==='draw'||m.type==='special')&&f.p<.16||m.type==='shuffle'&&f.p>.16||m.type==='shuffleStay';
+  card(f.x,f.y,f.size,f.rot,f.a,SCENES[m.type].tint,back,true);
+ }
+ for(const slot of alloc.nodes)if(slot.node?.front)nodeDraw(slot.node);
+ if(k==='exhaust'&&t>360){txt('消耗 · 仅余烬',450,163,15,'#dfad8c',true);}
+ el('total').textContent=(alloc.b+alloc.c)+' / '+POOL_TOTAL;
+ el('used').textContent=alloc.c+' / '+CARD_LIMIT;
+ el('bused').textContent=alloc.b;
+ el('poolHint').textContent=alloc.dropped?'本帧有 '+alloc.dropped+' 个请求未获分配。优先保留热边、主尾迹和近端火星。':'28/12 非现有原生池；当前画质最多 '+alloc.quota+' 个卡牌节点。';
+ poolCells.forEach((m,i)=>m.className='slot'+(alloc.nodes[i].node?' '+alloc.nodes[i].node.group:''));
+ el('seek').value=String(Math.round(t));el('frame').textContent=String(Math.round(t)).padStart(4,'0')+' ms · F'+String(Math.floor(t/STEP+1e-7)).padStart(3,'0');
+ el('stagePhase').textContent=t===0?'起点':t>=d.duration?'已完成':t>=d.moveEnd?'余光 / 回收':'动画推进';
+}
+const poolCells=Array.from({length:POOL_TOTAL},()=>el('slots').appendChild(document.createElement('span')));
+const btns={};for(const k of Object.keys(SCENES)){const button=document.createElement('button');button.type='button';button.dataset.k=k;button.textContent=SCENES[k].label;button.onclick=()=>choose(k,true);btns[k]=button;el('scenarios').appendChild(button);}
+function choose(k,autoplay){
+ if(!SCENES[k])return;state.scene=k;state.ms=0;state.last=null;
+ const d=SCENES[k];el('stageTitle').textContent=d.label+' · '+d.route;el('seek').max=String(d.duration);el('end').textContent=d.duration+' ms';
+ el('details').replaceChildren();
+ for(const [l,v] of [['触发',d.trigger],['缓动',d.ease],['关键点',d.keys],['完成',k==='combo'?'各视觉代理回收；结算不等表现':'到位或消散；归属不由本时间轴提交']]){
+  const row=document.createElement('div'),key=document.createElement('dt'),value=document.createElement('dd');key.textContent=l;value.textContent=v;row.append(key,value);el('details').appendChild(row);
+ }
+ for(const [id,b] of Object.entries(btns))b.setAttribute('aria-pressed',String(id===k));
+ play(autoplay);render();
+}
+function play(flag){state.playing=!!flag;state.last=null;el('play').textContent=state.playing?'暂停':'播放';}
+function seek(ms){state.ms=CLAMP(ms,0,stageMs(state.scene));render();}
+function step(dir){play(false);const index=dir<0?Math.ceil(state.ms/STEP-1e-7)-1:Math.floor(state.ms/STEP+1e-7)+1;seek(index*STEP);}
+function rl(now){if(state.playing){const d=state.last===null?0:Math.max(0,now-state.last);state.last=now;seek(state.ms+d*state.rate);if(state.ms>=stageMs(state.scene))play(false);}requestAnimationFrame(rl);}
+function toggle(){if(!state.playing&&state.ms>=stageMs(state.scene))seek(0);play(!state.playing);}
+el('play').onclick=toggle;el('again').onclick=()=>{seek(0);play(true);};el('prev').onclick=()=>step(-1);el('next').onclick=()=>step(1);
+el('seek').oninput=e=>{play(false);seek(Number(e.target.value));};
+el('rate').onchange=e=>state.rate=Number(e.target.value);
+el('quality').onchange=e=>{state.quality=e.target.value;render();};el('perf').onchange=e=>{state.performance=e.target.checked;render();};el('contention').onchange=e=>{state.contention=Number(e.target.value);render();};el('drawTrail').onchange=e=>{state.drawTrail=e.target.checked;render();};
+document.addEventListener('keydown',e=>{if(e.target.closest?.('input,select,button'))return;if(e.code==='Space'){e.preventDefault();toggle();}if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}});
+window.CARD_MOTION_LAB={SCENES,choose,seek,step,metrics:(k,t,opts)=>{const v=poolsAt(k,t,opts);return {c:v.c,b:v.b,quota:v.quota,dropped:v.dropped,slots:v.nodes.length};}};
+choose('draw',false);requestAnimationFrame(rl);
+</script>
+</body></html>

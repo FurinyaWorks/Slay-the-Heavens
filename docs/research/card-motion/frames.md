@@ -48,7 +48,7 @@
 | --- | --- |
 | [Interface In Game：Clash/Player Turn 片源索引](https://interfaceingame.com/games/slay-the-spire/) | Clash f222–267：常规打出后暖色归堆弧，牌到堆后尾光仍短暂可见。不是独立转圈的四角星。 |
 | [Interface In Game：Player Turn 原文件](https://interfaceingame.com/wp-content/uploads/slay-the-spire/slay-the-spire-player-turn.mp4) | f66–124 亮线右→左对应洗牌；正常左→手的小牌轨迹另计，不从这里推导统一抽牌长尾。 |
-| Steam Defect 片段（此前读回的 Tempest+ 样本） | 消耗先变暗冒烟，再出现暖红余烬；f84 约 (360,52)→f96 约 (377,36)，f99 未明确匹配。该文件入口未在本快照恢复，不用这行作为可独立复验的唯一证据；Miracle 可复查。 |
+| [Steam Defect 原文件（Tempest+ 样本）](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/646570/extras/0987db54b13ba1d6da13080e0354ddf0.mp4?t=1774015376) | 消耗先变暗冒烟，再出现暖红余烬；f84 约 (360,52)→f96 约 (377,36)，f99 未明确匹配。文件与 PTS 已从早期档案恢复，见 [元数据](archive/v1/evidence/video-metadata.json)；仍不从画面断言余烬自身旋转。 |
 | [Steam：Silent 原文件](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/646570/extras/525fee3b3fedadeaa101f2abbcf8ffca.mp4?t=1774015376) | f133 瓶先动；f144–145 左右出现另外的绿色卡尾；f149 目标受毒，f168–188 牌已不可见但瓶仍在动。仅说明同屏独立通道，不证明每个残影粒子归属。SHA-256 `ca0337730a3f6ec83889b6cd855f7a8569beecb5d351f5f8e7266f8e669dd108`。 |
 | [Steam：Neow 原文件](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/646570/extras/c3e25cbcf6569e255fd8ed9239216c57.mp4?t=1774015376) | f2–62 内可定位 Defend/Strike 两张牌原位碎裂（关键段 f44–62）。只能判定该剪辑的视觉；“永久从卡组移掉”需另外核对未经剪切的状态。 |
 

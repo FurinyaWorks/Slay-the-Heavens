@@ -1,0 +1,1207 @@
+{
+  "schema": 1,
+  "provenance": "STH 原型设计，非原版实测。坐标基于 900×480。",
+  "timeline_sample_stride_ms": 1,
+  "pool": "28共享模拟；Dot C最大12，非生产测量",
+  "check_count": 53178,
+  "scenes": {
+    "draw": {
+      "label": "抽牌",
+      "route": "抽牌堆 → 手牌",
+      "trigger": "Draw 已提交；视觉从牌堆飞入手牌",
+      "duration_ms": 440,
+      "easing": "出段顺滑加速，入手减速",
+      "keyframes": "0 起牌 · 70 可选淡短尾（STH） · 320 入手 · 390 到位 · 440 光退",
+      "arrival_or_phase_marker_ms": 390,
+      "path_xy": [
+        [
+          105,
+          374
+        ],
+        [
+          116,
+          310
+        ],
+        [
+          297,
+          350
+        ],
+        [
+          450,
+          389
+        ]
+      ],
+      "scale": [
+        0.42,
+        1
+      ],
+      "rotation_radians": [
+        -0.36,
+        0
+      ],
+      "effect_candidates_per_visual": 4,
+      "mock_pool_peak": {
+        "high": {
+          "c": 4,
+          "b": 0,
+          "total": 4,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 4,
+          "b": 0,
+          "total": 4,
+          "drop": 0,
+          "four": 0
+        },
+        "low": {
+          "c": 4,
+          "b": 0,
+          "total": 4,
+          "drop": 0,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 0,
+          "total": 3,
+          "drop": 1,
+          "four": 0
+        },
+        "contention": {
+          "c": 4,
+          "b": 24,
+          "total": 28,
+          "drop": 0,
+          "four": 4
+        },
+        "full": {
+          "c": 4,
+          "b": 28,
+          "total": 28,
+          "drop": 4,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "play": {
+      "label": "出牌",
+      "route": "手牌 → 出牌区",
+      "trigger": "命令已接受；若被拒绝，不产生该动画",
+      "duration_ms": 310,
+      "easing": "快速离手，最后短刹车",
+      "keyframes": "0 离手 · 54 加速 · 220 进出牌区 · 258 到位 · 310 光退",
+      "arrival_or_phase_marker_ms": 258,
+      "path_xy": [
+        [
+          450,
+          389
+        ],
+        [
+          478,
+          310
+        ],
+        [
+          455,
+          173
+        ],
+        [
+          450,
+          154
+        ]
+      ],
+      "scale": [
+        1,
+        1.18
+      ],
+      "rotation_radians": [
+        -0.06,
+        0.03
+      ],
+      "effect_candidates_per_visual": 6,
+      "mock_pool_peak": {
+        "high": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 0,
+          "four": 0
+        },
+        "low": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 0,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 0,
+          "total": 3,
+          "drop": 3,
+          "four": 0
+        },
+        "contention": {
+          "c": 4,
+          "b": 24,
+          "total": 28,
+          "drop": 2,
+          "four": 4
+        },
+        "full": {
+          "c": 4,
+          "b": 28,
+          "total": 28,
+          "drop": 6,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "discard": {
+      "label": "弃牌",
+      "route": "手牌 → 弃牌堆",
+      "trigger": "弃牌已提交；只改变视觉代理",
+      "duration_ms": 360,
+      "easing": "先抬后收，入堆缩小",
+      "keyframes": "0 抬牌 · 64 亮线 · 245 下收 · 312 入堆 · 360 光退",
+      "arrival_or_phase_marker_ms": 312,
+      "path_xy": [
+        [
+          450,
+          389
+        ],
+        [
+          601,
+          233
+        ],
+        [
+          789,
+          254
+        ],
+        [
+          793,
+          375
+        ]
+      ],
+      "scale": [
+        1,
+        0.4
+      ],
+      "rotation_radians": [
+        0,
+        0.51
+      ],
+      "effect_candidates_per_visual": 7,
+      "mock_pool_peak": {
+        "high": {
+          "c": 7,
+          "b": 0,
+          "total": 7,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 7,
+          "b": 0,
+          "total": 7,
+          "drop": 0,
+          "four": 0
+        },
+        "low": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 1,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 0,
+          "total": 3,
+          "drop": 4,
+          "four": 0
+        },
+        "contention": {
+          "c": 4,
+          "b": 24,
+          "total": 28,
+          "drop": 3,
+          "four": 4
+        },
+        "full": {
+          "c": 3,
+          "b": 28,
+          "total": 28,
+          "drop": 7,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "playedDiscard": {
+      "label": "出牌后入弃堆",
+      "route": "出牌区 → 弃牌堆",
+      "trigger": "已出牌的弃牌归属已提交；此路线独立于整手弃牌",
+      "duration_ms": 760,
+      "easing": "先倾转缩小，随后弧飞；卡先停，尾后退",
+      "keyframes": "0 出牌位 · 70 缩倾起段 · 100 亮尾 · 520 入堆 · 760 清屏",
+      "arrival_or_phase_marker_ms": 520,
+      "path_xy": [
+        [
+          450,
+          154
+        ],
+        [
+          521,
+          136
+        ],
+        [
+          768,
+          224
+        ],
+        [
+          793,
+          375
+        ]
+      ],
+      "scale": [
+        1.16,
+        0.32
+      ],
+      "rotation_radians": [
+        0,
+        0.64
+      ],
+      "effect_candidates_per_visual": 7,
+      "mock_pool_peak": {
+        "high": {
+          "c": 7,
+          "b": 0,
+          "total": 7,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 7,
+          "b": 0,
+          "total": 7,
+          "drop": 0,
+          "four": 0
+        },
+        "low": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 1,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 0,
+          "total": 3,
+          "drop": 4,
+          "four": 0
+        },
+        "contention": {
+          "c": 7,
+          "b": 24,
+          "total": 28,
+          "drop": 3,
+          "four": 4
+        },
+        "full": {
+          "c": 7,
+          "b": 28,
+          "total": 28,
+          "drop": 7,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "ret": {
+      "label": "回抽牌堆",
+      "route": "手牌 → 抽牌堆",
+      "trigger": "领域已提交本张牌回抽牌堆",
+      "duration_ms": 430,
+      "easing": "比弃牌更高、更长；最后收束",
+      "keyframes": "0 抬牌 · 76 亮线 · 300 接近 · 372 入堆 · 430 光退",
+      "arrival_or_phase_marker_ms": 372,
+      "path_xy": [
+        [
+          450,
+          389
+        ],
+        [
+          340,
+          185
+        ],
+        [
+          147,
+          202
+        ],
+        [
+          107,
+          374
+        ]
+      ],
+      "scale": [
+        1,
+        0.4
+      ],
+      "rotation_radians": [
+        0,
+        -0.5
+      ],
+      "effect_candidates_per_visual": 7,
+      "mock_pool_peak": {
+        "high": {
+          "c": 7,
+          "b": 0,
+          "total": 7,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 7,
+          "b": 0,
+          "total": 7,
+          "drop": 0,
+          "four": 0
+        },
+        "low": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 1,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 0,
+          "total": 3,
+          "drop": 4,
+          "four": 0
+        },
+        "contention": {
+          "c": 4,
+          "b": 24,
+          "total": 28,
+          "drop": 3,
+          "four": 4
+        },
+        "full": {
+          "c": 2,
+          "b": 28,
+          "total": 28,
+          "drop": 7,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "exhaust": {
+      "label": "消耗",
+      "route": "出牌区 → 消散",
+      "trigger": "消耗已提交；牌面残影无交互，绝不回收实体",
+      "duration_ms": 960,
+      "easing": "牌面先缩暗；热片散开，碎屑晚退",
+      "keyframes": "0 识别牌面 · 82 暗烟起 · 147 火星出现 · 325 牌面退尽 · 960 清场",
+      "arrival_or_phase_marker_ms": 315,
+      "path_xy": [
+        [
+          450,
+          154
+        ],
+        [
+          448,
+          147
+        ],
+        [
+          443,
+          132
+        ],
+        [
+          447,
+          120
+        ]
+      ],
+      "scale": [
+        1.1,
+        0.87
+      ],
+      "rotation_radians": [
+        0.02,
+        -0.09
+      ],
+      "effect_candidates_per_visual": 12,
+      "mock_pool_peak": {
+        "high": {
+          "c": 12,
+          "b": 0,
+          "total": 12,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 9,
+          "b": 0,
+          "total": 9,
+          "drop": 3,
+          "four": 0
+        },
+        "low": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 6,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 0,
+          "total": 3,
+          "drop": 9,
+          "four": 0
+        },
+        "contention": {
+          "c": 10,
+          "b": 24,
+          "total": 28,
+          "drop": 8,
+          "four": 4
+        },
+        "full": {
+          "c": 10,
+          "b": 28,
+          "total": 28,
+          "drop": 12,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "shuffle": {
+      "label": "洗牌",
+      "route": "弃牌堆 → 抽牌堆",
+      "trigger": "领域已经完成确定性乱序，演出不读顺序或 RNG",
+      "duration_ms": 680,
+      "easing": "分节错拍；末三张快速收拢",
+      "keyframes": "0 手牌外收束 · 54/108/162 错拍 · 590 合堆 · 680 光退",
+      "arrival_or_phase_marker_ms": 590,
+      "path_xy": [
+        [
+          793,
+          375
+        ],
+        [
+          653,
+          151
+        ],
+        [
+          241,
+          144
+        ],
+        [
+          107,
+          374
+        ]
+      ],
+      "scale": [
+        0.45,
+        0.42
+      ],
+      "rotation_radians": [
+        0.5,
+        -0.35
+      ],
+      "effect_candidates_per_visual": 4,
+      "mock_pool_peak": {
+        "high": {
+          "c": 12,
+          "b": 0,
+          "total": 12,
+          "drop": 4,
+          "four": 0
+        },
+        "normal": {
+          "c": 9,
+          "b": 0,
+          "total": 9,
+          "drop": 7,
+          "four": 0
+        },
+        "low": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 10,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 0,
+          "total": 3,
+          "drop": 13,
+          "four": 0
+        },
+        "contention": {
+          "c": 12,
+          "b": 24,
+          "total": 28,
+          "drop": 12,
+          "four": 4
+        },
+        "full": {
+          "c": 12,
+          "b": 28,
+          "total": 28,
+          "drop": 16,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "create": {
+      "label": "生成",
+      "route": "空位 → 手牌",
+      "trigger": "新 UID 与目标归属已经由领域创建",
+      "duration_ms": 520,
+      "easing": "显形再归位；不模拟抽牌",
+      "keyframes": "0 空位 · 88 显形 · 165 离源 · 435 入手 · 520 光退",
+      "arrival_or_phase_marker_ms": 435,
+      "path_xy": [
+        [
+          450,
+          180
+        ],
+        [
+          486,
+          159
+        ],
+        [
+          517,
+          269
+        ],
+        [
+          450,
+          389
+        ]
+      ],
+      "scale": [
+        0.55,
+        1
+      ],
+      "rotation_radians": [
+        -0.22,
+        0
+      ],
+      "effect_candidates_per_visual": 6,
+      "mock_pool_peak": {
+        "high": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 0,
+          "four": 0
+        },
+        "low": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 0,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 0,
+          "total": 3,
+          "drop": 3,
+          "four": 0
+        },
+        "contention": {
+          "c": 4,
+          "b": 24,
+          "total": 28,
+          "drop": 2,
+          "four": 4
+        },
+        "full": {
+          "c": 4,
+          "b": 28,
+          "total": 28,
+          "drop": 6,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "copy": {
+      "label": "复制",
+      "route": "源牌旁 → 手牌",
+      "trigger": "领域分配副本 UID；源牌不换实例",
+      "duration_ms": 490,
+      "easing": "副本侧移，源牌保持稳定",
+      "keyframes": "0 源牌保持 · 100 副本分离 · 426 入手 · 490 光退",
+      "arrival_or_phase_marker_ms": 426,
+      "path_xy": [
+        [
+          444,
+          178
+        ],
+        [
+          541,
+          143
+        ],
+        [
+          570,
+          276
+        ],
+        [
+          450,
+          389
+        ]
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation_radians": [
+        0.03,
+        0
+      ],
+      "effect_candidates_per_visual": 6,
+      "mock_pool_peak": {
+        "high": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 0,
+          "four": 0
+        },
+        "low": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 0,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 0,
+          "total": 3,
+          "drop": 3,
+          "four": 0
+        },
+        "contention": {
+          "c": 4,
+          "b": 24,
+          "total": 28,
+          "drop": 2,
+          "four": 4
+        },
+        "full": {
+          "c": 3,
+          "b": 28,
+          "total": 28,
+          "drop": 6,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "special": {
+      "label": "弃牌回手",
+      "route": "弃牌堆 → 手牌",
+      "trigger": "有效回收命令已提交（示例：弃牌堆回手）",
+      "duration_ms": 480,
+      "easing": "先上挑，回手缓停；与抽牌反向不同弧",
+      "keyframes": "0 上挑 · 90 加速 · 340 收手 · 414 到位 · 480 光退",
+      "arrival_or_phase_marker_ms": 414,
+      "path_xy": [
+        [
+          793,
+          375
+        ],
+        [
+          777,
+          196
+        ],
+        [
+          545,
+          224
+        ],
+        [
+          450,
+          389
+        ]
+      ],
+      "scale": [
+        0.41,
+        1
+      ],
+      "rotation_radians": [
+        0.37,
+        0
+      ],
+      "effect_candidates_per_visual": 7,
+      "mock_pool_peak": {
+        "high": {
+          "c": 7,
+          "b": 0,
+          "total": 7,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 7,
+          "b": 0,
+          "total": 7,
+          "drop": 0,
+          "four": 0
+        },
+        "low": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 1,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 0,
+          "total": 3,
+          "drop": 4,
+          "four": 0
+        },
+        "contention": {
+          "c": 4,
+          "b": 24,
+          "total": 28,
+          "drop": 3,
+          "four": 4
+        },
+        "full": {
+          "c": 4,
+          "b": 28,
+          "total": 28,
+          "drop": 7,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "recover": {
+      "label": "消耗区回手",
+      "route": "消耗区 → 手牌",
+      "trigger": "回收命令已提交；保留原 UID，不倒放燃烧",
+      "duration_ms": 520,
+      "easing": "先显形再朝手牌加速，最后缓停",
+      "keyframes": "0 原 UID 已回收 · 75 显形 · 152 离源 · 448 入手 · 520 光退",
+      "arrival_or_phase_marker_ms": 448,
+      "path_xy": [
+        [
+          704,
+          198
+        ],
+        [
+          664,
+          155
+        ],
+        [
+          518,
+          285
+        ],
+        [
+          450,
+          389
+        ]
+      ],
+      "scale": [
+        0.47,
+        1
+      ],
+      "rotation_radians": [
+        0.28,
+        0
+      ],
+      "effect_candidates_per_visual": 5,
+      "mock_pool_peak": {
+        "high": {
+          "c": 5,
+          "b": 0,
+          "total": 5,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 5,
+          "b": 0,
+          "total": 5,
+          "drop": 0,
+          "four": 0
+        },
+        "low": {
+          "c": 5,
+          "b": 0,
+          "total": 5,
+          "drop": 0,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 0,
+          "total": 3,
+          "drop": 2,
+          "four": 0
+        },
+        "contention": {
+          "c": 4,
+          "b": 24,
+          "total": 28,
+          "drop": 1,
+          "four": 4
+        },
+        "full": {
+          "c": 4,
+          "b": 28,
+          "total": 28,
+          "drop": 5,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "cancel": {
+      "label": "取消出牌返手",
+      "route": "出牌预览 → 原手牌槽",
+      "trigger": "取消或命令被拒；领域没有移动，仍为原 UID",
+      "duration_ms": 298,
+      "easing": "短程快速回弹，不跳到牌堆",
+      "keyframes": "0 预览取消 · 100 回行 · 256 回原槽 · 298 稳定",
+      "arrival_or_phase_marker_ms": 256,
+      "path_xy": [
+        [
+          481,
+          253
+        ],
+        [
+          533,
+          285
+        ],
+        [
+          467,
+          356
+        ],
+        [
+          450,
+          389
+        ]
+      ],
+      "scale": [
+        1.08,
+        1
+      ],
+      "rotation_radians": [
+        0.13,
+        0
+      ],
+      "effect_candidates_per_visual": 0,
+      "mock_pool_peak": {
+        "high": {
+          "c": 0,
+          "b": 0,
+          "total": 0,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 0,
+          "b": 0,
+          "total": 0,
+          "drop": 0,
+          "four": 0
+        },
+        "low": {
+          "c": 0,
+          "b": 0,
+          "total": 0,
+          "drop": 0,
+          "four": 0
+        },
+        "performance": {
+          "c": 0,
+          "b": 0,
+          "total": 0,
+          "drop": 0,
+          "four": 0
+        },
+        "contention": {
+          "c": 0,
+          "b": 24,
+          "total": 24,
+          "drop": 0,
+          "four": 0
+        },
+        "full": {
+          "c": 0,
+          "b": 28,
+          "total": 28,
+          "drop": 0,
+          "four": 0
+        }
+      },
+      "logic_commit": "无领域状态变更，仍留原手牌槽",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "shuffleStay": {
+      "label": "同堆洗牌",
+      "route": "抽牌堆 ↺ 抽牌堆",
+      "trigger": "领域已乱序；演出不读真实牌序或 RNG",
+      "duration_ms": 380,
+      "easing": "只做原地小收拢，不飞越战场",
+      "keyframes": "0 启动 · 70/95/120 三次小错拍 · 340 归堆 · 380 稳定",
+      "arrival_or_phase_marker_ms": 340,
+      "path_xy": [
+        [
+          104,
+          375
+        ],
+        [
+          62,
+          335
+        ],
+        [
+          146,
+          335
+        ],
+        [
+          104,
+          375
+        ]
+      ],
+      "scale": [
+        0.45,
+        0.42
+      ],
+      "rotation_radians": [
+        -0.18,
+        0.19
+      ],
+      "effect_candidates_per_visual": 0,
+      "mock_pool_peak": {
+        "high": {
+          "c": 0,
+          "b": 0,
+          "total": 0,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 0,
+          "b": 0,
+          "total": 0,
+          "drop": 0,
+          "four": 0
+        },
+        "low": {
+          "c": 0,
+          "b": 0,
+          "total": 0,
+          "drop": 0,
+          "four": 0
+        },
+        "performance": {
+          "c": 0,
+          "b": 0,
+          "total": 0,
+          "drop": 0,
+          "four": 0
+        },
+        "contention": {
+          "c": 0,
+          "b": 24,
+          "total": 24,
+          "drop": 0,
+          "four": 0
+        },
+        "full": {
+          "c": 0,
+          "b": 28,
+          "total": 28,
+          "drop": 0,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "burst": {
+      "label": "连续抽牌 ×5",
+      "route": "抽牌堆 → 手牌扇形",
+      "trigger": "抽 5 张已提交；错拍不阻塞输入或领域",
+      "duration_ms": 760,
+      "easing": "首张建立方向，后张交错，末张稳定",
+      "keyframes": "0/78/156/234/312 分批起飞 · 702 最后入手 · 752 光退",
+      "arrival_or_phase_marker_ms": 702,
+      "path_xy": {
+        "derive_from": "draw",
+        "destination": "[333+i*58,389+abs(i-2)*8]",
+        "i": "0–4",
+        "stagger_ms": 78
+      },
+      "scale": null,
+      "rotation_radians": null,
+      "effect_candidates_per_visual": null,
+      "mock_pool_peak": {
+        "high": {
+          "c": 12,
+          "b": 0,
+          "total": 12,
+          "drop": 8,
+          "four": 0
+        },
+        "normal": {
+          "c": 9,
+          "b": 0,
+          "total": 9,
+          "drop": 11,
+          "four": 0
+        },
+        "low": {
+          "c": 6,
+          "b": 0,
+          "total": 6,
+          "drop": 14,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 0,
+          "total": 3,
+          "drop": 17,
+          "four": 0
+        },
+        "contention": {
+          "c": 12,
+          "b": 24,
+          "total": 28,
+          "drop": 16,
+          "four": 4
+        },
+        "full": {
+          "c": 12,
+          "b": 28,
+          "total": 28,
+          "drop": 20,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    },
+    "combo": {
+      "label": "联调 · 出牌 / 命中 / 消耗",
+      "route": "手牌 → 出牌区 → 消散",
+      "trigger": "出牌/消耗按领域原有顺序提交；命中仅为模拟视觉事件",
+      "duration_ms": 1460,
+      "easing": "触及命中时短停，消耗到尾独立推进",
+      "keyframes": "0 出牌 · 240 命中标记 · 240–300 停顿 · 410 消耗 · 1370 余烬退尽",
+      "arrival_or_phase_marker_ms": 735,
+      "path_xy": {
+        "derive_from": [
+          "play",
+          "exhaust"
+        ],
+        "at_ms": [
+          0,
+          410
+        ]
+      },
+      "scale": null,
+      "rotation_radians": null,
+      "effect_candidates_per_visual": null,
+      "mock_pool_peak": {
+        "high": {
+          "c": 12,
+          "b": 6,
+          "total": 16,
+          "drop": 0,
+          "four": 0
+        },
+        "normal": {
+          "c": 9,
+          "b": 6,
+          "total": 15,
+          "drop": 3,
+          "four": 0
+        },
+        "low": {
+          "c": 6,
+          "b": 6,
+          "total": 12,
+          "drop": 6,
+          "four": 0
+        },
+        "performance": {
+          "c": 3,
+          "b": 6,
+          "total": 9,
+          "drop": 9,
+          "four": 0
+        },
+        "contention": {
+          "c": 12,
+          "b": 24,
+          "total": 28,
+          "drop": 6,
+          "four": 4
+        },
+        "full": {
+          "c": 12,
+          "b": 28,
+          "total": 28,
+          "drop": 10,
+          "four": 0
+        }
+      },
+      "logic_commit": "t=0 之前或同拍由现有领域完成；原型不执行任何领域命令",
+      "completion": "实体进入目标显示位或牌面退尽；装饰到各自截止时间归还共享预算；领域不等待"
+    }
+  }
+}
