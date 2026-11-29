@@ -2649,18 +2649,33 @@ const intentVisibilityComparisonBackflow=Object.freeze([
   "path": "tests/helpers/integrated-ci-source.mjs",
   "beforeSha256": "2f7542fdeebd2b7fa58080883efa3d40f52bfc59199bc5a6f6711c86a6df76b0",
   "beforeBlob": "88a42e54559e7fe5c900d0f00439755a9cd57d64",
-  "afterSha256": "059ffa2a196d392ae345ce8d0e2a010bb46724365cac0735f6b75ab6becc37d3",
-  "afterBlob": "0b7a76fdaa14ddf358053096251b0ec1ed39a7f9",
+  "afterSha256": "f923c4a636bea1d1da7ea5711e31907bef8d39a15a69646077ea6a468636f209",
+  "afterBlob": "98d3b98c771512ddd396ab594d9d182b8ca05d32",
   "hunks": [
    {
-    "at": 105,
-    "before": " 'tests/helpers/intent-visibility-vm.mjs':{\n  sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',\n },",
-    "after": " 'tests/helpers/intent-visibility-vm.mjs':{\n  sha256:'7af31468e561f257c14cd6989f8e423c5d4d060933a60197355f6fb0a86026f5',gitBlob:'75774b4947b1a5e7fa23dfbc90da8c8007484a0b',\n },"
+    "at": 58,
+    "before": "const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\nconst integratedEvidenceSuccessors=Object.freeze({",
+    "after": "const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\nconst integratedEvidenceSuccessors=Object.freeze({"
    },
    {
-    "at": 141,
+    "at": 105,
+    "before": " 'tests/deck-browser-reveal-reuse.test.mjs':jsInventorySuccessors['tests/deck-browser-reveal-reuse.test.mjs'],\n 'tests/helpers/intent-visibility-vm.mjs':{\n  sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',\n },",
+    "after": " 'tests/deck-browser-reveal-reuse.test.mjs':jsInventorySuccessors['tests/deck-browser-reveal-reuse.test.mjs'],\n [intentVisibilityVm]:{\n  sha256:'7af31468e561f257c14cd6989f8e423c5d4d060933a60197355f6fb0a86026f5',gitBlob:'75774b4947b1a5e7fa23dfbc90da8c8007484a0b',\n },"
+   },
+   {
+    "at": 142,
     "before": " if(!exactSourceMatches(source,binding))return false;\n if(path!==relicCloseoutOwner&&path!=='.release-please-manifest.json'&&path!=='scripts/verify-delivery.mjs')return true;\n const lf=norm(source);",
-    "after": " if(!exactSourceMatches(source,binding))return false;\n if(path!==relicCloseoutOwner&&path!=='.release-please-manifest.json'&&path!=='scripts/verify-delivery.mjs'\n   &&path!=='tests/helpers/intent-visibility-vm.mjs')return true;\n const lf=norm(source);"
+    "after": " if(!exactSourceMatches(source,binding))return false;\n if(path!==relicCloseoutOwner&&path!=='.release-please-manifest.json'&&path!=='scripts/verify-delivery.mjs'\n   &&path!==intentVisibilityVm)return true;\n const lf=norm(source);"
+   },
+   {
+    "at": 184,
+    "before": "export function assertIntegratedCurrent(read=readFileSync){\n const rawRead=assertReleaseBootstrapCiCurrent(read);",
+    "after": "export function assertIntegratedCurrent(read=readFileSync){\n const readLive=read;\n const rawRead=assertReleaseBootstrapCiCurrent(read);"
+   },
+   {
+    "at": 189,
+    "before": "  const binding=integratedEvidenceSuccessors[path];\n  const raw=binding?rawRead(path,'utf8'):read(path,'utf8');\n  let source=path==='package.json'?checkedActorAlphaBuildPredecessor(path,raw):raw;",
+    "after": "  const binding=integratedEvidenceSuccessors[path];\n  const current=binding?rawRead:read;\n  const raw=(path===intentVisibilityVm?readLive:current)(path,'utf8');\n  let source=path==='package.json'?checkedActorAlphaBuildPredecessor(path,raw):raw;"
    }
   ]
  }
