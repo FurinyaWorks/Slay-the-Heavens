@@ -44,6 +44,11 @@ if pcall(collectgarbage,'collect') then
     collectgarbage('collect')
     print('AUD08 previous battle reachable '..tostring(old[1]~=nil))
     assert(not old[1],'closed pile retained the previous battle')
+else
+    local bookmark=deck.savedPage
+    local mode=bookmark and getmetatable(bookmark)
+    assert(not bookmark or bookmark.battle~=old[1] or mode and mode.__mode:find('v'),
+        'closed pile has a strong bookmark reference to the previous battle')
 end
 openPile()
 assert(deck.pageIndex==1,'new battle inherited the old page')
