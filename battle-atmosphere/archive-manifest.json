@@ -1,0 +1,471 @@
+{
+  "frozenCommit": "30002e5e201dfc6a021fda4345788d7940a41667",
+  "fileCount": 93,
+  "files": [
+    {
+      "path": "battle-atmosphere/README.md",
+      "bytes": 6377,
+      "gitBlob": "45d2a601542272288f58b7a479115f49b1af8a6c"
+    },
+    {
+      "path": "battle-atmosphere/REPLICATION-GATE.md",
+      "bytes": 5172,
+      "gitBlob": "edddf6c45b397c4b08fbc9f356ed74694ea414d0"
+    },
+    {
+      "path": "battle-atmosphere/act1/AMBIENT-REVIEW.md",
+      "bytes": 1908,
+      "gitBlob": "e1d9dd7e7ba02f08637724519e8f36f4d7b50964"
+    },
+    {
+      "path": "battle-atmosphere/act1/BLIND-REVIEW.md",
+      "bytes": 1728,
+      "gitBlob": "5ed0766bb99e51367d10a7490a3ea9c7c356d611"
+    },
+    {
+      "path": "battle-atmosphere/act1/README.md",
+      "bytes": 5325,
+      "gitBlob": "87246ebaabef18a7a34ee365d6e3ea0c3ddedb09"
+    },
+    {
+      "path": "battle-atmosphere/act1/ambient-r2/README.md",
+      "bytes": 2125,
+      "gitBlob": "1f853dc3c8a3d511327d3c71cd00bcc08154a210"
+    },
+    {
+      "path": "battle-atmosphere/act1/ambient-r2/browser-receipt.json",
+      "bytes": 3476,
+      "gitBlob": "5a8192767cc13f8bcd68645fffc30c9789e5ad33"
+    },
+    {
+      "path": "battle-atmosphere/act1/ambient-r2/build.py",
+      "bytes": 1636,
+      "gitBlob": "8a767a491911b21cf7b87413fdc95a301183bbec"
+    },
+    {
+      "path": "battle-atmosphere/act1/ambient-r2/smoke.cjs",
+      "bytes": 7489,
+      "gitBlob": "5dd5524a5cda1e76834b3d4c0960131fcca7e4cd"
+    },
+    {
+      "path": "battle-atmosphere/act1/ambient-r2/template.html",
+      "bytes": 8226,
+      "gitBlob": "e83a45891158ab3ea38976b6a1daf938e0ef8448"
+    },
+    {
+      "path": "battle-atmosphere/act1/ambient/browser-receipt.json",
+      "bytes": 505,
+      "gitBlob": "27a5772873b6ff8976f96a6487d70669ff90e5a8"
+    },
+    {
+      "path": "battle-atmosphere/act1/ambient/build.py",
+      "bytes": 1636,
+      "gitBlob": "8a767a491911b21cf7b87413fdc95a301183bbec"
+    },
+    {
+      "path": "battle-atmosphere/act1/ambient/template.html",
+      "bytes": 7015,
+      "gitBlob": "5b95cccd5b97cdbd869bcc58d7c0bb3c963e869b"
+    },
+    {
+      "path": "battle-atmosphere/act1/build-variants.mjs",
+      "bytes": 6470,
+      "gitBlob": "37c3b75058aea63edc76533e2e0833a7171b603f"
+    },
+    {
+      "path": "battle-atmosphere/act1/evidence/capture-viewport-phase0.patch",
+      "bytes": 3045,
+      "gitBlob": "4b24562595af7ab0849852f133476b9b9b799c71"
+    },
+    {
+      "path": "battle-atmosphere/act1/evidence/chromium.json",
+      "bytes": 139,
+      "gitBlob": "edbdeee07844b3bd6a1c408f69c8dfec4f338e7b"
+    },
+    {
+      "path": "battle-atmosphere/act1/evidence/render-1280.json",
+      "bytes": 9053,
+      "gitBlob": "b427800088379aca0bf5c852b8760673926926ed"
+    },
+    {
+      "path": "battle-atmosphere/act1/evidence/render-1560.json",
+      "bytes": 9053,
+      "gitBlob": "3ef7a76d11f2cfeb53d4a3feb18a7e0fbe086a89"
+    },
+    {
+      "path": "battle-atmosphere/act1/evidence/renderer-source-blobs.json",
+      "bytes": 1585,
+      "gitBlob": "ebf8688b897a0e770460117181cda538112770ac"
+    },
+    {
+      "path": "battle-atmosphere/act1/evidence/row-diff-1280.json",
+      "bytes": 3059,
+      "gitBlob": "2762d00e52b6b5a925b491a31f6824ffda1f3934"
+    },
+    {
+      "path": "battle-atmosphere/act1/evidence/row-diff-1560.json",
+      "bytes": 3059,
+      "gitBlob": "a68a6d4b53e782f7e84d569c576ddf39e748dbc8"
+    },
+    {
+      "path": "battle-atmosphere/act1/original-light-observations.md",
+      "bytes": 1744,
+      "gitBlob": "25253a1ea8313d42d017d15c0053a0005465598f"
+    },
+    {
+      "path": "battle-atmosphere/act1/package-study.py",
+      "bytes": 4661,
+      "gitBlob": "353fb14ca647f31df9a1c24f4e1d7740808d3b87"
+    },
+    {
+      "path": "battle-atmosphere/act1/pixel-deltas.json",
+      "bytes": 1127,
+      "gitBlob": "25b9b1b3e5a4fce72778e795e80d293ca3c2d139"
+    },
+    {
+      "path": "battle-atmosphere/act1/render-pinned-host.mjs",
+      "bytes": 8574,
+      "gitBlob": "541b195d0abdb902d19bcf62d21af3b74e760648"
+    },
+    {
+      "path": "battle-atmosphere/act1/smoke-viewer.cjs",
+      "bytes": 3135,
+      "gitBlob": "2ee96bfe452082ed126d24648cec343a9acf303f"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r3/ACCEPTANCE.md",
+      "bytes": 3297,
+      "gitBlob": "7700cafada7938a61eea66361f2a86bb80374370"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r3/RESULT.md",
+      "bytes": 2338,
+      "gitBlob": "abc971dfd15bb532d2cdf23535473d1fa6c20c21"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r3/art.mjs",
+      "bytes": 4589,
+      "gitBlob": "95911d384badf46c02cdf0b672809697987f096a"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r3/audit.py",
+      "bytes": 3137,
+      "gitBlob": "001bd3204a0c82331449674d1e65c8ce0ad7b032"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r3/build.mjs",
+      "bytes": 5622,
+      "gitBlob": "d0d5844afcbcf63161a0097402b81cf802f85a09"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r3/r3/render-1280.json",
+      "bytes": 8409,
+      "gitBlob": "3f6150bb62caac2598744d230ed661f5c3ea41e5"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r3/r3/render-1560.json",
+      "bytes": 8409,
+      "gitBlob": "26eb9451f5c9dcb8e7c53e5f920f775484f13b36"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r3/r3/structure-1280.json",
+      "bytes": 1925,
+      "gitBlob": "2c02f677ad02cd9ca130654ccaa85016c98426a4"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r3/r3/structure-1560.json",
+      "bytes": 1925,
+      "gitBlob": "1dfd7f930ee5694525be2d3413c0a25031761a81"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r3/render.mjs",
+      "bytes": 8574,
+      "gitBlob": "b59d5bd59d888f44e51d6bb4787ee2d5646ed11e"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r4/RESULT.md",
+      "bytes": 1573,
+      "gitBlob": "31ff29e9baa4de396d4fc8737b6086f45c795aa2"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r4/art.mjs",
+      "bytes": 5162,
+      "gitBlob": "b7d2e3da6bdb37e300f9bf0cfc66bcef68bc42d9"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r4/build.mjs",
+      "bytes": 5745,
+      "gitBlob": "d5e6901f9e9365b9c8e8841b71f1d9c3e1619aa5"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r4/evidence/delta-r3-r4.json",
+      "bytes": 6735,
+      "gitBlob": "e3c3a58e048f41f53fb55d0c63322e7acae72b8b"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r4/evidence/render-1280.json",
+      "bytes": 8409,
+      "gitBlob": "390dd63c7c7c7228c0dfb27ad5e48487897aad8a"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r4/evidence/render-1560.json",
+      "bytes": 8409,
+      "gitBlob": "7cc764f21b27c32862468166da4a107c36c96da1"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r4/evidence/structure-1280.json",
+      "bytes": 2085,
+      "gitBlob": "a60be9570eee82b2f19122e35ac7b45873ae7780"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r4/evidence/structure-1560.json",
+      "bytes": 2085,
+      "gitBlob": "c35fba62fc4f9d272f740f74481c9bdf879cc7a5"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r4/render.mjs",
+      "bytes": 8574,
+      "gitBlob": "b59d5bd59d888f44e51d6bb4787ee2d5646ed11e"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r5/RESULT.md",
+      "bytes": 1575,
+      "gitBlob": "2e2616f81ffc1592710d98946942629fa8fbe1e2"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r5/art.mjs",
+      "bytes": 5374,
+      "gitBlob": "d996e6304729c6d06002b643fa36d408fe44eb3b"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r5/build.mjs",
+      "bytes": 5697,
+      "gitBlob": "588aaf5306f976c3d0bdd9784a188e28e9f6c834"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r5/evidence/delta.json",
+      "bytes": 1488,
+      "gitBlob": "1c2fd0a6b7cb4ded0c71a57714b72ac6cebf2cf5"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r5/evidence/render-1280.json",
+      "bytes": 8409,
+      "gitBlob": "e06762f584bdedef910d2aa9bd1b7a0fb4b8a5de"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r5/evidence/render-1560.json",
+      "bytes": 8409,
+      "gitBlob": "e7d9da2ea5571c54fee39330e311f33ec7425881"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r5/evidence/structure-1280.json",
+      "bytes": 2005,
+      "gitBlob": "0336dbc0a220b9fddac9eba6e2c18415724e0bd8"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r5/evidence/structure-1560.json",
+      "bytes": 2005,
+      "gitBlob": "d71c25bfdd84a610914c79e273369063b6a7dd1f"
+    },
+    {
+      "path": "battle-atmosphere/act1/static-r5/render.mjs",
+      "bytes": 8574,
+      "gitBlob": "b59d5bd59d888f44e51d6bb4787ee2d5646ed11e"
+    },
+    {
+      "path": "battle-atmosphere/act1/torch-temporal.jsonl",
+      "bytes": 1305,
+      "gitBlob": "5ecf474480edc48600057d776aa8fe774dddc02b"
+    },
+    {
+      "path": "battle-atmosphere/act1/torch-temporal.py",
+      "bytes": 1098,
+      "gitBlob": "7ce47ce4f2719512bb2e0970ab6cf043e8037d57"
+    },
+    {
+      "path": "battle-atmosphere/act1/variants.json",
+      "bytes": 817,
+      "gitBlob": "aac5790101d895f2eba8045ab84b5ded23e0d852"
+    },
+    {
+      "path": "battle-atmosphere/act1/viewer.template.html",
+      "bytes": 7119,
+      "gitBlob": "c381306d34c7a710e95b5103cb4cc34e278b1d43"
+    },
+    {
+      "path": "battle-atmosphere/act2/STATIC-EVIDENCE.md",
+      "bytes": 3120,
+      "gitBlob": "7a33bdf4ba8464208299e8493574f579ae4c8c9a"
+    },
+    {
+      "path": "battle-atmosphere/act2/firefly/browser-receipt.json",
+      "bytes": 3805,
+      "gitBlob": "f12852794f945dfadde45988c8dd9220d6d844fc"
+    },
+    {
+      "path": "battle-atmosphere/act2/firefly/build.py",
+      "bytes": 1889,
+      "gitBlob": "c1e5fb6662d343c98767ba2e3f944b54f55b13b0"
+    },
+    {
+      "path": "battle-atmosphere/act2/firefly/template.html",
+      "bytes": 9022,
+      "gitBlob": "7e4c4611107e05481b815bd2f8b58e8f23c23ae7"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r1/BLIND-REVIEW.md",
+      "bytes": 959,
+      "gitBlob": "95e797403517f1d96dc05bb493ab4cad1f74fcd7"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r1/art.mjs",
+      "bytes": 3654,
+      "gitBlob": "a1d3576410dc897b08c153cc002d128c3287dd89"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r1/evidence/pixel-deltas.json",
+      "bytes": 802,
+      "gitBlob": "b4d5d2bc74edaeed1dace576f4f8f3018f16fe35"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/README.md",
+      "bytes": 1504,
+      "gitBlob": "5652a9b0fb473c4831746082612b491909943155"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/RESULT.md",
+      "bytes": 1582,
+      "gitBlob": "b5299b3ca3980aee9da981fa18c052d2701fc628"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/art.mjs",
+      "bytes": 3661,
+      "gitBlob": "8c7909e8f3ed0b0947a5b34fbe7b84499dd34930"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/build-variants.mjs",
+      "bytes": 5584,
+      "gitBlob": "de531bdfe74464514e75a3681069c99559de2de6"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/evidence/chromium.json",
+      "bytes": 224,
+      "gitBlob": "ba0df464ed2f53f43bc1c4f503f668c5445e2e33"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/evidence/paint-1280.json",
+      "bytes": 8401,
+      "gitBlob": "be472354cbbd0f185125f23c572da9b4938c5375"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/evidence/paint-1560.json",
+      "bytes": 8401,
+      "gitBlob": "9e831e9eb6cf6df240192e54350c640fa02aef16"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/evidence/r2-over-r1.json",
+      "bytes": 2409,
+      "gitBlob": "e228baf9a1a3901d37d74b533ce5d8aec69a8ac6"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/evidence/row-diff-1280.json",
+      "bytes": 47340,
+      "gitBlob": "f0fef13dc6a3e31c47087f6fcdabf89f9ed52485"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/evidence/row-diff-1560.json",
+      "bytes": 47340,
+      "gitBlob": "0d5100fe94755889bf3efa0dab5eac54b6f8a2ea"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/package.py",
+      "bytes": 4295,
+      "gitBlob": "902f3259f6cb508e12293d600aab99ec0e706286"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/render.mjs",
+      "bytes": 8574,
+      "gitBlob": "b59d5bd59d888f44e51d6bb4787ee2d5646ed11e"
+    },
+    {
+      "path": "battle-atmosphere/act2/static-r2/smoke.cjs",
+      "bytes": 2461,
+      "gitBlob": "3b65f11896c351452b19a23f535158bdf94c388c"
+    },
+    {
+      "path": "battle-atmosphere/coverage-native-spec.json",
+      "bytes": 52247,
+      "gitBlob": "ce051822c580cc4f3a4292f5c874cb096ca59ba4"
+    },
+    {
+      "path": "battle-atmosphere/coverage-native-spec.md",
+      "bytes": 2505,
+      "gitBlob": "06cf9755210ecb448a681aa5ac785376086b5dc1"
+    },
+    {
+      "path": "battle-atmosphere/index.html",
+      "bytes": 48550,
+      "gitBlob": "048c4d0102557e89c468a0d97273d561339c42da"
+    },
+    {
+      "path": "battle-atmosphere/prototype-check.md",
+      "bytes": 981,
+      "gitBlob": "324eee8ce242228de95029b634d1d090e3527495"
+    },
+    {
+      "path": "battle-atmosphere/rebuild-video-evidence.py",
+      "bytes": 3608,
+      "gitBlob": "9e7de3a090c1939e04c82fa291d0a0416aa949e8"
+    },
+    {
+      "path": "battle-atmosphere/reviews/independent-evidence.md",
+      "bytes": 4548,
+      "gitBlob": "af1befb7f40ab16d241f3b3eb35df3789a6b4a5b"
+    },
+    {
+      "path": "battle-atmosphere/reviews/independent-visual.md",
+      "bytes": 3540,
+      "gitBlob": "5360c23fe5e570ec2a4c32c3a0b1cf701ea39c78"
+    },
+    {
+      "path": "battle-atmosphere/sth-baseline.md",
+      "bytes": 11978,
+      "gitBlob": "d07da3689609c9bd8507d6197b11fd900cf59073"
+    },
+    {
+      "path": "battle-atmosphere/sts-source.md",
+      "bytes": 18768,
+      "gitBlob": "139964985ef2246227b986f6960347ee1d3fe541"
+    },
+    {
+      "path": "battle-atmosphere/video-evidence.md",
+      "bytes": 3586,
+      "gitBlob": "1c25a73bc5fa586b681001a4651f9f761c67f1d1"
+    },
+    {
+      "path": "battle-atmosphere/video-followup/README.md",
+      "bytes": 4622,
+      "gitBlob": "c65fa8d8d925d1028c92c763360ac3be897ddd2a"
+    },
+    {
+      "path": "battle-atmosphere/video-followup/ending.md",
+      "bytes": 1815,
+      "gitBlob": "69a2c73931f0b11f1deedf9efca22ab2a350c35b"
+    },
+    {
+      "path": "battle-atmosphere/video-followup/measure.py",
+      "bytes": 3528,
+      "gitBlob": "ba0aa90c839a91aee3bb917d9fc510c57dd3e0b4"
+    },
+    {
+      "path": "battle-atmosphere/video-followup/measurements.json",
+      "bytes": 14649,
+      "gitBlob": "0bf95bb38dabd0043cf6982f3ae100f6da0c6168"
+    },
+    {
+      "path": "battle-atmosphere/video-measurements.json",
+      "bytes": 3195,
+      "gitBlob": "98667cd44f407fe1d696103656327f5b584ba293"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # Battle Atmosphere · 低预算战场氛围
 
+**归档入口：[战斗背景专项成果、证据与复现](ARCHIVE.md)。** 后续工作的第一幕 R3–R5 和第二幕 R2 结论以归档索引链接为准。
+
 > **独立复审：不通过正式背景验收。** 本目录保留探索原型，不建议替换现有底图。见[美术评审](reviews/independent-visual.md)与[证据／平台评审](reviews/independent-evidence.md)。下方为原始研究记录。
 
 **后续同景第一幕试验：** [0 新增控件的对照与盲审](act1/README.md)。
