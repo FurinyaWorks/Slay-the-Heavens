@@ -1,6 +1,60 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { matchesGlob } from 'node:path';
 import test from 'node:test';
-import { compareSamples, lockfileIdentity, parseResources, profiles } from '../../scripts/runtime-baseline/resource-receipt.mjs';
+import { compareSamples, lockfileIdentity, matchingResourceCaps, parseResources, profiles, selectResourceReference } from '../../scripts/runtime-baseline/resource-receipt.mjs';
+
+test('pull requests changing battle scene and viewport inputs run Fast performance diagnostics', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/performance-regression.yml', import.meta.url), 'utf8')
+    .replaceAll('\r\n', '\n');
+  const pullRequest = workflow.match(/^  pull_request:\n((?:    [^\n]*\n)+)/m)?.[1];
+  assert.ok(pullRequest, 'pull_request event');
+  const paths = pullRequest.match(/^    paths:\n((?:      - [^\n]+\n)+)/m)?.[1] ?? '';
+  const patterns = [...paths.matchAll(/^      - '([^']+)'$/gm)].map(([, pattern]) => pattern);
+  const selects = path => patterns.some(pattern => matchesGlob(path, pattern));
+  const existingInputs = [
+    '.github/workflows/performance-regression.yml',
+    'scripts/runtime-baseline/worker.mjs',
+    'scripts/build-ui.mjs',
+    'scripts/monster-art.mjs',
+    'src/lua/abyss_map_ui.lua',
+    'src/lua/abyss_ui.lua',
+    'src/lua/abyss_battle_ui.lua',
+    'src/lua/abyss_deck_ui.lua',
+    'src/lua/abyss_page_reveal.lua',
+    'tests/benchmarks/resource-suite.test.mjs',
+    'tests/release-performance.test.mjs',
+  ];
+  const battlePresentationInputs = [
+    'data/presentation/native-monster-art.json',
+    'data/presentation/ui_theme.json',
+    'data/release/refined-monster-art.json',
+    'scripts/build-native-candidate.mjs',
+    'scripts/native-candidate-scripts.mjs',
+    'scripts/official-assets-layout.mjs',
+    'scripts/refined-release-monsters.mjs',
+    'scripts/v220-battle-scene-geometry.mjs',
+    'scripts/v220-chapter-battle-scenes.mjs',
+    'scripts/viewport-layout.mjs',
+    'src/lua/abyss_actor_motion.lua',
+    'src/lua/abyss_byrd_ground_trial.lua',
+    'src/lua/abyss_card_flow.lua',
+    'src/lua/abyss_chapter_battle_scene.lua',
+    'src/lua/abyss_feedback.lua',
+    'src/lua/abyss_feedback_actor_painter.lua',
+    'src/lua/abyss_game_ui.lua',
+    'src/lua/abyss_game_ui_view.lua',
+    'src/lua/abyss_monster_art.lua',
+    'src/lua/abyss_node_ui_input.lua',
+    'src/lua/abyss_viewport.lua',
+  ];
+  assert.deepEqual([...existingInputs, ...battlePresentationInputs].filter(path => !selects(path)), []);
+  for (const path of ['docs/design/UI_DESIGN.md', 'experiments/byrd-ground-trial/test.mjs',
+    'art/unrelated.png', 'src/lua/abyss_curses.lua']) {
+    assert.equal(selects(path), false, path);
+  }
+  assert.match(workflow, /RESOURCE_MODE: \$\{\{ github\.event_name == 'pull_request' && 'fast' \|\| inputs\.mode \}\}/);
+});
 
 const receipt = [
   'RESOURCE cpu.max 50000 100000',
@@ -69,4 +123,30 @@ test('project SemVer bookkeeping alone preserves dependency pairing', () => {
   assert.notEqual(candidate.raw, baseline.raw);
   assert.equal(candidate.dependencies, baseline.dependencies);
   assert.notEqual(lockfileIdentity(lock('2.1.1', '0.1.6')).dependencies, baseline.dependencies);
+});
+
+test('automatic diagnostics preserve unpaired provenance and explicit mismatches fail before measurement', () => {
+  const candidate = {workloadSha256: 'workload', lockfile: {dependencies: 'dependencies'}};
+  const reference = {...candidate, commit: 'reference'};
+  assert.deepEqual(selectResourceReference(candidate, null), {baseline: null});
+  assert.deepEqual(selectResourceReference(candidate, reference), {baseline: reference});
+  for (const [incompatible, reason] of [
+    [{...reference, workloadSha256: 'other-workload'}, 'Host workload changed; timings cannot be paired'],
+    [{...reference, lockfile: {dependencies: 'other-dependencies'}}, 'Resolved dependency graph changed; timings cannot be paired'],
+  ]) {
+    assert.deepEqual(selectResourceReference(candidate, incompatible, true), {
+      baseline: null, unpairedReference: {...incompatible, reason},
+    });
+    assert.throws(() => selectResourceReference(candidate, incompatible), {message: reason});
+  }
+});
+
+test('the same requested profile cannot pair two different measured default resource limits', () => {
+  const baseline = [{resources: parseResources(receipt, profiles.baseline)}];
+  assert.equal(matchingResourceCaps(baseline, baseline), true);
+  assert.equal(matchingResourceCaps(baseline, []), false);
+  for (const [original, changed] of [['50000', '400000'], ['1073741824', 'max'], ['swap.max 0', 'swap.max max']]) {
+    const candidate = [{resources: parseResources(receipt.replace(original, changed), profiles.baseline)}];
+    assert.equal(matchingResourceCaps(baseline, candidate), false);
+  }
 });

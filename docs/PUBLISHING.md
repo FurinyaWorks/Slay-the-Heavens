@@ -2,6 +2,20 @@
 
 Release 日常修复走受影响 Fast；集成完成才按 [CI 候选入口](CI-FAST.md)冻结准确 HEAD 并显式请求一次 Full。正式上线前须执行 `node scripts/release-ci.mjs verify release/<版本> <候选source SHA>` 并保存通过结果；当前 Release HEAD、候选来源或最新 Full 任一变化即重新验收。Release→master 的必需 Quality 会自动校验同一门禁。此入口不创建 Tag、不自动上传或发布，平台与设备验收仍适用。
 
+同一 `release/v<工程版本>` 或 `hotfix/v<工程版本>` 的冻结 Full 和 Licenses 通过后，从 [GIL build](GIL-CANDIDATE.md) 的成功运行摘要取得唯一正式有声工件。记录工件链接末尾的数字 ID 和 GIL SHA-256。在 **Performance regression** 选该分支运行 `formal`，将该数字填入 `gil_artifact_id`。作业根据已确认的平台发布记录独立解析上个正式工程版本、构建源码、源码树与产物摘要。v2.1.2 与 v2.2.0 的既有基线为公开 v2.1.1 正式构建。作业下载并校验本次候选和上一版正式 GIL，从两份产物读回并执行实际打包的 Lua，使用实际 UI 与模板索引建立离线 Host 夹具。两边沿用同一玩家路径、六档 Docker 实限及三组正反交错配对。归档 `release-performance-<run>-<attempt>` 的 `report.json`、`evidence.json` 及独立复核。日常受影响 PR 执行轻量 Fast，源码重生成结果用于日常离线诊断。
+
+正式资源配对在同一档位的独立 Docker 执行中追加第二幕压力场景，两次执行各留实际资源限制和执行 ID。使用受控的第一幕终点，实际点击继续和地图节点，以固定种子进入三名祈火徒的合法阵型。两侧验证满手、一次实际横扫中三名敌人的重叠受击效果、两次敌人回合及退出。布局合同由冻结 Git 的工程版本选择，并核对已批准场景源码和实际 GIL 读回；分支版本、package.json 与构建回执必须一致。v2.1.x 候选与恢复沿用已发布 v2.1.1 的完整 V25 共享背景，章节槽数严格为 0，必须没有章节宿主及其绘制数据，原共享背景子树必须与固定原包摘要相同。v2.2.x 候选和同包恢复仍须实际绘制批准章节场景的 249 个可见图元，并逐项核对原绘制属性。未知版本、篡改布局、仅在报告中自称旧版或缺场景均拒绝。上一版正式包按其独立发布版本核验。配对结果衡量同一战斗工作负载下整包的成本，保留新增背景引起的信号。连续游玩稳定性仍需单独验收。
+
+正式发布验证入口校验最新成功的 `formal` run、attempt、原始报告和正式 GIL，绑定当前冻结 source SHA、GIL SHA-256 及 Full 的 run、attempt 和 checkout artifact。Full 或 `formal` 新增复跑后，在正式发布 PR 复跑必需的 Quality 检查。实际发布操作人必须在执行官方客户端发布前立即运行 `node scripts/release-ci.mjs verify release/v<工程版本> <候选source SHA>`，保存当时校验结果并使用其中精确 GIL SHA-256。持有本地完整读回审计的独立验证者也可在同一冻结源码工作树执行以下校验。
+
+```sh
+node scripts/runtime-baseline/verify-release-performance.mjs <final.gil> <candidate.json> <audit.json> <report.json>
+```
+
+归档生成的 `build/release-performance-evidence.json`、原始测量和对应运行环境。失败、少档、实限不一致、候选身份不符或不可比均阻塞。六档之外的独立诊断需保存极端内存限制下的 OOM 退出和回到支持档后的完整 Host 复跑。`REVIEW_REQUIRED` 保留原信号，待独立评审核对已知开销、设备预算和候选原因。正式线上门禁还要求真实平台冷暖加载、可点击、帧时间及持续游玩等设备证据，按下文同候选负载门禁执行。
+
+本热修保留原 Quality 作业矩阵，仅在必需 check 所依赖的 impact 作业内接入现有 Hotfix→master 正式发布校验；普通 PR 绿灯不能替代同一冻结源码的正式性能证据。正式 Hotfix 发布使用同仓库 `hotfix/v<工程版本>` → `master` PR，并在官方客户端操作前立即执行 `node scripts/release-ci.mjs verify hotfix/v<工程版本> <候选source SHA>`。沿用既有生产 Environment 审批。历史 Hotfix 继续引用各自归档回执。
+
 正式发布前必须通过[同候选平台负载门禁](PLATFORM_LOAD.md)：对含最终音频/资产的候选执行 `npm run verify:platform-load -- <最终candidate.json> <official-load.json>`，并保留 source SHA、buildId、hash、客户端版本、时间和脱敏原始报告/截图。关卡≤20MB、服务器≤3MB分别核验；关卡>16MB为内部预警。全局/区域静态超标未解决、官方动态四类异常报告缺失、高峰战斗/复杂手牌/敌人特效并发/切换/重复进出未覆盖、官方试玩上传与启动操作或必要手机验收未完成，状态必须BLOCKED/UNVERIFIED，禁止发布。静态/动态推荐指标与平台禁止上传的硬限分别记录，不能提高负载需求档位掩盖问题。CI通过、旧候选基线8.96MB/0.01MB或GIL文件大小均不构成新候选放行证据。发布仍由人完成。
 
 > 名称更新：2026-10-24，用户确认正式名称《杀戮原塔2》（原名《杀戮深渊》）。其余流程更新：2026-10-22。适用：原神国服 7.1「千星之约·奇域创作大赛」。执行对应 TASK-1、TASK-18、TASK-19、TASK-6、TASK-20、TASK-21。**这是一份人工执行的发布流程，不表示已成功投稿。**
