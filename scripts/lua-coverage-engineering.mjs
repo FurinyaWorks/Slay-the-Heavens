@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
-import { qualityContract } from './check-engineering-quality.mjs';
+import { policyErrors, qualityContract } from './check-engineering-quality.mjs';
+import { compareDiagnostics } from './check-lua-static.mjs';
 import { sha256 } from './evidence-files.mjs';
 import { measureSources } from './lua-quality-metrics.mjs';
 
@@ -8,6 +9,14 @@ const normalize = text => text.replaceAll('\r\n', '\n');
 const inputs = ['.luacheckrc', 'config/lua-tools.json', 'scripts/check-lua-static.mjs',
   'scripts/lua-quality-metrics.mjs', 'scripts/check-engineering-quality.mjs',
   'scripts/check-engineering.mjs', 'package.json', 'package-lock.json'];
+const lintBaseline = 'config/luacheck-baseline.json';
+
+function isOrdinaryWarning(row, sources) {
+  return row && Object.keys(row).length === 5 && typeof row.file === 'string'
+    && Object.hasOwn(sources, row.file) && Number.isSafeInteger(row.line) && row.line > 0
+    && Number.isSafeInteger(row.column) && row.column > 0 && typeof row.message === 'string'
+    && typeof row.code === 'string' && /^W[2-6]\d{2}$/.test(row.code) && row.code !== 'W561';
+}
 
 export function reuseEngineeringComplexity(file, expectedHash, { sources, context, producer }) {
   const reject = reason => { throw new Error(`Engineering coverage evidence unavailable: ${reason}`); };
@@ -18,8 +27,9 @@ export function reuseEngineeringComplexity(file, expectedHash, { sources, contex
   const report = JSON.parse(bytes);
   const snapshot = report?.snapshot;
   if (report?.revision !== context.identity.revision || report.schemaVersion !== 1
-    || report.mode !== 'report-only' || report.status !== 'reported'
-    || !Array.isArray(report.errors) || report.errors.length || snapshot?.mode !== 'report-only'
+    || report.mode !== 'report-only' || !['reported', 'failed'].includes(report.status)
+    || !Array.isArray(report.errors) || Boolean(report.errors.length) !== (report.status === 'failed')
+    || snapshot?.mode !== 'report-only'
     || snapshot.schemaVersion !== 1 || !isDeepStrictEqual(snapshot.contract, qualityContract)) {
     reject('report checkout, status or measurement contract differs');
   }
@@ -33,9 +43,33 @@ export function reuseEngineeringComplexity(file, expectedHash, { sources, contex
     || report.tools.parser !== `luaparse@${context.tools.luaparse}`) {
     reject('producer or pinned Luacheck/parser identity differs');
   }
-  for (const input of inputs) {
-    if (report.inputs?.[input] !== sha256(normalize(readFileSync(input, 'utf8')))) {
+  const verifiedInput = input => {
+    const source = normalize(readFileSync(input, 'utf8'));
+    if (report.inputs?.[input] !== sha256(source)) {
       reject(`detector input differs: ${input}`);
+    }
+    return source;
+  };
+  for (const input of inputs) verifiedInput(input);
+  if (report.status === 'failed') {
+    verifiedInput('config/architecture.json');
+    verifiedInput('scripts/check-architecture.mjs');
+    const baseline = JSON.parse(verifiedInput(lintBaseline));
+    const policyText = normalize(readFileSync('config/engineering-quality-policy.json', 'utf8'));
+    const policy = JSON.parse(policyText);
+    if (policyErrors(report.inputs, policy).length || !isDeepStrictEqual(report.activePolicy,
+      { sourceRevision: policy.sourceRevision, sha256: sha256(policyText), inputs: policy.inputs })) {
+      reject('active detection policy differs');
+    }
+    if (!Array.isArray(report.architecture?.errors) || report.architecture.errors.length
+      || !Array.isArray(snapshot.diagnostics) || !Array.isArray(baseline?.diagnostics)
+      || !snapshot.diagnostics.every(row => isOrdinaryWarning(row, sources))) {
+      reject('failed report contains invalid or non-ordinary static diagnostics or architecture errors');
+    }
+    const unexpected = compareDiagnostics(snapshot.diagnostics, baseline.diagnostics)
+      .map(row => ({ ...row, message: `Existing static gate: ${row.message}` }));
+    if (!isDeepStrictEqual(report.errors, unexpected)) {
+      reject('failed report errors do not exactly match unexpected ordinary static warnings');
     }
   }
 
@@ -73,5 +107,5 @@ export function reuseEngineeringComplexity(file, expectedHash, { sources, contex
   if (measurements.errors.length || !isDeepStrictEqual(measurements.modules, modules)) {
     reject('current AST inventory or function identity differs');
   }
-  return { measurements, tool };
+  return { measurements, tool, reportStatus: report.status, reportErrorCount: report.errors.length };
 }

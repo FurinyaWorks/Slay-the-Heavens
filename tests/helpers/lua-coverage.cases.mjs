@@ -231,7 +231,10 @@ test('authenticated engineering rows must match the exact producer, inputs and l
   }
   const exact = save(clean);
   const run = digest => reuseEngineeringComplexity(file, digest, { sources, context, producer });
-  assert.deepEqual(run(exact).measurements, metrics);
+  const reported = run(exact);
+  assert.deepEqual(reported.measurements, metrics);
+  assert.equal(reported.reportStatus, 'reported');
+  assert.equal(reported.reportErrorCount, 0);
   assert.throws(() => run('0'.repeat(64)), /report SHA-256/);
   const changedComplexity = structuredClone(clean);
   changedComplexity.snapshot.modules[0].functions[1].complexity++;
@@ -249,6 +252,43 @@ test('authenticated engineering rows must match the exact producer, inputs and l
     [report => { report.coverage.functions++; }, /coverage counts/]
   ]) {
     const report = structuredClone(clean);
+    tamper(report);
+    assert.throws(() => run(save(report)), problem);
+  }
+
+  const policyText = readFileSync('config/engineering-quality-policy.json', 'utf8').replaceAll('\r\n', '\n');
+  const policy = JSON.parse(policyText);
+  const failed = structuredClone(clean);
+  failed.status = 'failed';
+  failed.architecture = { errors: [] };
+  failed.activePolicy = { sourceRevision: policy.sourceRevision, sha256: sha256(policyText), inputs: policy.inputs };
+  for (const input of ['config/luacheck-baseline.json', 'config/architecture.json', 'scripts/check-architecture.mjs']) {
+    failed.inputs[input] = sha256(readFileSync(input, 'utf8').replaceAll('\r\n', '\n'));
+  }
+  const warning = { file: main, line: 2, column: 1, code: 'W431', message: 'shadowing upvalue' };
+  const another = { ...warning, line: 3, code: 'W432' };
+  failed.snapshot.diagnostics = [warning, warning, another];
+  failed.errors = failed.snapshot.diagnostics.map(row => ({ ...row, message: `Existing static gate: ${row.message}` }));
+  const reused = run(save(failed));
+  assert.deepEqual(reused.measurements, metrics);
+  assert.equal(reused.reportStatus, 'failed');
+  assert.equal(reused.reportErrorCount, failed.errors.length);
+
+  for (const [tamper, problem] of [
+    [report => { report.inputs['config/luacheck-baseline.json'] = 'foreign'; }, /detector input.*luacheck-baseline/],
+    [report => { report.activePolicy.sha256 = 'foreign'; }, /active detection policy/],
+    [report => { report.architecture.errors.push({ message: 'Architecture invalid' }); }, /architecture errors/],
+    ...['W113', 'E011', 'W561', 'W999'].map(code => [report => {
+      const invalid = { ...warning, code };
+      report.snapshot.diagnostics.push(invalid);
+      report.errors.push({ ...invalid, message: `Existing static gate: ${invalid.message}` });
+    }, /non-ordinary/]),
+    [report => { report.errors.shift(); }, /do not exactly match/],
+    [report => { report.errors.reverse(); }, /do not exactly match/],
+    [report => { report.errors.push({ message: 'Extra tool or AST error' }); }, /do not exactly match/],
+    [report => { report.snapshot.modules[0].functions[1].endLine++; }, /AST inventory/]
+  ]) {
+    const report = structuredClone(failed);
     tamper(report);
     assert.throws(() => run(save(report)), problem);
   }

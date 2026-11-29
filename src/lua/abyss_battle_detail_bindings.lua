@@ -147,7 +147,8 @@ function M.install(owner, _ownership, host, dependencies)
             local info=owner.info
             if not (hoverSlot and info and info.press) then return false end
             if info.source==control and event and info.press.touch==event.touchId then
-                local _,_,handFocus=dependencies.closeInfo()
+                local closed,_,handFocus=dependencies.closeInfo()
+                if not closed then return true end
                 if info.kind=='card' then owner:renderCardReadClose(info,handFocus) else owner:render(true) end
             end
             return true

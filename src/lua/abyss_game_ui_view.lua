@@ -292,17 +292,43 @@ function M.suspendBattle(self,openingCovered)
         end
 end
 
+local function battlePagePhase(run)
+    return run and (run.phase=='combat' or run.phase=='reward')
+end
+
 local function stableBattleRecovery(self,run,active)
     local view=self.battleUI
-    if not (active and view.active and run and run.phase=='combat' and run.combat==self.presentedBattle
+    if not (active and view.active and battlePagePhase(run) and run.combat==self.presentedBattle
         and view.viewRun==run and view.viewBattle==run.combat) then return end
     local battle,revision=run.combat,view.rewardRender
     return function()
-        if self.mode=='battle' and self.run==run and view.run==run and run.phase=='combat'
+        if self.mode=='battle' and self.run==run and view.run==run and battlePagePhase(run)
             and run.combat==battle and view.active and view.rewardRender==revision then
             view:render()
         end
     end
+end
+
+local function visibilityRunCurrent(self,run,battle)
+    return not self.disabled and self.run==run and (not run or run.combat==battle)
+end
+
+local function retireSupersededProjection(self,run)
+    local view,deck=self.battleUI,self.deckUI
+    local battle,revision=run and run.combat,view.rewardRender
+    local mode,session,visible=self.mode,deck.openSession,deck.visible
+    if not view:retireSupersededActors(run) then return true end
+    -- Native destruction can reenter the Host or tear down every panel.
+    return visibilityRunCurrent(self,run,battle) and view.run==run
+        and view.rewardRender==revision and self.mode==mode and deck.openSession==session and deck.visible==visible
+end
+
+local function siblingFailureRecovery(self,deckOpen,recover)
+    if deckOpen and self.mode=='battle' then
+        -- The native setter can replace the Run or encounter before throwing.
+        return function()self.battleUI:retireSupersededActors(self.run)end
+    end
+    return recover
 end
 
 local function recoverBattleVisibility(recover,callback,...)
@@ -367,15 +393,21 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
     end
     return function(run,inMenu,deckOpen,potionOpen,blocked)
             visibilityPass=visibilityPass+1
-            local pass=visibilityPass
+            local pass,battle=visibilityPass,run and run.combat
             if syncNative then syncNative(run) end
             menu:SetVisible(inMenu and not self.characterOpen and not self.easterEggOpen)
+            if visibilityPass~=pass or not visibilityRunCurrent(self,run,battle) then
+                return nil,nil,false
+            end
+            if not retireSupersededProjection(self,run) or visibilityPass~=pass then return nil,nil,false end
             local active=self.mode=='battle' and not deckOpen and not potionOpen and not blocked
             -- A stable battle can paint after the native callbacks, while deck cover
             -- continues to carry its own projection validity check.
             local recover=stableBattleRecovery(self,run,active)
             local coveredPaint=refreshBattleVisibility(run,deckOpen,potionOpen,active,pass,recover)
-            recoverBattleVisibility(recover,refreshSiblingVisibility,run,deckOpen,potionOpen,blocked)
+            if visibilityPass~=pass or not visibilityRunCurrent(self,run,battle) then return nil,nil,false end
+            local onFailure=siblingFailureRecovery(self,deckOpen,recover)
+            recoverBattleVisibility(onFailure,refreshSiblingVisibility,run,deckOpen,potionOpen,blocked)
             return coveredPaint,recover
         end
 end
@@ -796,7 +828,8 @@ function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleS
             local blocked=overlaysBlocked() or covering
             local returnAvailable=syncRewardReturn(run,deckOpen,potionOpen,blocked,covering)
             refreshUtilities(run,inMenu,deckOpen,potionOpen,blocked,returnAvailable)
-            local coveredPaint,recoverBattle=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)
+            local coveredPaint,recoverBattle,current=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)
+            if current==false then return end
             renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,coveredPaint,recoverBattle)
             bgm:update(self.settlementRequested and "stop" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))
             present()

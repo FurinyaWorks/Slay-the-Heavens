@@ -2852,7 +2852,31 @@ function beforeHostedRewardLaneFixture(path,source){
 
 // Retain at most one verified byte-for-byte projection per declared path.
 const lastVerifiedProjection=new Map();
+const nativeRebuildToolchain=Object.freeze({
+ "path": "tests/helpers/native-toolchain-fixture.mjs",
+ "beforeSha256": "59a9c6a50e488598acc03e5782a8f4ed6bab8b74cda899f18a0b06ca7b4fdcdc",
+ "beforeBlob": "a5762fb74c71698e81c50ced15e5faf0cca8d299",
+ "afterSha256": "cc6a8fbf8f6f214ff903a0c6d184cdc40af8091814fe68e337dac997eb462a2a",
+ "afterBlob": "e48f15420b80a609b6f8e03a8da3528b298f1787",
+ "hunks": [
+  {
+   "at": 67,
+   "before": " if(!Object.hasOwn(indices,name))throw Error('Unregistered native template '+name);\n return {mapPath,templateIndex:indices[name]};\n}",
+   "after": " if(!Object.hasOwn(indices,name))throw Error('Unregistered native template '+name);\n const templateIndex=name==='AbyssBattlePileCard'&&scenario().aliasedDeckTemplate?indices.AbyssMonsterActor:indices[name];\n return {mapPath,templateIndex};\n}"
+  }
+ ]
+});
+function beforeNativeRebuildToolchain(path,source){
+ const row=nativeRebuildToolchain;
+ if(path!==row.path||typeof source!=='string')return source;
+ const lf=source.replaceAll('\r\n','\n');
+ if((source!==lf&&source!==lf.replaceAll('\n','\r\n'))||!exactSourceMatches(lf,{sha256:row.afterSha256,gitBlob:row.afterBlob}))return source;
+ const prior=restoreExactFixtureHunks(row,path,lf);
+ return source===lf?prior:prior.replaceAll('\n','\r\n');
+}
+
 export function beforeCurrentReplayFixes(path, source){
+ source=beforeNativeRebuildToolchain(path,source);
  source=beforeHostedRewardLaneFixture(path,source);
  source=beforeActorFocusDetailRepair(path,source);
  source=beforeGameUiPortraitTrace(path,source);

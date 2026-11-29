@@ -339,9 +339,9 @@ async function main(args) {
     result.errors.push('Coverage traces contain foreign production source paths');
   }
   const complexityStarted = Date.now();
-  let measurements, tool;
+  let measurements, tool, reportStatus, reportErrorCount;
   if (evidence) {
-    ({ measurements, tool } = reuseEngineeringComplexity(evidence, evidenceHash,
+    ({ measurements, tool, reportStatus, reportErrorCount } = reuseEngineeringComplexity(evidence, evidenceHash,
       { sources, context, producer: observed.producer }));
   } else {
     const staticResult = runStatic(['--max-cyclomatic-complexity', '0', '--only', '561']);
@@ -356,7 +356,8 @@ async function main(args) {
   const ranked = functions.filter(f => f.crap !== null).sort((a,b) => b.crap - a.crap);
   const report = { mode: 'report-only', identity, tools: { ...tools,
     luacheck: tool.version, luacheckSha256: tool.sha256 },
-    complexityEvidence: evidence ? { origin: 'engineering-report', sha256: evidenceHash, elapsedMs: complexityMs }
+    complexityEvidence: evidence ? { origin: 'engineering-report', sha256: evidenceHash, reportStatus,
+      reportErrorCount, elapsedMs: complexityMs }
       : { origin: 'local-luacheck', elapsedMs: complexityMs },
     ...(merge ? { shards: { count, workers, variant, plan: plan.digest, sourceInventory: context.sources, producer: observed.producer } } : {}),
     suite: { kind: 'raw-lua-fixtures', selection: options.has('--suite') ? 'explicit' : 'all-raw',

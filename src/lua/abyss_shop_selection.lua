@@ -70,10 +70,14 @@ local function bindOutside(state, owner, hit, clickEvent, cursor, platform, curr
     end)
 end
 
-function M.new(owner, root, options)
+function M.new(owner, root, options, refreshSelection)
     local state = { entries = {}, scales = {}, revision = 0 }
     local retry = {}
     local function mobile() return options.touchScreen and options.touchScreen() == true end
+    local function refresh(previous)
+        if mobile() and refreshSelection then refreshSelection(previous)
+        else owner:render() end
+    end
     local function current(q)
         if not q or not owner.visible or owner.run ~= q.run or owner.map ~= q.map
             or owner.mode ~= 'main' or owner.run.phase ~= 'node' or owner.run.nodeFlow ~= q.flow
@@ -126,13 +130,14 @@ function M.new(owner, root, options)
                 state.selected = nil
                 return q.handler()
             end
-            if q.category~='potions' and state.selected and state.selected.key==key then
+            local previous=state.selected
+            if q.category~='potions' and previous and previous.key==key then
                 state.selected = nil
             else
                 state.selected = q
             end
             owner.notice=not q.purchasable and q.reason or ''
-            owner:render()
+            refresh(previous)
             return true
         end, ownsQuote
     end
@@ -144,6 +149,17 @@ function M.new(owner, root, options)
             upgraded=offer.upgraded,run=owner.run,map=owner.map,flow=flow,
             handler=handler,name=name,description=description,purchasable=enabled,reason=reason,identity=identity}
         return callbacks(key,identity)
+    end
+    function state:refresh(action)
+        if self.resetOutside then self.resetOutside() end
+        self.revision=self.revision+1
+        self.focus,self.dirty=nil,true
+        for key,quote in pairs(self.entries) do
+            local prior=owner.actions[key]
+            local invoke,observe=callbacks(key,quote.identity)
+            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and observe)
+        end
+        self:paint(0)
     end
     function state:footer()
         local selected = self.selected
@@ -165,8 +181,9 @@ function M.new(owner, root, options)
         return '取消选择', q.purchasable and ('购买 · ' .. integer(selected.price)) or '暂不可购买', q.purchasable, buy, nil, ownsSelection
     end
     function state:cancel()
-        if not self.selected then return false end
-        self:clear(); owner:render(); return true
+        local previous=self.selected
+        if not previous then return false end
+        self:clear(); refresh(previous); return true
     end
     function state:enter(key)
         if mobile() or not owner.visible or owner.shopBusy or owner.shopOpen==false or owner.mode ~= 'main' then return end

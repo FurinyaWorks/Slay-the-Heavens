@@ -1,8 +1,13 @@
+import {beforeHotfixDeckVisibility,hotfixDeckVisibilityIdentity} from './hotfix-deck-visibility-source.mjs';
 import assert from 'node:assert/strict';
+import {beforeHotfixRewardAnimation,hotfixRewardAnimationIdentity} from './hotfix-reward-animation-source.mjs';
+import {beforeHotfixFeedbackPublication,hotfixFeedbackPublicationIdentity} from './hotfix-feedback-publication-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeStsDetailSource} from './release-sts-detail-source.mjs';
 import {beforeHotfixCardReadingSource,hotfixCardReadingIdentity} from './hotfix-card-reading-source.mjs';
+import {beforeHotfixDetailReentrySource,hotfixDetailReentryIdentity} from './hotfix-detail-reentry-source.mjs';
+import {beforeHotfixCardChoiceSource,hotfixCardChoiceIdentity} from './hotfix-card-choice-source.mjs';
 import {beforeHotfixHandFocusSource,hotfixHandFocusIdentity} from './hotfix-hand-focus-source.mjs';
 import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';
 
@@ -523,7 +528,12 @@ const successorInputs = {
 };
 
 export function releaseEnemyClearanceIdentity(path,source) {
- const hotfix=hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);
+ const visibility=hotfixDeckVisibilityIdentity(path,source);
+ if(visibility)return visibility;
+ const reward=hotfixRewardAnimationIdentity(path,source);
+ if(reward)return reward;
+ const hotfix=hotfixCardChoiceIdentity(path,source)??hotfixDetailReentryIdentity(path,source)??hotfixFeedbackPublicationIdentity(path,source)
+  ??hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);
  if(hotfix)return hotfix;
  const baseline=Object.hasOwn(changes,path)?changes[path].current:undefined;
  const next=Object.hasOwn(successorInputs,path)&&successorInputs[path];
@@ -531,7 +541,10 @@ export function releaseEnemyClearanceIdentity(path,source) {
 }
 
 export function releaseEnemyClearanceStage(path,source) {
- source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,source));
+ source=beforeHotfixDeckVisibility(path,source);
+ source=beforeHotfixRewardAnimation(path,source);
+ const prior=beforeHotfixDetailReentrySource(path,beforeHotfixCardChoiceSource(path,source));
+ source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,prior)));
  const row=Object.hasOwn(changes,path)&&changes[path];
  if(!row||typeof source!=='string')return undefined;
  const next=Object.hasOwn(successorInputs,path)&&successorInputs[path];
@@ -741,7 +754,10 @@ export function assertHotfixPortraitFeedbackCurrent(path,raw){
 }
 
 export function beforeReleaseEnemyClearance(path,raw) {
- raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,raw));
+ raw=beforeHotfixDeckVisibility(path,raw);
+ raw=beforeHotfixRewardAnimation(path,raw);
+ raw=beforeHotfixDetailReentrySource(path,beforeHotfixCardChoiceSource(path,raw));
+ raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,raw)));
  if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);
  raw=restoreReleaseInput(path,raw,Object.hasOwn(successorInputs,path)&&successorInputs[path]);
  raw=beforeStsDetailInput(path,raw);

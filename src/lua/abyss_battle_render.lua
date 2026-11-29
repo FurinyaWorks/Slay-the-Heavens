@@ -14,13 +14,19 @@ function M.install(owner, _ownership, host, dependencies)
         dependencies.renderDetails(dependencies.renderFrame(run))
     end
     function owner:renderCardReadClose(info, updateHandFocus)
-        -- A native close can synchronously install a newer reader.
-        if self.info then return end
-        local current=self:cardHelpReady(info) and host.cardView.cardReadCurrent(info.battle)
-        return self:renderDetailsOnly(not current,updateHandFocus,true)
+        local run,battle,revision=self.run,self.run and self.run.combat,self.rewardRender
+        local function current()
+            return self.info==nil and self.run==run and run.combat==battle and self.rewardRender==revision
+        end
+        if not run or not current() then return end
+        local ready,obsolete
+        if self:cardHelpReady(info) then ready,obsolete=host.cardView.cardReadCurrent(info.battle,current) end
+        if obsolete or not current() then return end
+        return self:renderDetailsOnly(not ready,updateHandFocus,true)
     end
     function owner:render(presentationOnly,deckCoversHand)
         local run = dependencies.prepareRenderInputs(self, presentationOnly)
+        local revision=self.rewardRender
         if not dependencies.renderFeedbackReady(run) then return end
         dependencies.syncRenderIdentity(run)
         local frame = dependencies.renderFrame(run)
@@ -45,7 +51,12 @@ function M.install(owner, _ownership, host, dependencies)
         if deckCoversHand and not self.active and self.suspendedBattle and self.suspendedBattle==frame.battle then
             -- Input and actors still retire through this render. The retained
             -- hand will be projected from current state when browsing closes.
-            host.cardView.suspendHand()
+            local function current()
+                return self.rewardRender==revision and self.run==run and run.combat==frame.battle
+                    and run.phase=='combat' and not self.active and self.suspendedBattle==frame.battle
+                    and not host.monsterSurfaces.engineDestroyed
+            end
+            if not current() or not host.cardView.suspendHand(current) then return end
         else
             playable=host.cardView.renderCards(self.data,self.presentation,frame.battle,frame.fighting,frame.active,frame.reward,frame.picking)
         end
@@ -56,6 +67,7 @@ function M.install(owner, _ownership, host, dependencies)
         dependencies.renderContinue(frame)
         if host.potionPopup then host.potionPopup:render() end
         dependencies.renderPotions(frame)
+        if not presentationOnly and self.rewardRender==revision then self.completedRender=revision end
     end
     return {
     }
