@@ -529,18 +529,8 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         context.preview=not context.preview
         return false
     end
-    local function browserModel(instance)
-        local battle=self.pileKind and self.battle
-        local definition=Combat.cardDefinition(battle or {catalog=self.catalog},instance)
-        local display=assert(presentation[instance.cardId],'missing browser presentation')
-        local printed=self.catalog.cards[instance.cardId]
-        local base=printedField(printed,instance,'cost')
-        local text=cardBody(display,definition,instance,battle)
-        return {definition=definition,display=display,instance=instance,text=text,base=base,
-            look={definition.id,definition.type,definition.rarity or false,definition.color or false,
-                definition.originalV4 and definition.originalV4.role or false,display.name,not not instance.upgraded,
-                definition.repeatable and (instance.upgrades or 1) or false,definition.cost,definition.costMode or false,
-                base or false,not not self.pileView,text}}
+    local function browserModel(instance,previous)
+        return Browser.model(self,presentation,instance,previous,printedField,cardBody)
     end
     local function paintBrowser(entry,model,unchanged,current)
         local face,definition,instance=entry.face,model.definition,model.instance

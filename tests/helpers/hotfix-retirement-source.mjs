@@ -521,7 +521,122 @@ export function beforeHotfixAbandonedMatchSource(path,raw){
  return receipt?restoreRetirementSource(path,raw,receipt):raw;
 }
 
+// The live browser may cache only validated permanent card models.
+const deckModelSources=Object.freeze({
+ "src/lua/abyss_deck_browser.lua": {
+  "before": {
+   "sha256": "9a16152461dadcebb22876b7341015c621d37cd80b71576f49ba06a116427f96",
+   "gitBlob": "0141d9abcdca972e612aff4df6ddc952b82bcefd"
+  },
+  "after": {
+   "sha256": "c9d808fb7ff8f74ebdcd10ecdc6ac48fb74773f597b8675338d282e94cbed1de",
+   "gitBlob": "bd9e2acafa4c8feb6c57cee71191e86e19e8780a"
+  },
+  "hunks": [
+   {
+    "at": 2,
+    "before": "local CardDisplay = require('abyss_card_display')\nlocal Theme = require('abyss_theme')",
+    "after": "local CardDisplay = require('abyss_card_display')\nlocal Combat = require('abyss_combat')\nlocal Theme = require('abyss_theme')"
+   },
+   {
+    "at": 92,
+    "before": "local function retire(pool,entry)\n    local ok,removed=pcall(remove,pool,entry,pool.dead)",
+    "after": "local function retire(pool,entry)\n    entry.model=nil\n    local ok,removed=pcall(remove,pool,entry,pool.dead)"
+   },
+   {
+    "at": 179,
+    "before": "\nlocal function showHit(hit)",
+    "after": "\n-- Models compare detached card and definition snapshots, even when a catalog is edited in place.\nlocal function sameSnapshot(a,b,seen)\n    if a==b then return true end\n    if type(a)~='table' or type(b)~='table' then return false end\n    seen=seen or {}\n    if seen[a] then return seen[a]==b end\n    seen[a]=b\n    for key,value in pairs(a)do if not sameSnapshot(value,b[key],seen)then return false end end\n    for key in pairs(b)do if a[key]==nil then return false end end\n    return true\nend\n\nlocal function copyInput(display)\n    return {display.name,display.text or false,display.upgradeText or false,\n        display.combatText or false,display.upgradeCombatText or false}\nend\n\nlocal function matchesModel(previous,display,catalogEntry,copy,instance,shell)\n    return previous and previous.display==display and previous.browserShell==shell\n        and M.sameLook(previous.copyInput,copy) and sameSnapshot(previous.instance,instance)\n        and sameSnapshot(previous.printed,catalogEntry)\nend\n\nlocal function modelLook(definition,instance,display,base,pile,text)\n    return {definition.id,definition.type,definition.rarity or false,definition.color or false,\n        definition.originalV4 and definition.originalV4.role or false,display.name,not not instance.upgraded,\n        definition.repeatable and (instance.upgrades or 1) or false,definition.cost,definition.costMode or false,\n        base or false,not not pile,text}\nend\n\nfunction M.model(deck,presentation,instance,previous,printedField,cardBody)\n    local battle=deck.pileKind and deck.battle\n    local permanent=not deck.pileKind and not deck.previewInfo\n    local display=assert(presentation[instance.cardId],'missing browser presentation')\n    local printed=deck.catalog.cards[instance.cardId]\n    local copy=permanent and copyInput(display)\n    if permanent and matchesModel(previous,display,printed,copy,instance,deck.browserShell) then return previous end\n    local definition=Combat.cardDefinition(battle or {catalog=deck.catalog},instance)\n    local base=printedField(printed,instance,'cost')\n    local text=cardBody(display,definition,instance,battle)\n    return {definition=definition,display=display,instance=instance,text=text,base=base,\n        permanent=permanent,printed=permanent and Combat.copy(printed),copyInput=copy,browserShell=deck.browserShell,\n        look=modelLook(definition,instance,display,base,deck.pileView,text)}\nend\n\nlocal function rememberModel(entry,model)\n    entry.model=model.permanent and model or nil\nend\n\nlocal function discardModels(entries)\n    for _,entry in ipairs(entries)do entry.model=nil end\nend\n\nlocal function showHit(hit)"
+   },
+   {
+    "at": 242,
+    "before": "        if i<=#job.cards then\n            job.models[i]=pool.model(job.cards[i])\n            job.next=i+1",
+    "after": "        if i<=#job.cards then\n            local instance=job.cards[i]\n            job.models[i]=pool.model(instance,job.priorModels[instance.uid])\n            job.next=i+1"
+   },
+   {
+    "at": 248,
+    "before": "        match(pool.entries,job.models,job)\n        job.assigned,job.next=true,1\n        return",
+    "after": "        match(pool.entries,job.models,job)\n        job.assigned,job.next,job.priorModels=true,1,nil\n        return"
+   },
+   {
+    "at": 271,
+    "before": "    local unchanged=M.sameLook(entry.look,model.look)\n    entry.look=nil\n    pool.paint(entry,model,unchanged,function()return live(pool,job) and entryAlive(entry) end)",
+    "after": "    local unchanged=M.sameLook(entry.look,model.look)\n    entry.look,entry.model=nil,nil\n    pool.paint(entry,model,unchanged,function()return live(pool,job) and entryAlive(entry) end)"
+   },
+   {
+    "at": 288,
+    "before": "    end\n    job.next=i+1",
+    "after": "    end\n    rememberModel(entry,model)\n    job.next=i+1"
+   },
+   {
+    "at": 336,
+    "before": "        end\n        self.job={cards=cards,models={},slots={},next=1,yielded=false,ready=#cards==0}\n    end",
+    "after": "        end\n        local priorModels={}\n        for _,entry in ipairs(self.entries)do\n            local model=entry.model\n            if model and model.instance.uid~=nil then priorModels[model.instance.uid]=model end\n        end\n        self.job={cards=cards,models={},priorModels=priorModels,slots={},next=1,yielded=false,ready=#cards==0}\n    end"
+   },
+   {
+    "at": 373,
+    "before": "            if not ok then\n                local revision=self:cancel()",
+    "after": "            if not ok then\n                discardModels(self.entries)\n                job.priorModels=nil\n                local revision=self:cancel()"
+   }
+  ]
+ },
+ "src/lua/abyss_deck_ui.lua": {
+  "before": {
+   "sha256": "b1899419a940920043ecbab46f6834846687823988a04462ea71a5dc7bc010a6",
+   "gitBlob": "3c2dbbbb6e7cef3c15bfde3df89cd7f7c109dda8"
+  },
+  "after": {
+   "sha256": "e26ffd0e69a284e4753b49eff091c0687b55d568076838e4b334cad941666a9d",
+   "gitBlob": "58c6e70429c448a6449b27b404a9a7d2b2957bcf"
+  },
+  "hunks": [
+   {
+    "at": 530,
+    "before": "    end\n    local function browserModel(instance)\n        local battle=self.pileKind and self.battle\n        local definition=Combat.cardDefinition(battle or {catalog=self.catalog},instance)\n        local display=assert(presentation[instance.cardId],'missing browser presentation')\n        local printed=self.catalog.cards[instance.cardId]\n        local base=printedField(printed,instance,'cost')\n        local text=cardBody(display,definition,instance,battle)\n        return {definition=definition,display=display,instance=instance,text=text,base=base,\n            look={definition.id,definition.type,definition.rarity or false,definition.color or false,\n                definition.originalV4 and definition.originalV4.role or false,display.name,not not instance.upgraded,\n                definition.repeatable and (instance.upgrades or 1) or false,definition.cost,definition.costMode or false,\n                base or false,not not self.pileView,text}}\n    end",
+    "after": "    end\n    local function browserModel(instance,previous)\n        return Browser.model(self,presentation,instance,previous,printedField,cardBody)\n    end"
+   }
+  ]
+ },
+ "tests/lua/support/deck_browser_cases.lua": {
+  "before": {
+   "sha256": "4c2ae368b7c552e50d324d25db01b3bfbf09de516c3d7e64e18b3aa2e1ea8d6b",
+   "gitBlob": "8824fbdffd65bca7e7306972342881516c1db169"
+  },
+  "after": {
+   "sha256": "d286540913007aceaa37851bc32bef8430fbc237dca7944a05193b1c025e37a8",
+   "gitBlob": "91724dec421aa067d37140aeaed1897b1e59c18a"
+  },
+  "hunks": [
+   {
+    "at": 110,
+    "before": "assert(hitShows==count,'new browser hits were not enabled exactly once')\nlocal held=shown[1]:GetChild('hit')",
+    "after": "assert(hitShows==count,'new browser hits were not enabled exactly once')\n\nlocal function verifyWarmModels()\n    local original,definitions=F.Combat.cardDefinition,0\n    F.Combat.cardDefinition=function(...)\n        definitions=definitions+1\n        return original(...)\n    end\n    local stale=shown[1]:GetChild('hit')\n    stale.listeners.down({touchId=30})\n    for _=1,10 do\n        assert(host:closeDeck());settle()\n        assert(host:openDeck());settle()\n        assert(select(2,cells())==10)\n    end\n    assert(definitions==0,'warm permanent pages recomputed card definitions')\n    stale.listeners.up({touchId=30})\n    assert(not stale.click({touchId=30}) and not deck.cardDetail)\n\n    assert(host:closeDeck());settle()\n    run.deck[1].upgraded=true\n    assert(host:openDeck());settle()\n    assert(definitions==1 and cells()[1]:GetChild('face'):GetChild('name').text:find('＋',1,true))\n    assert(host:closeDeck());settle()\n    run.deck[1].upgraded=false\n    assert(host:openDeck());settle()\n    assert(definitions==2)\n    assert(host:closeDeck());settle()\n    local printed\n    for _,card in ipairs(run.data.cards.cards)do\n        if card.id==run.deck[1].cardId then printed=card;break end\n    end\n    local cost=printed.cost\n    printed.cost=cost+1\n    assert(host:openDeck());settle()\n    assert(definitions==4 and cells()[1]:GetChild('face'):GetChild('cost').text==tostring(cost+1))\n    assert(host:closeDeck());settle()\n    printed.cost=cost\n    assert(host:openDeck());settle()\n    assert(definitions==6 and cells()[1]:GetChild('face'):GetChild('cost').text==tostring(cost))\n    F.Combat.cardDefinition=original\n    print('DECK_WARM_MODEL_PASS',definitions)\nend\nverifyWarmModels()\n\nlocal held=shown[1]:GetChild('hit')"
+   },
+   {
+    "at": 168,
+    "before": "rejectedHit=nil\nassert(host:openDeck());settle()\nassert(held.visible and held.raycastTarget and hitShows==initialShows+2,'visible browser hits were unnecessarily republished or a hidden hit did not recover')",
+    "after": "rejectedHit=nil\nlocal definition,recovered=F.Combat.cardDefinition,0\nF.Combat.cardDefinition=function(...)\n    recovered=recovered+1\n    return definition(...)\nend\nassert(host:openDeck());settle()\nF.Combat.cardDefinition=definition\nassert(recovered==10,'recovering a failed native page retained its cached models')\nassert(held.visible and held.raycastTarget and hitShows==initialShows+2,'visible browser hits were unnecessarily republished or a hidden hit did not recover')"
+   },
+   {
+    "at": 215,
+    "before": "run.combat.discard=roster(7)\nrun.combat.exhaust={}",
+    "after": "run.combat.discard=roster(7)\nrun.combat.discard[1].cardId,run.combat.discard[1].costForTurn='body_slam',2\nrun.combat.player.block=6\nrun.combat.exhaust={}"
+   },
+   {
+    "at": 235,
+    "before": "assert(page.text=='第 1/1 页 · 7 张' and not nextHit.raycastTarget and not previousHit.raycastTarget)\nassert(host:closeDeck());settle()",
+    "after": "assert(page.text=='第 1/1 页 · 7 张' and not nextHit.raycastTarget and not previousHit.raycastTarget)\nlocal face=cells()[1]:GetChild('face')\nassert(face:GetChild('cost').text=='2' and face:GetChild('label').text:find('（当前 6 点）',1,true))\nassert(host:closeDeck());settle()\nrun.combat.player.block=11\nrun.combat.discard[1].costForTurn=1\nassert(host:openDeck('discard'));settle()\nface=cells()[1]:GetChild('face')\nassert(face:GetChild('cost').text=='1' and face:GetChild('label').text:find('（当前 11 点）',1,true))\nassert(host:closeDeck());settle()"
+   }
+  ]
+ }
+});
+
+export function beforeHotfixDeckModelSource(path,raw){
+ return restoreRetirementSource(path,raw,Object.hasOwn(deckModelSources,path)&&deckModelSources[path]);
+}
+
 export function beforeHotfixRetirementSource(path,raw){
+ raw=beforeHotfixDeckModelSource(path,raw);
  raw=beforeHotfixAbandonedMatchSource(path,raw);
  raw=beforeHotfixDeckVisibility(path,raw);
  const source=beforeHotfixHudDeckSource(path,beforeHotfixChoiceRetry(path,raw));
@@ -531,7 +646,10 @@ export function beforeHotfixRetirementSource(path,raw){
 
 export function readCurrentRetirementSource(read){
  return (path,...args)=>{
-  const live=read(path,...args);
+  const input=read(path,...args);
+  const live=beforeHotfixDeckModelSource(path,input);
+  if(path.startsWith('src/lua/')&&Object.hasOwn(deckModelSources,path))
+   assert.notStrictEqual(live,input,'fresh current production owner: '+path+' (deck model)');
   const match=beforeHotfixAbandonedMatchSource(path,live);
   if(Object.hasOwn(abandonedMatchSources,path))
    assert.notStrictEqual(match,live,'fresh current production owner: '+path);

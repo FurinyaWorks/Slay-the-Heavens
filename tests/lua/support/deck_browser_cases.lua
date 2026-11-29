@@ -109,6 +109,50 @@ local shown,count=cells()
 assert(count==10 and created==10 and chunks==50)
 assert(legacySortReads==0 and legacySortWrites==0,'official browsing repainted hidden legacy sorting chrome')
 assert(hitShows==count,'new browser hits were not enabled exactly once')
+
+local function verifyWarmModels()
+    local original,definitions=F.Combat.cardDefinition,0
+    F.Combat.cardDefinition=function(...)
+        definitions=definitions+1
+        return original(...)
+    end
+    local stale=shown[1]:GetChild('hit')
+    stale.listeners.down({touchId=30})
+    for _=1,10 do
+        assert(host:closeDeck());settle()
+        assert(host:openDeck());settle()
+        assert(select(2,cells())==10)
+    end
+    assert(definitions==0,'warm permanent pages recomputed card definitions')
+    stale.listeners.up({touchId=30})
+    assert(not stale.click({touchId=30}) and not deck.cardDetail)
+
+    assert(host:closeDeck());settle()
+    run.deck[1].upgraded=true
+    assert(host:openDeck());settle()
+    assert(definitions==1 and cells()[1]:GetChild('face'):GetChild('name').text:find('＋',1,true))
+    assert(host:closeDeck());settle()
+    run.deck[1].upgraded=false
+    assert(host:openDeck());settle()
+    assert(definitions==2)
+    assert(host:closeDeck());settle()
+    local printed
+    for _,card in ipairs(run.data.cards.cards)do
+        if card.id==run.deck[1].cardId then printed=card;break end
+    end
+    local cost=printed.cost
+    printed.cost=cost+1
+    assert(host:openDeck());settle()
+    assert(definitions==4 and cells()[1]:GetChild('face'):GetChild('cost').text==tostring(cost+1))
+    assert(host:closeDeck());settle()
+    printed.cost=cost
+    assert(host:openDeck());settle()
+    assert(definitions==6 and cells()[1]:GetChild('face'):GetChild('cost').text==tostring(cost))
+    F.Combat.cardDefinition=original
+    print('DECK_WARM_MODEL_PASS',definitions)
+end
+verifyWarmModels()
+
 local held=shown[1]:GetChild('hit')
 local initialShows=hitShows
 assert(host:closeDeck());settle()
@@ -123,7 +167,14 @@ assert(deck.prepareError:find('deck browser hit visibility rejected',1,true) and
 assert(not held.visible and not held.raycastTarget and not tap(held,5),'failed hit became actionable')
 assert(host:recoverPage());settle()
 rejectedHit=nil
+local definition,recovered=F.Combat.cardDefinition,0
+F.Combat.cardDefinition=function(...)
+    recovered=recovered+1
+    return definition(...)
+end
 assert(host:openDeck());settle()
+F.Combat.cardDefinition=definition
+assert(recovered==10,'recovering a failed native page retained its cached models')
 assert(held.visible and held.raycastTarget and hitShows==initialShows+2,'visible browser hits were unnecessarily republished or a hidden hit did not recover')
 held.listeners.down({touchId=7})
 assert(tap(nextHit,8));settle()
@@ -163,6 +214,8 @@ run.relics={'frozen_eye'}
 run.combat.draw=roster(20)
 run.combat.draw[20].costForTurn=0
 run.combat.discard=roster(7)
+run.combat.discard[1].cardId,run.combat.discard[1].costForTurn='body_slam',2
+run.combat.player.block=6
 run.combat.exhaust={}
 host:refresh();settle()
 assert(host:openDeck('draw'));settle()
@@ -181,6 +234,14 @@ settle();assert(host:closeDeck());settle()
 assert(host:openDeck('discard') and deck.pageIndex==1);settle()
 assert(heading.visible and heading.text=='弃牌堆' and not panel:GetChild('deckSort').visible)
 assert(page.text=='第 1/1 页 · 7 张' and not nextHit.raycastTarget and not previousHit.raycastTarget)
+local face=cells()[1]:GetChild('face')
+assert(face:GetChild('cost').text=='2' and face:GetChild('label').text:find('（当前 6 点）',1,true))
+assert(host:closeDeck());settle()
+run.combat.player.block=11
+run.combat.discard[1].costForTurn=1
+assert(host:openDeck('discard'));settle()
+face=cells()[1]:GetChild('face')
+assert(face:GetChild('cost').text=='1' and face:GetChild('label').text:find('（当前 11 点）',1,true))
 assert(host:closeDeck());settle()
 assert(host:openDeck('exhaust') and deck.pageCount==0);settle()
 assert(heading.visible and heading.text=='消耗堆' and chrome:GetChild('empty').visible)
