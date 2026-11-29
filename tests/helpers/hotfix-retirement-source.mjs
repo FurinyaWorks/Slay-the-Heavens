@@ -1,3 +1,4 @@
+import {beforeHotfixDeckVisibility,beforeCurrentDeckVisibility} from './hotfix-deck-visibility-source.mjs';
 import assert from 'node:assert/strict';
 import {beforeCurrentHotfixChoiceRetry,beforeHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
@@ -434,6 +435,7 @@ function restoreRetirementSource(path,raw,receipt){
 }
 
 export function beforeHotfixRetirementSource(path,raw){
+ raw=beforeHotfixDeckVisibility(path,raw);
  const source=beforeHotfixHudDeckSource(path,beforeHotfixChoiceRetry(path,raw));
  const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];
  return receipt?restoreRetirementSource(path,beforeHotfixFeedbackPublication(path,source),receipt):source;
@@ -441,7 +443,7 @@ export function beforeHotfixRetirementSource(path,raw){
 
 export function readCurrentRetirementSource(read){
  return (path,...args)=>{
-  const raw=read(path,...args);
+  const raw=beforeCurrentDeckVisibility(path,read(path,...args));
   const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];
   if(!receipt)return raw;
   const choice=beforeCurrentHotfixChoiceRetry(path,raw,'fresh current production source: ');

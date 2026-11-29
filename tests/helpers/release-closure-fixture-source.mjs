@@ -1,3 +1,4 @@
+import {beforeHotfixDeckVisibility} from './hotfix-deck-visibility-source.mjs';
 import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import {beforeHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
 import {beforeHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
@@ -2601,6 +2602,7 @@ export function assertCurrentMatchTimerSource(path,raw){
  if(row)assert.notEqual(beforeReleaseInventoryReplayTest(path,raw,row),raw,'fresh current production owner: '+path);
 }
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeHotfixDeckVisibility(path,raw);
  raw=beforeHotfixChoiceRetry(path,raw);
  raw=beforeHotfixRewardAnimation(path,raw);
  raw=beforeHotfixNodeDestroy(path,raw);

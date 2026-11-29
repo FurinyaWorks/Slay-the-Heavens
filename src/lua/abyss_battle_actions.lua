@@ -108,6 +108,19 @@ local function installActivation(owner,host,dependencies)
         if not ok then error(reason,0) end
         if not nested and owner.rewardRender==expected and hiddenProjectionUnowned(owner,host) then revision=expected end
     end
+    local failedRetirement
+    function owner:retireSupersededActors(run)
+        local surfaces=host.monsterSurfaces
+        if surfaces.battle then
+            if self.viewRun==run and surfaces.battle==(run and run.combat) then return end
+        elseif surfaces.generation~=failedRetirement then return end
+        -- A rejected native destroy may retain handles after detaching the
+        -- projection. Only retry the failed clear of that same generation.
+        failedRetirement=nil
+        local ok,reason=pcall(surfaces.clear,surfaces)
+        if not ok then failedRetirement=surfaces.generation;error(reason,0) end
+        return true
+    end
     function owner:setActive(active,suspend,deferRender,deckCoversHand)
         assert(type(active) == "boolean", "active must be boolean")
         local wasActive=self.active
