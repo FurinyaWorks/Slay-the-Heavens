@@ -753,7 +753,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/chapter-battle-scene-source.mjs':'799040ad7eef63281029b16094e95292b14df23692208a00639cd4ce7d8113e2',
  'tests/helpers/boss-map-scroll-source.mjs':'32086e0a0b75e11efba16ff7ac9de4151b9e6443448480fcd28859c7d01d0884',
  'tests/helpers/combined-epoch/source-epoch-runtime.mjs':'93d263928f8b024e6cd7557e7279220237e19aa119629dc1939549902653c49a',
- 'tests/helpers/release-sts-detail-source.mjs':'d402d5d43e7f9c505ce8cf33aead8ec90ff9e9c07ebd4f541fc856bf449d10a3',
+ 'tests/helpers/release-sts-detail-source.mjs':'6334d692dfad5d76de62a0e6829529973d5d98bfacd8a805ac3ff2eea89ffd21',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
  [defectClosureContinuation.path]:defectClosureContinuation.afterSha256,

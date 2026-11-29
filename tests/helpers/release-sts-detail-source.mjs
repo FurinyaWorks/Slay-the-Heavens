@@ -75,8 +75,8 @@ const deckReturnOwners=Object.freeze({
  },
  "src/lua/abyss_deck_browser.lua": {
   "current": {
-   "sha256": "ccb62b3112c6f1e2092b713d2e4d3506bf890214a316a6e8a7dc15af7cd9fd1f",
-   "gitBlob": "1071ccbf57bb717e3999563ed5a569b73c4fc9b1"
+   "sha256": "9a16152461dadcebb22876b7341015c621d37cd80b71576f49ba06a116427f96",
+   "gitBlob": "0141d9abcdca972e612aff4df6ddc952b82bcefd"
   },
   "previous": {
    "sha256": "5dc828cfcad102aa8f13f8161006d8990b65abd949f9b5c6da3cf68dec49e4ae",

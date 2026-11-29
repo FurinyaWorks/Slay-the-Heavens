@@ -329,7 +329,7 @@ function M.bindPileReturn(deck, button, platform, cursor, clickEvent, revision)
     local function available()
         return deck.visible and deck.browserShell and not deck.choiceToken and not deck.detailOnly
     end
-    local function current(token)
+    local function currentReturnToken(token)
         return token and available() and token.generation==deck.generation and token.run==deck.run
             and token.revision==revision()
     end
@@ -360,7 +360,7 @@ function M.bindPileReturn(deck, button, platform, cursor, clickEvent, revision)
     end
     if cursor.CursorDown and cursor.CursorUp then
         hit:AddCursorEventListener(cursor.CursorDown,function(event)
-            if current(held) and held.touch~=touch(event) then return end
+            if currentReturnToken(held) and held.touch~=touch(event) then return end
             observed,held,released=true,nil,nil
             if not available() or Pointer.blocked(platform) then reset();return end
             if touch(event)~=nil then hovered=nil end
@@ -369,14 +369,14 @@ function M.bindPileReturn(deck, button, platform, cursor, clickEvent, revision)
         end)
         hit:AddCursorEventListener(cursor.CursorUp,function(event)
             if not held or held.touch~=touch(event) then return end
-            released,held=current(held) and held or nil,nil
+            released,held=currentReturnToken(held) and held or nil,nil
             paint(released and hovered and 'hover' or 'normal')
         end)
     end
     hit:AddCursorEventListener(clickEvent,function(event)
         if not available() or Pointer.blocked(platform) then return false end
         if observed or cursor.CursorDown and cursor.CursorUp and touch(event)~=nil then
-            if not current(released) or released.touch~=touch(event) then return false end
+            if not currentReturnToken(released) or released.touch~=touch(event) then return false end
             released=nil
         end
         return deck:back()
