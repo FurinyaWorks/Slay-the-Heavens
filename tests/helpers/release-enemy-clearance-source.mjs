@@ -721,6 +721,17 @@ function restoreReleaseInput(path,raw,row) {
  return buffered?Buffer.from(restored):restored;
 }
 
+const portraitFeedbackOwners=new Set([
+ 'src/lua/abyss_traveler_portraits.lua',
+ 'src/lua/abyss_monster_art.lua',
+ 'src/lua/abyss_feedback_actor_painter.lua',
+]);
+export function assertHotfixPortraitFeedbackCurrent(path,raw){
+ if(portraitFeedbackOwners.has(path))
+  assert.notEqual(restoreReleaseInput(path,raw,successorInputs[path]),raw,'fresh current production owner: '+path);
+ return raw;
+}
+
 export function beforeReleaseEnemyClearance(path,raw) {
  raw=beforeHotfixHandFocusSource(path,raw);
  if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);

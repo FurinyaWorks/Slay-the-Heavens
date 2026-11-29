@@ -5,7 +5,7 @@ import {uiEntranceOwns} from './ui-entrance-source.mjs';
 import {beforeNodeNoticeSource} from './reward-current-source.mjs';
 import {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';
 import {beforeReleaseClosureFixture,rewardTitleSources,selectionRawEntranceReplay} from './release-closure-fixture-source.mjs';
-import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
+import {assertHotfixPortraitFeedbackCurrent,beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 
 // Replay the exact active fixture and copier predecessors without replacing prior receipts.
 const receipts=Object.freeze({
@@ -896,8 +896,9 @@ export function beforeSelectionNodeNoticeSource(path,raw){
 }
 
 export function checkedSelectionEntranceRead(read){
+ const readCurrent=(path,encoding)=>assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));
  return (path,encoding)=>{
-  const raw=checkedReleaseEntranceOwner(path,read(path,encoding),read);
+  const raw=checkedReleaseEntranceOwner(path,readCurrent(path,encoding),readCurrent);
   if(!uiEntranceOwns(path))return raw;
   const source=decodedSelectionSource(raw);
   assert(uniformSelectionSource(source),'uniform current Selection entrance source: '+path);

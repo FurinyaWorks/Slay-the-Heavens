@@ -892,6 +892,66 @@ const handFocusClearanceReplay=Object.freeze({
  ]
 });
 
+const portraitFeedbackFreshnessContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/release-enemy-clearance-source.mjs",
+  "beforeSha256": "acff5dc73d52bed26a01f00da9fdbb4e03a9dc980ebf15cbd213220c89f94fdf",
+  "beforeBlob": "b1e9fe22fb0878d9cced85f9f23b7420783abaf8",
+  "afterSha256": "70447f368a752816f9d608e5fdee2a6ca0f02e6fa4b93e99855ae02f5ec9d717",
+  "afterBlob": "139febc12664fbdbcad933566c43bc34f9d6f8cf",
+  "hunks": [
+   {
+    "at": 723,
+    "before": "export function beforeReleaseEnemyClearance(path,raw) {",
+    "after": "const portraitFeedbackOwners=new Set([\n 'src/lua/abyss_traveler_portraits.lua',\n 'src/lua/abyss_monster_art.lua',\n 'src/lua/abyss_feedback_actor_painter.lua',\n]);\nexport function assertHotfixPortraitFeedbackCurrent(path,raw){\n if(portraitFeedbackOwners.has(path))\n  assert.notEqual(restoreReleaseInput(path,raw,successorInputs[path]),raw,'fresh current production owner: '+path);\n return raw;\n}\n\nexport function beforeReleaseEnemyClearance(path,raw) {"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/reviewed-selection-current-source.mjs",
+  "beforeSha256": "13a25eed2f7a13e4ce1fedca82603e3018264d24d63c99d83566b2ac92f95c73",
+  "beforeBlob": "6b2e3f7b6cbe238ddb1ec2785c9cbdceecdafac3",
+  "afterSha256": "8f262ca291330722e85a60ec752046d40ea1a927b15acce5983d438fe9d74373",
+  "afterBlob": "e3d0dbcd15b3758f5b5843c6223f3df6dbc11df1",
+  "hunks": [
+   {
+    "at": 11,
+    "before": "import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';",
+    "after": "import {assertHotfixPortraitFeedbackCurrent} from './release-enemy-clearance-source.mjs';\nimport {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';"
+   },
+   {
+    "at": 69,
+    "before": "  const raw=read(path,...args);",
+    "after": "  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/ui-selection-current-source.mjs",
+  "beforeSha256": "dc919904de33ee87f71f4029f50fb2620e5e7e59084cfc5261c06a7123f2a163",
+  "beforeBlob": "2da1e93fd89766cd2c70e5fa5c4a2b411a781e5d",
+  "afterSha256": "f646ff640968fd2342b5d9eb36c388f582f0261d4d0669fe8f3165ee67c4b496",
+  "afterBlob": "807fd3b3cde8ac048d5eb60c814979135b3d33d6",
+  "hunks": [
+   {
+    "at": 7,
+    "before": "import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';",
+    "after": "import {assertHotfixPortraitFeedbackCurrent,beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';"
+   },
+   {
+    "at": 898,
+    "before": " return (path,encoding)=>{",
+    "after": " const readCurrent=(path,encoding)=>assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));\n return (path,encoding)=>{"
+   },
+   {
+    "at": 900,
+    "before": "  const raw=checkedReleaseEntranceOwner(path,read(path,encoding),read);",
+    "after": "  const raw=checkedReleaseEntranceOwner(path,readCurrent(path,encoding),readCurrent);"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -900,7 +960,6 @@ export const currentDetachedInputs=Object.freeze({
  [eventPreviewConfigLayoutHelper.path]:eventPreviewConfigLayoutHelper.current.sha256,
  'tests/helpers/develop-release-backflow-source.mjs':'11d963b4cec946627dfdcc246901d49b27ac13072151d9371f7bac935ac2a991',
  'tests/helpers/power-shop-source-inverse.mjs':'bcf4358902fff59dfb345420541b6c4ac1a71e99fda18adb500c9f7496f19424',
- 'tests/helpers/release-enemy-clearance-source.mjs':'acff5dc73d52bed26a01f00da9fdbb4e03a9dc980ebf15cbd213220c89f94fdf',
  'tests/helpers/chapter-battle-scene-source.mjs':'4b99dedda537ad0f729ebb4946b0003fe3dc67e5ed7681323565c630882a95b5',
  'tests/helpers/boss-map-scroll-source.mjs':'750d9b0064adcad8b4f82bb23874a921406bbda3f88612c8291caf78563075af',
  'tests/fixtures/release-map-owner-before.lua.gz':'70dced3447a73e5e40ef8237463456e567b2c84156af5b63207003334df80335',
@@ -912,17 +971,16 @@ export const currentDetachedInputs=Object.freeze({
  [formationClosureContinuation.path]:formationClosureContinuation.afterSha256,
  ...Object.fromEntries(releaseDetailInventoryContinuation.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(mapOwnerReplayContinuation.map(row=>[row.path,row.afterSha256])),
- [handFocusSelectionReplayContinuation.path]:handFocusSelectionReplayContinuation.afterSha256,
  'tests/helpers/hotfix-bgm-resume-source.mjs':'5e195c1e32e73e89ea109915e0cb1b16a3e85d655073db8f2bbabb0538ac586d',
  'tests/helpers/hotfix-hand-focus-source.mjs':'ab2f975382168eebee8f979ef8b4a18a066f4d8b77fe14ca8ccb7799c928a119',
  [releaseLuaInventoryClosureContinuation.path]:releaseLuaInventoryClosureContinuation.afterSha256,
  [shockwaveTipClosureContinuation.path]:shockwaveTipClosureContinuation.afterSha256,
  [hostedRewardLaneReplayContinuation.path]:hostedRewardLaneReplayContinuation.afterSha256,
  'tests/helpers/release-v220-ci-repair-source.mjs':'ba50f87c06bcca059d5b3024e96dc0f15b3ec323e5f6fff993f54a9018430ab2',
- 'tests/helpers/ui-selection-current-source.mjs':'dc919904de33ee87f71f4029f50fb2620e5e7e59084cfc5261c06a7123f2a163',
  // The current isolated replay loads the same authenticated backflow readers.
  'tests/helpers/release-closure-fixture-source.mjs':'0a502e3401912bbd22d59ca3be7a093d254b815c04199ba60377b1a67eadad40',
  'tests/helpers/stable-battle-backflow-source.mjs':'abede2dc8bc1e9c67969feceb42eb2a84256e775b8de392298230bfcfbe610e4',
+ ...Object.fromEntries(portraitFeedbackFreshnessContinuations.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -1182,6 +1240,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of portraitFeedbackFreshnessContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,handFocusClearanceReplay);
  raw=beforePreviewClosureContinuation(path,raw,handFocusSelectionReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,bgmResumeReplayContinuation);
