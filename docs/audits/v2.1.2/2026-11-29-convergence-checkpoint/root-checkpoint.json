@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 1,
+  "kind": "v212-convergence-environment-unavailable-checkpoint",
+  "observedAt": "2026-11-29T12:35:19Z",
+  "status": "BLOCKED",
+  "scope": {
+    "repository": "FurinyaWorks/Slay-the-Heavens",
+    "targetBranch": "hotfix/v2.1.2",
+    "publishAuthorized": false,
+    "masterOrTagsChangedByThisTask": false,
+    "releaseStatus": "BLOCKED"
+  },
+  "remoteSnapshot": {
+    "head": "2bdee91dac30343e351bc2b85d69a97593a576fc",
+    "tree": "a675e95b98a7488c8432bedd5adb68868572244f",
+    "parent": "33d7458e2e5c1134cf6931d5162f310244fa53b8",
+    "lastMerge": 1178,
+    "refreshPending": false,
+    "master": "d96c9f0d7958148ec1bb027f14a3214da81d06b4",
+    "observedAt": "2026-11-29 12:35:22 UTC"
+  },
+  "environment": {
+    "state": "unavailable",
+    "reportedError": "No usable execution environment is available",
+    "primaryFileExportError": "no primary turn environment is available",
+    "localWorkspace": "/workspace/scratch/aec6c3e6d3e5",
+    "localFilesReachable": false,
+    "remoteCheckpointDoesNotBackUpLocalSource": true,
+    "finalAvailabilityProbe": "After final Full result, a new read-only pwd attempt was rejected before process creation with the same no-usable-environment error."
+  },
+  "delivered": [
+    {
+      "pr": 1179,
+      "head": "9b0a81b4fec215d312ae4cd4287c2ed53a99a44e",
+      "purpose": "Preserve complete historical potion graph oracle and add separate current raw graph contract",
+      "productionChanges": 0,
+      "originalGraphCount": 31,
+      "currentRawGraphCount": 31,
+      "assertionsAndBudgetsPreserved": true,
+      "reviewSha256": "576d4ee261b7d1f77f1f730ea2bd395232b7088f6a2049b3c9ee155c76a12f0d"
+    },
+    {
+      "pr": 1180,
+      "head": "33d7458e2e5c1134cf6931d5162f310244fa53b8",
+      "purpose": "Bind historical source proofs to fixed, reproducible Git sources without substituting current source or reducing original assertions",
+      "productionChanges": 0,
+      "localCompleteCalibrationPassed": 106,
+      "fullHostedSuccess": false,
+      "reviewSha256": "3b384aedd3de07ee781c3ca9f9559e24573768b7133c1f4ad80146f343b60574",
+      "hostedCompleteCalibrationFilePassed": true
+    }
+  ],
+  "rootIndependentReview": {
+    "worktree": "sth-native-cache-slice",
+    "scope": "Four genuine native activation / reentry probes against the unchanged frozen 381-path candidate",
+    "reportLocalPath": "closure-evidence/native-cache-review/four-independent-probes-final.json",
+    "reportSha256": "f52032c0eff6064be5bc3adf0b22637dd767b220062a399d2dbef8eb8126e736",
+    "candidate": "f81f7c85d163f22a89989f2d4c6a2c063bec1974",
+    "testedSourceManifestSha256": "99d5715a1c3d090bba19084416cad00d47db5eb18633eccc6863c2613c55e109",
+    "generatedAssets": "b44 pre-1178 diagnostic assets; not the final release GIL",
+    "sourceDrift": [],
+    "probes": [
+      {
+        "name": "deck-open-refusal",
+        "injectedFault": "real deck-root SetActive throws",
+        "before": "logical deck open, native panel inactive, battle input active; regular refresh stalled",
+        "after": "opening rolls back and original battle remains available",
+        "result": "PASS"
+      },
+      {
+        "name": "deck-opening-drift",
+        "injectedFault": "native sibling callback changes visibility without Run or owner identity change",
+        "before": "NativeCache.project returned false but opening remained half-published",
+        "after": "same-owner publication failure rolls back the opening",
+        "result": "PASS"
+      },
+      {
+        "name": "card-focus-refusal",
+        "injectedFault": "real card help / focus path fails deck-root activation",
+        "before": "published gate with inactive panel",
+        "after": "opening rollback leaves no half-open focus page",
+        "result": "PASS"
+      },
+      {
+        "name": "deck-close-update",
+        "injectedFault": "native close deactivation temporarily refused, then real Host OnUpdate",
+        "after": "existing update recovery retires panel and restores battle without additional pending flag",
+        "result": "PASS"
+      }
+    ],
+    "mergeable": false,
+    "remainingBlocker": "Exact quality ratchet fails six measurements; independent probes do not waive it or prove later capacity/scene slices"
+  },
+  "rootPendingFixtureWork": {
+    "worktree": "sth-official-quality-fixture",
+    "intendedBranch": "fix/v212-ci-fixture-followup",
+    "branchCreationConfirmed": false,
+    "sourceEditsStarted": false,
+    "note": "Fetch reached remote 2bdee; transport failed before branch creation. Do not claim pending fixture changes were applied.",
+    "targets": [
+      "build-ui-input-protection generated output binding list",
+      "native-candidate generated page material binding fixture",
+      "art-feature-flags-runtime real required binding ports without reducing original 32 combinations",
+      "lightweight-card-layout actual quality profile fixture",
+      "deck-browser-reveal-reuse semantic guard mutation against actual final source",
+      "native-card-art-ending semantic native art clear mutation",
+      "runtime-ui-hotpaths semantic error-cleanup mutation",
+      "deck-pages actual reference portrait fixture",
+      "new compact-popup-surface, official-assets and run-hud-inventory failures remain separately unassigned"
+    ]
+  },
+  "additionalConfirmedRemoteDefect": {
+    "commit": "2bdee91dac30343e351bc2b85d69a97593a576fc",
+    "file": "src/lua/abyss_game_ui_navigation_view.lua",
+    "line": 122,
+    "gitBlob": "9a16ac908532eecf2c02dadef929acb2d421aa63",
+    "expression": "menu:GetChild('quit'):SetVisible(mainEnabled and not minimal)",
+    "finding": "minimal is not declared in this exact file; whole engineering run is blocked by the static diagnostic",
+    "fixStarted": false
+  },
+  "pendingFinalAcceptance": [
+    "Refactor native cache additions under the unchanged quality ratchet and repeat the original meaningful regressions",
+    "Complete and independently review Tactical Badge transaction slice",
+    "Fix same-Run route-close stale map synchronization and verify genuine native reentry",
+    "Reduce PC heavy-state active capacity under the original limit; regenerate and measure all actual profiles against the latest layout",
+    "Repair historical helper provenance, full graph contracts, current fixtures and original semantic negative controls",
+    "Make evidence packaging fit original Hosted Git pack budget without threshold, fetch-bound or assertion relaxation",
+    "Run Hosted Full and Licenses on one final SHA",
+    "Build, download and verify the actual sounding GIL for that SHA",
+    "Run formal performance including required Act II workloads and original thresholds",
+    "Run strict same-GIL 150 Runs lifecycle with original stale-owner and retry checks",
+    "Owner official import/start/load, PC/mobile full-run pressure, visual interaction and AUD-11 real touch delivery"
+  ],
+  "originalLatencySignals": {
+    "deckReturnP95Ms": [
+      130,
+      204
+    ],
+    "rewardToMapMs": [
+      50,
+      130
+    ],
+    "sixOriginalRawRunsRecovered": false,
+    "rootCauseClosed": false,
+    "formalReplacementEvidenceReady": false
+  },
+  "composedDeliveryHelper": {
+    "localPath": "closure-evidence/compose-reviewed-slice.py",
+    "sha256": "85a215588f339b12010926e333addca40d37839618f2b9099dd3b03ebc22f38e",
+    "verifiedBehavior": "real rename/deletion in isolated Git repository preserves old-path deletion, exact source blob, independent target edits and Backlog CLI-only plan append",
+    "remoteSourceBackup": false
+  },
+  "preservation": {
+    "agentReportsPending": false,
+    "containsRawLocalLogs": false,
+    "containsLocalSourceBackup": false,
+    "evidenceOnly": true,
+    "mergeIntoHotfix": false,
+    "agentReports": {
+      "full": {
+        "gitBlob": "5f4511a1767aeed8e4bc8877860499016dcf5073",
+        "bytes": 50880,
+        "readbackVerifiedByRoot": true,
+        "file": "hosted-full-final.json"
+      },
+      "nativeCache": {
+        "gitBlob": "074dd1dea47909e308ebb7ad0173c530b14f67d1",
+        "bytes": 5157,
+        "readbackVerifiedByRoot": true,
+        "file": "native-cache-core.json"
+      },
+      "tacticalAndCapacity": {
+        "gitBlob": "cd2b6eba6ae2783d91310461cc16c08ce0e9971b",
+        "bytes": 8947,
+        "readbackVerifiedByRoot": true,
+        "file": "tactical-capacity-map.json"
+      }
+    },
+    "localSourceRecoverability": "Neither the local native-cache commit nor the uncommitted Tactical patch has been uploaded. Available session caches do not contain a complete verified native-cache file set. Recover the original workspace before resuming code delivery.",
+    "directory": "docs/audits/v2.1.2/2026-11-29-convergence-checkpoint",
+    "readmeGitBlob": "ae946aa516c5cd8e754edd2848b100fed0d2c8db",
+    "evidenceBranch": "checkpoint/v212-convergence-unavailable-20261129"
+  },
+  "hosted": {
+    "sourceCommit": "33d7458e2e5c1134cf6931d5162f310244fa53b8",
+    "full": {
+      "runId": 46258822566,
+      "url": "https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46258822566",
+      "status": "completed",
+      "conclusion": "failure",
+      "counts": {
+        "logsRead": 34,
+        "checkoutBlocked": 18,
+        "files": 896,
+        "passed": 771,
+        "failed": 125,
+        "casesWithFullFailureSummary": 254,
+        "cancelledJobCaseFailureProgress": 13,
+        "scheduledJs": 906,
+        "completedOrImportFailureJs": 896,
+        "unobservedJs": 10,
+        "matrixFailed": 33,
+        "matrixCancelled": 1,
+        "importFailureFiles": 12
+      },
+      "reportGitBlob": "5f4511a1767aeed8e4bc8877860499016dcf5073",
+      "all34RawLogsRead": true
+    },
+    "licenses": {
+      "runId": 46258957579,
+      "sourceCommit": "33d7458e2e5c1134cf6931d5162f310244fa53b8",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46258957579"
+    },
+    "finalShaEvidence": false
+  }
+}
