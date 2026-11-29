@@ -1217,25 +1217,6 @@ const nodeDestroyReplayContinuations=Object.freeze([
   ]
  },
  {
-  "path": "tests/helpers/replay-reviewed-selection.mjs",
-  "beforeSha256": "11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d",
-  "beforeBlob": "d1d2fc39ca847a6335c0bfdfe74b8d89c28091b5",
-  "afterSha256": "feab866888dfc583417e08914d2c2b6b72df2a4204240e887acab9b9e4395950",
-  "afterBlob": "56132dfd15d96258319c7d0bd51c592a288e2cd7",
-  "hunks": [
-   {
-    "at": 0,
-    "before": "import assert from 'node:assert/strict';",
-    "after": "import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport assert from 'node:assert/strict';"
-   },
-   {
-    "at": 32,
-    "before": "export function readSelectionProductionOwners(read,readOwner){\n read=readCurrentNeowSource(readCurrentRetirementSource(read));\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{",
-    "after": "export function readSelectionProductionOwners(read,readOwner){\n read=readCurrentNeowSource(readCurrentRetirementSource(readCurrentNodeDestroy(read)));\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{"
-   }
-  ]
- },
- {
   "path": "tests/helpers/ui-selection-current-source.mjs",
   "beforeSha256": "79cec7a62f06138a36446e7f1e280f16ef63202929c18921035eb4d61d84bb52",
   "beforeBlob": "18cfdae3ce53e9a57b9b6352437363e7d3aa96b3",
@@ -1599,26 +1580,21 @@ const detailReentryReplayContinuations=Object.freeze([
   "path": "tests/helpers/ui-selection-current-source.mjs",
   "beforeSha256": "e1b7edb6cab517ea15ba0111c1eace5d35addfafc81d25ed6fbc57ddb527a6a4",
   "beforeBlob": "0d2ba8d38afb6b08f9154fd120d05da08b629c10",
-  "afterSha256": "f53e2c91ef96993fc0a1d653534042c96e09f18c21dfbff411ddf81be1a771f9",
-  "afterBlob": "bd7b3932678fd97e4df4302123024069c56b5c25",
+  "afterSha256": "2f48e063da26d3109685382b17eaa55fb726e8f5b68d3901354e34faf45170e5",
+  "afterBlob": "3a59cba22374ff96ae58561de609cdbca561114a",
   "hunks": [
    {
-    "at": 8,
-    "before": "import {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';",
-    "after": "import {beforeNodeDestroySelectionReplay} from './release-detached-backflow-source.mjs';\nimport {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';"
-   },
-   {
-    "at": 14,
+    "at": 13,
     "before": "",
     "after": "import {readCurrentDetailReentrySource} from './hotfix-detail-reentry-source.mjs';\n"
    },
    {
-    "at": 800,
+    "at": 799,
     "before": " if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);",
-    "after": " if(path===returnedReadingReplayPath){\n  source=beforeHotfixRetirementSource(path,beforeNodeDestroySelectionReplay(path,source));\n  source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);\n }"
+    "after": " if(path===returnedReadingReplayPath){\n  source=beforeHotfixRetirementSource(path,beforeHotfixNodeDestroy(path,source));\n  source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);\n }"
    },
    {
-    "at": 915,
+    "at": 914,
     "before": "  assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: '));",
     "after": "  const detail=readCurrentDetailReentrySource(path,raw);\n  assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,detail,'fresh current production source: '));"
    }
@@ -1628,18 +1604,32 @@ const detailReentryReplayContinuations=Object.freeze([
   "path": "tests/helpers/fork-preflight-source.mjs",
   "beforeSha256": "b16719981aa904c715fe2d38794996dabb772a01115528a051cc4b1916d9258f",
   "beforeBlob": "5c6bcb9404a2b1d6bb19dd8ed3232458011fdc0f",
-  "afterSha256": "2b26e878bbb538beee7d34d4d0b6163e6d9fb9d016b617d648b1e5d7fc222e70",
-  "afterBlob": "d8ac01d54262cb0eb74a7109295ab2eb936135a7",
+  "afterSha256": "75637efab02643cc97c3cdd5c8e55d2e0d6b978c2521280822a4c2ff48446fa2",
+  "afterBlob": "36fd4134c0e41057ca31e440742c749bbb3a6543",
   "hunks": [
    {
-    "at": 0,
-    "before": "import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';",
-    "after": "import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeNodeDestroySelectionReplay,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';"
+    "at": 14,
+    "before": "import {beforeVisualLegibility} from './visual-selection-source.mjs';",
+    "after": "import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport {beforeVisualLegibility} from './visual-selection-source.mjs';"
    },
    {
-    "at": 1719,
+    "at": 1720,
     "before": "   raw=beforeHotfixRetirementSource(path,input);\n   assert.notStrictEqual(raw,input,'fresh complete integration source: '+path);",
-    "after": "   const prior=beforeNodeDestroySelectionReplay(path,input);\n   assert.notStrictEqual(prior,input,'fresh complete integration source: '+path);\n   raw=beforeHotfixRetirementSource(path,prior);\n   assert.notStrictEqual(raw,prior,'fresh complete integration source: '+path);"
+    "after": "   const prior=beforeHotfixNodeDestroy(path,input);\n   assert.notStrictEqual(prior,input,'fresh complete integration source: '+path);\n   raw=beforeHotfixRetirementSource(path,prior);\n   assert.notStrictEqual(raw,prior,'fresh complete integration source: '+path);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/hotfix-node-destroy-source.mjs",
+  "beforeSha256": "62a330e8325f16175447ad421c6498ef25a1e11512a360620c8a879bb7db8042",
+  "beforeBlob": "37984167bee18797a43b23b2a36cdcf8eee0dcdd",
+  "afterSha256": "fddb46d4b7a38cd7f3d75e0930dcabe7463fde0e09013de736c8541be6fb8d73",
+  "afterBlob": "cbd740671f1a8858447a6efbcc5b628dc80a540d",
+  "hunks": [
+   {
+    "at": 291,
+    "before": " }",
+    "after": " },\n \"tests/helpers/replay-reviewed-selection.mjs\": {\n  \"path\": \"tests/helpers/replay-reviewed-selection.mjs\",\n  \"beforeSha256\": \"11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d\",\n  \"beforeBlob\": \"d1d2fc39ca847a6335c0bfdfe74b8d89c28091b5\",\n  \"afterSha256\": \"feab866888dfc583417e08914d2c2b6b72df2a4204240e887acab9b9e4395950\",\n  \"afterBlob\": \"56132dfd15d96258319c7d0bd51c592a288e2cd7\",\n  \"hunks\": [\n   {\n    \"at\": 0,\n    \"before\": \"import assert from 'node:assert/strict';\",\n    \"after\": \"import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';\\nimport assert from 'node:assert/strict';\"\n   },\n   {\n    \"at\": 32,\n    \"before\": \"export function readSelectionProductionOwners(read,readOwner){\\n read=readCurrentNeowSource(readCurrentRetirementSource(read));\\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{\",\n    \"after\": \"export function readSelectionProductionOwners(read,readOwner){\\n read=readCurrentNeowSource(readCurrentRetirementSource(readCurrentNodeDestroy(read)));\\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{\"\n   }\n  ]\n }"
    }
   ]
  }
@@ -1684,7 +1674,7 @@ export const currentDetachedInputs=Object.freeze({
  ...Object.fromEntries(cardReadingReplayContinuations.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(retirementReplayContinuations.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(hudDeckReplayContinuations.map(row=>[row.path,row.afterSha256])),
- 'tests/helpers/replay-reviewed-selection.mjs':'11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d',
+ 'tests/helpers/replay-reviewed-selection.mjs':'feab866888dfc583417e08914d2c2b6b72df2a4204240e887acab9b9e4395950',
  [feedbackClosureContinuation.path]:feedbackClosureContinuation.afterSha256,
  [feedbackSelectionContinuation.path]:feedbackSelectionContinuation.afterSha256,
  [feedbackClearanceContinuation.path]:feedbackClearanceContinuation.afterSha256,
@@ -1951,15 +1941,6 @@ function beforeApprovedEntranceMemoFixture(path,raw){
  assert(exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),
   'exact pre-memoization approved entrance helper');
  return Buffer.from(source===lf?prior:prior.replaceAll('\n','\r\n'));
-}
-
-const nodeDestroySelectionReplay=nodeDestroyReplayContinuations.find(row=>row.path==='tests/helpers/replay-reviewed-selection.mjs');
-export function beforeNodeDestroySelectionReplay(path,raw){
- if(path!==nodeDestroySelectionReplay.path||typeof raw!=='string'&&!Buffer.isBuffer(raw))return raw;
- const buffered=Buffer.isBuffer(raw),source=buffered?raw:Buffer.from(raw);
- if(!buffered&&source.toString('utf8')!==raw)return raw;
- const prior=beforePreviewClosureContinuation(path,source,nodeDestroySelectionReplay);
- return prior===source?raw:buffered?prior:prior.toString('utf8');
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){

@@ -1,4 +1,4 @@
-import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeNodeDestroySelectionReplay,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';
+import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';
 import {beforeBossMapScroll,beforeMapOwnerExtractionConfig} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance,beforeStsDetailInput} from './release-enemy-clearance-source.mjs';
 import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';
@@ -12,6 +12,7 @@ import {beforeChapterBattleScene,beforeChapterPoolFixtureInventory,chapterBattle
 import {prePosix16ReceiptSource} from './posix15-shape-source-inverse.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {beforeHotfixRetirementSource,currentHudDeckPredecessor} from './hotfix-retirement-source.mjs';
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import {beforeVisualLegibility} from './visual-selection-source.mjs';
 export {beforeInputRetirementTestInventory} from './input-retirement-inventory.mjs';
 import {assertDevelopBackflowCurrent,authenticateDevelopBackflow,beforeDevelopBackflow,developBackflowOwns} from './develop-release-backflow-source.mjs';
@@ -1717,7 +1718,7 @@ export function assertIntegrationSuccessorsCurrent(read=readFileSync){
   const input=readRaw(path,...args);
   let raw=path===prologueRuntimeFixture.path?currentHudDeckPredecessor(path,input):input;
   if(path===reviewedSelectionFixture){
-   const prior=beforeNodeDestroySelectionReplay(path,input);
+   const prior=beforeHotfixNodeDestroy(path,input);
    assert.notStrictEqual(prior,input,'fresh complete integration source: '+path);
    raw=beforeHotfixRetirementSource(path,prior);
    assert.notStrictEqual(raw,prior,'fresh complete integration source: '+path);

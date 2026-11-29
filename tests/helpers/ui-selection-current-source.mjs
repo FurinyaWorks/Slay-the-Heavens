@@ -6,7 +6,6 @@ import {exactSourceMatches} from './source-fingerprint.mjs';
 import {uiEntranceOwns} from './ui-entrance-source.mjs';
 import {beforeNodeNoticeSource} from './reward-current-source.mjs';
 import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
-import {beforeNodeDestroySelectionReplay} from './release-detached-backflow-source.mjs';
 import {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';
 import {beforeReleaseClosureFixture,rewardTitleSources,selectionRawEntranceReplay} from './release-closure-fixture-source.mjs';
 import {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';
@@ -799,7 +798,7 @@ export function beforeSelectionReceiptSource(path,source){
  if(path===selectionLayoutPath)source=beforeReceipt(path,beforeReleaseEnemyClearance(path,source),releaseSelectionOverlay);
  if(path===selectionLayoutPath)source=beforeReceipt(path,source,selectionLayoutCurrent);
  if(path===returnedReadingReplayPath){
-  source=beforeHotfixRetirementSource(path,beforeNodeDestroySelectionReplay(path,source));
+  source=beforeHotfixRetirementSource(path,beforeHotfixNodeDestroy(path,source));
   source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);
  }
  if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);

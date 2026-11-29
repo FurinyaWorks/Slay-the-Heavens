@@ -289,6 +289,25 @@ const receipts=Object.freeze({
     "after": "import { nativeTheme } from '../scripts/native-ui-theme.mjs';\nimport {runLua} from '../scripts/test-lua.mjs';\nimport {luaTimeoutMs} from '../scripts/ci-timeout-policy.mjs';\n\ntest('retired node callbacks release the old state and stop before accessing native controls',()=> {\n const result=runLua('tests/lua/support/hotfix_aud15_node_retirement.lua');\n assert.equal(result.status,0,result.stdout+result.stderr);\n assert.match(result.stdout,/AUD15_NODE_RETIREMENT_PASS native destruction=10/);\n assert.match(result.stdout,/AUD15_NODE_REENTRY_PASS/);\n});\n\ntest('live node entry points stop when native feedback destroys their owner',()=> {\n const result=runLua('tests/lua/support/node_retirement_entrypoints.lua');\n assert.equal(result.status,0,result.stdout+result.stderr);\n assert.match(result.stdout,/NODE_RETIREMENT_ENTRYPOINTS_PASS/);\n});\n\ntest('official node feedback stops after native frame and chrome callbacks retire its owner',async t=>{\n const {mkdtempSync,mkdirSync,readdirSync,rmSync}=await import('node:fs');\n const {join,resolve}=await import('node:path');\n const {spawnSync}=await import('node:child_process');\n const {createRequire}=await import('node:module');\n const {buildLuaData,luaString}=await import('../scripts/build-lua-data.mjs');\n const {buildUI}=await import('../scripts/build-ui.mjs');\n const base=resolve('.artifacts/test-tmp');mkdirSync(base,{recursive:true});\n const out=mkdtempSync(join(base,'node-feedback-'));t.after(()=>rmSync(out,{recursive:true,force:true}));\n buildLuaData('data',join(out,'abyss_data.lua'));buildUI(out,undefined,{officialAssets:true});\n const preloads=readdirSync(out).filter(n=>n.endsWith('.lua')).map(n=>\n  `package.preload[${luaString(n.slice(0,-4))}]=function(...)return assert(loadfile(${luaString(join(out,n).replaceAll('\\\\','/'))})) (...) end`).join('\\n');\n const body=`package.path='src/lua/?.lua;'..package.path\\n${preloads}\\ndofile('tests/lua/support/node_feedback_retirement.lua')`;\n const require=createRequire(import.meta.url);\n const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body],\n  {encoding:'utf8',timeout:luaTimeoutMs.heavy,maxBuffer:2*1024*1024});\n assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);\n assert.match(result.stdout,/NODE_FEEDBACK_RETIREMENT_PASS/);\n});\n"
    }
   ]
+ },
+ "tests/helpers/replay-reviewed-selection.mjs": {
+  "path": "tests/helpers/replay-reviewed-selection.mjs",
+  "beforeSha256": "11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d",
+  "beforeBlob": "d1d2fc39ca847a6335c0bfdfe74b8d89c28091b5",
+  "afterSha256": "feab866888dfc583417e08914d2c2b6b72df2a4204240e887acab9b9e4395950",
+  "afterBlob": "56132dfd15d96258319c7d0bd51c592a288e2cd7",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import assert from 'node:assert/strict';",
+    "after": "import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport assert from 'node:assert/strict';"
+   },
+   {
+    "at": 32,
+    "before": "export function readSelectionProductionOwners(read,readOwner){\n read=readCurrentNeowSource(readCurrentRetirementSource(read));\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{",
+    "after": "export function readSelectionProductionOwners(read,readOwner){\n read=readCurrentNeowSource(readCurrentRetirementSource(readCurrentNodeDestroy(read)));\n const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{"
+   }
+  ]
  }
 });
 
