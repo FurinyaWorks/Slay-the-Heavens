@@ -77,8 +77,11 @@ test("card keyword hover explains the keyword without granting its status",funct
     for i,card in ipairs(s.hand) do if card.cardId=="bash" then slot=i end end
     emit(p:GetChild("card"..slot):GetChild("hit"),"enter");h:update(0.4)
     local info=p:GetChild("statusInfo")
-    assert(info.visible and info:GetChild("tag").text:find("关键词",1,true))
-    assert(info:GetChild("name1").text:find("易伤",1,true))
+    local copy,rows=readPowers(p)
+    assert(#rows==1 and copy:find("易伤",1,true) and copy:find("+50%",1,true))
+    assert(u.info.kind=='card' and u.info.uid==s.hand[slot].uid)
+    assert(not info:GetChild("tag").visible and not info:GetChild("name1").visible,
+        'keyword copy must come from the visible compact reader')
     assert((s.enemies[1].statuses.vulnerable or 0)==0 and #s.hand==3 and s.energy==3)
 end)
 test("a pending hold cannot follow a replacement enemy in the same slot",function()

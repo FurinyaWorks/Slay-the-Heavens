@@ -139,6 +139,13 @@ function M.install(ctx)
         if talk.visible ~= clickable then talk:SetVisible(clickable) end
     end
 
+    local function paintPrompt()
+        if room.visible then
+            local prompt = shopPrompt()
+            local caption = opening and '正在展开' or promptText
+            if prompt and prompt.text~=caption then prompt.text=caption end
+        end
+    end
     function ctx.paintShop()
         local main = ctx.self.mode=='main' and inShop() == true
         local entering = main and not ctx.self.shopOpen
@@ -149,11 +156,7 @@ function M.install(ctx)
         local showShelf = main and ctx.self.shopOpen == true
         if panel.visible ~= showShelf then panel:SetVisible(showShelf) end
         if ctx.scenery then ctx.scenery:sync() end
-        if room.visible then
-            local prompt = shopPrompt()
-            local caption = opening and '正在展开' or promptText
-            if prompt and prompt.text~=caption then prompt.text=caption end
-        end
+        paintPrompt()
     end
     local function shelfPreparationView()
         local self = ctx.self

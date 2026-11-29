@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 10:09'
+updated_date: '2026-11-29 10:17'
 labels:
   - 待验
   - delivery-verify
@@ -155,4 +155,6 @@ v2.1.2 默认遗物翻页几何已收敛：真实 renderBar 的 previous 在第2
 card-help 已组合实际 #1172/d64de93b；冻结9个行为文件逐SHA未变，TASK保留全部上游记录并经CLI追加。组合原生 default/A普通help、B移动关闭重入及原 card_body_focus 全正文4/4通过，精确 d64→f9aa58bd 质量棘轮7 Lua/0新增违规通过。候选完整engineering仍真实失败：370模块/2061边/7067测量后，未改动的 abyss_node_ui_shop.lua:142 ctx.paintShop 复杂度18>15；该文件与b44逐字相同，root另片接续。本片不声称候选全部门禁通过，保留原48静态提示框JS前置红供后继夹具适配。
 
 2026-11-29 性能计量收口：默认 production Host 仅原两次实际启动，候选专有路线冷/暖检查移到显式 --quality-route-diagnostic 的独立 VM，并由普通 production.mjs 单独运行且不加入三组样本；原14核心阶段/8二幕阶段及原所有业务断言不改。修正 deckWarmFrames 被 routeWarm 覆盖，归还战斗重开值；退役断言改读夹具所有权树，去掉候选专有审计 GetChild/GetChildren 对 nativeCalls 的污染。新增实际 Host 启动次数守卫；原b44实测3个Host，修复默认2/诊断3，额外Host负控拒绝；缺路径/错flag负控拒绝；原资源比较8测试通过。原生全部实际路线断言通过，768MiB Fengari 默认/独立诊断通过。完整普通production已完成3样本+独立route，但原sts_ui_closeout:107仍红；追到旧F.fixture未接新qualityFactory导致进入战斗时card_skin portraits=nil，归独立tests-only前提接续，原断言不删。该片不声称最终性能/完整production PASS；正式同包6档配对及设备仍BLOCKED。
+
+2026-11-29 最末UI门槛：从 ctx.paintShop 原位置提取同闭包 paintPrompt，原if整段与之前全部语句AST逐值相等；不改提示内容、原生调用顺序或门槛。实际完整 engineering 在#1173合成源码+此片通过：370模块、7068/7068测量、2061依赖边、2428职责测量，原2条历史warning不变。原生shop_entry/shop_selection/AUD08商店退役全部通过，真实refined node-ui-materials原完整1/1通过。status_help原第5项读取已隐藏旧tag/name1导致b44与前片同红；该项改读既有紧凑可见powerTip，保留易伤/只读不授予状态断言，并增+50%、同UID及旧框确为隐藏校验；其余7项逐字不改，原8项 texlua及Fengari13.5秒通过。此片无新增布局/业务功能。最终容量修复、Hosted/同包GIL/正式性能/设备门禁仍待同SHA，发布BLOCKED。
 <!-- SECTION:NOTES:END -->
