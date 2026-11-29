@@ -38,7 +38,20 @@ game={IsTestPlay=function()return false end,GetUICanvasSize=function()return 128
 dofile('src/lua/abyss_ui.lua');OnStart();GameUI.new=originalNew
 assert(host and script.updating,'actual native public entry must start')
 local nativeRoot=canvas:GetChild('stage');nativeRoot.ui=host
-assert(F.start(host))
+local function startNative()
+ assert(host:start())
+ assert(host:selectCharacter('traveler'))
+ assert(host:selectElement('ironclad'))
+ -- Confirm only after OnUpdate publishes the current character selection.
+ for _=1,80 do
+  if not host.pageReveal:covered() then
+   assert(host:confirmCharacter())
+   return
+  end
+  OnUpdate(.05)
+ end
+ error('native character selection publication never completed')
+end
 local function openingReady()
  -- Both publication gates must settle: the interstitial can finish before the
  -- destination's native page scheduler. Only advance positive time under cover.
@@ -49,11 +62,11 @@ local function openingReady()
    assert(host.run and host.run.elapsedSeconds==0,'preparation must not count as playing time')
    return
   end
-  OnUpdate(opening and .05 or 0)
+  OnUpdate(.05)
  end
  error('native opening/page publication never completed')
 end
-openingReady()
+startNative();openingReady()
 -- Actual OnUpdate path remains internally compatible, but has no verified
 -- foreground/background clock guarantee and therefore must not claim accuracy.
 OnUpdate(60.5);OnUpdate(1.75)
@@ -62,7 +75,7 @@ assert(finish(host,nativeRoot,62.25)=='暂不可用','unverified native clock mu
 for _,value in ipairs({0,3074457345,184467440737.0955,math.huge,-1,0/0})do
  assert(finish(host,nativeRoot,value)=='暂不可用','native values must never leak into the timer display')
 end
-assert(F.start(host));openingReady();assert(host.run.elapsedSeconds==0)
+startNative();openingReady();assert(host.run.elapsedSeconds==0)
 OnUpdate(3600) -- background/resume-like interval, not a device timing claim
 host.run.phase='victory';host.run.nodeFlow={complete=true,result='boss_treasure_complete'};host:refresh()
 assert(F.statValue(nativeRoot,'time')=='暂不可用','victory shares safe fallback after background-like update')
