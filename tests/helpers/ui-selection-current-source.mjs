@@ -1,4 +1,5 @@
 import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeCurrentHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
 import {beforeCurrentHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
 import assert from 'node:assert/strict';
 import {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
@@ -914,7 +915,8 @@ export function beforeSelectionNodeNoticeSource(path,raw){
 export function checkedSelectionEntranceRead(read,project=(_path,source)=>source){
  const readCurrent=(path,encoding)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));
-  const choice=readCurrentCardChoiceSource(path,raw);
+  const retry=beforeCurrentHotfixChoiceRetry(path,raw,'fresh current production source: ');
+  const choice=readCurrentCardChoiceSource(path,retry);
   const reward=beforeCurrentHotfixRewardAnimation(path,choice,'fresh current production source: ');
   const detail=readCurrentDetailReentrySource(path,reward);
   assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,detail,'fresh current production source: '));

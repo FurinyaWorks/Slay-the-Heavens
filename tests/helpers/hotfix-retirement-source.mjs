@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {beforeCurrentHotfixChoiceRetry,beforeHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeCurrentHotfixFeedbackPublication,beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
@@ -433,7 +434,7 @@ function restoreRetirementSource(path,raw,receipt){
 }
 
 export function beforeHotfixRetirementSource(path,raw){
- const source=beforeHotfixHudDeckSource(path,raw);
+ const source=beforeHotfixHudDeckSource(path,beforeHotfixChoiceRetry(path,raw));
  const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];
  return receipt?restoreRetirementSource(path,beforeHotfixFeedbackPublication(path,source),receipt):source;
 }
@@ -443,7 +444,8 @@ export function readCurrentRetirementSource(read){
   const raw=read(path,...args);
   const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];
   if(!receipt)return raw;
-  const feedback=beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: ');
+  const choice=beforeCurrentHotfixChoiceRetry(path,raw,'fresh current production source: ');
+  const feedback=beforeCurrentHotfixFeedbackPublication(path,choice,'fresh current production source: ');
   const current=currentHudDeckPredecessor(path,feedback);
   const source=restoreRetirementSource(path,current,receipt);
   assert.notStrictEqual(source,current,'fresh current production owner: '+path+' (production source)');

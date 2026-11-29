@@ -1,4 +1,5 @@
 import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
 import {beforeHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
 import assert from 'node:assert/strict';
 import {beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
@@ -2600,6 +2601,7 @@ export function assertCurrentMatchTimerSource(path,raw){
  if(row)assert.notEqual(beforeReleaseInventoryReplayTest(path,raw,row),raw,'fresh current production owner: '+path);
 }
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeHotfixChoiceRetry(path,raw);
  raw=beforeHotfixRewardAnimation(path,raw);
  raw=beforeHotfixNodeDestroy(path,raw);
  raw=beforeHotfixFeedbackPublication(path,raw);

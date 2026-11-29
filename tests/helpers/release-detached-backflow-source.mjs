@@ -1841,6 +1841,87 @@ const cardChoiceReplayContinuations=Object.freeze([
  }
 ]);
 
+const choiceClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "7026361a09f8b262694d9a33b36e7782f6e0c005eefecc76c0aea285428aefc1",
+ "beforeBlob": "48b8a12593fca77ab55f3ec960d987ee03e6017b",
+ "afterSha256": "718da31be1c28e6ea62dd9a3bdee34f14fc9c48e452246946834d45bda4df1da",
+ "afterBlob": "bf573b5f1e611629410d6755df0c20eecb747c5d",
+ "hunks": [
+  {
+   "at": 0,
+   "before": "import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport {beforeHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';\nimport assert from 'node:assert/strict';",
+   "after": "import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport {beforeHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';\nimport {beforeHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';\nimport assert from 'node:assert/strict';"
+  },
+  {
+   "at": 2601,
+   "before": "}\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixRewardAnimation(path,raw);\n raw=beforeHotfixNodeDestroy(path,raw);",
+   "after": "}\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixChoiceRetry(path,raw);\n raw=beforeHotfixRewardAnimation(path,raw);\n raw=beforeHotfixNodeDestroy(path,raw);"
+  }
+ ]
+});
+const choiceSelectionContinuation=Object.freeze({
+ "path": "tests/helpers/reviewed-selection-current-source.mjs",
+ "beforeSha256": "9d76ea87b15a15a9d2fc2d0dd358c923c46a7fb22c5d566c9ffff154c799c7ef",
+ "beforeBlob": "a7809d5010fd5c95684550a4b514b22ba43d1013",
+ "afterSha256": "87307991e0093fbf947faea4756654eeb6a7aae81670893ca2843030d48d206c",
+ "afterBlob": "86ea23e385a066c08d4f6e1f716b107d25ae3067",
+ "hunks": [
+  {
+   "at": 0,
+   "before": "import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport {beforeCurrentHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';\nimport {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';",
+   "after": "import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport {beforeCurrentHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';\nimport {beforeCurrentHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';\nimport {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';"
+  },
+  {
+   "at": 86,
+   "before": " const readRuntime=(path,...args)=>{\n  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));\n  const choice=readCurrentCardChoiceSource(path,raw);\n  const reward=beforeCurrentHotfixRewardAnimation(path,choice);\n  const feedback=beforeCurrentHotfixFeedbackPublication(path,readCurrentDetailReentrySource(path,reward));",
+   "after": " const readRuntime=(path,...args)=>{\n  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));\n  const retry=beforeCurrentHotfixChoiceRetry(path,raw);\n  const choice=readCurrentCardChoiceSource(path,retry);\n  const reward=beforeCurrentHotfixRewardAnimation(path,choice);\n  const feedback=beforeCurrentHotfixFeedbackPublication(path,readCurrentDetailReentrySource(path,reward));"
+  }
+ ]
+});
+const choiceEntranceContinuation=Object.freeze({
+ "path": "tests/helpers/ui-selection-current-source.mjs",
+ "beforeSha256": "3f5252ff9ca423293bfe7730c5ed7352e5b1f12125ffe8eddaacba90ff7e7252",
+ "beforeBlob": "6a0f5b6b2bf526ed262076e39ae677f6d2fdb825",
+ "afterSha256": "7da3e62ad8f19e642a7208fe420f09d6b2dbe4d101f8420aed9267fc3d0159c1",
+ "afterBlob": "3a6d54a48383d109f9108bf5a5b5a6ca749f364e",
+ "hunks": [
+  {
+   "at": 0,
+   "before": "import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport {beforeCurrentHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';\nimport assert from 'node:assert/strict';",
+   "after": "import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport {beforeCurrentHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';\nimport {beforeCurrentHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';\nimport assert from 'node:assert/strict';"
+  },
+  {
+   "at": 915,
+   "before": " const readCurrent=(path,encoding)=>{\n  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));\n  const choice=readCurrentCardChoiceSource(path,raw);\n  const reward=beforeCurrentHotfixRewardAnimation(path,choice,'fresh current production source: ');\n  const detail=readCurrentDetailReentrySource(path,reward);",
+   "after": " const readCurrent=(path,encoding)=>{\n  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));\n  const retry=beforeCurrentHotfixChoiceRetry(path,raw,'fresh current production source: ');\n  const choice=readCurrentCardChoiceSource(path,retry);\n  const reward=beforeCurrentHotfixRewardAnimation(path,choice,'fresh current production source: ');\n  const detail=readCurrentDetailReentrySource(path,reward);"
+  }
+ ]
+});
+const choiceRetirementContinuation=Object.freeze({
+ "path": "tests/helpers/hotfix-retirement-source.mjs",
+ "beforeSha256": "ad6462db0574c38bd46fc28df34f791215a2caa3ac48711e88ff729fd38d3ae8",
+ "beforeBlob": "660cb2afa672f7dcd1d1790f9c285356ee03a498",
+ "afterSha256": "6c095bb8820c2c1e340d7c5e6592d9d88a36bae38deb726a6cfe1c6bfddead6a",
+ "afterBlob": "2b9faeac9a9a9691cc85752bea157154de58cfd9",
+ "hunks": [
+  {
+   "at": 0,
+   "before": "import assert from 'node:assert/strict';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {exactSourceMatches} from './source-fingerprint.mjs';",
+   "after": "import assert from 'node:assert/strict';\nimport {beforeCurrentHotfixChoiceRetry,beforeHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {exactSourceMatches} from './source-fingerprint.mjs';"
+  },
+  {
+   "at": 434,
+   "before": "\nexport function beforeHotfixRetirementSource(path,raw){\n const source=beforeHotfixHudDeckSource(path,raw);\n const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];\n return receipt?restoreRetirementSource(path,beforeHotfixFeedbackPublication(path,source),receipt):source;",
+   "after": "\nexport function beforeHotfixRetirementSource(path,raw){\n const source=beforeHotfixHudDeckSource(path,beforeHotfixChoiceRetry(path,raw));\n const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];\n return receipt?restoreRetirementSource(path,beforeHotfixFeedbackPublication(path,source),receipt):source;"
+  },
+  {
+   "at": 444,
+   "before": "  const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];\n  if(!receipt)return raw;\n  const feedback=beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: ');\n  const current=currentHudDeckPredecessor(path,feedback);\n  const source=restoreRetirementSource(path,current,receipt);",
+   "after": "  const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];\n  if(!receipt)return raw;\n  const choice=beforeCurrentHotfixChoiceRetry(path,raw,'fresh current production source: ');\n  const feedback=beforeCurrentHotfixFeedbackPublication(path,choice,'fresh current production source: ');\n  const current=currentHudDeckPredecessor(path,feedback);\n  const source=restoreRetirementSource(path,current,receipt);"
+  }
+ ]
+});
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -1890,7 +1971,7 @@ export const currentDetachedInputs=Object.freeze({
  ...Object.fromEntries(rebuildFixtureReplay.map(row=>[row.path,row.afterSha256])),
  'tests/helpers/hotfix-detail-reentry-source.mjs':'888ba407eee10be02022fee4cc0213427527b63d1e99823ad8fbeda8e2d26035',
  ...Object.fromEntries(detailReentryReplayContinuations.map(row=>[row.path,row.afterSha256])),
- [rewardClosureContinuation.path]:rewardClosureContinuation.afterSha256,
+ [choiceClosureContinuation.path]:choiceClosureContinuation.afterSha256,
  [rewardSelectionContinuation.path]:rewardSelectionContinuation.afterSha256,
  [rewardClearanceContinuation.path]:rewardClearanceContinuation.afterSha256,
  [rewardEntranceContinuation.path]:rewardEntranceContinuation.afterSha256,
@@ -1898,6 +1979,10 @@ export const currentDetachedInputs=Object.freeze({
  [nodePointerReplayContinuation.path]:nodePointerReplayContinuation.afterSha256,
  'tests/helpers/hotfix-card-choice-source.mjs':'77a0ef474a8bd90f5b37ff0be1b9cbfe1c95b95eb66a42bb3baacdb3f5cf75cf',
  ...Object.fromEntries(cardChoiceReplayContinuations.map(row=>[row.path,row.afterSha256])),
+ [choiceSelectionContinuation.path]:choiceSelectionContinuation.afterSha256,
+ [choiceEntranceContinuation.path]:choiceEntranceContinuation.afterSha256,
+ [choiceRetirementContinuation.path]:choiceRetirementContinuation.afterSha256,
+ 'tests/helpers/hotfix-choice-retry-source.mjs':'cab986b1b2b618e69abd00f2237ec2678649f1bb5f5003833a98477deb5ccc02',
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2157,6 +2242,10 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,choiceClosureContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,choiceSelectionContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,choiceEntranceContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,choiceRetirementContinuation);
  for(const row of cardChoiceReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,nodePointerReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,mobileShopNodeContinuation);

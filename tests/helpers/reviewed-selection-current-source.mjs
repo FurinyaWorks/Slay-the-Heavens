@@ -1,4 +1,5 @@
 import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeCurrentHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
 import {beforeCurrentHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
 import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';
 import {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
@@ -85,7 +86,8 @@ export function reviewedSelectionRead(read=readFileSync){
  read=readCurrentNeowSource(read);
  const readRuntime=(path,...args)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));
-  const choice=readCurrentCardChoiceSource(path,raw);
+  const retry=beforeCurrentHotfixChoiceRetry(path,raw);
+  const choice=readCurrentCardChoiceSource(path,retry);
   const reward=beforeCurrentHotfixRewardAnimation(path,choice);
   const feedback=beforeCurrentHotfixFeedbackPublication(path,readCurrentDetailReentrySource(path,reward));
   const reading=beforeHotfixCardReadingSource(path,feedback);
