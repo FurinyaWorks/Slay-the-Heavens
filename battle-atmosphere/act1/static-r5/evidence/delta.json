@@ -1,0 +1,66 @@
+{
+  "1280": {
+    "r5Sha": "70909a299b7529e6b6f867ba303cbf57c589d36f0052a9755abf8b7bf32a72f3",
+    "aSha": "375cd9b9f3a7c47afd54470022d7bb0d504cc854742827a8c28e01c00e625338",
+    "r4Sha": "527c1c5a3fef9405739aad19d8cbf93fa3de54bc597ddccbddb6d8f6ce62d8c4",
+    "commonForegroundSha": "b7a3b3af800dd6458e0af0a5894643c3db79e05307317e416bb586067a75e8d1",
+    "changedPixelsR4toR5": 141117,
+    "signalZonePixelsFromA0": 0,
+    "floorPixelsFromA0": 0,
+    "verifiedRegions": [
+      [
+        275,
+        285,
+        363,
+        437
+      ],
+      [
+        932,
+        197,
+        1010,
+        437
+      ],
+      [
+        0,
+        437,
+        1280,
+        720
+      ]
+    ],
+    "visible": 229,
+    "allocated": 256,
+    "added": 0
+  },
+  "1560": {
+    "r5Sha": "cab6cc2ecc4e0817d8bd728ffba911e0c8632745f9fe149d90d337c81b8d298d",
+    "aSha": "d1cf9903989f859cdf85924ffedacc3fb74694eb727b8d1aa486fca37aad6329",
+    "r4Sha": "c15f82771de94aa722d8f2f9c2991d39e6dc50746c9844a6ec3b4523c2323af9",
+    "commonForegroundSha": "255d0b846958a9ef389b5308183206ccee346bea7cdeff929ef88495dadcc855",
+    "changedPixelsR4toR5": 184181,
+    "signalZonePixelsFromA0": 0,
+    "floorPixelsFromA0": 0,
+    "verifiedRegions": [
+      [
+        415,
+        285,
+        503,
+        437
+      ],
+      [
+        1072,
+        197,
+        1150,
+        437
+      ],
+      [
+        0,
+        437,
+        1560,
+        720
+      ]
+    ],
+    "visible": 229,
+    "allocated": 256,
+    "added": 0
+  }
+}
