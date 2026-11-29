@@ -91,7 +91,7 @@ function M.install(owner, ownership, host, dependencies)
         owner.gesture, owner.carry, owner.selected = nil, nil, nil
         owner.hover, owner.handHover, owner.help = nil, nil, nil
         owner.suppressClick = true
-        if g.moving then host.cardView.renderDrag() end
+        if g.moving and not host.cardView.refreshRetiredDrag(g) then owner:render() end
         return true
     end
     local function reclaimPointer(event)
@@ -162,6 +162,10 @@ function M.install(owner, ownership, host, dependencies)
         if not host.cardView.refreshAim or not host.cardView.refreshAim(g,valid,target,aiming)then owner:render()end
     end
     local function renderCardMotion(g)
+        if not g.drawn then
+            owner.selectionEpoch = (owner.selectionEpoch or 0) + 1
+            g.generation = owner.selectionEpoch
+        end
         owner.suppressClick,owner.selected = true,g.uid
         local valid, target, aiming = dependencies.dragTarget(g)
         if g.cancelled then
@@ -202,8 +206,8 @@ function M.install(owner, ownership, host, dependencies)
         end
         if owner.hover == g.slot then return end
         owner.hover = g.slot
-        owner.handHover = {run=g.run,battle=g.battle,turn=g.battle.turn,slot=g.slot,uid=g.uid}
-        if host.cardView.refreshHover() then return end
+        owner.handHover = {run=g.run,battle=g.battle,turn=g.battle.turn,slot=g.slot,uid=g.uid,generation=g.generation}
+        if host.cardView.refreshHover()then return end
         owner:render(true)
     end
     local function startBrowse(g, x, y)
@@ -317,9 +321,10 @@ function M.install(owner, ownership, host, dependencies)
         if not press then return false end
         if press.touch==(event and event.touchId) and (not input or input==press.input) then
             ownership.releasedDragTouch=press.touch
-            local _,_,handFocus=dependencies.closeInfo()
+            local closed,_,handFocus=dependencies.closeInfo()
+            if not closed then return true end
             if ended or Pointer.dragged(event,L.cardDrag.threshold) or not owner:openOverflowCard(info) then
-                if info.kind=='card' then owner:renderDetailsOnly(false,handFocus) else owner:render(true) end
+                if info.kind=='card' then owner:renderCardReadClose(info,handFocus) else owner:render(true) end
             end
         end
         return true

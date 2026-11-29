@@ -1,0 +1,177 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { linkSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import { analyzeSources } from '../../scripts/check-architecture.mjs';
+import { qualitySnapshot } from '../../scripts/check-engineering-quality.mjs';
+import { sha256 } from '../../scripts/evidence-files.mjs';
+import { architectureSources } from '../../scripts/lua-quality-metrics.mjs';
+import { collectArchitectureMetrics, summarizeDependencies, summarizeDirectories } from '../../scripts/quality-architecture-metrics.mjs';
+
+function graphInputs(sources, layers) {
+  const { byModule, sourcePaths } = architectureSources(sources);
+  const architecture = analyzeSources(byModule, { layers }, { generated: '' }, sourcePaths);
+  const snapshot = qualitySnapshot({ modules: [] }, architecture, []);
+  return { architecture, sourcePaths, snapshot, dependencies: snapshot.dependencies, cycles: snapshot.cycles };
+}
+
+test('tracked directory widths count unique direct child entries and nested depth', () => {
+  const rows = summarizeDirectories([
+    'src/lua/main.lua', 'src/lua/nested/x.lua', 'src/lua/nested/y.lua',
+    'tests/a.test.mjs', 'tests/lua/support/fixture.lua', 'tests/lua/case.lua', 'scripts/run.mjs',
+  ]);
+  assert.deepEqual(rows, [
+    { path: 'scripts', depth: 1, directFiles: 1, maxDepthBelow: 0, directDirectories: 0, width: 1 },
+    { path: 'src/lua', depth: 2, directFiles: 1, maxDepthBelow: 1, directDirectories: 1, width: 2 },
+    { path: 'src/lua/nested', depth: 3, directFiles: 2, maxDepthBelow: 0, directDirectories: 0, width: 2 },
+    { path: 'tests', depth: 1, directFiles: 1, maxDepthBelow: 2, directDirectories: 1, width: 2 },
+    { path: 'tests/lua', depth: 2, directFiles: 1, maxDepthBelow: 1, directDirectories: 1, width: 2 },
+    { path: 'tests/lua/support', depth: 3, directFiles: 1, maxDepthBelow: 0, directDirectories: 0, width: 1 },
+  ]);
+});
+
+test('the same AST graph retains duplicate call sites in SCCs and counts each module pair once', () => {
+  const sources = {
+    'src/lua/abyss_actor.lua': 'return require("abyss_combat"), require("abyss_combat"), require("generated")',
+    'src/lua/abyss_combat.lua': 'return require("abyss_actor"), require("abyss_run")',
+    'src/lua/abyss_run.lua': 'return require("other")',
+    'src/lua/other.lua': 'return {}',
+  };
+  const layers = { abyss_actor: 'core', abyss_combat: 'core', abyss_run: 'core', other: 'core', generated: 'core' };
+  const inputs = graphInputs(sources, layers);
+  const graph = summarizeDependencies(inputs);
+  assert.equal(graph.status, 'partial');
+  assert.equal(graph.uniqueEdges, 5);
+  assert.equal(inputs.snapshot.cycles[0].edges.length, 3);
+  assert.deepEqual(graph.cycles[0], { size: 2, members: ['abyss_actor', 'abyss_combat'], knownDomains: ['Combat'], unknownMembers: 0 });
+  assert.deepEqual(graph.modules.map(m => [m.module, m.fanIn, m.fanOut]), [
+    ['abyss_actor', 1, 2], ['abyss_combat', 1, 2], ['abyss_run', 1, 1], ['other', 1, 0],
+  ]);
+  assert.deepEqual(graph.domains.find(d => d.domain === 'Combat'), {
+    domain: 'Combat', modules: 2, internalEdges: 2, crossDomainEdges: 1, unknownTargetEdges: 1,
+    outgoing: 4, knownInternalRatio: 2 / 3, internalRatio: null,
+  });
+  assert.equal(graph.domains.find(d => d.domain === 'Session').internalRatio, null);
+  assert.equal(graph.domains.find(d => d.domain === 'Catalog').knownInternalRatio, null);
+});
+
+test('complete domain ratios require a valid graph and an assigned target for every outgoing edge', () => {
+  const layers = { abyss_actor: 'core', abyss_combat: 'core', abyss_run: 'core' };
+  const sources = {
+    'src/lua/abyss_actor.lua': 'return require("abyss_combat"), require("abyss_run")',
+    'src/lua/abyss_combat.lua': 'return {}',
+    'src/lua/abyss_run.lua': 'return {}',
+  };
+  const domain = () => summarizeDependencies(graphInputs(sources, layers));
+  assert.equal(domain().status, 'measured');
+  assert.equal(domain().domains.find(d => d.domain === 'Combat').internalRatio, 0.5);
+  sources['src/lua/abyss_run.lua'] = 'local =';
+  assert.equal(domain().status, 'partial');
+  assert.equal(domain().domains.find(d => d.domain === 'Combat').internalRatio, null);
+});
+
+test('directory data comes from the named tree and modified or extra Lua cannot claim its identity', () => {
+  const root = mkdtempSync(join(tmpdir(), 'sth-quality-architecture-'));
+  const oldCwd = process.cwd();
+  const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const write = (path, data) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), data);
+  };
+  const sources = { 'src/lua/a.lua': 'return {}\n' };
+  const architecturePolicy = { layers: { a: 'core' } };
+  try {
+    git(['init', '-q', '--object-format=sha1']);
+    write('src/lua/a.lua', sources['src/lua/a.lua']);
+    write('config/architecture.json', JSON.stringify(architecturePolicy));
+    write('tests/lua/a.lua', 'print("ok")\n');
+    git(['add', '.']);
+    git(['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'test tree']);
+    const revision = git(['rev-parse', 'HEAD']).trim();
+    write('tests/lua/untracked.lua', 'print("local")\n');
+    process.chdir(root);
+    const collect = (lua, policy = architecturePolicy) => collectArchitectureMetrics({
+      revision, sources: lua, architecturePolicy: policy, ...graphInputs(lua, policy.layers),
+    });
+    const exact = collect(sources);
+    assert.equal(exact.graphSourceRevision, revision);
+    assert.equal(exact.directoryRevision, revision);
+    assert.equal(exact.directories.find(row => row.path === 'tests/lua').directFiles, 1);
+    assert.equal(collect({ 'src/lua/a.lua': 'return {}\r\n' }).graphSourceRevision, revision);
+    for (const changed of [
+      collect({ 'src/lua/a.lua': 'return 1\n' }),
+      collect({ ...sources, 'src/lua/extra.lua': 'return {}' }),
+      collect(sources, { layers: { a: 'ui' } }),
+    ]) {
+      assert.equal(changed.graphSourceRevision, null);
+      assert.equal(changed.directoryRevision, revision);
+      assert.match(changed.identityIssue, /differ from the Git tree/);
+    }
+  } finally {
+    process.chdir(oldCwd);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the opt-in report keeps native evidence and its observed failure, and rejects stale inputs', t => {
+  const root = mkdtempSync(join(tmpdir(), 'sth-quality-report-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const script = fileURLToPath(new URL('../../scripts/quality-architecture-metrics.mjs', import.meta.url));
+  const read = path => readFileSync(join(root, path), 'utf8');
+  const write = (path, value) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), value);
+  };
+  const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  git(['init', '-q', '--object-format=sha1']);
+  const path = 'src/lua/abyss_actor.lua', text = 'return {}\n', layers = { abyss_actor: 'core' };
+  write(path, text);
+  const inputs = Object.fromEntries(['.luacheckrc', 'config/lua-tools.json', 'config/architecture.json',
+    'config/luacheck-baseline.json', 'scripts/check-architecture.mjs', 'scripts/check-lua-static.mjs',
+    'scripts/lua-quality-metrics.mjs', 'scripts/check-engineering-quality.mjs', 'scripts/check-engineering.mjs',
+    'package.json', 'package-lock.json'].map(file => {
+    const bytes = file === 'config/architecture.json' ? JSON.stringify({ layers }) : readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+    write(file, bytes);
+    return [file, sha256(bytes)];
+  }));
+  for (const file of ['config/engineering-quality-baseline.json', 'config/engineering-quality-policy.json']) write(file, '{}\n');
+  git(['add', '.']);
+  git(['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'quality evidence']);
+  const { snapshot, architecture } = graphInputs({ [path]: text }, layers);
+  snapshot.modules = [{ file: path, sha256: sha256(text), functions: [{ complexity: 1 }] }];
+  const native = { revision: git(['rev-parse', 'HEAD']), schemaVersion: 1, mode: 'report-only', status: 'reported',
+    errors: [], snapshot, architecture, inputs, baselineSha256: sha256('{}\n'), activePolicy: { sha256: sha256('{}\n') },
+    coverage: { modules: 1, functions: 0, measurements: 1, expectedMeasurements: 1 },
+    tools: { parser: 'luaparse@0.3.1', luacheck: { version: '1.2.0', sha256: JSON.parse(read('config/lua-tools.json'))[process.platform].sha256 } } };
+  const nativeFile = 'build/engineering-quality.json', reportFile = 'build/quality-architecture.json';
+  write(nativeFile, JSON.stringify(native));
+  linkSync(join(root, nativeFile), join(root, reportFile));
+  const run = code => spawnSync(process.execPath, [script, code], { cwd: root, encoding: 'utf8' });
+  const report = () => JSON.parse(read(reportFile));
+  const status = run('17');
+  assert.equal(status.status, 17, status.stderr);
+  assert.equal(read(nativeFile), JSON.stringify(native));
+  assert.equal(report().native.sha256, sha256(read(nativeFile)));
+  assert.equal(report().status, 'failed');
+  assert.equal(report().native.callerExitCode, 17);
+  assert.equal(report().structure.graphSourceRevision, native.revision);
+  assert.equal(run('0').status, 0);
+  assert.equal(report().status, 'reported');
+  assert.equal(run('bad').status, 1);
+  for (const [file, changed, reason] of [
+    [path, 'return {unexpected=true}\n', /source inventory/],
+    ['.luacheckrc', 'return {}\n', /differs from Git/],
+    [nativeFile, JSON.stringify({ ...native, revision: 'a'.repeat(40) }), /revision/],
+  ]) {
+    const original = read(file);
+    write(file, changed);
+    assert.equal(run('0').status, 1);
+    assert.equal(report().status, 'unknown');
+    assert.match(report().error, reason);
+    assert.equal(report().structure, undefined);
+    write(file, original);
+  }
+});

@@ -1154,8 +1154,6 @@ local function preCardActionHandlers()
     return handlers
 end
 
--- The existing choice transaction owns generated cards and completion. The
--- Codex offer module validates its own token without importing action execution.
 local function chooseCodex(state,token,choiceIndex)
     local accepted,why,p=require('abyss_codex_relic').selection(state,token,choiceIndex,require('abyss_card_capability').isImplemented)
     if not accepted then return false,why end
@@ -1171,20 +1169,20 @@ local function chooseCodex(state,token,choiceIndex)
     state.codexEndTurnResolved=state.turn
     state.pendingChoice=nil
     Events.emit(state,'card_choice_resolved',{op='codex',index=choiceIndex})
-    return true
+    local result=require('abyss_action_queue').resume(state,preCardActionHandlers())
+    if result=='pause'or finish(state)then return true end
+    return M.endTurn(state)
 end
 
-function M.chooseCard(state,token,uid)
-    local restore=require("abyss_snapshot").capture(state)
+function M.chooseCard(state,token,uid,rollbackOwner)
+    local snapshot=require('abyss_snapshot')
+    local restore=rollbackOwner and snapshot.ownedRestore(rollbackOwner,state)or snapshot.capture(state)
     local called,ok,reason=pcall(function()
-        if state.pendingChoice and state.pendingChoice.op=='codex'then
-            local accepted,why=chooseCodex(state,token,uid)
-            if not accepted then return false,why end
-            local result=require('abyss_action_queue').resume(state,preCardActionHandlers())
-            if result=='pause'or finish(state)then return true end
-            return M.endTurn(state)
+        local op=state.pendingChoice and state.pendingChoice.op
+        if op=='codex'then
+            return chooseCodex(state,token,uid)
         end
-        if state.pendingChoice and state.pendingChoice.op=='toolbox'then
+        if op=='toolbox'then
             local accepted,why=ShopRelics.chooseToolbox(M,state,token,uid,CardActions)
             if not accepted then return false,why end
             if state.actionQueue then
@@ -1193,14 +1191,14 @@ function M.chooseCard(state,token,uid)
             else drainNative(state);finish(state)end
             return true
         end
-        if state.actionQueue and state.pendingChoice and state.pendingChoice.op=='discover'then
+        if state.actionQueue and op=='discover'then
             local accepted,why=require('abyss_potion_discovery').choose(M,state,token,uid,CardActions)
             if not accepted then return false,why end
             local result=require('abyss_action_queue').resume(state,queuedHandlers)
             if result~='pause'then finishQueuedPlay(state)end
             return true
         end
-        if state.pendingChoice and state.pendingChoice.op=='watcher_final' then
+        if op=='watcher_final' then
             local accepted,why=require('abyss_watcher_final_cards').choose(M,state,token,uid)
             if not accepted then return false,why end
             local result=require('abyss_action_queue').resume(state,queuedHandlers)
@@ -1209,8 +1207,10 @@ function M.chooseCard(state,token,uid)
         end
         return CardActions.choose(M,state,token,uid)
     end)
-    if not called then restore(); error(ok,0) end
-    if ok and not state.pendingChoice then Actors.flushCurlUp(state); finish(state) end
+    if called and ok and not state.pendingChoice then
+        called,ok=pcall(function() Actors.flushCurlUp(state);finish(state);return ok end)
+    end
+    if not called then restore();error(ok,0)end
     return ok,reason
 end
 

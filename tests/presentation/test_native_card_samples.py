@@ -12,7 +12,7 @@ import tempfile
 import os
 from unittest.mock import Mock, call, patch
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/art/assemble-native-card-samples.py'
+SCRIPT = Path(__file__).resolve().parents[2] / 'scripts/art/assemble-native-card-samples.py'
 spec = importlib.util.spec_from_file_location('native_card_samples', SCRIPT)
 assembly = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(assembly)

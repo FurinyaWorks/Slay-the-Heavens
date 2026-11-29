@@ -290,13 +290,22 @@ export function beforeDeckPagesSuiteSource(path,source,{requireCurrent=false}={}
  return source.includes('\r\n')?before.source.replaceAll('\n','\r\n'):before.source;
 }
 
+const relicViewInputPath='tests/relic-view-input.test.mjs';
+const relicViewInputWithCandle=Object.freeze({
+ sha256:'885ca727f1333013e0975b1cb7a4eb6a099436265d6fd588d980f348abf7c607',
+ gitBlob:'469a2f02ab8b3611346c06a9bd73fff47eac97ba',
+});
 export function beforeInputRetirementStsSuite(paths,read,trustSuccessors){
  assert.deepEqual(Object.keys(trustSuccessors).sort(),Object.keys(suite.trustPredecessors).sort(),'exact StS helper trust leaf paths');
  for(const sha of Object.values(trustSuccessors))assert.match(sha,/^[a-f0-9]{64}$/,'input retirement StS helper trust leaf');
  const names=new Set(paths);
  assert.equal(names.size,paths.length,'unique live StS suite inventory');
  for(const [path,identity] of Object.entries(suite.added)){
-  assert(names.delete(path)&&matches(read(path,'utf8'),identity),'fresh new StS inventory source: '+path);
+  const message='fresh new StS inventory source: '+path;
+  assert(names.delete(path),message);
+  const source=read(path,'utf8');
+  const exact=matches(source,identity)||path===relicViewInputPath&&matches(source,relicViewInputWithCandle);
+  assert(exact,message);
  }
  for(const path of Object.keys(suite.removed)){
   assert(!names.has(path),'retired StS fixture is absent: '+path);

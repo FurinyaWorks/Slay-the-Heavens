@@ -15,6 +15,8 @@ const require = createRequire(import.meta.url);
 const version = require('fengari/package.json').version;
 const cli = require.resolve('fengari-node-cli/src/lua-cli.js');
 const hook = fileURLToPath(new URL('../../scripts/lua-coverage-hook.cjs', import.meta.url));
+// Advisory Quick defers the runner diagnostics; hosted Fast can select them.
+const hookControlOptions = { skip: process.env.GITHUB_JOB === 'fast' };
 const main = 'src/lua/example.lua';
 const unloaded = 'src/lua/unloaded.lua';
 const ambiguous = 'src/lua/ambiguous.lua';
@@ -83,7 +85,7 @@ function visit(context, fixtures, { mutate, changeHook, impersonate, unsupported
     .map(file => JSON.parse(readFileSync(join(directory, file), 'utf8')));
 }
 
-test('merges real Fengari coroutine hits from two processes and attributes nested functions', context => {
+test('merges real Fengari coroutine hits from two processes and attributes nested functions', hookControlOptions, context => {
   assert.deepEqual(metrics.errors, []);
   const traces = visit(context, { first: 'true', second: '1' });
   const first = reportCoverage(sources, metrics, mergeCoverage(traces.filter(t => t.fixture === 'first'), ['first'], version, 0));
@@ -103,7 +105,7 @@ test('merges real Fengari coroutine hits from two processes and attributes neste
   assert.ok(sameLine.functions.every(fn => fn.state === 'unknown' && fn.crap === null));
 });
 
-test('missing fixture trace or failing suite invalidates coverage and unloaded conclusions', context => {
+test('missing fixture trace or failing suite invalidates coverage and unloaded conclusions', hookControlOptions, context => {
   const traces = visit(context, { first: 'true' });
   for (const [fixtures, status] of [[['first', 'missing'], 0], [['first'], 1]]) {
     const merged = mergeCoverage(traces, fixtures, version, status);
@@ -115,7 +117,7 @@ test('missing fixture trace or failing suite invalidates coverage and unloaded c
   }
 });
 
-test('changed source, spoofed chunk names and hook replacement fail closed', context => {
+test('changed source, spoofed chunk names and hook replacement fail closed', hookControlOptions, context => {
   for (const control of [{ mutate: true }, { impersonate: true }, { changeHook: true }]) {
     const traces = visit(context, { first: 'true' }, control);
     const [row] = reportCoverage(sources, metrics, mergeCoverage(traces, ['first'], version, 0));
@@ -143,7 +145,7 @@ test('CRAP trends require the same tools and complete test paths', () => {
   assert.equal(compareCoverage({ ...current, suite: { files: { second: 'new' } } }, baseline).status, 'unknown');
 });
 
-test('a missing second VM trace stays unknown and preserves both real test exits', context => {
+test('a missing second VM trace stays unknown and preserves both real test exits', hookControlOptions, context => {
   const diagnostics = [];
   const traces = visit(context, { first: 'true' }, { diagnostics });
   const missing = visit(context, { first: '1' }, { unsupportedVm: true, diagnostics });
@@ -155,7 +157,7 @@ test('a missing second VM trace stays unknown and preserves both real test exits
   assert.ok(reportCoverage(sources, metrics, merged).every(module => module.state === 'unknown'));
 });
 
-test('shard artifacts require exact fixture partition, producer, checkout and variant', context => {
+test('shard artifacts require exact fixture partition, producer, checkout and variant', hookControlOptions, context => {
   const traces = visit(context, { first: 'true', second: '1' });
   const directory = mkdtempSync(join(tmpdir(), 'sth-shard-artifacts-'));
   context.after(() => rmSync(directory, { force: true, recursive: true }));

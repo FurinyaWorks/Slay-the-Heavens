@@ -1,5 +1,10 @@
+import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeCurrentHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
+import {beforeCurrentHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
 import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';
+import {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import assert from 'node:assert/strict';
+import {assertCurrentMatchTimerSource} from './release-closure-fixture-source.mjs';
 import {readFileSync} from 'node:fs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
@@ -8,7 +13,15 @@ import {visualSelectionOwnerRead} from './visual-selection-source.mjs';
 import {beforeSelectionNodeNoticeSource,selectionNodeNoticePath} from './ui-selection-current-source.mjs';
 import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,readBeforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';
 import {beforeShopPurchaseOwner,shopPurchaseOwner} from './shop-deck-purchase-source.mjs';
+import {beforeHotfixShopHover} from './hotfix-shop-hover-source.mjs';
+import {readCurrentNeowSource} from './hotfix-neow-render-source.mjs';
+import {readCurrentRetirementSource} from './hotfix-retirement-source.mjs';
 import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
+import {assertHotfixPortraitFeedbackCurrent} from './release-enemy-clearance-source.mjs';
+import {beforeHotfixCardReadingSource,hotfixCardReadingOwns} from './hotfix-card-reading-source.mjs';
+import {readCurrentDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
+import {readCurrentCardChoiceSource} from './hotfix-card-choice-source.mjs';
+import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';
 
 const replayBase='02dcb2466b2c90308f9a9e42896c2c5af3ed288c';
 const renamedOwners=Object.freeze({
@@ -64,10 +77,29 @@ function reviewedSelectionOwners(){
 // The original replay still walks and checks its whole closure. Bind only
 // known current owners here and reread each one whenever that closure asks.
 export function reviewedSelectionRead(read=readFileSync){
- const readMaster=readBeforeMasterBackflowSource(read);
+ const readOriginal=readCurrentRetirementSource(readCurrentNodeDestroy(read));
+ read=(path,...args)=>{
+  const raw=readOriginal(path,...args);
+  assertCurrentMatchTimerSource(path,raw);
+  return raw;
+ };
+ read=readCurrentNeowSource(read);
+ const readRuntime=(path,...args)=>{
+  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));
+  const retry=beforeCurrentHotfixChoiceRetry(path,raw);
+  const choice=readCurrentCardChoiceSource(path,retry);
+  const reward=beforeCurrentHotfixRewardAnimation(path,choice);
+  const feedback=beforeCurrentHotfixFeedbackPublication(path,readCurrentDetailReentrySource(path,reward));
+  const reading=beforeHotfixCardReadingSource(path,feedback);
+  if(hotfixCardReadingOwns(path))assert.notEqual(reading,feedback,'fresh current production owner: '+path);
+  const source=beforeHotfixHandFocusSource(path,reading);
+  if(hotfixHandFocusPriorSha256(path))assert.notEqual(source,reading,'fresh current production owner: '+path);
+  return source;
+ };
+ const readMaster=readBeforeMasterBackflowSource(readRuntime);
  const readCurrent=(path,encoding)=>{
   if(path===selectionNodeNoticePath)return beforeSelectionNodeNoticeSource(path,read(path,encoding));
-  if(productionReadingBackflowOwns(path))return read(path,encoding);
+  if(productionReadingBackflowOwns(path))return readRuntime(path,encoding);
   return readMaster(path,encoding);
  };
  const registered=reviewedSelectionOwners();
@@ -79,9 +111,15 @@ export function reviewedSelectionRead(read=readFileSync){
    assert.notEqual(source,live,'fresh current production owner: '+path);
    return encoding==='utf8'?source:Buffer.from(source);
   }
-  if(path===shopPurchaseOwner||path===runCostsPath){
+  if(path===shopPurchaseOwner){
    const live=read(path,'utf8');
-   const source=path===shopPurchaseOwner?beforeShopPurchaseOwner(path,live):beforeRunCostTriage(live);
+   const prior=beforeHotfixShopHover(path,live);
+   assert.notEqual(prior,live,'fresh current production owner: '+path);
+   const source=beforeShopPurchaseOwner(path,prior);
+   return encoding==='utf8'?source:Buffer.from(source);
+  }
+  if(path===runCostsPath){
+   const source=beforeRunCostTriage(read(path,'utf8'));
    return encoding==='utf8'?source:Buffer.from(source);
   }
   const row=registered.get(path);

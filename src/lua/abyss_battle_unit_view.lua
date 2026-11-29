@@ -137,6 +137,15 @@ local function targetCornerPosition(corner,axis,x,y,portrait,source)
     return x*(portrait/2-insetX),y*(portrait/2-insetY)
 end
 
+function M.paintTargets(box,selected,portrait,source)
+    for _, x in ipairs({-1,1}) do for _, y in ipairs({-1,1}) do
+        for _, axis in ipairs({'H','V'}) do
+            local corner=box:GetChild('target'..axis..x..'_'..y)
+            if corner.visible~=(selected==true) then corner:SetVisible(selected==true) end
+            if portrait then corner:SetAnchoredPosition(targetCornerPosition(corner,axis,x,y,portrait,source)) end
+        end
+    end end
+end
 function M.new(picture, tint, ink, statusKind)
     local owners={enemies=setmetatable({}, {__mode='k'})}
     local function portraitParts(box, actor, portrait, icon, width, selected, targetWidth, source)
@@ -151,13 +160,7 @@ function M.new(picture, tint, ink, statusKind)
         -- STS shows the player as the character art plus powers/stance UI; never a glyph on the body.
         -- The 105292 placeholder read as a stray stance arrow, so hide it (real art comes from battlePose).
         box:GetChild("portrait"):SetVisible(portraitVisible(box,icon))
-        for _, x in ipairs({-1,1}) do for _, y in ipairs({-1,1}) do
-            for _, axis in ipairs({'H','V'}) do
-                local corner=box:GetChild('target'..axis..x..'_'..y)
-                corner:SetVisible(selected == true)
-                corner:SetAnchoredPosition(targetCornerPosition(corner,axis,x,y,portrait,source))
-            end
-        end end
+        M.paintTargets(box,selected,portrait,source)
         box:GetChild("name").text = actor.name or "旅行者"
         box:GetChild("name"):SetAnchoredPosition(0,M.geometry(portrait,box.name=='hero').nameY)
         box:GetChild("name"):SetSizeDelta(width, L.nativeText.lineHeight)
