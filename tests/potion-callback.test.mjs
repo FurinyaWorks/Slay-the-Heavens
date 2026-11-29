@@ -108,8 +108,36 @@ test('potion callbacks preserve complete frozen/current graph streams, errors, R
  assert.deepEqual(after.logs,before.logs);assert.deepEqual(after.generated,before.generated);
  const replay=projectPotionReplay(before,after);
  assert.deepEqual(replay.graphs,before.graphs);assert.equal(replay.bytes,before.bytes);
+ const receiptBytes=readFileSync(new URL('./helpers/potion-callback-current-graphs.json',import.meta.url));
+ assert.equal(sha256(receiptBytes),'e836d4348c49075ec37e0346945283beaeec985db74d24d4edb24a1cfd7cc8b5');
+ const receipt=JSON.parse(receiptBytes);
+ assert.equal(receipt.schemaVersion,1);
+ assert.equal(sha256(read(fixture)),receipt.luaFixtureSha256,'original complete Lua contract');
+ assert.equal(after.sourceRevision,'working-tree');
+ assert.deepEqual(after.graphs,receipt.graphs,'complete raw current graph without vocabulary projection');
+ assert.deepEqual(after.logs,receipt.logs);
+ assert.equal(after.bytes,receipt.bytes);
+ assert.equal(after.definitionCount,receipt.definitionCount);
+ const rawOwners=Object.fromEntries(Object.entries(discoverSources()).map(([path,source])=>[
+  path.slice(8,-4),sha256(source.replaceAll('\r\n','\n')),
+ ]));
+ assert.deepEqual(after.handwritten,rawOwners,'every current Lua owner is loaded from disk');
+ const historicalAfter=runPotion('after',fixture,{historicalAfter:true});
+ assert.equal(historicalAfter.sourceRevision,'110425281a3d3baf3973c8abc7bf622052dfdd4c');
+ assert.equal(historicalAfter.status,0,historicalAfter.error);
+ assert.deepEqual(historicalAfter.logs,before.logs);
+ assert.deepEqual(historicalAfter.generated,before.generated);
+ assert.deepEqual(historicalAfter.graphs,before.graphs);
+ assert.equal(historicalAfter.bytes,before.bytes);
  mkdirSync('build/potion-callback',{recursive:true});
  writeFileSync('build/potion-callback/equivalence.json',JSON.stringify({fixture,baseline:'2ad07111e3d5b5cb52b4229860b3b780941e29a9',handwrittenBefore:before.handwritten,handwrittenAfter:after.handwritten,generated:after.generated,checkpoints:replay.graphs,rawCurrentCheckpoints:after.graphs,bytesPerSide:replay.bytes,rawCurrentBytes:after.bytes,definitions:after.definitionCount,beforeStream:before.traceFile,afterStream:after.traceFile,stableFullFieldGraphStream:true,approvedReleaseVocabularyLocations:releaseVocabularyLocations,diagnosticLocationMappings:[]},null,2)+'\n');
+ writeFileSync('build/potion-callback/historical-equivalence.json',JSON.stringify({
+  fixture,beforeCheckpoint:before.sourceRevision,afterCheckpoint:historicalAfter.sourceRevision,
+  handwrittenBefore:before.handwritten,handwrittenAfter:historicalAfter.handwritten,
+  generated:historicalAfter.generated,checkpoints:historicalAfter.graphs,bytesPerSide:historicalAfter.bytes,
+  definitions:historicalAfter.definitionCount,beforeStream:before.traceFile,afterStream:historicalAfter.traceFile,
+  stableFullFieldGraphStream:true,diagnosticLocationMappings:[],
+ },null,2)+'\n');
 });
 for(const root of ['abyss_relic_potion_hooks','abyss_run_potion_candidate','abyss_relic_hooks'])test(`${root}: cold loading and the fixed callback slot preserve both replacement directions`,{concurrency:false},()=>{
  const prelude=`
