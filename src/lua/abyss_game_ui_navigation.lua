@@ -112,6 +112,17 @@ local function dismiss(self,owner)
     owner.exitGeneration=owner.exitGeneration+1
     owner.menuGeneration=owner.menuGeneration+1
 end
+function M.retireRun(self)
+    local battle=self.battleUI
+    battle.feedback:cancel() -- Completion still needs the old Run and battle.
+    if not self.run then return end
+    battle.feedbackRun,battle.feedbackBattle,battle.feedbackLast=nil,nil,nil
+    battle.run,battle.reuseRetiredProjection=nil,true
+    self.nodeUI:retireRun()
+    self.mapUI:retireMap()
+    self.run,self.map,self.runSeed,self.presentedBattle=nil,nil,nil,nil
+end
+
 function M.install(self,owner,neowHistory)
     self.returnToMainMenu=function(_)
         if not M.canReturnToMainMenu(self) then return false end
@@ -136,18 +147,12 @@ function M.install(self,owner,neowHistory)
     self.confirmNavigation=function(_)
         if blocked(self) or not self.exitOpen or not self.navigationAction or not M.hasRun(self) then return false end
         local action=self.navigationAction
+        dismiss(self,owner) -- Consume before native cleanup can reenter confirmation.
         NeowHistory.finish(neowHistory,self.run,'abandon')
-        local battle=self.battleUI
-        battle.feedback:cancel() -- Completion still needs the old Run and battle.
-        battle.feedbackRun,battle.feedbackBattle,battle.feedbackLast=nil,nil,nil
-        battle.reuseRetiredProjection=true
-        self.battleUI.run,self.nodeUI.run,self.nodeUI.map,self.mapUI.map=nil,nil,nil,nil
-        self.nodeUI.result,self.nodeUI.notice=nil,''
-        self.run,self.map,self.runSeed,self.presentedBattle=nil,nil,nil,nil
+        M.retireRun(self)
         self.sessionPaused=false
         if self.choiceUI then self.choiceUI:close() end
         self.deckUI:close();self.potionUI:close()
-        dismiss(self,owner)
         if action=='new' then return self:start() end
         self:refresh()
         return true,'run_abandoned'

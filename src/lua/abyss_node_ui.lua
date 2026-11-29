@@ -69,13 +69,13 @@ local function refreshMerchant(ctx, node, active)
 end
 
 function M.new(root, run, map, presentation, clickEvent, onChange, options)
-    local ctx = {root=root,run=run,map=map,presentation=presentation,clickEvent=clickEvent,onChange=onChange,options=options}
+    local ctx = {root=root,clickEvent=clickEvent,onChange=onChange,options=options}
     ctx.options = ctx.options or {}
 
     ctx.rootParent = ctx.root.parent
 
-    ctx.self = { root = ctx.root, run = ctx.run, map = ctx.map, presentation = ctx.presentation or {},
-        visible = ctx.run ~= nil and ctx.map ~= nil, page = 1, relicPage = 1, mode = "main", actions = {}, notice = "" }
+    ctx.self = { root = ctx.root, run = run, map = map, presentation = presentation or {},
+        visible = run ~= nil and map ~= nil, page = 1, relicPage = 1, mode = "main", actions = {}, notice = "" }
 
     function ctx.child(name) return assert(ctx.root:GetChild(name), "missing node UI control " .. name) end
 

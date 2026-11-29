@@ -665,6 +665,12 @@ function M.new(root, map, onChoose, clickEvent, options)
         self.visible = visible root:SetVisible(visible or retainPage==true)
         if visible and not (retainPosition and atPaintedPosition()) then self:focusCurrent(false, renderByHost) end
     end
+    function self.retireMap(_)
+        self:setVisible(false)
+        self.map,self.observedMap,self.observedContext=nil,nil,nil
+        self.observedNodeId,self.observedFloor,self.entryError=nil,nil,nil
+        self.navigationEnabled,self.slots,self.breathing,self.activeFx=false,{},{},{}
+    end
     function self.matchesEntryContext(_,context)
         local current = self.map
         return current==context.map and sameContext(current,context) and current.floor==context.floor
