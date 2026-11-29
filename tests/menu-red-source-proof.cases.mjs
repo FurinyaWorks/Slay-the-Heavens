@@ -13,9 +13,11 @@ import {beforeChapterBattleScene} from './helpers/chapter-battle-scene-source.mj
 import {beforeBattlePeriphery} from './helpers/battle-periphery-source.mjs';
 import {extendMenuRedSourceEpoch,extendMenuPresentationEpoch,menuPresentationPatch,menuRedProductionPatch as patch} from './helpers/menu-red-source-epoch.mjs';
 import {assertMenuRedCiCurrent,preMenuRedCiSource,menuRedCiProof,renderMenuRedCiBinding} from './helpers/menu-red-ci-source.mjs';
-const readCurrent=readSelectionProductionOwners(readFileSync,reviewedSelectionRead());
+import {productionReadingBackflowOwns} from './helpers/master-backflow-source.mjs';
+const reviewed=reviewedSelectionRead();
+const readCurrent=readSelectionProductionOwners(readFileSync,reviewed);
 const raw=path=>{
- const source=readCurrent(path,'utf8');
+ const source=(productionReadingBackflowOwns(path)?reviewed:readCurrent)(path,'utf8');
  const history=uiEntranceOwns(path)?beforeBattlePeriphery(path,beforeChapterBattleScene(path,source)):source;
  return history.replaceAll('\r\n','\n');
 };

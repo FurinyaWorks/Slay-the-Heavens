@@ -1,4 +1,9 @@
 import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
+import {beforeHotfixAbandonedMatchSource} from './hotfix-retirement-source.mjs';
+import {beforeHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
+import {beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
+import {beforeHotfixCardReadingSource} from './hotfix-card-reading-source.mjs';
+import {beforeHotfixDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
 import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';
 import {beforeMapRoomReplayCohort} from './develop-replay-merge-source.mjs';
 import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay} from './release-detached-backflow-source.mjs';
@@ -262,6 +267,7 @@ export function beforeCurrentReplayCopier(path,source){
 // Match's live #1080 Lua test uses the real inspection adapter. Preserve
 // earlier receipts' exact fixture bytes without changing today's live test.
 function beforeMatchInspectionReceipt(path,source){
+ source=beforeHotfixAbandonedMatchSource(path,source);
  if(path!=='tests/lua/match_event_ui.lua'||!matches(source,{
   sha256:'b7325016afe3b49d1ce43a8c1e9ba8923ab172247b964a6cebaf020247625c4e',
   gitBlob:'99cefe643462eb5dd65d1e1e8344f04e24634227',
@@ -733,7 +739,8 @@ const layoutCalibrationReceipts=Object.freeze({
 export function readCalibrationReceiptInput(path,digest,read,readCurrent=readFileSync){
  if(typeof digest==='string'&&digest===hotfixHandFocusPriorSha256(path)){
   const raw=readCurrent(path,'utf8');
-  const source=beforeHotfixHandFocusSource(path,raw);
+  const detail=beforeHotfixDetailReentrySource(path,beforeHotfixRewardAnimation(path,raw));
+  const source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,detail)));
   assert(typeof source==='string','current hand focus calibration source: '+path);
   const normalized=lf(source);
   assert((source===normalized||source===normalized.replaceAll('\n','\r\n'))&&hash(normalized)===digest,

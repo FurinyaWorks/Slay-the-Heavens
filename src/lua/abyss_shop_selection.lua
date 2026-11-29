@@ -70,9 +70,14 @@ local function bindOutside(state, owner, hit, clickEvent, cursor, platform, curr
     end)
 end
 
-function M.new(owner, root, options)
-    local state = { entries = {}, scales = {} }
+function M.new(owner, root, options, refreshSelection)
+    local state = { entries = {}, scales = {}, revision = 0 }
+    local retry = {}
     local function mobile() return options.touchScreen and options.touchScreen() == true end
+    local function refresh(previous)
+        if mobile() and refreshSelection then refreshSelection(previous)
+        else owner:render() end
+    end
     local function current(q)
         if not q or not owner.visible or owner.run ~= q.run or owner.map ~= q.map
             or owner.mode ~= 'main' or owner.run.phase ~= 'node' or owner.run.nodeFlow ~= q.flow
@@ -95,9 +100,15 @@ function M.new(owner, root, options)
         self.selected, self.focus = nil, nil
         if repaint then self.dirty=true;self:paint(1) end
     end
+    function state:retire()
+        self.revision=self.revision+1
+        self.entries={}
+        self:clear()
+    end
     function state:begin()
+        self.revision=self.revision+1
         if self.resetOutside then self.resetOutside() end
-        self.dirty=true
+        self.dirty,self.repaint=true,true
         self.entries = {}
         self.focus = nil
         if self.selected and (not observe(self.selected) or self.selected.purchasable and owner.run.gold < self.selected.price) then self.selected = nil end
@@ -105,47 +116,74 @@ function M.new(owner, root, options)
     function state.inspectable(_self,category,offer)
         return mobile() and category=='relics' and not offer.sold and not offer.unavailable
     end
+    local function callbacks(key,identity)
+        local revision=state.revision
+        local function ownsQuote()
+            local quote=state.entries[key]
+            return revision==state.revision and quote and quote.identity==identity and observe(quote)
+        end
+        return function()
+            if not ownsQuote() then return false, 'stale_action' end
+            local q=state.entries[key]
+            if q.purchasable and owner.run.gold<q.price then return false,'insufficient_gold' end
+            if q.category=='potions' and not mobile() then
+                state.selected = nil
+                return q.handler()
+            end
+            local previous=state.selected
+            if q.category~='potions' and previous and previous.key==key then
+                state.selected = nil
+            else
+                state.selected = q
+            end
+            owner.notice=not q.purchasable and q.reason or ''
+            refresh(previous)
+            return true
+        end, ownsQuote
+    end
     function state:bind(key, category, slot, handler, name, description, enabled, reason)
         local flow = owner.run.nodeFlow
         local offer = flow[category][slot]
-        local q = {key=key,category=category,slot=slot,offer=offer,id=offer.id,price=offer.price,
+        local identity={}
+        self.entries[key]={key=key,category=category,slot=slot,offer=offer,id=offer.id,price=offer.price,
             upgraded=offer.upgraded,run=owner.run,map=owner.map,flow=flow,
-            handler=handler,name=name,description=description,purchasable=enabled,reason=reason}
-        self.entries[key] = q
-        return function()
-            if self.entries[key]~=q or not observe(q) then return false, 'stale_action' end
-            if enabled and owner.run.gold<q.price then return false,'insufficient_gold' end
-            if category=='potions' and not mobile() then
-                self.selected = nil
-                return q.handler()
-            end
-            if category~='potions' and self.selected and self.selected.key==key then
-                self.selected = nil
-            else
-                self.selected = q
-            end
-            owner.notice=not enabled and reason or ''
-            owner:render()
-            return true
-        end, function() return self.entries[key]==q and observe(q) end
+            handler=handler,name=name,description=description,purchasable=enabled,reason=reason,identity=identity}
+        return callbacks(key,identity)
+    end
+    function state:refresh(action)
+        if self.resetOutside then self.resetOutside() end
+        self.revision=self.revision+1
+        self.focus,self.dirty=nil,true
+        for key,quote in pairs(self.entries) do
+            local prior=owner.actions[key]
+            local invoke,observe=callbacks(key,quote.identity)
+            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and observe)
+        end
+        self:paint(0)
     end
     function state:footer()
         local selected = self.selected
         if not selected or not observe(selected) then self.selected = nil; return end
         local q = self.entries[selected.key]
         if not q or q.offer ~= selected.offer or q.price ~= selected.price then self.selected = nil; return end
-        local function buy()
-            if self.selected ~= selected or not observe(selected) then return false,'stale_action' end
-            if not q.purchasable then return false,'unavailable_action' end
-            self.selected = nil
-            return q.handler()
+        local revision,key,identity=self.revision,selected.key,selected.identity
+        local function ownsSelection()
+            local choice=self.selected
+            return revision==self.revision and choice and choice.identity==identity and observe(choice)
         end
-        return '取消选择', q.purchasable and ('购买 · ' .. integer(selected.price)) or '暂不可购买', q.purchasable, buy, nil,
-            function() return self.selected == selected and observe(selected) end
+        local function buy()
+            if not ownsSelection() then return false,'stale_action' end
+            local quote=self.entries[key]
+            if not quote.purchasable then return false,'unavailable_action' end
+            self.selected = nil
+            return quote.handler()
+        end
+        return '取消选择', q.purchasable and ('购买 · ' .. integer(selected.price)) or '暂不可购买', q.purchasable, buy, nil, ownsSelection
     end
     function state:cancel()
-        if not self.selected then return false end
-        self:clear(); owner:render(); return true
+        local previous=self.selected
+        if not previous then return false end
+        self:clear(); refresh(previous); return true
     end
     function state:enter(key)
         if mobile() or not owner.visible or owner.shopBusy or owner.shopOpen==false or owner.mode ~= 'main' then return end
@@ -155,23 +193,52 @@ function M.new(owner, root, options)
     end
     function state:exit(key) if self.focus == key then self.focus = nil;self.dirty=true end end
     function state:isSelected(key) return self.selected and self.selected.key == key end
-    local function paintCard(i,x,focused,amount)
-        local key='shopView/card'..i
-        local target=focused==key and L.hoverScale or 1
-        local scale=(state.scales[i] or 1)+(target-(state.scales[i] or 1))*amount
-        local moving=math.abs(scale-target)>=.001
-        if not moving then scale=target end
-        state.scales[i]=scale
-        local box=root:GetChild('card'..i)
-        box:SetLocalScale(scale,scale,1);box:SetAnchoredPosition(x,L.cardRows[i])
-        -- Only the focused face scales; other cards keep their resting anchors.
+    local function paintGeometry(box,i,x,scale,repaint)
         -- Counter-scale its hit area so animation never churns pointer focus.
         local hit=box:GetChild('hit')
-        hit:SetLocalScale(1/scale,1/scale,1)
-        hit:SetAnchoredPosition(0,0)
-        box:GetChild('glow'):SetVisible(focused==key)
-        root:GetChild('price'..i):SetAnchoredPosition(x,L.priceRows[i]-(scale-1)*Theme.layout.card.size[2]/2)
-        return moving
+        local cardAnchor,hitAnchor
+        if repaint then
+            cardAnchor=box:SetAnchoredPosition(x,L.cardRows[i])
+            hitAnchor=hit:SetAnchoredPosition(0,0)
+        end
+        local cardScale=box:SetLocalScale(scale,scale,1)
+        local hitScale=hit:SetLocalScale(1/scale,1/scale,1)
+        local price=root:GetChild('price'..i):SetAnchoredPosition(x,L.priceRows[i]-(scale-1)*Theme.layout.card.size[2]/2)
+        return cardAnchor~=false and hitAnchor~=false and cardScale~=false and hitScale~=false and price~=false
+    end
+    local function submitCard(i,x,scale,hot,geometryChanged,glowChanged,repaint)
+        local box=root:GetChild('card'..i)
+        local geometry,glow
+        retry[i]=true
+        if geometryChanged then geometry=paintGeometry(box,i,x,scale,repaint) end
+        if glowChanged then glow=box:GetChild('glow'):SetVisible(hot) end
+        retry[i]=geometry==false or glow==false
+    end
+    local function paintCard(i,x,focused,amount,repaint)
+        repaint=repaint or retry[i]
+        local key='shopView/card'..i
+        local hot=focused==key
+        local target=hot and L.hoverScale or 1
+        local old=state.scales[i] or 1
+        local scale=old+(target-old)*amount
+        local moving=math.abs(scale-target)>=.001
+        if not moving then scale=target end
+        local geometryChanged=repaint or scale~=old
+        local glowChanged=repaint or hot~=(state.paintedFocus==key)
+        if geometryChanged or glowChanged then
+            submitCard(i,x,scale,hot,geometryChanged,glowChanged,repaint)
+        end
+        state.scales[i]=scale
+        return moving or retry[i]
+    end
+    local function paintDetail(q)
+        local detail=root:GetChild('detail')
+        local visible=detail:SetVisible(q~=nil)
+        if q then
+            detail:GetChild('name').text=q.name
+            detail:GetChild('description').text=q.description
+        end
+        return visible~=false
     end
     function state:paint(dt)
         if not self.dirty then return end
@@ -179,17 +246,18 @@ function M.new(owner, root, options)
         local amount = math.min(1, math.max(0, dt) / L.hoverDuration)
         local moving=false
         for i, x in ipairs(L.columns) do
-            moving=paintCard(i,x,focused,amount) or moving
+            moving=paintCard(i,x,focused,amount,self.repaint) or moving
         end
         local q = focused and self.entries[focused]
-        local detail = root:GetChild('detail')
-        local show = q ~= nil and q.category ~= 'cards'
-        detail:SetVisible(show)
-        if show then
-            detail:GetChild('name').text = q.name
-            detail:GetChild('description').text = q.description
+        local detail=q and q.category~='cards' and q or nil
+        -- The paint cache tracks the quote identity without owning its run.
+        local identity=detail and detail.identity
+        if self.repaint or self.retryDetail or identity~=self.paintedDetailIdentity then
+            self.retryDetail=not paintDetail(detail)
+            self.paintedDetailIdentity=identity
         end
-        self.dirty=moving
+        self.paintedFocus=focused
+        self.dirty,self.repaint=moving or self.retryDetail,nil
     end
     function state:update(dt)
         if self.selected and (not observe(self.selected) or self.selected.purchasable and owner.run.gold < self.selected.price) then

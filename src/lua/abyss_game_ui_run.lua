@@ -93,7 +93,7 @@ end
 function M.beginRun(platform,data,self,newSeed,presentation,endingHistory,neowHistory,prologuePanel,owner)
     local function publishRun(run,map,rawSeed,runPresentation,explicitSeed,seed)
             self.characterOpen=false;owner.exitGeneration=owner.exitGeneration+1;owner.menuGeneration=owner.menuGeneration+1
-            self.battleUI.feedback:cancel()
+            require('abyss_game_ui_navigation').retireRun(self)
             self.battleUI:setData(run.data,runPresentation)
             self.nodeUI.presentation=runPresentation
             self.deckUI:setPresentation(runPresentation)
@@ -106,7 +106,6 @@ function M.beginRun(platform,data,self,newSeed,presentation,endingHistory,neowHi
             self.battleUI.run, self.battleUI.target = self.run, 1
             self.mapUI.map = self.map
             self.nodeUI.run, self.nodeUI.map = self.run, self.map
-            self.nodeUI:render()
             if prologuePanel and not self.prologue then prologuePanel:SetVisible(false) end
             self:refresh()
             self.openingPrepared=6 -- Run published, destination rendered and native page policy applied.

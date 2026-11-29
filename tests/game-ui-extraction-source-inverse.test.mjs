@@ -278,6 +278,21 @@ test('retirement verifies the full isolated destination before deleting, and rev
  nativeRetire();for(const path of added)assert.throws(()=>readFileSync(join(destination,path)),/ENOENT/);
 });
 
+test('retirement refuses a disappeared prepared destination without deleting any remaining module',t=>{
+ const root=mkdtempSync(join(tmpdir(),'game-ui-prepared-missing-'));
+ t.after(()=>rmSync(root,{recursive:true,force:true}));
+ for(const path of added){
+  const target=join(root,path),accepted=sourceEpoch.proof.targets.develop.files[path];
+  assert.equal(accepted.sha256,proof.files[path].afterSha256,'reviewed retirement fixture: '+path);
+  mkdirSync(dirname(target),{recursive:true});writeFileSync(target,accepted.source);
+ }
+ const cleanup=prepare(root),missing=added[0];rmSync(join(root,missing));
+ assert.throws(cleanup,/retirement module missing after preparation/);
+ for(const path of added.slice(1))assert.doesNotThrow(()=>readFileSync(join(root,path)),'no partial retirement after a prepared destination disappears');
+ // An independently prepared absent destination remains a legitimate scope.
+ prepare(root)();for(const path of added)assert.throws(()=>readFileSync(join(root,path)),/ENOENT/);
+});
+
 test('combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>{
  const build=resolve('build');mkdirSync(build,{recursive:true});
  const root=mkdtempSync(join(build,'combined-retirement-'));

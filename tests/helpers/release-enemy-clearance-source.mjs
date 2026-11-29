@@ -1,7 +1,14 @@
+import {beforeHotfixChoiceOwnership,hotfixChoiceOwnershipIdentity} from './hotfix-choice-ownership-source.mjs';
+import {beforeHotfixDeckVisibility,hotfixDeckVisibilityIdentity} from './hotfix-deck-visibility-source.mjs';
 import assert from 'node:assert/strict';
+import {beforeHotfixRewardAnimation,hotfixRewardAnimationIdentity} from './hotfix-reward-animation-source.mjs';
+import {beforeHotfixFeedbackPublication,hotfixFeedbackPublicationIdentity} from './hotfix-feedback-publication-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeStsDetailSource} from './release-sts-detail-source.mjs';
+import {beforeHotfixCardReadingSource,hotfixCardReadingIdentity} from './hotfix-card-reading-source.mjs';
+import {beforeHotfixDetailReentrySource,hotfixDetailReentryIdentity} from './hotfix-detail-reentry-source.mjs';
+import {beforeHotfixCardChoiceSource,hotfixCardChoiceIdentity} from './hotfix-card-choice-source.mjs';
 import {beforeHotfixHandFocusSource,hotfixHandFocusIdentity} from './hotfix-hand-focus-source.mjs';
 import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';
 
@@ -384,6 +391,13 @@ const changes = {
 
 // The default relic paging fix and its historical reader preserve the prior Release inputs.
 const successorInputs = {
+ 'tests/helpers/replay-reviewed-selection.mjs': {
+  current:{sha256:'28df1c87d01c6169666fd9f3f69734bca371c4d15e14b63440f3e3761e049592',gitBlob:'f33fdea7306c7c65e24e23ff9d50f17808352f39'},
+  previous:{sha256:'8e559a827f7b38a40082b5788c46d368497edfbd29dbcbfdc75aa5ba35f2fc35',gitBlob:'9ac20430030fdf2966f8de291c2f01213028f98d'},
+  hunks:[
+   {at:30,count:1,before:" const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead((path,encoding)=>{\n  const raw=read(path,encoding);"},
+  ],
+ },
  'tests/helpers/release-entrance-owner-source.mjs': {
   current:{sha256:'98b8369fb8724d2a512bf76cafae8a1d32a5a885e5f0262401f9f8193e601154',gitBlob:'c66e54d79372f69798ec463d3801848097931a2f'},
   previous:{sha256:'a74c303053062a39fa4731644758808026c8bce5024ff186c6017a016932f97b',gitBlob:'3dd525ff967f254417ab79d24638ea79895c0342'},
@@ -514,16 +528,51 @@ const successorInputs = {
  },
 };
 
+const byrdScaleRetry=Object.freeze({
+ "path": "src/lua/abyss_monster_art.lua",
+ "current": {
+  "sha256": "4bc9ec7743327b9d7f3178184efc53a40cd68858adee68de04d5099a469f019a",
+  "gitBlob": "20d7843e2b72299b2f8d4310be195606c3ea2299"
+ },
+ "previous": {
+  "sha256": "1bea2bfbcedc92c59c730cafe86e4696d7751b3c10d09d4231e64605c99190cd",
+  "gitBlob": "d3abf4c68d070314d7c363902c076b8da2029e93"
+ },
+ "hunks": [
+  {
+   "at": 138,
+   "count": 1,
+   "before": "  if not self.samples or self.sampleScale~=scale then pool:SetLocalScale(scale,scale,1);self.sampleScale=scale end"
+  }
+ ]
+});
+function beforeByrdScaleRetry(path,raw){
+ return path===byrdScaleRetry.path?restoreReleaseInput(path,raw,byrdScaleRetry):raw;
+}
+
 export function releaseEnemyClearanceIdentity(path,source) {
- const handFocus=hotfixHandFocusIdentity(path,source);
- if(handFocus)return handFocus;
+ if(beforeByrdScaleRetry(path,source)!==source)return byrdScaleRetry.current;
+ const choiceOwner=hotfixChoiceOwnershipIdentity(path,source);
+ if(choiceOwner)return choiceOwner;
+ const visibility=hotfixDeckVisibilityIdentity(path,source);
+ if(visibility)return visibility;
+ const reward=hotfixRewardAnimationIdentity(path,source);
+ if(reward)return reward;
+ const hotfix=hotfixCardChoiceIdentity(path,source)??hotfixDetailReentryIdentity(path,source)??hotfixFeedbackPublicationIdentity(path,source)
+  ??hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);
+ if(hotfix)return hotfix;
  const baseline=Object.hasOwn(changes,path)?changes[path].current:undefined;
  const next=Object.hasOwn(successorInputs,path)&&successorInputs[path];
  return next && restoreReleaseInput(path,source,next)!==source ? next.current : baseline;
 }
 
 export function releaseEnemyClearanceStage(path,source) {
- source=beforeHotfixHandFocusSource(path,source);
+ source=beforeByrdScaleRetry(path,source);
+ source=beforeHotfixChoiceOwnership(path,source);
+ source=beforeHotfixDeckVisibility(path,source);
+ source=beforeHotfixRewardAnimation(path,source);
+ const prior=beforeHotfixDetailReentrySource(path,beforeHotfixCardChoiceSource(path,source));
+ source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,prior)));
  const row=Object.hasOwn(changes,path)&&changes[path];
  if(!row||typeof source!=='string')return undefined;
  const next=Object.hasOwn(successorInputs,path)&&successorInputs[path];
@@ -721,8 +770,26 @@ function restoreReleaseInput(path,raw,row) {
  return buffered?Buffer.from(restored):restored;
 }
 
+const portraitFeedbackOwners=new Set([
+ 'src/lua/abyss_traveler_portraits.lua',
+ 'src/lua/abyss_monster_art.lua',
+ 'src/lua/abyss_feedback_actor_painter.lua',
+]);
+export function assertHotfixPortraitFeedbackCurrent(path,raw){
+ const prior=beforeByrdScaleRetry(path,raw);
+ if(path===byrdScaleRetry.path)assert.notEqual(prior,raw,'fresh current production owner: '+path);
+ if(portraitFeedbackOwners.has(path))
+  assert.notEqual(restoreReleaseInput(path,prior,successorInputs[path]),prior,'fresh current production owner: '+path);
+ return raw;
+}
+
 export function beforeReleaseEnemyClearance(path,raw) {
- raw=beforeHotfixHandFocusSource(path,raw);
+ raw=beforeByrdScaleRetry(path,raw);
+ raw=beforeHotfixChoiceOwnership(path,raw);
+ raw=beforeHotfixDeckVisibility(path,raw);
+ raw=beforeHotfixRewardAnimation(path,raw);
+ raw=beforeHotfixDetailReentrySource(path,beforeHotfixCardChoiceSource(path,raw));
+ raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,raw)));
  if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);
  raw=restoreReleaseInput(path,raw,Object.hasOwn(successorInputs,path)&&successorInputs[path]);
  raw=beforeStsDetailInput(path,raw);

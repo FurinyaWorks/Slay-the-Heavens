@@ -61,23 +61,42 @@ function M.install(owner, ownership, host, dependencies)
     local function describeInfo(battle, info, actor)
         return host.infoContent(owner.data, owner.presentation, battle, info, actor)
     end
+    local function closeCurrent(run,battle)
+        return owner.info==nil and owner.run==run and (not run or run.combat==battle)
+    end
+    local function hideClosedInfo(name,run,battle)
+        local box=dependencies.child(name)
+        if not closeCurrent(run,battle) then return false end
+        box:SetVisible(false)
+        return closeCurrent(run,battle)
+    end
+    local function closeCardHover(info,preserveHover,run,battle)
+        if not isCard(info) or preserveHover or owner.hover~=info.slot then return true end
+        if info.kind=='card' and owner:cardHelpReady(info) then
+            owner:setHover(nil,info)
+            return owner.info==info and owner.run==run and run.combat==battle,true
+        end
+        owner.hover,owner.handHover=nil,nil
+        return true,info.kind=='card'
+    end
+    local function retireClosedInfo(info,actorDetail,run,battle)
+        if isCard(info) and owner.help and owner.help.source==info.source then owner.help=nil end
+        if not hideClosedInfo('statusInfo',run,battle) then return false end
+        if actorDetail or info.powerTips then return hideClosedInfo('statusDismiss',run,battle) end
+        return true
+    end
     closeInfo = function(preserveHover)
         if host.potionPopup and host.potionPopup:close() then return true end
         if not owner.info then return false end
-        local info=owner.info
+        local info,run=owner.info,owner.run
+        local battle=run and run.combat
         local actorDetail=not info.kind and not info.powerTips
-        local passThrough=actorDetail or info.transient and (isCard(info) or info.powerTips)
+        local passThrough=actorDetail or info.transient and (isCard(info) or info.powerTips) or info.mobileRead and not info.press
+        info.press=nil
+        local active,handFocus=closeCardHover(info,preserveHover,run,battle)
+        if not active then return false end
         owner.info = nil
-        local handFocus
-        if isCard(info) then
-            if not preserveHover and owner.hover==info.slot then
-                owner.hover,owner.handHover=nil,nil
-                handFocus=info.kind=='card'
-            end
-            if owner.help and owner.help.source==info.source then owner.help=nil end
-        end
-        dependencies.child("statusInfo"):SetVisible(false)
-        if actorDetail or info.powerTips then dependencies.child("statusDismiss"):SetVisible(false) end
+        if not retireClosedInfo(info,actorDetail,run,battle) then return false end
         return true,passThrough,handFocus
     end
     function owner:canPinPowerTips(source)
@@ -114,7 +133,8 @@ function M.install(owner, ownership, host, dependencies)
         if not Actors.isPresent(actor) then return false end
         local cancelled=dependencies.cancelPotionAim("已取消药水瞄准。")
         if self.info and self.info.index == index and self.info.id == actor.id then
-            local _,_,handFocus=closeInfo()
+            local closed,_,handFocus=closeInfo()
+            if not closed then return false end
             self:renderDetailsOnly(cancelled,handFocus)
         else
             self.info = {index = index, id = actor.id, battle = run.combat}
@@ -156,12 +176,14 @@ function M.install(owner, ownership, host, dependencies)
         local slot=spec.slot or handSlot(battle,spec.uid)
         local info={kind=spec.kind,index=0,id=actor.id,actor=actor,uid=spec.uid,slot=slot,source=source,
             run=owner.run,battle=battle,turn=battle.turn,transient=transient==true,
-            reward=reward and spec or nil,press=spec.press}
+            reward=reward and spec or nil,press=spec.press,mobileRead=spec.press~=nil}
         if not slot or not owner:cardHelpReady(info) then return false end
         local cancelled=dependencies.cancelPotionAim("已取消药水瞄准。")
         owner.info=info
-        if owner.hover~=slot then owner:setHover(slot,cancelled)
-        else owner:renderDetailsOnly(cancelled) end
+        local full=cancelled or not info.reward and info.press and not spec.localRead
+        local reader=not full and not info.reward and info or nil
+        if owner.hover~=slot then owner:setHover(slot,reader or full)
+        else owner:renderDetailsOnly(full) end
         return owner.info==info
     end
     local function repeatsEnemyHelp(info, spec, source, battle, actor)

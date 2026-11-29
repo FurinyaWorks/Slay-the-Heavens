@@ -3,6 +3,7 @@ local NeowHistory=require('abyss_neow_history')
 local Narrative=require('abyss_narrative')
 local Theme=require('abyss_theme')
 local Nodes=require('abyss_nodes')
+local PageReveal=require('abyss_page_reveal')
 local M={}
 
 local function canEnterNode(self)
@@ -85,6 +86,60 @@ end
 function M.routeAllowsMenu(self)
     return not self.routeOpen or Theme.presentationProfile=='official-assets-first'
 end
+
+local function recoverPage(self)
+    local gate=self.pageReveal
+    local intent=gate.intent
+    if gate.state~='failed' or not intent or self.exitOpen and not self.routeOpen then return false end
+    if intent.mandatoryChoice then
+        if intent.page=='choicePanel' and not self.choiceUI:ownsRecovery(intent.overlayRevision) then return false end
+        return gate:retryChoice(PageReveal.intent(self))
+    end
+    if self.routeOpen then return self:closeExit() end
+    if self.deckUI.paged then return self:closeDeck() end
+    return self:openMenu()
+end
+
+function M.bindRecovery(self,hit,clickEvent,cursor)
+    local gate=self.pageReveal
+    local press
+    local observed={}
+    local function recover()
+        press=nil
+        return recoverPage(self)
+    end
+    self.recoverPage=recover
+    if not (cursor and cursor.CursorDown and cursor.CursorUp) then
+        hit:AddCursorEventListener(clickEvent,recover)
+        return
+    end
+    local function touch(event) return event and event.touchId end
+    hit:AddCursorEventListener(cursor.CursorDown,function(event)
+        local id=touch(event)
+        observed[id~=nil]=true
+        press={touch=id,epoch=gate.state=='failed' and gate.epoch}
+    end)
+    hit:AddCursorEventListener(cursor.CursorUp,function(event)
+        if press and press.touch==touch(event) then press.released=true end
+    end)
+    local function cancel(event)
+        local id=touch(event)
+        if press and (id==nil or press.touch==id) then press=nil end
+    end
+    for _,event in pairs({cursor.CursorExit,cursor.CursorEndDrag}) do hit:AddCursorEventListener(event,cancel) end
+    hit:AddCursorEventListener(clickEvent,function(event)
+        -- Ordinary Back recovery retains the Click-only path.
+        if gate.state~='failed' or not gate.intent.mandatoryChoice then return recover() end
+        local id=touch(event)
+        if press and press.touch==id then
+            local token=press;press=nil
+            if not token.released or token.epoch~=gate.epoch then return false end
+        elseif observed[id~=nil] then
+            return false
+        end
+        return recover()
+    end)
+end
 local function choiceBlocksMenu(self)
     local choice=self.choiceUI
     if not choice or not choice.visible then return false end
@@ -115,6 +170,18 @@ local function dismiss(self,owner)
     owner.exitGeneration=owner.exitGeneration+1
     owner.menuGeneration=owner.menuGeneration+1
 end
+
+function M.retireRun(self)
+    local battle=self.battleUI
+    battle.feedback:cancel() -- Completion still needs the old run and battle.
+    if not self.run then return end
+    battle.feedbackRun,battle.feedbackBattle,battle.feedbackLast=nil,nil,nil
+    battle.run,battle.reuseRetiredProjection=nil,true
+    self.run,self.map,self.runSeed,self.presentedBattle=nil,nil,nil,nil
+    self.nodeUI:retireRun()
+    self.mapUI:retireMap()
+end
+
 function M.install(self,owner,neowHistory)
     self.returnToMainMenu=function(_)
         if not M.canReturnToMainMenu(self) then return false end
@@ -139,18 +206,12 @@ function M.install(self,owner,neowHistory)
     self.confirmNavigation=function(_)
         if blocked(self) or not self.exitOpen or not self.navigationAction or not M.hasRun(self) then return false end
         local action=self.navigationAction
+        dismiss(self,owner) -- Consume confirmation before native cleanup can reenter.
         NeowHistory.finish(neowHistory,self.run,'abandon')
-        local battle=self.battleUI
-        battle.feedback:cancel() -- Completion still needs the old Run and battle.
-        battle.feedbackRun,battle.feedbackBattle,battle.feedbackLast=nil,nil,nil
-        battle.reuseRetiredProjection=true
-        self.battleUI.run,self.nodeUI.run,self.nodeUI.map,self.mapUI.map=nil,nil,nil,nil
-        self.nodeUI.result,self.nodeUI.notice=nil,''
-        self.run,self.map,self.runSeed,self.presentedBattle=nil,nil,nil,nil
+        M.retireRun(self)
         self.sessionPaused=false
         if self.choiceUI then self.choiceUI:close() end
         self.deckUI:close();self.potionUI:close()
-        dismiss(self,owner)
         if action=='new' then return self:start() end
         self:refresh()
         return true,'run_abandoned'
