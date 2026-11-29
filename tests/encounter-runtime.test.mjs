@@ -6,14 +6,21 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {toLua} from '../scripts/build-lua-data.mjs';
 import {runLua} from '../scripts/test-lua.mjs';
+import {currentEnemyIntentCase,currentSourceEncounter} from './helpers/released-encounter-identities.mjs';
 
 const vectors=JSON.parse(readFileSync('tests/fixtures/sts1-encounter-runtime-vectors.json','utf8'));
 test('room construction vectors preserve independently authored source interpretation',()=>{
  assert.equal(createHash('sha256').update(readFileSync('tools/oracles/sts1_encounter_runtime.py')).digest('hex'),vectors.generatorSha256);
  assert.equal(vectors.sourceCommit,'319009d5df0a82d9fb0f23cc22322286c6a87ec0');
  assert.equal(vectors.cases.length,126);
+ for(const source of ['Cultist ','Cultist Extra','Blue Slaver 2','Red Slaver Extra','cultist'])
+  assert.equal(currentSourceEncounter(source),source,'unapproved source name cannot be aliased');
 });
 test('all seventeen bindings and Guardian match independent HP/Bite/AI/CurlUp and interleaved stream vectors',()=>{
+ const currentCases=vectors.cases.map(v=>({...v,source:currentSourceEncounter(v.source),
+  actors:v.actors.map(actor=>{
+   const [id,intent]=currentEnemyIntentCase([actor.id,actor.intent]);return {...actor,id,intent};
+  })}));
  const dir=mkdtempSync(join(tmpdir(),'abyss-room-vectors-'));
  try{
   const file=join(dir,'vectors.lua');
@@ -25,7 +32,7 @@ local function same(a,b,path)
  for k,v in pairs(a)do same(v,b[k],path..'.'..tostring(k))end
  for k in pairs(b)do assert(a[k]~=nil,path..' missing '..tostring(k))end
 end
-for _,v in ipairs(${toLua(vectors.cases)})do
+for _,v in ipairs(${toLua(currentCases)})do
  local run=Run.new(Data,v.seed);local streams=Run.roomStreams(run,v.floor)
  assert(streams.seed==v.roomSeed)
  local tier=v.source=='Gremlin Nob' or v.source=='Lagavulin' or v.source=='3 Sentries'

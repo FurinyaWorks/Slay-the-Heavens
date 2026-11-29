@@ -18,3 +18,8 @@ export function currentEnemyIntentCase(row){
  const currentMove=releasedMoves.get(enemy+'/'+move);
  return currentMove?[currentEnemyId(enemy),currentMove,intent]:row;
 }
+
+const releasedEncounterNames=new Map([
+ ['Cultist','Raven Adept'],['Blue Slaver','Blue Guard'],['Red Slaver','Red Guard'],
+]);
+export const currentSourceEncounter=source=>releasedEncounterNames.get(source)??source;
