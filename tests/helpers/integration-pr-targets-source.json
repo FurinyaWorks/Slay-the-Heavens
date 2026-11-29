@@ -290,12 +290,17 @@
   {
     "path": "tests/quick-feedback.test.mjs",
     "beforeSha256": "150a0789fa8497ec777f037c4f78d24781149fa67945bebb11c46ed578f69951",
-    "afterSha256": "de761151e2917899019c2c66b69bc8981b98f52d694bc8752029aa443aa8d27d",
+    "afterSha256": "d3ae2ecf30848982f8a162e3dd6bb8f0d0393dbedb90961abe70dadd2f8c6c9b",
     "hunks": [
       {
         "at": 338,
         "before": " const workflow=beforeForkPush('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml','utf8')).replaceAll('\\r\\n','\\n');\n const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\\r\\n','\\n');\n for(const source of [workflow,licenses])assert.match(source,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);",
         "after": " const workflow=beforeForkPush('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml','utf8')).replaceAll('\\r\\n','\\n');\n const licenses=beforeForkPush('.github/workflows/licenses.yml',readFileSync('.github/workflows/licenses.yml','utf8')).replaceAll('\\r\\n','\\n');\n for(const source of [workflow,licenses])assert.match(source,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);"
+      },
+      {
+        "at": 368,
+        "before": " const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\\r\\n','\\n');\n assert.doesNotMatch(licenses,/^  admission:|needs: admission|draft == false/m);\n assert.deepEqual([...licenses.slice(licenses.indexOf('\\njobs:\\n')).matchAll(/^  ([\\w-]+):$/gm)].map(m=>m[1]),['inventory','independent-ai-review','cancel-obsolete-queue']);",
+        "after": " const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\\r\\n','\\n');\n const inventory=licenses.split('  inventory:\\n')[1].split('  independent-ai-review:\\n')[0];\n assert.doesNotMatch(licenses,/^  admission:|needs: admission/m);\n assert.doesNotMatch(inventory,/draft == false/);\n assert.deepEqual([...licenses.slice(licenses.indexOf('\\njobs:\\n')).matchAll(/^  ([\\w-]+):$/gm)].map(m=>m[1]),['inventory','independent-ai-review','cancel-obsolete-queue']);"
       }
     ]
   },

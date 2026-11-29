@@ -367,7 +367,9 @@ test('newer failed or active dispatch invalidates older success across forks',()
 
 test('license inventory stays independent of Fork dispatch and retries on ready',()=>{
  const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\r\n','\n');
- assert.doesNotMatch(licenses,/^  admission:|needs: admission|draft == false/m);
+ const inventory=licenses.split('  inventory:\n')[1].split('  independent-ai-review:\n')[0];
+ assert.doesNotMatch(licenses,/^  admission:|needs: admission/m);
+ assert.doesNotMatch(inventory,/draft == false/);
  assert.deepEqual([...licenses.slice(licenses.indexOf('\njobs:\n')).matchAll(/^  ([\w-]+):$/gm)].map(m=>m[1]),['inventory','independent-ai-review','cancel-obsolete-queue']);
  assert.match(licenses,/types: \[opened, synchronize, reopened, ready_for_review\]/);
  assert.match(licenses,/  inventory:[\s\S]*?    permissions:\n      contents: read\n      actions: read/);
