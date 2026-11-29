@@ -1293,7 +1293,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/hotfix-card-reading-source.mjs':'4562f347faafef8a4eca5a471f373a12b891e71bf7d816038349f48168f89393',
  ...Object.fromEntries(cardReadingReplayContinuations.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(retirementReplayContinuations.map(row=>[row.path,row.afterSha256])),
- 'tests/helpers/hotfix-retirement-source.mjs':'461df17bda3af1ff45557467782834174835af34d7bedc9b543eb4c6bab1438c',
+ 'tests/helpers/hotfix-retirement-source.mjs':'793d533d029e1477ccad86100ac9283e06dd2b923b93fb66486777f92d15f176',
  'tests/helpers/replay-reviewed-selection.mjs':'11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d',
 });
 

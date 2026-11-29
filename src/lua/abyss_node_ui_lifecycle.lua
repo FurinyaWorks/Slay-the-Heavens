@@ -114,8 +114,9 @@ function M.install(ctx)
 
     function ctx.self:retireRun()
         ctx.retireMatch()
-        self:setVisible(false)
+        self.visible=false
         self.run,self.map,self.renderRun,self.renderMap=nil,nil,nil,nil
+        self:setVisible(false)
         self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''
         self.pendingOwner,self.rareCampFlow,self.upgradeRows,self.removeRows=nil,nil,nil,nil
         ctx.eventCards,ctx.inspectCards,ctx.shopNotification=nil,{},nil

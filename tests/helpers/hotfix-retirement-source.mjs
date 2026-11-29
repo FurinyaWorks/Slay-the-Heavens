@@ -249,14 +249,14 @@ const retirementSources=Object.freeze({
    "gitBlob": "8dcb7f62b8c7bf667f376f7251171b419cd9683e"
   },
   "after": {
-   "sha256": "96a887a985cce37694de621a09e599bbfa6fe7a38c564e67da48dfebcacedd05",
-   "gitBlob": "b3b470b1d42b6d732ac10796c7046666ea171f80"
+   "sha256": "7b8170a1edaa2e7f59a429948fb742251ee4d75ba24f6b49a1788197f6904365",
+   "gitBlob": "84841ed8510ae854b2b175160bd2f6d763e57089"
   },
   "hunks": [
    {
     "at": 111,
     "before": "        ctx.root:SetVisible(value or retainPage==true)\n    end",
-    "after": "        ctx.root:SetVisible(value or retainPage==true)\n    end\n\n    function ctx.self:retireRun()\n        ctx.retireMatch()\n        self:setVisible(false)\n        self.run,self.map,self.renderRun,self.renderMap=nil,nil,nil,nil\n        self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''\n        self.pendingOwner,self.rareCampFlow,self.upgradeRows,self.removeRows=nil,nil,nil,nil\n        ctx.eventCards,ctx.inspectCards,ctx.shopNotification=nil,{},nil\n        self.merchantRun,self.merchantNode=nil,nil\n        ctx.shopRun,ctx.shopMap,ctx.shopId=nil,nil,nil\n        ctx.cancelShop(true)\n    end"
+    "after": "        ctx.root:SetVisible(value or retainPage==true)\n    end\n\n    function ctx.self:retireRun()\n        ctx.retireMatch()\n        self.visible=false\n        self.run,self.map,self.renderRun,self.renderMap=nil,nil,nil,nil\n        self:setVisible(false)\n        self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''\n        self.pendingOwner,self.rareCampFlow,self.upgradeRows,self.removeRows=nil,nil,nil,nil\n        ctx.eventCards,ctx.inspectCards,ctx.shopNotification=nil,{},nil\n        self.merchantRun,self.merchantNode=nil,nil\n        ctx.shopRun,ctx.shopMap,ctx.shopId=nil,nil,nil\n        ctx.cancelShop(true)\n    end"
    }
   ]
  },
