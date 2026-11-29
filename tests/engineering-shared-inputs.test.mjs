@@ -8,7 +8,7 @@ import { collectEngineeringInputs, collectQuality, qualitySnapshot } from '../sc
 import { runEngineering } from '../scripts/check-engineering.mjs';
 import { architectureSources, discoverSources, measureSources } from '../scripts/lua-quality-metrics.mjs';
 import { analyzeSources, checkArchitecture } from '../scripts/check-architecture.mjs';
-import { collectArchitectureMetrics, summarizeDependencies, summarizeDirectories } from '../scripts/quality-architecture-metrics.mjs';
+import { collectArchitectureMetrics, compareTrackedDirectories, summarizeDependencies, summarizeDirectories } from '../scripts/quality-architecture-metrics.mjs';
 
 test('each invocation collects fresh sources, architecture and both Luacheck passes exactly once',()=>{
   let revision=0;const calls=[];
@@ -267,6 +267,38 @@ test('directory data comes from the named tree and modified or extra Lua cannot 
       assert.equal(changed.graphSourceRevision, null);
       assert.equal(changed.directoryRevision, revision);
       assert.match(changed.identityIssue, /differ from the Git tree/);
+    }
+    const nested = 'tests/lua/session/a.lua';
+    mkdirSync(dirname(join(root, nested)), { recursive: true });
+    git(['mv', 'tests/lua/a.lua', nested]);
+    git(['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'test move']);
+    const head = git(['rev-parse', 'HEAD']).trim();
+    const delta = compareTrackedDirectories(revision, head);
+    assert.equal(delta.status, 'measured');
+    assert.deepEqual(delta.changed.map(({ path }) => path), ['tests', 'tests/lua', 'tests/lua/session']);
+    const lua = delta.changed.find(row => row.path === 'tests/lua');
+    assert.equal(lua.before.directFiles, 1);
+    assert.equal(lua.after.directFiles, 0);
+    assert.equal(lua.after.width, 1);
+    assert.equal(delta.changed.at(-1).before, null);
+    assert.deepEqual(compareTrackedDirectories(head, head).changed, []);
+    assert.equal(compareTrackedDirectories('0'.repeat(40), head).status, 'unknown');
+    if (process.platform === 'linux') {
+      for (const file of ['ci-fast.mjs', 'quality-architecture-metrics.mjs']) {
+        write(`scripts/${file}`, readFileSync(new URL(`../scripts/${file}`, import.meta.url)));
+      }
+      write('scripts/ci-media-lfs.mjs', 'export function prepareMediaAssets() {}');
+      write('scripts/ci-reviewed-lfs.mjs', 'export function prepareReviewedAssets() {}\n'
+        + 'export function prepareRuntimePreviews() {}\nexport function needsRuntimePreviews() { return false; }');
+      write('ci-impact.json', JSON.stringify({ mode: 'fast', sha: head, base: revision, js: [], lua: [] }));
+      execFileSync(process.execPath, ['scripts/ci-fast.mjs'], {
+        cwd: root, env: { ...process.env, GITHUB_SHA: head, GITHUB_STEP_SUMMARY: join(root, 'summary.md') },
+      });
+      const summary = readFileSync(join(root, 'summary.md'), 'utf8');
+      assert.match(summary, /Fast 工程测量/);
+      assert.match(summary, /tests\/lua\/session/);
+      assert.match(summary, new RegExp(revision));
+      assert.match(summary, new RegExp(head));
     }
   } finally {
     process.chdir(oldCwd);

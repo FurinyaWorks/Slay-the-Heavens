@@ -89,18 +89,41 @@ const git = args => execFileSync('git', args, {
 });
 const blobId = source => createHash('sha1').update(`blob ${Buffer.byteLength(source)}\0`).update(source).digest('hex');
 
+function trackedFiles(revision) {
+  if (!/^[a-f0-9]{40}$/.test(revision ?? '')) throw new Error('Exact Git commit unavailable');
+  return git(['ls-tree', '-r', '-z', '--full-tree', revision, '--', ...auditRoots])
+    .split('\0').filter(Boolean).map(row => {
+      const match = /^(\d{6}) (?:blob|commit) ([a-f0-9]{40})\t([\s\S]+)$/.exec(row);
+      if (!match) throw new Error('Unsupported Git tree entry');
+      return { mode: match[1], oid: match[2], file: match[3] };
+    });
+}
+
+export function compareTrackedDirectories(base, head) {
+  const started = performance.now();
+  try {
+    const inventory = revision => new Map(summarizeDirectories(trackedFiles(revision).map(row => row.file))
+      .map(row => [row.path, row]));
+    const previous = inventory(base);
+    const current = inventory(head);
+    const paths = [...new Set([...previous.keys(), ...current.keys()])].sort();
+    const changed = paths.flatMap(path => {
+      const before = previous.get(path) ?? null;
+      const after = current.get(path) ?? null;
+      return isDeepStrictEqual(before, after) ? [] : [{ path, before, after }];
+    });
+    return { status: 'measured', base, head, changed, durationMs: Math.round(performance.now() - started) };
+  } catch (error) {
+    return { status: 'unknown', base, head, error: error.message, durationMs: Math.round(performance.now() - started) };
+  }
+}
+
 export function collectArchitectureMetrics({ revision, sources, architecturePolicy, architecture, sourcePaths, snapshot }) {
   const graph = summarizeDependencies({ architecture, sourcePaths,
     dependencies: snapshot.dependencies, cycles: snapshot.cycles });
   const report = { graph, directories: null, auditRoots, directoryRevision: null, graphSourceRevision: null };
   try {
-    if (!/^[a-f0-9]{40}$/.test(revision ?? '')) throw new Error('Exact Git commit unavailable');
-    const entries = git(['ls-tree', '-r', '-z', '--full-tree', revision, '--', ...auditRoots])
-      .split('\0').filter(Boolean).map(row => {
-        const match = /^(\d{6}) (?:blob|commit) ([a-f0-9]{40})\t([\s\S]+)$/.exec(row);
-        if (!match) throw new Error('Unsupported Git tree entry');
-        return { mode: match[1], oid: match[2], file: match[3] };
-      });
+    const entries = trackedFiles(revision);
     report.directories = summarizeDirectories(entries.map(row => row.file));
     report.directoryRevision = revision;
     const lua = entries.filter(row => row.file.startsWith('src/lua/') && row.file.endsWith('.lua'));
