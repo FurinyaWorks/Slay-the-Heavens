@@ -1160,6 +1160,56 @@ const cardReadingReplayContinuations=Object.freeze([
  }
 ]);
 
+const shopChoiceOwnershipReplay=Object.freeze({
+ "path": "tests/helpers/hotfix-node-destroy-source.mjs",
+ "beforeSha256": "0edbab94bd1c76e18a52fda3b828680f6d36ef89cec0f7d5dc03a7a545c9031c",
+ "beforeBlob": "599a91be912ab210755df031a5ccd7f5697785e0",
+ "afterSha256": "fe3bc0227634455a3e84980b631090702d1d1105087a384a19d15dca2838486b",
+ "afterBlob": "aa1f948d2be48de83a65a974b8f72f76ab9e479c",
+ "hunks": [
+  {
+   "at": 546,
+   "before": "\nfunction beforeCurrentNodePointer(path,raw){",
+   "after": "\n// Prior Node/shop receipts predate the relic backdrop Buy ownership check.\nconst relicBackdropReceipts=Object.freeze({\n \"src/lua/abyss_node_ui_input.lua\": {\n  \"path\": \"src/lua/abyss_node_ui_input.lua\",\n  \"beforeSha256\": \"ca9b9870e822e9b535228d30cc85b39a4b247b5ef5a646537b421e0c7ec74534\",\n  \"beforeBlob\": \"7bc01d57c0cb1c7b87fa3ba711170de98b30d393\",\n  \"afterSha256\": \"1b71b033ef210cffb31ab757dd5e04e9b5ebdfdcdaba7bfbba4293af0af386fc\",\n  \"afterBlob\": \"95d27b85defc472a2533aae11aa4be9d1ea551a1\",\n  \"hunks\": [\n   {\n    \"at\": 147,\n    \"before\": \"            if not ctx.nativeAlive(hit) then return false end\\n            ctx.shopSelection.foregroundClick(event)\",\n    \"after\": \"            if not ctx.nativeAlive(hit) then return false end\\n            if name=='confirm' and ctx.self.shopOpen and ctx.self.mode=='main'\\n                and ctx.options.touchScreen and ctx.options.touchScreen()==true\\n                and ctx.shopSelection.ownsOutsideRelicTouch(event) then return false,'stale_action' end\\n            ctx.shopSelection.foregroundClick(event)\"\n   }\n  ]\n },\n \"src/lua/abyss_shop_selection.lua\": {\n  \"path\": \"src/lua/abyss_shop_selection.lua\",\n  \"beforeSha256\": \"c0d42caa7da2f28dc6b9628d1046f9cdd1a2966f7693306aee6b5d500ccec508\",\n  \"beforeBlob\": \"84eeaa59e3046d0b665ec51bb5b769c345ea01bb\",\n  \"afterSha256\": \"206ea808bf9172fcb6b6bb385ca1bcea1431cdfee40ee9bd445379b18daab9fa\",\n  \"afterBlob\": \"a7dea5a6f1cd155c9651cc7f5e19578f530ef1ea\",\n  \"hunks\": [\n   {\n    \"at\": 9,\n    \"before\": \"    local active,foreground,released,observed={},{},nil,false\\n    local noTouch={}\",\n    \"after\": \"    local active,foreground,released,observed={},{},nil,false\\n    local relicTouches,relicFlow={},nil\\n    local noTouch={}\"\n   },\n   {\n    \"at\": 17,\n    \"before\": \"    local function matches(token,event) return token and token.touch==(event and event.touchId) end\\n    local function cancel(event)\",\n    \"after\": \"    local function matches(token,event) return token and token.touch==(event and event.touchId) end\\n    local function sameRelicShop()\\n        return relicFlow and owner.run and owner.run.nodeFlow==relicFlow and not relicFlow.complete\\n    end\\n    local function cancel(event)\"\n   },\n   {\n    \"at\": 25,\n    \"before\": \"    end\\n    state.resetOutside=function() active,foreground,released={},{},nil end\\n    state.foregroundDown=function(event)\\n        observed=true\\n        foreground[key(event)]=true;cancel(event)\",\n    \"after\": \"    end\\n    state.resetOutside=function()\\n        active,foreground,released={},{},nil\\n        if relicFlow and not sameRelicShop() then relicTouches,relicFlow={},nil end\\n    end\\n    state.ownsOutsideRelicTouch=function(event)\\n        local touch=event and event.touchId\\n        return touch~=nil and sameRelicShop() and relicTouches[touch]==true\\n    end\\n    state.foregroundDown=function(event)\\n        observed=true\\n        relicTouches[key(event)]=nil\\n        foreground[key(event)]=true;cancel(event)\"\n   },\n   {\n    \"at\": 53,\n    \"before\": \"            observed=true\\n            if foreground[key(event)] then return true end\",\n    \"after\": \"            observed=true\\n            relicTouches[key(event)]=nil\\n            if foreground[key(event)] then return true end\"\n   },\n   {\n    \"at\": 57,\n    \"before\": \"            local token={selection=state.selected,touch=event and event.touchId}\\n            if not ready(token) then token.selection=nil end\\n            active[key(event)]=token\",\n    \"after\": \"            local token={selection=state.selected,touch=event and event.touchId}\\n            if not ready(token) then token.selection=nil\\n            elseif token.touch~=nil and token.selection.category=='relics' then\\n                -- Quote changes, cancellation and read-only covers still belong to this shop.\\n                if not sameRelicShop() then relicTouches,relicFlow={},token.selection.flow end\\n                relicTouches[token.touch]=true\\n            end\\n            active[key(event)]=token\"\n   },\n   {\n    \"at\": 175,\n    \"before\": \"            local prior=owner.actions[key]\\n            local invoke,observe=callbacks(key,quote.identity)\\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and observe)\\n        end\",\n    \"after\": \"            local prior=owner.actions[key]\\n            local invoke,ownsQuote=callbacks(key,quote.identity)\\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and ownsQuote)\\n        end\"\n   }\n  ]\n }\n});\nexport function beforeShopRelicBackdrop(path,raw){\n return restoreNodeSource(path,raw,Object.hasOwn(relicBackdropReceipts,path)?relicBackdropReceipts[path]:undefined);\n}\n\nfunction beforeCurrentNodePointer(path,raw){"
+  },
+  {
+   "at": 612,
+   "before": " raw=beforeHotfixChoiceOwnership(path,raw);\n const beforePointer=beforeCurrentNodePointer(path,raw);\n const mobile=beforeHotfixMobileShop(path,beforePointer);",
+   "after": " raw=beforeHotfixChoiceOwnership(path,raw);\n const beforePointer=beforeCurrentNodePointer(path,beforeShopRelicBackdrop(path,raw));\n const mobile=beforeHotfixMobileShop(path,beforePointer);"
+  },
+  {
+   "at": 621,
+   "before": "  if(!path.startsWith('src/lua/'))return raw;\n  const beforePointer=beforeCurrentNodePointer(path,raw);\n  if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,raw,'fresh current production owner: '+path+' (reused pointer source)');\n  const current=beforeHotfixMobileShop(path,beforePointer);",
+   "after": "  if(!path.startsWith('src/lua/'))return raw;\n  const beforeBackdrop=beforeShopRelicBackdrop(path,raw);\n  if(Object.hasOwn(relicBackdropReceipts,path))assert.notStrictEqual(beforeBackdrop,raw,'fresh current production owner: '+path+' (relic backdrop)');\n  const beforePointer=beforeCurrentNodePointer(path,beforeBackdrop);\n  if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,beforeBackdrop,'fresh current production owner: '+path+' (reused pointer source)');\n  const current=beforeHotfixMobileShop(path,beforePointer);"
+  }
+ ]
+});
+
+const relicBackdropReplayContinuation=Object.freeze({
+ "path": "tests/helpers/hotfix-node-destroy-source.mjs",
+ "beforeSha256": "9732a361a8314ab89b9e88b251e0e984cac521158dea6cdc64a4bc374be3effd",
+ "beforeBlob": "cc318f4a829df21ce297569603f3575d36b991ae",
+ "afterSha256": "de5ad5b2cc2375723987ca5a056ca6eeb1729a733a0d69277defeb0cb1682533",
+ "afterBlob": "b50cb7b8b0a2c2b77610338b71242d355537943c",
+ "hunks": [
+  {
+   "at": 545,
+   "before": "\nfunction beforeCurrentNodePointer(path,raw){",
+   "after": "\n// Prior Node/shop receipts predate the relic backdrop Buy ownership check.\nconst relicBackdropReceipts=Object.freeze({\n \"src/lua/abyss_node_ui_input.lua\": {\n  \"path\": \"src/lua/abyss_node_ui_input.lua\",\n  \"beforeSha256\": \"ca9b9870e822e9b535228d30cc85b39a4b247b5ef5a646537b421e0c7ec74534\",\n  \"beforeBlob\": \"7bc01d57c0cb1c7b87fa3ba711170de98b30d393\",\n  \"afterSha256\": \"1b71b033ef210cffb31ab757dd5e04e9b5ebdfdcdaba7bfbba4293af0af386fc\",\n  \"afterBlob\": \"95d27b85defc472a2533aae11aa4be9d1ea551a1\",\n  \"hunks\": [\n   {\n    \"at\": 147,\n    \"before\": \"            if not ctx.nativeAlive(hit) then return false end\\n            ctx.shopSelection.foregroundClick(event)\",\n    \"after\": \"            if not ctx.nativeAlive(hit) then return false end\\n            if name=='confirm' and ctx.self.shopOpen and ctx.self.mode=='main'\\n                and ctx.options.touchScreen and ctx.options.touchScreen()==true\\n                and ctx.shopSelection.ownsOutsideRelicTouch(event) then return false,'stale_action' end\\n            ctx.shopSelection.foregroundClick(event)\"\n   }\n  ]\n },\n \"src/lua/abyss_shop_selection.lua\": {\n  \"path\": \"src/lua/abyss_shop_selection.lua\",\n  \"beforeSha256\": \"c0d42caa7da2f28dc6b9628d1046f9cdd1a2966f7693306aee6b5d500ccec508\",\n  \"beforeBlob\": \"84eeaa59e3046d0b665ec51bb5b769c345ea01bb\",\n  \"afterSha256\": \"206ea808bf9172fcb6b6bb385ca1bcea1431cdfee40ee9bd445379b18daab9fa\",\n  \"afterBlob\": \"a7dea5a6f1cd155c9651cc7f5e19578f530ef1ea\",\n  \"hunks\": [\n   {\n    \"at\": 9,\n    \"before\": \"    local active,foreground,released,observed={},{},nil,false\\n    local noTouch={}\",\n    \"after\": \"    local active,foreground,released,observed={},{},nil,false\\n    local relicTouches,relicFlow={},nil\\n    local noTouch={}\"\n   },\n   {\n    \"at\": 17,\n    \"before\": \"    local function matches(token,event) return token and token.touch==(event and event.touchId) end\\n    local function cancel(event)\",\n    \"after\": \"    local function matches(token,event) return token and token.touch==(event and event.touchId) end\\n    local function sameRelicShop()\\n        return relicFlow and owner.run and owner.run.nodeFlow==relicFlow and not relicFlow.complete\\n    end\\n    local function cancel(event)\"\n   },\n   {\n    \"at\": 25,\n    \"before\": \"    end\\n    state.resetOutside=function() active,foreground,released={},{},nil end\\n    state.foregroundDown=function(event)\\n        observed=true\\n        foreground[key(event)]=true;cancel(event)\",\n    \"after\": \"    end\\n    state.resetOutside=function()\\n        active,foreground,released={},{},nil\\n        if relicFlow and not sameRelicShop() then relicTouches,relicFlow={},nil end\\n    end\\n    state.ownsOutsideRelicTouch=function(event)\\n        local touch=event and event.touchId\\n        return touch~=nil and sameRelicShop() and relicTouches[touch]==true\\n    end\\n    state.foregroundDown=function(event)\\n        observed=true\\n        relicTouches[key(event)]=nil\\n        foreground[key(event)]=true;cancel(event)\"\n   },\n   {\n    \"at\": 53,\n    \"before\": \"            observed=true\\n            if foreground[key(event)] then return true end\",\n    \"after\": \"            observed=true\\n            relicTouches[key(event)]=nil\\n            if foreground[key(event)] then return true end\"\n   },\n   {\n    \"at\": 57,\n    \"before\": \"            local token={selection=state.selected,touch=event and event.touchId}\\n            if not ready(token) then token.selection=nil end\\n            active[key(event)]=token\",\n    \"after\": \"            local token={selection=state.selected,touch=event and event.touchId}\\n            if not ready(token) then token.selection=nil\\n            elseif token.touch~=nil and token.selection.category=='relics' then\\n                -- Quote changes, cancellation and read-only covers still belong to this shop.\\n                if not sameRelicShop() then relicTouches,relicFlow={},token.selection.flow end\\n                relicTouches[token.touch]=true\\n            end\\n            active[key(event)]=token\"\n   },\n   {\n    \"at\": 175,\n    \"before\": \"            local prior=owner.actions[key]\\n            local invoke,observe=callbacks(key,quote.identity)\\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and observe)\\n        end\",\n    \"after\": \"            local prior=owner.actions[key]\\n            local invoke,ownsQuote=callbacks(key,quote.identity)\\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and ownsQuote)\\n        end\"\n   }\n  ]\n }\n});\nexport function beforeShopRelicBackdrop(path,raw){\n return restoreNodeSource(path,raw,Object.hasOwn(relicBackdropReceipts,path)?relicBackdropReceipts[path]:undefined);\n}\n\nfunction beforeCurrentNodePointer(path,raw){"
+  },
+  {
+   "at": 610,
+   "before": "export function beforeHotfixNodeDestroy(path,raw){\n const beforePointer=beforeCurrentNodePointer(path,raw);\n const mobile=beforeHotfixMobileShop(path,beforePointer);",
+   "after": "export function beforeHotfixNodeDestroy(path,raw){\n const beforePointer=beforeCurrentNodePointer(path,beforeShopRelicBackdrop(path,raw));\n const mobile=beforeHotfixMobileShop(path,beforePointer);"
+  },
+  {
+   "at": 619,
+   "before": "  if(!path.startsWith('src/lua/'))return raw;\n  const beforePointer=beforeCurrentNodePointer(path,raw);\n  if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,raw,'fresh current production owner: '+path+' (reused pointer source)');\n  const current=beforeHotfixMobileShop(path,beforePointer);",
+   "after": "  if(!path.startsWith('src/lua/'))return raw;\n  const beforeBackdrop=beforeShopRelicBackdrop(path,raw);\n  if(Object.hasOwn(relicBackdropReceipts,path))assert.notStrictEqual(beforeBackdrop,raw,'fresh current production owner: '+path+' (relic backdrop)');\n  const beforePointer=beforeCurrentNodePointer(path,beforeBackdrop);\n  if(Object.hasOwn(pointerReceipts,path))assert.notStrictEqual(beforePointer,beforeBackdrop,'fresh current production owner: '+path+' (reused pointer source)');\n  const current=beforeHotfixMobileShop(path,beforePointer);"
+  }
+ ]
+});
+
 const nodePointerReplayContinuation=Object.freeze({
  "path": "tests/helpers/hotfix-node-destroy-source.mjs",
  "beforeSha256": "b995818d5e17a0ccb5484b37206c7b75eb5e6ac99ce4ded86910c9798148f2f8",
@@ -2513,7 +2563,6 @@ export const currentDetachedInputs=Object.freeze({
  [rewardClearanceContinuation.path]:rewardClearanceContinuation.afterSha256,
  [rewardEntranceContinuation.path]:rewardEntranceContinuation.afterSha256,
  'tests/helpers/hotfix-reward-animation-source.mjs':'d952a6ad5120990f20a1d4e5c2924f3c098311260a2a4867ba304f29f5ee2df2',
- [nodePointerReplayContinuation.path]:nodePointerReplayContinuation.afterSha256,
  'tests/helpers/hotfix-card-choice-source.mjs':'77a0ef474a8bd90f5b37ff0be1b9cbfe1c95b95eb66a42bb3baacdb3f5cf75cf',
  ...Object.fromEntries(cardChoiceReplayContinuations.map(row=>[row.path,row.afterSha256])),
  [choiceSelectionContinuation.path]:choiceSelectionContinuation.afterSha256,
@@ -2529,6 +2578,7 @@ export const currentDetachedInputs=Object.freeze({
  [intentVisibilityIntegrationReplay.path]:intentVisibilityIntegrationReplay.afterSha256,
  [rewardHostPublicationReplay.path]:rewardHostPublicationReplay.afterSha256,
  ...Object.fromEntries(choiceOwnershipReplayContinuations.map(row=>[row.path,row.afterSha256])),
+ [shopChoiceOwnershipReplay.path]:shopChoiceOwnershipReplay.afterSha256,
  [legacySourceReaderFixtureContinuation.path]:legacySourceReaderFixtureContinuation.afterSha256,
  ...Object.fromEntries(gameUiRetirementContinuations.map(row=>[row.path,row.afterSha256])),
  'tests/helpers/hotfix-choice-ownership-source.mjs':'5dd5032eaf8fcccb3d28dd72886aa2de575d59ef3ee16c677aaf1903f128e3f6',
@@ -2798,6 +2848,7 @@ export function beforeDetachedReleaseBackflow(path,raw){
  for(const row of gameUiRetirementContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,legacySourceReaderFixtureContinuation);
  raw=beforeHotfixChoiceOwnership(path,raw);
+ raw=beforePreviewClosureContinuation(path,raw,shopChoiceOwnershipReplay);
  for(const row of choiceOwnershipReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,rewardPublicationReplay);
  raw=beforePreviewClosureContinuation(path,raw,rewardHostPublicationReplay);
@@ -2816,6 +2867,7 @@ export function beforeDetachedReleaseBackflow(path,raw){
  raw=beforePreviewClosureContinuation(path,raw,choiceEntranceContinuation);
  raw=beforePreviewClosureContinuation(path,raw,choiceRetirementContinuation);
  for(const row of cardChoiceReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
+ raw=beforePreviewClosureContinuation(path,raw,relicBackdropReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,nodePointerReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,mobileShopNodeContinuation);
  raw=beforePreviewClosureContinuation(path,raw,rewardClosureContinuation);
