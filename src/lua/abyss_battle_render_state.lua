@@ -97,7 +97,7 @@ function M.install(owner, ownership, _host, dependencies)
         local browsing = owner.gesture and owner.gesture.browsed and not owner.gesture.moving
         return (dependencies.canHover() or browsing) and run == token.run and run.phase == 'combat' and run.combat == token.battle
             and token.battle.turn == token.turn and token.battle.phase == 'player'
-            and instance and instance.uid == token.uid
+            and token.generation == owner.selectionEpoch and instance and instance.uid == token.uid
     end
     local function retireCardHelp()
         local info=owner.info

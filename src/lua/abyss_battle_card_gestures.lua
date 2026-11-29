@@ -91,7 +91,7 @@ function M.install(owner, ownership, host, dependencies)
         owner.gesture, owner.carry, owner.selected = nil, nil, nil
         owner.hover, owner.handHover, owner.help = nil, nil, nil
         owner.suppressClick = true
-        if g.moving then host.cardView.renderDrag() end
+        if g.moving and not host.cardView.refreshRetiredDrag(g) then owner:render() end
         return true
     end
     local function reclaimPointer(event)
@@ -162,6 +162,10 @@ function M.install(owner, ownership, host, dependencies)
         if not host.cardView.refreshAim or not host.cardView.refreshAim(g,valid,target,aiming)then owner:render()end
     end
     local function renderCardMotion(g)
+        if not g.drawn then
+            owner.selectionEpoch = (owner.selectionEpoch or 0) + 1
+            g.generation = owner.selectionEpoch
+        end
         owner.suppressClick,owner.selected = true,g.uid
         local valid, target, aiming = dependencies.dragTarget(g)
         if g.cancelled then
@@ -202,8 +206,8 @@ function M.install(owner, ownership, host, dependencies)
         end
         if owner.hover == g.slot then return end
         owner.hover = g.slot
-        owner.handHover = {run=g.run,battle=g.battle,turn=g.battle.turn,slot=g.slot,uid=g.uid}
-        if host.cardView.refreshHover() then return end
+        owner.handHover = {run=g.run,battle=g.battle,turn=g.battle.turn,slot=g.slot,uid=g.uid,generation=g.generation}
+        if host.cardView.refreshHover()then return end
         owner:render(true)
     end
     local function startBrowse(g, x, y)

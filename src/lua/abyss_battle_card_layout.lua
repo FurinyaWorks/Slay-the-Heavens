@@ -4,6 +4,10 @@ local Theme = require("abyss_theme")
 local Viewport = require('abyss_viewport')
 local M = {}
 local L = Theme.layout
+local function sameHandHover(token, hand, run, generation)
+    return not hand or token and token.run==run and token.battle==run.combat
+        and token.turn==run.combat.turn and token.uid==hand.uid and token.generation==generation
+end
 -- Explicit ports preserve the approved implementation without a shared constructor closure.
 function M.install(owner, _ownership, host, _dependencies)
     local R = L.rewardPick
@@ -62,9 +66,9 @@ function M.install(owner, _ownership, host, _dependencies)
         local run = self.run
         local hand,reward = hoverCard(run,slot)
         if slot and not (canHover() and (reward or hand)) then slot,hand = nil,nil end
-        if self.hover == slot then return end
+        if self.hover == slot and sameHandHover(self.handHover,hand,run,self.selectionEpoch) then return end
         self.hover = slot
-        self.handHover = hand and {run=run,battle=run.combat,turn=run.combat.turn,slot=slot,uid=hand.uid}
+        self.handHover = hand and {run=run,battle=run.combat,turn=run.combat.turn,slot=slot,uid=hand.uid,generation=self.selectionEpoch}
         if full then return self:render() end
         if not host.cardView.refreshHover() then return self:render(true) end
         if self.info then self:renderDetailsOnly() end

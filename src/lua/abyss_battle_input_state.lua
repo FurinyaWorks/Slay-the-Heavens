@@ -10,7 +10,8 @@ function M.install(owner, ownership, host, _dependencies)
         assert(not self.busy, "cannot replace card data during feedback")
         assert(type(nextData)=="table" and type(nextPresentation)=="table", "invalid UI card data")
         self.data, self.presentation = nextData, nextPresentation
-        self.selected, self.hover, self.help = nil, nil, nil
+        self.selected, self.hover, self.handHover, self.help = nil, nil, nil, nil
+        self.selectionEpoch = (self.selectionEpoch or 0) + 1
     end
     local function child(name)
         local slot=name:match("^enemy(%d+)$")
@@ -51,7 +52,7 @@ function M.install(owner, ownership, host, _dependencies)
         if not inputReady() or owner.run ~= g.run or owner.run.phase ~= g.phase then return false end
         if g.phase == "combat" then
             local instance = g.battle.hand[g.slot]
-            return dragReady(g) and instance ~= nil and instance.uid == g.uid
+            return dragReady(g) and g.generation == owner.selectionEpoch and instance ~= nil and instance.uid == g.uid
         end
         if g.phase ~= "reward" or owner.rewardScreen ~= "cards" or not rewardReady(g) then return false end
         return Run.rewardOptions(owner.run)[g.slot] == g.uid

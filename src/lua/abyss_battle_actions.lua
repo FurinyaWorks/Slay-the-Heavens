@@ -199,6 +199,7 @@ function M.install(owner, ownership, host, dependencies)
     end
     local function helpPointerChanged(help)
         if owner.gesture and owner.gesture.moving then return true end
+        if help.spec.kind=="card" and not help.held then return help.handHover~=owner.handHover end
         local card=help.card
         return card and (card.input.held~=card or card.browsed or not dependencies.cardReady(card))
     end
