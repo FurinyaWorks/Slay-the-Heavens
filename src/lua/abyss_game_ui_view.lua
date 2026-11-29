@@ -261,6 +261,24 @@ local function stableBattleRecovery(self,run,active)
     end
 end
 
+local function retireSupersededProjection(self,run)
+    local view,deck=self.battleUI,self.deckUI
+    local battle,revision=run and run.combat,view.rewardRender
+    local mode,session,visible=self.mode,deck.openSession,deck.visible
+    if not view:retireSupersededActors(run) then return true end
+    -- Native destruction can reenter the Host or tear down every panel.
+    return not self.disabled and self.run==run and view.run==run and (not run or run.combat==battle)
+        and view.rewardRender==revision and self.mode==mode and deck.openSession==session and deck.visible==visible
+end
+
+local function siblingFailureRecovery(self,deckOpen,recover)
+    if deckOpen and self.mode=='battle' then
+        -- The native setter can replace the Run or encounter before throwing.
+        return function()self.battleUI:retireSupersededActors(self.run)end
+    end
+    return recover
+end
+
 local function finishBattleVisibility(recover,ok,reason)
     if ok then return end
     pcall(recover)
@@ -301,6 +319,7 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
     return function(run,inMenu,deckOpen,potionOpen,blocked)
             if syncNative then syncNative(run) end
             menu:SetVisible(inMenu and not self.characterOpen and not self.easterEggOpen)
+            if not retireSupersededProjection(self,run) then return nil,false end
             local active=self.mode=='battle' and not deckOpen and not potionOpen and not blocked
             local recover=stableBattleRecovery(self,run,active)
             -- Mounted combat paints once after native visibility and presentation callbacks.
@@ -310,7 +329,8 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             local current,revision=coveredRefreshIdentity(self,run,deckOpen)
             self.battleUI:setActive(active,suspendBattle(run,deckOpen,potionOpen),deferRender)
             if not retireCoveredActivation(self.battleUI,current,revision) then return nil,false end
-            if recover then finishBattleVisibility(recover,pcall(refreshSiblingVisibility,run,deckOpen,potionOpen,blocked))
+            local onFailure=siblingFailureRecovery(self,deckOpen,recover)
+            if onFailure then finishBattleVisibility(onFailure,pcall(refreshSiblingVisibility,run,deckOpen,potionOpen,blocked))
             else refreshSiblingVisibility(run,deckOpen,potionOpen,blocked) end
             return recover
         end
