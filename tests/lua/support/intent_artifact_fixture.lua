@@ -2,6 +2,7 @@ local monsterControl=dofile('tests/lua/support/monster_control_fixture.lua')
 package.path = "src/lua/?.lua;build/lua/?.lua;" .. package.path
 local H = dofile("tests/lua/support/battle_action_fixture.lua")
 local inspectDetails=dofile('tests/lua/support/status_detail_fixture.lua')
+local readPowers=dofile('tests/lua/support/power_tip_fixture.lua')
 local Combat = H.F.Combat
 local IntentView=require("abyss_battle_intent_view")
 local passed, failed = 0, 0
@@ -89,7 +90,19 @@ end
 local function refresh(h, p, tap)
     local before = Combat.copy(h.run.combat)
     h:refresh(); h:refresh(); tap("enemy1", 11)
-    local detail = inspectDetails(h.battleUI, p)
+    local ui, actor = h.battleUI, h.run.combat.enemies[1]
+    assert(ui.info and ui.info.powerTips and ui.info.index == 1
+        and ui.info.actor == actor and ui.info.id == actor.id and ui.info.battle == h.run.combat,
+        "enemy tap must open its actual compact reader")
+    local compact = readPowers(p)
+    p:GetChild("statusDismiss").click({touchId=11})
+    assert(not ui.info and not p:GetChild("statusInfo").visible, "compact reader must close")
+    same(h.run.combat, before)
+    -- Enemy taps use the source compact tip. Ordered effects belong to the
+    -- existing detailed card, opened and read through the real UI separately.
+    assert(ui:showStatus(1) and ui.info and not ui.info.powerTips and ui.info.actor == actor
+        and ui.info.id == actor.id and ui.info.battle == h.run.combat, "detailed intent card did not open")
+    local detail = inspectDetails(ui, p)
     same(h.run.combat, before)
     local box,_,entry=monsterControl(p,"enemy1")
     eq(entry.actor,h.run.combat.enemies[1],"native actor identity")
@@ -98,7 +111,7 @@ local function refresh(h, p, tap)
     -- createIntent/applyPowers state, covered separately by playback assertions.
     local forecast=IntentView.intentView(h.run.combat,1).value
     same(h.run.combat,before)
-    return forecast, detail
+    return forecast, detail, compact
 end
 local function rejects(h, reason)
     local before = Combat.copy(h.run.combat)

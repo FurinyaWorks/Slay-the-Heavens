@@ -11,7 +11,10 @@ test("stock Fat Gremlin refresh and real end-turn agree at Weak upper bound with
     local copy = Combat.copy(s)
     assert(Combat.endTurn(copy))
     eq(copy.player.statuses.weak, 2147483646); eq(copy.player.statuses.artifact, 0)
-    local compact, detail = refresh(h, p, tap)
+    local compact, detail, tip = refresh(h, p, tap)
+    assert(tip:find("策略", 1, true)
+        and tip:find("这名敌人将要对你施加负面效果并攻击造成 4 点伤害。", 1, true), tip)
+    assert(not tip:find("虚弱", 1, true) and not tip:find("当前会被抵挡", 1, true), tip)
     eq(compact, "4"); assert(detail:find("使你获得 1 回合虚弱（当前会被抵挡）", 1, true))
     local ginger = Combat.copy(s)
     ginger.player.statuses.artifact = 0

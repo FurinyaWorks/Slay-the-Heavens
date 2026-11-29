@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 07:30'
+updated_date: '2026-11-29 07:43'
 labels:
   - 待验
   - delivery-verify
@@ -55,6 +55,8 @@ ordinal: 163000
 v2.1.2 怪物命名夹具收尾：原75170基线四文件9项为5绿4红。复用已合#1129/f8edfd72的 released-encounter-identities 精确3ID与7个enemy/move配对表，撤掉重复helper与source-intent-descriptor修改；只追加#949的3个source encounter名称映射，修另3个测试消费者。原126向量、oracle脚本哈希、42物种/130招式和素材来源文件哈希保持；最终运行四文件组合及有限别名/错误当前身份负控。不改生产数据、游戏Lua、素材或预算，独审后并入最终真实源。
 
 2026-11-29 /root/latency_audit：hotfix/v2.1.2 / fix/v212-source-name-contracts 已吸收实际 67d12cd2；卡池 #1129 和 class relic #1133 原字节继承，不重复提交。本片只补 merchant/relic selector/class-common/economy 测试期望里的 #949 精确名称桥接，当前生产 catalog 仍原样执行。保留原 JSON/Lua 向量、完整目录历史哈希、generator、RNG/顺序/付款/回滚负控；不做通用状态别名化。原75170八文件17项为6过11红，新增class-common/economy四项为1过3红，均留原日志。完成十份现有JS回归和源名/队列/熵漂移负控后独审，原始输入不改。sts1-relic-pool-catalog与relic-query历史来源由history接续；最终同SHA Hosted/GIL/正式性能和设备仍待验。
+
+2026-11-29 v2.1.2 intent 夹具收口（latency_audit，目标 hotfix/v2.1.2，基线 a55b1efa）：沿已合 #1128 的 compact/detailed 真实 UI 合同，在独立 fix/v212-intent-preview-fixtures 修正 Artifact 支持夹具的读取入口，保留原7个 Lua 文件全部语义断言、顺序、回滚、RNG与原超时。先运行 node --test tests/intent-artifact-preview.test.mjs 留存首个真实红，再完整运行同入口7链；补 compact 与详细卡区分的负控，不修改生产或 root 其它 live fixtures。源码通过后交 root 独立复审；Hosted、GIL、设备验收分别待验。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -107,4 +109,6 @@ v2.1.2 怪物夹具：75170原四文件9项为5通过4个名称红；在f8edfd72
 2026-11-29 /root/latency_audit：固定source名称片在实际67d12cd2继续，原字节吸收已合#1129 class-card和#1133 class relic，不重复其来源。当前仅改merchant/relic selector/class-common/economy既有测试与两个窄helper；Tactical Badge/ArenaCollar以及商店SwapBrew/SurgePotion只转换冻结期望，实际生产catalog、Run、付款/回滚/RNG快照不改。三角色catalog只逆转#949明确12个JSON token，原完整a1dabc16历史哈希仍保留；逆变换字节已与#949真parent实核相等。原17项6通过11红、新4项1通过3红均保留；最终十个JS文件25/25通过，含现行class checkpoint与完整商店sale-draw负控。旧名回流、无关spawn gate、队列顺序、shuffle计数四个实际读取/执行变异均被正确断言拒绝。16个原始向量/oracle/锁文件与基线逐字相等，syntax通过；零生产Lua/data/art/tools变更、无新增顶层测试、未变阈值。独立评审、精确远端集成与最终同SHA Hosted/GIL/正式性能/设备验收仍待收口。
 
 集成时复用已合 #1139 的实际 Merchant 夹具原字节，移除本片重复 Merchant 改动；商店原严格断言保留。其余已审名称桥接不变。
+
+2026-11-29 Artifact intent 原7链夹具修复：基线 a55b1efa 原样 node --test tests/intent-artifact-preview.test.mjs 为首 Lua 3/4、JS exit1（:15 将 compact 文案当 detailed）。按已合 #1128/d8d313 的真实入口，support 现在先读 compact native powerTips、校验 actor/battle 身份并实际 dismiss，再调用既有 showStatus(1) 读取详细卡；原 Weak 抵挡、所有 Artifact charges、顺序、执行、回滚、RNG 断言保留。stock 另验证 compact 策略/负面效果并攻击4且无详细 Weak 文字。最终原 JS 同命令 7脚本共15组全部通过（约105s，原各脚本90s限制不改）；原生2负控分别只污染 compact copy.text 与详细 text.text、保持模型真值，均在真实 UI 断言失败。证据 latency-audit/intent-preview 的 baseline-red/full-chain-green/mutant-*.log 与 mutation-results.json，源只2 Lua夹具、无生产变更。等待独立源码复审和集成；Full Hosted、正式GIL/性能及设备验收仍待，未宣称发布通过。
 <!-- SECTION:NOTES:END -->
