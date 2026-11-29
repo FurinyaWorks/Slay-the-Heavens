@@ -17,7 +17,14 @@ test('all original Living Wall base cases and every independent source transform
  -- data. Missing both the supplied context and its source owner still refuses.
  run.transformContext=nil;run.data.cards.sourcePools=nil;refuse(run,'change',1,'event_content_unavailable')`;
   assert.equal(base.split(migrated).length,2,'the reviewed context-owner migration must occur exactly once');
-  const historical=base.replace(migrated," run.transformContext=nil;refuse(run,'change',1,'event_content_unavailable')");
+  const priorContext=base.replace(migrated," run.transformContext=nil;refuse(run,'change',1,'event_content_unavailable')");
+  // #949 changed exactly this setup line (support blob b94375d2 -> 47b0895d).
+  // Restore it only for the original digest; all Lua slices run the live ID.
+  const liveSetup=" local battle=C.new(data,{deck=run.deck,enemies={'raven_adept'},seed=1})";
+  const frozenSetup=" local battle=C.new(data,{deck=run.deck,enemies={'cultist'},seed=1})";
+  const lines=priorContext.split('\n');
+  assert.equal(lines.filter(line=>line===liveSetup).length,1,'the reviewed encounter setup appears exactly once');
+  const historical=lines.map(line=>line===liveSetup?frozenSetup:line).join('\n');
   assert.equal(createHash('sha256').update(historical).digest('hex'),
     '33a25b6b5f0e79f9e771fd9ad085dc07eab4815fdfd15162c1a2886a4f34b788');
   const pools=JSON.parse(readFileSync('data/reference/sts1-card-pools/pools.json','utf8'));
