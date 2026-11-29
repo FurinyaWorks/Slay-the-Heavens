@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {projectRepositoryId} from '../scripts/repository-identity.mjs';
 import {armAutoMerge,autoMergeErrors,collectEligibility,pauseAutoMerge,requestIndependentReview,signCloudReview} from '../scripts/arm-auto-merge.mjs';
 import {independentReviewGate,independentReviewProofReady} from '../scripts/publish-pr-quality.mjs';
+import {currentFastQualityJobs} from '../scripts/pr-quality-evidence.mjs';
 import {currentFullQualityJobs} from '../scripts/verify-delivery.mjs';
 const sha=c=>c.repeat(40);
 import {INDEPENDENT_AI_REVIEW_MARKER as aiMarker,TRUSTED_REVIEW_COORDINATOR_IDS as aiCoordinators,
@@ -344,6 +345,7 @@ test('CI native review gate uploads genuine preflight before releasing a truthfu
 function versionFixture(baseRef='release/v2.3.0'){
  const f=nativeFixture();
  f.pr.base.ref=baseRef;f.report.reviewedBaseRef=baseRef;f.reviews[0].body=aiBody(f.report);
+ f.run.pull_requests[0].base={ref:baseRef};
  f.controlBase=sha('6');
  f.gateRun.head_sha=f.controlBase;f.proofArtifact.workflow_run.head_sha=f.controlBase;
  f.ruleset.rules=f.ruleset.rules.filter(rule=>rule.type!=='merge_queue');
@@ -375,10 +377,28 @@ test('version review status is channel-specific and only addresses the exact tes
   untrusted.gateRun.triggering_actor={id:5};
   assert.throws(()=>gateExecute(untrusted,{mutateEnv}),/signing coordinator/);
   assert(!untrusted.calls.some(args=>args.includes('POST')));
+  const retargeted=versionFixture(baseRef);
+  retargeted.run.pull_requests[0].base.ref=baseRef+'/alternate';
+  assert.throws(()=>gateExecute(retargeted,{mutateEnv}),/Full run does not match the version target branch/);
   const callback=gateExecute(versionFixture(baseRef),{mutateEnv:e=>{e.GITHUB_EVENT_NAME='workflow_run';},readProof:false,
    eventBody:{workflow_run:{event:'pull_request',path:'.github/workflows/quality.yml',repository:{id:projectRepositoryId}}}});
   assert.equal(callback.result.state,'superseded');
  }
+});
+test('version review applies existing dual-platform Fast evidence to the actual target',()=>{
+ const f=versionFixture('hotfix/v2.3.1');
+ f.jobs=currentFastQualityJobs.map((name,i)=>({...f.jobs[i],name,
+  conclusion:name.startsWith('needs.impact.outputs.mode')?'skipped':'success'}));
+ f.artifact.name='quality-7-1-fast';
+ const plan={mode:'fast',sha:f.checkout.tested,head:f.checkout.head,base:f.checkout.base,
+  runId:7,attempt:1,reason:'affected UI',changed:['src/lua/abyss_ui.lua'],
+  js:['tests/auto-merge.test.mjs'],lua:[]};
+ f.loadCheckout=()=>({checkout:f.checkout,checkoutArtifact:f.artifact,plan});
+ const mutateEnv=env=>{env.GITHUB_SHA=f.controlBase;};
+ assert.equal(gateExecute(f,{mutateEnv}).proof.preflight.schemaVersion,7);
+ f.jobs=f.jobs.filter(job=>job.name!=='fast (windows-2025)');
+ assert.throws(()=>gateExecute(f,{mutateEnv}),/Exact formal test evidence failed/);
+ assert(!f.calls.some(args=>args.includes('POST')));
 });
 test('hosted review gate verifies redacted repository settings before preparing and releasing proof',()=>{
  const f=nativeFixture();

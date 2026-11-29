@@ -60,7 +60,7 @@ const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';
 const integratedEvidenceSuccessors=Object.freeze({
  // Target-aware PR verification retains the sealed integration view.
  'scripts/verify-delivery.mjs':{
-  sha256:'083c724780e0c92fa8bf9e5dc27bcdf528d1201066ebc21e793484c0ef5fd9d4',gitBlob:'b271be4e74a1632856273cc5658742dfb8df61da',
+  sha256:'929fd5c962f66130e544ff655be61b8496064ee96e5f7a09f7705c105e5100b0',gitBlob:'741a6b9b1053508596b55e4aeba0f185ca237a97',
  },
  // The verified Master backflow reads the v2.0.0 predecessor of #1038.
  // The exact original integration witness still identifies v1.0.0.
