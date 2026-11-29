@@ -420,6 +420,7 @@ export function currentHudDeckPredecessor(path,raw){
 }
 
 function restoreRetirementSource(path,raw,receipt){
+ if(!receipt)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
  if(typeof source!=='string'||buffered&&!Buffer.from(source).equals(raw))return raw;
  const lf=source.replaceAll('\r\n','\n');
