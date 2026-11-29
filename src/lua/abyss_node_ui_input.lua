@@ -5,6 +5,32 @@ local SHOP_PAGE, RELIC_PAGE, PICK_PAGE = #layout.shop.columns, #layout.shop.reli
 local OPTIONS = #layout.event.options.rows
 local M = {}
 
+local noTouch = {} -- a pointer sequence from a host without touch IDs
+local function touchKey(event) return event and event.touchId or noTouch end
+
+-- Up can land on another cell of the same swipe or held card inspection.
+local function ownsCrossControlUp(ctx,event)
+    -- Leaving the source cancels its button press, while the row still owns the swipe.
+    if ctx.swipe and ctx.swipe.touch==(event and event.touchId) then return true end
+    local touch=touchKey(event)
+    for _,source in pairs(ctx.buttonInputs) do
+        if source.active[touch] then return true end
+    end
+    return false
+end
+
+local function ownsTerminalInput(ctx,hit,kind,event)
+    if kind~=ctx.cursor.CursorUp and kind~=ctx.cursor.CursorExit then return true end
+    local box=ctx.inputBoxes[hit]
+    local input=ctx.buttonInputs[box]
+    if not input then return true end
+    local touch=touchKey(event)
+    if input.active[touch] then return true end
+    if kind==ctx.cursor.CursorUp then return ownsCrossControlUp(ctx,event) end
+    return input.enteredTouch==touch or ctx.buttonHover==box and ctx.hoverTouch==touch
+        or input.released and input.released.touch==(event and event.touchId)
+end
+
 -- Installs the input responsibility on one node UI instance.
 function M.install(ctx)
     local function buildInputTargets()
@@ -47,6 +73,8 @@ function M.install(ctx)
             list = {}
             byEvent[event] = list
             hit:AddCursorEventListener(event, function(e)
+                -- Reject a retired pointer before even querying native liveness.
+                if not ownsTerminalInput(ctx,hit,event,e) then return end
                 for _, f in ipairs(list) do
                     if not ctx.nativeAlive(hit) then
                         ctx.retireInput(hit)
@@ -159,8 +187,6 @@ function M.install(ctx)
                     -- history of touch IDs. Render/hide and terminal events clear them.
                     input = {key=name,active={}}
                     ctx.buttonInputs[box] = input
-                    local noTouch = {} -- supports a complete pointer sequence without IDs
-                    local function touchKey(event) return event and event.touchId or noTouch end
                     local function cancelInput(event)
                         input.active[touchKey(event)] = nil
                         if input.released and input.released.touch == (event and event.touchId) then input.released = nil end
@@ -193,13 +219,14 @@ function M.install(ctx)
                     local function release(event)
                         if not owned(event) then return end
                         ctx.buttonPress = nil
-                        if not available() then ctx.buttonHover = nil end
+                        if not available() then ctx.buttonHover,ctx.hoverTouch=nil,nil end
                         ctx.paintButton(box)
                     end
-                    ctx.listen(hit, ctx.cursor.CursorEnter, function()
-                        if not available() or ctx.buttonPress and ctx.buttonPress.box ~= box then return end
+                    ctx.listen(hit, ctx.cursor.CursorEnter, function(event)
+                        input.enteredTouch=touchKey(event)
+                        if not available() or ctx.buttonPress and not owned(event) then return end
                         local previous = ctx.buttonHover
-                        ctx.buttonHover = box
+                        ctx.buttonHover,ctx.hoverTouch=box,input.enteredTouch
                         if previous and previous ~= box then ctx.paintButton(previous) end
                         ctx.paintButton(box)
                     end)
@@ -216,8 +243,10 @@ function M.install(ctx)
                     end)
                     ctx.listen(hit, ctx.cursor.CursorExit, function(event)
                         cancelInput(event)
+                        local touch=touchKey(event)
+                        if input.enteredTouch==touch then input.enteredTouch=nil end
                         if ctx.buttonPress and not owned(event) then return end
-                        if ctx.buttonHover == box then ctx.buttonHover = nil end
+                        if ctx.buttonHover==box and ctx.hoverTouch==touch then ctx.buttonHover,ctx.hoverTouch=nil,nil end
                         if owned(event) then ctx.buttonPress = nil end
                         ctx.paintButton(box)
                     end)
@@ -232,7 +261,7 @@ function M.install(ctx)
                     ctx.listen(hit, ctx.cursor.CursorEndDrag, function(event)
                         cancelInput(event)
                         if not owned(event) then return end
-                        ctx.buttonPress, ctx.buttonHover = nil, nil
+                        ctx.buttonPress, ctx.buttonHover, ctx.hoverTouch, input.enteredTouch = nil, nil, nil, nil
                         ctx.paintButton(box)
                     end)
                 end

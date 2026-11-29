@@ -198,8 +198,8 @@ function M.install(ctx)
     function ctx.retireInput(hit)
         local box=ctx.inputBoxes[hit]
         local input=box and ctx.buttonInputs[box]
-        if input then input.active,input.released={},nil end
-        if ctx.buttonHover==box then ctx.buttonHover=nil end
+        if input then input.active,input.released,input.enteredTouch={},nil,nil end
+        if ctx.buttonHover==box then ctx.buttonHover,ctx.hoverTouch=nil,nil end
         if ctx.buttonPress and ctx.buttonPress.box==box then ctx.buttonPress=nil end
         if ctx.self.inspectPress and ctx.self.inspectPress.box==box then ctx.self.inspectPress=nil end
     end
@@ -242,9 +242,9 @@ function M.install(ctx)
     ctx.swipe, ctx.swallow = nil, nil
 
     function ctx.clearGestures()
-        ctx.buttonHover, ctx.buttonPress, ctx.swipe, ctx.swallow = nil, nil, nil, nil
+        ctx.buttonHover, ctx.hoverTouch, ctx.buttonPress, ctx.swipe, ctx.swallow = nil, nil, nil, nil, nil
         ctx.self.inspectPress=nil
-        for _, input in pairs(ctx.buttonInputs) do input.active, input.released = {}, nil end
+        for _, input in pairs(ctx.buttonInputs) do input.active, input.released, input.enteredTouch = {}, nil, nil end
     end
 
     function ctx.resetButtons(onlyActive)
