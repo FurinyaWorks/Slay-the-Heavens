@@ -14,6 +14,10 @@ local root=Native.decorate(F.Viewport.apply(F.control({children=F.Layout}),1280,
 local face=root:GetChild('nodePanel'):GetChild('shopView'):GetChild('card1')
 local options=Small.platform
 local node=require('abyss_node_ui').new(root:GetChild('nodePanel'),run,map,F.Presentation,'click',function()end,options)
+node:setVisible(true)
+assert(node:press('merchant/talk'))
+dofile('tests/lua/support/shop_timeline.lua')(node)
+assert(node.shopOpen and not node.shopBusy,'the real shop shelf must be open before replacing its faces')
 local failures,passed={},0
 local function check(kind,ready,label)
  for art in pairs(F.Theme.icon.cardArt)do

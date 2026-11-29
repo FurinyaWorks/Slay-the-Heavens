@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-25T03:54:54Z'
+updated_date: '2026-11-29 05:03'
 labels:
   - 待验
   - delivery-verify
@@ -41,6 +41,8 @@ ordinal: 163000
 4.按Owner集成要求保留原#523，以实际合入的#521/c685409d建立线性接续，不强推、不引入合并提交；刷新schema2三VM来源与分项，保留历史证据和未勾AC，完成精确独审及原生Full/队列/合后验证。
 
 2026-11-07：复用#532已审六intent控件增量，在当前核心加#538候选依赖组合执行一次原48样本固定协议，不重采求绿；依赖实际落地后核对494输入同源，和既有成本/协议/回滚保护共用正常Full与独审。
+
+2026-11-29 本轮收口，目标 hotfix/v2.1.2：从 dd410cdf 建立独立 fix/v212-cover-lifecycle。保留完整 game_ui_visibility_failure 的失败证据，限定只读 browserShell 的延后绘制，恢复普通牌组及强制选牌在原生页面异常前的退休顺序；正式浏览器仍须保持单次绘制和零遮挡手牌预览。菜单历史快照只逆映射 #935 的已批准间距与 8cff1cb8 的显式 outlineOpacity，保留原完整 hash 与实际操作断言。验收既有完整 visibility、runtime UI hotpaths、deck-browser reveal/reuse、AUD01 与完整 noncombat-v25-layout，并由独立子代理复审。正式浏览器同义异常另做故障注入，不以普通路径通过替代。AC 2/3 继续保持待验，最终组合 SHA 再跑 Full、Licenses、有声 GIL 与性能证据。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -65,4 +67,8 @@ PR #523 首份离线Host全路径基线已实现：固定实际seed、源摘要�
 2026-11-14第二轮状态纠正：已有Host基准、visibility配对与SDK阶段记录，当前候选完整覆盖待补；工具及研究已开展，不应标To Do。 更正上一轮将待验统一退回To Do的处理；未勾AC及独立审批保持，In Progress表示工作已开展，不表示有人正持续占用执行窗口。
 
 2026-11-25 Hotfix 正式配置验证接入现有 Performance regression。沿用正式有声参数和生成器，覆盖冷启动、首战、十手牌、三次出牌、牌组冷暖开与退场重进。旧全量解码、地图查询、粒子同值提交与选角摘要均有单因素负控。六档轻量压力和正式 Host 分开读数；合入及平台待验见 v2.1.1 性能证据和 PR。
+
+v2.1.2 收敛排查发现官方牌组遮挡时，兄弟原生回调失败可遗留可见怪物；重入关闭/重开又可让旧清理误释放新手牌资源。已补遮挡前局部退役与代际检查，保持最终完整绘制一次、隐藏手牌零预览；18 个异常/重入场景及 5 个变异检查通过。独立重跑 14 组 AUD/可见性/手牌回归通过，邻接原生资源测试通过；菜单完整旧快照按已合入的精确变更还原，商店美术旧夹具补真实货架打开入口后原 30 场景通过。此为 fix/v212-cover-lifecycle 工作片验证，正式 Full、Licenses、同 SHA 有声 GIL、正式性能和设备验收仍待最终组合，AC2/AC3 保持未勾选。
+
+最终独审补获并修复 UNKNOWN 粒子销毁回调重入的失败恢复退化：成功的新完整绘制保留，未完成的新绘制清理失败资源；原异常继续上抛，下一次普通 refresh 恢复，与 dd410 基线一致。最终 browser 文件 29/29（19 正向、6 变异及原场景），原生 19/19、工程检查通过；memory_capacity_audit 独立复跑 art lease 和粒子/成功新视图边界并通过源码审查，根协调独立核验原始探针和日志。保持发布 BLOCKED，等待最终组合正式证据。
 <!-- SECTION:NOTES:END -->

@@ -46,11 +46,14 @@ function M.install(owner, _ownership, host, dependencies)
     local showBanner, updateBanner = RewardLayout.banner(dependencies,mobile)
     host.updateRewardBanner = updateBanner
     local fullField = false
-    local function renderStartControls(frame)
+    local function renderStartControls(frame,current)
         local run = frame.run
         dependencies.show("start", not owner.busy and not host.options.embedded and (not run or run.phase == "defeat"))
+        if current and not current() then return false end
         dependencies.button("start", owner.active, true, run and "重新启程" or "启程")
+        if current and not current() then return false end
         dependencies.show("endTurn", frame.fighting)
+        return not current or current()
     end
     local function rewardNavigation(frame)
         local run = frame.run

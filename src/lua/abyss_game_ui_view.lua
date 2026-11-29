@@ -267,6 +267,22 @@ local function finishBattleVisibility(recover,ok,reason)
     error(reason,0)
 end
 
+local function coveredRefreshIdentity(self,run,deckOpen)
+    if not (run and deckOpen and self.deckUI.browserShell and self.mode=='battle') then return end
+    local view,deck=self.battleUI,self.deckUI
+    local battle,phase,session=run and run.combat,run and run.phase,deck.openSession
+    return function()
+        return self.mode=='battle' and self.run==run and view.run==run and not view.active
+            and run.combat==battle and run.phase==phase and deck.visible and deck.openSession==session
+    end,view.rewardRender
+end
+
+local function retireCoveredActivation(view,current,revision)
+    if not current then return true end
+    if not current() or view.rewardRender~=revision then return false end
+    return view:retireCovered(current)
+end
+
 function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResources,nativePageLifecycle)
     local syncNative=nativePageLifecycle==true and NativePages.new(child,self) or nil
     local function refreshMapVisibility(run,deckOpen,blocked)
@@ -289,9 +305,11 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             local recover=stableBattleRecovery(self,run,active)
             -- Mounted combat paints once after native visibility and presentation callbacks.
             -- An inactive battle behind the map has no projection to refresh.
-            local deferRender=deckOpen and (self.mode=='battle' or self.mode=='map'
-                and self.deckUI.browserShell and not self.battleUI.active) or recover~=nil
+            local deferRender=deckOpen and self.deckUI.browserShell and (self.mode=='battle'
+                or self.mode=='map' and not self.battleUI.active) or recover~=nil
+            local current,revision=coveredRefreshIdentity(self,run,deckOpen)
             self.battleUI:setActive(active,suspendBattle(run,deckOpen,potionOpen),deferRender)
+            if not retireCoveredActivation(self.battleUI,current,revision) then return nil,false end
             if recover then finishBattleVisibility(recover,pcall(refreshSiblingVisibility,run,deckOpen,potionOpen,blocked))
             else refreshSiblingVisibility(run,deckOpen,potionOpen,blocked) end
             return recover
@@ -655,7 +673,8 @@ function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleS
             local blocked=overlaysBlocked() or covering
             local returnAvailable=syncRewardReturn(run,deckOpen,potionOpen,blocked,covering)
             refreshUtilities(run,inMenu,deckOpen,potionOpen,blocked,returnAvailable)
-            local recoverBattle=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)
+            local recoverBattle,current=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)
+            if current==false then return end
             renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,recoverBattle)
             RunHud.resources(function(name)return self.root:GetChild(name)end,RunHud.visible(self))
             bgm:update(self.settlementRequested and "stop" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))

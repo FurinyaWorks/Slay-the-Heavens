@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
@@ -12,6 +12,31 @@ function lua(body){
  if(result.status!==0){mkdirSync('.artifacts/deck-sort-reveal-audit-20261113',{recursive:true});writeFileSync('.artifacts/deck-sort-reveal-audit-20261113/failed-regression.lua',body);}
  assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);assert.match(result.stdout,/DECK_REUSE_PASS/);
 }
+test('official browser retires the covered battle before native sibling callbacks',async t=>{
+ const base=resolve('.artifacts/test-tmp');mkdirSync(base,{recursive:true});const out=mkdtempSync(join(base,'deck-cover-'));t.after(()=>rmSync(out,{recursive:true,force:true}));
+ buildLuaData('data',join(out,'abyss_data.lua'));buildUI(out,undefined,{officialAssets:true});
+ const preloads=readdirSync(out).filter(n=>n.endsWith('.lua')).map(n=>`package.preload[${luaString(n.slice(0,-4))}]=assert(loadfile(${luaString(join(out,n).replaceAll('\\','/'))}))`).join('\n');
+ for(const name of ['sibling','priority','condition','lethal','input','activation-close','activation-cover','reentry-start','reentry-actor','reentry-hand','reentry-read','reentry-glow','reentry-art','throw-start','throw-actor','throw-hand','reject-actor','reject-hand','particle-reentry'])await t.test(name,()=>{
+  lua(`package.path='src/lua/?.lua;'..package.path\n${preloads}\nABYSS_COVER_CASE=${luaString(name)};dofile('tests/lua/support/deck_cover_retirement.lua');print('DECK_REUSE_PASS')`);
+ });
+ const mutants=[
+  ['missing early retirement','abyss_game_ui_view','return view:retireCovered(current)','return true','sibling',/covered browser did not retire/],
+  ['cleanup after newer cover','abyss_battle_render_actors','if current() or owner.completedRender~=owner.rewardRender then pcall(owner.releaseMonsterSurfaces,owner) end','pcall(owner.releaseMonsterSurfaces,owner)','throw-actor',/old cover failure cleaned the newer covered view/],
+  ['failed newer paint loses recovery','abyss_battle_render_actors','current() or owner.completedRender~=owner.rewardRender','current()','particle-reentry',/failed nested particle paint blocked ordinary refresh/],
+  ['obsolete hand retirement','abyss_battle_card_view','local function valid()return handPaint==paint and (not current or current())end','local function valid()return true end','reentry-glow',/old hand cleanup hid the newer playable glow/],
+  ['art release after a newer lookup','abyss_card_display','    if current and not current() then return nil,false end\n','','reentry-art',/old covered cleanup destroyed the new active art lease/],
+  ['identity captured after activation','abyss_game_ui_view',
+   '            local current,revision=coveredRefreshIdentity(self,run,deckOpen)\n            self.battleUI:setActive(active,suspendBattle(run,deckOpen,potionOpen),deferRender)',
+   '            self.battleUI:setActive(active,suspendBattle(run,deckOpen,potionOpen),deferRender)\n            local current,revision=coveredRefreshIdentity(self,run,deckOpen)',
+   'activation-cover',/old activation continued sibling writes/],
+ ];
+ for(const [name,module,anchor,replacement,selected,failure]of mutants)await t.test(`negative control: ${name}`,()=>{
+  const source=readFileSync(`src/lua/${module}.lua`,'utf8').replaceAll('\r\n','\n');assert.equal(source.split(anchor).length,2);
+  const body=`package.path='src/lua/?.lua;'..package.path\n${preloads}\npackage.preload[${luaString(module)}]=assert(load(${luaString(source.replace(anchor,replacement))},'@cover-mutant'))\nABYSS_COVER_CASE=${luaString(selected)};dofile('tests/lua/support/deck_cover_retirement.lua')`;
+  const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body],{encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});
+  assert.ifError(result.error);assert.notEqual(result.status,0,'mutant survived');assert.match(result.stdout+result.stderr,failure);
+ });
+});
 test('post-paint fast publication is limited to existing deck content and Neow text, and never trusts pre-paint readiness',()=>{
  lua(`package.path='src/lua/?.lua;'..package.path
 local Gate=require('abyss_page_reveal');local ready=true;local callback;local shown=0

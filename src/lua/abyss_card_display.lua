@@ -98,25 +98,31 @@ local function invalidateStatic(box,pool,controls)
     appliedArt[pool]={controls=retained}
     NativeArtRuntime.invalidatePublication(box,pool)
 end
-function M.clearNativeArt(box,fallback)
-    local pool=box.alive~=false and nativePool(box) or nil
-    local intent=NativeArtRuntime.release(box,fallback,pool)
-    if box.alive==false or intent and not NativeArtRuntime.owns(intent) then return intent,false end
-    if pool then
-        if not intent then hideNative(pool)end
-        local previous=appliedArt[pool]
-        if previous then
-            local clean=true
-            for _,control in ipairs(previous.controls)do
-                if not hideNative(control)then clean=false end
-                if intent and not NativeArtRuntime.owns(intent)then
-                    invalidateStatic(box,pool,previous.controls);return intent,false
-                end
+local function clearAppliedArt(box,pool,intent,current)
+    if not intent then hideNative(pool)end
+    if current and not current() then return false end
+    local previous=appliedArt[pool]
+    if previous then
+        local clean=true
+        for _,control in ipairs(previous.controls)do
+            if not hideNative(control)then clean=false end
+            if current and not current() then return false end
+            if intent and not NativeArtRuntime.owns(intent)then
+                invalidateStatic(box,pool,previous.controls);return false
             end
-            if not clean then invalidateStatic(box,pool,previous.controls);return intent,false end
         end
-        appliedArt[pool]=nil
+        if not clean then invalidateStatic(box,pool,previous.controls);return false end
     end
+    appliedArt[pool]=nil
+    return true
+end
+function M.clearNativeArt(box,fallback,current)
+    local pool=box.alive~=false and nativePool(box) or nil
+    if current and not current() then return nil,false end
+    local intent=NativeArtRuntime.release(box,fallback,pool)
+    if current and not current() then return intent,false end
+    if box.alive==false or intent and not NativeArtRuntime.owns(intent) then return intent,false end
+    if pool and not clearAppliedArt(box,pool,intent,current) then return intent,false end
     return intent,true
 end
 local function nativeSlot(pool,index)

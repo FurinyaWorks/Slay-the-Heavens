@@ -110,7 +110,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
         "syncRewardEntrance", "prepareRenderPotions", "renderStartControls", "rewardNavigation", "renderRewardRows",
         "renderRewardButtons", "renderPotionReward", "renderRewardStage", "renderPlayArea", "renderHudVisibility",
         "renderPlayerTotals", "renderSceneHeading", "renderEnergy", "renderPilesAndTurn", "renderResult",
-        "renderEnemies", "renderDetails", "button", "renderRewardActions", "renderContinue",
+        "renderEnemies", "retireCoveredEnemies", "renderDetails", "button", "renderRewardActions", "renderContinue",
         "renderPotions"
     })))
     install(services, require("abyss_battle_actions").install(self, ownership, host, ports(links, {

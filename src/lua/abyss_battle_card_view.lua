@@ -271,14 +271,21 @@ local function bodyText(view,card,battle,aimUid,aimTarget)
     local preview = Combat.cardPreview(battle, instance, target)
     return CardDisplay.combatText(display, definition, instance, preview,battle,target)
 end
-local function releaseCoveredHand(child)
+local function releaseCoveredHand(child,current)
     local cleared=true
     for i=1,10 do
+        if not current() then return false end
         local box=child('card'..i)
-        CardGlow.clear(box)
-        local hidden=box:GetChild('nativePlayableRim'):SetVisible(false)~=false
-        local _,released=CardDisplay.clearNativeArt(box)
-        cleared=hidden and released and cleared
+        if not current() then return false end
+        local glow=CardGlow.clear(box,current)
+        if not current() then return false end
+        local rim=box:GetChild('nativePlayableRim')
+        if not current() then return false end
+        local hidden=rim:SetVisible(false)~=false
+        if not current() then return false end
+        local _,released=CardDisplay.clearNativeArt(box,nil,current)
+        if not current() then return false end
+        cleared=glow~=false and hidden and released and cleared
     end
     return cleared
 end
@@ -646,9 +653,17 @@ function M.new(view, controls)
         page.focus=view.hover
         return handPaint==paint
     end
-    local function suspendHand()
+    local function suspendHand(current)
         handPaint=handPaint+1
-        if not handSuspended then handSuspended=releaseCoveredHand(child) end
+        local paint=handPaint
+        local function valid()return handPaint==paint and (not current or current())end
+        if not handSuspended then
+            local accepted=releaseCoveredHand(child,valid)
+            if not valid() then return false end
+            if current then assert(accepted,'suspended hand retirement rejected') end
+            handSuspended=accepted
+        end
+        return valid()
     end
     local function renderCards(data, presentation, battle, fighting, active, reward, picking)
         handPaint=handPaint+1

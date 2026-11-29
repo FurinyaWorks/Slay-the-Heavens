@@ -2,6 +2,28 @@
 local M = {}
 -- Explicit ports preserve the approved implementation without a shared constructor closure.
 function M.install(owner, _ownership, host, dependencies)
+    function owner:retireCovered(currentHost)
+        local run=self.run
+        local battle=run and run.combat
+        local surfaces=host.monsterSurfaces
+        if self.active or not run or run.phase~='combat' or self.suspendedBattle~=battle
+            or surfaces.battle~=battle then return true end
+        local revision,generation=(self.rewardRender or 0)+1,surfaces.generation
+        local function current()
+            return currentHost() and self.run==run and run.combat==battle and run.phase=='combat' and not self.active
+                and self.suspendedBattle==battle and self.rewardRender==revision
+                and surfaces.battle==battle and surfaces.generation==generation and not surfaces.engineDestroyed
+        end
+        dependencies.prepareRenderInputs(self)
+        if not current() or not dependencies.renderFeedbackReady(run) then return false end
+        dependencies.syncRenderIdentity(run)
+        local frame=dependencies.renderFrame(run)
+        if not current() or not dependencies.renderStartControls(frame,current) then return false end
+        if not dependencies.retireCoveredEnemies(current) then return false end
+        -- A partial retirement invalidates old input; only the final paint may
+        -- publish completedRender. Native callbacks can have painted a new view.
+        return host.cardView.suspendHand(current) and current()
+    end
     -- Detail changes reuse native controls; mutable content is queried on each paint.
     -- Preserve the explicit render's pointer invalidation and validity checks.
     function owner:renderDetailsOnly(full)

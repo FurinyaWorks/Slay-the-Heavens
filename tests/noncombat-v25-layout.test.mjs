@@ -118,6 +118,19 @@ test('selection uses static exact-alpha geometry and reuses the selected frame w
 
 function restorePriorMenuNavigation(panel,focusPaths) {
  const prior=structuredClone(panel);
+ // Preserve the #901 oracle while recognizing the later approved #935 spacing
+ // and 8cff1cb8 explicit native outline default. Any other layout drift remains
+ // part of the complete historical hash below.
+ if(panel.name==='menuPanel'){
+  const quit=child(prior,'titleQuit');
+  assert.deepEqual(quit.position,[-464,-170],'approved compact menu spacing');
+  quit.position[1]=-282;
+  for(const name of ['start','titleQuit','continueRun']){
+   const style=child(child(prior,name),'label').text;
+   assert.equal(style.outlineOpacity,1,'approved explicit native outline: '+name);
+   delete style.outlineOpacity;
+  }
+ }
  function addAt(node,key,index) {
   const entries=Object.entries(node);
   entries.splice(index,0,[key,true]);

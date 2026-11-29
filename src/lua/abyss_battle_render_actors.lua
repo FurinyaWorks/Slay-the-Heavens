@@ -123,6 +123,27 @@ local function selectionTargets(owner,host,dependencies,pendingCardTarget,enemyH
         return true
     end
 end
+local function coveredEnemyRetirement(owner,host)
+    return function(current)
+        local ok,why=pcall(function()
+            host.monsterSurfaces:each(function(box)
+                if not current() then return end
+                local accepted=box:SetVisible(false)
+                if not current() then return end
+                assert(accepted~=false,'suspended monster visibility rejected')
+                host.monsterIntentParticles:release(box)
+            end)
+            if current() then owner.feedback.enemyRows={} end
+        end)
+        if not ok then
+            -- Preserve a completed newer projection. A nested paint that failed
+            -- still needs cleanup so its rejected particle pools can recover.
+            if current() or owner.completedRender~=owner.rewardRender then pcall(owner.releaseMonsterSurfaces,owner) end
+            error(why,0)
+        end
+        return current()
+    end
+end
 function M.install(owner, ownership, host, dependencies)
     -- A new view binding starts fresh; weak native keys cannot retain retired actors.
     local intentGeometryOwner={}
@@ -467,7 +488,7 @@ function M.install(owner, ownership, host, dependencies)
         updateEnemyNames=updateEnemyNames, updateEnemyIntents=updateEnemyIntents, pendingCardTarget=pendingCardTarget, enemyHighlighted=enemyHighlighted, enemyIntentFace=enemyIntentFace, renderEnemyIntent=renderEnemyIntent, enemyAimProjection=enemyAimProjection,
         renderSelectionTargets=selectionTargets(owner,host,dependencies,pendingCardTarget,enemyHighlighted), renderDamagePreview=renderDamagePreview, enemyPortraitIcon=enemyPortraitIcon, renderEnemySlot=renderEnemySlot, renderEnemies=renderEnemies, renderDetails=renderDetails,
         renderRewardActions=renderRewardActions, renderContinue=renderContinue, bindPotionSlots=bindPotionSlots, boundPotion=boundPotion, renderPotions=renderPotions,
-        potionSelected=potionSelected, paintPotionShell=paintPotionShell
+        potionSelected=potionSelected, paintPotionShell=paintPotionShell, retireCoveredEnemies=coveredEnemyRetirement(owner,host)
     }
 end
 return M
