@@ -358,7 +358,7 @@ export function readCurrentRetirementSource(read){
  return (path,...args)=>{
   const raw=read(path,...args);
   const source=beforeHotfixRetirementSource(path,raw);
-  if(Object.hasOwn(retirementSources,path))assert.notStrictEqual(source,raw,'fresh current production owner: '+path);
+  if(Object.hasOwn(retirementSources,path))assert.notStrictEqual(source,raw,'fresh current production owner: '+path+' (production source)');
   return source;
  };
 }
