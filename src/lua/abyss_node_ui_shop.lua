@@ -252,12 +252,30 @@ function M.install(ctx)
 
     ctx.self.merchant = ctx.merchant
 
-    ctx.shopSelection = ShopSelection.new(ctx.self, ctx.child('shopView'), ctx.options)
-    ctx.renderShop,ctx.shopQuoteCurrent,ctx.invalidateShopVisuals,ctx.prepareShop,ctx.shopVisualsReady=ShopUI.new(ctx.self,{
+    local refreshFocus
+    local function refreshSelection(previous)
+        local self=ctx.self
+        local actions=self.actions
+        if not ctx.resetButtons(true) or self.actions~=actions then return end
+        if not refreshFocus(previous) then self:render();return end
+        if not ctx.nativeAlive() or self.actions~=actions then return end
+        ctx.shopSelection:refresh(ctx.action)
+        if not ctx.nativeAlive() or self.actions~=actions then return end
+        ctx.refreshNodeNotice(self.view.node,true,'','shopView')
+        if not ctx.nativeAlive() or self.actions~=actions then return end
+        local backLabel,confirmLabel,enabled,buy,_,observe=ctx.shopFooter()
+        ctx.bindFooter(back,ctx.child('confirm'),backLabel,confirmLabel,enabled)
+        if not ctx.nativeAlive() or self.actions~=actions then return end
+        ctx.action('confirm',enabled,buy,nil,nil,observe)
+        self.failed=false
+    end
+
+    ctx.shopSelection = ShopSelection.new(ctx.self, panel, ctx.options, refreshSelection)
+    ctx.renderShop,ctx.shopQuoteCurrent,ctx.invalidateShopVisuals,ctx.prepareShop,ctx.shopVisualsReady,refreshFocus=ShopUI.new(ctx.self,{
         deferHiddenProducts=ctx.options.deferHiddenShopProducts,
         selection = ctx.shopSelection,
         child = ctx.child, product = ctx.shopControl, reuseCard = ctx.reuseShopFace, show = ctx.show, state = ctx.state, ink = ctx.ink, picture = ctx.picture,relicPicture=ctx.relicPicture,
-        fillCard = ctx.fillCard, cardName = ctx.cardName, relicName = ctx.relicName, relicText = ctx.relicText,
+        fillCard = ctx.fillCard, tint = ctx.tint, live = ctx.nativeAlive, cardName = ctx.cardName, relicName = ctx.relicName, relicText = ctx.relicText,
         action = ctx.action, pageArrows = ctx.pageArrows,
         commit = function(...) return ctx.commit(...) end,
     })

@@ -311,8 +311,145 @@ const receipts=Object.freeze({
  }
 });
 
-export function beforeHotfixNodeDestroy(path,raw){
- const row=Object.hasOwn(receipts,path)?receipts[path]:undefined;
+// The mobile selection-only refresh precedes the Node retirement projection.
+const mobileShopReceipts=Object.freeze({
+ "src/lua/abyss_node_ui_feedback.lua": {
+  "path": "src/lua/abyss_node_ui_feedback.lua",
+  "beforeSha256": "823871e513e0b79ebd178657845fb95cd9e355766a94cabb8d9b0c49e1bc88c3",
+  "beforeBlob": "3ec56f6f2a1cfeaea040b612381823b39fe9184b",
+  "afterSha256": "c87986f3b68118e912a6966a8c632b096473fc6dca4003faa9a9cea090ec866f",
+  "afterBlob": "e53f5f4dbf55c8904c89477bf7ebd3be76c8d57d",
+  "hunks": [
+   {
+    "at": 271,
+    "before": "\n    function ctx.resetButtons()\n        if not ctx.nativeAlive() then return false end\n        ctx.rewardDetail:reset()",
+    "after": "\n    function ctx.resetButtons(onlyActive)\n        if not ctx.nativeAlive() then return false end\n        local hover,press=ctx.buttonHover,ctx.buttonPress\n        ctx.rewardDetail:reset()"
+   },
+   {
+    "at": 278,
+    "before": "        ctx.cardInspection:reset()\n        for _, look in pairs(buttonLooks) do ctx.paintButton(look.box) end\n        return ctx.nativeAlive()",
+    "after": "        ctx.cardInspection:reset()\n        if onlyActive then\n            if hover then ctx.paintButton(hover) end\n            if press and press.box~=hover then ctx.paintButton(press.box) end\n        else\n            for _, look in pairs(buttonLooks) do ctx.paintButton(look.box) end\n        end\n        return ctx.nativeAlive()"
+   }
+  ]
+ },
+ "src/lua/abyss_node_ui_shop.lua": {
+  "path": "src/lua/abyss_node_ui_shop.lua",
+  "beforeSha256": "26d18670459205f4e56c4d7cd7ddddf8598448e0464e684f876aa35371ae95fd",
+  "beforeBlob": "29041276293e3aa094acca75ec631d87daeb371e",
+  "afterSha256": "52c96087e7175caaf7786a707e3d37b1ccb808cbe0878ab5bfe62d4dde3cef13",
+  "afterBlob": "ab7aed77b426a1593cc76d8d2be923abf61ce1b4",
+  "hunks": [
+   {
+    "at": 253,
+    "before": "\n    ctx.shopSelection = ShopSelection.new(ctx.self, ctx.child('shopView'), ctx.options)\n    ctx.renderShop,ctx.shopQuoteCurrent,ctx.invalidateShopVisuals,ctx.prepareShop,ctx.shopVisualsReady=ShopUI.new(ctx.self,{\n        deferHiddenProducts=ctx.options.deferHiddenShopProducts,",
+    "after": "\n    local refreshFocus\n    local function refreshSelection(previous)\n        local self=ctx.self\n        local actions=self.actions\n        if not ctx.resetButtons(true) or self.actions~=actions then return end\n        if not refreshFocus(previous) then self:render();return end\n        if not ctx.nativeAlive() or self.actions~=actions then return end\n        ctx.shopSelection:refresh(ctx.action)\n        if not ctx.nativeAlive() or self.actions~=actions then return end\n        ctx.refreshNodeNotice(self.view.node,true,'','shopView')\n        if not ctx.nativeAlive() or self.actions~=actions then return end\n        local backLabel,confirmLabel,enabled,buy,_,observe=ctx.shopFooter()\n        ctx.bindFooter(back,ctx.child('confirm'),backLabel,confirmLabel,enabled)\n        if not ctx.nativeAlive() or self.actions~=actions then return end\n        ctx.action('confirm',enabled,buy,nil,nil,observe)\n        self.failed=false\n    end\n\n    ctx.shopSelection = ShopSelection.new(ctx.self, panel, ctx.options, refreshSelection)\n    ctx.renderShop,ctx.shopQuoteCurrent,ctx.invalidateShopVisuals,ctx.prepareShop,ctx.shopVisualsReady,refreshFocus=ShopUI.new(ctx.self,{\n        deferHiddenProducts=ctx.options.deferHiddenShopProducts,"
+   },
+   {
+    "at": 276,
+    "before": "        child = ctx.child, product = ctx.shopControl, reuseCard = ctx.reuseShopFace, show = ctx.show, state = ctx.state, ink = ctx.ink, picture = ctx.picture,relicPicture=ctx.relicPicture,\n        fillCard = ctx.fillCard, cardName = ctx.cardName, relicName = ctx.relicName, relicText = ctx.relicText,\n        action = ctx.action, pageArrows = ctx.pageArrows,",
+    "after": "        child = ctx.child, product = ctx.shopControl, reuseCard = ctx.reuseShopFace, show = ctx.show, state = ctx.state, ink = ctx.ink, picture = ctx.picture,relicPicture=ctx.relicPicture,\n        fillCard = ctx.fillCard, tint = ctx.tint, live = ctx.nativeAlive, cardName = ctx.cardName, relicName = ctx.relicName, relicText = ctx.relicText,\n        action = ctx.action, pageArrows = ctx.pageArrows,"
+   }
+  ]
+ },
+ "src/lua/abyss_shop_selection.lua": {
+  "path": "src/lua/abyss_shop_selection.lua",
+  "beforeSha256": "6a7bfd7854b7323f0b01dbf3d8c5983756103f6b1d7ff6a57cda61c1774d2d93",
+  "beforeBlob": "cd00c18d54c5d7e7f4d607ba2974764737e9dfdc",
+  "afterSha256": "c0d42caa7da2f28dc6b9628d1046f9cdd1a2966f7693306aee6b5d500ccec508",
+  "afterBlob": "84eeaa59e3046d0b665ec51bb5b769c345ea01bb",
+  "hunks": [
+   {
+    "at": 71,
+    "before": "\nfunction M.new(owner, root, options)\n    local state = { entries = {}, scales = {}, revision = 0 }",
+    "after": "\nfunction M.new(owner, root, options, refreshSelection)\n    local state = { entries = {}, scales = {}, revision = 0 }"
+   },
+   {
+    "at": 75,
+    "before": "    local function mobile() return options.touchScreen and options.touchScreen() == true end\n    local function current(q)",
+    "after": "    local function mobile() return options.touchScreen and options.touchScreen() == true end\n    local function refresh(previous)\n        if mobile() and refreshSelection then refreshSelection(previous)\n        else owner:render() end\n    end\n    local function current(q)"
+   },
+   {
+    "at": 131,
+    "before": "            end\n            if q.category~='potions' and state.selected and state.selected.key==key then\n                state.selected = nil",
+    "after": "            end\n            local previous=state.selected\n            if q.category~='potions' and previous and previous.key==key then\n                state.selected = nil"
+   },
+   {
+    "at": 138,
+    "before": "            owner.notice=not q.purchasable and q.reason or ''\n            owner:render()\n            return true",
+    "after": "            owner.notice=not q.purchasable and q.reason or ''\n            refresh(previous)\n            return true"
+   },
+   {
+    "at": 150,
+    "before": "        return callbacks(key,identity)\n    end",
+    "after": "        return callbacks(key,identity)\n    end\n    function state:refresh(action)\n        if self.resetOutside then self.resetOutside() end\n        self.revision=self.revision+1\n        self.focus,self.dirty=nil,true\n        for key,quote in pairs(self.entries) do\n            local prior=owner.actions[key]\n            local invoke,observe=callbacks(key,quote.identity)\n            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and observe)\n        end\n        self:paint(0)\n    end"
+   },
+   {
+    "at": 182,
+    "before": "    function state:cancel()\n        if not self.selected then return false end\n        self:clear(); owner:render(); return true\n    end",
+    "after": "    function state:cancel()\n        local previous=self.selected\n        if not previous then return false end\n        self:clear(); refresh(previous); return true\n    end"
+   }
+  ]
+ },
+ "src/lua/abyss_shop_ui.lua": {
+  "path": "src/lua/abyss_shop_ui.lua",
+  "beforeSha256": "caa2a9e292c671e8caccda3c04905bad9f930b53bb5c52d14491452845b7cb1c",
+  "beforeBlob": "e7956c45a252b2595fb5af636b56e3a12d4a4581",
+  "afterSha256": "6249f8a691bdc8268a051e9dd05b54586e73d4357e9c28d0b230438308c42b58",
+  "afterBlob": "4bc13264602c4a413878efc8a483a830ebb083e8",
+  "hunks": [
+   {
+    "at": 5,
+    "before": "local Theme = require(\"abyss_theme\")\nlocal number = require(\"abyss_numbers\").integer",
+    "after": "local Theme = require(\"abyss_theme\")\nlocal CardSkin = require('abyss_card_skin')\nlocal number = require(\"abyss_numbers\").integer"
+   },
+   {
+    "at": 112,
+    "before": "\n    local selectedCards = {}\n    local function paintCardSlot(box, price, offer, availability, selected)\n        fillCard(box, offer.id, offer.upgraded==true, { dim = offer.sold or availability.poor or offer.unavailable,\n            veil = offer.sold, stamp = cardStamp(offer), reason = cardStamp(offer) or availability.poor and '金币不足' or nil,\n            selected = selected, templateKind = 'attack', shop = true })\n        if offer.unavailable then writeMissingCard(box, offer) end",
+    "after": "\n    local selectedCards,cardFaces = {},{}\n    local function paintCardSlot(slot, box, price, offer, availability, selected)\n        local dim=offer.sold or availability.poor or offer.unavailable\n        local display=self.presentation[offer.id]\n        local definition=fillCard(box, offer.id, offer.upgraded==true, { dim = dim,\n            veil = offer.sold, stamp = cardStamp(offer), reason = cardStamp(offer) or availability.poor and '金币不足' or nil,\n            selected = selected, templateKind = 'attack', shop = true })\n        cardFaces[slot]={box=box,definition=definition,dim=dim,display=display,nativeArt=display and display.nativeArt}\n        if offer.unavailable then writeMissingCard(box, offer) end"
+   },
+   {
+    "at": 134,
+    "before": "        if paint then show(box, offer ~= nil);show(price, offer ~= nil) end\n        if not offer then return end\n        local availability = offerState(offer)",
+    "after": "        if paint then show(box, offer ~= nil);show(price, offer ~= nil) end\n        if not offer then cardFaces[i]=nil;return end\n        local availability = offerState(offer)"
+   },
+   {
+    "at": 140,
+    "before": "        elseif paint or selectedCards[i] ~= selected then\n            paintCardSlot(box, price, offer, availability, selected)\n            selectedCards[i] = selected",
+    "after": "        elseif paint or selectedCards[i] ~= selected then\n            paintCardSlot(i, box, price, offer, availability, selected)\n            selectedCards[i] = selected"
+   },
+   {
+    "at": 346,
+    "before": "        if offer then\n            paintCardSlot(box,price,offer,offerState(offer),false)\n        end",
+    "after": "        if offer then\n            paintCardSlot(slot,box,price,offer,offerState(offer),false)\n        end"
+   },
+   {
+    "at": 355,
+    "before": "\n    local function invalidate()\n        previousRun, previousNode, previousQuote, bound, warming = nil,nil,nil,nil,nil\n    end\n    return render, current, invalidate, prepare, function()return warming==nil end\nend",
+    "after": "\n    local function currentFaces(binding)\n        local ready=true\n        for i,offer in ipairs(binding.view.node.cards) do\n            local box=ui.product('card'..i)\n            if not ui.live(shop) or bound~=binding then return false end\n            local face,display=cardFaces[i],self.presentation[offer.id]\n            if not face or face.box~=box or not ui.live(box)\n                or face.display~=display or face.nativeArt~=(display and display.nativeArt) then\n                selectedCards[i],ready=nil,false\n            end\n        end\n        return ready\n    end\n\n    local function paintFocus(binding,q,selected)\n        if not q or q.category~='cards' then return end\n        local face=cardFaces[q.slot]\n        local box,definition=face.box,face.definition\n        local function current()\n            return bound==binding and self.actions==binding.actions and ui.live(box)\n        end\n        if not CardSkin.paintFocus(box,definition,selected,ui.tint,current) and current() then\n            local border=box:GetChild('border')\n            if current() and ui.live(border) then\n                ui.tint(border,selected and C.goldBright or face.dim and C.line or C.rarity[definition.rarity] or C.line)\n            end\n        end\n        if current() then selectedCards[q.slot]=selected end\n    end\n\n    local function refreshFocus(previous)\n        if warming or not self.visible or not self.shopOpen or self.mode~='main' or not current() then return false end\n        local binding=bound\n        if not currentFaces(binding) then return false end\n        paintFocus(binding,previous,false)\n        if ui.live(shop) and bound==binding then paintFocus(binding,selection.selected,true) end\n        return true\n    end\n\n    local function invalidate()\n        previousRun, previousNode, previousQuote, bound, warming = nil,nil,nil,nil,nil\n        cardFaces={}\n    end\n    return render, current, invalidate, prepare, function()return warming==nil end, refreshFocus\nend"
+   }
+  ]
+ },
+ "tests/lua/shop_selection.lua": {
+  "path": "tests/lua/shop_selection.lua",
+  "beforeSha256": "b7f8ad7af3fea2589e80df4afa07489ed39e5a54f33e6aeb46b7e9890fbba8bd",
+  "beforeBlob": "51ef81a9cd20af32642f87f7e0b04016872316df",
+  "afterSha256": "d9c044005ed74044706293977fc3f9c2d150a3a14330786fe5e26fb266b2892b",
+  "afterBlob": "a3dd8c6af1eebea10e6ff562ec2730baf753c2cf",
+  "hunks": [
+   {
+    "at": 351,
+    "before": "",
+    "after": "\nlocal function selectionWork()\n local ui,get,_,tap=setup(true)\n local stable=countSameWrites(get,2,7)\n local project,projectRoom,definition=Nodes.view,Nodes.roomView,Combat.cardDefinition\n local projects,definitions=0,0\n Nodes.view=function(...) projects=projects+1;return project(...) end\n Nodes.roomView=function(...) projects=projects+1;return projectRoom(...) end\n Combat.cardDefinition=function(...) definitions=definitions+1;return definition(...) end\n assert(tap('shopView/card1',1))\n assert(tap('back',2))\n Nodes.view,Nodes.roomView,Combat.cardDefinition=project,projectRoom,definition\n assert(not get('confirm').visible and get('back/label').text=='关闭')\n print(('AUD-05 mobile select + cancel: %d node projections, %d card definitions, unchanged slots %d writes')\n  :format(projects,definitions,stable.total))\n return projects+definitions+stable.total\nend\n\n\ntest('AUD-05 mobile selection and cancellation skip unchanged shelf work',function()\n assert(selectionWork()==0,'mobile shop interaction repeated unchanged shelf work')\nend)\n\ntest('selection falls back to the shelf renderer after a different offer changes',function()\n local ui,get,_,tap=setup(true)\n local run=ui.run\n local before=ui.actions['shopView/card2'].handler\n local offer=run.nodeFlow.cards[2]\n offer.price=offer.price+7\n assert(tap('shopView/card1',1))\n assert(get('shopView/price2/value').text==tostring(offer.price))\n assert(not before(),'previous price is not an actionable quote')\n assert(tap('shopView/card2',2))\n assert(get('confirm/label').text=='购买 · '..offer.price)\n assert(tap('confirm',3));assert(get('shopView/price2/value').text=='已售出')\nend)\n\ntest('replacing the shelf list rebinds confirmation even when every offer is unchanged',function()\n local ui,_,_,tap=setup(true)\n local run,flow=ui.run,ui.run.nodeFlow\n flow.cards={table.unpack(flow.cards)}\n local gold,price=run.gold,flow.cards[1].price\n assert(tap('shopView/card1',1))\n assert(tap('confirm',2),'fresh confirmation must use the current shelf list')\n assert(run.gold==gold-price and run.nodeFlow.cards[1].sold)\nend)\n\ntest('a native art binding invalidates the selection-only refresh',function()\n local ui,get,_,tap=setup(true)\n local cards=require('abyss_card_display')\n local id=ui.run.nodeFlow.cards[2].id\n local metadata={cardId=id,runtime=true}\n local before=ui.presentation[id].nativeArt\n local write,painted=cards.writeNativeArt,false\n cards.writeNativeArt=function(box,definition,art,...)\n  if box==get('shopView/card2') and art==metadata then painted=true end\n  return write(box,definition,art,...)\n end\n cards.bindNativeAssets(ui.presentation,{[id]=metadata})\n local accepted=tap('shopView/card1',1)\n cards.writeNativeArt,ui.presentation[id].nativeArt=write,before\n assert(accepted and painted,'fresh art on an unselected slot must be submitted')\nend)\n\ntest('selection chrome matches a full shelf render and old confirmations stay stale',function()\n local ui,get,_,tap=setup(true)\n local border=get('shopView/card1/border')\n local resting=border.imageColor\n assert(tap('shopView/card1',1))\n local focused=border.imageColor\n assert(focused~=resting and get('shopView/card1/glow').visible)\n ui:render();same(focused,border.imageColor)\n local stale=ui.actions.confirm.handler\n assert(tap('back',2));same(resting,border.imageColor)\n assert(tap('shopView/card1',3))\n assert(not stale(),'an old confirmation must not regain its quote after reselecting the same card')\n assert(tap('back',4))\nend)\n\ntest('mobile focus stops reading a control after the Node UI retires',function()\n local ui,get,emit=setup(true)\n local card=get('shopView/card1')\n emit('shopView/card1','down',71)\n emit('shopView/card1','up',71)\n local read=card.GetChild\n local retired,invalidReads=false,0\n function card:GetChild(name)\n   local child=read(self,name)\n   if name=='border' then\n     self.GetChild=read\n     ui:onEngineDestroy()\n     retired=ui.destroyed and ui.run==nil\n     self.alive=false\n     self.GetChild=function()invalidReads=invalidReads+1;error('shop focus native read after retirement')end\n   end\n   return child\n end\n local ok,why=pcall(emit,'shopView/card1','click',71)\n assert(retired and invalidReads==0 and ok,'focus paint kept reading after the shop owner retired')\nend)\n\ntest('a fresh mobile touch buys the actual Courier replacement once',function()\n local ui,get,emit,tap=setup(true);local run=ui.run\n run.relics[#run.relics+1]='courier';ui:render()\n local first=run.nodeFlow.cards[1]\n assert(tap('shopView/card1',1));local stale=ui.actions.confirm.handler\n emit('confirm','down',2)\n assert(Nodes.buyCardSlot(run,1))\n local replacement=run.nodeFlow.cards[1]\n assert(replacement~=first and not replacement.sold)\n local gold,deck=run.gold,#run.deck\n ui:update(.02)\n emit('confirm','up',2);assert(not emit('confirm','click',2))\n assert(not stale())\n assert(run.gold==gold and #run.deck==deck)\n assert(tap('shopView/card1',3));assert(tap('back',4))\n assert(run.gold==gold and #run.deck==deck)\n assert(tap('shopView/card1',5))\n assert(get('confirm/label').text=='购买 · '..replacement.price)\n local confirm=ui.actions.confirm.handler\n assert(tap('confirm',6))\n assert(run.gold==gold-replacement.price and #run.deck==deck+1)\n assert(run.deck[#run.deck].cardId==replacement.id)\n assert(not confirm() and not emit('confirm','click',6))\n assert(run.gold==gold-replacement.price and #run.deck==deck+1)\nend)\n"
+   }
+  ]
+ }
+});
+
+export function beforeHotfixMobileShop(path,raw){
+ return restoreNodeSource(path,raw,Object.hasOwn(mobileShopReceipts,path)?mobileShopReceipts[path]:undefined);
+}
+
+function restoreNodeSource(path,raw,row){
  if(!row)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
  if(typeof source!=='string'||buffered&&!Buffer.from(source).equals(raw))return raw;
@@ -321,17 +458,26 @@ export function beforeHotfixNodeDestroy(path,raw){
  if(!exactSourceMatches(lf,{sha256:row.afterSha256,gitBlob:row.afterBlob}))return raw;
  const prior=restoreExactFixtureHunks(row,path,lf);
  assert(exactSourceMatches(prior,{sha256:row.beforeSha256,gitBlob:row.beforeBlob}),
-  'exact previous native Node owner: '+path);
+  'exact previous Node or shop source: '+path);
  const restored=source===lf?prior:prior.replaceAll('\n','\r\n');
  return buffered?Buffer.from(restored):restored;
+}
+
+export function beforeHotfixNodeDestroy(path,raw){
+ const mobile=beforeHotfixMobileShop(path,raw);
+ return restoreNodeSource(path,mobile,Object.hasOwn(receipts,path)?receipts[path]:undefined);
 }
 
 export function readCurrentNodeDestroy(read){
  return (path,...args)=>{
   const raw=read(path,...args);
-  if(!path.startsWith('src/lua/')||!Object.hasOwn(receipts,path))return raw;
-  const prior=beforeHotfixNodeDestroy(path,raw);
-  assert.notStrictEqual(prior,raw,'fresh current production owner: '+path+' (production source)');
+  if(!path.startsWith('src/lua/'))return raw;
+  const current=beforeHotfixMobileShop(path,raw);
+  if(Object.hasOwn(mobileShopReceipts,path))
+   assert.notStrictEqual(current,raw,'fresh current production owner: '+path+' (mobile shop)');
+  if(!Object.hasOwn(receipts,path))return current;
+  const prior=restoreNodeSource(path,current,receipts[path]);
+  assert.notStrictEqual(prior,current,'fresh current production owner: '+path+' (production source)');
   return prior;
  };
 }

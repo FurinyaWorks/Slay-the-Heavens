@@ -270,13 +270,19 @@ function M.install(ctx)
         ctx.rewardDetail.records,ctx.rewardDetail.held,ctx.rewardDetail.swallow={},nil,nil
     end
 
-    function ctx.resetButtons()
+    function ctx.resetButtons(onlyActive)
         if not ctx.nativeAlive() then return false end
+        local hover,press=ctx.buttonHover,ctx.buttonPress
         ctx.rewardDetail:reset()
         if not ctx.nativeAlive() then return false end
         clearGestures()
         ctx.cardInspection:reset()
-        for _, look in pairs(buttonLooks) do ctx.paintButton(look.box) end
+        if onlyActive then
+            if hover then ctx.paintButton(hover) end
+            if press and press.box~=hover then ctx.paintButton(press.box) end
+        else
+            for _, look in pairs(buttonLooks) do ctx.paintButton(look.box) end
+        end
         return ctx.nativeAlive()
     end
 
