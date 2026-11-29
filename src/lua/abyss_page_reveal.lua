@@ -55,6 +55,9 @@ local function overlayVersion(owner,page)
     if page=='deckPanel' then return owner.deckUI.openSession,owner.deckUI.cardDetail or owner.deckUI.detailPages,owner.deckUI.detailPage,owner.deckUI.contentRevision end
     if page=='choicePanel' then return owner.choiceUI.context end
 end
+local function mandatoryChoice(owner,page)
+    return page=='choicePanel' or page=='deckPanel' and owner.deckUI.choiceToken~=nil
+end
 function M.intent(owner)
     local run=owner.run or {};local page=pageFor(owner)
     local selection=owner.characterSelection or {};local character=selection.info or {}
@@ -69,7 +72,7 @@ function M.intent(owner)
         nodePage=node.page,pickPage=node.pickPage,relicPage=node.relicPage,complete=flow.complete,
         rewards=run.phase=='reward' and battle.rewardScreen or nil,
         overlayRevision=revision,details=details,detailPage=detailPage,overlayContent=content,
-        mandatoryChoice=page=='choicePanel' or page=='deckPanel' and owner.deckUI.choiceToken~=nil,
+        mandatoryChoice=mandatoryChoice(owner,page),
         deckBrowser=page=='deckPanel' and owner.deckUI.browserShell==true and not details,
         deckPaged=page=='deckPanel' and owner.deckUI.paged==true and not details}
 end
@@ -472,31 +475,35 @@ function M.new(cover,ready,onIntent,frames,motion)
         if not subtitle.visible then subtitle:SetVisible(true) end
         return gate.epoch==ticket
     end
+    local function paintRecoveryMessage(failed,ticket,narration,retry)
+        local message=cover:GetChild('message')
+        if gate.epoch~=ticket then return false end
+        if not message then return true end
+        local show=failed or not narration and gate.state=='preparing' and gate.wait>=slowWait
+        local text=retry and '画面暂未准备完成，可重试。'
+            or failed and '画面暂未准备完成，可返回。' or '正在准备画面…'
+        if message.visible~=show then message:SetVisible(show)end
+        if gate.epoch~=ticket then return false end
+        if message.text~=text then message.text=text end
+        return gate.epoch==ticket
+    end
     local defaultRecoveryLabel
+    local function paintRecoveryLabel(recovery,retry,ticket)
+        local label=recovery:GetChild('label')
+        if gate.epoch~=ticket then return false end
+        if not label then return true end
+        defaultRecoveryLabel=defaultRecoveryLabel or label.text
+        local text=retry and '重试' or defaultRecoveryLabel
+        if label.text~=text then label.text=text end
+        return gate.epoch==ticket
+    end
     local function paintRecovery(self,failed,ticket,narration)
         local retry=failed and self.intent.mandatoryChoice
-        local message=cover:GetChild('message')
-        if self.epoch~=ticket then return false end
-        if message then
-            local show=failed or not narration and self.state=='preparing' and self.wait>=slowWait
-            local text=retry and '画面暂未准备完成，可重试。'
-                or failed and '画面暂未准备完成，可返回。' or '正在准备画面…'
-            if message.visible~=show then message:SetVisible(show)end
-            if self.epoch~=ticket then return false end
-            if message.text~=text then message.text=text end
-        end
+        if not paintRecoveryMessage(failed,ticket,narration,retry)then return false end
         local recovery=cover:GetChild('cancel')
         if self.epoch~=ticket then return false end
-        if recovery and failed and (retry or defaultRecoveryLabel) then
-            local label=recovery:GetChild('label')
-            if self.epoch~=ticket then return false end
-            if label then
-                defaultRecoveryLabel=defaultRecoveryLabel or label.text
-                local text=retry and '重试' or defaultRecoveryLabel
-                if label.text~=text then label.text=text end
-                if self.epoch~=ticket then return false end
-            end
-        end
+        if recovery and failed and (retry or defaultRecoveryLabel)
+            and not paintRecoveryLabel(recovery,retry,ticket) then return false end
         if recovery and recovery.visible~=failed then recovery:SetVisible(failed)end
         return self.epoch==ticket
     end
