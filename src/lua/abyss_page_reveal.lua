@@ -8,8 +8,9 @@ function M.basePage(mode)
 end
 local function same(a,b,except)
     if not a or not b then return false end
-    for key,value in pairs(a)do if key~=except and b[key]~=value then return false end end
-    for key,value in pairs(b)do if key~=except and a[key]~=value then return false end end
+    -- A changed retry owner does not require a new presentation transition.
+    for key,value in pairs(a)do if key~=except and key~='deckChoiceRecovery' and b[key]~=value then return false end end
+    for key,value in pairs(b)do if key~=except and key~='deckChoiceRecovery' and a[key]~=value then return false end end
     return true
 end
 local function acceptPaintedIntent(ticket, intent, roomPainted)
@@ -45,6 +46,17 @@ local function overlayVersion(owner,page)
     if page=='deckPanel' then return owner.deckUI.openSession,owner.deckUI.detailPages,owner.deckUI.detailPage,owner.deckUI.contentRevision end
     if page=='choicePanel' then return owner.choiceUI.context,nil,owner.choiceUI.page end
 end
+local function mandatoryChoice(owner,page)
+    return page=='choicePanel' or page=='deckPanel' and owner.deckUI.choiceToken~=nil
+end
+local function deckChoiceRecovery(owner,page,run)
+    if page~='deckPanel' then return end
+    local deck,battle=owner.deckUI,run.combat
+    local pending=battle and battle.pendingChoice
+    if not pending or deck.run~=run or deck.battle~=battle or pending.token~=deck.choiceToken
+        or run.combatGeneration~=battle.combatGeneration or battle.phase~='player' then return end
+    return {pending=pending,token=pending.token,generation=run.combatGeneration,turn=battle.turn}
+end
 function M.intent(owner)
     local run=owner.run or {};local page=pageFor(owner)
     local selection=owner.characterSelection or {};local character=selection.info or {}
@@ -59,6 +71,8 @@ function M.intent(owner)
         nodePage=node.page,pickPage=node.pickPage,relicPage=node.relicPage,complete=flow.complete,
         rewards=run.phase=='reward' and battle.rewardScreen or nil,
         overlayRevision=revision,details=details,detailPage=detailPage,overlayContent=content,
+        mandatoryChoice=mandatoryChoice(owner,page),
+        deckChoiceRecovery=deckChoiceRecovery(owner,page,run),
         deckBrowser=page=='deckPanel' and owner.deckUI.browserShell==true and not details,
         deckPaged=page=='deckPanel' and owner.deckUI.paged==true and not details}
 end
@@ -164,7 +178,8 @@ local function waitForPreparation(gate,dt,progress)
     return false
 end
 local function needsRecovery(gate)
-    return gate.timedOut or gate.projectionError or gate.entry and gate.state=='failed'
+    return gate.timedOut or gate.projectionError
+        or gate.state=='failed' and (gate.entry or gate.intent.mandatoryChoice)
 end
 function M.new(cover,ready,onIntent,frames,motion)
     assert(cover and type(ready)=='function','page reveal requires cover and readiness source')
@@ -209,6 +224,12 @@ function M.new(cover,ready,onIntent,frames,motion)
         elseif needsRecovery(self)then
             self.state='preparing';self.error=nil;resetWait(self)
         end
+    end
+    function gate:retryChoice(intent)
+        if self.state~='failed' or not self.intent.mandatoryChoice or not same(self.intent,intent) then return false end
+        if self.intent.page=='deckPanel' and not same(self.intent.deckChoiceRecovery,intent.deckChoiceRecovery) then return false end
+        self:retryPreparation()
+        return self:paint(true)
     end
     function gate:takeProjectionRetry()
         if not self.retryProjection then return false end
@@ -319,7 +340,11 @@ function M.new(cover,ready,onIntent,frames,motion)
         return gate.epoch==ticket
     end
     function gate:request(intent)
-        if self.state=='abandoned' or same(intent,self.intent)then return false end
+        if self.state=='abandoned' then return false end
+        if same(intent,self.intent)then
+            if self.state=='visible' then self.intent.deckChoiceRecovery=intent.deckChoiceRecovery end
+            return false
+        end
         local departure=self.departure
         local exiting=requestTransition(intent)
         self.departure=nil
@@ -459,18 +484,35 @@ function M.new(cover,ready,onIntent,frames,motion)
         if not subtitle.visible then subtitle:SetVisible(true)end
         return gate.epoch==ticket
     end
-    local function paintRecovery(self,failed,ticket,narration)
+    local function paintRecoveryMessage(failed,ticket,narration,retry)
         local message=cover:GetChild('message')
-        if self.epoch~=ticket then return false end
-        if message then
-            local show=failed or not narration and self.state=='preparing' and self.wait>=slowWait
-            local text=failed and '画面暂未准备完成，可返回。' or '正在准备画面…'
-            if message.visible~=show then message:SetVisible(show)end
-            if self.epoch~=ticket then return false end
-            if message.text~=text then message.text=text end
-        end
+        if gate.epoch~=ticket then return false end
+        if not message then return true end
+        local show=failed or not narration and gate.state=='preparing' and gate.wait>=slowWait
+        local text=retry and '画面暂未准备完成，可重试。'
+            or failed and '画面暂未准备完成，可返回。' or '正在准备画面…'
+        if message.visible~=show then message:SetVisible(show)end
+        if gate.epoch~=ticket then return false end
+        if message.text~=text then message.text=text end
+        return gate.epoch==ticket
+    end
+    local defaultRecoveryLabel
+    local function paintRecoveryLabel(recovery,retry,ticket)
+        local label=recovery:GetChild('label')
+        if gate.epoch~=ticket then return false end
+        if not label then return true end
+        defaultRecoveryLabel=defaultRecoveryLabel or label.text
+        local text=retry and '重试' or defaultRecoveryLabel
+        if label.text~=text then label.text=text end
+        return gate.epoch==ticket
+    end
+    local function paintRecovery(self,failed,ticket,narration)
+        local retry=failed and self.intent.mandatoryChoice
+        if not paintRecoveryMessage(failed,ticket,narration,retry)then return false end
         local recovery=cover:GetChild('cancel')
         if self.epoch~=ticket then return false end
+        if recovery and failed and (retry or defaultRecoveryLabel)
+            and not paintRecoveryLabel(recovery,retry,ticket) then return false end
         if recovery and recovery.visible~=failed then recovery:SetVisible(failed)end
         return self.epoch==ticket
     end
