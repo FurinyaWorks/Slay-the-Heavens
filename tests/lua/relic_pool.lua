@@ -1,5 +1,6 @@
 package.path='src/lua/?.lua;'..package.path
 local P=require('abyss_relic_pool')
+local Names=dofile('tests/lua/support/approved_source_names.lua')
 local function same(a,b)
  assert(type(a)==type(b),'type mismatch')
  if type(a)~='table' then assert(a==b,tostring(a)..' ~= '..tostring(b));return end
@@ -54,8 +55,8 @@ if ABYSS_RELIC_FIXTURE then
  local f=ABYSS_RELIC_FIXTURE
  test('all 12 complete source-order initialization vectors and locked/owned filters',function()
   for _,sample in ipairs(f.cases)do
-   local s=P.new(sample.seed,f.catalog,{locked=sample.locked,removedAfterShuffle=sample.removedAfterShuffle})
-   same(s.queues,sample.queues);assert(s.rng.counter==5)
+   local s=P.new(sample.seed,f.catalog,{locked=Names.relicIds(sample.locked),removedAfterShuffle=Names.relicIds(sample.removedAfterShuffle)})
+   same(s.queues,Names.relicQueues(sample.queues));assert(s.rng.counter==5)
    same(P.snapshot(P.restore(P.snapshot(s),f.catalog)),P.snapshot(s))
   end
  end)
@@ -83,15 +84,15 @@ if ABYSS_RELIC_FIXTURE then
   for _,track in ipairs(f.tracks)do
    local s=P.new(track.seed,f.catalog)
    local context={canSpawn=function(id)
-    for _,refused in ipairs(track.refused)do if refused==id then return false end end
+    for _,refused in ipairs(track.refused)do if Names.relic(refused)==id then return false end end
     return true
    end}
    for _,step in ipairs(track.steps)do
     local id,trace,requested
     if step.screenless then id,trace,requested=P.screenless(s,step.tier,context)
     else id,trace,requested=P.draw(s,step.tier,context,step.fromTail)end
-    assert(id==step.result.resolvedId and requested==step.result.requestedId)
-    same(trace,step.result.consumed);same(s.queues,step.queues);assert(s.rng.counter==5)
+    assert(id==Names.relic(step.result.resolvedId) and requested==Names.relic(step.result.requestedId))
+    same(trace,Names.relicTrace(step.result.consumed));same(s.queues,Names.relicQueues(step.queues));assert(s.rng.counter==5)
    end
   end
  end)

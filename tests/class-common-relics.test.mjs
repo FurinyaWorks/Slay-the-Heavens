@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {javaShuffle,tiers} from '../tools/oracles/sts1_relic_queues.mjs';
 import {buildLuaData} from '../scripts/build-lua-data.mjs';
 import {runLua} from '../scripts/test-lua.mjs';
+import {currentRelicIds,preReleasedClassRelicCatalog} from './helpers/released-relic-identities.mjs';
 const lock=JSON.parse(readFileSync('tests/fixtures/class-common-relics-source-lock.json','utf8'));
 test('class common definitions retain pinned original identities, tiers and hooks',()=>{
  assert.equal(lock.sourceCommit,'319009d5df0a82d9fb0f23cc22322286c6a87ec0');
@@ -40,9 +41,13 @@ test('class-common natural source inputs match the independent RNG and Java shuf
  const sha=path=>createHash('sha256').update(readFileSync(path,'utf8').replaceAll('\r\n','\n')).digest('hex');
  assert.equal(sha(vectors.generator),vectors.generatorSha256);
  assert.equal(sha(vectors.luaFixture),vectors.luaSha256);
- for(const [path,hash]of Object.entries(vectors.inputs))assert.equal(sha(path),hash);
+ for(const [path,hash]of Object.entries(vectors.inputs)){
+  const actual=path==='data/catalogs/sts1-class-relic-queues.json'
+   ? createHash('sha256').update(preReleasedClassRelicCatalog(readFileSync(path,'utf8'))).digest('hex') : sha(path);
+  assert.equal(actual,hash);
+ }
  const catalogs=JSON.parse(readFileSync('data/catalogs/sts1-class-relic-queues.json','utf8'));
- for(const sample of vectors.cases)for(const [i,tier]of tiers.entries())assert.deepEqual(sample.queues[tier],javaShuffle(catalogs[sample.character].queues[tier],sample.rawLongHex[i]));
+ for(const sample of vectors.cases)for(const [i,tier]of tiers.entries())assert.deepEqual(currentRelicIds(sample.queues[tier]),javaShuffle(catalogs[sample.character].queues[tier],sample.rawLongHex[i]));
 });
 test('formal class-common source channels preserve original full queues, entropy and unavailable guards',()=>{
  buildLuaData();const result=runLua('tests/lua/class_common_relic_channels.lua');

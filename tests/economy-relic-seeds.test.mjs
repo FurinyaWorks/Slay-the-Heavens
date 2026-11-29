@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {javaShuffle,tiers} from '../tools/oracles/sts1_relic_queues.mjs';
 import {toLua} from '../scripts/build-lua-data.mjs';
 import {createHash} from 'node:crypto';
+import {currentRelicIds} from './helpers/released-relic-identities.mjs';
 const read=path=>JSON.parse(readFileSync(path,'utf8'));
 // Independent exact-integer seed -> RandomXS128 words. No production imports.
 function shuffleLongs(seed){
@@ -28,7 +29,7 @@ test('economy effect fixtures use complete pinned queues and independently seede
  for(const sample of [fixture.membership,fixture.stone]){
   assert.deepEqual(sample.shuffleLongHex,shuffleLongs(sample.seed));
   for(const [index,tier]of tiers.entries()){
-   assert.deepEqual(sample.queues[tier],javaShuffle(catalog.queues[tier],sample.shuffleLongHex[index]));
+   assert.deepEqual(currentRelicIds(sample.queues[tier]),javaShuffle(catalog.queues[tier],sample.shuffleLongHex[index]));
    assert.equal(sample.queues[tier].length,catalog.queues[tier].length);
   }
   assert.equal(sample.queues[sample.tier].at(-1),sample.target);

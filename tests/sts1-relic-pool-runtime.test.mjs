@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { runLua } from '../scripts/test-lua.mjs';
 import { toLua } from '../scripts/build-lua-data.mjs';
 import { javaShuffle, tiers, drawRelic, screenlessReject } from '../tools/oracles/sts1_relic_queues.mjs';
+import { currentRelicId, currentRelicIds } from './helpers/released-relic-identities.mjs';
 
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const vectors = read('tests/fixtures/sts1-relic-pool-vectors.json');
@@ -13,10 +14,10 @@ const facts = read('docs/rules/evidence/sts1-relic-pool-catalog.json');
 
 test('production Lua selector matches all 12 host-Java queue vectors and independent JS shuffle', () => {
   const catalog = read('data/catalogs/sts1-relic-queues.json');
-  assert.deepEqual(catalog.queues, vectors.unshuffled);
-  assert.deepEqual(catalog.spawnGates, Object.fromEntries(facts.relics.filter(r => tiers.includes(r.tier)).map(r => [r.id, r.spawnGate])));
+  assert.deepEqual(catalog.queues, Object.fromEntries(Object.entries(vectors.unshuffled).map(([tier, ids]) => [tier, currentRelicIds(ids)])));
+  assert.deepEqual(catalog.spawnGates, Object.fromEntries(facts.relics.filter(r => tiers.includes(r.tier)).map(r => [currentRelicId(r.id), r.spawnGate])));
   for (const sample of vectors.cases) for (const [i, tier] of tiers.entries()) {
-    assert.deepEqual(sample.queues[tier], javaShuffle(catalog.queues[tier].filter(id => !sample.locked.includes(id)), sample.randomLongHex[i]).filter(id => !sample.removedAfterShuffle.includes(id)));
+    assert.deepEqual(currentRelicIds(sample.queues[tier]), javaShuffle(catalog.queues[tier].filter(id => !currentRelicIds(sample.locked).includes(id)), sample.randomLongHex[i]).filter(id => !currentRelicIds(sample.removedAfterShuffle).includes(id)));
   }
   const dir = mkdtempSync(join(tmpdir(), 'abyss-relic-pool-'));
   try {

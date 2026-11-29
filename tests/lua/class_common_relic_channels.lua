@@ -3,6 +3,7 @@ local R,C,A,N,Map=require('abyss_run'),require('abyss_combat'),require('abyss_ac
 local Rewards,Pool,S,Shop=require('abyss_relic_rewards'),require('abyss_relic_pool'),require('abyss_sts_random'),require('abyss_shop')
 local D=require('abyss_data')
 local vectors=dofile('tests/fixtures/class-common-relic-queue-vectors.lua')
+local Names=dofile('tests/lua/support/approved_source_names.lua')
 local count,failed=0,0
 local function eq(a,b,label)assert(a==b,(label or 'value')..': '..tostring(a)..' ~= '..tostring(b))end
 local function same(a,b)
@@ -12,7 +13,7 @@ end
 local function test(name,fn)local ok,why=pcall(fn);count=count+1;if not ok then failed=failed+1 end;print((ok and 'PASS 'or 'FAIL ')..name..(ok and ''or ': '..tostring(why)))end
 local function new(case)
  local r=R.new(D,case.seed,{experimental=true,character=case.character})
- same(r.relicPool.queues,case.queues);same(S.snapshot(r.relicPool.rng),case.afterInitialization)
+ same(r.relicPool.queues,Names.relicQueues(case.queues));same(S.snapshot(r.relicPool.rng),case.afterInitialization)
  return r
 end
 local function removeDefinition(run,sourceId)
@@ -25,8 +26,8 @@ test('natural full queue heads resolve targets without removing or rerolling any
  for _,case in ipairs(vectors)do if case.seed=='113'then
   local r=new(case);local pool=Pool.restore(Pool.snapshot(r.relicPool),r.relicPool.catalog);local before=S.snapshot(pool.rng)
   local item=Rewards.draw(r,pool,'common');eq(item.sourceId,case.sourceId);assert(not item.unavailable);eq(#item.trace,1)
-  local expected=C.copy(case.queues);table.remove(expected.common,1);same(pool.queues,expected);same(S.snapshot(pool.rng),before)
-  same(r.relicPool.queues,case.queues)
+  local expected=Names.relicQueues(case.queues);table.remove(expected.common,1);same(pool.queues,expected);same(S.snapshot(pool.rng),before)
+  same(r.relicPool.queues,Names.relicQueues(case.queues))
   assert(R.obtainRelic(r,item.sourceId));eq(r.relics[#r.relics],item.id)
  end end
 end)
@@ -38,7 +39,7 @@ test('formal elite victory and public claim preserve the full source queue and o
   -- a natural deck/route win. Reward creation and claiming use the public API.
   assert(R.finishCombat(r));eq(r.phase,'reward');local offer=r.rewards.relics[1]
   eq(offer.sourceId,case.sourceId);assert(not offer.unavailable);eq(#offer.trace,1)
-  local expected=C.copy(case.queues);table.remove(expected.common,1);same(r.relicPool.queues,expected)
+  local expected=Names.relicQueues(case.queues);table.remove(expected.common,1);same(r.relicPool.queues,expected)
   same(S.snapshot(r.relicPool.rng),case.afterEliteRoll)
   local rng=S.snapshot(r.relicPool.rng);assert(R.claimRelicReward(r,1));eq(r.relics[#r.relics],offer.id)
   local before=C.copy(r);assert(not R.claimRelicReward(r,1));same(r,before);same(S.snapshot(r.relicPool.rng),rng)
@@ -48,12 +49,12 @@ test('formal unopened chest then public claim grants each natural queue-head ide
  for _,case in ipairs(vectors)do if case.seed=='113'then
   local r=new(case);local map=Map.generate(D,case.seed);local first=Map.available(map)[1]
   for _,node in ipairs(map.nodes)do if node.id==first.id then node.type='treasure';node.roomKind=nil end end
-  assert(N.enter(r,map,first.id));same(r.relicPool.queues,case.queues)
+  assert(N.enter(r,map,first.id));same(r.relicPool.queues,Names.relicQueues(case.queues))
   eq(r.nodeFlow.chest.kindRoll,case.chestKindRoll);eq(r.nodeFlow.chest.rewardRoll,case.chestRewardRoll)
   assert(N.openTreasure(r));local item
   for _,offer in ipairs(r.nodeFlow.reward.items)do if offer.kind=='relic'then item=offer end end
   assert(item and item.available);eq(item.sourceId,case.sourceId);eq(#item.trace,1)
-  local expected=C.copy(case.queues);table.remove(expected.common,1);same(r.relicPool.queues,expected)
+  local expected=Names.relicQueues(case.queues);table.remove(expected.common,1);same(r.relicPool.queues,expected)
   same(S.snapshot(r.relicPool.rng),case.afterInitialization)
   local token=assert(N.treasureRewardSource(r,item.slot));assert(N.claimTreasureReward(r,token));eq(r.relics[#r.relics],item.id)
   local before=C.copy(r);assert(not N.claimTreasureReward(r,token));same(r,before)
