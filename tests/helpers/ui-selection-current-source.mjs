@@ -7,6 +7,7 @@ import {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';
 import {beforeReleaseClosureFixture,rewardTitleSources,selectionRawEntranceReplay} from './release-closure-fixture-source.mjs';
 import {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';
 import {assertHotfixPortraitFeedbackCurrent,beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
+import {assertHotfixCardReadingCurrent} from './hotfix-card-reading-source.mjs';
 
 // Replay the exact active fixture and copier predecessors without replacing prior receipts.
 const receipts=Object.freeze({
@@ -902,7 +903,10 @@ export function beforeSelectionNodeNoticeSource(path,raw){
 }
 
 export function checkedSelectionEntranceRead(read,project=(_path,source)=>source){
- const readCurrent=(path,encoding)=>project(path,assertHotfixPortraitFeedbackCurrent(path,read(path,encoding)));
+ const readCurrent=(path,encoding)=>{
+  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));
+  return project(path,assertHotfixCardReadingCurrent(path,raw));
+ };
  return (path,encoding)=>{
   const raw=checkedReleaseEntranceOwner(path,readCurrent(path,encoding),readCurrent);
   if(!uiEntranceOwns(path))return raw;

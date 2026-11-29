@@ -13,6 +13,7 @@ import {beforeHotfixShopHover} from './hotfix-shop-hover-source.mjs';
 import {readCurrentNeowSource} from './hotfix-neow-render-source.mjs';
 import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
 import {assertHotfixPortraitFeedbackCurrent} from './release-enemy-clearance-source.mjs';
+import {beforeHotfixCardReadingSource,hotfixCardReadingOwns} from './hotfix-card-reading-source.mjs';
 import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';
 
 const replayBase='02dcb2466b2c90308f9a9e42896c2c5af3ed288c';
@@ -78,8 +79,10 @@ export function reviewedSelectionRead(read=readFileSync){
  read=readCurrentNeowSource(read);
  const readRuntime=(path,...args)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));
-  const source=beforeHotfixHandFocusSource(path,raw);
-  if(hotfixHandFocusPriorSha256(path))assert.notEqual(source,raw,'fresh current production owner: '+path);
+  const reading=beforeHotfixCardReadingSource(path,raw);
+  if(hotfixCardReadingOwns(path))assert.notEqual(reading,raw,'fresh current production owner: '+path);
+  const source=beforeHotfixHandFocusSource(path,reading);
+  if(hotfixHandFocusPriorSha256(path))assert.notEqual(source,reading,'fresh current production owner: '+path);
   return source;
  };
  const readMaster=readBeforeMasterBackflowSource(readRuntime);

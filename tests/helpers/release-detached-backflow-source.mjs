@@ -1086,6 +1086,76 @@ const matchTimerSelectionContinuation=Object.freeze({
   }
  ]
 });
+const cardReadingReplayContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/release-enemy-clearance-source.mjs",
+  "beforeSha256": "61b23c449befef5b41dee55e282eecea4d1992403aa300e0aad8a0e03120ce22",
+  "beforeBlob": "0b339a595d9f737904c32239de261d29ef7683f8",
+  "afterSha256": "41172e56cab132ab1674bbc5d2eb22cc9320443a11a5b6345eebefda7c4af025",
+  "afterBlob": "ec811ec8e6b5d3f4842db62e5a80412f595a9489",
+  "hunks": [
+   {
+    "at": 4,
+    "before": "import {beforeHotfixHandFocusSource,hotfixHandFocusIdentity} from './hotfix-hand-focus-source.mjs';",
+    "after": "import {beforeHotfixCardReadingSource,hotfixCardReadingIdentity} from './hotfix-card-reading-source.mjs';\nimport {beforeHotfixHandFocusSource,hotfixHandFocusIdentity} from './hotfix-hand-focus-source.mjs';"
+   },
+   {
+    "at": 525,
+    "before": " const handFocus=hotfixHandFocusIdentity(path,source);\n if(handFocus)return handFocus;",
+    "after": " const hotfix=hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);\n if(hotfix)return hotfix;"
+   },
+   {
+    "at": 533,
+    "before": " source=beforeHotfixHandFocusSource(path,source);",
+    "after": " source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,source));"
+   },
+   {
+    "at": 743,
+    "before": " raw=beforeHotfixHandFocusSource(path,raw);",
+    "after": " raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,raw));"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/reviewed-selection-current-source.mjs",
+  "beforeSha256": "4d3a3e18cc52afeec9250b605e1767342fbdb3f1018cc1a3dc421b95982cb99d",
+  "beforeBlob": "aa6e564508eff0fa7ce1291d42eb64ce75de74b9",
+  "afterSha256": "0464404dd4fd7ef099e272e8b5bba8683125dd73297db94eee5e60e753b3ffc3",
+  "afterBlob": "48dc73946119b14dc5d7710bb3ae0dd01c4af3af",
+  "hunks": [
+   {
+    "at": 15,
+    "before": "import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';",
+    "after": "import {beforeHotfixCardReadingSource,hotfixCardReadingOwns} from './hotfix-card-reading-source.mjs';\nimport {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';"
+   },
+   {
+    "at": 81,
+    "before": "  const source=beforeHotfixHandFocusSource(path,raw);\n  if(hotfixHandFocusPriorSha256(path))assert.notEqual(source,raw,'fresh current production owner: '+path);",
+    "after": "  const reading=beforeHotfixCardReadingSource(path,raw);\n  if(hotfixCardReadingOwns(path))assert.notEqual(reading,raw,'fresh current production owner: '+path);\n  const source=beforeHotfixHandFocusSource(path,reading);\n  if(hotfixHandFocusPriorSha256(path))assert.notEqual(source,reading,'fresh current production owner: '+path);"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/ui-selection-current-source.mjs",
+  "beforeSha256": "224b2a25e1acd85aaba9cff9fe7f5964f84dd8021b7f68bdad115ec9aab9910b",
+  "beforeBlob": "4ca5bf53ad1db7f56374f1c0806a431537b80201",
+  "afterSha256": "1afe10e5b3cb294274ecf795441f95b83b443448e73379d7ecff883614c59b08",
+  "afterBlob": "f1ce04cc0653f58323c9c6a14196e08cd7ec2d2f",
+  "hunks": [
+   {
+    "at": 9,
+    "before": "",
+    "after": "import {assertHotfixCardReadingCurrent} from './hotfix-card-reading-source.mjs';\n"
+   },
+   {
+    "at": 905,
+    "before": " const readCurrent=(path,encoding)=>project(path,assertHotfixPortraitFeedbackCurrent(path,read(path,encoding)));",
+    "after": " const readCurrent=(path,encoding)=>{\n  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));\n  return project(path,assertHotfixCardReadingCurrent(path,raw));\n };"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -1121,6 +1191,8 @@ export const currentDetachedInputs=Object.freeze({
  [neowSelectionReceiptContinuation.path]:neowSelectionReceiptContinuation.afterSha256,
  'tests/helpers/hotfix-neow-render-source.mjs':'060775383807cb8ec1f1433cb1509acccf6c8fb3ea4b7b96edc91f484beb901b',
  'tests/helpers/hotfix-shop-hover-source.mjs':'b46b7ae825dd005ed858bf6b3fa8dbeda4072319bbe900e8f53d7b937cf2c809',
+ 'tests/helpers/hotfix-card-reading-source.mjs':'4562f347faafef8a4eca5a471f373a12b891e71bf7d816038349f48168f89393',
+ ...Object.fromEntries(cardReadingReplayContinuations.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -1380,6 +1452,7 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of cardReadingReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,matchTimerClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,matchTimerSelectionContinuation);
  raw=beforePreviewClosureContinuation(path,raw,neowShopClosureContinuation);

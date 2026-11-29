@@ -4,14 +4,20 @@ local M = {}
 function M.install(owner, _ownership, host, dependencies)
     -- Detail changes reuse native controls; mutable content is queried on each paint.
     -- Preserve the explicit render's pointer invalidation and validity checks.
-    function owner:renderDetailsOnly(full, updateHandFocus)
+    function owner:renderDetailsOnly(full, updateHandFocus, presentationOnly)
         local run=self.run
         if full or self.busy or self.gesture or self.carry or self.potionAim
-            or self.viewRun~=run or self.viewBattle~=(run and run.combat) then return self:render() end
-        if updateHandFocus and not host.cardView.refreshHover() then return self:render() end
-        run=dependencies.prepareRenderInputs(self)
+            or self.viewRun~=run or self.viewBattle~=(run and run.combat) then return self:render(presentationOnly) end
+        if updateHandFocus and not host.cardView.refreshHover() then return self:render(presentationOnly) end
+        run=dependencies.prepareRenderInputs(self,presentationOnly)
         if not dependencies.renderFeedbackReady(run) then return end
         dependencies.renderDetails(dependencies.renderFrame(run))
+    end
+    function owner:renderCardReadClose(info, updateHandFocus)
+        -- A native close can synchronously install a newer reader.
+        if self.info then return end
+        local current=self:cardHelpReady(info) and host.cardView.cardReadCurrent(info.battle)
+        return self:renderDetailsOnly(not current,updateHandFocus,true)
     end
     function owner:render(presentationOnly,deckCoversHand)
         local run = dependencies.prepareRenderInputs(self, presentationOnly)

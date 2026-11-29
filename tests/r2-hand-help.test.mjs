@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {runLua} from '../scripts/test-lua.mjs';
+test('selecting a card updates focus without repainting the hand',()=>{
+ const r=runLua('tests/lua/support/hotfix_aud02_hand_selection.lua');
+ assert.equal(r.status,0,r.stdout+r.stderr);
+ assert.match(r.stdout,/HOTFIX_AUD02_PASS/);
+});
 test('held cards read on their own face with only genuine keywords and owned release',()=>{
  const r=runLua('tests/lua/r2_hand_help.lua');
  assert.equal(r.status,0,r.stdout+r.stderr);
