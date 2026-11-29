@@ -5,6 +5,7 @@ import {uiEntranceOwns} from './ui-entrance-source.mjs';
 import {beforeNodeNoticeSource} from './reward-current-source.mjs';
 import {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';
 import {beforeReleaseClosureFixture,rewardTitleSources,selectionRawEntranceReplay} from './release-closure-fixture-source.mjs';
+import {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';
 import {assertHotfixPortraitFeedbackCurrent,beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 
 // Replay the exact active fixture and copier predecessors without replacing prior receipts.
@@ -791,7 +792,7 @@ export function beforeSelectionReceiptSource(path,source){
  if(path===mapRouteIconFixturePath)source=beforeReleaseClosureFixture(path,source);
  if(path===selectionLayoutPath)source=beforeReceipt(path,beforeReleaseEnemyClearance(path,source),releaseSelectionOverlay);
  if(path===selectionLayoutPath)source=beforeReceipt(path,source,selectionLayoutCurrent);
- if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,source),selectionRawEntranceReplay),returnedReadingReplay);
+ if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);
  if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);
  if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,currentDetachedCopier),tinyHouseTraceCopier);
  if(path===copierPath)source=beforeReceipt(path,source,releaseDetachedBackflowCopier);
@@ -812,7 +813,12 @@ export function checkedSelectionReceiptRead(read){
   const raw=read(path,encoding),binding=activeReceipt(path);
   if(binding){
    const source=decodedSelectionSource(raw);
-   const prior=path===selectionLayoutPath||path===returnedReadingReplayPath?beforeReleaseEnemyClearance(path,source):source;
+   let prior=source;
+   if(path===returnedReadingReplayPath){
+    prior=beforeHotfixNeowRender(path,source);
+    assert.notEqual(prior,source,'fresh complete integration source: '+path);
+   }
+   if(path===selectionLayoutPath||path===returnedReadingReplayPath)prior=beforeReleaseEnemyClearance(path,prior);
    assert(uniformSelectionSource(source)&&exactSourceMatches(prior,binding.current),
     'fresh complete integration source: '+path);
   }

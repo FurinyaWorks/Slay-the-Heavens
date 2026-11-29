@@ -7,6 +7,8 @@ import {beforeBossMapScroll} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 import {beforeReleaseCandidateCiSource} from './release-v220-ci-repair-source.mjs';
 import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';
+import {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';
+import {beforeHotfixShopHover} from './hotfix-shop-hover-source.mjs';
 
 export const selectionRawEntranceReplay=Object.freeze({
  "current": {
@@ -2550,6 +2552,7 @@ const formationMapReplayTest=Object.freeze({
  ]
 });
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeHotfixShopHover(path,beforeHotfixNeowRender(path,raw));
  raw=beforeStableBattleBackflow(path,raw);
  raw=beforeReleaseInventoryReplayTest(path,raw,formationMapReplayTest);
  raw=beforeReleaseInventoryReplayTest(path,raw,releaseLuaInventoryReplayTest);

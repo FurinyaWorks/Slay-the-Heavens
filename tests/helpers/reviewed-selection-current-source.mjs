@@ -8,6 +8,8 @@ import {visualSelectionOwnerRead} from './visual-selection-source.mjs';
 import {beforeSelectionNodeNoticeSource,selectionNodeNoticePath} from './ui-selection-current-source.mjs';
 import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,readBeforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';
 import {beforeShopPurchaseOwner,shopPurchaseOwner} from './shop-deck-purchase-source.mjs';
+import {beforeHotfixShopHover} from './hotfix-shop-hover-source.mjs';
+import {readCurrentNeowSource} from './hotfix-neow-render-source.mjs';
 import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
 import {assertHotfixPortraitFeedbackCurrent} from './release-enemy-clearance-source.mjs';
 import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';
@@ -66,6 +68,7 @@ function reviewedSelectionOwners(){
 // The original replay still walks and checks its whole closure. Bind only
 // known current owners here and reread each one whenever that closure asks.
 export function reviewedSelectionRead(read=readFileSync){
+ read=readCurrentNeowSource(read);
  const readRuntime=(path,...args)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));
   const source=beforeHotfixHandFocusSource(path,raw);
@@ -87,9 +90,15 @@ export function reviewedSelectionRead(read=readFileSync){
    assert.notEqual(source,live,'fresh current production owner: '+path);
    return encoding==='utf8'?source:Buffer.from(source);
   }
-  if(path===shopPurchaseOwner||path===runCostsPath){
+  if(path===shopPurchaseOwner){
    const live=read(path,'utf8');
-   const source=path===shopPurchaseOwner?beforeShopPurchaseOwner(path,live):beforeRunCostTriage(live);
+   const prior=beforeHotfixShopHover(path,live);
+   assert.notEqual(prior,live,'fresh current production owner: '+path);
+   const source=beforeShopPurchaseOwner(path,prior);
+   return encoding==='utf8'?source:Buffer.from(source);
+  }
+  if(path===runCostsPath){
+   const source=beforeRunCostTriage(read(path,'utf8'));
    return encoding==='utf8'?source:Buffer.from(source);
   }
   const row=registered.get(path);
