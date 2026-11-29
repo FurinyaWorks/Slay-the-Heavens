@@ -1,6 +1,7 @@
 local F=dofile('tests/lua/support/game_ui_fixture.lua')
 local Run=require('abyss_run')
 local Gate=require('abyss_page_reveal')
+local native=not STS_UI_BASELINE and require('abyss_card_quality_binding').tiers~=false
 local Preview=STS_UI_CAPTURE and dofile('scripts/official-assets-preview.lua')
 local function shot(name,ui,root)
     if Preview then Preview.capture(name,ui,root,'Official configuration projected by the offline Lua Host')end
@@ -11,7 +12,7 @@ local function start(ui)
     assert(ui.mode=='map')
 end
 
-local ui,root=F.fixture(nil,nil,nil,{CursorEnter='enter',CursorExit='exit'})
+local ui,root=F.fixture(nil,nil,nil,{CursorEnter='enter',CursorExit='exit'},nil,nil,nil,nil,nil,native)
 if not STS_UI_BASELINE then
     assert(not root:GetChild('prologuePanel'),'legacy controls shipped in the official layout')
     local panel=root:GetChild('characterPanel')
@@ -87,7 +88,7 @@ if not STS_UI_BASELINE then assert(ui:start()) end
 assert(F.confirmStart(ui) and ui.run~=run and #ui.run.relics==1)
 if not STS_UI_BASELINE then
     local events={CursorDown='down',CursorUp='up'}
-    local touch,touchRoot=F.fixture(nil,nil,nil,events)
+    local touch,touchRoot=F.fixture(nil,nil,nil,events,nil,nil,nil,nil,nil,native)
     start(touch)
     touch:resize(854,480)
     assert(Run.obtainPotion(touch.run,'fire_potion'))
@@ -110,7 +111,7 @@ end
 local fadeRoot=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
 local recovering,waiting
 local fade=F.GameUI.new(fadeRoot,F.Data,F.Presentation,'click',{
-    seed=1,imageSource='static',prologue=not STS_UI_BASELINE,
+    seed=1,imageSource='static',prologue=not STS_UI_BASELINE,nativeVisuals=native,
     characterProfile=not STS_UI_BASELINE and 'full-source' or nil,
     color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end,
     presentationReady=function(intent)

@@ -4,7 +4,9 @@ import {mkdtempSync,mkdirSync,readdirSync,rmSync,readFileSync,writeFileSync} fro
 import {resolve,join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
-import {deckBrowserParts} from '../scripts/deck-ui-layout.mjs';
+import {deckBrowserParts,deckBrowserBindingSource} from '../scripts/deck-ui-layout.mjs';
+import {bindCardQuality,bindBrowserQuality,browserQualityManifest,cardQualityBindingSource} from '../scripts/card-quality-templates.mjs';
+import {bindPageMaterials,pageMaterialBindingSource} from '../scripts/page-material-templates.mjs';
 import {assertNativeUiCapacity,buildUI} from '../scripts/build-ui.mjs';
 import {buildLuaData,luaString,toLua} from '../scripts/build-lua-data.mjs';
 import {capacityProblems,powerTipSnapshots,textConflicts} from './helpers/ui-readability.mjs';
@@ -43,38 +45,60 @@ function runOfficial(t,body,marker,overrides={},official=true,refinedReleaseMons
  t.after(()=>rmSync(directory,{recursive:true,force:true}));
  buildLuaData('data',join(directory,'abyss_data.lua'));
  buildUI(directory,undefined,{officialAssets:official,nativePageLifecycle:official,refinedReleaseMonsterArt});
+ const templates=JSON.parse(readFileSync(join(directory,'game-ui-templates.json'),'utf8'));
+ if(refinedReleaseMonsterArt){
+  const names=templates.map(tree=>tree.name),ids=Object.fromEntries(names.map((name,i)=>[name,i+1])),occupied=Object.values(ids);
+  const browser=bindBrowserQuality(JSON.parse(readFileSync(join(directory,browserQualityManifest),'utf8')),ids,occupied,templates);
+  writeFileSync(join(directory,'abyss_card_quality_binding.lua'),cardQualityBindingSource(bindCardQuality(ids,occupied,templates),browser));
+  writeFileSync(join(directory,'abyss_page_material_binding.lua'),pageMaterialBindingSource(bindPageMaterials(ids,occupied,templates)));
+  writeFileSync(join(directory,'abyss_deck_browser_binding.lua'),deckBrowserBindingSource(ids.AbyssBattlePileCard,
+   deckBrowserParts.map(part=>({...part,templateIndex:ids[part.name]}))));
+  writeFileSync(join(directory,'performance_templates.lua'),'return '+toLua(names)+'\n');
+ }
  const modules=readdirSync(directory).filter(name=>name.endsWith('.lua')).map(name=>name.slice(0,-4));
  for(const name of ['abyss_data','abyss_ui_layout','abyss_ui_templates','abyss_theme','abyss_ui_profile'])assert(modules.includes(name));
  const layout=JSON.parse(readFileSync(join(directory,'game-ui.json'),'utf8'));
  const theme=JSON.parse(readFileSync(official?join(directory,'official-assets-theme.json'):'data/presentation/ui_theme.json','utf8'));
  const stage=layout.controls.find(c=>c.name==='stage');
  const battle=stage.children.find(c=>c.name==='battlePanel');
+ let standalone;
  if(refinedReleaseMonsterArt){
-  const standalone=JSON.parse(readFileSync(join(directory,'battle-ui.json'),'utf8')).controls.find(c=>c.name==='stage');
+  standalone=JSON.parse(readFileSync(join(directory,'battle-ui.json'),'utf8')).controls.find(c=>c.name==='stage');
   assert.equal(standalone.children.length,59);
   assert.equal(battle.children.length,60);
   for(const panel of [standalone,battle]){
    assertNativeUiCapacity(panel);
    const pool=panel.children.find(c=>c.name==='statusInfo').children.find(c=>c.name==='powerTips');
-   assert.equal(pool.children.length,48);
-   assert(pool.children.every(tip=>tip.children.length===3 && tip.visible===false));
+   if(panel===standalone){
+    assert.equal(pool.children.length,48);
+    assert(pool.children.every(tip=>tip.children.length===3 && tip.visible===false));
+    const template=templates.find(tree=>tree.name==='AbyssBattlePowerTip');
+    for(const tip of pool.children)assert.deepEqual(template,{...tip,name:'AbyssBattlePowerTip'},'dynamic material retains every authored power-tip field');
+   }else assert.deepEqual(pool.children,[],'current native power tips allocate only the displayed prefix');
   }
  }
- const face=battle.children.find(c=>c.name==='card1');
+ const actualFace=battle.children.find(c=>c.name==='card1');
+ const face=refinedReleaseMonsterArt?standalone.children.find(c=>c.name==='card1'):actualFace;
+ if(refinedReleaseMonsterArt){
+  const expected=structuredClone(face);
+  for(const role of ['stsReferenceBack','stsReferenceChrome','nativePlayableRim'])expected.children.find(c=>c.name===role).children=[];
+  assert.deepEqual(actualFace,expected,'native quality changes only the three passive hand mounts');
+ }
  if(official){
  const pileGrid=stage.children.find(c=>c.name==='deckPanel').children.find(c=>c.name==='pileGrid');
- const templates=JSON.parse(readFileSync(join(directory,'game-ui-templates.json'),'utf8'));
  assert.equal(pileGrid.kind,'container');
  const sort=stage.children.find(c=>c.name==='deckPanel').children.find(c=>c.name==='deckSort');
  for(const box of sort.children.slice(1))assert.ok(box.children.every(c=>c.name!=='officialButtonBacking'||c.visible===false));
 
  const pile=templates.find(c=>c.name==='AbyssBattlePileCard');
  assert.equal(pile.name,'AbyssBattlePileCard');
- const handRims=battle.children.filter(c=>/^card\d+$/.test(c.name)).map(card=>card.children.find(c=>c.name==='nativePlayableRim'));
+ const nativeHandRims=battle.children.filter(c=>/^card\d+$/.test(c.name)).map(card=>card.children.find(c=>c.name==='nativePlayableRim'));
+ if(refinedReleaseMonsterArt)for(const rim of nativeHandRims)assert.deepEqual(rim.children,[]);
+ const handRims=(standalone??battle).children.filter(c=>/^card\d+$/.test(c.name)).map(card=>card.children.find(c=>c.name==='nativePlayableRim'));
  assert.equal(handRims.length,10);
  for(const rim of handRims)assert.deepEqual(rim.children.map(c=>c.name),['softEdge','pulseEdge','pulseEdge2','pulseEdge3','pulseEdge4']);
  const rims=node=>node.name==='nativePlayableRim'?[node]:(node.children??node.controls??[]).flatMap(rims);
- const quietRims=[...rims(stage),...templates.flatMap(rims)].filter(rim=>!handRims.includes(rim));
+ const quietRims=[...rims(stage),...templates.flatMap(rims)].filter(rim=>!nativeHandRims.includes(rim));
  assert.equal(quietRims.length,29);
  for(const rim of quietRims){assert.equal(rim.visible,false);assert.deepEqual(rim.children,[]);}
  const expected=structuredClone(face);
@@ -128,6 +152,7 @@ GameUI.new=function(root,data,presentation,event,platform)
   page.SetActive=function(c,value)active[c]=value;Fixture.setEngineActive(c,value)end
  end
  platform.nativePageLifecycle=profile.nativePageLifecycle
+ if ${refinedReleaseMonsterArt} then Fixture.nativeVisualPorts(root,platform)end
  return create(root,data,presentation,event,platform)
 end
 local H=dofile('tests/lua/support/battle_gesture_fixture.lua')

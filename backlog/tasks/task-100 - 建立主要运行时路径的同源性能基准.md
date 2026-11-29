@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 10:25'
+updated_date: '2026-11-29 10:35'
 labels:
   - 待验
   - delivery-verify
@@ -73,6 +73,8 @@ Figma map native spike 独立片基于实际 cfb35869：先原样复现两场真
 2026-11-29 Owner授权单独修默认遗物分页1px真实越界，目标 hotfix/v2.1.2，基线4d629da2：先以实际生成默认/official nativePageLifecycle profile和真实renderBar首中末页实测，保留1280x720画布、12默认容量与原38x44点击区；在既有relic_view_input加入当前native位置/尺寸、画布和相邻点击区断言，原触点翻页/首尾/旧token失效断言不动，先红后只作最小位置修正。正式25槽与mobile11槽同步核查，不改点击尺寸、玩法、资源或预算；源码独审后等最终同GIL100Run和设备验收。
 
 保留 e558 为 quality 合入前的固定证据，以 #1169 b44daff 为起点接回原7个 runtime 边界和2个既有测试。保留 QualityRoots 的 cacheKey/managed/实际 root 读回、A/B/C 几何与槽位工厂、遮挡退休、handPaint 与选中动作归属；重验原 default/official help、原移动端5种释放，补真实生成 A/B/C 工厂、动态原生提示文本及菜单返回继续后的 C 档。root 单独负责基线 scope 与正式计时边界，不改质量阈值、资源门槛或正式 phase。
+
+基于实际 #1173/d5fa85da，仅修 shared official/STS closeout 的当前 quality 原生前提。先保留 runOfficial 静态48框原红，再在现有 game_ui_fixture 显式opt-in绑定实际candidate-local模板id/name及原质量/标题/提示/遗物/奖励/节点材料owner。既有已提供ports不重复创建，缺绑定立即失败；默认/历史STS_UI_BASELINE与原fixture调用不变。读取动态可见native提示控件和实际几何快照，保留全部文字/顺序/边界/五种释放/退出取消断言。验证原6个refined入口、当前STScloseout、原非refined入口和实际native文本/几何负控；不改生产、预算、runner或时限。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -159,4 +161,6 @@ card-help 已组合实际 #1172/d64de93b；冻结9个行为文件逐SHA未变，
 2026-11-29 最末UI门槛：从 ctx.paintShop 原位置提取同闭包 paintPrompt，原if整段与之前全部语句AST逐值相等；不改提示内容、原生调用顺序或门槛。实际完整 engineering 在#1173合成源码+此片通过：370模块、7068/7068测量、2061依赖边、2428职责测量，原2条历史warning不变。原生shop_entry/shop_selection/AUD08商店退役全部通过，真实refined node-ui-materials原完整1/1通过。status_help原第5项读取已隐藏旧tag/name1导致b44与前片同红；该项改读既有紧凑可见powerTip，保留易伤/只读不授予状态断言，并增+50%、同UID及旧框确为隐藏校验；其余7项逐字不改，原8项 texlua及Fengari13.5秒通过。此片无新增布局/业务功能。最终容量修复、Hosted/同包GIL/正式性能/设备门禁仍待同SHA，发布BLOCKED。
 
 v2.1.2 正式 Full 46243646506 新暴露 native-page-lifecycle 单元 owner 缺当前 View 必需的 deckUI/retireSupersededActors 端口；仅补闭合 deck 与无旧投影端口，逆替换证明原测试全文其余字节相同，原断言/错误身份/重入/只读校验/时限均未改。12 单元原6红→12绿，完整19入口默认 Node 19/19（8.67秒，含真实构建标志与实际 Warcry Host）；244 LFS 输入按已核验 oid 物化并恢复。仅测试修复，生产0行；待独立评审。最终容量、Hosted/GIL/正式性能与设备仍待验，Task状态及AC不变。
+
+v2.1.2 当前 quality 原生夹具已组合 #1176/9764，生产0行。显式opt-in按实际候选模板id/name接质量、标题、提示、遗物、奖励和节点材料，原已提供port保持；动态power tips读取真实copy/尺寸/位置，旧48静态构型及实际模板逐字段等值断言保留。字体目录先进入seed42真实商店并完成merchant/timeline后使用已创建卡面，368卡/2944版本/9568检查全部保留。原6个refined+1个非refined入口组合7/7（96.226秒，单Lua原30秒限制），当前STS closeout native/Fengari完整通过；默认原详细提示2/2、原native合同5/5、syntax/release-text1334与M1-M4变异通过。6份Lua原215个assert按顺序全保留，official测试正文逐字相同；实际copy错误/1x1几何/错绑定3负控被原断言拒绝。root预审指出native adapter强索引可能留动态parent，真实149节点房间模板销毁后先证父残留，再仅将order/parents变弱键，原生GC父/子全回收；Fengari弱表限制不作生产泄漏结论。两张素材按已核SHA物化后恢复原LFS指针，当前默认调用和STS_UI_BASELINE分支保持；等待独审/实际集成与最终Hosted、同GIL容量及正式性能/设备验收，不冒称发布PASS。
 <!-- SECTION:NOTES:END -->

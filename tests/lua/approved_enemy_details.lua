@@ -4,6 +4,7 @@ local enemyPower = dofile('tests/lua/support/monster_power_control_fixture.lua')
 local Snapshot = dofile('tests/lua/support/ui_readability_snapshot.lua')
 local Combat, Theme = H.F.Combat, H.F.Theme
 local L = Theme.layout
+local _,powerBoxes=dofile('tests/lua/support/power_tip_fixture.lua')
 local surfaces = {'hit', 'intentHit', 'hpHit'}
 local count = 0
 local capacityOnly = ... == 'capacity'
@@ -39,8 +40,7 @@ local function contents(panel)
     assert(info.visible and layer.visible and not info:GetChild('plate').visible)
     local right = Theme.canvas.base[1] / 2 - Theme.canvas.safe.x
     local top = L.battlePotions.origin[2] - L.battlePotions.size[2] / 2 - Theme.space.s
-    for i = 1, L.powerTips.rows do
-        local tip = layer:GetChild('tip' .. i)
+    for _,tip in ipairs(powerBoxes(panel))do
         if tip.visible then
             local halfW = tip.sizeDeltaX * tip.localScaleX / 2
             local halfH = tip.sizeDeltaY * tip.localScaleY / 2
@@ -178,12 +178,12 @@ test('the Three Sentries use the STS side threshold and keep the inspected actor
     local battle = Combat.new(H.F.Data, {deck = {'defend'}, enemies = enemies, encounterSource = '3 Sentries', seed = 2})
     host.run.combat = battle
     host:refresh()
-    local tip = panel:GetChild('statusInfo'):GetChild('powerTips'):GetChild('tip1')
     local geometry = require('abyss_battle_enemy_view').geometry
     local safeRight = 640 - Theme.canvas.safe.x
     for slot = 1, #enemies do
         local hit = monsterControl(panel, 'enemy' .. slot):GetChild('intentHit')
         hit.listeners.enter()
+        local tip=assert(powerBoxes(panel)[1])
         assert(ui.info and tip.visible)
         contents(panel)
         local halfW = tip.sizeDeltaX * tip.localScaleX / 2

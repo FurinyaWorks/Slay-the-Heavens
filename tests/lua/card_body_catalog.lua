@@ -11,7 +11,27 @@ local _,_,panel,_,_,_,_,root=H.setup()
 local choice=F.control(F.Templates.AbyssDeckCard):GetChild('face')
 local pile=F.control(F.Templates.AbyssBattlePileCard):GetChild('face')
 local focus=root:GetChild('deckPanel'):GetChild('cardFocus'):GetChild('face')
-local shop=root:GetChild('nodePanel'):GetChild('shopView'):GetChild('card1')
+-- Room card materials belong to the visible shelf and are acquired by its
+-- normal preparation timeline, before the catalog exercises their real text.
+local shopHost,shopRoot=F.fixture()
+shopHost.seed=42 -- Existing shop-entry replay seed; normal Run/Map generation.
+assert(F.start(shopHost))
+local Map=require('abyss_map')
+for _=1,17 do
+    local choices=Map.available(shopHost.map)
+    for _,node in ipairs(choices)do
+        if node.type=='shop' then assert(F.Nodes.enter(shopHost.run,shopHost.map,node.id));break end
+    end
+    if shopHost.run.nodeFlow then break end
+    assert(Map.choose(shopHost.map,assert(choices[1]).id))
+end
+assert(shopHost.run.nodeFlow and shopHost.run.nodeFlow.type=='shop')
+shopHost:refresh()
+assert(F.click(shopRoot,'nodePanel','merchant/talk'))
+dofile('tests/lua/support/shop_timeline.lua')(shopHost)
+local shelf=shopRoot:GetChild('nodePanel'):GetChild('shopView')
+assert(shelf.visible and shopHost.nodeUI.shopOpen and not shopHost.nodeUI.shopBusy)
+local shop=shelf:GetChild('card1')
 local hand,reward=panel:GetChild('card1'),panel:GetChild('card2')
 local fit=Display.newTextFitter()
 local bodyCount,definitions,checks=0,0,0

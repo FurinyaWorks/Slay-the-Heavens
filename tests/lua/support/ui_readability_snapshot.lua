@@ -42,6 +42,13 @@ function M.capture(name, root, layout, metadata)
         -- retains all four branches. Compare the actual normal/disabled state,
         -- never four superimposed copies of a single button caption.
         local state = spec.kind=='presetButton' and box.interactable == false and 'disabled' or 'normal'
+        if path=='/battlePanel/statusInfo/powerTips' and #(spec.children or {})==0 then
+            local material=assert(require('abyss_ui_templates').AbyssBattlePowerTip)
+            for i,tip in ipairs(box:GetChildren())do
+                assert(tip.name==material.name,'unexpected native power-tip snapshot material')
+                walk(material,tip,path..'/nativeTip'..i,x,y,sx,sy,visible)
+            end
+        end
         for _,child in ipairs(spec.children or {}) do
             local selected = spec.kind ~= 'presetButton' or not spec.states or child.name == state
             walk(child, box:GetChild(child.name), path .. '/' .. child.name, x,y,sx,sy,visible and selected)

@@ -26,18 +26,7 @@ local function setup(mobile)
     return host, ui, panel, battle, event, namedTap, drain
 end
 
-local function visibleTips(panel)
-    local detail = panel:GetChild("statusInfo")
-    local layer = detail:GetChild("powerTips")
-    local boxes = {}
-    if detail.visible and layer.visible then
-        for i = 1, L.powerTips.rows do
-            local box = layer:GetChild("tip" .. i)
-            if box.visible then boxes[#boxes + 1] = box end
-        end
-    end
-    return boxes
-end
+local _,visibleTips=dofile('tests/lua/support/power_tip_fixture.lua')
 
 local function copy(box)
     return box:GetChild("copy").text

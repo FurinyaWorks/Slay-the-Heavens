@@ -35,7 +35,7 @@ export function capacityProblems(nodes, lineHeight = 40) {
 export function powerTipSnapshots(stdout) {
   return Object.fromEntries(stdout.split(/\r?\n/).filter(line => line.startsWith('UI_READABILITY\t')).map(line => {
     const [, name, json] = line.split('\t');
-    const nodes = JSON.parse(json).nodes.filter(node => /^\/battlePanel\/statusInfo\/powerTips\/tip\d+\/copy$/.test(node.path));
+    const nodes = JSON.parse(json).nodes.filter(node => /^\/battlePanel\/statusInfo\/powerTips\/(?:tip|nativeTip)\d+\/copy$/.test(node.path));
     return [name, nodes];
   }));
 }

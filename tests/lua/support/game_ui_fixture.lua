@@ -31,8 +31,8 @@ end
 -- These methods capture no node state. Keep them as own fields so overrides
 -- and pairs/rawget see the same control shape without per-node closures.
 local Control = {}
--- The engine owns activation. Expose only the documented read-only hierarchy
--- result on controls; tests change private engine state, not native properties.
+-- The engine owns activation. Expose its documented active/hierarchy readbacks;
+-- setters and private test hooks update the same engine state.
 local engineActive = setmetatable({}, { __mode = 'k' })
 local engineAlive = setmetatable({}, { __mode = 'k' })
 local function destroyControl(control)
@@ -58,6 +58,7 @@ local controlMethods = {
     __index = function(control,key)
         nativeField(control,key)
         if key=='alive' then return engineAlive[control]~=false end
+        if key=='active' then return engineActive[control]~=false end
         if key=='activeInHierarchy' then return activeInHierarchy(control) end
         return Control[key]
     end,
@@ -73,6 +74,10 @@ function Control:GetChild(name)
     return self.children[name]
 end
 function Control:SetVisible(value) assert(type(value) == "boolean"); self.visible = value end
+function Control:SetActive(value)
+    assert(engineAlive[self]~=false,'SetActive on invalid object')
+    setEngineActive(self,value)
+end
 function Control:SetSizeDelta(width, height) NativeContract.sizeDelta(width,height); self.size = {width, height}; self.sizeDeltaX, self.sizeDeltaY = width, height end
 function Control:SetLocalScale(x, y, z) self.scale = {x, y, z}; self.localScaleX, self.localScaleY = x, y end
 function Control:SetAnchoredPosition(x, y)
@@ -206,6 +211,83 @@ local function deckBrowser()
         end,
     }
 end
+-- Explicit current-template fixture port. Legacy/static callers do not opt in.
+local function nativeVisualPorts(stage,platform)
+    local names=require('performance_templates')
+    local binding=require('abyss_card_quality_binding')
+    local materials=require('abyss_page_material_binding')
+    local seen={}
+    for index,name in ipairs(names)do
+        assert(type(name)=='string' and NativeTemplates[name] and not seen[name],'invalid native fixture template '..tostring(index))
+        seen[name]=index
+    end
+    local function part(value)
+        assert(type(value)=='table' and names[value.templateIndex]==value.name and NativeTemplates[value.name],
+            'native fixture template name/index mismatch')
+    end
+    for _,tier in ipairs({'history','A','B','C'})do
+        local parts=assert(binding.tiers and binding.tiers[tier],'missing native quality tier '..tier)
+        assert(#parts==3)
+        for _,value in ipairs(parts)do part(value)end
+    end
+    for _,tier in ipairs({'A','B','C'})do
+        local parts=assert(binding.browser and binding.browser[tier],'missing native browser tier '..tier)
+        assert(#parts==5)
+        for _,value in ipairs(parts)do part(value)end
+    end
+    assert(names[browserBinding.templateIndex]=='AbyssBattlePileCard')
+    for _,value in ipairs(BrowserParts)do part(value)end
+    for _,group in ipairs(assert(materials.groups))do for _,value in ipairs(group.parts)do part(value)end end
+    for _,key in ipairs({'powerTip','rewardBag','relicShape'})do part(materials[key])end
+    for _,value in pairs(assert(materials.roomScenery))do part(value)end
+    local serial=0
+    -- These indexes must not own retired grid items or dynamic mounts.
+    local order,parents=setmetatable({},{__mode='k'}),setmetatable({},{__mode='k'})
+    local function fill(node)
+        function node:SetFillUnused()self.fill=nil end
+        function node:SetFillHorizontal(dir,amount)self.fill={dir,amount}end
+        function node:SetPivot(x,y)self.pivot={x,y}end
+        for _,child in ipairs(node:GetChildren())do fill(child)end
+    end
+    local function create(index,parent,name)
+        assert(names[index]==name and NativeTemplates[name],'unbound native fixture allocation')
+        -- Native template instances are appended in creation order. The shared
+        -- mock stores children in a hash; retain that order for material rows.
+        if not parents[parent] then
+            parents[parent]=true
+            local children=parent.GetChildren
+            function parent:GetChildren()
+                local rows=children(self)
+                table.sort(rows,function(a,b)return assert(order[a])<assert(order[b])end)
+                return rows
+            end
+        end
+        local box=control(NativeTemplates[name],parent);fill(box)
+        serial=serial+1;order[box]=serial;parent.children['nativeVisual'..serial]=box
+        return box
+    end
+    local function destroy(box)
+        for key,child in pairs(box.parent.children)do if child==box then box.parent.children[key]=nil;break end end
+        order[box]=nil;destroyControl(box)
+    end
+    local factory=platform.visualQualityFactory
+    if factory==nil then factory=assert(require('abyss_card_quality_factory').new(stage,create,destroy,binding))end
+    platform.visualQualityFactory=factory
+    platform.visualQualityDevice=platform.visualQualityDevice or (platform.touchScreen and platform.touchScreen() and 'mobile' or 'pc')
+    platform.imageFillRight=platform.imageFillRight or 'right'
+    if platform.titleMaterial==nil then platform.titleMaterial=assert(require('abyss_title_material').new(stage,materials,create,destroy))end
+    if platform.powerTipMaterial==nil then platform.powerTipMaterial=assert(require('abyss_power_tip_material').new(stage,materials.powerTip,create,destroy))end
+    if platform.relicShapes==nil then platform.relicShapes=assert(require('abyss_relic_shapes').new(materials.relicShape,create,destroy))end
+    if platform.rewardMaterial==nil then platform.rewardMaterial=assert(require('abyss_reward_material').new(stage,materials.rewardBag,create,destroy,platform.relicShapes))end
+    platform.nodeCardMaterials=platform.nodeCardMaterials or {readOnlyParts=factory.readOnlyParts,createReadOnlyPart=factory.createReadOnlyPart,destroy=destroy}
+    platform.nodeRoomScenery=platform.nodeRoomScenery or {templates=materials.roomScenery,instantiate=create,destroy=destroy}
+    platform.deckBrowser=platform.deckBrowser or deckBrowser()
+    local profile=require('abyss_ui_profile')
+    assert(platform.nativePageLifecycle==nil or platform.nativePageLifecycle==profile.nativePageLifecycle)
+    platform.nativePageLifecycle=profile.nativePageLifecycle
+    return platform
+end
+
 -- Replay cases that exercise the predecessor's native Grid callbacks opt in.
 local function legacyPileGrid(panel)
     local old=panel:GetChild('pileGrid')
@@ -223,16 +305,17 @@ local function withMonsterActors(platform)
     return platform
 end
 local function newGameUI(root,data,presentation,event,platform)
+    if platform.nativeVisuals then nativeVisualPorts(root,platform)end
     return GameUI.new(root,data,presentation,event,withMonsterActors(platform))
 end
 -- Rule and gesture suites start on the map directly; prologue suites pass prologue = true.
-local function fixture(data, settle, music, cursorEvents, prologue, sound, pointer, controllerApi, browserFactory)
+local function fixture(data, settle, music, cursorEvents, prologue, sound, pointer, controllerApi, browserFactory, nativeVisuals)
     local canvas = control({ children = Layout })
     local root = Viewport.apply(canvas, 1280, 720)
-    if not browserFactory then legacyPileGrid(root:GetChild('deckPanel')) end
-    local ui = GameUI.new(root, data or Data, Presentation, "click",
+    if not browserFactory and not nativeVisuals then legacyPileGrid(root:GetChild('deckPanel')) end
+    local ui = newGameUI(root, data or Data, Presentation, "click",
         { seed = 1, nativeMonsterArtEnabled=require('abyss_art_features').flags.monsters, monsterActors=monsterActors(), imageTypes={basic=1,stretch=2}, imageSource = "static", color = function(r,g,b,a) return { r=r,g=g,b=b,a=a } end, settle = settle, music = music, cursorEvents = cursorEvents,
-          prologue = prologue == true, sound = sound, cursorPosition = pointer and pointer.position,
+          nativeVisuals=nativeVisuals,prologue = prologue == true, sound = sound, cursorPosition = pointer and pointer.position,
           touchScreen = pointer and pointer.touchScreen, readNeowHistory = pointer and pointer.readNeowHistory, keyEvents = pointer and pointer.keyEvents, controllerApi=controllerApi, deckBrowser=browserFactory })
     root.ui = ui
     return ui, root
@@ -343,6 +426,7 @@ end
 return {
     GameUI = {new=newGameUI},
     withMonsterActors = withMonsterActors,
+    nativeVisualPorts = nativeVisualPorts,
     Combat = Combat,
     Nodes = Nodes,
     Data = Data,
