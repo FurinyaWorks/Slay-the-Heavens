@@ -182,5 +182,27 @@ test('nested hand render cannot leave chrome on a slot rebound during hover pain
         'older hover paint won after a nested hand render rebound the slot')
 end)
 
+test('nested hand render keeps replacement content when retiring a drag', function()
+    if Theme.presentationProfile ~= 'official-assets-first' then return end
+    local host, ui, _, event, _, _, box = fixture({'defend','shrug_it_off'})
+    local hand = host.run.combat.hand
+    local card = box(1)
+    local replacement = box(2):GetChild('name').text
+    assert(replacement ~= card:GetChild('name').text)
+    event('card1','down',1);event('card1','drag',1,0,0)
+    assert(ui.gesture and ui.gesture.moving)
+    local visible = card.SetVisible
+    local rebound = false
+    function card:SetVisible(...)
+        visible(self,...)
+        if rebound then return end
+        rebound = true
+        hand[1],hand[2] = hand[2],hand[1]
+        ui:render(true)
+    end
+    event('dragLayer','down',1)
+    assert(rebound and card:GetChild('name').text == replacement, 'retired drag repainted a rebound slot')
+end)
+
 assert(failed == 0, failed .. ' hand focus regressions')
 print('BATTLE_HAND_FOCUS_PASS')
