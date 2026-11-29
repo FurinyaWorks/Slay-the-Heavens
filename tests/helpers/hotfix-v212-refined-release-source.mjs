@@ -43,6 +43,11 @@ const audioPolicySuccessor=Object.freeze({
 });
 
 
+// #1148 added the five production browser template IDs to the local native mock.
+// The live mock keeps them; only the older historical receipt receives the exact predecessor.
+const nativeFixturePath='tests/helpers/native-toolchain-fixture.mjs';
+const nativeFixtureSuccessor=Object.freeze({"after":{"sha256":"72d1beea3def376b09a782096c5884aaa470e8b57b330e4eb119fec1df06f8b0","gitBlob":"ddaa279af71e8e58236fdf670de7c3fb3f761fbf"},"before":{"sha256":"122a5f50447393074aeaa7ab3f4bda828b343436e85b53db1baf67f93869ec92","gitBlob":"be174c8cd830feb024be05590f31426aa0cc7b49"},"inverse":[[64,3,["  AbyssSelectionHalfTriangle:1073741852,AbyssBattlePileCard:1073741853,AbyssForgeCard:1073741854};"]]]});
+
 function uniformText(source){
  if(typeof source!=='string')return null;
  const lf=source.replaceAll('\r\n','\n');
@@ -50,6 +55,8 @@ function uniformText(source){
 }
 const matches=(source,{sha256:sha,gitBlob})=>source!==null&&sha256(source)===sha&&blob(source)===gitBlob;
 assert.deepEqual(audioPolicySuccessor.before,owners[audioPath][0].after,'audio policy predecessor matches the linked Hotfix cohort');
+assert.deepEqual(nativeFixtureSuccessor.before,owners[nativeFixturePath][0].after,'native fixture predecessor matches the linked Hotfix cohort');
+const nativeFixtureSteps=[nativeFixtureSuccessor,...owners[nativeFixturePath]];
 function inverse(path,source,step){
  assert(matches(source,step.after),'exact new Hotfix refined Release input: '+path);
  const lines=source.split('\n');
@@ -85,18 +92,19 @@ export function hotfixRefinedPriorRead(read,rawRead=read,requireCurrent=false){
   try{observed.set(path,rawRead(path,'utf8'));}catch(error){missing.set(path,error);}
  }
  // An old, unmodified detached view is still authenticated by the original guard.
- if(!requireCurrent&&!paths.some(path=>matches(uniformText(observed.get(path)),owners[path][0].after)))return read;
+ if(!requireCurrent&&!paths.some(path=>matches(uniformText(observed.get(path)),path===nativeFixturePath?nativeFixtureSuccessor.after:owners[path][0].after)))return read;
  const audioSteps=matches(uniformText(observed.get(audioPath)),audioPolicySuccessor.after)
   ?[audioPolicySuccessor,...owners[audioPath]]:owners[audioPath];
  for(const path of [...paths,...companionPaths]){
   if(missing.has(path))throw new Error('missing linked Hotfix refined Release owner: '+path,{cause:missing.get(path)});
-  const identity=path===audioPath?audioSteps[0].after:Object.hasOwn(owners,path)?owners[path][0].after:unchanged[path];
+  const identity=path===audioPath?audioSteps[0].after:path===nativeFixturePath?nativeFixtureSteps[0].after:
+   Object.hasOwn(owners,path)?owners[path][0].after:unchanged[path];
   assert(matches(uniformText(observed.get(path)),identity),'fresh complete integration source: refined Release '+path);
  }
  return (path,encoding)=>{
   if(!observed.has(path))return read(path,encoding);
   const raw=rawRead(path,encoding);
   assert.equal(raw,observed.get(path),'Hotfix refined Release owner changed during reread: '+path);
-  return Object.hasOwn(owners,path)?project(path,raw,path===audioPath?audioSteps:owners[path]):raw;
+  return Object.hasOwn(owners,path)?project(path,raw,path===audioPath?audioSteps:path===nativeFixturePath?nativeFixtureSteps:owners[path]):raw;
  };
 }
