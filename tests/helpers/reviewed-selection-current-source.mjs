@@ -1,4 +1,5 @@
 import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';
+import {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import assert from 'node:assert/strict';
 import {assertCurrentMatchTimerSource} from './release-closure-fixture-source.mjs';
 import {readFileSync} from 'node:fs';
@@ -80,8 +81,9 @@ export function reviewedSelectionRead(read=readFileSync){
  read=readCurrentNeowSource(read);
  const readRuntime=(path,...args)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));
-  const reading=beforeHotfixCardReadingSource(path,raw);
-  if(hotfixCardReadingOwns(path))assert.notEqual(reading,raw,'fresh current production owner: '+path);
+  const feedback=beforeCurrentHotfixFeedbackPublication(path,raw);
+  const reading=beforeHotfixCardReadingSource(path,feedback);
+  if(hotfixCardReadingOwns(path))assert.notEqual(reading,feedback,'fresh current production owner: '+path);
   const source=beforeHotfixHandFocusSource(path,reading);
   if(hotfixHandFocusPriorSha256(path))assert.notEqual(source,reading,'fresh current production owner: '+path);
   return source;

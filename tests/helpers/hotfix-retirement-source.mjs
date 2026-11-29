@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
+import {beforeCurrentHotfixFeedbackPublication,beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 
 // The current retirement owners have different bytes from the reviewed replay.
 // Restore only the exact predecessor without changing the original receipts.
@@ -343,6 +344,7 @@ const retirementSources=Object.freeze({
 export function beforeHotfixRetirementSource(path,raw){
  const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];
  if(!receipt)return raw;
+ raw=beforeHotfixFeedbackPublication(path,raw);
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
  if(typeof source!=='string'||buffered&&!Buffer.from(source).equals(raw))return raw;
  const lf=source.replaceAll('\r\n','\n');
@@ -357,8 +359,11 @@ export function beforeHotfixRetirementSource(path,raw){
 export function readCurrentRetirementSource(read){
  return (path,...args)=>{
   const raw=read(path,...args);
-  const source=beforeHotfixRetirementSource(path,raw);
-  if(Object.hasOwn(retirementSources,path))assert.notStrictEqual(source,raw,'fresh current production owner: '+path+' (production source)');
-  return source;
+  if(!Object.hasOwn(retirementSources,path))return raw;
+  const current=beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: ');
+  const source=beforeHotfixRetirementSource(path,current);
+  assert.notStrictEqual(source,current,'fresh current production owner: '+path+' (production source)');
+  // The next reader still needs the raw input when it verifies the newer owner.
+  return current===raw?source:raw;
  };
 }

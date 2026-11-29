@@ -146,6 +146,22 @@ function M.install(owner, ownership, host, dependencies)
         if not deferRender then owner:render() end
         if changed and host.options.onChange then host.options.onChange(owner) end
     end
+    local function refreshAfterFeedback(failure,sameBattle)
+        local publish=host.options.publishFeedback
+        if failure or not sameBattle or not publish then return refresh(failure~='cancelled') end
+        reconcileSelection()
+        local run,battle,prior=owner.run,owner.run.combat,owner.completedRender
+        local ok,why=pcall(publish,owner)
+        -- Native callbacks may have completed a paint, started another action
+        -- or retired the view. Recover an unpublished result only while owned.
+        if owner.completedRender==prior and not owner.busy and owner.run==run and run.combat==battle
+            and not host.monsterSurfaces.engineDestroyed then owner:render() end
+        if not ok then
+            if not owner.feedback.busy then error(why,0) end
+            -- Raising into the retired feedback driver would cancel its successor.
+            print("ABYSS_FEEDBACK previous_host_refresh_failed " .. tostring(why))
+        end
+    end
     local function perform(command, origin, clearPlayedSelection, commandContext)
         if inputCovered()then return false,'panel_hidden' end
         local battle = owner.run.combat
@@ -408,7 +424,7 @@ function M.install(owner, ownership, host, dependencies)
     function owner.claimPotionReward(_) return processPotionReward(true) end
     function owner.skipPotionReward(_) return processPotionReward(false) end
     return {
-        refresh=refresh, perform=perform, helpContextChanged=helpContextChanged, helpPointerChanged=helpPointerChanged, fireHelp=fireHelp,
+        refresh=refresh, refreshAfterFeedback=refreshAfterFeedback, perform=perform, helpContextChanged=helpContextChanged, helpPointerChanged=helpPointerChanged, fireHelp=fireHelp,
         updateHelp=updateHelp, animateRewardCards=animateRewardCards, updateRewardCards=updateRewardCards, claimCard=claimCard, selectCombatCard=selectCombatCard,
         potionBinding=potionBinding, beginPotionAim=beginPotionAim, potionTargetReady=potionTargetReady, potionRewardNotice=potionRewardNotice, processPotionReward=processPotionReward
     }

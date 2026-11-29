@@ -1280,6 +1280,117 @@ const mapRoomRuntimeContinuation=Object.freeze({
  ]
 });
 
+const feedbackClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "4b871b848be568d22be0bd8159b3ebcde5834e5bf1ec7879539a913fcd2965dc",
+ "beforeBlob": "3d0b06ac65e86122969785493f6f7de6fd4f1d14",
+ "afterSha256": "98be527e12cff440da70614239647b355aa8b93a82d0323c42291286a1dcd7be",
+ "afterBlob": "a965595e3778b89ac8a9bb0e98a00030e7abdfe0",
+ "hunks": [
+  {
+   "at": 0,
+   "before": "import assert from 'node:assert/strict';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {exactSourceMatches} from './source-fingerprint.mjs';",
+   "after": "import assert from 'node:assert/strict';\nimport {beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {exactSourceMatches} from './source-fingerprint.mjs';"
+  },
+  {
+   "at": 2598,
+   "before": "}\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n for(const row of matchTimerBackflow)if(row.path===path)\n  raw=beforeReleaseInventoryReplayTest(path,beforeHotfixRetirementSource(path,raw),row);",
+   "after": "}\nexport function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){\n raw=beforeHotfixFeedbackPublication(path,raw);\n for(const row of matchTimerBackflow)if(row.path===path)\n  raw=beforeReleaseInventoryReplayTest(path,beforeHotfixRetirementSource(path,raw),row);"
+  }
+ ]
+});
+const feedbackSelectionContinuation=Object.freeze({
+ "path": "tests/helpers/reviewed-selection-current-source.mjs",
+ "beforeSha256": "68e1c3add9fadde0532743d3ea44a88fff37797dabdad99ca8011cc92ad212b3",
+ "beforeBlob": "ddff03c2db2be7868d7db7a41724ae76da315195",
+ "afterSha256": "ad8ec431fdd2bb7682847d2017b84713be998084f5bc7729e93539467071509d",
+ "afterBlob": "031928523289e681dd7f8f6e6ae7f02f89f95516",
+ "hunks": [
+  {
+   "at": 0,
+   "before": "import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';\nimport assert from 'node:assert/strict';\nimport {assertCurrentMatchTimerSource} from './release-closure-fixture-source.mjs';",
+   "after": "import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';\nimport {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';\nimport assert from 'node:assert/strict';\nimport {assertCurrentMatchTimerSource} from './release-closure-fixture-source.mjs';"
+  },
+  {
+   "at": 81,
+   "before": " const readRuntime=(path,...args)=>{\n  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));\n  const reading=beforeHotfixCardReadingSource(path,raw);\n  if(hotfixCardReadingOwns(path))assert.notEqual(reading,raw,'fresh current production owner: '+path);\n  const source=beforeHotfixHandFocusSource(path,reading);\n  if(hotfixHandFocusPriorSha256(path))assert.notEqual(source,reading,'fresh current production owner: '+path);",
+   "after": " const readRuntime=(path,...args)=>{\n  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));\n  const feedback=beforeCurrentHotfixFeedbackPublication(path,raw);\n  const reading=beforeHotfixCardReadingSource(path,feedback);\n  if(hotfixCardReadingOwns(path))assert.notEqual(reading,feedback,'fresh current production owner: '+path);\n  const source=beforeHotfixHandFocusSource(path,reading);\n  if(hotfixHandFocusPriorSha256(path))assert.notEqual(source,reading,'fresh current production owner: '+path);"
+  }
+ ]
+});
+const feedbackClearanceContinuation=Object.freeze({
+ "path": "tests/helpers/release-enemy-clearance-source.mjs",
+ "beforeSha256": "41172e56cab132ab1674bbc5d2eb22cc9320443a11a5b6345eebefda7c4af025",
+ "beforeBlob": "ec811ec8e6b5d3f4842db62e5a80412f595a9489",
+ "afterSha256": "613f7c3c3f60de0e224f25757205414f52e5b6244f7fbde7ac88c61a81f86d96",
+ "afterBlob": "d22acca9f366189a244fc309398a5e2e887fdc2f",
+ "hunks": [
+  {
+   "at": 0,
+   "before": "import assert from 'node:assert/strict';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {exactSourceMatches} from './source-fingerprint.mjs';",
+   "after": "import assert from 'node:assert/strict';\nimport {beforeHotfixFeedbackPublication,hotfixFeedbackPublicationIdentity} from './hotfix-feedback-publication-source.mjs';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {exactSourceMatches} from './source-fingerprint.mjs';"
+  },
+  {
+   "at": 524,
+   "before": "\nexport function releaseEnemyClearanceIdentity(path,source) {\n const hotfix=hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);\n if(hotfix)return hotfix;",
+   "after": "\nexport function releaseEnemyClearanceIdentity(path,source) {\n const feedback=hotfixFeedbackPublicationIdentity(path,source);\n if(feedback)return feedback;\n const hotfix=hotfixCardReadingIdentity(path,source)??hotfixHandFocusIdentity(path,source);\n if(hotfix)return hotfix;"
+  },
+  {
+   "at": 534,
+   "before": "\nexport function releaseEnemyClearanceStage(path,source) {\n source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,source));\n const row=Object.hasOwn(changes,path)&&changes[path];\n if(!row||typeof source!=='string')return undefined;",
+   "after": "\nexport function releaseEnemyClearanceStage(path,source) {\n source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,source)));\n const row=Object.hasOwn(changes,path)&&changes[path];\n if(!row||typeof source!=='string')return undefined;"
+  },
+  {
+   "at": 744,
+   "before": "\nexport function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,raw));\n if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);\n raw=restoreReleaseInput(path,raw,Object.hasOwn(successorInputs,path)&&successorInputs[path]);",
+   "after": "\nexport function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,raw)));\n if(path==='tests/runtime-ui-hotpaths.test.mjs')raw=beforeStableBattleBackflow(path,raw);\n raw=restoreReleaseInput(path,raw,Object.hasOwn(successorInputs,path)&&successorInputs[path]);"
+  }
+ ]
+});
+const feedbackEntranceContinuation=Object.freeze({
+ "path": "tests/helpers/ui-selection-current-source.mjs",
+ "beforeSha256": "cd5abd75a858ea98e67388951f0d70983e57aa9cc6458894b6e94b4e99f812c9",
+ "beforeBlob": "e13c08ede6ae772a39404a39d0c2e65b98e444e1",
+ "afterSha256": "79cec7a62f06138a36446e7f1e280f16ef63202929c18921035eb4d61d84bb52",
+ "afterBlob": "18cfdae3ce53e9a57b9b6352437363e7d3aa96b3",
+ "hunks": [
+  {
+   "at": 0,
+   "before": "import assert from 'node:assert/strict';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {exactSourceMatches} from './source-fingerprint.mjs';",
+   "after": "import assert from 'node:assert/strict';\nimport {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';\nimport {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {exactSourceMatches} from './source-fingerprint.mjs';"
+  },
+  {
+   "at": 907,
+   "before": " const readCurrent=(path,encoding)=>{\n  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));\n  return project(path,assertHotfixCardReadingCurrent(path,raw));\n };\n return (path,encoding)=>{",
+   "after": " const readCurrent=(path,encoding)=>{\n  const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));\n  assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: '));\n  return project(path,raw);\n };\n return (path,encoding)=>{"
+  }
+ ]
+});
+const feedbackRetirementContinuation=Object.freeze({
+ "path": "tests/helpers/hotfix-retirement-source.mjs",
+ "beforeSha256": "ef38529681d386dfa98efbfc4e9d4a13ff4f8a9e23d41f8768df17d57bc225e6",
+ "beforeBlob": "96bc8aa4591a8ecbcaf3c28d4e3a4e8655820531",
+ "afterSha256": "82cd55bcd4a77b2e4d5b979f9623df8e00747f18ea057d52c1658d01410ef111",
+ "afterBlob": "2a8836191b313ab689be61a4eca75746c3cfad3e",
+ "hunks": [
+  {
+   "at": 1,
+   "before": "import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {exactSourceMatches} from './source-fingerprint.mjs';\n\n// The current retirement owners have different bytes from the reviewed replay.",
+   "after": "import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {exactSourceMatches} from './source-fingerprint.mjs';\nimport {beforeCurrentHotfixFeedbackPublication,beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';\n\n// The current retirement owners have different bytes from the reviewed replay."
+  },
+  {
+   "at": 344,
+   "before": " const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];\n if(!receipt)return raw;\n const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;\n if(typeof source!=='string'||buffered&&!Buffer.from(source).equals(raw))return raw;",
+   "after": " const receipt=Object.hasOwn(retirementSources,path)&&retirementSources[path];\n if(!receipt)return raw;\n raw=beforeHotfixFeedbackPublication(path,raw);\n const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;\n if(typeof source!=='string'||buffered&&!Buffer.from(source).equals(raw))return raw;"
+  },
+  {
+   "at": 359,
+   "before": " return (path,...args)=>{\n  const raw=read(path,...args);\n  const source=beforeHotfixRetirementSource(path,raw);\n  if(Object.hasOwn(retirementSources,path))assert.notStrictEqual(source,raw,'fresh current production owner: '+path+' (production source)');\n  return source;\n };\n}",
+   "after": " return (path,...args)=>{\n  const raw=read(path,...args);\n  if(!Object.hasOwn(retirementSources,path))return raw;\n  const current=beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: ');\n  const source=beforeHotfixRetirementSource(path,current);\n  assert.notStrictEqual(source,current,'fresh current production owner: '+path+' (production source)');\n  // The next reader still needs the raw input when it verifies the newer owner.\n  return current===raw?source:raw;\n };\n}"
+  }
+ ]
+});
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -1318,8 +1429,13 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/hotfix-card-reading-source.mjs':'4562f347faafef8a4eca5a471f373a12b891e71bf7d816038349f48168f89393',
  ...Object.fromEntries(cardReadingReplayContinuations.map(row=>[row.path,row.afterSha256])),
  ...Object.fromEntries(retirementReplayContinuations.map(row=>[row.path,row.afterSha256])),
- 'tests/helpers/hotfix-retirement-source.mjs':'ef38529681d386dfa98efbfc4e9d4a13ff4f8a9e23d41f8768df17d57bc225e6',
+ [feedbackRetirementContinuation.path]:feedbackRetirementContinuation.afterSha256,
  'tests/helpers/replay-reviewed-selection.mjs':'11050a9a7a6e5745e79a47812a5bca202bb72ffb299bcc2513909d7fb1cdca5d',
+ [feedbackClosureContinuation.path]:feedbackClosureContinuation.afterSha256,
+ [feedbackSelectionContinuation.path]:feedbackSelectionContinuation.afterSha256,
+ [feedbackClearanceContinuation.path]:feedbackClearanceContinuation.afterSha256,
+ [feedbackEntranceContinuation.path]:feedbackEntranceContinuation.afterSha256,
+ 'tests/helpers/hotfix-feedback-publication-source.mjs':'81422fdfa0283434b243c6431cf56d62fab2993a794de6908fa13986c1ea513d',
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -1581,6 +1697,11 @@ function beforeApprovedEntranceMemoFixture(path,raw){
 }
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,feedbackClosureContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,feedbackSelectionContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,feedbackClearanceContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,feedbackEntranceContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,feedbackRetirementContinuation);
  raw=beforeHotfixRetirementSource(path,raw);
  for(const row of retirementReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,mapRoomRuntimeContinuation);
