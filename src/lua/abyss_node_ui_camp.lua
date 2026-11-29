@@ -135,6 +135,20 @@ local function warmWindowReady(source, bindings)
     return true
 end
 
+local function preview(ctx, picker, selected)
+    local before, after = picker:GetChild('before'), picker:GetChild('after')
+    local upgraded = copy(selected)
+    upgraded.upgrades = (selected.upgrades or (selected.upgraded and 1 or 0)) + 1
+    upgraded.upgraded = true
+    ctx.fillCard(before, selected.cardId, selected.upgraded, { instance = selected, inspectOnly = true })
+    ctx.fillCard(after, selected.cardId, true, { instance = upgraded, inspectOnly = true })
+    before:SetAnchoredPosition(L.previewBefore[1], L.previewBefore[2])
+    after:SetAnchoredPosition(L.previewAfter[1], L.previewAfter[2])
+    before:SetLocalScale(L.previewScale, L.previewScale, 1)
+    after:SetLocalScale(L.previewScale, L.previewScale, 1)
+    picker:GetChild('arrow'):SetAnchoredPosition(L.arrow[1], L.arrow[2])
+end
+
 function M.new(ctx)
     local owner, state = ctx.self, {}
     local picker = ctx.child('pickerView')
@@ -452,20 +466,6 @@ function M.new(ctx)
         if list == source then paintWarmFaces(source) end
     end
 
-    local function preview(selected)
-        local before, after = picker:GetChild('before'), picker:GetChild('after')
-        local upgraded = copy(selected)
-        upgraded.upgrades = (selected.upgrades or (selected.upgraded and 1 or 0)) + 1
-        upgraded.upgraded = true
-        ctx.fillCard(before, selected.cardId, selected.upgraded, { instance = selected, inspectOnly = true })
-        ctx.fillCard(after, selected.cardId, true, { instance = upgraded, inspectOnly = true })
-        before:SetAnchoredPosition(L.previewBefore[1], L.previewBefore[2])
-        after:SetAnchoredPosition(L.previewAfter[1], L.previewAfter[2])
-        before:SetLocalScale(L.previewScale, L.previewScale, 1)
-        after:SetLocalScale(L.previewScale, L.previewScale, 1)
-        picker:GetChild('arrow'):SetAnchoredPosition(L.arrow[1], L.arrow[2])
-    end
-
     function state.render(_, node)
         ensureSession()
         if list and list.grid == scroll and scroll.visible then list.progress = scroll.scrollProgress or 0 end
@@ -482,7 +482,7 @@ function M.new(ctx)
         show(shade, true)
         if selected then
             suspendList()
-            preview(selected)
+            preview(ctx, picker, selected)
         else
             renderList(owner.upgradeRows)
         end

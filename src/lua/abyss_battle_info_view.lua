@@ -196,6 +196,24 @@ local function paintCardTips(material,panel, rows, anchor, beginCompact, finishC
     finishCompact(panel,layer,index,false)
 end
 
+local function powerAnchor(battle, info)
+    if info.index == 0 then
+        local x, y = table.unpack(L.player.position)
+        local size = L.player.portrait
+        return x + size / 2 + S.l, 1, y + UnitView.noticeLift(battle.player, size, y, true) + size / 2
+    end
+    local g = EnemyView.geometry(battle.enemies[info.index])
+    local width = Theme.canvas.base[1]
+    local scale = width / 1920
+    local right = g.hitX + g.hitWidth / 2
+    local rightEdge = right + 20 * scale
+    local safeRight = width / 2 - Theme.canvas.safe.x
+    -- STS AbstractMonster.renderTip chooses a side at TIP_X_THRESHOLD.
+    -- The native tooltip is wider, so it also must fit before the safe edge.
+    if right + width / 2 < 1544 * scale and rightEdge + P.width <= safeRight then return rightEdge, 1, g.hitY end
+    return g.hitX - g.hitWidth / 2 - 60 * scale, -1, g.hitY
+end
+
 function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, picture, material)
     local textStyles={}
     local function readingSize(control,name,font)
@@ -413,24 +431,6 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
         end
         label:SetVisible(info.pages > 1)
         page:SetVisible(info.pages > 1 and not info.transient)
-    end
-
-    local function powerAnchor(battle, info)
-        if info.index == 0 then
-            local x, y = table.unpack(L.player.position)
-            local size = L.player.portrait
-            return x + size / 2 + S.l, 1, y + UnitView.noticeLift(battle.player, size, y, true) + size / 2
-        end
-        local g = EnemyView.geometry(battle.enemies[info.index])
-        local width = Theme.canvas.base[1]
-        local scale = width / 1920
-        local right = g.hitX + g.hitWidth / 2
-        local rightEdge = right + 20 * scale
-        local safeRight = width / 2 - Theme.canvas.safe.x
-        -- STS AbstractMonster.renderTip chooses a side at TIP_X_THRESHOLD.
-        -- The native tooltip is wider, so it also must fit before the safe edge.
-        if right + width / 2 < 1544 * scale and rightEdge + P.width <= safeRight then return rightEdge, 1, g.hitY end
-        return g.hitX - g.hitWidth / 2 - 60 * scale, -1, g.hitY
     end
 
     local function beginCompact(panel)

@@ -305,6 +305,14 @@ local function retireCoveredActivation(view,current,revision)
     return view:retireCovered(current)
 end
 
+local function battleActivation(self,run,deckOpen,potionOpen,blocked)
+    local active=self.mode=='battle' and not deckOpen and not potionOpen and not blocked
+    if active and run and run.phase=='combat' then active=self.deckUI:retireBrowserForBattle() end
+    local retiring=self.deckUI.battleBrowserRetirement==true
+    self.battleUI.qualityHandCovered=fullScreenHandCover(self,run,deckOpen) or retiring
+    return active,retiring
+end
+
 function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResources,nativePageLifecycle)
     local syncNative=nativePageLifecycle==true and NativePages.new(child,self) or nil
     local function refreshMapVisibility(run,deckOpen,blocked)
@@ -324,10 +332,7 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             if syncNative then syncNative(run) end
             menu:SetVisible(inMenu and not self.characterOpen and not self.easterEggOpen)
             if not retireSupersededProjection(self,run) then return nil,false end
-            local active=self.mode=='battle' and not deckOpen and not potionOpen and not blocked
-            if active and run and run.phase=='combat' then active=self.deckUI:retireBrowserForBattle() end
-            local retiring=self.deckUI.battleBrowserRetirement==true
-            self.battleUI.qualityHandCovered=fullScreenHandCover(self,run,deckOpen) or retiring
+            local active,retiring=battleActivation(self,run,deckOpen,potionOpen,blocked)
             local recover=stableBattleRecovery(self,run,active)
             -- Mounted combat paints once after native visibility and presentation callbacks.
             -- An inactive battle behind the map has no projection to refresh.

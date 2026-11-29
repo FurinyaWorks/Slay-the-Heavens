@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-29 08:39'
+updated_date: '2026-11-29 09:30'
 labels:
   - 待验
   - delivery-verify
@@ -145,4 +145,6 @@ Figma map native spike 已实证收口：cfb35869 原入口在两场真实胜利
 2026-11-29 布局数量片定向14/14通过，原重叠行/越界点击区两负控、真实4幕地图滚动与焦点检查保留。新增cardFocus恰移除49装饰控件，扣除此批准增量后旧61 hosts/2940 layout/2989 total断言不变，所有文本/输入/图标逐项同值及幂等检查保持。遗物栏严格12槽+previous/next，无额外未知控件；独立新增牌面与未知分页控件两变异均拒绝。生产未改；默认真实renderBar左箭头1px边界已向协调者报告并获授权另片修，不把本片14项通过当作该问题解决。最终Hosted/GIL、同包100Run和设备仍待验，TASK状态/AC不变。
 
 v2.1.2 默认遗物翻页几何已收敛：真实 renderBar 的 previous 在第2/3页左缘 -641 越过1280画布 -640；仅将 ui_theme 的 layout.relicView.bar.origin[0] 从 -584 改为 -583，保留12槽、38步进及38×44触点，正式桌面/移动独立origin不变。新增原 relic_view_input 几何断言先红（默认1失败、正式1通过），修复后原输入/拥有遗物/布局3文件共10/10通过；实际默认/正式桌面/正式移动首中末9组均无越界或重叠，正式两profile与修前逐值相同。原生正例与回退坐标、缩小目标、扩画布、单挪箭头4个变异均按预期通过或拒绝；原触点、陈旧touch、末槽tray、地图HUD/点击带断言保留。最终源码基于 b7778be151d2c408a6285633952b3fd1ccb01d88；4d629到该基线 src/scripts/data 相同，证据在 memory-capacity/relic-paging-*。本记录仅说明本片离线验证，最终同SHA Hosted Full、正式有声GIL读回及同包100Run仍待完成，官方容量和设备实测保持待验。
+
+2026-11-29 root 收口复核 #1169 b44daff932a2a63c15b34bfbe5c70172b0441340：实跑现行工程门禁，发现 camp 构造函数 >350 行、GameUI visibility callback complexity20>15、battle info 构造函数 >350 行。仅提取原 camp preview、battleActivation、powerAnchor 为同模块具名辅助函数；原计算、参数、顺序与 native 调用保留，三处 AST 对照通过。原 node-ui-materials 完整 1/1 及 native visibility failure/reentry、AUD01 cold route deck、camp rest provenance、relic camp 4/4 通过。card_layout/card_view 的基线工程问题由并行 card-help ownership 切片接续；本片不声称完整候选工程或 Hosted Full 通过。阈值、任务状态和 AC 未改，发布保持 BLOCKED，待独立复审及最终同 SHA 组合验证。
 <!-- SECTION:NOTES:END -->
