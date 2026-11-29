@@ -383,6 +383,82 @@ const changes = {
 
 // The default relic paging fix and its historical reader preserve the prior Release inputs.
 const successorInputs = {
+ 'tests/helpers/release-entrance-owner-source.mjs': {
+  current:{sha256:'98b8369fb8724d2a512bf76cafae8a1d32a5a885e5f0262401f9f8193e601154',gitBlob:'c66e54d79372f69798ec463d3801848097931a2f'},
+  previous:{sha256:'a74c303053062a39fa4731644758808026c8bce5024ff186c6017a016932f97b',gitBlob:'3dd525ff967f254417ab79d24638ea79895c0342'},
+  hunks:[
+   {at:6,count:2,before:"import {beforeStsDetailSource} from './release-sts-detail-source.mjs';"},
+   {at:108,count:6,before:"export function beforeReleaseEntranceOwner(path,raw){"},
+   {at:116,count:1,before:" const text=beforeStsDetailSource(path,uniformText(raw));"},
+   {at:132,count:1,before:"  assert(exactSourceMatches(beforeStsDetailSource(owner,uniformText(sample)),binding.current),"},
+  ],
+ },
+ 'src/lua/abyss_traveler_portraits.lua': {
+  current:{sha256:'27fd2bd7c70757324fff61645512e5b9a2d47fb4942458689dc13f7fa97445b0',gitBlob:'11d62f3b7ba8537dff3dd99bbaf466519ac3c759'},
+  previous:{sha256:'f8b14bc57b393cd65c13dba180f3b3cff5c1a519b0b8d613b2b28a1bf7269793',gitBlob:'3dc3d956908dd2da84b049ad4f75fcdd13fe2c50'},
+  hunks:[
+   {at:107,count:1,before:"    local presenting=false\n    local unmaskedTemplate"},
+   {at:288,count:1,before:"    -- Keep the first broad layers together. The initial base alone is a flat\n    -- underpaint; the second authored group gives the scene readable structure.\n    local function hasSelectionImage()\n        return revealIndex>math.min(2,math.ceil(#data.rows/GROUP_SIZE))\n    end\n    function self.present(_,wanted)"},
+   {at:289,count:1,before:"        presenting=wanted\n        if phase~='building' and phase~='ready' then return false end"},
+   {at:290,count:1,before:"        local visible=wanted and hasSelectionImage()"},
+   {at:343,count:1,before:"        if presenting and hasSelectionImage() and not host.visible then call(token,host,'SetVisible',true)end\n    end"},
+   {at:423,count:1,before:"        local wasWorking=working;working=true;generation=generation+1;phase='released';pending=true;presenting=false"},
+   {at:576,count:1,before:"                active=false,restoreOnPause=true,progressive=true}"},
+   {at:705,count:1,before:"    local function paintRow(row)"},
+   {at:707,count:15,before:"        local visible=presenting(row,state)"},
+   {at:724,count:1,before:"            if destroyed then return end"},
+   {at:727,count:1,before:"                if destroyed then return end"},
+   {at:734,count:7,before:"        if row.name=='selection' and row.active and state.phase=='ready' then clearPortraitPlaceholder()end"},
+  ],
+ },
+ 'tests/noncombat-v25-layout.test.mjs': {
+  current:{sha256:'e5facea8a6b1550086391446002db9b012760a65eeeb5fd53b5f14d0e92f0b17',gitBlob:'5891ccf4664921e25ea745963cf8882cac46259b'},
+  previous:{sha256:'c97ed0609e04042432caaaf06c66cc1955cce9a2d9da17417fdf0aab8ca290c9',gitBlob:'22332dafe5fbd4cbbc14aeaef90d833ce10a112a'},
+  hunks:[
+   {at:256,count:3,before:"local legacy=panel:GetChild('officialBackdropVeil')"},
+   {at:309,count:14,before:"for _=1,600 do portraits:tick();if portraits:status().selection.phase=='ready'then break end end"},
+  ],
+ },
+ 'tests/v25-portrait-profile.test.mjs': {
+  current:{sha256:'8a7fbea7652885da4fade1cb5852d0c7bce314001bd2a6b92267382f046877d3',gitBlob:'5136de589b07953ead933434c63269c541c55e20'},
+  previous:{sha256:'bbd878eba6f75c900babf2385bc430d79916799e5f2b3f159c627220c9050727',gitBlob:'75843c981e5d2b1b30e2d2e98460972a9f271d58'},
+  hunks:[
+   {at:111,count:1,before:"test('native page readiness allows staged selection art and ignores the hidden legacy avatar',()=>{"},
+   {at:122,count:1,before:"local partial=false"},
+   {at:127,count:2,before:" if selectionHost.visible then\n  assert(state.revealIndex>2,'selection published before its first two complete groups')\n  partial=true\n end"},
+   {at:130,count:2,before:"assert(partial,'selection waited for all 1600 images before publishing its first groups')\nassert(a:status().selection.total==1600 and a:status().selection.phase=='ready')"},
+   {at:257,count:2,before:"local panel=stage.children.characterPanel"},
+  ],
+ },
+ 'src/lua/abyss_monster_art.lua': {
+  current:{sha256:'1bea2bfbcedc92c59c730cafe86e4696d7751b3c10d09d4231e64605c99190cd',gitBlob:'d3abf4c68d070314d7c363902c076b8da2029e93'},
+  previous:{sha256:'7d5ff55a116dbb08f769cb6e5cc302ae653ade8be6e24f5557a88566f9506ff3',gitBlob:'9223e45bcd58c37b861c38d2d5421b1a35151010'},
+  hunks:[
+   {at:5,count:1,before:"-- Failed writes still have an owner, but never a paintable pose binding."},
+   {at:12,count:2,before:" local key=table.concat({colour.r,colour.g,colour.b,colour.a or 255,alpha},':')"},
+   {at:22,count:1,before:"   math.floor(c[3]*colour.b/255),math.floor(c[4]*(colour.a or 255)/255*alpha))"},
+   {at:25,count:8,before:"function M.pose(box,x,y,sx,sy,colour,alpha)"},
+   {at:33,count:1,before:" local state=bindings[box]"},
+   {at:35,count:10,before:" local previous=state.poseState\n if state.asset.grounded and previous and previous[1]==x and previous[2]==y\n  and previous[3]==sx and previous[4]==sy and previous[6]==alpha then\n  previous[5]=colour\n  tint(state,colour,alpha)\n  return"},
+   {at:46,count:18,before:" state.poseState={x,y,sx,sy,colour,alpha}\n state.root:SetAnchoredPosition(state.x+x-state.origin[1],state.y+y-state.origin[2])\n state.root:SetLocalScale(sx,sy,1)\n state.root:SetVisible(alpha>0)\n tint(state,colour,alpha)"},
+   {at:88,count:2,before:"  if self.box then bindings[self.box]=nil;owners[self.box]=nil end"},
+   {at:91,count:2,before:"  self.root,self.samples,self.sampleScale=nil,nil,nil"},
+   {at:96,count:4,before:"  if not self.root then return end"},
+   {at:101,count:1,before:"   bindings[self.box]=nil;owners[self.box]=nil\n   self.box:GetChild('portrait'):SetVisible(true)"},
+   {at:105,count:1,before:"  self.box,self.asset,self.tone,self.actorId,self.selectedAsset,self.poseState=nil,nil,nil,nil,nil,nil"},
+   {at:123,count:2,before:"  if wanted then owners[wanted]=self end"},
+   {at:128,count:3,before:"  if box~=self.box then return false end"},
+   {at:134,count:1,before:"  if not ok then bindings[box]=nil;self.root:SetVisible(false);return false end"},
+   {at:139,count:1,before:"  bindings[box]=self\n  local pose=self.poseState\n  if pose then M.pose(box,pose[1],pose[2],pose[3],pose[4],pose[5],pose[6])\n  else M.pose(box,0,0,1,1,colour,1)end"},
+  ],
+ },
+ 'src/lua/abyss_feedback_actor_painter.lua': {
+  current:{sha256:'ae32f051e06c536a6ef4f5b7711b5bfd98d8cb589a1e3f2d6d62cf6254f56338',gitBlob:'f8437d92ec370c575f4142ca11d9efe245ff1dc2'},
+  previous:{sha256:'159b982eba8798bce6791fa1fc5708b8d8b321de25704009429e867fa8cea00e',gitBlob:'a4a487e2b59e6508e2cf67ec2deee41d8f5f0bdb'},
+  hunks:[
+   {at:314,count:1,before:"    tint(ctx,portrait,tone,alpha)"},
+  ],
+ },
  'tests/game-ui.test.mjs': {
   current:{sha256:'ecbe981a380eba08ee70d944bfd617c07d62de1fb707edad1a11ad18615f2887',gitBlob:'fd45d3ddb09a43d7ea1fdd79b730dd2ccbf401bf'},
   previous:{sha256:'d933d7eeb771b4d734e26442d6b9753d294dbce91ba598bd6c14b057730e35fd',gitBlob:'6bc3277ff827023bafbf12c25ea8afd93e2c7b6a'},

@@ -7,3 +7,9 @@ test('actual generated GameUI renders six complete source-bound monster instance
  assert.match(r.stdout,/DYNAMIC_MONSTER_GAME_UI_PASS/);
  assert.match(r.stdout,/DYNAMIC_MONSTER_GAME_UI_ROLLBACK_PASS/);
 });
+test('enemy portraits compose aim, source opacity, and feedback across actor lifecycles',()=>{
+ const result=runLua('tests/lua/support/native_monster_aim_opacity.lua');
+ for(const line of result.stdout.split('\n').filter(line=>line.startsWith('DIM ')))console.log(line);
+ assert.equal(result.status,0,result.stdout+result.stderr);
+ assert.match(result.stdout,/MONSTER_AIM_OPACITY_PASS/);
+});

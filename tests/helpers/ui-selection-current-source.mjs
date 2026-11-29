@@ -5,6 +5,7 @@ import {uiEntranceOwns} from './ui-entrance-source.mjs';
 import {beforeNodeNoticeSource} from './reward-current-source.mjs';
 import {checkedReleaseEntranceOwner} from './release-entrance-owner-source.mjs';
 import {beforeReleaseClosureFixture,rewardTitleSources,selectionRawEntranceReplay} from './release-closure-fixture-source.mjs';
+import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 
 // Replay the exact active fixture and copier predecessors without replacing prior receipts.
 const receipts=Object.freeze({
@@ -788,7 +789,7 @@ function beforeReceipt(path,source,binding){
 export function beforeSelectionReceiptSource(path,source){
  if(path===starterBrowserThemePath)source=beforeReceipt(path,source,starterBrowserThemeReceipt);
  if(path===mapRouteIconFixturePath)source=beforeReleaseClosureFixture(path,source);
- if(path===selectionLayoutPath)source=beforeReceipt(path,source,releaseSelectionOverlay);
+ if(path===selectionLayoutPath)source=beforeReceipt(path,beforeReleaseEnemyClearance(path,source),releaseSelectionOverlay);
  if(path===selectionLayoutPath)source=beforeReceipt(path,source,selectionLayoutCurrent);
  if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,source,selectionRawEntranceReplay),returnedReadingReplay);
  if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);
@@ -811,7 +812,8 @@ export function checkedSelectionReceiptRead(read){
   const raw=read(path,encoding),binding=activeReceipt(path);
   if(binding){
    const source=decodedSelectionSource(raw);
-   assert(uniformSelectionSource(source)&&exactSourceMatches(source,binding.current),
+   const prior=path===selectionLayoutPath?beforeReleaseEnemyClearance(path,source):source;
+   assert(uniformSelectionSource(source)&&exactSourceMatches(prior,binding.current),
     'fresh complete integration source: '+path);
   }
   return raw;
