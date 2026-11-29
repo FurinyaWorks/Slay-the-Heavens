@@ -1,6 +1,32 @@
 package.path='src/lua/?.lua;build/lua/?.lua;'..package.path
 local F={R=require('abyss_run'),C=require('abyss_combat'),S=require('abyss_sts_random'),N=require('abyss_nodes'),Map=require('abyss_map'),D=require('abyss_data')}
-F.vectors=dofile('tests/fixtures/max-hp-relics-vectors.lua')
+local frozen=dofile('tests/fixtures/max-hp-relics-vectors.lua')
+local currentQueues=dofile('tests/lua/support/current_class_relic_pool_vectors.lua').currentQueues
+F.vectors={health=frozen.health,channels={}}
+for i,raw in ipairs(frozen.channels)do
+ local case=F.C.copy(raw);case.queues=currentQueues(raw.queues)
+ -- Derive the same-slot ID correspondence once from the exact complete queues.
+ -- Apply it only to expected IDs in partial queues and shop entries/trace.
+ local aliases,released={},{}
+ for tier,q in pairs(raw.queues)do
+  for slot,id in ipairs(q)do
+   local current=case.queues[tier][slot]
+   if current~=id then aliases[id]={tier=tier,current=current};released[current]=true end
+  end
+ end
+ local function currentId(tier,id)
+  assert(not released[id],'released ID in frozen Max HP channel: '..id)
+  local row=aliases[id];if not row then return id end
+  assert(row.tier==tier,'wrong-tier frozen Max HP channel: '..id)
+  return row.current
+ end
+ for tier,q in pairs(case.afterQueues or {})do for slot,id in ipairs(q)do q[slot]=currentId(tier,id)end end
+ for _,offer in ipairs(case.offers or {})do
+  offer.sourceId=currentId(offer.tier,offer.sourceId)
+  for _,step in ipairs(offer.trace)do step.id=currentId(step.tier,step.id)end
+ end
+ F.vectors.channels[i]=case
+end
 function F.eq(a,b,label)assert(a==b,(label or 'value')..': '..tostring(a)..' ~= '..tostring(b))end
 function F.same(a,b,seen)
  F.eq(type(a),type(b));if type(a)~='table'then F.eq(a,b);return end
