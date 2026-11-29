@@ -4,6 +4,7 @@ local Pointer = require('abyss_pointer_input')
 local Theme = require('abyss_theme')
 local V25View=require('abyss_v25_menu_view')
 local Navigation=require('abyss_game_ui_navigation')
+local RunHud=require('abyss_run_hud')
 local M = {}
 local menuKinds={start=true,settle=true,egg_open=true,titleQuit=true,continueRun=true}
 local function titleAvailable(self,kind)
@@ -36,12 +37,14 @@ local function mapReturnIdentity(self)
         choiceGeneration=self.choiceUI and self.choiceUI.generation}
 end
 
-local function sameMapReturn(self,token)
-    if not token then return false end
-    local current=mapReturnIdentity(self)
+local function sameIdentity(token,current)
     for key,value in pairs(current)do if token[key]~=value then return false end end
     for key,value in pairs(token)do if current[key]~=value then return false end end
     return true
+end
+
+local function sameMapReturn(self,token)
+    return token~=nil and sameIdentity(token,mapReturnIdentity(self))
 end
 
 local function bindV25Hover(box,hit,cursor,available,routeReturn,color)
@@ -71,8 +74,58 @@ local function samePotionPointer(run,slot,held)
         and held.stage==(run.nodeFlow and run.nodeFlow.event and run.nodeFlow.event.stage)
 end
 
+local weakValues={__mode='v'}
+local function bindDeckEntry(platform,self,box,clickEvent,owner,action,visible)
+    local hit=box:GetChild('hit')
+    local cursor=platform.cursorEvents or {}
+    local gesture,observedTouch
+    local function touch(event) return event and event.touchId end
+    local function available()
+        return visible() and not self.disabled and not RunHud.blocked(self) and not Pointer.blocked(platform)
+    end
+    local function current(token)
+        return token.context and token.menuGeneration==owner.menuGeneration
+            and token.choiceGeneration==self.choiceUI.generation
+            and sameIdentity(token.context,platform.hudInputContext())
+    end
+    if cursor.CursorDown and cursor.CursorUp then
+        hit:AddCursorEventListener(cursor.CursorDown,function(event)
+            local id=touch(event)
+            if gesture and not gesture.released and gesture.touch~=id and current(gesture) then return end
+            observedTouch=observedTouch or id~=nil
+            -- A missed release must not retain the previous run or room.
+            gesture={touch=id,menuGeneration=owner.menuGeneration,choiceGeneration=self.choiceUI.generation,
+                context=available() and setmetatable(platform.hudInputContext(),weakValues)}
+        end)
+        hit:AddCursorEventListener(cursor.CursorUp,function(event)
+            if gesture and gesture.touch==touch(event) then
+                gesture.released=true
+                if not available() or not current(gesture) then gesture.context=nil end
+            end
+        end)
+        for _, name in pairs({cursor.CursorExit,cursor.CursorEndDrag}) do
+            hit:AddCursorEventListener(name,function(event)
+                if gesture and (not event or gesture.touch==touch(event)) then gesture.context=nil end
+            end)
+        end
+    end
+    hit:AddCursorEventListener(clickEvent,function(event)
+        local id=touch(event)
+        if gesture and gesture.touch==id then
+            local token=gesture;gesture=nil
+            if not token.released or not current(token) then return false end
+        elseif observedTouch and id~=nil then
+            -- Once this button observes a touch sequence, a lone touch Click
+            -- may be its delayed tail. Hosts delivering only Click still work.
+            return false
+        end
+        if not available() or Pointer.dragged(event,8) then return false end
+        return action()
+    end)
+end
+
 function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
-    return function(box, kind, action, enabled, potionSlot)
+    local function bind(box, kind, action, enabled, potionSlot)
             local outsideMenu = kind=='run_dismiss'
             local hit = outsideMenu and box or box:GetChild("hit")
             local held, released, observed
@@ -216,10 +269,13 @@ function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
             end
             hit:AddCursorEventListener(clickEvent,outsideMenu and dismiss or activate)
         end
+    return function(box,kind,action,enabled,potionSlot)
+        if kind=='deckHud' then return bindDeckEntry(platform,self,box,clickEvent,owner,action,enabled) end
+        return bind(box,kind,action,enabled,potionSlot)
+    end
 end
 
 function M.installUtilities(self,child,clickEvent,inCombat,exitPanel,runMenu)
-    child("deckEntry"):GetChild("open"):GetChild("hit"):AddCursorEventListener(clickEvent, function() return self:openDeck() end)
     child("relicEntry"):GetChild("open"):GetChild("hit"):AddCursorEventListener(clickEvent, function() return self:openRelics() end)
     if not self.potionUI.localPanel then
         local potionHit=child('potionEntry'):GetChild('open'):GetChild('hit')
@@ -236,6 +292,8 @@ function M.installUtilities(self,child,clickEvent,inCombat,exitPanel,runMenu)
 end
 
 function M.installMenu(self,child,clickEvent,resourceHint,bindCommand,start,settlement,exitEntry,exitPanel)
+    local deckEntry=child('deckEntry')
+    bindCommand(deckEntry:GetChild('open'),'deckHud',function()return self:openDeck()end,function()return deckEntry.visible end)
     for _,entry in ipairs({{'battlePanel','battle'},{'mapPanel','map'}})do
         local panel,mode=entry[1],entry[2]
         for _,kind in ipairs({'hp','gold'})do
