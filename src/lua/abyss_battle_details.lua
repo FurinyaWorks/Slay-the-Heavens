@@ -144,7 +144,7 @@ function M.install(owner, ownership, host, dependencies)
         if not slot or not owner:cardHelpReady(info) then return false end
         local cancelled=dependencies.cancelPotionAim("已取消药水瞄准。")
         owner.info=info
-        if owner.hover~=slot then owner:setHover(slot)
+        if owner.hover~=slot then owner:setHover(slot,spec.localRead and info)
         else owner:renderDetailsOnly(cancelled) end
         return owner.info==info
     end

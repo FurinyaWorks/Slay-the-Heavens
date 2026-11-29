@@ -733,14 +733,17 @@ function M.new(view, controls)
         if changed then raiseHand(battle,handPoses) end
         return handPaint==paint
     end
-    local function refreshSelection(battle)
+    local function selectionCurrent(battle, reader)
+        if reader and (localBattle(view)~=battle or reader~=view.info) then return false end
         local face=selectionFace
         if not face or face.data~=view.data or face.presentation~=view.presentation
             or face.source~=controls.platform.imageSource or face.target~=view.target then return false end
-        if handSuspended or view.cardAim or view.info or view.carry or view.gesture or child('dragLayer').visible
+        if handSuspended or view.cardAim or view.info~=reader or view.carry or view.gesture or child('dragLayer').visible
             or not matchingHand(view,battle,geometryPorts()) then return false end
-        if eventTail~=battle.events[#battle.events] or not sameSelectionCards(face,battle) then return false end
-        return refreshHandFocus(battle)
+        return eventTail==battle.events[#battle.events] and sameSelectionCards(face,battle)
+    end
+    local function refreshSelection(battle, reader)
+        return selectionCurrent(battle, reader) and refreshHandFocus(battle)
     end
     local function refreshHover()
         local battle=localBattle(view)
@@ -803,7 +806,7 @@ function M.new(view, controls)
         for _,box in pairs(glowBoxes)do CardGlow.clear(box)end
         glowBoxes={}
     end
-    return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = renderDrag, refreshHover=refreshHover, refreshSelection=refreshSelection, refreshReward=refreshReward,
+    return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = renderDrag, refreshHover=refreshHover, refreshSelection=refreshSelection, selectionCurrent=selectionCurrent, refreshReward=refreshReward,
         refreshAim=refreshAim, refreshRetiredDrag=refreshRetiredDrag, update=update, destroy=destroy }
 end
 return M

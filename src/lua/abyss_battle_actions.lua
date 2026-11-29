@@ -236,6 +236,9 @@ function M.install(owner, ownership, host, dependencies)
         if help.t + 0.000001 >= L.statusInfo.delay then
             help.fired = true
             if help.held and help.card then
+                -- A live selection or aim must still repaint its target controls.
+                help.spec.localRead = not (owner.selected or owner.carry or owner.potionAim or owner.potionMenu)
+                    and owner.gesture==help.card
                 owner.gesture,owner.carry,owner.selected=nil,nil,nil
                 dependencies.cancelCardInputs()
                 owner.suppressClick=help.card

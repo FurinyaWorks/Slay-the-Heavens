@@ -26,13 +26,18 @@ function M.install(owner, _ownership, host, dependencies)
     end
     -- Detail changes reuse native controls; mutable content is queried on each paint.
     -- Preserve the explicit render's pointer invalidation and validity checks.
-    function owner:renderDetailsOnly(full)
+    function owner:renderDetailsOnly(full, presentationOnly)
         local run=self.run
         if full or self.busy or self.gesture or self.carry or self.potionAim
-            or self.viewRun~=run or self.viewBattle~=(run and run.combat) then return self:render() end
-        run=dependencies.prepareRenderInputs(self)
+            or self.viewRun~=run or self.viewBattle~=(run and run.combat) then return self:render(presentationOnly) end
+        run=dependencies.prepareRenderInputs(self, presentationOnly)
         if not dependencies.renderFeedbackReady(run) then return end
         dependencies.renderDetails(dependencies.renderFrame(run))
+    end
+    function owner:renderCardReadClose(info)
+        local view=host.cardView
+        local current=self:cardHelpReady(info) and view and view.selectionCurrent(info.battle)
+        return self:renderDetailsOnly(not current, true)
     end
     function owner:render(presentationOnly, deckCoversHand)
         local run = dependencies.prepareRenderInputs(self, presentationOnly)

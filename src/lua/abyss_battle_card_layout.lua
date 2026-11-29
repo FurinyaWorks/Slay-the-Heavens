@@ -85,7 +85,7 @@ function M.install(owner, _ownership, host, _dependencies)
         host.renderInfo(owner.run.combat)
         return true
     end
-    function owner:setHover(slot)
+    function owner:setHover(slot, reader)
         local run = self.run
         local reward = run and run.phase == 'reward' and self.rewardScreen == 'cards' and Run.rewardOptions(run)[slot]
         local hand = run and run.phase == 'combat' and run.combat.phase == 'player' and run.combat.hand[slot]
@@ -93,6 +93,10 @@ function M.install(owner, _ownership, host, _dependencies)
         if self.hover == slot and sameHandHover(self.handHover, hand, run, self.selectionEpoch) then return end
         self.hover = slot
         self.handHover = hand and {run=run,battle=run.combat,turn=run.combat.turn,slot=slot,uid=hand.uid,generation=self.selectionEpoch}
+        if reader and hand and reader==self.info and reader.press and self:cardHelpReady(reader)
+            and host.cardView and host.cardView.refreshSelection(run.combat, reader) then
+            return self:renderDetailsOnly(false,true)
+        end
         if refreshHover()then return end
         self:render(true)
     end
