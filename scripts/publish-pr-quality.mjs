@@ -105,7 +105,7 @@ export function independentReviewGate(env=process.env,query=gh,{release=false,lo
  const controlRef=versionTarget?get(prefix+'/git/ref/heads/develop'):null;
  const controlBase=controlRef?.ref==='refs/heads/develop'&&controlRef.object?.type==='commit'?controlRef.object.sha:undefined;
  const verifyPolicy=(repoSettings,candidate,policy,nativeReview)=>{
-  if(!versionTarget)return autoMergeErrors({repo,settings:hostedMergeSettings(repo,repoSettings,query),pr:candidate,ruleset:policy,nativeReview});
+  if(!versionTarget)return autoMergeErrors({repo,settings:hostedMergeSettings(repo,repoSettings,query),pr:candidate,ruleset:policy,nativeReview,independentReviewOnly:true});
   const errors=[];
   if(policy?.id!==25870651||policy.target!=='branch'||policy.enforcement!=='active'||
    !isDeepStrictEqual(policy.conditions?.ref_name,{include:['refs/heads/develop'],exclude:[]})||
