@@ -1,6 +1,7 @@
 import { readFileSync, mkdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
+import {developRulesetErrors} from './arm-auto-merge.mjs';
 import {readVerifiedArtifactZip} from './verified-artifact-zip.mjs';
 import {tmpdir} from 'node:os';
 import {isDeepStrictEqual} from 'node:util';
@@ -230,7 +231,11 @@ export function verifyDelivery(e) {
     errors.push('Review or Full run does not match the version target branch');
   return errors;
 }
-export function verifyMergedDelivery(e) {
+// Only an authenticated published envelope can select the ordinary squash path.
+// Reopen the original artifact to verify a saved result in another process.
+const resolvedDirectPreflights=new WeakSet();
+
+export function verifyMergedDelivery(e,{query=gh,loadProof}={}) {
   if(!e||typeof e!=='object')return {state:'merged_pending',errors:['Missing merged evidence']};
   const preflight=e.preflight??{},early=preflight.schemaVersion===4&&preflight.fullPreflight===undefined;
   const errors=(early?verifyAutoMergeArm(preflight):verifyDelivery(preflight)).map(error=>`Preflight: ${error}`);
@@ -242,9 +247,28 @@ export function verifyMergedDelivery(e) {
     if(repositories.some(repository=>!projectRepositoryMatches(repository,e.repo)))errors.push('Transferred PR/run repository identity differs from the fixed project');
   }
   if(early)errors.push(...verifyHistoricalAutoFull(e.prFull,preflight,e.identityWitness));
+  let direct=false;
+  const resolved=resolvedDirectPreflights.has(preflight);
+  if(resolved||preflight.nativeProof?.nativePolicy!==undefined){
+    try{
+      if(!resolved||!preflight.nativeReview||!preflight.nativeProof?.nativePolicy)
+        throw Error('Ordinary squash requires a freshly authenticated review artifact');
+      const locator={repo:preflight.repo,prNumber:preflight.prNumber,head:preflight.head,base:preflight.base,
+        sourceTree:preflight.sourceTree,githubReviewId:preflight.nativeReview.githubReviewId,
+        gateRef:'refs/heads/'+preflight.nativeProof.gateRun?.head_branch};
+      const fresh=resolveReviewProof(locator,query,{loadProof,requireDirect:true});
+      if(!isDeepStrictEqual(fresh,preflight)||e.queueFull!==undefined)
+        throw Error('Saved ordinary squash proof differs from its authenticated delivery');
+      const branch=fresh.nativeReview.observations.prBefore.head.ref;
+      if([e.pr,e.current].some(pr=>pr?.head?.ref!==branch||
+        !projectRepositoryMatches(pr?.head?.repo,e.repo)||!projectRepositoryMatches(pr?.base?.repo,e.repo)))
+        throw Error('Ordinary squash PR repository or branch differs from the reviewed source');
+      direct=true;
+    }catch(error){errors.push(error.message);}
+  }
   if(preflight.nativeReview!==undefined){
     errors.push(...nativeReviewErrors(preflight));
-    errors.push(...verifyNativeQueueFull(e.queueFull,preflight,e.pr?.merge_commit_sha));
+    if(!direct)errors.push(...verifyNativeQueueFull(e.queueFull,preflight,e.pr?.merge_commit_sha));
   }else if([6,7].includes(preflight.schemaVersion))errors.push(...verifyFastQueueFull(e.queueFull,preflight,e.pr?.merge_commit_sha));
   if(![2,3].includes(e.schemaVersion))errors.push('Missing versioned merged evidence');
   if(e.repo!==preflight.repo&&!transferred)errors.push('Merged evidence repository differs from preflight');
@@ -254,7 +278,7 @@ export function verifyMergedDelivery(e) {
   if(e.pr?.number!==preflight.prNumber||!e.pr?.merged||e.pr?.state!=='closed')errors.push('Expected the verified PR to be merged');
   if(e.pr?.head?.sha!==preflight.head||e.pr?.base?.ref!==preflight.baseRef)errors.push('Merged PR head/target differs from preflight');
   if(!validSha(e.commit?.sha)||e.commit?.sha!==e.pr?.merge_commit_sha)errors.push('Actual merged commit does not match merge_commit_sha');
-  const native=preflight.nativeReview!==undefined,squashBase=native?e.queueFull?.checkout?.base:preflight.base;
+  const native=preflight.nativeReview!==undefined&&!direct,squashBase=native?e.queueFull?.checkout?.base:preflight.base;
   const testedTree=native?e.queueFull?.commit?.commit?.tree?.sha:preflight.sourceTree;
   if(!validSha(squashBase)||JSON.stringify(parentShas(e.commit))!==JSON.stringify([squashBase]))
     errors.push(native?'Actual squash parent differs from the verified native queue parent':'Actual squash parent differs from verified base; obtain fresh evidence for the new combination');
@@ -406,6 +430,22 @@ export function resolveNativePreflight(intent,query=gh,{loadProof}={}){
     typeof intent.gateRef!=='string'||!intent.gateRef.startsWith('refs/heads/')||intent.gateRef.length<=11||
     typeof intent.createdAt!=='string'||!Number.isFinite(Date.parse(intent.createdAt))||intent.nativeAuto?.confirmed!==true)
     throw Error('Invalid native auto-merge intent locator; this is not CI preflight evidence');
+  return resolveReviewProof(intent,query,{loadProof});
+}
+
+// The existing Actions envelope locates a published review for a normal
+// squash without representing it as an auto-merge request.
+export function resolvePublishedPreflight(saved,query=gh,{loadProof}={}){
+  if(saved?.schemaVersion!==1||saved.kind!=='native-ai-review-proof'||saved.gate?.ref!=='refs/heads/develop'||
+    !positiveId(saved.prNumber)||!positiveId(saved.nativeReview?.githubReviewId)||
+    ![saved.head,saved.base,saved.preflight?.sourceTree].every(validSha))
+    throw Error('Invalid published develop review proof');
+  const locator={repo:saved.repo,prNumber:saved.prNumber,head:saved.head,base:saved.base,
+    sourceTree:saved.preflight.sourceTree,githubReviewId:saved.nativeReview.githubReviewId,gateRef:saved.gate.ref};
+  return resolveReviewProof(locator,query,{loadProof,requireDirect:true,saved});
+}
+
+function resolveReviewProof(intent,query,{loadProof,requireDirect=false,saved}){
   const repository=JSON.parse(query('api','repositories/'+projectRepositoryId)),repo=intent.repo;
   if(!projectRepositoryMatches(repository,repo))throw Error('Native intent repository differs from the fixed project');
   const get=path=>JSON.parse(query('api',`repos/${repo}/${path}`));
@@ -430,7 +470,9 @@ export function resolveNativePreflight(intent,query=gh,{loadProof}={}){
     [value.workflow_run.repository_id,value.workflow_run.head_repository_id].every(id=>id===undefined||id===projectRepositoryId);
   if(!runValid(gateRun)||!artifactValid(artifact)||!/^sha256:[a-f0-9]{64}$/.test(artifact.digest??''))throw Error('Native proof artifact or main-repository gate run is missing, stale or mismatched');
   let bytes;
-  if(loadProof)bytes=nativeProofZip(loadProof({repo,intent,artifact,gateRun},query),artifact);
+  const readZip=()=>nativeProofZip(loadProof?loadProof({repo,intent,artifact,gateRun},query):
+    query('api',`repos/${repo}/actions/artifacts/${artifact.id}/zip`),artifact);
+  if(loadProof||requireDirect)bytes=readZip();
   else{
     const matches=pages(query,`repos/${repo}/actions/runs/${runId}/artifacts?per_page=100`,'artifacts').filter(row=>row.name===artifact.name);
     if(matches.length!==1||matches[0].id!==artifact.id)throw Error('Native proof artifact name is ambiguous or replaced');
@@ -453,6 +495,12 @@ export function resolveNativePreflight(intent,query=gh,{loadProof}={}){
     proof.gate.attempt!==gateRun.run_attempt||proof.gate.ref!==intent.gateRef||
     proof.gate.bootstrap!==(intent.gateRef!=='refs/heads/develop'))
     throw Error('Native proof is shadow, unsuccessful or belongs to a different exact preflight');
+  const policy=proof.nativePolicy,rules=policy?.rules;
+  const direct=requireDirect&&intent.gateRef==='refs/heads/develop'&&policy?.id===25870651&&Array.isArray(rules)&&
+    rules.every(rule=>typeof rule?.type==='string'&&rule.type!=='merge_queue')&&
+    developRulesetErrors(policy,{independentReviewOnly:true}).length===0;
+  if((requireDirect&&!direct)||(saved&&!isDeepStrictEqual(saved,proof)))
+    throw Error('Published proof does not match the authenticated Strict ordinary squash policy');
   const converted={...preflight,nativeReview:proof.nativeReview};
   const sourceContext={repo,head:intent.head,base:intent.base,ref:intent.gateRef,bootstrap:proof.gate.bootstrap,
     coordinator:proof.nativeReview?.coordinator,reviewedBranch:proof.nativeReview?.observations?.prBefore?.head?.ref,
@@ -464,10 +512,14 @@ export function resolveNativePreflight(intent,query=gh,{loadProof}={}){
   const current=get('actions/artifacts/'+artifact.id),currentRun=get('actions/runs/'+runId),last=status();
   if(!artifactValid(current)||current.digest!==artifact.digest||!runValid(currentRun)||cloudGateSourceErrors(currentRun,sourceContext).length||currentRun.run_attempt!==gateRun.run_attempt||
     last.status.id!==first.status.id||!isDeepStrictEqual(last,first))throw Error('Native review artifact, gate attempt or latest status changed during download');
-  return {...converted,nativeProof:{artifact,gateRun,status:first.status,sourceObservations:source.observations}};
+  const result={...converted,nativeProof:{artifact,gateRun,status:first.status,sourceObservations:source.observations,
+    ...(direct?{nativePolicy:policy}:{})}};
+  if(direct)resolvedDirectPreflights.add(result);
+  return result;
 }
 function gh(...args) {
-  const result=spawnSync('gh',args,{encoding:'utf8',timeout:60000,maxBuffer:16*1024*1024});
+  const zip=args[0]==='api'&&args.at(-1).endsWith('/zip');
+  const result=spawnSync('gh',args,{encoding:zip?'buffer':'utf8',timeout:60000,maxBuffer:(zip?34:16)*1024*1024});
   if(result.error||result.status!==0)throw new Error(`GitHub query failed: ${result.error?.message||result.stderr}`);return result.stdout;
 }
 function pages(query,endpoint,key) {
@@ -573,7 +625,7 @@ export function collectMergedDelivery(repo,number,preflight,query=gh,loadCheckou
   const jobs=run?.status==='completed'?pages(query,`repos/${repo}/actions/runs/${run.id}/jobs?filter=all&per_page=100`,'jobs'):[];
   const receipt=run?.status==='completed'&&run.conclusion==='success'?loadCheckout(run,jobs):{};
   let queueFull;
-  if([6,7].includes(preflight.schemaVersion)||preflight.nativeReview!==undefined){
+  if(!resolvedDirectPreflights.has(preflight)&&([6,7].includes(preflight.schemaVersion)||preflight.nativeReview!==undefined)){
     const native=preflight.nativeReview!==undefined,queueBase=native?parentShas(commit)[0]:preflight.base;
     const groupIdentity={event:'merge_group',head:pr.merge_commit_sha,
       branch:`gh-readonly-queue/develop/pr-${number}-${queueBase}`};
@@ -609,7 +661,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
     const dir=join('build/delivery',randomUUID());mkdirSync(dir,{recursive:true});
     if(mode==='--merged') {
       const preflightText=readFileSync(evidenceFile,'utf8'),saved=JSON.parse(preflightText),
-        preflight=saved.schemaVersion===9?resolveNativePreflight(saved,gh):saved;
+        preflight=saved.schemaVersion===9?resolveNativePreflight(saved,gh):
+          saved.kind==='native-ai-review-proof'?resolvePublishedPreflight(saved,gh):saved;
       const errors=[4,6].includes(preflight.schemaVersion)?verifyAutoMergeArm(preflight):verifyDelivery(preflight);
       const identityWitness=preflight.repo!==repo?collectIdentityWitness(preflightText,repo,gh):undefined;
       if(preflight.prNumber!==Number(number)||errors.length)throw new Error('Preflight evidence is invalid, stale or belongs to a different PR/repository');
@@ -619,17 +672,20 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
       writeFileSync(join(dir,'evidence.json'),JSON.stringify({...evidence,...result},null,2)+'\n');
       console.log(`Delivery state: ${result.state}; actual merged commit ${evidence.pr.merge_commit_sha}; evidence ${dir}`);
       if(result.errors.length)throw new Error(result.errors.join('\n'));
-      const filePages=JSON.parse(gh('api','--paginate','--slurp',`repos/${repo}/pulls/${number}/files?per_page=100`));
-      if(!Array.isArray(filePages)||filePages.some(page=>!Array.isArray(page))||filePages.flat().length!==evidence.pr.changed_files)
-        throw Error('Backlog pending: incomplete PR file list');
-      const target=JSON.parse(gh('api',`repos/${repo}/git/ref/heads/develop`));
-      const backlog=syncBacklogCloseout({pr:evidence.pr,files:filePages.flat(),targetSha:target.object?.sha});
-      writeFileSync(join(dir,'backlog.json'),JSON.stringify(backlog,null,2)+'\n');
-      console.log(`Backlog state: ${backlog.state}; ${backlog.taskIds.join(', ')||'no tasks declared'}`);
-      const closeoutScript=fileURLToPath(new URL('./branch-closeout.mjs',import.meta.url));
-      const closeout=spawnSync(process.execPath,[closeoutScript,join(dir,'evidence.json'),'--automatic'],
-        {stdio:'ignore',windowsHide:true});
-      if(closeout.status!==0)console.warn('Branch closeout pending');
+      // This artifact-only command records delivery evidence without running branch cleanup.
+      if(!resolvedDirectPreflights.has(preflight)){
+        const filePages=JSON.parse(gh('api','--paginate','--slurp',`repos/${repo}/pulls/${number}/files?per_page=100`));
+        if(!Array.isArray(filePages)||filePages.some(page=>!Array.isArray(page))||filePages.flat().length!==evidence.pr.changed_files)
+          throw Error('Backlog pending: incomplete PR file list');
+        const target=JSON.parse(gh('api',`repos/${repo}/git/ref/heads/develop`));
+        const backlog=syncBacklogCloseout({pr:evidence.pr,files:filePages.flat(),targetSha:target.object?.sha});
+        writeFileSync(join(dir,'backlog.json'),JSON.stringify(backlog,null,2)+'\n');
+        console.log(`Backlog state: ${backlog.state}; ${backlog.taskIds.join(', ')||'no tasks declared'}`);
+        const closeoutScript=fileURLToPath(new URL('./branch-closeout.mjs',import.meta.url));
+        const closeout=spawnSync(process.execPath,[closeoutScript,join(dir,'evidence.json'),'--automatic'],
+          {stdio:'ignore',windowsHide:true});
+        if(closeout.status!==0)console.warn('Branch closeout pending');
+      }
       process.exitCode=0;
     } else {
       const {evidence,current}=collectPrDelivery(repo,Number(number),evidenceFile==='--low-risk-docs'?{disposition:'low-risk-docs'}:JSON.parse(readFileSync(evidenceFile,'utf8')),gh,

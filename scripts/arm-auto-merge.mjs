@@ -34,6 +34,11 @@ export function mergePolicyErrors({repo,settings,pr,ruleset,independentReviewOnl
  if(settings?.allow_auto_merge!==true||settings?.allow_squash_merge!==true)errors.push('Native auto-merge and squash must be enabled');
  if(pr?.state!=='open'||pr.merged||pr.draft||pr.mergeable!==true||pr.base?.ref!=='develop')errors.push('PR must be ready, mergeable and target develop');
  if(hasManualMergeLabel(pr))errors.push('PR has a manual/blocked merge label');
+ return [...errors,...developRulesetErrors(ruleset,{independentReviewOnly})];
+}
+
+export function developRulesetErrors(ruleset,{independentReviewOnly=false}={}){
+ const errors=[];
  const rules=ruleset?.rules??[],checks=rules.find(r=>r.type==='required_status_checks')?.parameters;
  if(ruleset?.id!==25870651||ruleset.target!=='branch'||ruleset.enforcement!=='active'||!isDeepStrictEqual(ruleset.conditions?.ref_name,{include:['refs/heads/develop'],exclude:[]}))errors.push('Active develop ruleset is missing');
  if(checks?.strict_required_status_checks_policy!==true)errors.push('Strict required checks must remain enabled');

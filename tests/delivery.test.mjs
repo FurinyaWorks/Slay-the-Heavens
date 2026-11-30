@@ -1124,8 +1124,8 @@ test('native proof never accepts shadow artifacts, false CI, untrusted or non-in
  }
 });
 
-test('native proof retains the original schema7 dual-platform Fast receipt and plan',()=>{
- const f=nativeDeliveryFixture(),p=f.proof.preflight;
+function setNativeFastPreflight(f){
+ const p=f.proof.preflight;
  Object.assign(p,{schemaVersion:7,kind:'pr-fast',number:p.prNumber,target:p.base,commit:p.testedCommit,
   latestRun:p.currentRun,pr:{...f.proof.nativeReview.observations.prBefore,labels:[]},
   plan:{mode:'fast',sha:p.tested,head:p.head,base:p.base,runId:p.runId,attempt:p.attempt,
@@ -1133,6 +1133,9 @@ test('native proof retains the original schema7 dual-platform Fast receipt and p
  p.jobs=currentFastQualityJobs.map((name,i)=>({id:100+i,name,run_id:p.runId,run_attempt:p.attempt,head_sha:p.head,
   status:'completed',conclusion:name.startsWith('needs.')?'skipped':'success'}));
  p.checkoutArtifact.name=`quality-${p.runId}-${p.attempt}-fast`;
+}
+test('native proof retains the original schema7 dual-platform Fast receipt and plan',()=>{
+ const f=nativeDeliveryFixture(),p=f.proof.preflight;setNativeFastPreflight(f);
  const zip=f.zip();f.artifact.digest='sha256:'+createHash('sha256').update(zip).digest('hex');
  const actual=delivery.resolveNativePreflight(f.intent,nativeProofQuery(f),{loadProof:()=>zip});
  assert.equal(actual.schemaVersion,7);assert.deepEqual(actual.plan,p.plan);assert.deepEqual(verifyDelivery(actual),[]);
@@ -1210,6 +1213,72 @@ function nativeMergedFixture(){
  const f=nativeDeliveryFixture(),e=f.e;e.preflight={...f.proof.preflight,nativeReview:f.proof.nativeReview};
  e.queueFull=nativeQueueEvidence(e.preflight,e.pr.merge_commit_sha);return e;
 }
+function directDeliveryFixture(fast=false){
+ const f=nativeDeliveryFixture();
+ if(fast)setNativeFastPreflight(f);
+ f.e.pr.head.ref=f.proof.nativeReview.observations.prBefore.head.ref;
+ f.e.pr.head.repo=f.repository;f.e.pr.base.repo=f.repository;f.e.current=structuredClone(f.e.pr);
+ f.proof.nativePolicy={id:25870651,target:'branch',enforcement:'active',
+  conditions:{ref_name:{include:['refs/heads/develop'],exclude:[]}},
+  bypass_actors:[{actor_type:'RepositoryRole',actor_id:5,bypass_mode:'pull_request'}],
+  rules:[{type:'pull_request',parameters:{allowed_merge_methods:['squash'],required_review_thread_resolution:true}},
+   {type:'required_linear_history'},{type:'required_status_checks',parameters:{strict_required_status_checks_policy:true,
+    required_status_checks:['check','presentation','engineering-posix','inventory','independent-review','pr-quality']
+     .map(context=>({context,integration_id:15368}))}}]};
+ f.artifact.digest='sha256:'+createHash('sha256').update(f.zip()).digest('hex');
+ const original=nativeProofQuery(f);
+ f.query=(...args)=>args.at(-1).endsWith('/actions/artifacts/70/zip')?f.zip():original(...args);
+ return f;
+}
+
+test('published Strict review proof verifies a direct squash and real push Full without queue or cleanup authority',()=>{
+ for(const fast of [false,true]){
+  const f=directDeliveryFixture(fast),e=f.e;
+  const preflight=delivery.resolvePublishedPreflight(JSON.parse(JSON.stringify(f.proof)),f.query);
+  assert.equal(preflight.schemaVersion,fast?7:3);
+  const actual=collectMergedDelivery(e.repo,8,preflight,(...args)=>{
+   const path=args.at(-1);
+   if(path.endsWith('/pulls/8'))return JSON.stringify(e.pr);
+   if(path.endsWith('/commits/'+e.pr.merge_commit_sha))return JSON.stringify(e.commit);
+   if(path.includes('event=push'))return JSON.stringify([{workflow_runs:[e.run]}]);
+   if(path.includes('/actions/runs/9/jobs?'))return JSON.stringify([{jobs:e.jobs}]);
+   assert.fail('Unexpected ordinary squash query: '+path);
+  },run=>{assert.equal(run.id,e.run.id);return {checkout:e.checkout,checkoutArtifact:e.checkoutArtifact};});
+  assert.equal(Object.hasOwn(actual,'queueFull'),false);
+  assert.deepEqual(verifyMergedDelivery(actual,{query:f.query}),{state:'merged_passed',errors:[]});
+  const clone=JSON.parse(JSON.stringify(actual));assert.equal(verifyMergedDelivery(clone).state,'merged_pending');
+  const intent=delivery.resolveNativePreflight(f.intent,f.query,{loadProof:()=>f.zip()});
+  assert.equal(verifyMergedDelivery({...actual,preflight:intent}).state,'merged_pending');
+  for(const mutate of [x=>x.commit.parents=[{sha:sha('f')}],x=>x.commit.commit.tree.sha=sha('f'),
+   x=>x.currentRun.run_attempt++,x=>x.jobs.pop(),x=>x.run.conclusion='failure',x=>x.queueFull={},
+   x=>x.current.head.ref='other',x=>x.pr.base.repo.id++]){
+   const changed=structuredClone(actual);changed.preflight=preflight;mutate(changed);
+   assert.equal(verifyMergedDelivery(changed,{query:f.query}).state,'merged_pending');
+  }
+  for(const field of ['nativeProof','nativeReview']){
+   const original=preflight[field];delete preflight[field];
+   assert.equal(verifyMergedDelivery(actual,{query:f.query}).state,'merged_pending');preflight[field]=original;
+  }
+  f.status.state='failure';
+  assert.equal(verifyMergedDelivery(actual,{query:f.query}).state,'merged_pending');
+ }
+});
+
+test('direct squash proof rejects weak or queued policies, untrusted inputs and tampered ZIP bytes',()=>{
+ for(const mutate of [f=>f.proof.nativePolicy.rules.push({type:'merge_queue'}),
+  f=>f.proof.nativePolicy.rules.at(-1).parameters.strict_required_status_checks_policy=false,
+  f=>delete f.proof.nativePolicy.rules.at(-1).parameters.required_status_checks[4].integration_id,
+  f=>f.proof.nativePolicy.bypass_actors[0].bypass_mode='always',f=>f.proof.gate.ref='refs/heads/other',
+  f=>f.proof.mode='shadow']){
+  const f=directDeliveryFixture();mutate(f);f.artifact.digest='sha256:'+createHash('sha256').update(f.zip()).digest('hex');
+  assert.throws(()=>delivery.resolvePublishedPreflight(JSON.parse(JSON.stringify(f.proof)),f.query));
+ }
+ const f=directDeliveryFixture(),local=JSON.parse(JSON.stringify(f.proof));
+ local.nativePolicy.rules=[];assert.throws(()=>delivery.resolvePublishedPreflight(local,f.query),/authenticated/);
+ f.artifact.digest='sha256:'+'f'.repeat(64);
+ assert.throws(()=>delivery.resolvePublishedPreflight(JSON.parse(JSON.stringify(f.proof)),f.query),/digest/);
+});
+
 test('native Full PR delivery requires actual queue Full and real inventory as well as independent push Full',()=>{
  const e=nativeMergedFixture();assert.deepEqual(verifyMergedDelivery(e),{state:'merged_passed',errors:[]});
  for(const mutate of [x=>delete x.queueFull,x=>x.queueFull.kind='fast-queue-full',x=>x.queueFull.jobs.pop(),
