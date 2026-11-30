@@ -1,0 +1,59 @@
+---
+id: TASK-118
+title: 减少三分支重复验证并交付同包正式候选
+status: In Progress
+assignee:
+  - Furinya
+created_date: '2026-11-29 13:10'
+updated_date: '2026-11-30 04:17'
+labels: []
+dependencies: []
+documentation:
+  - docs/CI.md
+  - docs/versions/GOVERNANCE.md
+priority: medium
+type: enhancement
+ordinal: 226000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## 情况
+普通交付的 PR、队列和合后 Full 叠加，Hotfix 目标缺统一准入，测试与产品证据多次重复录入。
+
+## 任务
+用现有 Quality、Licenses、独立 Review、Backlog、Release Plan 和 GIL 工件完成轻量化。
+
+## 边界
+维持测试和正式发布标准。v2.1.2 沿现有发布通道。实际准入和回退演练通过后才迁移生效保护。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 普通 develop、release 与 hotfix 目标受双平台 Fast 或风险 Full、静态检查及绑定当前组合的独立审查保护。
+- [ ] #2 替代准入、陈旧证据负例与回退均验证后再撤日常队列，普通重复 Full 收敛，生产回流和冻结验证保持精确可追溯。
+- [ ] #3 复用任务和版本记录完成冻结对账，正式 GIL 及回执保持同包用于正式性能、独立验收与发布。
+- [ ] #4 用真实版本交付验证整链与反馈耗时，完成依赖清理后退役旧日常入口。
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. 从最新 develop 独立分片改三分支 Quality、独审及合后校验，旧路径在演练前仍可回退。
+2. 收敛 GIL 触发与同包晋级，修复版本化 UI 核验，更新现有任务与版本总入口。
+3. 分片复验和独立审查，按正式 PR 和 Ruleset 顺序逐步落地。先验证替代准入与陈旧证据拒绝，再撤队列，最后收敛普通 push Full。
+4. 沿现有 Release Plan 用真实版本验证各项证据与指标。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-30 续接：#1184 本地实现 978c86cc34e4fbc98e58c1283b942a7883fe8a33 基于原 c72c13ae，从实际冻结 sourceCommit 读取批准索引和图片，两个工作目录同口径，换设计提交、脏索引和未跟踪图片拒绝。精确实现的直接验收 18/18、指引 15/15、构建卡面 27 通过及 1 原条件跳过。正式包 Windows 原下载目录、同次官方启动及手机验收待真实候选。#1183 双向工件复用在本地 5ee36f99a40477761b6f2472db306e1ea1969a79，实际控制器入口离线两向命中同一模拟工件、第二次不编译，改变 work-key 拒绝旧工件。两片等待 #1192 后按实际最终基线独审与准入。
+
+旧入口对账：#1016 的发布/冻结及人工同包验收治理保留预合 aeb7b32b5798222f4d9f9131bd4870fa5d83ca5b；#1014 的获批本地正式原包归档和 #1059 的独立提测仍有独有范围，走同一 GIL 控制器顺序接续。#1025 保留批准和分片记录，旧 Hosted 控制器由 #1046 接续。#1029 已有三项等价历史证据回流，仍按原 PR 固定基线复核未接路径。#1018 的 Windows pack 实际失败及保留范围续在 TASK-74.20。
+
+恢复复审：#1184 的目录别名和回执绝对路径两处问题在本地 1c35418957fce20ff3818b1026e1e9022c14647c 修复。精确提交定向 18/18，并以真实水合 LFS 图验证同根目录别名 1/1，独立复审通过。相对 develop 0f5c8dd4 的合并树 ff6c882773bf810b1c85a3aa35656a9e2632e31c 待主仓实际 BASE 重新绑定。已读回 release/v2.2.0@1f1349ca0 仍缺主菜单 acceptanceImage，须由真实 RC 的冻结批准稿解决。Windows 原下载目录、同次官方启动和手机验收仍待真实工件。
+
+Owner 授权后的实际 develop 交付：#1192 squash 0a1dd711b39bbda72500b0f307d2465c768aded2，独审 6106742325 绑定真实合成树。#1183 squash 709d31ccc4b769c6f801ff9fd6480c582ac8154b，独审 6106825942，GIL/性能/归档 77/77、历史闭包 3/3，实际新旧控制器离线两向复用。两项已合入，Hosted 统一验证未验。主仓现有保护保持，日常队列只在替代准入真实验证后迁移。
+<!-- SECTION:NOTES:END -->

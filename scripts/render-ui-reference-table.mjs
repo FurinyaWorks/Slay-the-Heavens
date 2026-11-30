@@ -13,11 +13,12 @@ export function renderTable(rows) {
   const link = path => posix.relative('docs/design', path).split('/').map(encodeURIComponent).join('/');
   const cell = value => value.replaceAll('|', '\\|').replace(/\r?\n/g, ' ');
   return [...header, ...rows.map(row => {
-    const {codePath, state, targetVersion, revision, reference, status, backlogTask, supersedes, note, source} = row;
+    const {codePath, state, targetVersion, revision, reference, status, backlogTask, supersedes, note, source, acceptanceImage} = row;
     const format = reference && /\.(png|gif|jpg|jpeg|webp|svg)$/i.test(reference.path) ? '打开图片' : '打开参考';
     const preview = reference ? `[${format}](${link(reference.path)})` : '待补';
     return '| ' + [targetVersion, `[${codePath}](${link(codePath)}) · \`${state}\``, revision,
-      preview + (source ? ` · [来源](${source})` : ''), status, backlogTask, supersedes.join('、') || '—', note ?? '—']
+      preview + (acceptanceImage ? ` · [验收参考图](${link(acceptanceImage.path)})` : '') +
+      (source ? ` · [来源](${source})` : ''), status, backlogTask, supersedes.join('、') || '—', note ?? '—']
       .map(cell).join(' | ') + ' |';
   }), ''].join('\n');
 }

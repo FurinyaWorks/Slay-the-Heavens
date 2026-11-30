@@ -67,7 +67,11 @@
       ],
       "source": "https://interfaceingame.com/screenshots/slay-the-spire-main-menu/",
       "note": "Owner 本轮明确指定的唯一标准：初代 PC 主菜单。批准设计方向与范围；绘画成图/官方设备验收另记。",
-      "acceptanceScreen": "menu"
+      "acceptanceScreen": "menu",
+      "acceptanceImage": {
+        "path": "docs/evidence/sts1-main-menu-20261121/original-sts1-reference.jpg",
+        "sha256": "07ba0a65572376c22c687436afba469993376184a58126578aca52ab00fcd39e"
+      }
     },
     {
       "codePath": "scripts/v25-menu-layout.mjs",

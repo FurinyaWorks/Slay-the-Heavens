@@ -9,11 +9,13 @@ import { indexPath, tablePath, renderTable } from './render-ui-reference-table.m
 const statuses = new Set(['APPROVED', 'CURRENT_IMPLEMENTATION', 'NEEDS_REF', 'SUPERSEDED', 'REJECTED']);
 const retired = row => ['SUPERSEDED', 'REJECTED'].includes(row.status);
 const eligible = row => Boolean(row.reference && !retired(row));
+const referenceFiles = row => [row.reference, row.acceptanceImage].filter(Boolean);
 const scope = ({targetVersion, codePath, state}) => [targetVersion, codePath, state].join(' ');
 const identity = row => scope(row) + ' ' + row.revision;
 const id = /^[\w.-]+$/;
 const repoPath = value => typeof value === 'string' && /^[\w./-]+$/.test(value) &&
   value.split('/').every(part => part && part !== '..' && part !== '.');
+const imagePath = path => repoPath(path) && /\.(?:png|jpe?g|gif|webp)$/i.test(path);
 const requireValue = (value, message) => { if (!value) throw new Error(message); };
 const readJson = file => JSON.parse(readFileSync(file, 'utf8'));
 const git = (...args) => execFileSync('git', args, {encoding:'utf8', maxBuffer:64 * 1024 * 1024});
@@ -38,7 +40,7 @@ export function parseIndex({ references }) {
   const approved = new Set(), screens = new Set(), entries = new Map();
   for (const row of references) {
     const {codePath, codePaths = [], retiredCodePaths = [], themeKeys = [], targetVersion, state, revision, status,
-      backlogTask, reference, supersedes, source, acceptanceScreen} = row;
+      backlogTask, reference, supersedes, source, acceptanceScreen, acceptanceImage} = row;
     const key = identity(row), group = scope(row);
     requireValue(repoPath(codePath) && Array.isArray(codePaths) && codePaths.every(repoPath) &&
       Array.isArray(retiredCodePaths) && retiredCodePaths.every(path => repoPath(path) && ![codePath, ...codePaths].includes(path)) &&
@@ -59,6 +61,10 @@ export function parseIndex({ references }) {
         'Invalid acceptance screen mapping: ' + screen);
       screens.add(screen);
     }
+    if (acceptanceImage !== undefined) {
+      requireValue((acceptanceScreen || retired(row)) && imagePath(acceptanceImage?.path) &&
+        /^[a-f0-9]{64}$/.test(acceptanceImage.sha256), 'Invalid approved screen image: ' + key);
+    }
     if (status === 'APPROVED') {
       requireValue(!approved.has(group), 'Multiple APPROVED UI references: ' + group);
       approved.add(group);
@@ -74,16 +80,20 @@ export function parseIndex({ references }) {
 
 export function loadUiReferences(root = '.') {
   const rows = parseIndex(readJson(resolve(root, indexPath)));
-  const inactive = rows.filter(retired);
+  const inactive = rows.filter(retired).flatMap(referenceFiles);
   for (const row of rows) {
-    if (row.reference) {
+    if (row.acceptanceScreen) {
+      requireValue(row.acceptanceImage || imagePath(row.reference?.path), 'Approved screen needs an image: ' + identity(row));
+    }
+    const files = referenceFiles(row);
+    for (const reference of files) {
       let actual;
-      try { actual = referenceHash(root,row.reference.path); }
-      catch (error) { throw new Error('Missing or invalid UI reference ' + row.reference.path + ': ' + error.message); }
-      requireValue(actual === row.reference.sha256, 'UI reference SHA-256 mismatch: ' + row.reference.path);
+      try { actual = referenceHash(root, reference.path); }
+      catch (error) { throw new Error('Missing or invalid UI reference ' + reference.path + ': ' + error.message); }
+      requireValue(actual === reference.sha256, 'UI reference SHA-256 mismatch: ' + reference.path);
     }
     if (eligible(row)) {
-      requireValue(!inactive.some(({reference}) => reference.path === row.reference.path || reference.sha256 === row.reference.sha256),
+      requireValue(!files.some(active => inactive.some(old => old.path === active.path || old.sha256 === active.sha256)),
         'Retired UI reference reused as an effective baseline: ' + identity(row));
       for (const path of row.retiredCodePaths ?? []) {
         requireValue(!existsSync(resolve(root, path)), 'Retired UI component still exists: ' + path);
@@ -102,6 +112,10 @@ export function guardHistory(before, after) {
     const current = revisions.get(identity(old));
     requireValue(current && isDeepStrictEqual(current.reference, old.reference),
       'UI reference removed or replaced in place: ' + identity(old));
+    if (old.acceptanceImage) {
+      requireValue(isDeepStrictEqual(current.acceptanceImage, old.acceptanceImage),
+        'Approved screen image removed or replaced in place: ' + identity(old));
+    }
     if (retired(old)) requireValue(retired(current), 'Retired UI revision reactivated: ' + identity(old));
     if (eligible(old) && old.status !== current.status) {
       requireValue(current.status === 'SUPERSEDED' && after.some(row =>
@@ -117,9 +131,12 @@ export function guardHistory(before, after) {
 export function reusedReference(line, path, inactive) {
   try { line = decodeURIComponent(line); } catch { /* Keep the literal input. */ }
   const tokens = line.match(/[\w.\/:%-]+/g) ?? [];
-  return inactive.find(row => tokens.some(token => token === row.reference.sha256 ||
-    token === row.reference.path || token.endsWith('/' + row.reference.path) ||
-    posix.normalize(posix.join(posix.dirname(path), token)) === row.reference.path));
+  for (const row of inactive) {
+    const reference = referenceFiles(row).find(file => tokens.some(token => token === file.sha256 ||
+      token === file.path || token.endsWith('/' + file.path) ||
+      posix.normalize(posix.join(posix.dirname(path), token)) === file.path));
+    if (reference) return {status: row.status, reference};
+  }
 }
 
 const layoutFile = /^scripts\/(?:.*(?:layout|scene|hud|card-face|chrome)|potion-slot-visual)\.mjs$/;
@@ -163,9 +180,9 @@ function checkChanges(base, rows, body) {
     if (body !== undefined) requireValue(declared.some(matches), 'Visual change needs a matching UI-Design declaration: ' + label);
   };
   const checkLinks = (line, path) => {
-    const row = reusedReference(line, path, inactive);
-    if (row && path === mediaManifestPath && documentedArchiveLine(line, row.reference)) return;
-    requireValue(!row, 'New reference to ' + row?.status + ' UI asset in ' + path + ': ' + row?.reference.path);
+    const hit = reusedReference(line, path, inactive);
+    if (hit && path === mediaManifestPath && documentedArchiveLine(line, hit.reference)) return;
+    requireValue(!hit, 'New reference to ' + hit?.status + ' UI asset in ' + path + ': ' + hit?.reference.path);
   };
   for (const line of bodyLines) checkLinks(line, 'PR description');
   for (const path of changed.filter(relevant)) {
