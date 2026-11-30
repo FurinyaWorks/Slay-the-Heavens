@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-29 13:10'
-updated_date: '2026-11-30 03:38'
+updated_date: '2026-11-30 04:17'
 labels: []
 dependencies: []
 documentation:
@@ -54,4 +54,6 @@ ordinal: 226000
 旧入口对账：#1016 的发布/冻结及人工同包验收治理保留预合 aeb7b32b5798222f4d9f9131bd4870fa5d83ca5b；#1014 的获批本地正式原包归档和 #1059 的独立提测仍有独有范围，走同一 GIL 控制器顺序接续。#1025 保留批准和分片记录，旧 Hosted 控制器由 #1046 接续。#1029 已有三项等价历史证据回流，仍按原 PR 固定基线复核未接路径。#1018 的 Windows pack 实际失败及保留范围续在 TASK-74.20。
 
 恢复复审：#1184 的目录别名和回执绝对路径两处问题在本地 1c35418957fce20ff3818b1026e1e9022c14647c 修复。精确提交定向 18/18，并以真实水合 LFS 图验证同根目录别名 1/1，独立复审通过。相对 develop 0f5c8dd4 的合并树 ff6c882773bf810b1c85a3aa35656a9e2632e31c 待主仓实际 BASE 重新绑定。已读回 release/v2.2.0@1f1349ca0 仍缺主菜单 acceptanceImage，须由真实 RC 的冻结批准稿解决。Windows 原下载目录、同次官方启动和手机验收仍待真实工件。
+
+Owner 授权后的实际 develop 交付：#1192 squash 0a1dd711b39bbda72500b0f307d2465c768aded2，独审 6106742325 绑定真实合成树。#1183 squash 709d31ccc4b769c6f801ff9fd6480c582ac8154b，独审 6106825942，GIL/性能/归档 77/77、历史闭包 3/3，实际新旧控制器离线两向复用。两项已合入，Hosted 统一验证未验。主仓现有保护保持，日常队列只在替代准入真实验证后迁移。
 <!-- SECTION:NOTES:END -->
