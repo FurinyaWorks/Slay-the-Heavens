@@ -14,7 +14,7 @@ import {beforeReleaseCandidateCiSource,releaseCandidateCiPriorIdentity} from './
 import {readStsDetailOwners} from './release-sts-detail-source.mjs';
 import {beforeMapNodeVisualsLineEndings} from './input-retirement-sts-binding.mjs';
 import {readCloseoutLuaVocabularyReceipt} from './closeout-lua-vocabulary-source.mjs';
-import {beforeCloseoutHistoryTooling,beforeCloseoutJoustCiFixture,readCloseoutCurrentBackflowReceipt} from './closeout-current-backflow-source.mjs';
+import {beforeCloseoutHistoryTooling,beforeCloseoutJoustCiFixture,beforeRelicRewardLimit,readCloseoutCurrentBackflowReceipt} from './closeout-current-backflow-source.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -287,7 +287,7 @@ function beforeMatchInspectionReceipt(path,source){
  }),'exact pre-inspection Match fixture');
  return source===normalized?prior:prior.replaceAll('\n','\r\n');
 }
-// Reviewed file successors from #1201, #1220, #1189 and #1217.
+// Reviewed file successors from #1201, #1220 and #1189.
 const calibrationFileSuccessors={
  'tests/lua/native_ui_parity.lua':{
   before:{sha256:'d88c5b085f3091867bb14846d333ce711d43d383c5454082f51946e923771c45',gitBlob:'70ab62d20bc93ce829a8b5f108105150cd164c64'},
@@ -325,13 +325,7 @@ const calibrationFileSuccessors={
    {at:30,count:3,before:"// Candidate expectations come from the formal controller without new imports.\nconst expectedScene=/^--act2-candidate=([1-9]\\d{0,5})$/.exec(sceneMode);\nif(sceneMode.startsWith('--act2-candidate')&&!expectedScene)throw Error('invalid approved Act II scene slot count');"},
   ],
  },
- 'data/relics.json':{
-  before:{sha256:'d5b22a102d7c208df61ea9bb9292d8510559f46adaeee605728afe538840d028',gitBlob:'bac91b7811ebe66a2e89c71c7022973a333154be'},
-  after:{sha256:'1d77a8f67a24c693ef8157f64c0fe61c2a1b6230c2353791dabd363774c43d5c',gitBlob:'cc5f1ae705766f35613b0dc10fd903293074ccb0'},
-  hunks:[
-   {at:99,count:3,before:"      \"name\": \"白兽雕像\",\n      \"description\": \"战斗后的药水掉落几率变为100%；房间已有4项奖励时仍不会生成药水。\",\n      \"rarity\": \"uncommon\","},
-  ],
- },
+
 };
 function beforeCalibrationFileSuccessor(path,source){
  const row=Object.hasOwn(calibrationFileSuccessors,path)&&calibrationFileSuccessors[path];
@@ -477,7 +471,8 @@ function readOfficialCalibrationReceipt(path,digest,readCurrent){
  // Each inverse binds the full successor and its immediate Git predecessor.
  const closureOwner=row.currentPath.startsWith('src/lua/')||['scripts/map-ui-layout.mjs','scripts/v25-map-layout.mjs'].includes(row.currentPath);
  const registeredSuccessor=row.currentPath==='data/relics.json'||row.currentPath==='scripts/runtime-baseline/worker.mjs';
- const current=registeredSuccessor?beforeCalibrationFileSuccessor(row.currentPath,live):
+ const current=row.currentPath==='data/relics.json'?beforeRelicRewardLimit(row.currentPath,live):
+  registeredSuccessor?beforeCalibrationFileSuccessor(row.currentPath,live):
   row.currentPath==='scripts/deck-ui-layout.mjs'?beforeRunHudDeckLabel(live):
   row.currentPath==='src/lua/abyss_viewport.lua'?beforeCardReadingScope(row.currentPath,live):
   closureOwner&&!matches(live,row.current)?beforeReleaseClosureFixture(row.currentPath,live):live;

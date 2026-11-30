@@ -134,7 +134,27 @@ const lowcostArtSuccessor={
  ]
 };
 
+// #1217 clarified White Beast Statue's reward limit after these two receipts.
+const relicRewardLimit={
+ "path": "data/relics.json",
+ "beforeSha256": "d5b22a102d7c208df61ea9bb9292d8510559f46adaeee605728afe538840d028",
+ "beforeBlob": "bac91b7811ebe66a2e89c71c7022973a333154be",
+ "afterSha256": "1d77a8f67a24c693ef8157f64c0fe61c2a1b6230c2353791dabd363774c43d5c",
+ "afterBlob": "cc5f1ae705766f35613b0dc10fd903293074ccb0",
+ "hunks": [
+  {
+   "at": 99,
+   "before": "      \"name\": \"白兽雕像\",\n      \"description\": \"战斗后的药水掉落几率变为100%；房间已有4项奖励时仍不会生成药水。\",\n      \"rarity\": \"uncommon\",",
+   "after": "      \"name\": \"白兽雕像\",\n      \"description\": \"结算战斗房间掉落时，已有奖励少于4项则必定额外掉落1瓶药水；已有4项或更多时，不额外掉落。\",\n      \"rarity\": \"uncommon\","
+  }
+ ]
+};
+export function beforeRelicRewardLimit(path,source){
+ return path===relicRewardLimit.path?beforeExactFixture(path,relicRewardLimit,source):source;
+}
+
 function projectedCloseoutOwner(path,raw,read){
+ if(path===relicRewardLimit.path)return beforeRelicRewardLimit(path,raw);
  if(path===lowcostArtSuccessor.path)return beforeExactFixture(path,lowcostArtSuccessor,raw);
  if(path==='src/lua/abyss_node_ui_lifecycle.lua')raw=beforeHotfixNodeDestroy(path,raw);
  if(path==='src/lua/abyss_game_ui_run.lua'||path==='src/lua/abyss_node_ui_lifecycle.lua')
@@ -212,7 +232,7 @@ export function beforeCloseoutRunHudFixture(path,source){
 
 function readCloseoutFixture(path,row,read){
  const fixture=read(path,'utf8');
- const reviewedFixture=beforeReleaseClosureFixture(path,readReleaseEntrancePredecessor(path,fixture,read));
+ const reviewedFixture=projectedCloseoutOwner(path,fixture,read);
  const successorFixture=row.successor;
  const predecessorBinding={sha256:row.afterSha256,gitBlob:row.afterBlob};
  const catalogue=path===tooling.path&&exactSourceMatches(reviewedFixture,catalogueToolingBinding);
