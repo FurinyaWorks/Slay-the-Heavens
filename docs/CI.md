@@ -102,6 +102,8 @@ npm run merge:auto -- <PR> <GitHub-Review-record-ID> --shadow
 
 既有 Licenses 工作流复用一个小型门禁作业：Quality 完成事件或准确 dispatch 时读取最新受信 Review，下载原 schema3/7 正式 CI 不可变收据，校验全部必要作业与当前 run/attempt，先上传唯一 `native-ai-review-proof.json`（artifact 名绑定 PR/HEAD/run/attempt），再重读相同身份，最后由 Actions 发布真实 `independent-review` success。shadow 只留证据、不写 Required success。常态 gate 的运行源码 SHA 必须等于实际受审 develop BASE；PR 文本只作为数据，不执行 PR 中的程序来发布独审证明。Gate-only 使用独立 concurrency 与非 Required 的跳过名称，避免取消审计或覆盖 `inventory`。
 
+对同仓、目标为 `release/*` 或 `hotfix/*` 的 PR，待精确正式 Quality 完成后，由签署协调者运行 `npm run merge:auto -- <PR> <Review-ID> --review-only`，从受信 `develop` 的 Licenses 入口申请绑定 HEAD、BASE 与合并树的独审证明。可加 `--shadow` 仅留证据。`pr-quality-version` 与对应的 `independent-review-release` 或 `independent-review-hotfix` 绑定实际测试的合并提交，作为候选证据。该模式仅申请独审证明，合并走现有发布通道。实际 Required 保护以实时 Rulesets 为准，保护配置按后续阶段部署。
+
 安装保留现有可信维护者边界：真实独审报告须显式签署 `installBaseSha`，与实际受审 BASE 一致，协调者用 `--bootstrap-ref=<本 PR 源分支>` 自动接续。GitHub 服务端 dispatch actor、triggering actor、签署身份一致，运行源码 SHA 等于已审候选 HEAD；生产者、Queue 和合后消费者各自读取该 immutable BASE 的 commit、完整 root tree 和 scripts tree，确认 `scripts/independent-ai-review.mjs` 尚不存在。同名任何 Git 类型、缺失/截断元数据或403均不得当作未安装。已安装的 BASE 必须走可信 BASE 源码，不能候选自签。安装窗口不钉死某个旧提交；改变原受审组合或安装授权须新真实审查及 CI，不能改写旧报告。后续原生前缀正常推进按下述组合合同接续。未来如模块被删除，缺失本身也不授权重装，仍必须新的明确安装签署。历史证明核其 immutable 原安装 BASE，不因合后已安装而伪造或否定历史。
 
 队列迁移只读接续尚未继承新模块、且无受信账号新 marker 的旧管理员授权，不签发 legacy 授权。受信新 marker（任意格式）、HEAD 或共同祖先 LCA 含同名模块，均强制完整新 proof；API 错误、缺失或截断元数据不得回退。旧审查的签署者仍须当前 admin，原规则指纹、精确原基线、最新正式 CI 和已落地依赖继续验证；实际入队者则按不可变 ID/login 重核当前原生写权限，不再要求签署管理员本人代点。这是按 Owner 要求恢复原生写权限操作者范围，不是把 write 当作旧审查者；签署者和入队者相同可复用管理员读取。新路径必须消费真实 Actions 不可变 proof，并以最新服务端 Review、当前角色和正式 CI run/attempt 重核原独审。原签署基线必须可验证为当前受保护主线和实际组父提交的祖先，不能把分叉或任意旧基线当作有效授权。
