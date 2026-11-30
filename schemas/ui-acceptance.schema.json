@@ -8,6 +8,7 @@
     "buildId": {"type": "string", "minLength": 1},
     "runId": {"type": "string", "minLength": 1},
     "payloadDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "designSourceCommit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
     "baselineRevision": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "approvedBaseline": {"type": "string"},
     "note": {"type": "string"},

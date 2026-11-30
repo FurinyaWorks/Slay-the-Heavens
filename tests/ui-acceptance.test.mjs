@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { artFeatureReceipt } from '../scripts/art-features.mjs';
 import { payloadDigest, sourceInputs } from '../scripts/build-native-candidate.mjs';
 import { fileRecord, sha256 } from '../scripts/evidence-files.mjs';
@@ -60,7 +61,20 @@ test('UI acceptance verifies hosted candidate bytes using local encoder files an
   assert.throws(verify, /Candidate receipt\/payload is stale/);
 });
 
-test('UI CLI accepts raw startup evidence from the frozen source and rejects other candidates, builds and runs', t => {
+function completeReview({candidateHash, buildId, runId, payloadDigest, baselineRevision}, imageHash) {
+  return {
+    schemaVersion: 1, buildId, runId, payloadDigest, baselineRevision,
+    screens: Object.fromEntries(Object.entries(criticalUiChecks).map(([screen, fields]) => [screen, {
+      status: 'pass', candidateHash, buildId, runId, baseline: 'actual.png', baselineHash: imageHash,
+      captureSource: 'official-client', deviceClass: 'phone', inputMethod: 'touch', deviceModel: 'synthetic validator fixture only',
+      screenshot: 'actual.png', screenshotHash: imageHash, reviewer: 'fixture only', reviewedAt: '2026-10-01T00:00:00Z',
+      reviewScope: 'validator fixture, not real game acceptance', operations: ['fixture click'], unresolved: [],
+      sharedScreenshotReason: 'synthetic shared fixture for validator only', checks: Object.fromEntries(fields.map(field => [field, true])),
+    }])),
+  };
+}
+
+test('UI CLI binds the same design and startup across working directories and rejects stale evidence', t => {
   const {directory, root, toolRoot, candidateFile, receipt} = hostedUiFixture(t);
   const manifest = join(directory, 'review.json');
   const startupFile = join(directory, 'startup-evidence.json');
@@ -70,8 +84,32 @@ test('UI CLI accepts raw startup evidence from the frozen source and rejects oth
   const prints = [{clientScript: true, text: 'ABYSS_BUILD fixture-build'}, {clientScript: true, text: 'ABYSS_UI ready'}];
   mkdirSync(runDir);
   writeFileSync(log, JSON.stringify(prints));
+  const design = join(root, 'docs/design');
+  const referencePath = 'docs/evidence/menu.png';
+  const index = join(design, 'ui-references.json');
+  mkdirSync(design, {recursive: true});
+  mkdirSync(join(root, 'docs/evidence'));
+  const image = new URL('../docs/evidence/sts1-main-menu-20261121/runtime-menu-normal.png', import.meta.url);
+  for (const file of [join(design, 'actual.png'), join(root, referencePath), join(runDir, 'actual.png')]) copyFileSync(image, file);
+  const imageHash = sha256(readFileSync(image));
+  const approved = {codePath: 'scripts/native-client-check.mjs', state: 'menu', targetVersion: 'v2.2.0',
+    revision: 'first', status: 'APPROVED', backlogTask: 'TASK-118', supersedes: [], acceptanceScreen: 'menu',
+    reference: {path: 'docs/design/actual.png', sha256: imageHash}, acceptanceImage: {path: referencePath, sha256: imageHash}};
+  const writeIndex = () => writeFileSync(index, JSON.stringify({references: [approved]}));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+    '-c', 'commit.gpgsign=false', ...args], {cwd: root, encoding: 'utf8'}).trim();
+  writeIndex();
+  git('init', '-q');
+  git('add', '.');
+  git('commit', '-qm', 'frozen source');
+  receipt.sourceCommit = git('rev-parse', 'HEAD');
   writeFileSync(join(directory, 'candidate.json'), JSON.stringify(receipt));
-  writeFileSync(manifest, '{}');
+  const review = completeReview({buildId: receipt.buildId, candidateHash: receipt.candidate.sha256, runId,
+    payloadDigest: receipt.payloadDigest, baselineRevision: approvedDesignDigest(design, undefined, 'v2.2.0')}, imageHash);
+  review.designSourceCommit = receipt.sourceCommit;
+  review.screens.menu.baseline = referencePath;
+  review.screens.character.checks.initialRelic = true;
+  writeFileSync(manifest, JSON.stringify(review));
   writeFileSync(join(toolRoot, 'src/debug-log.mjs'), `
     import { createHash } from 'node:crypto';
     export const inspectDebugLog = bytes => ({
@@ -82,20 +120,50 @@ test('UI CLI accepts raw startup evidence from the frozen source and rejects oth
     candidateHash: receipt.candidate.sha256, startedAt: 0};
   const statusSnapshot = {state: 'succeeded', runId, runDir,
     steps: [{step: 'log-subscribed', clientScripts: true}], log: {file: log, prints}};
-  const verify = (changes = {}) => {
+  const cli = fileURLToPath(new URL('../scripts/verify-ui-acceptance.mjs', import.meta.url));
+  const verify = (changes = {}, cwd = root, args = ['--source-root', root, manifest]) => {
     const context = {...expected, ...changes};
     writeFileSync(join(runDir, 'request.json'), JSON.stringify({runDir, mapPath: context.mapPath, clientScriptLog: true}));
     writeFileSync(startupFile, JSON.stringify({runId, buildId: receipt.buildId,
       candidateHash: receipt.candidate.sha256, expected: context, statusSnapshot}));
-    return spawnSync(process.execPath, ['scripts/verify-ui-acceptance.mjs', '--source-root', root, manifest, candidateFile],
-      {encoding: 'utf8', env: {...process.env, MILIASTRA_MCP_ROOT: toolRoot}});
+    return spawnSync(process.execPath, [cli, ...args, candidateFile],
+      {cwd, encoding: 'utf8', env: {...process.env, MILIASTRA_MCP_ROOT: toolRoot}});
   };
+  for (const cwd of [root, directory]) {
+    const result = verify({}, cwd);
+    assert.equal(result.status, 0, result.stderr);
+  }
+  // The root's default review may be recorded after the frozen design was committed.
+  copyFileSync(manifest, join(design, 'ui-acceptance.json'));
+  const defaults = verify({}, root, []);
+  assert.equal(defaults.status, 0, defaults.stderr);
+  const argumentDefault = verify({}, directory, ['--source-root', root]);
+  assert.equal(argumentDefault.status, 0, argumentDefault.stderr);
+  writeFileSync(manifest, '{}');
   assert.match(verify().stderr, /UI acceptance incomplete/, 'valid startup reaches screenshot acceptance');
+  // A reviewer cannot introduce a new baseline under the frozen root, even with matching bytes.
+  const untracked = structuredClone(review);
+  untracked.screens.exit.baseline = 'untracked.png';
+  copyFileSync(image, join(design, 'untracked.png'));
+  writeFileSync(manifest, JSON.stringify(untracked));
+  assert.match(verify().stderr, /frozen source checkout/);
+  writeFileSync(manifest, JSON.stringify(review));
   const anotherMap = join(directory, 'another.gil');
   writeFileSync(anotherMap, readFileSync(candidateFile));
   for (const changes of [{mapPath: anotherMap}, {candidateHash: 'f'.repeat(64)}, {buildId: 'other-build'}, {runId: 'other-run'}]) {
     assert.match(verify(changes).stderr, /Startup evidence belongs to another candidate\/build\/run/);
   }
+  approved.revision = 'next';
+  writeIndex();
+  assert.match(verify().stderr, /frozen source checkout/);
+  git('commit', '-qam', 'different approved design');
+  assert.match(verify().stderr, /frozen source checkout/);
+  receipt.sourceCommit = git('rev-parse', 'HEAD');
+  writeFileSync(join(directory, 'candidate.json'), JSON.stringify(receipt));
+  const stale = verify();
+  assert.notEqual(stale.status, 0);
+  assert.match(stale.stderr, /Review does not match the frozen design source commit/);
+  assert.match(stale.stderr, /Approved design revision changed or is missing/);
 });
 
 test('UI proof accepts complete decoded fixture and rejects missing fields, changed images and invalid reviews',()=>{
@@ -106,14 +174,7 @@ test('UI proof accepts complete decoded fixture and rejects missing fields, chan
     assert.equal(result.status,0,result.stderr);
     const hash='a'.repeat(64),imageHash=sha256(readFileSync(image));
     const expected={candidateHash:hash,buildId:'fixture',runId:'fixture-run',payloadDigest:'b'.repeat(64),baselineRevision:'c'.repeat(64)};
-    const manifest={schemaVersion:1,buildId:expected.buildId,runId:expected.runId,payloadDigest:expected.payloadDigest,baselineRevision:expected.baselineRevision,
-      screens:Object.fromEntries(Object.entries(criticalUiChecks).map(([screen,fields])=>[screen,{
-        status:'pass',candidateHash:hash,buildId:'fixture',runId:'fixture-run',baseline:'actual.png',baselineHash:imageHash,
-        captureSource:'official-client',deviceClass:'phone',inputMethod:'touch',deviceModel:'synthetic validator fixture only',
-        screenshot:'actual.png',screenshotHash:imageHash,reviewer:'fixture only',reviewedAt:'2026-10-01T00:00:00Z',
-        reviewScope:'validator fixture, not real game acceptance',operations:['fixture click'],unresolved:[],sharedScreenshotReason:'synthetic shared fixture for validator only',
-        checks:Object.fromEntries(fields.map(field=>[field,true])),
-      }]))};
+    const manifest=completeReview(expected,imageHash);
     const options={evidenceRoot:dir,baselineRoot:dir},check=m=>reviewUiAcceptance(m,expected,options);
     assert.deepEqual(check(manifest),[]);
     const oldMenu=structuredClone(manifest);

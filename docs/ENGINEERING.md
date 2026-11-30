@@ -40,8 +40,8 @@ GameUI入口及全部`abyss_game_ui_*`模块另受绝对门禁约束：入口文
 | Lua基础静态检查 | `.luacheckrc`；`npm run check:lua-static` | 固定Luacheck 1.2.0和二进制hash；新增诊断失败；声明范围内复杂度执行硬门槛，其余保留报告 |
 | 关键测试敏感性 | `config/critical-mutations.json`；`npm run check:test-strength` | 四类指定语义退化，临时副本，指定断言来源；不是全库mutation score |
 | 副本候选 | `node scripts/build-native-candidate.mjs <base.gil> [build/candidates]` | 重新生成数据/UI、当前源码及`generatedRuntimeModules`声明的生成运行时模块完整检查、输入与最终GIL真实摘要 |
-| 启动取证 | 上一命令加 `--playtest`（仅客户端可用且允许占用输入时） | 实际MCP run/request、原始日志解码、本构建启动标记和ready；不等于完整游戏 |
-| UI实机验收 | `node scripts/verify-ui-acceptance.mjs [--source-root <冻结源码目录>] [review.json] <候选目录/candidate.gil>` | 同一候选/启动/截图、当前批准稿版本、完整关键项及明确人审范围 |
+| 启动取证 | 本地构建副本加 `--playtest`。正式 GIL 在获准占用输入的 Windows 客户端，从正式 Artifact 下载原包及回执，核对归档 SHA-256 后执行 `node scripts/record-native-startup.mjs <下载目录/candidate.gil> <已核验的GIL SHA-256>` | 原下载目录保留 GIL、收据、同一 run 的 request 和原始日志，供独审原位复核 build/ready。离线模拟另记。 |
+| UI实机验收 | `node scripts/verify-ui-acceptance.mjs [--source-root <冻结源码目录>] [review.json] <候选目录/candidate.gil>` | 核对同一候选、启动和截图，以及冻结版本的批准稿、完整关键项与人审范围。 |
 | 合并证据 | `npm run verify:delivery -- <PR> <独立审查.json>`；纯说明文档 `--low-risk-docs` | 当前head/base、测试merge parents、当前attempt全部必需作业；不自动合并 |
 | 合入后复核 | `npm run verify:delivery -- <PR> <预审evidence.json> --merged` | 实际squash SHA、单父提交、源码树及该提交在目标分支的完整push Quality；不借PR绿灯 |
 
@@ -75,7 +75,7 @@ GameUI入口及全部`abyss_game_ui_*`模块另受绝对门禁约束：入口文
 
 启动验证要求调用方传入真实start返回的runId/runDir、调用时刻、实际mapPath摘要与buildId，核对MCP落盘request。以当前MCP `inspectDebugLog` 实际重解码原始GIA；空/旧/跨目录文件、错run/候选、与原始文件不符的prints、错构建标记或runtime fault拒绝。解码适配只覆盖已观察格式，不为文件来源真实性提供密码学保证。
 
-UI 记录使用 `schemas/ui-acceptance.schema.json`。根部提供 buildId、runId、payloadDigest 与 baselineRevision。逐屏提供候选身份、批准稿与截图的相对路径及真实摘要、reviewer、reviewedAt、reviewScope、实际 operations、空 unresolved 及全部关键 checks。同图复用须在涉及各屏说明原因。截图相对真实 run 目录。登记了 `acceptanceImage` 时，批准图路径相对仓库根目录，否则相对 `docs/design/`。两图均须可被 Pillow 解码。baselineRevision 由候选工程版本适用的批准稿条目计算，版本来自与当前 payload 绑定的包清单。CLI 省略 `review.json` 时读取 `docs/design/ui-acceptance.json`。[批准稿登记](design/ui-references.json)
+UI 记录使用 `schemas/ui-acceptance.schema.json`。根部提供 buildId、runId、payloadDigest 与 baselineRevision。正式 UI 回执的 designSourceCommit 填归档 candidate.json 的 sourceCommit。逐屏提供候选身份、批准稿与截图的相对路径及真实摘要、reviewer、reviewedAt、reviewScope、实际 operations、空 unresolved 及全部关键 checks。同图复用须在涉及各屏说明原因。截图相对真实 run 目录。登记了 `acceptanceImage` 时，批准图路径相对冻结源码根目录，否则相对其 `docs/design/`。正式核验校对冻结提交、已跟踪的索引与基线图片。两图均须可被 Pillow 解码。baselineRevision 由候选工程版本适用的批准稿条目计算，版本来自与当前 payload 绑定的包清单。省略 `review.json` 时读取所选源码目录下的 `docs/design/ui-acceptance.json`。[批准稿登记](design/ui-references.json)
 
 战斗关键HUD另设`battleHud`画面评审（能量球品质、零能量/溢出、V25层级）；`battleMobileAim`必须为实际phone/touch并记录型号，逐项检查多敌人、自由瞄准、锁定、换目标、取消、箭头方向和可见尖端终点。所有正式画面记录显式声明`captureSource: official-client`；Simulator证据另存，不通过此验收。控件属性和Lua回归只验证结构/行为，不能宣布画质或手机通过。
 

@@ -2,7 +2,7 @@ import {artBuildOptionsFromReceipt} from './art-features.mjs';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import Ajv from 'ajv';
-import { resolve, dirname, join } from 'node:path';
+import { resolve, dirname, join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { fileRecord, validDate, sha256 } from './evidence-files.mjs';
@@ -11,6 +11,7 @@ import { requireStartupEvidence } from './native-playtest-evidence.mjs';
 import { sourceInputs, payloadDigest } from './build-native-candidate.mjs';
 import { verifiedPayloadInputs } from './hosted-gil-receipt.mjs';
 import { verifyNativeCardArtReceipt } from './card-art-samples.mjs';
+import { indexPath } from './render-ui-reference-table.mjs';
 import { loadUiReferences } from './check-ui-references.mjs';
 
 const validate=new Ajv({strict:true,allErrors:true}).compile(JSON.parse(readFileSync(new URL('../schemas/ui-acceptance.schema.json',import.meta.url),'utf8')));
@@ -64,14 +65,28 @@ export const criticalUiChecks = {
 for (const checks of Object.values(criticalUiChecks)) checks.push(
   'native1280x720', 'pcSafeArea', 'mobileSafeArea', 'fontAndLayers', 'input', 'capacityAndPerformance');
 
+function matchesFrozenDesign(root, commit, files) {
+  const git = args => spawnSync('git', ['--literal-pathspecs', ...args], {cwd: root, encoding: 'utf8'});
+  const revision = git(['rev-parse', '--show-prefix', 'HEAD']);
+  const [prefix, head] = (revision.stdout ?? '').split(/\r?\n/);
+  // Review JSON and captures are produced after the freeze. Only check the tracked design inputs.
+  return revision.status === 0 && prefix === '' && head === commit &&
+    git(['ls-files', '--error-unmatch', '--', ...files]).status === 0 &&
+    git(['diff', '--quiet', commit, '--', ...files]).status === 0;
+}
+
 export function reviewUiAcceptance(manifest, expected, {
   evidenceRoot=process.cwd(), baselineRoot=resolve('docs/design'), referenceRoot=resolve(baselineRoot,'../..'), references=[],
 }={}) {
   const errors = [];
+  const baselineFiles = new Set([indexPath]);
   if(!validate(manifest))errors.push(`Evidence schema: ${validate.errors.map(row=>row.instancePath+' '+row.message).join('; ')}`);
   const candidateHash=typeof expected==='string'?expected:expected.candidateHash;
   if(typeof expected!=='object'||!expected.buildId||!expected.runId||manifest.buildId!==expected.buildId||manifest.runId!==expected.runId||manifest.payloadDigest!==expected.payloadDigest)errors.push('Evidence does not match expected build/run/payload');
   if(!expected.baselineRevision||manifest.baselineRevision!==expected.baselineRevision)errors.push('Approved design revision changed or is missing');
+  if (expected.designSourceCommit && manifest.designSourceCommit !== expected.designSourceCommit) {
+    errors.push('Review does not match the frozen design source commit');
+  }
   const targetVersion = expected.targetVersion ?? legacyVersion;
   const {current, inherited, approvals} = versionedApprovals(references, targetVersion);
   const versionReferences = [...current, ...inherited];
@@ -99,6 +114,7 @@ export function reviewUiAcceptance(manifest, expected, {
         const record=fileRecord(resolve(root,row[field]),root);
         if(record.sha256!==row[`${field}Hash`])throw new Error('hash mismatch');
         if (field === 'baseline') {
+          baselineFiles.add(relative(referenceRoot, record.path).split(sep).join('/'));
           if (approved && record.sha256 !== (approvedImage ?? approved.reference).sha256) {
             throw new Error('approved screen reference required');
           }
@@ -116,6 +132,9 @@ export function reviewUiAcceptance(manifest, expected, {
     }
     if (!row.reviewer?.trim() || !validDate(row.reviewedAt) || Date.parse(row.reviewedAt)>Date.now() || !row.reviewScope?.trim() || !row.operations?.length || !Array.isArray(row.unresolved) || row.unresolved.length) errors.push(`${screen}: screenshot comparison has not been reviewed completely`);
     for (const field of required) if (row.checks?.[field] !== true) errors.push(`${screen}: ${field} not verified in game`);
+  }
+  if (expected.designSourceCommit && !matchesFrozenDesign(referenceRoot, expected.designSourceCommit, [...baselineFiles])) {
+    errors.push('The design index and baseline images must match the frozen source checkout in candidate.json');
   }
   return errors;
 }
@@ -151,11 +170,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   if (!candidateFile || paths.length > 2) {
     throw new Error('Usage: node scripts/verify-ui-acceptance.mjs [--source-root <frozen-checkout>] [review.json] <candidate.gil>');
   }
-  const manifestFile = paths.length === 2 ? paths[0] : 'docs/design/ui-acceptance.json';
+  const sourceRoot = resolve(values['source-root'] ?? '.');
+  const baselineRoot = join(sourceRoot, 'docs/design');
+  const manifestFile = paths.length === 2 ? paths[0] : join(baselineRoot, 'ui-acceptance.json');
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
   const receipt=JSON.parse(readFileSync(join(dirname(resolve(candidateFile)),'candidate.json'),'utf8'));
   const startup=JSON.parse(readFileSync(join(dirname(resolve(candidateFile)),'startup-evidence.json'),'utf8'));
-  const sourceRoot = resolve(values['source-root'] ?? '.');
+  const formal = receipt.release || receipt.receiptSchema === 'github-actions-gil-v1';
+  if (formal && !/^[a-f0-9]{40}$/.test(receipt.sourceCommit ?? '')) {
+    throw new Error('Formal UI acceptance requires the frozen source commit in candidate.json');
+  }
+  const designSourceCommit = formal ? receipt.sourceCommit : undefined;
   const candidate = verifyUiCandidateInputs(receipt, candidateFile, {root: sourceRoot});
   const hash = candidate.sha256;
   const targetVersion = uiCandidateTargetVersion(receipt, sourceRoot);
@@ -169,10 +194,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const toolRoot=process.env.MILIASTRA_MCP_ROOT||'D:/MiliastraTools/genshin-miliastra-mcp';
   const {inspectDebugLog}=await import(pathToFileURL(join(toolRoot,'src/debug-log.mjs')));
   requireStartupEvidence(statusSnapshot,expected,{decodeLog:bytes=>inspectDebugLog(bytes,{limit:100000}),parserVersion:fileRecord(join(toolRoot,'src/debug-log.mjs')).sha256});
-  const references = loadUiReferences();
+  const references = loadUiReferences(sourceRoot);
   const errors = reviewUiAcceptance(manifest,{candidateHash:hash,buildId:receipt.buildId,runId:startup.runId,
-    payloadDigest:receipt.payloadDigest,targetVersion,baselineRevision:approvedDesignDigest(undefined,references,targetVersion)},
-    {evidenceRoot:expected.runDir,references});
+    payloadDigest:receipt.payloadDigest,targetVersion,designSourceCommit,baselineRevision:approvedDesignDigest(baselineRoot,references,targetVersion)},
+    {evidenceRoot:expected.runDir,baselineRoot,referenceRoot:sourceRoot,references});
   if (errors.length) { console.error('UI acceptance incomplete:\n' + errors.map(row => `- ${row}`).join('\n')); process.exitCode = 1; }
   else console.log('Critical UI information/actions accepted against approved baseline for this exact candidate.');
 }
