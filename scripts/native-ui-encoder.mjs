@@ -4,7 +4,7 @@ import {registerHooks} from 'node:module';
 import {resolve,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {withNativeXyzRotations} from './native-ui-rotations.mjs';
-import {isNativeRectMask} from './native-image-mask.mjs';
+import {isNativeRectMask} from './art/native-image-mask.mjs';
 
 const anchor='return checkClient({mapPath:file,scripts},{listClientScripts,listComponents,listSignals,signalWords,';
 const replacement='return checkClient({mapPath:file,scripts},{listClientScripts:a=>$abyssNativeCheckScripts(a,{container,fields,one}),listComponents,listSignals,signalWords,';

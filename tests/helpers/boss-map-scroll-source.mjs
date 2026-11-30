@@ -347,8 +347,45 @@ const changes = {
  }
 };
 
-export function bossMapScrollIdentity(path) {
- return Object.hasOwn(changes,path) ? changes[path].current : undefined;
+// Only the two production imports and the isolated encoder adapter change
+// when the six-line mask module moves. Keep the existing Boss receipts intact.
+const originalMaskImport="import {isNativeRectMask} from './native-image-mask.mjs';";
+const movedMaskImport="import {isNativeRectMask} from './art/native-image-mask.mjs';";
+const maskMove={
+ 'scripts/build-ui.mjs':{
+  sha256:'696218578e95a3a01b8fab52d6c4d65380825cc411eb4577fce447e919913aa0',gitBlob:'69c389be9b55aa23419b159bc14202267f1e56e1',
+  at:39,before:originalMaskImport,after:movedMaskImport,
+ },
+ 'scripts/native-ui-encoder.mjs':{
+  sha256:'ce77c37031fadbdf6bdf788db0aa80b99b223277a37544bcd725ef9602217484',gitBlob:'d05dd1f660e86ba98054eec1b4a479659f4f751d',
+  at:6,before:originalMaskImport,after:movedMaskImport,
+ },
+ 'tests/native-client-check.test.mjs':{
+  sha256:'d519e9cc5772c266fe2df285c3e22fa35810e035294d568dd2dbd4f1c4763411',gitBlob:'25a9a8fc7f5d361ff79dcbae1249301feb5be199',
+  at:144,before:" writeFileSync(join(adapter,'native-image-mask.mjs'),readFileSync(new URL('../scripts/native-image-mask.mjs',import.meta.url)));",
+  after:" mkdirSync(join(adapter,'art'));\n writeFileSync(join(adapter,'art','native-image-mask.mjs'),readFileSync(new URL('../scripts/art/native-image-mask.mjs',import.meta.url)));",
+ },
+};
+
+export function bossMapScrollIdentity(path,source) {
+ if(!Object.hasOwn(changes,path))return undefined;
+ const current=changes[path].current;
+ if(source===undefined)return current;
+ if(typeof source!=='string')return undefined;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n'))return undefined;
+ if(exactSourceMatches(lf,current))return current;
+ const moved=Object.hasOwn(maskMove,path)&&maskMove[path];
+ if(moved&&exactSourceMatches(lf,moved))return {sha256:moved.sha256,gitBlob:moved.gitBlob};
+}
+
+function beforeMaskMove(path,source) {
+ const moved=Object.hasOwn(maskMove,path)&&maskMove[path];
+ if(!moved||!exactSourceMatches(source,moved))return source;
+ const current=changes[path].current;
+ const prior=restoreExactFixtureHunks({path,beforeSha256:current.sha256,afterSha256:moved.sha256,hunks:[moved]},path,source);
+ assert(exactSourceMatches(prior,current),'exact pre-move native mask consumer: '+path);
+ return prior;
 }
 
 const splitMapPath='src/lua/abyss_map_ui.lua';
@@ -413,7 +450,7 @@ export function beforeBossMapScroll(path,raw) {
  if (typeof source!=='string' || buffer&&!Buffer.from(source).equals(raw)) return raw;
  const lf=source.replaceAll('\r\n','\n');
  if (lf.includes('\r') || source!==lf && source!==lf.replaceAll('\n','\r\n')) return raw;
- const owner=beforeNativeCenterPivotFixture(path,beforeMapOwnerSplit(path,lf));
+ const owner=beforeMaskMove(path,beforeNativeCenterPivotFixture(path,beforeMapOwnerSplit(path,lf)));
  if(!exactSourceMatches(owner,current))return raw;
  const lines=owner.split('\n');
  const proof=hunks.map(({at,count,before})=>({at,before,after:lines.slice(at,at+count).join('\n')}));

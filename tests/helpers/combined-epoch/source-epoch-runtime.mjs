@@ -1,5 +1,7 @@
 import {beforeKnownMasterBackflowSource} from '../master-backflow-source.mjs';
 import {beforeReleaseClosureFixture} from '../release-closure-fixture-source.mjs';
+import {restoreExactFixtureHunks} from '../exact-fixture-hunks.mjs';
+import {exactSourceMatches} from '../source-fingerprint.mjs';
 import {beforeStsDetailSource,readStsDetailOwners} from '../release-sts-detail-source.mjs';
 import { entrancePredecessor } from '../ui-entrance-source.mjs';
 import {beforeDevelopBackflow,configSourceTokens,isSessionRelicSuccessor,assertCurrentSessionRelicOwner,bindDevelopBackflow} from '../develop-release-backflow-source.mjs';
@@ -55,13 +57,40 @@ function configLayoutMatcher(current){
  return configSourceTokens(source)===currentTokens;
  });
 }
+const matchOwnerCurrent=Object.freeze({"sha256":"829d985596f71990e0bd9b7774f09ec5460b0da3d4f932191416d514ef3eba9c","gitBlob":"60c04fe914cee4e386d62c0e45620c3f1e73793d"});
+const matchOwnerPredecessor=Object.freeze({
+ "path": "src/lua/abyss_match_event_ui.lua",
+ "beforeSha256": "0bd0aa80c86aab562b84b2283c4ea90716ae486f0577e8bafd38c7c3d2d9606b",
+ "beforeBlob": "bd84ffdc4e39f8ea46cd4cb664f3ec921eef8e76",
+ "afterSha256": "ed6d64443461af411acfcb2cf0137511f06ac55ff165c09bd23da19f66a83ec8",
+ "afterBlob": "1d4102f454843e0d81daa39c9d81a359e54e0483",
+ "hunks": [
+  {
+   "at": 108,
+   "before": "  for _,name in ipairs({'previous','next','before','after','target','arrow','empty','forgePrevious','forgeNext'})do ctx.show(panel:GetChild(name),false)end",
+   "after": "  for _,name in ipairs({'previous','next','before','after','target','arrow','empty'})do ctx.show(panel:GetChild(name),false)end"
+  }
+ ]
+});
+
+function beforeReleaseMatchOwner(path,raw,lf){
+ if(!exactSourceMatches(lf,matchOwnerCurrent))return raw;
+ const proof=matchOwnerPredecessor;
+ // The Release repairs and Develop backflow restore the reviewed #820 source.
+ const reviewed=beforeDevelopBackflow(path,beforeReleaseClosureFixture(path,lf));
+ assert(exactSourceMatches(reviewed,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}),'exact Match replay input');
+ const prior=restoreExactFixtureHunks(proof,path,reviewed);
+ assert(exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),'exact Match replay predecessor');
+ return raw===lf?prior:prior.replaceAll('\n','\r\n');
+}
+
 // These linked owners changed after the frozen combined epoch. Each inverse
 // authenticates its own complete file before returning a predecessor.
 const releaseRuntimeOwners=new Set([
  'src/lua/abyss_battle_reward_layout.lua','src/lua/abyss_map_ui.lua','src/lua/abyss_battle_ui.lua',
  'src/lua/abyss_battle_detail_bindings.lua','src/lua/abyss_battle_details.lua','src/lua/abyss_battle_render_actors.lua',
  'src/lua/abyss_card_display.lua','src/lua/abyss_card_skin.lua','src/lua/abyss_game_ui_navigation.lua',
- 'src/lua/abyss_node_ui_lifecycle.lua','src/lua/abyss_lowcost_art.lua',
+ 'src/lua/abyss_node_ui_lifecycle.lua','src/lua/abyss_lowcost_art.lua',matchOwnerPredecessor.path,
 ]);
 const validPath=p=>p==='config/architecture.json'||/^src\/lua\/[A-Za-z0-9_-]+\.lua$/.test(p);
 function freeze(value){if(value&&typeof value==='object'&&!Object.isFrozen(value)){for(const v of Object.values(value))freeze(v);Object.freeze(value);}return value;}
@@ -132,6 +161,7 @@ export function readReleaseLayoutOwners(readRawInput){
    else releaseObservations.set(owner,observed);
    if(text!==undefined&&!uniform)return raw;
    if(owner==='src/lua/abyss_lowcost_art.lua')return uniform?beforeKnownMasterBackflowSource(owner,raw):raw;
+   if(owner===matchOwnerPredecessor.path)return uniform?beforeReleaseMatchOwner(owner,raw,text):raw;
    return beforeReleaseClosureFixture(owner,raw);
   };
 }
@@ -169,7 +199,10 @@ export function createSourceEpochProjector(input,{root=process.cwd(),allowConfig
   const destination=requireTarget(target);
   const liveInput=source;
   const isLiveReader=liveReaders.has(rawReader(readSource));
-  const readRawInput=readStsDetailOwners(rawReader(readSource));
+  const readInput=rawReader(readSource);
+  // Authenticate the actual Match checkout before STS detail projects it to #1198.
+  const readMatch=readReleaseLayoutOwners(readInput);
+  const readRawInput=readStsDetailOwners(owner=>owner===matchOwnerPredecessor.path?readMatch(owner):readInput(owner));
   const projected=entrancePredecessor(path,beforeStsDetailSource(path,source),
    releaseLayoutsAlreadyProjected?readRawInput:readReleaseLayoutOwners(readRawInput),{allowConfigLayout});
   source=projected.source;readSource=projected.read;

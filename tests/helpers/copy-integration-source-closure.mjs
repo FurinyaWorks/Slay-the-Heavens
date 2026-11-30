@@ -1054,7 +1054,9 @@ export function copyIntegrationSourceClosure(directory,{sourceRoot=process.cwd()
   const sha=exactCurrent?reviewedCopySources[path].current.sha256:previousSha;
   assert((path.startsWith('tests/helpers/')||path.startsWith('tests/fixtures/'))&&!path.split('/').includes('..'),'fixed helper path');
   const source=join(sourceDirectory,path),bytes=readFileSync(source);
-  const bound=liveSource?beforeExactReplayReader(path,beforeNativeUiStorageBackflow(path,bytes),candleReplayReaders):bytes;
+  // Current runtime needs the reviewed Blue Candle owner reader.
+  const currentMaster=exactRelease&&path==='tests/helpers/master-backflow-source.mjs';
+  const bound=liveSource&&!currentMaster?beforeExactReplayReader(path,beforeNativeUiStorageBackflow(path,bytes),candleReplayReaders):bytes;
   const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bound):bound;
   let prior=raw;
   if(exactRelease){

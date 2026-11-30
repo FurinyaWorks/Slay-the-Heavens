@@ -805,7 +805,38 @@ const layoutCalibrationReceipts=Object.freeze({
   prior:{sha256:'7164f8e40e7a9d014c1eac7759095442b4c4c187bbce62bdd0823100d9a67b4f',gitBlob:'9be4f6c119845c5115840f8e851882deb69b7a71'},
  },
 });
+const rngCalibrationFixtures=Object.freeze({
+ 'tests/lua/support/chaos_shared_chain.lua':{
+  currentPath:'tests/lua/support/rng/chaos_shared_chain.lua',
+  sha256:'8c43f45df3b531aee32dfca7b201c96acafb09e72f533d5e96160a2e53e86a77',
+  gitBlob:'84075d5d72cc413004d888b0f6bbea13422bfe0f',
+ },
+ 'tests/lua/support/deep_breath_vectors.lua':{
+  currentPath:'tests/lua/support/rng/deep_breath_vectors.lua',
+  sha256:'24170dc8af1bb018efebcdac22e5bf4b3651692c5c33c7ad0eeb9547745491e6',
+  gitBlob:'2ad4c5dbe831836a2b76b97ace2bd238e94c8689',
+ },
+});
+function readRngCalibrationFixture(path,digest,readCurrent){
+ if(!Object.hasOwn(rngCalibrationFixtures,path))return;
+ const binding=rngCalibrationFixtures[path];
+ if(digest!==binding.sha256)return;
+ let source;
+ try{source=readCurrent(binding.currentPath,'utf8');}
+ catch(error){
+  if(error.code!=='ENOENT')throw error;
+  // The receipt reader also works before the fixture moves.
+  source=readCurrent(path,'utf8');
+ }
+ assert(matches(source,binding),'current RNG receipt input changed: '+path);
+ const normalized=lf(source);
+ assert(!normalized.includes('\r')&&(source===normalized||source===normalized.replaceAll('\n','\r\n')),
+  'mixed RNG receipt line endings: '+path);
+ return restoreExactFixtureHunks({path,beforeSha256:digest,afterSha256:digest,hunks:[]},path,normalized);
+}
 export function readCalibrationReceiptInput(path,digest,read,readCurrent=readFileSync){
+ const rng=readRngCalibrationFixture(path,digest,readCurrent);
+ if(rng!==undefined)return rng;
  if((path==='scripts/benchmark-intent-visibility-controlled.mjs'||path==='scripts/benchmark-intent-visibility.mjs')&&
     digest===calibrationFileSuccessors[path].before.sha256){
   const raw=readCurrent(path,'utf8'),prior=beforeCalibrationFileSuccessor(path,raw);

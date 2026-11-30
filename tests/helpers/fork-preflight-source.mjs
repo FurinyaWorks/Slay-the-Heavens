@@ -1659,7 +1659,9 @@ export function currentReviewedSelectionRead(read){
    const text=Buffer.isBuffer(live)?live.toString('utf8'):live;
    // Check the live chapter receipt before the master reader can strip the clearance successor.
    const selection=path===clearanceChapterHelper||productionReadingBackflowOwns(path)||beforeSelectionReceiptSource(path,text)!==text||beforeOfficialCharacterBackflow(path,text)!==text;
-   source=selection?live:beforeMasterBackflowSource(path,live);
+   const prior=path==='package.json'?beforeIntegrationPrTargets(path,text):text;
+   const masterInput=prior===text?live:Buffer.isBuffer(live)?Buffer.from(prior):prior;
+   source=selection?live:beforeMasterBackflowSource(path,masterInput);
   }
   catch(cause){
    if(cause?.code!=='ERR_ASSERTION')throw cause;

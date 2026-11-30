@@ -407,6 +407,8 @@ jobs:
       - run: npm run validate:data
         if: matrix.shard == 1
       - name: Lua regression shard
+        env:
+          STH_FULL_COVERAGE_VARIANT: github-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.runner_pool == 'local-special' && 'local-special' || 'windows-2025' }}
         run: |
           node scripts/map-ui-layout.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -416,6 +418,22 @@ jobs:
         if: matrix.shard == 1
       - run: npm run check:engineering
         if: matrix.shard == 1
+      - name: Record native Windows complexity report digest
+        if: matrix.shard == 1
+        run: |
+          if ((Test-Path -LiteralPath build/engineering-quality.json -PathType Leaf) -and (Test-Path -LiteralPath build/lua-coverage-shards -PathType Container)) {
+            $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath build/engineering-quality.json).Hash.ToLowerInvariant()
+            Set-Content -LiteralPath "build/lua-coverage-shards/engineering-quality-${{ github.run_id }}-${{ github.run_attempt }}.sha256" -Value $digest -Encoding ascii
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: lua-coverage-windows-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: |
+            build/lua-coverage-shards/shard-${{ matrix.shard }}-of-${{ strategy.job-total }}.json
+            build/lua-coverage-shards/engineering-quality-${{ github.run_id }}-${{ github.run_attempt }}.sha256
+          retention-days: 7
+          if-no-files-found: warn
       - name: Fetch exact upstream base for Fork B Full ratchet
         if: matrix.shard == 1 && needs.impact.outputs.fork_base_sha != ''
         shell: bash
@@ -515,7 +533,7 @@ jobs:
           FULL_NEEDS: ${{ toJSON(needs) }}
         run: node scripts/publish-merge-group.mjs
   presentation:
-    needs: impact
+    needs: [impact, rules]
     if: ${{ !cancelled() && needs.impact.result == 'success' }}
     # These filesystem tests include symlinks; keep the local service unprivileged.
     runs-on: ubuntu-24.04
@@ -544,6 +562,40 @@ jobs:
       - run: node scripts/build-ui.mjs
         env:
           ABYSS_PYTHON: python3
+      - name: Install locked Lua coverage reducer dependencies
+        if: needs.impact.outputs.mode == 'full'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: needs.impact.outputs.mode == 'full'
+        with:
+          pattern: lua-coverage-windows-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/lua-coverage
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: needs.impact.outputs.mode == 'full'
+        with:
+          pattern: engineering-quality-windows-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lua-engineering
+      - name: Merge existing Windows Lua traces with native complexity
+        if: needs.impact.outputs.mode == 'full'
+        env:
+          WINDOWS_SHARDS: ${{ inputs.runner_pool == 'local-special' && '[1]' || needs.impact.outputs.windows_shards }}
+          WORKERS: ${{ inputs.runner_pool == 'local-special' && 1 || 2 }}
+          WINDOWS_POOL: ${{ inputs.runner_pool == 'local-special' && 'local-special' || 'windows-2025' }}
+        run: |
+          shards="$(node -p 'JSON.parse(process.env.WINDOWS_SHARDS).length')"
+          report="$RUNNER_TEMP/lua-engineering/engineering-quality-windows-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          first="$RUNNER_TEMP/lua-coverage/lua-coverage-windows-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-1"
+          digest="$(cat "$first/engineering-quality-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.sha256" 2>/dev/null | tr -d '\r\n')" || digest=''
+          node scripts/check-lua-coverage.mjs --merge-shards "$RUNNER_TEMP/lua-coverage" --shards "$shards" --workers "$WORKERS" --variant "github-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$WINDOWS_POOL" \
+            --engineering-report "$report/engineering-quality.json" --engineering-report-sha256 "${digest:-missing}"
+          node scripts/full-lua-coverage-run.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: needs.impact.outputs.mode == 'full'
+        with:
+          name: lua-coverage-full-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/lua-coverage.json
+          retention-days: 7
+          if-no-files-found: error
   engineering-posix-shards:
     needs: impact
     if: ${{ !cancelled() && needs.impact.result == 'success' && needs.impact.outputs.mode == 'full' }}
