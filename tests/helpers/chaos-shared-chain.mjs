@@ -16,7 +16,7 @@ function run(sample,mutation){
    const path=join(directory,'mutant.lua');writeFileSync(path,source.replace(mutation.before,mutation.after));
    prelude=`package.loaded[${toLua(mutation.module)}]=dofile(${toLua(path)});`;
   }
-  const path=join(directory,'case.lua');writeFileSync(path,`${prelude}dofile('tests/lua/support/chaos_shared_chain.lua')(${toLua(sample)},${toLua(fixture.fullPool)})`);
+  const path=join(directory,'case.lua');writeFileSync(path,`${prelude}dofile('tests/lua/support/rng/chaos_shared_chain.lua')(${toLua(sample)},${toLua(fixture.fullPool)})`);
   return runLua(path);
  }finally{rmSync(directory,{recursive:true,force:true});}
 }
