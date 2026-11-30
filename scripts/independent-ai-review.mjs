@@ -10,6 +10,9 @@ const text=value=>typeof value==='string'&&value.trim()===value&&value.length>0;
 const agent=value=>typeof value==='string'&&/^\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*$/.test(value);
 const positive=value=>Number.isSafeInteger(value)&&value>0;
 const marked=body=>typeof body==='string'&&body.trimStart().startsWith(INDEPENDENT_AI_REVIEW_MARKER);
+export const isVersionPrTarget=ref=>typeof ref==='string'&&/^(?:release|hotfix)\/[\w][\w./-]*$/.test(ref);
+export const isIndependentReviewTarget=ref=>ref==='develop'||isVersionPrTarget(ref);
+export const branchRefPath=ref=>ref.split('/').map(encodeURIComponent).join('/');
 
 export function parseIndependentAiReview(body){
  if(!marked(body))return null;
@@ -42,7 +45,7 @@ const treeOf=commit=>commit?.tree?.sha??commit?.commit?.tree?.sha;
 
 // Source trust is checked by both the running producer and its consumers.
 // Completion/attempt/artifact checks belong to the consumer, not this helper.
-export function cloudGateSourceErrors(run,{repo,head,base,ref,bootstrap,coordinator,reviewedBranch,installBaseSha,installation}={}){
+export function cloudGateSourceErrors(run,{repo,head,base,baseRef='develop',controlBase,ref,bootstrap,coordinator,reviewedBranch,installBaseSha,installation}={}){
  const errors=[];
  if(!projectRepositoryMatches(run?.repository,repo)||run?.path!=='.github/workflows/licenses.yml'||
   !['workflow_dispatch','workflow_run'].includes(run?.event)||!sha(head)||!sha(base)||
@@ -50,10 +53,14 @@ export function cloudGateSourceErrors(run,{repo,head,base,ref,bootstrap,coordina
   run?.head_repository!==undefined&&!projectRepositoryMatches(run.head_repository,repo))
   errors.push('Cloud review gate has a foreign repository, workflow, event or source ref');
  if(bootstrap===false){
-  if(ref!=='refs/heads/develop'||run?.head_sha!==base)
+  if(isVersionPrTarget(baseRef)){
+   if(ref!=='refs/heads/develop'||!sha(controlBase)||run?.head_sha!==controlBase||run?.event!=='workflow_dispatch'||
+    !TRUSTED_REVIEW_COORDINATOR_IDS.includes(coordinator?.id)||run?.actor?.id!==coordinator.id||run?.triggering_actor?.id!==coordinator.id)
+    errors.push('Version review gate must be dispatched by the signing coordinator from the actual protected develop source');
+  }else if(baseRef!=='develop'||ref!=='refs/heads/develop'||run?.head_sha!==base)
    errors.push('Normal cloud review gate must execute the actual develop BASE source');
  }else if(bootstrap===true){
-  if(!sha(installBaseSha)||installBaseSha!==base||run?.event!=='workflow_dispatch'||!text(reviewedBranch)||
+  if(baseRef!=='develop'||!sha(installBaseSha)||installBaseSha!==base||run?.event!=='workflow_dispatch'||!text(reviewedBranch)||
    ref!=='refs/heads/'+reviewedBranch||ref==='refs/heads/develop'||run?.head_sha!==head||
    !TRUSTED_REVIEW_COORDINATOR_IDS.includes(coordinator?.id)||run?.actor?.id!==coordinator.id||
    run?.triggering_actor?.id!==coordinator.id)
@@ -107,25 +114,26 @@ export function collectCloudGateSource({api,run,...context}){
 // does not prove server authorship, repository role or actual session provenance;
 // authorization still requires collectIndependentAiReview's real server records.
 export function independentAiReportErrors(report,{repository,pr,baseSha,sourceCommit,coordinator}={}){
- const errors=[],repo=repository?.full_name,head=pr?.head?.sha,tree=treeOf(sourceCommit);
+ const errors=[],repo=repository?.full_name,head=pr?.head?.sha,baseRef=pr?.base?.ref,tree=treeOf(sourceCommit);
  if(!report||Array.isArray(report)||report.schemaVersion!==1||report.kind!=='independent-ai-review')
   return ['Unsupported independent AI review report'];
  if(!projectRepositoryMatches(repository,repo)||!positive(pr?.number)||pr?.state!=='open'||pr?.merged!==false||
-  pr?.draft!==false||pr?.mergeable!==true||pr?.base?.ref!=='develop'||
+  pr?.draft!==false||pr?.mergeable!==true||!isIndependentReviewTarget(baseRef)||
   !projectRepositoryMatches(pr?.base?.repo,repo)||!projectRepositoryMatches(pr?.head?.repo,repo))
-  errors.push('Report requires the fixed repository and a ready same-repository develop PR');
+  errors.push('Report requires the fixed repository and a ready same-repository integration PR');
  if(!sha(head)||!sha(baseSha)||pr?.base?.sha!==baseSha||!sha(pr?.merge_commit_sha)||
   sourceCommit?.sha!==pr?.merge_commit_sha||!sha(tree)||!Array.isArray(sourceCommit?.parents)||
   !isDeepStrictEqual(sourceCommit.parents.map(parent=>parent?.sha),[baseSha,head])||
   sourceCommit?.tree&&sourceCommit?.commit?.tree&&sourceCommit.tree.sha!==sourceCommit.commit.tree.sha)
   errors.push('Report requires the actual HEAD/BASE merge commit and tree');
- if(report.installBaseSha!==undefined&&(!sha(report.installBaseSha)||report.installBaseSha!==baseSha))
+ if(report.installBaseSha!==undefined&&(baseRef!=='develop'||!sha(report.installBaseSha)||report.installBaseSha!==baseSha))
   errors.push('Explicit install BASE differs from the actual reviewed BASE');
  if(!TRUSTED_REVIEW_COORDINATOR_IDS.includes(coordinator?.id)||!text(coordinator?.login))
   errors.push('Report requires the fixed coordinator identity');
  if(report.repositoryId!==projectRepositoryId||report.repositoryFullName!==repo||report.prNumber!==pr?.number||
-  report.reviewedHeadSha!==head||report.reviewedBaseSha!==baseSha||report.reviewedTreeSha!==tree)
-  errors.push('AI report belongs to a different repository/PR/HEAD/BASE/merge tree');
+  report.reviewedHeadSha!==head||report.reviewedBaseSha!==baseSha||report.reviewedTreeSha!==tree||
+  (isVersionPrTarget(baseRef)||report.reviewedBaseRef!==undefined)&&report.reviewedBaseRef!==baseRef)
+  errors.push('AI report belongs to a different repository/PR/HEAD/target BASE/merge tree');
  if(report.conclusion!=='pass'||!Array.isArray(report.unresolved)||report.unresolved.length)
   errors.push('Latest signed AI report is not an unresolved-free pass');
  const owner=report.coordinator,origin=report.provenance;
@@ -141,15 +149,15 @@ export function independentAiReportErrors(report,{repository,pr,baseSha,sourceCo
 }
 
 export function validateIndependentAiReview({repository,pr,baseSha,sourceCommit,reviews,permissions={},dependencies=[]}){
- const errors=[],repo=repository?.full_name;
+ const errors=[],repo=repository?.full_name,baseRef=pr?.base?.ref;
  if(!projectRepositoryMatches(repository,repo))errors.push('Unexpected fixed repository identity');
  if(!positive(pr?.number)||pr?.state!=='open'||pr?.merged!==false||pr?.draft!==false||pr?.mergeable!==true||
-  pr?.base?.ref!=='develop'||!projectRepositoryMatches(pr?.base?.repo,repo)||!projectRepositoryMatches(pr?.head?.repo,repo))
-  errors.push('PR must be a ready, mergeable, same-repository develop PR');
+  !isIndependentReviewTarget(baseRef)||!projectRepositoryMatches(pr?.base?.repo,repo)||!projectRepositoryMatches(pr?.head?.repo,repo))
+  errors.push('PR must be a ready, mergeable, same-repository integration PR');
  const head=pr?.head?.sha,merge=pr?.merge_commit_sha,tree=treeOf(sourceCommit);
  if(!sha(head)||!sha(baseSha)||pr?.base?.sha!==baseSha||!sha(merge)||sourceCommit?.sha!==merge||!sha(tree)||
   !Array.isArray(sourceCommit?.parents)||!isDeepStrictEqual(sourceCommit.parents.map(parent=>parent?.sha),[baseSha,head]))
-  errors.push('Actual develop, HEAD and complete PR merge commit/tree are not the same combination');
+  errors.push('Actual target BASE, HEAD and complete PR merge commit/tree are not the same combination');
  if(sourceCommit?.tree&&sourceCommit?.commit?.tree&&sourceCommit.tree.sha!==sourceCommit.commit.tree.sha)
   errors.push('Conflicting merge tree identities');
  let declared=[];
@@ -159,10 +167,10 @@ export function validateIndependentAiReview({repository,pr,baseSha,sourceCommit,
   errors.push('Complete declared dependency evidence is missing');
  else for(const row of dependencies){
   const dep=row.pr,comparison=row.comparison;
-  if(dep?.number!==row.number||dep?.merged!==true||dep?.base?.ref!=='develop'||
+  if(dep?.number!==row.number||dep?.merged!==true||dep?.base?.ref!==baseRef||
    !projectRepositoryMatches(dep?.base?.repo,repo)||!sha(dep?.merge_commit_sha)||row.comparedBaseSha!==baseSha||
    !['ahead','identical'].includes(comparison?.status)||comparison?.merge_base_commit?.sha!==dep.merge_commit_sha)
-   errors.push('Declared dependency is not merged and contained in the current develop: #'+row.number);
+   errors.push('Declared dependency is not merged and contained in the current target: #'+row.number);
  }
  if(!Array.isArray(reviews)){errors.push('Complete server-side PR Review records are required');reviews=[];}
  const ids=new Set();
@@ -238,7 +246,7 @@ function snapshot(pr){
 
 // api(path) is synchronous parsed JSON, e.g. the existing coordinator's gh API
 // adapter. This collector never writes statuses, enables merge or reads Admin.
-export function collectIndependentAiReview({api,prNumber,expectedHeadSha,expectedBaseSha,expectedTreeSha}){
+export function collectIndependentAiReview({api,prNumber,expectedHeadSha,expectedBaseSha,expectedTreeSha,expectedBaseRef}){
  const observations={};
  try{
   if(typeof api!=='function'||!positive(prNumber))throw Error('Synchronous API and exact PR number are required');
@@ -249,11 +257,14 @@ export function collectIndependentAiReview({api,prNumber,expectedHeadSha,expecte
   };
   const repository=read('repositories/'+projectRepositoryId),repo=repository?.full_name;
   if(!projectRepositoryMatches(repository,repo))throw Error('Unexpected fixed repository identity');
-  const prefix='repos/'+repo,targetPath=prefix+'/git/ref/heads/develop',prPath=prefix+'/pulls/'+prNumber;
-  const targetBefore=read(targetPath),prBefore=read(prPath);
+  const prefix='repos/'+repo,prPath=prefix+'/pulls/'+prNumber;
+  const prBefore=read(prPath),baseRef=prBefore?.base?.ref;
+  if(!isIndependentReviewTarget(baseRef)||expectedBaseRef!==undefined&&baseRef!==expectedBaseRef)
+   throw Error('Unexpected independent review target branch');
+  const targetPath=prefix+'/git/ref/heads/'+branchRefPath(baseRef),targetBefore=read(targetPath);
   observations.targetBefore=targetBefore;observations.prBefore=snapshot(prBefore);
-  if(targetBefore?.ref!=='refs/heads/develop'||targetBefore.object?.type!=='commit'||!sha(targetBefore.object.sha)||
-   prBefore?.number!==prNumber||!sha(prBefore.merge_commit_sha))throw Error('Exact PR and actual develop commit are required');
+  if(targetBefore?.ref!=='refs/heads/'+baseRef||targetBefore.object?.type!=='commit'||!sha(targetBefore.object.sha)||
+   prBefore?.number!==prNumber||!sha(prBefore.merge_commit_sha))throw Error('Exact PR and actual target commit are required');
   const baseSha=targetBefore.object.sha,sourceCommit=read(prefix+'/git/commits/'+prBefore.merge_commit_sha);
   const reviews=collectIndependentAiReviewRecords({api:read,repo,prNumber});
   const permissions={};
@@ -270,7 +281,7 @@ export function collectIndependentAiReview({api,prNumber,expectedHeadSha,expecte
   Object.assign(observations,{sourceCommit,reviews,permissions,dependencies,prAfter:snapshot(prAfter),targetAfter});
   const result=validateIndependentAiReview({repository,pr:prBefore,baseSha,sourceCommit,reviews,permissions,dependencies});
   if(!isDeepStrictEqual(snapshot(prBefore),snapshot(prAfter))||!isDeepStrictEqual(targetBefore,targetAfter))
-   result.errors.push('PR HEAD/BASE/merge identity or actual develop changed during collection');
+   result.errors.push('PR HEAD/BASE/merge identity or actual target changed during collection');
   for(const [expected,actual,label]of [[expectedHeadSha,result.head,'HEAD'],[expectedBaseSha,result.base,'BASE'],[expectedTreeSha,result.tree,'tree']])
    if(expected!==undefined&&(!sha(expected)||expected!==actual))result.errors.push('Expected '+label+' differs from the collected review combination');
   result.conclusion=result.errors.length?'fail':'pass';return {...result,observations};

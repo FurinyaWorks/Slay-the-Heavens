@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-21T13:46:39Z'
+updated_date: '2026-11-30 03:24'
 labels:
   - 待验
   - delivery-verify
@@ -213,4 +213,18 @@ Owner要求集中减负：2026-11-10旧PR/分支入口已关闭或清理，唯�
 2026-11-14逐项对账：重复元数据经用户批准修复；Joust/GoldenIdol及六核心已由634及历史交付承接，不重复拆分。原全库绝对出口与残余范围未被Owner正式接受，未来按实际内容阻塞接续。
 
 2026-11-14第二轮状态纠正：六核心、Joust、GoldenIdol等已实现并进入历史组合；剩全库出口与残余接受，保持进行中待复核，不重做既有重构。 更正上一轮将待验统一退回To Do的处理；未勾AC及独立审批保持，In Progress表示工作已开展，不表示有人正持续占用执行窗口。
+
+2026-11-30 交付对账至 develop `ef9e5bb2d2f6e10e0d2a59cdfc6881b520c74fab`。#1232–#1241 十笔已合入，各合并 SHA 回读均为 0 条新增 Actions。已迁移 9 个 Python 展示测试与 2 个奖励选牌 Lua 夹具，原发现范围保持。11 项核心变异与四个冻结牌组源的独立回放已落地。 [#1232](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1232) [#1241](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1241)
+
+现行报告支持架构目录对照、覆盖率与 CRAP、分片和原生测量复用，以及可比输入的趋势判定。历史量化基线 `5c8c621b0de957aa9997c8c5dd2e42be51a6ad33` 的 42 个 Lua 夹具通过 42/42，命中 26,971/51,397 条可执行行，CRAP 大于 30 的函数 1,606 个、未知 22 个。
+
+RNG 和 PC13 路径迁移、牌组生命周期附加对照及 HpLoss 生产依赖调整仍受现行冻结身份校验阻塞。Hosted Fast/Full、日常开销 P90≤30 秒和同候选 GIL 官方容量与真机验收暂缓。
+
+2026-11-30 续接核对：主仓 develop 0f5c8dd44c9936d1b6c49095f54ed9b7e5493d85，本地起点干净。#1232～#1244 十三笔合入提交均无 push CI，将按 #1192 最终组合统一补双平台与完整基线。#1192 原 HEAD 2fe39060d1873fef0a71eb9bd99040e0564feea4 与当前主线四段冲突；旧审查只覆盖旧 BASE。Fork B 46280217017 的 18 个 Windows 分片均在 128 MiB pack 检查失败，首个 Linux 读源失败在 develop 同样复现。主仓 46275826348 的 impact 已执行，其余分片仍未分配 Runner。保护与原队列保留。
+
+Fork A 复核保留：closeout 8ba8d9e75499c8b6ae2fa5dc1b5b7994155a884e 等 #1192 的 verify-delivery 接口；hygiene a955bf2445daa3cfdc1a27cddc33436d2ab5190e 连同前驱 a8c2945507e3c78f82761e09eb13a719ab4dc6a2；HpLoss 921b1628c5d3cd59657e51253534bdc847aabcc9 需保持 N35 与当前测试的历史身份；RNG #1231 原头 30cf4a01b15385918291e1f1f25e64f36636f80b 已关闭，迁移仅取 5a3896aeba4bbf7e684fb4ed8bbaecf587fea97d，先解耦七份冻结路径读取。旧 PR #1018 pack 阻塞保留，#1016/#1014/#1059/#1025/#1029 的独有成果与证据待继任切片逐项登记。此记录为继续施工起点。
+
+2026-11-30 恢复执行检查点：Fork A 现有治理分支已快进到 af40964d469297cd508618bd32fb9a1499ca29ed，独审通过、本地 122/122，Advisory Quick 46345158974 成功。三仓原计数 57/84/15，主仓 27 条普通活跃分支关联开放 PR。主仓待正式交付。Fork A 仓库设置更新返回 HTTP 403，读回自动删分支仍关闭。Fork B 未具管理员角色。
+
+Pack 续接随 #1192 检查点，三个既有归档三仓远端读回 9/9。本地同条件空库冷检出 134,179,036 至 131,478,855 B，Hosted 待同一最终树验证。M2 HpLoss 五项定向对照已完成，正式历史整文件仍待共享复制器精确续接。M3 Dispatch 独立提交 cb2d41be88a86ef5cfa1fefe566a8e0d78075b24，seed 42 实际队列、事务、RNG 和输出一致，主 SCC 64 个成员的内部引用位置 496 至 495、唯一依赖 309 至 308，历史来源接线与合入待办。
 <!-- SECTION:NOTES:END -->

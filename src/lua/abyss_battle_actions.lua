@@ -108,6 +108,19 @@ local function installActivation(owner,host,dependencies)
         if not ok then error(reason,0) end
         if not nested and owner.rewardRender==expected and hiddenProjectionUnowned(owner,host) then revision=expected end
     end
+    local failedRetirement
+    function owner:retireSupersededActors(run)
+        local surfaces=host.monsterSurfaces
+        if surfaces.battle then
+            if self.viewRun==run and surfaces.battle==(run and run.combat) then return end
+        elseif surfaces.generation~=failedRetirement then return end
+        -- A rejected native destroy may retain handles after detaching the
+        -- projection. Only retry the failed clear of that same generation.
+        failedRetirement=nil
+        local ok,reason=pcall(surfaces.clear,surfaces)
+        if not ok then failedRetirement=surfaces.generation;error(reason,0) end
+        return true
+    end
     function owner:setActive(active,suspend,deferRender,deckCoversHand)
         assert(type(active) == "boolean", "active must be boolean")
         local wasActive=self.active
@@ -116,7 +129,7 @@ local function installActivation(owner,host,dependencies)
         self.suspendedBattle = not active and suspend == true and self.run and self.run.combat or nil
         if not active then self.help=nil;dependencies.cancelPotionAim("已取消药水瞄准。") end
         host.root:SetVisible(active)
-        if deferRender then return end
+        if deferRender or host.monsterSurfaces.engineDestroyed then return end
         if active or self.run or not self.reuseRetiredProjection then
             revision=nil;self:render(nil,deckCoversHand)
         else retireOrReuse(wasActive) end
@@ -145,6 +158,22 @@ function M.install(owner, ownership, host, dependencies)
         reconcileSelection()
         if not deferRender then owner:render() end
         if changed and host.options.onChange then host.options.onChange(owner) end
+    end
+    local function refreshAfterFeedback(failure,sameBattle)
+        local publish=host.options.publishFeedback
+        if failure or not sameBattle or not publish then return refresh(failure~='cancelled') end
+        reconcileSelection()
+        local run,battle,prior=owner.run,owner.run.combat,owner.completedRender
+        local ok,why=pcall(publish,owner)
+        -- Native callbacks may have completed a paint, started another action
+        -- or retired the view. Recover an unpublished result only while owned.
+        if owner.completedRender==prior and not owner.busy and owner.run==run and run.combat==battle
+            and not host.monsterSurfaces.engineDestroyed then owner:render() end
+        if not ok then
+            if not owner.feedback.busy then error(why,0) end
+            -- Raising into the retired feedback driver would cancel its successor.
+            print("ABYSS_FEEDBACK previous_host_refresh_failed " .. tostring(why))
+        end
     end
     local function perform(command, origin, clearPlayedSelection, commandContext)
         if inputCovered()then return false,'panel_hidden' end
@@ -209,6 +238,8 @@ function M.install(owner, ownership, host, dependencies)
         if hoverCard and help.t>CardKeywords.hoverDelay or not hoverCard and help.t+0.000001>=L.statusInfo.delay then
             help.fired = true
             if help.held and help.card then
+                help.spec.localRead=not (owner.selected or owner.carry or owner.potionAim or owner.potionMenu)
+                    and owner.gesture==help.card
                 owner.gesture,owner.carry,owner.selected=nil,nil,nil
                 dependencies.cancelCardInputs()
                 owner.suppressClick=help.card
@@ -230,12 +261,13 @@ function M.install(owner, ownership, host, dependencies)
     local function animateRewardCards(view, dt)
         local k, moving = 1 - math.exp(-R.ease * dt), false
         for i, anim in ipairs(view.cards) do
+            anim.moved=false
             local scale, lift = dependencies.rewardTarget(i)
             for key, goal in pairs({scale = scale, lift = lift, rise = 0}) do
                 local gap = goal - anim[key]
                 if math.abs(gap) > 0.002 then
                     anim[key] = math.abs(gap) < 0.05 and goal or anim[key] + gap * k
-                    moving = true
+                    anim.moved,moving = true,true
                 end
             end
         end
@@ -244,7 +276,7 @@ function M.install(owner, ownership, host, dependencies)
     local function updateRewardCards(dt)
         local view = owner.rewardView
         if view and owner.active and not owner.busy and owner.run and owner.run.phase == "reward" and view.rewards == owner.run.rewards then
-            if animateRewardCards(view, dt) then owner:render(true) end
+            if animateRewardCards(view, dt) and not host.cardView.refreshReward(view,true) then owner:render(true) end
         end
     end
     function owner:update(dt)
@@ -307,17 +339,28 @@ function M.install(owner, ownership, host, dependencies)
         dependencies.notice(ok and "卡牌已加入牌组。" or reasons[reason] or "当前无法领取奖励。")
         refresh(ok)
     end
+    local function refreshSelection()
+        reconcileSelection()
+        local run=dependencies.prepareRenderInputs(owner)
+        if not dependencies.handHoverReady() then owner.hover,owner.handHover=nil,nil end
+        local battle=run.combat
+        if not host.cardView.refreshSelection(battle) then return owner:render() end
+        local frame={battle=battle,run=run,fighting=true,active=true}
+        local revision=owner.rewardRender
+        if not dependencies.renderSelectionTargets(frame) then return owner:render() end
+        if owner.rewardRender==revision then dependencies.renderPlayArea(frame) end
+    end
     local function selectCombatCard(index, run)
         dependencies.cancelPotionAim("已取消药水瞄准。")
         local instance = run.combat.hand[index]
         if not instance then return end
         owner.selectionEpoch = (owner.selectionEpoch or 0) + 1
-        if owner.selected == instance.uid then owner.selected = nil dependencies.notice("") refresh() return end
+        if owner.selected == instance.uid then owner.selected = nil dependencies.notice("") refreshSelection() return end
         local ok, reason = Combat.canPlay(run.combat, instance.uid, owner.target)
         if not ok then dependencies.notice(reasons[reason] or "当前无法使用这张牌。") refresh() return end
         owner.selected = instance.uid
         dependencies.notice("")  -- STS 式：选牌只靠抬起/发光反馈，不显示任何教学字幕
-        refresh()
+        refreshSelection()
     end
     function owner:playSlot(index)
         local run = self.run
@@ -397,7 +440,7 @@ function M.install(owner, ownership, host, dependencies)
     function owner.claimPotionReward(_) return processPotionReward(true) end
     function owner.skipPotionReward(_) return processPotionReward(false) end
     return {
-        refresh=refresh, perform=perform, helpContextChanged=helpContextChanged, helpPointerChanged=helpPointerChanged, fireHelp=fireHelp,
+        refresh=refresh, refreshAfterFeedback=refreshAfterFeedback, perform=perform, helpContextChanged=helpContextChanged, helpPointerChanged=helpPointerChanged, fireHelp=fireHelp,
         updateHelp=updateHelp, animateRewardCards=animateRewardCards, updateRewardCards=updateRewardCards, claimCard=claimCard, selectCombatCard=selectCombatCard,
         potionBinding=potionBinding, beginPotionAim=beginPotionAim, potionTargetReady=potionTargetReady, potionRewardNotice=potionRewardNotice, processPotionReward=processPotionReward
     }

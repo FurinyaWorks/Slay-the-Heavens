@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('native_adapter', ROOT / 'scripts/art/assemble-native-card-samples.py')
 adapter = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(adapter)

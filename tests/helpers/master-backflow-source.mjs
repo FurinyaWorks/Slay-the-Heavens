@@ -40,6 +40,7 @@ const updatedSources = new Map([
   ['src/lua/abyss_game_ui_lifecycle.lua', ['6e3967351a581630c2c352742fdfc3fecc20fefbaf2c26c7ddc8f21e052b3e14', 'abf67a2ab3994df9058d32a3554420c6317d133c']],
   ['src/lua/abyss_game_ui_navigation.lua', ['89c0b1d90b00e97ca6bfaa5cffc13c7317064017e86da285d6792e56e726d477', 'a98e73313e33629917ca535933d35a79d91a287f']],
   ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],
+  ['src/lua/abyss_lowcost_art.lua', ['db6f8a788780df28d37e4256579660796f72881ccd6c7a6994f2aeaf1ec7fa4f', '5857b7b5842e9013ba42c0c0f5f4776bb1fae197']],
   ['src/lua/abyss_page_reveal.lua', ['e78b78ff3db4c173736839b87c9fdc001f5aa5e2f192f297f2ff46b9fce76485', '9ef23fdb2e68b008903ade8eef3575789bb651a8']],
   ['src/lua/abyss_shop_ui.lua', ['caa2a9e292c671e8caccda3c04905bad9f930b53bb5c52d14491452845b7cb1c', 'e7956c45a252b2595fb5af636b56e3a12d4a4581']],
   ['tests/ci-reviewed-lfs.test.mjs', ['2a9a520742fc514b7edfad5ae8b636caf5834cfd8e7c8cd49b971ea054a9c119', '0d61e4d967a2a9946cd2adb9d32762064215a73c']],
@@ -141,7 +142,18 @@ const pageRevealContinuation = {
   gitBlob: '9ef23fdb2e68b008903ade8eef3575789bb651a8',
 };
 
+// The storage-only migration also admits the original published backflow sources.
+const nativeUiStorageSuccessors = new Map([
+  ['.gitattributes', {sha256:'d72d52c8765bb4e3133fa12630f6af149cb59e2eb42afcea961cb60428919ec1',gitBlob:'b601e2fd0605397ab910307762fa36888abc3bbe'}],
+  ['config/ci-media-lfs.json', {sha256:'ab0b40141201fef8b4137a12d2c96b32bd85021b19e164d8f3572e6381d268c0',gitBlob:'20e4568900a25bff95391c7eecc9d73533711290'}],
+  ['docs/legal/assets.json', {sha256:'4645b6d8c46cd32e632ef778523f538a036f59c37033d5a77a20bac5055ef540',gitBlob:'1dc2175ee582821716fe950e37968c94751e2520'}],
+  ['scripts/ci-media-lfs.mjs', {sha256:'f583fc8acf578976ca9c0f6f5d6e07c8f47da48db1962d6cc3242a08baaffcaa',gitBlob:'5fe593972def88f6ecae535351fb226ec3496bac'}],
+  ['tests/ci-reviewed-lfs.test.mjs', {sha256:'16bf7f9ba203c480e2c5793799551a624231e1e53c0cbb7cd50c3f713e3524d9',gitBlob:'867bd3d34f5924e5eb2c66ca82e919dfbc0acbd2'}],
+]);
+
 function matchesSuccessor(path, source, original) {
+  const storageSuccessor = nativeUiStorageSuccessors.get(path);
+  if (storageSuccessor && exactSourceMatches(source, storageSuccessor)) return true;
   if (exactSourceMatches(source, original)) return true;
   if (path === 'docs/legal/assets.json' && exactSourceMatches(source, {sha256:'a31ebb2c1d348da1fab24af5cbc07ad6c957867a15b3e32caf85c9fbe2e3ac46',gitBlob:'16fe8d2ffd88f40698f7161f7aad8adfe25d0855'})) return true;
   if (path === pageRevealContinuation.path && exactSourceMatches(source, pageRevealContinuation)) return true;

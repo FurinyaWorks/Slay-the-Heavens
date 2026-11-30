@@ -48,6 +48,7 @@ import assert from 'node:assert/strict';
 import {readFileSync as rawBootstrapReadFileSync,readdirSync} from 'node:fs';
 import {releaseBootstrapCiRead,assertReleaseBootstrapCiCurrent,assertReleaseBootstrapRawInventory} from './helpers/release-bootstrap-ci-source.mjs';
 import {assertCurrentJsInventory} from './helpers/fork-preflight-source.mjs';
+import {beforeIntegrationPrTargets} from './helpers/integration-pr-targets-source.mjs';
 import {readCalibrationReceiptInput,beforeCurrentHistoricalStsSource} from './helpers/calibration-replay-sources.mjs';
 const forkReceiptReadFileSync=(path,encoding)=>{
  const value=rawBootstrapReadFileSync(path,encoding),text=typeof value==='string'?value:value.toString('utf8'),fork=beforeForkReceiptSource(path,text),prior=path==='tests/ci-windows-shards.test.mjs'?beforeCurrentHistoricalStsSource(path,fork):fork;
@@ -2071,7 +2072,8 @@ test('Release bootstrap raw Full retains complete discovery costs and physical g
  const physical=rawBootstrapReadFileSync('.github/workflows/quality.yml','utf8').replaceAll('\r\n','\n');
  for(const path of ['.github/workflows/quality.yml','.github/workflows/licenses.yml']){
   const source=rawBootstrapReadFileSync(path,'utf8').replaceAll('\r\n','\n');
-  assert.match(source,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*'\]/);
+  assert.match(source,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*', 'hotfix\/\*\*'\]/);
+  assert.match(beforeIntegrationPrTargets(path,source),/  pull_request:\n    branches: \[develop, master, 'release\/\*\*'\]/);
   assert.match(source,path==='.github/workflows/quality.yml'?
    /  push:\n    branches: \[develop, master, 'ci\/full\/\*\*'\]\n/:/  push:\n    branches: \[develop, master, 'release\/\*\*'\]/);
   assert.match(source,/  merge_group:\n    types: \[checks_requested\]\n    branches: \[develop\]/);
