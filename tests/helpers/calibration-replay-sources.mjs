@@ -1,3 +1,6 @@
+import {beforeHotfixCoveredHandSource} from './hotfix-deck-visibility-source.mjs';
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeHotfixShopHover} from './hotfix-shop-hover-source.mjs';
 import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
 import {beforeHotfixAbandonedMatchSource} from './hotfix-retirement-source.mjs';
 import {beforeHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
@@ -342,6 +345,10 @@ function beforeCalibrationFileSuccessor(path,source){
  return source===normalized?prior:prior.replaceAll('\n','\r\n');
 }
 function matchesCurrentReceipt(path,source,expected){
+ if(path==='src/lua/abyss_battle_card_glow.lua'){
+  const prior=beforeHotfixCoveredHandSource(path,source);
+  return prior!==source&&matches(prior,expected);
+ }
  if(path==='tests/lua/native_ui_parity.lua'){
   const prior=beforeCalibrationFileSuccessor(path,source);
   if(prior===source)return false;
@@ -475,7 +482,8 @@ function readOfficialCalibrationReceipt(path,digest,readCurrent){
   row.currentPath==='src/lua/abyss_viewport.lua'?beforeCardReadingScope(row.currentPath,live):
   closureOwner&&!matches(live,row.current)?beforeReleaseClosureFixture(row.currentPath,live):live;
  if(registeredSuccessor)assert.notEqual(current,live,'current official receipt input changed: '+row.currentPath);
- const source=matches(current,row.current)?current:readReleaseEntrancePredecessor(row.currentPath,current,readDetailOwner);
+ const shopPrior=row.currentPath==='src/lua/abyss_shop_selection.lua'?beforeHotfixShopHover(row.currentPath,current):current;
+ const source=matches(shopPrior,row.current)?shopPrior:readReleaseEntrancePredecessor(row.currentPath,shopPrior,readDetailOwner);
  assert(matches(source,row.current),'current official receipt input changed: '+row.currentPath);
  const normalized=lf(source);
  assert(source===normalized||source===normalized.replaceAll('\n','\r\n'),'mixed official receipt line endings: '+row.currentPath);
@@ -807,6 +815,12 @@ export function readCalibrationReceiptInput(path,digest,read,readCurrent=readFil
     digest===calibrationFileSuccessors[path].before.sha256){
   const raw=readCurrent(path,'utf8'),prior=beforeCalibrationFileSuccessor(path,raw);
   assert.notEqual(prior,raw,'current controlled intent benchmark receipt');
+  return lf(prior);
+ }
+ if(path==='src/lua/abyss_node_ui_event_ownership.lua'&&digest==='a9d0ebe3d0f9973274bfe0734c14881c90a5947ece6955770e27c15fb507af58'){
+  const raw=readCurrent(path,'utf8'),prior=beforeHotfixNodeDestroy(path,raw);
+  assert(prior!==raw&&matches(prior,{sha256:digest,gitBlob:'5b55d05dd73dd7967e149fd8a8ed435a734326a5'}),
+   'exact pre-retirement event ownership calibration input');
   return lf(prior);
  }
  if(typeof digest==='string'&&digest===hotfixHandFocusPriorSha256(path)){
