@@ -2947,6 +2947,47 @@ function beforeApprovedEntranceMemoFixture(path,raw){
  return Buffer.from(source===lf?prior:prior.replaceAll('\n','\r\n'));
 }
 
+// #1219 extends the exact reader consumed by the stable battle backflow.
+const deckOwnerSamplingContinuation=Object.freeze({
+ "path": "tests/helpers/release-map-deck-source.mjs",
+ "beforeSha256": "a1f5fc33b69fd6820c21600bb0ddaca16474c8326573a96f0679d6ee33229e8a",
+ "beforeBlob": "d2f9bad56ec1a78e429958d207f365e545e91ba6",
+ "afterSha256": "f5d4c02e052136d2ba4dfb0f6692b759271bc80d133ce2486bbfa0e3ced1053b",
+ "afterBlob": "0f5b3a555b693fe7d93efd14c7b20e145393a67e",
+ "hunks": [
+  {
+   "at": 13,
+   "before": "import {beforeStsDetailSource} from './release-sts-detail-source.mjs';\n",
+   "after": "import {beforeStsDetailSource} from './release-sts-detail-source.mjs';\nimport {beforeHotfixDetailReentrySource} from './hotfix-detail-reentry-source.mjs';\nimport {beforeHotfixChoiceOwnership} from './hotfix-choice-ownership-source.mjs';\n"
+  },
+  {
+   "at": 158,
+   "before": "    let live;\n    try{live=read(name,'utf8');}catch{assert.fail('map deck linked owner missing: '+name);}\n    assert(uniformCurrent(live,after)||",
+   "after": "    let live;\n    try{live=read(name,'utf8');}catch(error){\n      if(error?.message==='map deck linked owner identity: '+name)throw error;\n      assert.fail('map deck linked owner missing: '+name);\n    }\n    assert(uniformCurrent(live,after)||"
+  },
+  {
+   "at": 198,
+   "before": " const viewPath='src/lua/abyss_game_ui_view.lua';\n const beforeOwner=(owner,raw)=>owner===deckPath?beforeReleaseDeckPointer(owner,beforeStsDetailSource(owner,raw)):\n  owner===mapPath?beforeReleaseClosureFixture(owner,raw):beforeStableBattleBackflow(owner,raw);\n // Remember exact linked deck samples before either inverse. The reviewed\n // successor and its immediate predecessor must never be interchangeable reads.\n let deckObserved;\n let viewObserved;",
+   "after": " const viewPath='src/lua/abyss_game_ui_view.lua';\n const skinPath='src/lua/abyss_card_skin.lua';\n if(path===skinPath&&typeof source==='string'&&source.includes('\\r\\r\\n'))return source;\n const beforeOwner=(owner,raw)=>owner===deckPath?beforeReleaseDeckPointer(owner,beforeStsDetailSource(owner,raw)):\n  owner===mapPath?beforeReleaseClosureFixture(owner,raw):\n  owner===skinPath&&typeof raw==='string'&&!raw.includes('\\r\\r\\n')?\n   beforeHotfixDetailReentrySource(owner,beforeHotfixChoiceOwnership(owner,raw)):\n  beforeStableBattleBackflow(owner,raw);\n // Remember exact linked deck and card-skin samples before either inverse. The reviewed\n // successor and its immediate predecessor must never be interchangeable reads.\n const deckOwnerSamples=new Map();\n let viewObserved;"
+  },
+  {
+   "at": 219,
+   "before": "  }\n  if(owner!==deckPath)return raw;\n  const lf=typeof raw==='string'?normalize(raw):raw;",
+   "after": "  }\n  if(owner!==deckPath&&owner!==skinPath)return raw;\n  const lf=typeof raw==='string'?normalize(raw):raw;"
+  },
+  {
+   "at": 223,
+   "before": "   (raw===lf||raw===lf.replaceAll('\\n','\\r\\n'))?lf:raw;\n  if(deckObserved!==undefined)assert.equal(observation,deckObserved,'map deck linked owner identity: '+owner);\n  else deckObserved=observation;\n  // The unchanged card skin, view and map also occur in earlier complete",
+   "after": "   (raw===lf||raw===lf.replaceAll('\\n','\\r\\n'))?lf:raw;\n  if(deckOwnerSamples.has(owner))assert(observation===deckOwnerSamples.get(owner),'map deck linked owner identity: '+owner);\n  else deckOwnerSamples.set(owner,observation);\n  if(owner===skinPath)return raw;\n  // The unchanged card skin, view and map also occur in earlier complete"
+  },
+  {
+   "at": 246,
+   "before": "   &&beforeOwner(path,live)!==live,'map deck linked owner identity: '+path);\n }",
+   "after": "   &&beforeOwner(path,live)!==live,'map deck linked owner identity: '+path);\n }\n if(path===skinPath&&source!==liveSource){\n  const live=sampleOwner(path,'utf8');\n  assert(typeof live==='string'&&normalize(live)===normalize(liveSource)\n   &&(live===normalize(live)||live===normalize(live).replaceAll('\\n','\\r\\n')),'map deck linked owner identity: '+path);\n }"
+  }
+ ]
+});
+
 export function beforeDetachedReleaseBackflow(path,raw){
  raw=beforePreviewClosureContinuation(path,raw,prTargetPreflightContinuation);
  for(const row of deckOpeningContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
@@ -3007,6 +3048,7 @@ export function beforeDetachedReleaseBackflow(path,raw){
  raw=beforePreviewClosureContinuation(path,raw,bgmResumeReplayContinuation);
  raw=beforePreviewClosureContinuation(path,raw,portraitFeedbackClearanceReplay);
  raw=beforePreviewClosureContinuation(path,raw,pileBookmarkClearanceReplay);
+ raw=beforePreviewClosureContinuation(path,raw,deckOwnerSamplingContinuation);
  raw=beforeStableBattleBackflow(path,raw);
  for(const row of mapOwnerReplayContinuation)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,hostedRewardLaneReplayContinuation);
