@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-30 05:12'
+updated_date: '2026-11-30 05:47'
 labels:
   - 待验
   - delivery-verify
@@ -245,4 +245,6 @@ M4 质量接入准备：18 对真实 Git 对象按同一精确选集离线 A/B�
 2026-11-30 #1252 已合 develop 1314136c7c131cc7c23f771dce1cd5be6560e5f6，独审 6107078149；规则正反 10 项、原具名 9 项和冻结副本本地复验通过，现行队列保留。统一 Hosted Quality Full 46356574095 和 Licenses 46356573462 均为同一 SHA 的 attempt 1，已发起并读回元数据，两项均为 queued，待真实结果。 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46356574095 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46356573462
 
 2026-11-30 #1254 已合 d7fbcd135c2bb5eb2ad1e59ec9d59f37b059dc2c，独审 6107145405。接续 Fork A 53e46841 最后一笔 WIP 精确 head 匹配，本地 124/124；不同来源 ref 暂无删除授权。#1255 已合 622c393fe4bf43390ff8a299263bb13cd298ff24，独审 6107157736。网络静态先失败后通过，原 Windows 8/18 与 POSIX 4/16 的同一完整校准用例 1/1，两态正式复制器和负控通过。旧 Quality 46356574095 排队，仅一项作业未分配 runner，取消请求已接受。替换 Quality Full 46357956062 attempt 1 已绑定 622c393f，待结果。Licenses 46356573462 attempt 1 保留于 1314136c，审计引擎、工作流、素材和依赖闭包经比较无变化，沿用原回执。 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46357956062
+
+2026-11-30 收口复核：#1018 的三个来源已核对 Git blob、内容摘要与现有 LFS 对象，3/3 共 2,974,415 B；真实 Windows Hosted pack 待验。#1254、#1255、#1256 的主仓临时 head 均已由 GitHub 原生清理，对应 PR HEAD 仍保留可恢复来源。统一 Hosted Full 46357956062 与 Licenses 46356573462 沿用已有回执。
 <!-- SECTION:NOTES:END -->
