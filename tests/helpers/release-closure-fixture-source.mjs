@@ -2327,7 +2327,27 @@ const sevenRefactorMapRepair=Object.freeze({
   }
  ]
 });
+const sessionMenuMapGuardContinuation=Object.freeze({
+ "path": "tests/session-menu-navigation.test.mjs",
+ "beforeSha256": "04e16eea6d55b385c811060c4941ea7c36d210d7708705123779405a16842a9b",
+ "beforeBlob": "dcc17499e85983eb0f8d59c5c7db0875163fae03",
+ "afterSha256": "a5a3c93a5b00438325d168dbd659474246d87bf4c12b72194c0e0b1180631d61",
+ "afterBlob": "2bf29991ac741d3287329b860993b1d391c8cdef",
+ "hunks": [
+  {
+   "at": 3,
+   "before": "import {beforeBossMapScroll} from './helpers/boss-map-scroll-source.mjs';\nimport {readStsDetailOwners} from './helpers/release-sts-detail-source.mjs';",
+   "after": "import {beforeBossMapScroll} from './helpers/boss-map-scroll-source.mjs';\nimport {beforeHotfixRetirementSource} from './helpers/hotfix-retirement-source.mjs';\nimport {readStsDetailOwners} from './helpers/release-sts-detail-source.mjs';"
+  },
+  {
+   "at": 225,
+   "before": " assert.equal(readHistoricalMenu(mapPath),sourceEpoch.proof.current[mapPath].source);\n for(const bad of [null,raw+'\\n',raw+'\\r\\n',beforeBossMapScroll(mapPath,raw)]){\n  assert.throws(()=>sourceSlice(mapPath,raw,'v2RunMenuPrior',path=>path===mapPath?bad:readLive(path)),/fresh release layout source/);",
+   "after": " assert.equal(readHistoricalMenu(mapPath),sourceEpoch.proof.current[mapPath].source);\n const beforeScroll=beforeBossMapScroll(mapPath,beforeHotfixRetirementSource(mapPath,raw));\n assert.notEqual(beforeScroll,raw,'the pre-scroll map is a distinct historical owner');\n for(const bad of [null,raw+'\\n',raw+'\\r\\n',beforeScroll]){\n  assert.throws(()=>sourceSlice(mapPath,raw,'v2RunMenuPrior',path=>path===mapPath?bad:readLive(path)),/fresh release layout source/);"
+  }
+ ]
+});
 function beforeSessionMenuHistoryRepair(path,raw){
+ raw=beforeReleaseInventoryReplayTest(path,raw,sessionMenuMapGuardContinuation);
  const proof=path===sevenRefactorMapRepair.path?sevenRefactorMapRepair:sessionMenuHistoryRepair;
  if(path!==proof.path)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;

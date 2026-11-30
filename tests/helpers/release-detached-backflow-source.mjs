@@ -2654,6 +2654,21 @@ const prTargetPreflightContinuation=Object.freeze({
  ]
 });
 
+const sessionMenuMapClosureContinuation=Object.freeze({
+ "path": "tests/helpers/release-closure-fixture-source.mjs",
+ "beforeSha256": "03a5fb722631aa4c0ddeb4eae7da2cb10d172c9d25d13ddaf6e71656aa775682",
+ "beforeBlob": "e6226b389e5c4e3b21480d4c8a721aa4a7e9c493",
+ "afterSha256": "f3b51d0cc6ed0056751c5e74da345422bf127c78d692b66676cb329ec9829eab",
+ "afterBlob": "03d4c50b7de3018e1338ed028670f8a4cca88e5d",
+ "hunks": [
+  {
+   "at": 2328,
+   "before": "});\nfunction beforeSessionMenuHistoryRepair(path,raw){\n const proof=path===sevenRefactorMapRepair.path?sevenRefactorMapRepair:sessionMenuHistoryRepair;",
+   "after": "});\nconst sessionMenuMapGuardContinuation=Object.freeze({\n \"path\": \"tests/session-menu-navigation.test.mjs\",\n \"beforeSha256\": \"04e16eea6d55b385c811060c4941ea7c36d210d7708705123779405a16842a9b\",\n \"beforeBlob\": \"dcc17499e85983eb0f8d59c5c7db0875163fae03\",\n \"afterSha256\": \"a5a3c93a5b00438325d168dbd659474246d87bf4c12b72194c0e0b1180631d61\",\n \"afterBlob\": \"2bf29991ac741d3287329b860993b1d391c8cdef\",\n \"hunks\": [\n  {\n   \"at\": 3,\n   \"before\": \"import {beforeBossMapScroll} from './helpers/boss-map-scroll-source.mjs';\\nimport {readStsDetailOwners} from './helpers/release-sts-detail-source.mjs';\",\n   \"after\": \"import {beforeBossMapScroll} from './helpers/boss-map-scroll-source.mjs';\\nimport {beforeHotfixRetirementSource} from './helpers/hotfix-retirement-source.mjs';\\nimport {readStsDetailOwners} from './helpers/release-sts-detail-source.mjs';\"\n  },\n  {\n   \"at\": 225,\n   \"before\": \" assert.equal(readHistoricalMenu(mapPath),sourceEpoch.proof.current[mapPath].source);\\n for(const bad of [null,raw+'\\\\n',raw+'\\\\r\\\\n',beforeBossMapScroll(mapPath,raw)]){\\n  assert.throws(()=>sourceSlice(mapPath,raw,'v2RunMenuPrior',path=>path===mapPath?bad:readLive(path)),/fresh release layout source/);\",\n   \"after\": \" assert.equal(readHistoricalMenu(mapPath),sourceEpoch.proof.current[mapPath].source);\\n const beforeScroll=beforeBossMapScroll(mapPath,beforeHotfixRetirementSource(mapPath,raw));\\n assert.notEqual(beforeScroll,raw,'the pre-scroll map is a distinct historical owner');\\n for(const bad of [null,raw+'\\\\n',raw+'\\\\r\\\\n',beforeScroll]){\\n  assert.throws(()=>sourceSlice(mapPath,raw,'v2RunMenuPrior',path=>path===mapPath?bad:readLive(path)),/fresh release layout source/);\"\n  }\n ]\n});\nfunction beforeSessionMenuHistoryRepair(path,raw){\n raw=beforeReleaseInventoryReplayTest(path,raw,sessionMenuMapGuardContinuation);\n const proof=path===sevenRefactorMapRepair.path?sevenRefactorMapRepair:sessionMenuHistoryRepair;"
+  }
+ ]
+});
+
 const nodeLifecycleEntranceContinuation=Object.freeze({
  "path": "tests/helpers/ui-entrance-source.mjs",
  "beforeSha256": "1eb2ae165df8b0f475738a887f23163e2fdc14137ba07dc62e3b7e34ff765de7",
@@ -2770,6 +2785,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/hotfix-choice-ownership-source.mjs':'5dd5032eaf8fcccb3d28dd72886aa2de575d59ef3ee16c677aaf1903f128e3f6',
  [byrdScaleReceiptReplay.path]:byrdScaleReceiptReplay.afterSha256,
  ...Object.fromEntries(deckOpeningContinuations.map(row=>[row.path,row.afterSha256])),
+ [sessionMenuMapClosureContinuation.path]:sessionMenuMapClosureContinuation.afterSha256,
  [nodeLifecycleEntranceContinuation.path]:nodeLifecycleEntranceContinuation.afterSha256,
  [storageSelectionContinuation.path]:storageSelectionContinuation.afterSha256,
  [storagePreflightContinuation.path]:storagePreflightContinuation.afterSha256,
@@ -3109,6 +3125,7 @@ const deckOwnerSamplingContinuation=Object.freeze({
 });
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,sessionMenuMapClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,nodeLifecycleEntranceContinuation);
  raw=beforeNativeUiStorageBackflow(path,raw);
  raw=beforePreviewClosureContinuation(path,raw,storageSelectionContinuation);
