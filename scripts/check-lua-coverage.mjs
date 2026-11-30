@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { timings } from './ci-shards.mjs';
 import { runStatic } from './check-lua-static.mjs';
 import { sha256 } from './evidence-files.mjs';
@@ -134,8 +135,8 @@ export function reportCoverage(sources, measurements, { points, unknown, errors 
   });
 }
 
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8', timeout: 10000 }).trim();
-function checkoutIdentity() {
+const git = (...args) => execFileSync('git', ['--no-replace-objects', ...args], { encoding: 'utf8', timeout: 10000 }).trim();
+export function checkoutIdentity() {
   if (git('status', '--porcelain', '--untracked-files=all', '--', 'src', 'tests', 'scripts',
     'config', 'data', 'package.json', 'package-lock.json', '.luacheckrc')) {
     throw new Error('Commit source, tests and runtime inputs before measuring coverage');
@@ -158,33 +159,107 @@ function buildIdentity(directory) {
     }).sort(([a],[b]) => a.localeCompare(b, 'en')));
 }
 
+const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const sha256Digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const gitObjectId = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
+const hashManifest = value => record(value) && Object.values(value).every(sha256Digest);
+const nonempty = value => typeof value === 'string' && value.length > 0;
+
+function hasTrendInputs(report) {
+  const { identity, tools, suite, shards, distribution } = report;
+  if (!record(identity) || !['revision', 'testTree', 'runtimeTree'].every(field => gitObjectId(identity[field]))
+    || !['runner', 'lock', 'lintConfig'].every(field => sha256Digest(identity[field]))
+    || !record(tools) || !['node', 'fengari', 'cli', 'luaparse', 'luacheck'].every(field => nonempty(tools[field]))
+    || !sha256Digest(tools.collector) || !sha256Digest(tools.luacheckSha256)
+    || !record(suite) || suite.kind !== 'raw-lua-fixtures' || !hashManifest(suite.files) || !Object.keys(suite.files).length
+    || !hashManifest(suite.generatedLua) || !record(distribution)
+    || !Array.isArray(report.errors) || report.errors.length || !Array.isArray(report.missing) || report.missing.length
+    || !['unknown', 'above30', 'atMost30'].every(field => Number.isSafeInteger(distribution[field]) && distribution[field] >= 0)) {
+    return false;
+  }
+  if (shards === undefined) return true;
+  const producer = shards?.producer;
+  return Number.isSafeInteger(shards?.count) && shards.count > 0 && [1, 2].includes(shards.workers)
+    && sha256Digest(shards.plan) && nonempty(producer?.platform) && nonempty(producer?.arch)
+    && sha256Digest(producer.mapLayout) && isDeepStrictEqual(producer.generatedLua, suite.generatedLua);
+}
+
+function trendRanks(report) {
+  if (!Array.isArray(report.modules) || !report.modules.length) return null;
+  const ranks = new Map(), files = new Set();
+  const counts = { unknown: 0, above30: 0, atMost30: 0 };
+  for (const module of report.modules) {
+    if (!nonempty(module?.file) || files.has(module.file) || !Array.isArray(module.functions)) return null;
+    files.add(module.file);
+    for (const fn of module.functions) {
+      if (!nonempty(fn?.id) || typeof fn.name !== 'string'
+        || (fn.crap !== null && (!Number.isFinite(fn.crap) || fn.crap < 1))) return null;
+      const key = JSON.stringify([module.file, fn.id]);
+      if (ranks.has(key)) return null;
+      ranks.set(key, { file: module.file, id: fn.id, name: fn.name, crap: fn.crap });
+      const band = fn.crap === null ? 'unknown' : fn.crap > 30 ? 'above30' : 'atMost30';
+      counts[band]++;
+    }
+  }
+  return Object.entries(counts).every(([band, count]) => report.distribution[band] === count) ? ranks : null;
+}
+
 export function compareCoverage(current, before) {
-  if (current.status !== 'measured' || before.status !== 'measured') {
-    return { status: 'unknown', reason: 'Both coverage runs must finish with complete fixture traces' };
+  const snapshots = { revision: before?.identity?.revision ?? null,
+    before: before?.distribution ?? null, after: current?.distribution ?? null };
+  if (![current, before].every(report => record(report) && report.mode === 'report-only'
+    && ['measured', 'unknown'].includes(report.status))) {
+    return { ...snapshots, status: 'unknown', reason: 'Coverage report is missing valid comparison inputs' };
   }
-  const paths = Object.keys(current.suite.files);
-  if (JSON.stringify(Object.keys(before.suite.files)) !== JSON.stringify(paths)
-    || JSON.stringify(current.tools) !== JSON.stringify(before.tools)
-    || current.identity.lintConfig !== before.identity.lintConfig || current.identity.runner !== before.identity.runner) {
-    return { status: 'unknown', reason: 'Fixture paths, runner or measurement tools differ' };
+  if (current?.status !== 'measured' || before?.status !== 'measured') {
+    return { ...snapshots, status: 'unknown', reason: 'Both coverage runs must finish with complete fixture traces' };
   }
-  const ranks = report => report.modules.flatMap(m => m.functions.map(fn => ({
-    file: m.file, id: fn.id, name: fn.name, crap: fn.crap
-  })));
-  const key = fn => JSON.stringify([fn.file, fn.id]);
-  const old = new Map(ranks(before).map(fn => [key(fn), fn.crap]));
-  const changed = ranks(current).filter(fn => fn.crap !== null && old.has(key(fn)) && old.get(key(fn)) !== null)
-    .map(fn => ({ ...fn, before: old.get(key(fn)), delta: fn.crap - old.get(key(fn)) }));
-  return { status: 'comparable', revision: before.identity.revision,
-    changedFixtureBytes: paths.filter(file => current.suite.files[file] !== before.suite.files[file]),
+  if (!hasTrendInputs(current) || !hasTrendInputs(before)) {
+    return { ...snapshots, status: 'unknown', reason: 'Coverage report is missing valid comparison inputs' };
+  }
+  const currentFiles = current.suite.files, previousFiles = before.suite.files;
+  const paths = [...new Set([...Object.keys(currentFiles), ...Object.keys(previousFiles)])].sort();
+  const changedFixturePaths = paths.filter(file => Object.hasOwn(currentFiles, file) !== Object.hasOwn(previousFiles, file));
+  const changedFixtureBytes = paths.filter(file => Object.hasOwn(currentFiles, file) && Object.hasOwn(previousFiles, file)
+    && currentFiles[file] !== previousFiles[file]);
+  // A variant and source inventory identify a particular run and revision.
+  const shardInputs = shards => shards && { count: shards.count, workers: shards.workers, plan: shards.plan, producer: shards.producer };
+  const changes = {
+    changedTools: !isDeepStrictEqual(current.tools, before.tools),
     changedTestTree: current.identity.testTree !== before.identity.testTree,
     changedRuntimeTree: current.identity.runtimeTree !== before.identity.runtimeTree,
+    changedRunner: current.identity.runner !== before.identity.runner,
+    changedLintConfig: current.identity.lintConfig !== before.identity.lintConfig,
     changedLock: current.identity.lock !== before.identity.lock,
-    changedGeneratedLua: JSON.stringify(current.suite.generatedLua) !== JSON.stringify(before.suite.generatedLua),
-    before: before.distribution, after: current.distribution, matchedFunctions: changed.length,
+    changedGeneratedLua: !isDeepStrictEqual(current.suite.generatedLua, before.suite.generatedLua),
+    changedShards: !isDeepStrictEqual(shardInputs(current.shards), shardInputs(before.shards)),
+  };
+  const detail = { ...snapshots, changedFixturePaths, changedFixtureBytes, ...changes };
+  if (changedFixturePaths.length || changedFixtureBytes.length || Object.values(changes).some(Boolean)) {
+    return { ...detail, status: 'unknown', reason: 'Coverage fixture, tool, test or runtime inputs differ' };
+  }
+  const old = trendRanks(before), next = trendRanks(current);
+  if (!old || !next) return { ...detail, status: 'unknown', reason: 'Coverage report contains invalid function rows or inconsistent totals' };
+  const changed = [];
+  for (const [key, fn] of next) {
+    const previous = old.get(key);
+    if (previous && previous.crap !== null && fn.crap !== null) {
+      changed.push({ ...fn, before: previous.crap, delta: fn.crap - previous.crap });
+    }
+  }
+  return { ...detail, status: 'comparable', matchedFunctions: changed.length,
     enteredAbove30: changed.filter(fn => fn.before <= 30 && fn.crap > 30),
     leftAbove30: changed.filter(fn => fn.before > 30 && fn.crap <= 30),
     largestIncreases: changed.filter(fn => fn.delta > 0).sort((a,b) => b.delta - a.delta).slice(0, 10) };
+}
+
+export function compareCoverageAgainst(current, baselineFile) {
+  let baseline;
+  try { baseline = JSON.parse(readFileSync(baselineFile, 'utf8')); }
+  catch (error) {
+    return { status: 'unknown', reason: `Cannot read baseline coverage report: ${error.message}`, after: current.distribution };
+  }
+  return compareCoverage(current, baseline);
 }
 
 function coverageContext(sources) {
@@ -330,7 +405,6 @@ async function main(args) {
   const producer = merge ? null : coverageProducer(false);
   const { identity, tools } = context;
   const fixtureHashes = Object.fromEntries(fixtures.map(file => [file, (sharded ? textHash : sourceHash)(file)]));
-  const before = options.has('--against') ? JSON.parse(readFileSync(options.get('--against'), 'utf8')) : null;
   const started = Date.now();
   const observed = merge ? readCoverageShards(merge, plan, { context, variant, fixtureHashes })
     : await runFixtureCoverage(fixtures, context, sources);
@@ -370,7 +444,7 @@ async function main(args) {
       atMost30: ranked.filter(f => f.crap <= 30).length },
     unloaded: modules.filter(m => m.state === 'unloaded').map(m => m.file),
     hotspots: ranked.slice(0, 30), modules };
-  if (before) report.trend = compareCoverage(report, before);
+  if (options.has('--against')) report.trend = compareCoverageAgainst(report, options.get('--against'));
   mkdirSync('build', { recursive: true });
   writeFileSync(reportFile, JSON.stringify(report, null, 2) + '\n');
   console.log(`${report.status}: ${fixtures.length - result.missing.length}/${fixtures.length} Lua fixtures, ${report.distribution.above30} functions above CRAP 30, ${report.distribution.unknown} unknown; ${reportFile}`);

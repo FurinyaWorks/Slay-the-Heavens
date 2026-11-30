@@ -9,7 +9,7 @@ import { analyzeSources } from '../../scripts/check-architecture.mjs';
 import { qualitySnapshot } from '../../scripts/check-engineering-quality.mjs';
 import { sha256 } from '../../scripts/evidence-files.mjs';
 import { architectureSources } from '../../scripts/lua-quality-metrics.mjs';
-import { collectArchitectureMetrics, summarizeDependencies, summarizeDirectories } from '../../scripts/quality-architecture-metrics.mjs';
+import { collectArchitectureMetrics, compareTrackedDirectories, summarizeDependencies, summarizeDirectories } from '../../scripts/quality-architecture-metrics.mjs';
 
 function graphInputs(sources, layers) {
   const { byModule, sourcePaths } = architectureSources(sources);
@@ -110,6 +110,44 @@ test('directory data comes from the named tree and modified or extra Lua cannot 
       assert.equal(changed.directoryRevision, revision);
       assert.match(changed.identityIssue, /differ from the Git tree/);
     }
+
+    const nested = 'tests/lua/session/a.lua';
+    mkdirSync(dirname(join(root, nested)), { recursive: true });
+    git(['mv', 'tests/lua/a.lua', nested]);
+    git(['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'test move']);
+    const head = git(['rev-parse', 'HEAD']).trim();
+    const delta = compareTrackedDirectories(revision, head);
+    assert.equal(delta.status, 'measured');
+    assert.deepEqual(delta.changed.map(({ path }) => path), ['tests', 'tests/lua', 'tests/lua/session']);
+    const lua = delta.changed.find(row => row.path === 'tests/lua');
+    assert.equal(lua.before.directFiles, 1);
+    assert.equal(lua.after.directFiles, 0);
+    assert.equal(lua.after.width, 1);
+    const created = delta.changed.at(-1);
+    assert.equal(created.before, null);
+    assert.deepEqual(compareTrackedDirectories(head, revision).changed.at(-1), {
+      path: created.path, before: created.after, after: null,
+    });
+    assert.deepEqual(compareTrackedDirectories(head, head).changed, []);
+
+    git(['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'tag', '-am', 'directory test tag', 'directory-target', head]);
+    const tree = git(['rev-parse', 'HEAD^{tree}']).trim();
+    const tag = git(['rev-parse', 'directory-target^{tag}']).trim();
+    for (const invalid of ['0'.repeat(40), 'HEAD', head.slice(0, 8), tree, tag]) {
+      assert.equal(compareTrackedDirectories(invalid, head).status, 'unknown');
+      assert.equal(compareTrackedDirectories(head, invalid).status, 'unknown');
+    }
+
+    git(['replace', revision, head]);
+    assert.deepEqual(compareTrackedDirectories(revision, head).changed, delta.changed);
+    const cli = fileURLToPath(new URL('../../scripts/quality-architecture-metrics.mjs', import.meta.url));
+    const compare = (base, next) => spawnSync(process.execPath, [cli, '--directories', base, next], { encoding: 'utf8' });
+    const measured = compare(revision, head);
+    assert.equal(measured.status, 0, measured.stderr);
+    assert.deepEqual(JSON.parse(measured.stdout).changed, delta.changed);
+    const unknown = compare(tree, head);
+    assert.equal(unknown.status, 1, unknown.stderr);
+    assert.equal(JSON.parse(unknown.stdout).status, 'unknown');
   } finally {
     process.chdir(oldCwd);
     rmSync(root, { recursive: true, force: true });

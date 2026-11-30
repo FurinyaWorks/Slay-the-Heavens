@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { compareCoverage, coverageDiagnostics, mergeCoverage, reportCoverage } from '../../scripts/check-lua-coverage.mjs';
+import { checkoutIdentity, compareCoverage, compareCoverageAgainst, coverageDiagnostics, mergeCoverage, reportCoverage } from '../../scripts/check-lua-coverage.mjs';
 import { sha256 } from '../../scripts/evidence-files.mjs';
 import { qualityContract } from '../../scripts/check-engineering-quality.mjs';
 import { reuseEngineeringComplexity } from '../../scripts/lua-coverage-engineering.mjs';
@@ -128,23 +128,134 @@ test('changed source, spoofed chunk names and hook replacement fail closed', hoo
   }
 });
 
-test('CRAP trends require the same tools and complete test paths', () => {
-  const baseline = { status: 'measured', tools: { collector: 'v1' }, suite: { files: { first: 'old' } },
-    identity: { testTree: 'legacy', revision: 'base', lintConfig: 'pin', runner: 'same' }, modules: [
+test('CRAP trends pair only complete reports with identical measurement inputs', t => {
+  const baseline = { mode: 'report-only', status: 'measured',
+    errors: [], missing: [],
+    tools: { collector: sha256('collector'), node: 'v24', fengari: '0.1.5', cli: '0.1.0', luaparse: '0.3.1',
+      luacheck: '1.2.0', luacheckSha256: sha256('luacheck') },
+    suite: { kind: 'raw-lua-fixtures', files: { first: sha256('first'), second: sha256('second') }, generatedLua: {} },
+    identity: { revision: 'a'.repeat(40), testTree: 'b'.repeat(40), runtimeTree: 'c'.repeat(40),
+      runner: sha256('runner'), lock: sha256('lock'), lintConfig: sha256('lint') },
+    distribution: { above30: 1, atMost30: 0, unknown: 0 }, modules: [
       { file: main, functions: [{ id: 'outer', name: 'outer', crap: 45 }] }
     ] };
-  const current = { ...baseline, suite: { files: { first: 'new' }, generatedLua: { lua: 'new bytes' } }, modules: [
-    { file: main, functions: [{ id: 'outer', name: 'outer', crap: 20 }] }
-  ] };
+  const current = structuredClone(baseline);
+  current.identity.revision = 'd'.repeat(40);
+  current.suite.files = { second: baseline.suite.files.second, first: baseline.suite.files.first };
+  current.distribution = { above30: 0, atMost30: 1, unknown: 0 };
+  current.modules[0].functions[0].crap = 20;
   const trend = compareCoverage(current, baseline);
   assert.equal(trend.status, 'comparable');
-  assert.deepEqual(trend.changedFixtureBytes, ['first']);
   assert.equal(trend.leftAbove30[0].delta, -25);
-  assert.equal(trend.changedGeneratedLua, true);
-  assert.equal(compareCoverage({ ...current, identity: { ...current.identity, runner: 'other' } }, baseline).status, 'unknown');
-  assert.equal(compareCoverage({ ...current, status: 'unknown' }, baseline).status, 'unknown');
-  assert.equal(compareCoverage({ ...current, tools: { collector: 'v2' } }, baseline).status, 'unknown');
-  assert.equal(compareCoverage({ ...current, suite: { files: { second: 'new' } } }, baseline).status, 'unknown');
+  for (const [change, key, expected = true] of [
+    [r => { r.suite.files.first = sha256('new fixture'); }, 'changedFixtureBytes', ['first']],
+    [r => { delete r.suite.files.first; }, 'changedFixturePaths', ['first']],
+    [r => { r.suite.generatedLua.lua = sha256('new output'); }, 'changedGeneratedLua'],
+    [r => { r.tools.collector = sha256('new collector'); }, 'changedTools'],
+    [r => { r.identity.testTree = 'e'.repeat(40); }, 'changedTestTree'],
+    [r => { r.identity.runtimeTree = 'e'.repeat(40); }, 'changedRuntimeTree'],
+    [r => { r.identity.lock = sha256('new lock'); }, 'changedLock'],
+    [r => { r.identity.runner = sha256('new runner'); }, 'changedRunner'],
+    [r => { r.identity.lintConfig = sha256('new rules'); }, 'changedLintConfig'],
+  ]) {
+    const drifted = structuredClone(current);
+    change(drifted);
+    const blocked = compareCoverage(drifted, baseline);
+    assert.equal(blocked.status, 'unknown');
+    assert.deepEqual(blocked[key], expected);
+    assert.equal(blocked.leftAbove30, undefined);
+    assert.equal(blocked.matchedFunctions, undefined);
+    assert.deepEqual([blocked.before, blocked.after], [baseline.distribution, current.distribution]);
+  }
+
+  const shards = { count: 1, workers: 1, plan: sha256('shard plan'), variant: 'before',
+    sourceInventory: sha256('original sources'), producer: {
+      platform: 'linux', arch: 'x64', mapLayout: sha256('map'), generatedLua: {},
+    } };
+  const shardedBaseline = { ...baseline, shards };
+  const shardedCurrent = { ...current, shards: { ...shards, variant: 'after', sourceInventory: sha256('current sources') } };
+  assert.equal(compareCoverage(shardedCurrent, shardedBaseline).status, 'comparable');
+  assert.equal(compareCoverage(current, shardedBaseline).changedShards, true);
+  for (const change of [
+    r => { r.shards.producer.mapLayout = sha256('new map'); },
+    r => { r.shards.producer.platform = 'win32'; },
+    r => { r.shards.workers = 2; },
+  ]) {
+    const drifted = structuredClone(shardedCurrent);
+    change(drifted);
+    const blocked = compareCoverage(drifted, shardedBaseline);
+    assert.equal(blocked.status, 'unknown');
+    assert.equal(blocked.changedShards, true);
+    assert.equal(blocked.leftAbove30, undefined);
+  }
+
+  for (const malformed of [null, { ...baseline, status: 'unknown' }, { ...baseline, identity: null },
+    { ...baseline, suite: null }, { ...baseline, modules: null }, { ...baseline, distribution: null },
+    { ...baseline, errors: ['failed capture'] }, { ...baseline, missing: ['first'] },
+    { ...baseline, errors: undefined }, { ...baseline, missing: undefined },
+    { ...baseline, modules: [{ file: main, functions: [] }] },
+    { ...baseline, distribution: { unknown: 1, above30: 0, atMost30: 0 } }]) {
+    assert.equal(compareCoverage(current, malformed).status, 'unknown');
+  }
+  const additionalModule = structuredClone(baseline);
+  additionalModule.modules.push({ file: unloaded, functions: [{ id: 'idle', name: 'idle', crap: 1 }] });
+  additionalModule.distribution.atMost30++;
+  assert.equal(compareCoverage(current, additionalModule).status, 'comparable');
+  additionalModule.modules.pop();
+  assert.equal(compareCoverage(current, additionalModule).status, 'unknown');
+  for (const crap of [undefined, '45', Infinity, NaN, -1]) {
+    const malformed = structuredClone(baseline);
+    malformed.modules[0].functions[0].crap = crap;
+    const blocked = compareCoverage(current, malformed);
+    assert.equal(blocked.status, 'unknown');
+    assert.equal(blocked.leftAbove30, undefined);
+  }
+
+  const directory = mkdtempSync(join(tmpdir(), 'sth-coverage-baseline-'));
+  t.after(() => rmSync(directory, { force: true, recursive: true }));
+  const file = join(directory, 'baseline.json');
+  const snapshot = structuredClone(current);
+  assert.equal(compareCoverageAgainst(current, file).status, 'unknown');
+  for (const bytes of ['{', 'null', JSON.stringify(baseline).replace('"crap":45', '"crap":1e999')]) {
+    writeFileSync(file, bytes);
+    assert.equal(compareCoverageAgainst(current, file).status, 'unknown');
+  }
+  writeFileSync(file, JSON.stringify(baseline));
+  assert.equal(compareCoverageAgainst(current, file).status, 'comparable');
+  assert.deepEqual(current, snapshot);
+});
+
+test('coverage checkout identity ignores Git replacement objects', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'sth-coverage-git-'));
+  t.after(() => rmSync(directory, { force: true, recursive: true }));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args],
+    { cwd: directory, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  git('init', '-q', '--object-format=sha1');
+  for (const folder of ['scripts', 'tests']) mkdirSync(join(directory, folder));
+  for (const path of ['scripts/test-lua.mjs', 'tests/fixture.lua', 'package-lock.json', '.luacheckrc']) {
+    writeFileSync(join(directory, path), 'original\n');
+  }
+  git('add', '.');
+  git('commit', '-qm', 'original');
+  const original = git('rev-parse', 'HEAD'), testTree = git('rev-parse', 'HEAD:tests'), runtimeTree = git('rev-parse', 'HEAD:scripts');
+  writeFileSync(join(directory, 'tests/fixture.lua'), 'replacement\n');
+  writeFileSync(join(directory, 'scripts/test-lua.mjs'), 'replacement\n');
+  git('commit', '-qam', 'replacement');
+  const replacement = git('rev-parse', 'HEAD');
+  git('checkout', '--detach', original);
+  git('replace', original, replacement);
+
+  const cwd = process.cwd();
+  try {
+    process.chdir(directory);
+    const identity = checkoutIdentity();
+    assert.deepEqual([identity.revision, identity.testTree, identity.runtimeTree], [original, testTree, runtimeTree]);
+    git('read-tree', '--reset', '-u', replacement);
+    assert.equal(git('status', '--porcelain'), '');
+    assert.throws(checkoutIdentity, /Commit source, tests and runtime inputs/);
+  } finally {
+    process.chdir(cwd);
+  }
 });
 
 test('a missing second VM trace stays unknown and preserves both real test exits', hookControlOptions, context => {

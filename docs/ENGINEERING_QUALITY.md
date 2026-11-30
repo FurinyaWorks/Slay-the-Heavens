@@ -101,7 +101,9 @@ node scripts/check-lua-coverage.mjs --suite /path/to/raw-lua-fixtures.txt
 
 LuaCov 0.17.0 在固定 Fengari 上调用不可用的 `io.open`。采集器订阅 Fengari 行事件，按 Lua 原型分别合并命中。可执行行来自同版本 VM 编译的行表，排除无源码语句的隐式末尾返回和附加指令。函数汇总只使用自身原型，AST 位置歧义、无法确认的来源以及缺测均保留 `unknown`。冻结回放从外部快照加载的 Lua 不计入现行源码命中。全程测量成功时，未加载的可测文件作为 `unloaded` 记录 0%。CRAP > 30 当前用于定位风险。
 
-比较 BASE 与 HEAD 时在各自工作树使用同一版本采集器和测试清单。保留 BASE JSON，再在 HEAD 增加 `--against /path/to/base-report.json`。测量规则、工具、测试路径、测试入口及两次采集完整性一致时，输出逐函数跨线变化并标明测试或生成输入变化。新路径或不同测试范围须另报。现有 Luacheck、CC 和 SCC 检查照常执行。
+比较 BASE 与 HEAD 时在各自工作树使用同一版本采集器和测试清单。保留 BASE JSON，再在 HEAD 增加 `--against /path/to/base-report.json`。两次采集均完整，且测试路径与摘要、测试和运行树、工具与规则、锁文件及生成 Lua 均一致时，报告逐函数和跨阈值变化。分片报告还须使用同一分片划分、生产端和地图布局。
+
+输入有变化时，报告保留两次统计和具体改动，趋势标记为 `unknown`。BASE 文件缺失、无法解析或内容不完整时，仅趋势标为 `unknown`，当前测量仍独立保留。现有 Luacheck、CC 和 SCC 检查照常执行。
 
 ### Full 分片采集与汇总
 
