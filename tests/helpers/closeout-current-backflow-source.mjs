@@ -284,13 +284,23 @@ function readOfficialLayoutReceipt(read){
  return row.source;
 }
 
+const fastRunner={
+ path:'scripts/ci-fast.mjs',
+ current:{sha256:'0a885d190414f2a8594825d00908538abdaf50d2599447427e4c5cec3580304f',
+  gitBlob:'b79247f000a772c90c3a574ad4e383188b2dcc76'},
+ before:{sha256:'d011d83ab3e45fca4a65f5c6d219180a32baa13fe526f5775c9e7b88242c1494',
+  gitBlob:'24542fa4efba89ee87846996e0421f66d8e3ccee'},
+};
+
 // These are reads of the original frozen Closeout hashes. Verify the live
 // Joust projection's linked production cohort before reconstructing old bytes.
 export function readCloseoutCurrentBackflowReceipt(path,digest,read){
- // The current Fast script is exercised separately from this historical receipt.
- if(path==='scripts/ci-fast.mjs'&&digest===closeoutCiProof.current[path]){
+ if(path===fastRunner.path&&digest===fastRunner.before.sha256){
+  const current=readExactOwner(path,fastRunner.current,read);
   const source=closeoutCiProof.records[digest];
-  assert.equal(createHash('sha256').update(source).digest('hex'),digest,'immutable Closeout Fast runner');
+  assert.equal(closeoutCiProof.current[path],digest,'Closeout Fast runner archive identity');
+  assert(exactSourceMatches(source,fastRunner.before),'immutable Closeout Fast runner');
+  assert.equal(read(path,'utf8'),current,'closeout owner changed during the receipt read: '+path);
   return source;
  }
  if(path===officialLayoutPath&&digest===frozenOfficialLayout.sha256)return readOfficialLayoutReceipt(read);
