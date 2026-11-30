@@ -66,3 +66,5 @@ git cat-file -p FETCH_HEAD
 读回注释并核对 GIL、配置及候选记录。重复执行时，已有 Tag 只有在提交和整套候选身份一致时才复用。若此前仅创建了本地 Tag，先逐项核对本地对象再推送这个 ref。遇到并发拒绝，重新查询远端和候选记录。另一候选已占用该序号时保留其记录。标签写错或类型不符时，在原记录标记该 RC 无效。为本轮候选重新核对身份后，使用下一可用序号。所有已推送的 RC、正式 Tag 和历史 Tag 均保留原对象，禁止强推、移动、删除或重打。
 
 正式 Tag 使用相同的 `git tag -a` 和单 ref 推送，`source` 取已获准 RC 的构建提交，注释引用该 RC 及验收记录。例如以 `v1.2.0-rc.3` 晋级时，运行 `git ls-remote --tags origin 'refs/tags/v1.2.0-rc.3^{}' 'refs/tags/engine-v1.2.0^{}'`，两条解引用 SHA 必须都等于回执的 `source`。正式 Tag 已存在时同样复核注释及 GitHub Release 的产物摘要与记录，匹配才复用。指向或身份不符时停止晋级，由 Owner 对账。
+
+<!-- temporary ruleset canary test 20261130b -->
