@@ -2679,8 +2679,8 @@ const closeoutOwnerSamplingContinuation=Object.freeze({
  "path": "tests/helpers/closeout-source-epoch.mjs",
  "beforeSha256": "5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688",
  "beforeBlob": "805676db8c919f667e5102fb48b9497a1aaba4a8",
- "afterSha256": "012f3e697a57b1a18f231c0bd73a44a2d87f1b6ee677ec5b8c07a36e6f3bf617",
- "afterBlob": "41723dfe824fac1fb349ca6548e8242b4265e37c",
+ "afterSha256": "acea2a71736fc0f5faf62a64d2f0c36197c9c22ee27613c8078662676d829cb0",
+ "afterBlob": "0617de39c6876d2ba9aa5d5c3426d0022b167729",
  "hunks": [
   {
    "at": 0,
@@ -2689,8 +2689,8 @@ const closeoutOwnerSamplingContinuation=Object.freeze({
   },
   {
    "at": 62,
-   "before": "export function sourceSlice(path,source,target,readSource=p=>readFileSync(p,'utf8')){\n const releaseLayouts=new Set(['src/lua/abyss_battle_reward_layout.lua','src/lua/abyss_map_ui.lua']);\n const readCurrent=readSource;\n readSource=readReleaseLayoutOwners(readCurrent);\n if(releaseLayouts.has(path)){\n  const previous=beforeReleaseClosureFixture(path,source);\n  if(previous!==source)assert.equal(readCurrent(path),source,'fresh release layout source: '+path);\n  source=previous;",
-   "after": "export function sourceSlice(path,source,target,readSource=p=>readFileSync(p,'utf8')){\n const readCurrent=readSource;\n readSource=readReleaseLayoutOwners(readCurrent);\n const previous=readReleaseLayoutOwners(()=>source)(path);\n if(previous!==source){\n  assert.equal(readCurrent(path),source,'fresh release layout source: '+path);\n  assert.equal(readSource(path),previous,'fresh projected release layout source: '+path);\n  source=previous;"
+   "before": "export function sourceSlice(path,source,target,readSource=p=>readFileSync(p,'utf8')){\n const releaseLayouts=new Set(['src/lua/abyss_battle_reward_layout.lua','src/lua/abyss_map_ui.lua']);\n const readCurrent=readSource;\n readSource=readReleaseLayoutOwners(readCurrent);\n if(releaseLayouts.has(path)){\n  const previous=beforeReleaseClosureFixture(path,source);\n  if(previous!==source)assert.equal(readCurrent(path),source,'fresh release layout source: '+path);\n  source=previous;\n }\n const entrance=entrancePredecessor(path,source,readSource);",
+   "after": "export function sourceSlice(path,source,target,readSource=p=>readFileSync(p,'utf8')){\n const liveRead=readSource;\n const previous=readReleaseLayoutOwners(()=>source)(path);\n if(previous!==source){\n  const lf=source.replaceAll('\\r\\n','\\n');\n  let first=true;\n  readSource=readReleaseLayoutOwners(owner=>{\n   const raw=liveRead(owner);\n   if(first){\n    assert(raw===lf||raw===lf.replaceAll('\\n','\\r\\n'),'fresh release layout source: '+path);\n    first=false;\n   }\n   return raw;\n  });\n  // Register the raw primary in the observer before the linked owner reads begin.\n  readSource(path);\n  source=previous;\n }else readSource=readReleaseLayoutOwners(liveRead);\n const entrance=entrancePredecessor(path,source,readSource);"
   }
  ]
 });
