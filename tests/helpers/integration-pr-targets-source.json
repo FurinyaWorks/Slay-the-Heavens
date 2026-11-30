@@ -258,7 +258,21 @@
         "before": " const description=`AI review ${review.githubReviewId} [base:${review.base}] [proof:${artifactId}]`;\n const status=getStatusWrite(query,repo,review.head,description,runId);\n if(status.context!=='independent-review'||status.state!=='success'||status.creator?.id!==41898282)throw Error('Required independent-review status source/readback differs');\n return {state:'published',head:review.head,artifactId,reviewId:review.githubReviewId};\n}\nfunction getStatusWrite(query,repo,head,description,runId){return JSON.parse(query('api','--method','POST',`repos/${repo}/statuses/${head}`,'-f','state=success','-f','context=independent-review','-f','description='+description,'-f',`target_url=https://github.com/${repo}/actions/runs/${runId}`));}\nexport function independentReviewProofReady(result){",
         "after": " const description=`AI review ${review.githubReviewId} [base:${review.base}] [proof:${artifactId}]`;\n // Version checks must not borrow develop's HEAD status or the other release\n // channel's status. Publish only for the exact tested merge of this target.\n const context=versionTarget?'independent-review-'+baseRef.split('/')[0]:'independent-review';\n const status=getStatusWrite(query,repo,versionTarget?review.mergeCommitSha:review.head,description,runId,context);\n if(status.context!==context||status.state!=='success'||status.creator?.id!==41898282)throw Error('Required independent-review status source/readback differs');\n return {state:'published',head:review.head,artifactId,reviewId:review.githubReviewId};\n}\nfunction getStatusWrite(query,repo,target,description,runId,context){return JSON.parse(query('api','--method','POST',`repos/${repo}/statuses/${target}`,'-f','state=success','-f','context='+context,'-f','description='+description,'-f',`target_url=https://github.com/${repo}/actions/runs/${runId}`));}\nexport function independentReviewProofReady(result){"
       }
-    ]
+    ],
+    "continuation": {
+      "path": "scripts/publish-pr-quality.mjs",
+      "beforeSha256": "e342f9b34225ed4aceca3060fd0a9e5c37e07906d37e4e6d8112e70e3bb7327b",
+      "beforeBlob": "9261de4dae0f3328b87fc1d5bdfbcf1673c11d10",
+      "afterSha256": "d06604457c43ef7272ebaac5b2fa94d81ab6ecbc10b204b5866dc35b030e079c",
+      "afterBlob": "e7e372876f314df0dc5f699f4d514d6eae6968b7",
+      "hunks": [
+        {
+          "at": 107,
+          "before": "  if(!versionTarget)return autoMergeErrors({repo,settings:hostedMergeSettings(repo,repoSettings,query),pr:candidate,ruleset:policy,nativeReview});",
+          "after": "  if(!versionTarget)return autoMergeErrors({repo,settings:hostedMergeSettings(repo,repoSettings,query),pr:candidate,ruleset:policy,nativeReview,independentReviewOnly:true});"
+        }
+      ]
+    }
   },
   {
     "path": "tests/ci-impact.test.mjs",
@@ -433,7 +447,26 @@
         "before": " const [numberArg,reviewArg,...flags]=args,number=Number(numberArg),repo=currentProjectRepository(query).full_name;\n if(!/^[1-9][0-9]*$/.test(numberArg??''))throw Error('Usage: merge:auto <PR> <GitHub-Review-record-ID|review.json> [--dry-run|--shadow] [--bootstrap-ref=branch]');\n if(reviewArg==='--pause'&&!flags.length){const r=pauseAutoMerge(repo,number,query);console.log(JSON.stringify(r));return r;}\n if(!reviewArg||flags.some(f=>!['--dry-run','--shadow'].includes(f)&&!f.startsWith('--bootstrap-ref='))||flags.filter(f=>f.startsWith('--bootstrap-ref=')).length>1||flags.includes('--dry-run')&&flags.includes('--shadow'))throw Error('Invalid native merge options');\n let review=/^[1-9][0-9]*$/.test(reviewArg)?Number(reviewArg):JSON.parse(readFileSync(reviewArg,'utf8'));\n if(review?.schemaVersion===1&&review.kind==='independent-ai-review'&&!review.githubReviewId)review=signCloudReview(repo,number,review,query,{dryRun:flags.includes('--dry-run')});\n if(!flags.includes('--dry-run'))mkdirSync('build/delivery',{recursive:true});\n const journal=`build/delivery/native-auto-${number}-${Date.now()}-attempt.json`;\n const result=armAutoMerge(repo,number,review,query,{persist:record=>writeFileSync(journal,JSON.stringify(record,null,2)+'\\n'),dryRun:flags.includes('--dry-run'),shadow:flags.includes('--shadow'),bootstrapRef:flags.find(f=>f.startsWith('--bootstrap-ref='))?.slice(16)});\n if(result.proof){mkdirSync('build/delivery',{recursive:true});const file=`build/delivery/auto-merge-${number}-${result.head.slice(0,12)}.json`;writeFileSync(file,JSON.stringify(result.proof,null,2)+'\\n');result.proofFile=file;}",
         "after": " const [numberArg,reviewArg,...flags]=args,number=Number(numberArg),repo=currentProjectRepository(query).full_name;\n if(!/^[1-9][0-9]*$/.test(numberArg??''))throw Error('Usage: merge:auto <PR> <GitHub-Review-record-ID|review.json> [--dry-run|--shadow] [--review-only|--bootstrap-ref=branch]');\n if(reviewArg==='--pause'&&!flags.length){const r=pauseAutoMerge(repo,number,query);console.log(JSON.stringify(r));return r;}\n const reviewOnly=flags.includes('--review-only'),dryRun=flags.includes('--dry-run'),shadow=flags.includes('--shadow');\n const bootstrapRefs=flags.filter(flag=>flag.startsWith('--bootstrap-ref='));\n if(!reviewArg||flags.some(f=>!['--dry-run','--shadow','--review-only'].includes(f)&&!f.startsWith('--bootstrap-ref='))||\n  bootstrapRefs.length>1||reviewOnly&&bootstrapRefs.length||dryRun&&shadow)throw Error('Invalid native merge options');\n let review=/^[1-9][0-9]*$/.test(reviewArg)?Number(reviewArg):JSON.parse(readFileSync(reviewArg,'utf8'));\n if(review?.schemaVersion===1&&review.kind==='independent-ai-review'&&!review.githubReviewId)review=signCloudReview(repo,number,review,query,{dryRun,reviewOnly});\n if(reviewOnly){const result=requestIndependentReview(repo,number,review,query,{dryRun,shadow});console.log(JSON.stringify(result));return result;}\n if(!dryRun)mkdirSync('build/delivery',{recursive:true});\n const journal=`build/delivery/native-auto-${number}-${Date.now()}-attempt.json`;\n const result=armAutoMerge(repo,number,review,query,{persist:record=>writeFileSync(journal,JSON.stringify(record,null,2)+'\\n'),dryRun,shadow,bootstrapRef:bootstrapRefs[0]?.slice(16)});\n if(result.proof){mkdirSync('build/delivery',{recursive:true});const file=`build/delivery/auto-merge-${number}-${result.head.slice(0,12)}.json`;writeFileSync(file,JSON.stringify(result.proof,null,2)+'\\n');result.proofFile=file;}"
       }
-    ]
+    ],
+    "continuation": {
+      "path": "scripts/arm-auto-merge.mjs",
+      "beforeSha256": "0be36b3c4401d49c39927594163bbcf7fa14e66154e25da5f0c71cb2be004239",
+      "beforeBlob": "c56d74ba450126b6bc11bd2ca900ad694d36be50",
+      "afterSha256": "86164eeb56a644ba3bc169914547f6095bca5dc00d0c9f8da95f925ea92d9675",
+      "afterBlob": "8fd337a6d7219171dd4c3500d6c7bac1f0a6281b",
+      "hunks": [
+        {
+          "at": 30,
+          "before": "export function mergePolicyErrors({repo,settings,pr,ruleset}){",
+          "after": "export function mergePolicyErrors({repo,settings,pr,ruleset,independentReviewOnly=false}){"
+        },
+        {
+          "at": 41,
+          "before": " if(q.length!==1||q[0].parameters?.merge_method!=='SQUASH'||q[0].parameters?.grouping_strategy!=='ALLGREEN')errors.push('Native SQUASH ALLGREEN queue must remain enabled');",
+          "after": " if(independentReviewOnly&&q.length===0){\n  const sources=(checks?.required_status_checks??[]).filter(check=>check.context===reviewContext);\n  if(sources.length!==1||sources[0].integration_id!==15368)errors.push('Queue-free independent review requires the GitHub Actions source for independent-review');\n }else if(q.length!==1||q[0].parameters?.merge_method!=='SQUASH'||q[0].parameters?.grouping_strategy!=='ALLGREEN')errors.push('Native SQUASH ALLGREEN queue must remain enabled');"
+        }
+      ]
+    }
   },
   {
     "path": "tests/auto-merge.test.mjs",
