@@ -3,6 +3,9 @@
   "type": "object",
   "required": ["schemaVersion", "buildId", "runId", "payloadDigest", "baselineRevision", "screens"],
   "additionalProperties": false,
+  "definitions": {
+    "relativeImagePath": {"type": "string", "pattern": "^(?![A-Za-z]:)[^/\\\\]"}
+  },
   "properties": {
     "schemaVersion": {"const": 1},
     "buildId": {"type": "string", "minLength": 1},
@@ -24,8 +27,8 @@
         "deviceModel": {"type": "string", "minLength": 1},
         "note": {"type": "string"}, "candidateHash": {"type": "string"},
         "runId": {"type": "string"}, "buildId": {"type": "string"},
-        "baseline": {"type": "string"}, "baselineHash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "screenshot": {"type": "string"}, "screenshotHash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "baseline": {"$ref": "#/definitions/relativeImagePath"}, "baselineHash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "screenshot": {"$ref": "#/definitions/relativeImagePath"}, "screenshotHash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
         "reviewer": {"type": "string", "minLength": 1}, "reviewedAt": {"type": "string"},
         "reviewScope": {"type": "string", "minLength": 1},
         "operations": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},

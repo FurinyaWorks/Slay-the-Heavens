@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -148,6 +148,14 @@ test('UI CLI binds the same design and startup across working directories and re
   writeFileSync(manifest, JSON.stringify(untracked));
   assert.match(verify().stderr, /frozen source checkout/);
   writeFileSync(manifest, JSON.stringify(review));
+  const alias = join(directory, 'source-alias');
+  symlinkSync(root, alias, 'junction');
+  const throughAlias = verify({}, directory, ['--source-root', alias, manifest]);
+  assert.equal(throughAlias.status, 0, throughAlias.stderr);
+  const identity = {...expected, payloadDigest: receipt.payloadDigest, baselineRevision: review.baselineRevision,
+    designSourceCommit: receipt.sourceCommit, targetVersion: approved.targetVersion};
+  assert.deepEqual(reviewUiAcceptance(review, identity, {referenceRoot: alias, baselineRoot: join(alias, 'docs/design'),
+    evidenceRoot: runDir, references: [approved]}), []);
   const anotherMap = join(directory, 'another.gil');
   writeFileSync(anotherMap, readFileSync(candidateFile));
   for (const changes of [{mapPath: anotherMap}, {candidateHash: 'f'.repeat(64)}, {buildId: 'other-build'}, {runId: 'other-run'}]) {
@@ -177,6 +185,15 @@ test('UI proof accepts complete decoded fixture and rejects missing fields, chan
     const manifest=completeReview(expected,imageHash);
     const options={evidenceRoot:dir,baselineRoot:dir},check=m=>reviewUiAcceptance(m,expected,options);
     assert.deepEqual(check(manifest),[]);
+    for (const field of ['baseline', 'screenshot']) {
+      for (const absolute of [image, '/image.png', 'C:/captures/image.png', String.raw`\\server\share\image.png`]) {
+        const bad = structuredClone(manifest);
+        bad.screens.exit[field] = absolute;
+        const errors = check(bad);
+        assert(errors.some(error => error.includes(`/screens/exit/${field} must match pattern`)), absolute);
+        assert(errors.some(error => error.includes(`exit: ${field} missing or invalid (relative path required)`)), absolute);
+      }
+    }
     const oldMenu=structuredClone(manifest);
     delete oldMenu.screens.menu.checks.title;
     delete oldMenu.screens.menu.checks.quit;

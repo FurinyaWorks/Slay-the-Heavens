@@ -1,5 +1,5 @@
 import {artBuildOptionsFromReceipt} from './art-features.mjs';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import Ajv from 'ajv';
 import { resolve, dirname, join, relative, sep } from 'node:path';
@@ -14,7 +14,9 @@ import { verifyNativeCardArtReceipt } from './card-art-samples.mjs';
 import { indexPath } from './render-ui-reference-table.mjs';
 import { loadUiReferences } from './check-ui-references.mjs';
 
-const validate=new Ajv({strict:true,allErrors:true}).compile(JSON.parse(readFileSync(new URL('../schemas/ui-acceptance.schema.json',import.meta.url),'utf8')));
+const schema = JSON.parse(readFileSync(new URL('../schemas/ui-acceptance.schema.json', import.meta.url), 'utf8'));
+const validate = new Ajv({strict: true, allErrors: true}).compile(schema);
+const relativeImagePath = new RegExp(schema.definitions.relativeImagePath.pattern);
 function decodeImage(file) {
   const result=spawnSync(process.env.ABYSS_PYTHON||'python',['-c','from PIL import Image; import sys; im=Image.open(sys.argv[1]); im.verify(); im=Image.open(sys.argv[1]); im.load(); assert im.width>0 and im.height>0',file],{encoding:'utf8',timeout:10000});
   if(result.error || result.status!==0)throw new Error(`Image decode failed: ${result.error?.message||result.stderr}`);
@@ -108,13 +110,16 @@ export function reviewUiAcceptance(manifest, expected, {
     for(const [field,root] of [['baseline',approvedImage ? referenceRoot : baselineRoot],['screenshot',evidenceRoot]]) {
       try {
         if(!row[field])throw new Error('missing');
+        if (typeof row[field] !== 'string' || !relativeImagePath.test(row[field])) throw new Error('relative path required');
         if (field === 'baseline' && approvedImage && row.baseline !== approvedImage.path) {
           throw new Error('approved screen reference required');
         }
         const record=fileRecord(resolve(root,row[field]),root);
         if(record.sha256!==row[`${field}Hash`])throw new Error('hash mismatch');
         if (field === 'baseline') {
-          baselineFiles.add(relative(referenceRoot, record.path).split(sep).join('/'));
+          if (expected.designSourceCommit) {
+            baselineFiles.add(relative(realpathSync.native(referenceRoot), record.path).split(sep).join('/'));
+          }
           if (approved && record.sha256 !== (approvedImage ?? approved.reference).sha256) {
             throw new Error('approved screen reference required');
           }
@@ -170,7 +175,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   if (!candidateFile || paths.length > 2) {
     throw new Error('Usage: node scripts/verify-ui-acceptance.mjs [--source-root <frozen-checkout>] [review.json] <candidate.gil>');
   }
-  const sourceRoot = resolve(values['source-root'] ?? '.');
+  const sourceRoot = realpathSync.native(resolve(values['source-root'] ?? '.'));
   const baselineRoot = join(sourceRoot, 'docs/design');
   const manifestFile = paths.length === 2 ? paths[0] : join(baselineRoot, 'ui-acceptance.json');
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
