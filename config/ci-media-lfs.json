@@ -8245,5 +8245,41 @@
         "sourceCommit": "d96c9f0d7958148ec1bb027f14a3214da81d06b4"
       }
     ]
+  },
+  "nativeUiReplayExtension": {
+    "sourceCommit": "3a061a76b5eb917ac0f4213c01a9cbafd28d1824",
+    "maxPayloadBytes": 2974415,
+    "files": [
+      {
+        "path": "docs/evidence/native-ui-ab-20261111/sdk-A.json.gz",
+        "sha256": "9bf541289af8c8143a3c607725d60bb36ef330a1793731687725e4015588189c",
+        "bytes": 921267,
+        "category": "project-ci-history-evidence",
+        "oldBinaryGitBlobs": [
+          "10f3d594ad7e12dd43809050e6235f8a9fdabbef"
+        ],
+        "sourceCommit": "3a061a76b5eb917ac0f4213c01a9cbafd28d1824"
+      },
+      {
+        "path": "docs/evidence/native-ui-ab-20261111/sdk-diff.json.gz",
+        "sha256": "609e6a500e7099fb12b8cd5ccc8a07fa868907113fb09a6a932cf8aedb3c103c",
+        "bytes": 921257,
+        "category": "project-ci-history-evidence",
+        "oldBinaryGitBlobs": [
+          "26b7aeac4b4fd1a0629df68ac1464f03ebe7a2c6"
+        ],
+        "sourceCommit": "3a061a76b5eb917ac0f4213c01a9cbafd28d1824"
+      },
+      {
+        "path": "docs/evidence/native-ui-ab-20261111/sdk-tween.json.gz",
+        "sha256": "bcc45e726426f3ab5f857d28be6aebcd90843c4bebabe02cec26395afc0f76c3",
+        "bytes": 1131891,
+        "category": "project-ci-history-evidence",
+        "oldBinaryGitBlobs": [
+          "e95c1dd14184fae7ad4f0d3dc5c69c014cf74db0"
+        ],
+        "sourceCommit": "3a061a76b5eb917ac0f4213c01a9cbafd28d1824"
+      }
+    ]
   }
 }

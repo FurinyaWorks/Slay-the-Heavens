@@ -4,9 +4,11 @@ import {readFileSync,mkdtempSync,writeFileSync,mkdirSync,existsSync,rmSync} from
 import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
+import {runInNewContext} from 'node:vm';
 import {projectRepositoryId} from '../scripts/repository-identity.mjs';
-import {armAutoMerge,autoMergeErrors,collectEligibility,pauseAutoMerge,signCloudReview} from '../scripts/arm-auto-merge.mjs';
+import {armAutoMerge,autoMergeErrors,collectEligibility,pauseAutoMerge,requestIndependentReview,signCloudReview} from '../scripts/arm-auto-merge.mjs';
 import {independentReviewGate,independentReviewProofReady} from '../scripts/publish-pr-quality.mjs';
+import {currentFastQualityJobs} from '../scripts/pr-quality-evidence.mjs';
 import {currentFullQualityJobs} from '../scripts/verify-delivery.mjs';
 const sha=c=>c.repeat(40);
 import {INDEPENDENT_AI_REVIEW_MARKER as aiMarker,TRUSTED_REVIEW_COORDINATOR_IDS as aiCoordinators,
@@ -34,7 +36,11 @@ function aiApi(f=aiFixture(),alter=(_path,value)=>value){
  const api=path=>{
   calls.push(path);let value;
   if(path==='repositories/'+projectRepositoryId)value=f.repository;
-  else if(path===prefix+'/git/ref/heads/develop'){targetReads++;value={ref:'refs/heads/develop',object:{type:'commit',sha:f.baseSha}};}
+  else if(path===prefix+'/git/ref/heads/'+f.pr.base.ref){
+   targetReads++;value={ref:'refs/heads/'+f.pr.base.ref,object:{type:'commit',sha:f.baseSha}};
+  }else if(path===prefix+'/git/ref/heads/develop'&&f.controlBase){
+   value={ref:'refs/heads/develop',object:{type:'commit',sha:f.controlBase}};
+  }
   else if(path===prefix+'/pulls/712'){prReads++;value=f.pr;}
   else if(path===prefix+'/git/commits/'+f.pr.merge_commit_sha)value=f.sourceCommit;
   else if(path.startsWith(prefix+'/pulls/712/reviews?')){
@@ -220,6 +226,21 @@ test('independent AI gate collector fails closed on malformed pages, missing per
  f.reviews=[{...f.reviews[0],submitted_at:'invalid timestamp'}];assert.equal(validateIndependentAiReview(f).conclusion,'fail');
 });
 
+test('version reviews bind the complete target ref as well as HEAD, BASE and merge tree',()=>{
+ for(const baseRef of ['release/v2.3.0','hotfix/v2.3.1']){
+  const f=aiDependency(aiFixture());
+  f.pr.base.ref=baseRef;f.dependencies[0].pr.base.ref=baseRef;
+  assert.equal(aiCollect(f).conclusion,'fail','a historical develop report cannot authorize a version branch');
+  f.report.reviewedBaseRef=baseRef;f.reviews[0].body=aiBody(f.report);
+  assert.equal(aiCollect(f).conclusion,'pass');
+  const {api,calls}=aiApi(f),result=collectIndependentAiReview({api,prNumber:712,expectedBaseRef:'release/alternate'});
+  assert.equal(result.conclusion,'fail');
+  f.pr.base.ref=baseRef+'/alternate';f.dependencies[0].pr.base.ref=f.pr.base.ref;
+  assert.equal(aiCollect(f).conclusion,'fail','retargeting to an identical commit requires a report for the new branch');
+  assert(!calls.some(path=>path.includes('/git/ref/heads/')));
+ }
+});
+
 function nativeFixture(){
  const f=aiFixture();f.repository.allow_auto_merge=true;f.repository.allow_squash_merge=true;f.repository.default_branch='develop';
  f.pr.node_id='PR_712';f.pr.head.ref='feat/native';f.pr.labels=[];f.pr.user=f.reviews[0].user;f.reviews[0].state='COMMENTED';
@@ -240,7 +261,7 @@ function nativeFixture(){
   let value;
   if(args.includes('POST')){
    if(path?.endsWith('/dispatches')){f.dispatched=JSON.parse(readFileSync(args[args.indexOf('--input')+1],'utf8'));return '';}
-   value={state:'success',context:'independent-review',creator:{id:41898282}};
+   value={state:'success',context:args.find(arg=>arg.startsWith('context='))?.slice(8),creator:{id:41898282}};
   }else if(args[1]==='graphql'){
    if(args.some(a=>a.includes('enablePullRequestAutoMerge')))value={data:{enablePullRequestAutoMerge:{pullRequest:{number:712}}}};
    else if(args.some(a=>a.includes('autoMergeAllowed'))){
@@ -293,8 +314,8 @@ test('native enable dispatches the existing gate and records an intent rather th
  const shadow=nativeFixture();shadow.ruleset.rules[0].parameters.required_approving_review_count=0;assert.equal(armAutoMerge(aiRepo,712,100,shadow.query,{shadow:true}).state,'shadow-requested');assert(!shadow.calls.some(a=>a[1]==='graphql'));
  const broken=nativeFixture();broken.run.conclusion='failure';assert.throws(()=>armAutoMerge(aiRepo,712,100,broken.query),/formal Quality/);assert(!broken.calls.some(a=>a.includes('POST')));
 });
-function gateExecute(f,{mode='publish',release=false,mutateEnv=()=>{},saved,proofFile,readProof=true}={}){
- const dir=mkdtempSync(join(tmpdir(),'native-gate-test-')),event=join(dir,'event.json');writeFileSync(event,'{}');
+function gateExecute(f,{mode='publish',release=false,mutateEnv=()=>{},saved,proofFile,readProof=true,eventBody={}}={}){
+ const dir=mkdtempSync(join(tmpdir(),'native-gate-test-')),event=join(dir,'event.json');writeFileSync(event,JSON.stringify(eventBody));
  const file=proofFile??join(dir,'proof.json');if(saved)writeFileSync(file,JSON.stringify(saved));
  const env={GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_EVENT_PATH:event,GITHUB_REPOSITORY:aiRepo,GITHUB_REPOSITORY_ID:String(projectRepositoryId),GITHUB_SHA:sha('b'),GITHUB_REF:'refs/heads/develop',GITHUB_ACTOR_ID:String(aiRoleId),GITHUB_RUN_ID:'9',GITHUB_RUN_ATTEMPT:'1',AI_REVIEW_PR:'712',AI_REVIEW_HEAD:sha('a'),AI_REVIEW_MODE:mode,AI_REVIEW_ARTIFACT_ID:'99'};mutateEnv(env);
  try{const result=independentReviewGate(env,f.query,{release,loadCheckout:f.loadCheckout,proofFile:file});return {result,proof:readProof?JSON.parse(readFileSync(file,'utf8')):undefined};}finally{rmSync(dir,{recursive:true,force:true});}
@@ -321,6 +342,64 @@ test('CI native review gate uploads genuine preflight before releasing a truthfu
  assert(!f.calls.some(a=>a.includes('POST')));
  const released=gateExecute(f,{release:true,saved:prepared.proof});assert.equal(released.result.state,'published');assert.equal(released.result.artifactId,99);
  assert(f.calls.some(a=>a.includes('POST')&&a.includes('context=independent-review')));
+});
+function versionFixture(baseRef='release/v2.3.0'){
+ const f=nativeFixture();
+ f.pr.base.ref=baseRef;f.report.reviewedBaseRef=baseRef;f.reviews[0].body=aiBody(f.report);
+ f.run.pull_requests[0].base={ref:baseRef};
+ f.controlBase=sha('6');
+ f.gateRun.head_sha=f.controlBase;f.proofArtifact.workflow_run.head_sha=f.controlBase;
+ f.ruleset.rules=f.ruleset.rules.filter(rule=>rule.type!=='merge_queue');
+ return f;
+}
+test('independent review dispatches the protected control workflow without native queue or merge mutation',()=>{
+ const f=versionFixture('hotfix/v2.3.1');
+ assert.throws(()=>armAutoMerge(aiRepo,712,100,f.query,{dryRun:true}),/target develop/);
+ f.calls.length=0;
+ const result=requestIndependentReview(aiRepo,712,100,f.query,{shadow:true});
+ assert.equal(result.baseRef,'hotfix/v2.3.1');assert.equal(result.gateRef,'refs/heads/develop');
+ assert.equal(f.dispatched.ref,'develop');assert.equal(f.dispatched.inputs.ai_review_mode,'shadow');
+ assert(f.calls.every(args=>args[1]!=='graphql'&&(!args.includes('POST')||args.some(arg=>arg.endsWith('/dispatches')))));
+ const other=versionFixture(),query=other.query;
+ assert.throws(()=>requestIndependentReview(aiRepo,712,100,(...args)=>args.at(-1)==='user'?JSON.stringify({id:2}):query(...args)),/signing coordinator/);
+ assert(!other.calls.some(args=>args.includes('POST')));
+});
+test('version review status is channel-specific and only addresses the exact tested merge',()=>{
+ for(const baseRef of ['release/v2.3.0','hotfix/v2.3.1']){
+  const f=versionFixture(baseRef),mutateEnv=e=>{e.GITHUB_SHA=f.controlBase;};
+  const {proof}=gateExecute(f,{mutateEnv});
+  assert.equal(proof.preflight.baseRef,baseRef);assert.equal(proof.sourceObservations.controlRef.object.sha,f.controlBase);
+  assert.equal(gateExecute(f,{mutateEnv,release:true,saved:proof}).result.state,'published');
+  const writes=f.calls.filter(args=>args.includes('POST'));
+  assert.equal(writes.length,1);assert(writes[0].includes('repos/'+aiRepo+'/statuses/'+sha('d')));
+  assert(writes[0].includes('context=independent-review-'+baseRef.split('/')[0]));
+  const untrusted=versionFixture(baseRef);
+  assert.throws(()=>gateExecute(untrusted,{mutateEnv:e=>{e.GITHUB_REF='refs/heads/'+baseRef;}}),/protected develop source/);
+  untrusted.gateRun.triggering_actor={id:5};
+  assert.throws(()=>gateExecute(untrusted,{mutateEnv}),/signing coordinator/);
+  assert(!untrusted.calls.some(args=>args.includes('POST')));
+  const retargeted=versionFixture(baseRef);
+  retargeted.run.pull_requests[0].base.ref=baseRef+'/alternate';
+  assert.throws(()=>gateExecute(retargeted,{mutateEnv}),/Full run does not match the version target branch/);
+  const callback=gateExecute(versionFixture(baseRef),{mutateEnv:e=>{e.GITHUB_EVENT_NAME='workflow_run';},readProof:false,
+   eventBody:{workflow_run:{event:'pull_request',path:'.github/workflows/quality.yml',repository:{id:projectRepositoryId}}}});
+  assert.equal(callback.result.state,'superseded');
+ }
+});
+test('version review applies existing dual-platform Fast evidence to the actual target',()=>{
+ const f=versionFixture('hotfix/v2.3.1');
+ f.jobs=currentFastQualityJobs.map((name,i)=>({...f.jobs[i],name,
+  conclusion:name.startsWith('needs.impact.outputs.mode')?'skipped':'success'}));
+ f.artifact.name='quality-7-1-fast';
+ const plan={mode:'fast',sha:f.checkout.tested,head:f.checkout.head,base:f.checkout.base,
+  runId:7,attempt:1,reason:'affected UI',changed:['src/lua/abyss_ui.lua'],
+  js:['tests/auto-merge.test.mjs'],lua:[]};
+ f.loadCheckout=()=>({checkout:f.checkout,checkoutArtifact:f.artifact,plan});
+ const mutateEnv=env=>{env.GITHUB_SHA=f.controlBase;};
+ assert.equal(gateExecute(f,{mutateEnv}).proof.preflight.schemaVersion,7);
+ f.jobs=f.jobs.filter(job=>job.name!=='fast (windows-2025)');
+ assert.throws(()=>gateExecute(f,{mutateEnv}),/Exact formal test evidence failed/);
+ assert(!f.calls.some(args=>args.includes('POST')));
 });
 test('hosted review gate verifies redacted repository settings before preparing and releasing proof',()=>{
  const f=nativeFixture();
@@ -371,6 +450,43 @@ test('gate-only workflow keeps Required inventory distinct and uses a separate c
  const text=readFileSync(new URL('../.github/workflows/licenses.yml',import.meta.url),'utf8');
  assert.match(text,/license-audit-not-requested/);assert.match(text,/format\('ai-review-/);assert.match(text,/statuses: write/);
  assert(text.indexOf('--independent-review')<text.indexOf('id: proof'));assert(text.indexOf('id: proof')<text.indexOf('--release-independent-review'));
+});
+
+test('only the trusted develop controller or authenticated develop bootstrap can run the write-capable review job',()=>{
+ const workflow=readFileSync(new URL('../.github/workflows/licenses.yml',import.meta.url),'utf8').replaceAll('\r\n','\n');
+ const job=workflow.split('  independent-ai-review:\n')[1].split('  cancel-obsolete-queue:\n')[0];
+ const condition=job.match(/^    if: >-\n([\s\S]*?)^    permissions:/m)[1];
+ const group=workflow.match(/^  group: >-\n([\s\S]*?)^  cancel-in-progress:/m)[1];
+ const evaluate=(expression,github,inputs)=>runInNewContext(expression.trim().slice(3,-2).trim(),{
+  github,inputs,startsWith:(value,prefix)=>value.startsWith(prefix),format:(template,value)=>template.replace('{0}',value),
+ });
+ const main={repository_id:String(projectRepositoryId),ref:'refs/heads/develop',event_name:'workflow_dispatch',
+  sha:sha('a'),actor_id:String(aiRoleId),actor:'FurinyaDev',triggering_actor:'FurinyaDev',run_id:41,event:{}};
+ const inputs={ai_review_pr:'712',ai_review_head:main.sha,ai_review_bootstrap:false};
+ const bootstrap={...inputs,ai_review_bootstrap:true};
+ assert(evaluate(condition,main,inputs));
+ assert.equal(evaluate(group,main,inputs),'ai-review-712');
+ for(const ref of ['refs/heads/release/v2.3.0','refs/heads/hotfix/v2.3.1','refs/heads/master','refs/tags/rc','refs/heads/feature/installer']){
+  const candidate={...main,ref};
+  assert(!evaluate(condition,candidate,inputs),ref);
+  assert.notEqual(evaluate(group,candidate,inputs),'ai-review-712');
+  assert.equal(evaluate(condition,candidate,bootstrap),ref==='refs/heads/feature/installer');
+ }
+ const installer={...main,ref:'refs/heads/feature/installer'};
+ for(const mutation of [{actor_id:'999'},{triggering_actor:'Other'},{sha:sha('b')},{repository_id:'999'}])
+  assert(!evaluate(condition,{...installer,...mutation},bootstrap));
+ assert(!evaluate(condition,main,bootstrap));
+ for(const base of ['develop','release/v2.3.0','hotfix/v2.3.1','']){
+  const github={...main,event_name:'workflow_run',run_id:42,event:{workflow_run:{
+   event:'pull_request',conclusion:'success',pull_requests:[{number:712,base:{ref:base}}],
+  }}};
+  assert.equal(evaluate(condition,github,{ai_review_pr:''}),base==='develop');
+  assert.equal(evaluate(group,github,{ai_review_pr:''}),base==='develop'?'ai-review-712':'ai-review-ignored-42');
+ }
+ assert(job.indexOf('Verify the native develop installation PR before checkout')<job.indexOf('uses: actions/checkout'));
+ assert.match(job,/\.base\.ref == "develop" and \.base\.repo\.id == \$repo/);
+ assert.match(job,/\.head\.ref == \$branch and \.head\.sha == \$head and \.head\.repo\.id == \$repo/);
+ assert.match(job,/ref: \$\{\{ github\.sha \}\}/);
 });
 
 test('rerun proof names bind the immutable gate run and attempt without overwriting earlier evidence',()=>{

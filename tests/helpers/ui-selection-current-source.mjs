@@ -740,6 +740,28 @@ const sharedRuntimeReuseCopier=Object.freeze({
   }
  ]
 });
+const nativeUiStorageCopier=Object.freeze({
+ "current": {
+  "sha256": "bfd7f8f3f8678f54c919932748d5ae6087e35b80b9602ba43167f262ab856f45",
+  "gitBlob": "8eea1f842c644a57b745c231705f90f8fcf03ac0"
+ },
+ "previous": {
+  "sha256": "bdf626ff3d3014338161c8b2fe4a5ccc10281c595adbffc8f7f9e38775994ae9",
+  "gitBlob": "e7b13408a49b15cfe111dc84bb7d8cde83ac8833"
+ },
+ "hunks": [
+  {
+   "at": 2,
+   "before": "import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay,currentDetachedInputs} from './release-detached-backflow-source.mjs';\n// Copies only immutable test helper dependencies; production owners remain explicit fixtures.",
+   "after": "import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\nimport {beforeDetachedReleaseBackflow,beforeNativeUiStorageBackflow,beforeSharedReleaseRuntimeReplay,currentDetachedInputs} from './release-detached-backflow-source.mjs';\n// Copies only immutable test helper dependencies; production owners remain explicit fixtures."
+  },
+  {
+   "at": 1055,
+   "before": "  const source=join(sourceDirectory,path),bytes=readFileSync(source);\n  const bound=liveSource?beforeExactReplayReader(path,bytes,candleReplayReaders):bytes;\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bound):bound;",
+   "after": "  const source=join(sourceDirectory,path),bytes=readFileSync(source);\n  const bound=liveSource?beforeExactReplayReader(path,beforeNativeUiStorageBackflow(path,bytes),candleReplayReaders):bytes;\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bound):bound;"
+  }
+ ]
+});
 const candleCopierReceipt=Object.freeze({
  current:{sha256:'bdf626ff3d3014338161c8b2fe4a5ccc10281c595adbffc8f7f9e38775994ae9',gitBlob:'e7b13408a49b15cfe111dc84bb7d8cde83ac8833'},
  previous:sharedRuntimeReuseCopier.current,
@@ -797,7 +819,7 @@ function activeReceipt(path){
  if(path===starterBrowserThemePath)return starterBrowserThemeReceipt;
  if(path===mapRouteIconFixturePath)return rewardTitleSources[path];
  if(path===selectionLayoutPath)return releaseSelectionOverlay;
- if(path===copierPath)return candleCopierReceipt;
+ if(path===copierPath)return nativeUiStorageCopier;
  if(path===returnedReadingReplayPath)return selectionRawEntranceReplay;
  return combinedReceipt(path)??receipt(path);
 }
@@ -814,7 +836,8 @@ function beforeReceipt(path,source,binding){
 }
 
 export function beforeCandleCopier(path,source){
- return path===copierPath?beforeReceipt(path,source,candleCopierReceipt):source;
+ if(path!==copierPath)return source;
+ return beforeReceipt(path,beforeReceipt(path,source,nativeUiStorageCopier),candleCopierReceipt);
 }
 
 export function beforeSelectionReceiptSource(path,source){

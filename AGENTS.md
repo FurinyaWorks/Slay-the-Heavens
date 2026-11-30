@@ -24,6 +24,8 @@
 - 三仓库共用 Backlog。新功能、重构、实验及技术探针必须在 Fork 开发，日常修复、测试、性能和文档默认在 Fork。Fork A 优先开发与 Fast，Fork B 优先高风险 Full。开工经现有切片检查核对分支和远端，从最新 `origin/develop` 建独立工作树。成熟且通过必要验证的精确提交才能同步到主仓短分支。分流与例外见 [任务执行](docs/TASK_EXECUTION.md#fork-first-开发) 和 [CI](docs/CI.md#三仓库按需验证)。
 - 每次会话先运行 `backlog instructions overview`；创建、执行、收口前分别读对应的 `backlog instructions task-creation`、`backlog instructions task-execution`、`backlog instructions task-finalization`。任务与里程碑只用 Backlog CLI 修改，先查重；负责人沿用 Furinya，任务正文用简洁中文，技术证据放对应附件。 内部单人多agent事项只进Backlog；GitHub Issues保留给外部协作和公开反馈，既有内部Issue迁入后关闭并保留来源链接。
 - 自主认领前按 [任务执行](docs/TASK_EXECUTION.md#开始任务) 检查范围、审批与依赖。
+- 在现有 Backlog 任务正文（Canvas）登记 `Builder`（施工者）和 `WriteScope`（文件或明确路径），同一文件同一时间由一位施工者负责。换手先在原任务确认范围，再复用已有成果。研究中断时沿原研究记录交接范围、已核实结论和出处、待验证项、下一步与接续位置，并从原任务链接该记录。
+- 网页规划可用 GPT 或 Gemini，UI 和原型施工优先 Gemini，核心玩法和复杂工程优先 Codex，按任务表现调整。独审交给与施工独立的只读会话，本地 Headless 与云端独审择一。准入证据和复审边界见 [CI](docs/CI.md#现有云端独审与-actions-门禁)。
 - **产品优先、工程按需**：M7已归档，只在M8/M9实际功能、稳定性、容量或CI门禁受阻且有证据时实施最小架构修复；质量棘轮照常拦截新增债务，不为清零旧CC/SCC/Fan-out自主开工。按[工程移交](docs/backlog-details/M7-PRODUCT-FIRST-HANDOFF-20261113.md)追踪未验AC。
 - 开工先核对任务、同范围分支、PR 和脏文件。旧分支取证和接续见 [2.0 重建交接](docs/versions/V2-RELEASE-HANDOFF.md)。用 Conventional Commits，正式 PR 从主仓短分支指向 `develop`。可信协调者核实真实独立会话，以原生 COMMENTED Review 绑定 HEAD、BASE 和合并树。用 `npm run merge:auto -- <PR> <GitHub-Review-ID>` 挂起，经 Required Checks、严格基线和原生队列 Full 后 squash。暂停用同一入口 `--pause` 并读回。master 只接发布，release 从 develop、hotfix 从 master 切出。每次合入 master 后通过 [回流 PR 和祖先检查](docs/PUBLISHING.md#release-与-hotfix-回流结项)完整回流 develop，再结项。主仓集成和发布见 [CI](docs/CI.md)。不恢复旧任务锁。
 - **先分支、后 PR**：实现与基本验证完成、明确审批已取得、依赖已落地并可评审合并后才提 PR。任务占位、HOLD 和长期探索留在 Backlog；不成熟的既有 PR 关闭并保留分支/来源。Draft 用于 Owner 明确要求的提前协作评审或冻结留痕，具体收口见[任务执行](docs/TASK_EXECUTION.md#pr-生命周期)。

@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {beforePosixConcurrencyWorkflow} from './helpers/posix-concurrency-workflow.mjs';
 import {beforeAutoMergeWorkflow} from './helpers/auto-merge-workflow.mjs';
+import {beforeIntegrationPrTargets} from './helpers/integration-pr-targets-source.mjs';
 import {beforePlatformWorkflow} from './helpers/platform-load-wiring.mjs';
 import {originalWorkflow} from './helpers/ci-runtime-workflow.mjs';
 import {historicalTest} from './helpers/historical-baseline-inputs.mjs';
@@ -17,6 +18,7 @@ const addCap = source => source.replace(job(source),job(source).replace('      f
 const digest = source => createHash('sha256').update(source).digest('hex');
 
 test('physical Quality workflow caps concurrent POSIX shards at twelve',()=>{
+  assert.match(current,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*', 'hotfix\/\*\*'\]/);
   assert.equal((current.match(/^\s*max-parallel:/gm)??[]).length,1);
   assert.ok(job(current).includes('    strategy:\n      fail-fast: false\n'+cap+'      matrix:\n        shard: ${{ fromJSON(needs.impact.outputs.posix_shards) }}\n'));
   assert.ok(job(current).includes('    runs-on: ubuntu-24.04\n    timeout-minutes: 90\n'));
@@ -34,7 +36,8 @@ test('current twelve and historical six both restore the exact original source',
 });
 
 test('exact concurrency inverse preserves old bytes and LF or CRLF endings',()=>{
-  assert.match(current,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*'\]/);
+  const legacy = beforeIntegrationPrTargets('.github/workflows/quality.yml',current);
+  assert.match(legacy,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*'\]/);
   const historical=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',current);
   for(const eol of ['\n','\r\n']){
     const old=current.replace(cap,'').replaceAll('\n',eol);

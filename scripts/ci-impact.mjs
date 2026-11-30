@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { selectTests, parseGitChanges } from './test-affected.mjs';
+import { isIntegrationPrTarget } from './pr-quality-evidence.mjs';
 const architectureLayers = JSON.parse(readFileSync(new URL('../config/architecture.json', import.meta.url), 'utf8')).layers;
 // Match the existing Fast job ceilings in quality.yml. Timing estimates do
 // not set fixture deadlines or the three-minute feedback target.
@@ -18,13 +19,13 @@ function measuredSerialRemainder(js, lua, timings, platform) {
 export function impact(changed, sources, event, timings) {
   const full = reason => ({ mode: 'full', reason, changed, js: [], lua: [] });
   const release = /^release\/[\w][\w./-]*$/.test(event.base ?? '');
-  if (event.eventName !== 'pull_request' || event.base !== 'develop' && !release || event.forceFull) return full('Integration or explicit full validation');
+  if (event.eventName !== 'pull_request' || !isIntegrationPrTarget(event.base) || event.forceFull) return full('Integration or explicit full validation');
   if (!changed.length) return full('Empty comparison');
   // Documentation is not generally inert: evidence, design, source ledgers and
   // backlog are consumed by gates. Only this explicit prose allowlist is inert.
   const active = changed.filter(p => !inert(p));
   if (!active.length) return { mode: 'fast', reason: 'Prose only; governance gates still run', changed, js: [], lua: [] };
-  // develop keeps conservative core Full; Release fixes use proven affected tests.
+  // Develop and hotfix keep conservative core Full; Release retains its affected route.
   if (active.some(path => highRisk(path, release))) return full('High risk or shared infrastructure');
   const plan = selectTests(active, typeof sources === 'function' ? sources() : sources);
   if (plan.full) return full(plan.reason);

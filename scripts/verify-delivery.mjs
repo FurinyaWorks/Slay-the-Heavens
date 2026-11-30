@@ -10,7 +10,7 @@ import {qualityShardJobs} from './ci-quality-shape.mjs';
 import {projectRepositoryId,currentProjectRepository,projectRepositoryMatches,collectIdentityWitness,identityWitnessValid} from './repository-identity.mjs';
 import {prFastErrors,collectFastCheckout,qualityPendingStatusJob,qualityPendingStatusJobErrors} from './pr-quality-evidence.mjs';
 import {syncBacklogCloseout} from './backlog-closeout.mjs';
-import {validateIndependentAiReview,cloudGateSourceErrors,collectCloudGateSource} from './independent-ai-review.mjs';
+import {branchRefPath,isIndependentReviewTarget,isVersionPrTarget,validateIndependentAiReview,cloudGateSourceErrors,collectCloudGateSource} from './independent-ai-review.mjs';
 export {planBacklogCloseout,syncBacklogCloseout} from './backlog-closeout.mjs';
 
 export const requiredJobs=['check','presentation','engineering-posix'];
@@ -25,6 +25,8 @@ export const currentFullQualityJobs=[...requiredJobs,...qualityShardJobs,'impact
 const validSha=value=>/^[a-f0-9]{40}$/.test(value??'');
 const positiveId=value=>Number.isSafeInteger(value)&&value>0;
 const parentShas=commit=>Array.isArray(commit?.parents)?commit.parents.map(parent=>parent?.sha):undefined;
+const versionRunTarget=(run,e)=>Array.isArray(run?.pull_requests)&&
+  run.pull_requests.some(pr=>pr?.number===e.prNumber&&pr.base?.ref===e.baseRef);
 // Deliberately narrow: only non-executable narrative documents qualify.
 const lowRiskDocPath=/^(?:README\.md|CHANGELOG\.md|docs\/(?:drafts|history|lore|research)\/.+\.(?:md|txt))$/;
 export function isLowRiskDocumentationChange(files,count) {
@@ -191,17 +193,21 @@ export function verifyDelivery(e) {
       errors.push('Fast independent review is missing, stale or unresolved');
     if(e.review?.repo!=null&&e.review.repo!==e.repo||e.review?.prNumber!=null&&e.review.prNumber!==e.prNumber)
       errors.push('Fast review belongs to a different repository/PR');
-    if(e.kind!=='pr-fast'||e.event!=='pull_request'||e.baseRef!=='develop'||e.prNumber!==e.number||e.targetBeforeSha!==e.base||e.targetAfterSha!==e.base||
+    if(e.kind!=='pr-fast'||e.event!=='pull_request'||!isIndependentReviewTarget(e.baseRef)||e.pr?.base?.ref!==e.baseRef||e.prNumber!==e.number||e.targetBeforeSha!==e.base||e.targetAfterSha!==e.base||
       e.testedCommit?.sha!==e.tested||e.testedCommit?.commit?.tree?.sha!==e.sourceTree||
       !validSha(e.sourceTree)||JSON.stringify(parentShas(e.testedCommit))!==JSON.stringify([e.base,e.head]))
       errors.push('Fast source tree or observed target differs');
+    if(isVersionPrTarget(e.baseRef)&&(e.review?.reviewedBaseRef!==e.baseRef||!versionRunTarget(e.currentRun,e)))
+      errors.push('Fast review or current run does not match the version target branch');
     return errors;
   }
   if(!e||typeof e!=='object')return ['Missing preflight evidence'];
   if(e.schemaVersion===4)return [...verifyAutoMergeArm(e),
     ...(e.fullPreflight===undefined?['Review authorization is not successful Full preflight evidence']:[])];
   const errors=[];
-  if(![2,3].includes(e.schemaVersion)||!/^[-\w.]+\/[-\w.]+$/.test(e.repo??'')||!['develop','master'].includes(e.baseRef))errors.push('Missing versioned repository/target evidence');
+  if(![2,3].includes(e.schemaVersion)||!/^[-\w.]+\/[-\w.]+$/.test(e.repo??'')||
+    !['develop','master'].includes(e.baseRef)&&!(e.schemaVersion===3&&isVersionPrTarget(e.baseRef)))
+    errors.push('Missing versioned repository/target evidence');
   for(const field of ['head','base','tested','sourceTree'])if(!validSha(e[field]))errors.push(`Invalid ${field}`);
   if(e.schemaVersion===3)for(const field of ['targetBeforeSha','targetAfterSha'])
     if(!validSha(e[field])||e[field]!==e.base)errors.push(`Actual target ${field} is missing, malformed or differs from the verified base`);
@@ -220,6 +226,8 @@ export function verifyDelivery(e) {
       errors.push('Low-risk documentation waiver is stale, unverified or out of scope');
   } else if(e.review?.reviewedHeadSha!==e.head||e.review?.reviewedBaseSha!==e.base||!e.review?.reviewId||e.review?.conclusion!=='pass'||!Array.isArray(e.review?.unresolved)||e.review.unresolved.length)
     errors.push('Review is missing, stale, or has unresolved findings');
+  if(isVersionPrTarget(e.baseRef)&&(e.review?.reviewedBaseRef!==e.baseRef||!versionRunTarget(e.run,e)||!versionRunTarget(e.currentRun,e)))
+    errors.push('Review or Full run does not match the version target branch');
   return errors;
 }
 export function verifyMergedDelivery(e) {
@@ -501,8 +509,8 @@ function latestQualityRun(query,repo,{event,head,branch,number,allowMissingPrLin
     .sort((a,b)=>b.id-a.id)[0];
 }
 function targetHead(query,repo,baseRef) {
-  if(!['develop','master'].includes(baseRef))throw new Error('Unexpected target branch');
-  const ref=JSON.parse(query('api',`repos/${repo}/git/ref/heads/${baseRef}`));
+  if(baseRef!=='master'&&!isIndependentReviewTarget(baseRef))throw new Error('Unexpected target branch');
+  const ref=JSON.parse(query('api',`repos/${repo}/git/ref/heads/${branchRefPath(baseRef)}`));
   if(ref?.ref!==`refs/heads/${baseRef}`||ref.object?.type!=='commit'||!validSha(ref.object?.sha))
     throw new Error('Actual target Git ref is missing or malformed');
   return ref.object.sha;

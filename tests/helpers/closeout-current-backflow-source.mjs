@@ -8,6 +8,8 @@ import {beforeRunHudDeckLabel,beforeRunHudMapIcon} from './run-hud-successors.mj
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';
 import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
+import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
 
 const bytes=readFileSync(new URL('../fixtures/closeout-current-backflow-source.json.gz',import.meta.url));
@@ -81,7 +83,82 @@ const groundContactRouteView=Object.freeze({
  ].join('\n')}],
 });
 
+// #1225 updated the fallback painter after the frozen Closeout owner.
+const lowcostArtSuccessor={
+ "path": "src/lua/abyss_lowcost_art.lua",
+ "beforeSha256": "140994f15d3a93c028e1b04033ce4878061f7dd5d2eb4c57f0f91ef696a39a2d",
+ "beforeBlob": "0787888e61c417dea7b3d210c635a942a64c08f1",
+ "afterSha256": "db6f8a788780df28d37e4256579660796f72881ccd6c7a6994f2aeaf1ec7fa4f",
+ "afterBlob": "5857b7b5842e9013ba42c0c0f5f4776bb1fae197",
+ "hunks": [
+  {
+   "at": 3,
+   "before": "local painted=setmetatable({},{__mode='k'})\nlocal function poolFor(icon)",
+   "after": "local painted=setmetatable({},{__mode='k'})\nlocal suppressedAtlas=setmetatable({},{__mode='k'})\nlocal function poolFor(icon)"
+  },
+  {
+   "at": 18,
+   "before": "end\nlocal function fallback(pool,icon,state,restore)",
+   "after": "end\nlocal function paintAtlas(icon,pool,hide)\n local parent=icon.parent\n suppressedAtlas[icon]=hide or nil\n visible(icon,not hide)\n -- A native setter may paint the next relic and complete this older write last.\n local nextOwner=pool and painted[pool]\n local nextHides=suppressedAtlas[icon] or (nextOwner and nextOwner.hideAtlas)\n if (hide==true)==(nextHides==true) or icon.alive==false or icon.parent~=parent then return end\n if nextHides or not nextOwner or not nextOwner.ready then visible(icon,not nextHides)end\nend\nlocal function fallback(pool,icon,state,restore)"
+  },
+  {
+   "at": 37,
+   "before": " elseif restore==false then return end\n visible(icon,true)\nend",
+   "after": " elseif restore==false then return end\n paintAtlas(icon,pool,active.hideAtlas)\nend"
+  },
+  {
+   "at": 107,
+   "before": "end\nfunction M.paint(icon,kind,id,size,platform)\n local pool=poolFor(icon);if not pool then return false end\n local registry=Theme.lowCostArt and Theme.lowCostArt[kind]",
+   "after": "end\nlocal function hidePool(pool,icon,restore,hideAtlas)\n local token={parent=icon.parent,hideAtlas=hideAtlas}\n painted[pool]=token\n fallback(pool,icon,token,restore)\n if current(pool,icon,token)then painted[pool]=nil end\nend\nlocal function hideRelicAtlas(kind,id)\n -- The official atlas entry for Blue Candle is the generic treasure box.\n return kind=='relic' and id=='blue_candle' and Theme.presentationProfile=='official-assets-first'\nend\nlocal function paintWithoutPool(icon,hideAtlas)\n if icon and icon.alive~=false and (hideAtlas or suppressedAtlas[icon])then paintAtlas(icon,nil,hideAtlas)end\n return false\nend\nlocal function repaintCachedArt(pool,icon,old)\n if old.failed then\n  if old.hideAtlas and icon.visible~=false and current(pool,icon,old)then fallback(pool,icon,old)end\n  return false\n end\n if old.ready then return reveal(pool,icon,old)end\nend\nfunction M.paint(icon,kind,id,size,platform)\n local hideAtlas=hideRelicAtlas(kind,id)\n local pool=poolFor(icon)\n if not pool then return paintWithoutPool(icon,hideAtlas)end\n if not hideAtlas then suppressedAtlas[icon]=nil end\n local registry=Theme.lowCostArt and Theme.lowCostArt[kind]"
+  },
+  {
+   "at": 136,
+   "before": " if not asset or not platform.imageSource or not platform.color then\n  M.hide(icon)\n  return false",
+   "after": " if not asset or not platform.imageSource or not platform.color then\n  hidePool(pool,icon,nil,hideAtlas)\n  return false"
+  },
+  {
+   "at": 140,
+   "before": " local old=painted[pool]\n if old and old.failed and matches(old,asset,size,platform)then return false end\n if old and old.ready and matches(old,asset,size,platform)then return reveal(pool,icon,old)end\n local token={asset=asset,size=size,source=platform.imageSource,color=platform.color,fillRight=platform.imageFillRight,\n  parent=icon.parent,pose=old and old.pose,dim=old and old.dim}",
+   "after": " local old=painted[pool]\n if old and matches(old,asset,size,platform)then\n  local reused=repaintCachedArt(pool,icon,old)\n  if reused~=nil then return reused end\n end\n local token={asset=asset,size=size,source=platform.imageSource,color=platform.color,fillRight=platform.imageFillRight,hideAtlas=hideAtlas,\n  parent=icon.parent,pose=old and old.pose,dim=old and old.dim}"
+  },
+  {
+   "at": 151,
+   "before": " local pool=poolFor(icon)\n if not pool then return end\n local token={parent=icon.parent}\n painted[pool]=token\n fallback(pool,icon,token,restore)\n if current(pool,icon,token)then painted[pool]=nil end\nend",
+   "after": " local pool=poolFor(icon)\n if not pool then\n  if restore~=false then paintWithoutPool(icon,false)end\n  return\n end\n hidePool(pool,icon,restore)\nend"
+  },
+  {
+   "at": 170,
+   "before": " end)\n if not ok and current(pool,icon,state)then state.ready=false;visible(pool,false);visible(icon,true)end\nend",
+   "after": " end)\n if not ok and current(pool,icon,state)then state.ready=false;fallback(pool,icon,state)end\nend"
+  }
+ ]
+};
+
+// #1217 clarified White Beast Statue's reward limit after these two receipts.
+const relicRewardLimit={
+ "path": "data/relics.json",
+ "beforeSha256": "d5b22a102d7c208df61ea9bb9292d8510559f46adaeee605728afe538840d028",
+ "beforeBlob": "bac91b7811ebe66a2e89c71c7022973a333154be",
+ "afterSha256": "1d77a8f67a24c693ef8157f64c0fe61c2a1b6230c2353791dabd363774c43d5c",
+ "afterBlob": "cc5f1ae705766f35613b0dc10fd903293074ccb0",
+ "hunks": [
+  {
+   "at": 99,
+   "before": "      \"name\": \"白兽雕像\",\n      \"description\": \"战斗后的药水掉落几率变为100%；房间已有4项奖励时仍不会生成药水。\",\n      \"rarity\": \"uncommon\",",
+   "after": "      \"name\": \"白兽雕像\",\n      \"description\": \"结算战斗房间掉落时，已有奖励少于4项则必定额外掉落1瓶药水；已有4项或更多时，不额外掉落。\",\n      \"rarity\": \"uncommon\","
+  }
+ ]
+};
+export function beforeRelicRewardLimit(path,source){
+ return path===relicRewardLimit.path?beforeExactFixture(path,relicRewardLimit,source):source;
+}
+
 function projectedCloseoutOwner(path,raw,read){
+ if(path===relicRewardLimit.path)return beforeRelicRewardLimit(path,raw);
+ if(path===lowcostArtSuccessor.path)return beforeExactFixture(path,lowcostArtSuccessor,raw);
+ if(path==='src/lua/abyss_node_ui_lifecycle.lua')raw=beforeHotfixNodeDestroy(path,raw);
+ if(path==='src/lua/abyss_game_ui_run.lua'||path==='src/lua/abyss_node_ui_lifecycle.lua')
+  raw=beforeHotfixRetirementSource(path,raw);
  return beforeReleaseClosureFixture(path,readReleaseEntrancePredecessor(path,raw,read));
 }
 
@@ -155,7 +232,7 @@ export function beforeCloseoutRunHudFixture(path,source){
 
 function readCloseoutFixture(path,row,read){
  const fixture=read(path,'utf8');
- const reviewedFixture=beforeReleaseClosureFixture(path,readReleaseEntrancePredecessor(path,fixture,read));
+ const reviewedFixture=projectedCloseoutOwner(path,fixture,read);
  const successorFixture=row.successor;
  const predecessorBinding={sha256:row.afterSha256,gitBlob:row.afterBlob};
  const catalogue=path===tooling.path&&exactSourceMatches(reviewedFixture,catalogueToolingBinding);
@@ -226,20 +303,21 @@ export function readCloseoutCurrentBackflowReceipt(path,digest,read){
  // authenticate its members, then retain the actual raw reread checks below.
  const guardian=exactSourceMatches(projectedCloseoutOwner(markerPath,marker,read),markerBinding);
  const navigation=guardian?read(sessionNavigation,'utf8'):null;
- const session=exactSourceMatches(navigation,sessionRoute[sessionNavigation]);
+ const session=guardian&&exactSourceMatches(projectedCloseoutOwner(sessionNavigation,navigation,read),sessionRoute[sessionNavigation]);
  const detail=session?read(battleDetailView,'utf8'):null;
  const current=session?{...successor,...sessionRoute}:guardian?successor:{};
  // Actor Detail follows the anchor refactor and advances all four owners.
- const actorRevision=exactSourceMatches(detail,actorDetail.owners[battleDetailView]);
+ const detailPrior=session&&projectedCloseoutOwner(battleDetailView,detail,read);
+ const actorRevision=exactSourceMatches(detailPrior,actorDetail.owners[battleDetailView]);
  const content=actorRevision?read(battleDetailContent,'utf8'):null;
  if(actorRevision){
   Object.assign(current,actorDetail.owners);
   if(exactSourceMatches(content,splitTooltip))current[battleDetailContent]=splitTooltip;
- }else if(exactSourceMatches(detail,anchorRefactor.after))current[battleDetailView]=anchorRefactor.after;
+ }else if(exactSourceMatches(detailPrior,anchorRefactor.after))current[battleDetailView]=anchorRefactor.after;
  // Local map return was reviewed both with the anchor and with Actor Detail.
  const readPageReveal=Object.hasOwn(current,battleDetailView);
  const reveal=readPageReveal?read(pageRevealPath,'utf8'):null;
- if(exactSourceMatches(reveal,pageReveal.owner))current[pageRevealPath]=pageReveal.owner;
+ if(readPageReveal&&exactSourceMatches(projectedCloseoutOwner(pageRevealPath,reveal,read),pageReveal.owner))current[pageRevealPath]=pageReveal.owner;
  // The reviewed wide-hand revision inherits the exact Closeout layout. Its
  // card view and battle UI also carry the authenticated production backflow.
  const layout=read(cardLayoutPath,'utf8');

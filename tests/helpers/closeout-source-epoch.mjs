@@ -1,4 +1,3 @@
-import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
 import { entrancePredecessor, underlyingEntranceReader } from './ui-entrance-source.mjs';
 // One exact current production closure; original slices and archives stay immutable.
 import assert from 'node:assert/strict';
@@ -62,14 +61,23 @@ const proof=sourceEpoch.proof;
 // Snapshot consumers must first authenticate every live current owner. This is
 // per invocation; neither live reads nor authorization are cached.
 export function sourceSlice(path,source,target,readSource=p=>readFileSync(p,'utf8')){
- const releaseLayouts=new Set(['src/lua/abyss_battle_reward_layout.lua','src/lua/abyss_map_ui.lua']);
- const readCurrent=readSource;
- readSource=readReleaseLayoutOwners(readCurrent);
- if(releaseLayouts.has(path)){
-  const previous=beforeReleaseClosureFixture(path,source);
-  if(previous!==source)assert.equal(readCurrent(path),source,'fresh release layout source: '+path);
+ const liveRead=readSource;
+ const previous=readReleaseLayoutOwners(()=>source)(path);
+ if(previous!==source){
+  const lf=source.replaceAll('\r\n','\n');
+  let first=true;
+  readSource=readReleaseLayoutOwners(owner=>{
+   const raw=liveRead(owner);
+   if(first){
+    assert(raw===lf||raw===lf.replaceAll('\n','\r\n'),'fresh release layout source: '+path);
+    first=false;
+   }
+   return raw;
+  });
+  // Register the raw primary in the observer before the linked owner reads begin.
+  readSource(path);
   source=previous;
- }
+ }else readSource=readReleaseLayoutOwners(liveRead);
  const entrance=entrancePredecessor(path,source,readSource);
  source=entrance.source??source;readSource=entrance.read;
  assert(Object.hasOwn(proof.targets,target),'known closeout source slice');

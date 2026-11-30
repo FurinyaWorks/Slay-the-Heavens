@@ -62,9 +62,10 @@ const priorIntentVisibilityVm=Object.freeze({
  sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',
 });
 const integratedEvidenceSuccessors=Object.freeze({
- // #1047 replaced the legacy artifact handoff with the unified GIL workflow.
+ // Target-aware PR verification retains the sealed integration view.
  'scripts/verify-delivery.mjs':{
-  sha256:'0cc36bf1fc188d5a0cf40163fbeb9fbbd227d1d62d98b991036b83b7d2dbd818',gitBlob:'70c27b3b02de90afe52a2800b1569181d5d5eb3d',
+  sha256:'929fd5c962f66130e544ff655be61b8496064ee96e5f7a09f7705c105e5100b0',gitBlob:'741a6b9b1053508596b55e4aeba0f185ca237a97',
+  predecessor:{sha256:'0cc36bf1fc188d5a0cf40163fbeb9fbbd227d1d62d98b991036b83b7d2dbd818',gitBlob:'70c27b3b02de90afe52a2800b1569181d5d5eb3d'},
  },
  // The verified Master backflow reads the v2.0.0 predecessor of #1038.
  // The exact original integration witness still identifies v1.0.0.
@@ -152,8 +153,10 @@ function matchesIntegratedEvidence(path,source,binding){
 function beforeIntegrationEvidence(path,source){
  const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]
   :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;
+ // Earlier authenticated source readers may already have restored a predecessor.
  if(!binding||!matchesIntegratedEvidence(path,source,binding)&&
-    (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;
+  !(binding.predecessor&&matchesIntegratedEvidence(path,source,binding.predecessor))&&
+  (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;
  const prior=integratedCiProof.files[path].current.source;
  return source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
 }
