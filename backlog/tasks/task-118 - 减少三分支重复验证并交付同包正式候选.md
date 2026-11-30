@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-29 13:10'
-updated_date: '2026-11-30 04:25'
+updated_date: '2026-11-30 04:59'
 labels: []
 dependencies: []
 documentation:
@@ -58,4 +58,10 @@ ordinal: 226000
 Owner 授权后的实际 develop 交付：#1192 squash 0a1dd711b39bbda72500b0f307d2465c768aded2，独审 6106742325 绑定真实合成树。#1183 squash 709d31ccc4b769c6f801ff9fd6480c582ac8154b，独审 6106825942，GIL/性能/归档 77/77、历史闭包 3/3，实际新旧控制器离线两向复用。两项已合入，Hosted 统一验证未验。主仓现有保护保持，日常队列只在替代准入真实验证后迁移。
 
 本阶段源码交付完成：#1184 已按 Owner PR-only squash 合入 develop 0253ef40ec4915a4ff29ff9ba5796b81c7298e7f，独审 6106841417，精确路径与批准稿定向测试均通过。#1192、#1183、#1184 的 Hosted 合并验证待本轮统一补，三分支 Rulesets 和真实 RC 流程未标为已验。
+
+2026-11-30 源码与验收对账：#1246 cc5a6c6f438bbade2a0626cc092642486cd3b588 已合，既有云端每日巡检已改用三仓只读库存。#1247 9be4fc2af9c500886cab33d642559a09360971fe 已合，独审 6107008875；Fast 本地 18 对 A/B 的新增开销 P90 为 562 ms，M4 Full 质量报告源码已合，完整指标和 Hosted 待验。#1248 a4275dfe508f1409bab7c99d58a71c99cf9a5b5c 已合，独审 6107022241；两个 R100、七份正式路径收据及行尾漂移负控通过，长测待统一 Hosted。替代准入与回退演练、正式 GIL 同包及官方设备验收仍待真实候选。 https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1247#pullrequestreview-6107008875 https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1248#pullrequestreview-6107022241
+
+2026-11-30 #1251 已合 develop 5ebd0baa201ecae6562ac57deddf6f0431f332cc，独审 6107058538。本地交付与收工验收 118/118，自动收工缺证时保留，未发生真实删除。实时 Rulesets 仍对 develop 启用 Strict 和原生 Merge Queue，Hotfix 无专用规则；待真实替代准入、过期证据拒绝和回退演练后再迁移。Hosted 等统一实跑，正式 GIL 同包、官方启动及 Owner 真机仍待实际 RC。 https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1251#pullrequestreview-6107058538
+
+2026-11-30 #1252 已合 develop 1314136c7c131cc7c23f771dce1cd5be6560e5f6，独审 6107078149；本地规则正反 10 项、原具名 9 项和冻结副本复验通过，现行队列保留。统一 Hosted Quality Full 46356574095、Licenses 46356573462 均为此精确 SHA 的 attempt 1，已发起并读回为 queued。等待真实结果和替代准入、回退验收后再迁移保护。 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46356574095 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46356573462
 <!-- SECTION:NOTES:END -->
