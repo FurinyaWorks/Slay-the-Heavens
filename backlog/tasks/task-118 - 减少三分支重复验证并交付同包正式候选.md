@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-29 13:10'
-updated_date: '2026-11-30 04:59'
+updated_date: '2026-11-30 05:12'
 labels: []
 dependencies: []
 documentation:
@@ -64,4 +64,6 @@ Owner 授权后的实际 develop 交付：#1192 squash 0a1dd711b39bbda72500b0f30
 2026-11-30 #1251 已合 develop 5ebd0baa201ecae6562ac57deddf6f0431f332cc，独审 6107058538。本地交付与收工验收 118/118，自动收工缺证时保留，未发生真实删除。实时 Rulesets 仍对 develop 启用 Strict 和原生 Merge Queue，Hotfix 无专用规则；待真实替代准入、过期证据拒绝和回退演练后再迁移。Hosted 等统一实跑，正式 GIL 同包、官方启动及 Owner 真机仍待实际 RC。 https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1251#pullrequestreview-6107058538
 
 2026-11-30 #1252 已合 develop 1314136c7c131cc7c23f771dce1cd5be6560e5f6，独审 6107078149；本地规则正反 10 项、原具名 9 项和冻结副本复验通过，现行队列保留。统一 Hosted Quality Full 46356574095、Licenses 46356573462 均为此精确 SHA 的 attempt 1，已发起并读回为 queued。等待真实结果和替代准入、回退验收后再迁移保护。 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46356574095 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46356573462
+
+2026-11-30 #1255 已合 develop 622c393fe4bf43390ff8a299263bb13cd298ff24，独审 6107157736。旧 Quality 46356574095 排队，仅一个作业未分配 runner，取消请求已接受。替换 Full 46357956062 attempt 1 已绑定 622c393f，待结果。Licenses 46356573462 attempt 1@1314136c 继续使用，已比对审计引擎、工作流、素材和依赖闭包均无变化。Rule Suites 与 Actions 权限查询返回 HTTP 403，现有保护保留，真实替代准入的端到端正反例与回退待验。本地发布分支未触。 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46357956062
 <!-- SECTION:NOTES:END -->
