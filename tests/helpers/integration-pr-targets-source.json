@@ -29,7 +29,36 @@
         "before": "      - name: Publish exact PR admission status\n        if: always() && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository\n        env:",
         "after": "      - name: Publish exact PR admission status\n        if: always() && github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'develop' || startsWith(github.event.pull_request.base.ref, 'release/') || startsWith(github.event.pull_request.base.ref, 'hotfix/')) && github.event.pull_request.head.repo.full_name == github.repository\n        env:"
       }
-    ]
+    ],
+    "continuation": {
+      "path": ".github/workflows/quality.yml",
+      "beforeSha256": "40dba264265bc1f753eab53e10aec3e68ca9bb07ceab75859741c70c6ce74ff7",
+      "beforeBlob": "d659c112dedeb576c426a53e5902fe059e87f4f1",
+      "afterSha256": "54553fd7d2a47d44e201133ca87fd6a3b572cca8a5576ec2c87713d21ab7d597",
+      "afterBlob": "9d3c2ab9666d3f3089fd92d87644a882828e6a68",
+      "hunks": [
+        {
+          "at": 408,
+          "before": "      - name: Lua regression shard\n        run: |",
+          "after": "      - name: Lua regression shard\n        env:\n          STH_FULL_COVERAGE_VARIANT: github-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.runner_pool == 'local-special' && 'local-special' || 'windows-2025' }}\n        run: |"
+        },
+        {
+          "at": 419,
+          "before": "        if: matrix.shard == 1\n      - name: Fetch exact upstream base for Fork B Full ratchet",
+          "after": "        if: matrix.shard == 1\n      - name: Record native Windows complexity report digest\n        if: matrix.shard == 1\n        run: |\n          if ((Test-Path -LiteralPath build/engineering-quality.json -PathType Leaf) -and (Test-Path -LiteralPath build/lua-coverage-shards -PathType Container)) {\n            $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath build/engineering-quality.json).Hash.ToLowerInvariant()\n            Set-Content -LiteralPath \"build/lua-coverage-shards/engineering-quality-${{ github.run_id }}-${{ github.run_attempt }}.sha256\" -Value $digest -Encoding ascii\n          }\n      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4\n        if: always()\n        with:\n          name: lua-coverage-windows-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}\n          path: |\n            build/lua-coverage-shards/shard-${{ matrix.shard }}-of-${{ strategy.job-total }}.json\n            build/lua-coverage-shards/engineering-quality-${{ github.run_id }}-${{ github.run_attempt }}.sha256\n          retention-days: 7\n          if-no-files-found: warn\n      - name: Fetch exact upstream base for Fork B Full ratchet"
+        },
+        {
+          "at": 534,
+          "before": "  presentation:\n    needs: impact\n    if: ${{ !cancelled() && needs.impact.result == 'success' }}",
+          "after": "  presentation:\n    needs: [impact, rules]\n    if: ${{ !cancelled() && needs.impact.result == 'success' }}"
+        },
+        {
+          "at": 563,
+          "before": "          ABYSS_PYTHON: python3\n  engineering-posix-shards:",
+          "after": "          ABYSS_PYTHON: python3\n      - name: Install locked Lua coverage reducer dependencies\n        if: needs.impact.outputs.mode == 'full'\n        run: npm ci --ignore-scripts --no-audit --no-fund\n      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4\n        if: needs.impact.outputs.mode == 'full'\n        with:\n          pattern: lua-coverage-windows-${{ github.run_id }}-${{ github.run_attempt }}-*\n          path: ${{ runner.temp }}/lua-coverage\n      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4\n        if: needs.impact.outputs.mode == 'full'\n        with:\n          pattern: engineering-quality-windows-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/lua-engineering\n      - name: Merge existing Windows Lua traces with native complexity\n        if: needs.impact.outputs.mode == 'full'\n        env:\n          WINDOWS_SHARDS: ${{ inputs.runner_pool == 'local-special' && '[1]' || needs.impact.outputs.windows_shards }}\n          WORKERS: ${{ inputs.runner_pool == 'local-special' && 1 || 2 }}\n          WINDOWS_POOL: ${{ inputs.runner_pool == 'local-special' && 'local-special' || 'windows-2025' }}\n        run: |\n          shards=\"$(node -p 'JSON.parse(process.env.WINDOWS_SHARDS).length')\"\n          report=\"$RUNNER_TEMP/lua-engineering/engineering-quality-windows-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\n          first=\"$RUNNER_TEMP/lua-coverage/lua-coverage-windows-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-1\"\n          digest=\"$(cat \"$first/engineering-quality-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.sha256\" 2>/dev/null | tr -d '\\r\\n')\" || digest=''\n          node scripts/check-lua-coverage.mjs --merge-shards \"$RUNNER_TEMP/lua-coverage\" --shards \"$shards\" --workers \"$WORKERS\" --variant \"github-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$WINDOWS_POOL\" \\\n            --engineering-report \"$report/engineering-quality.json\" --engineering-report-sha256 \"${digest:-missing}\"\n          node scripts/full-lua-coverage-run.mjs\n      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4\n        if: needs.impact.outputs.mode == 'full'\n        with:\n          name: lua-coverage-full-${{ github.run_id }}-${{ github.run_attempt }}\n          path: build/lua-coverage.json\n          retention-days: 7\n          if-no-files-found: error\n  engineering-posix-shards:"
+        }
+      ]
+    }
   },
   {
     "path": ".github/workflows/licenses.yml",
@@ -557,5 +586,27 @@
         "after": "  assert.ok(workflow.includes('        if: always() && matrix.shard == 1\\n        with:\\n          name: engineering-'));\n  assert.match(workflow,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*', 'hotfix\\/\\*\\*'\\]/);\n  const legacy=beforeIntegrationPrTargets('.github/workflows/quality.yml',workflow);\n  assert.match(legacy,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  const historical=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',legacy);\n  const restored=beforeQualityArtifacts(historical);"
       }
     ]
+  },
+  {
+    "path": "scripts/test-lua.mjs",
+    "beforeSha256": "6f35fd632d0e509c7694050456139814bdc2da358d1afa3ea8c2770cb7156c90",
+    "beforeBlob": "059255988db003a7eab7e49a9245cccb82d71577",
+    "afterSha256": "6f35fd632d0e509c7694050456139814bdc2da358d1afa3ea8c2770cb7156c90",
+    "afterBlob": "059255988db003a7eab7e49a9245cccb82d71577",
+    "hunks": [],
+    "continuation": {
+      "path": "scripts/test-lua.mjs",
+      "beforeSha256": "6f35fd632d0e509c7694050456139814bdc2da358d1afa3ea8c2770cb7156c90",
+      "beforeBlob": "059255988db003a7eab7e49a9245cccb82d71577",
+      "afterSha256": "fc5c5457193aafaac6a9002ca16d2cf1bcb8015acdd15fbc5474ec2bae6da499",
+      "afterBlob": "d46a24e44b069ce3406401edd8fcd30cab1f7aff",
+      "hunks": [
+        {
+          "at": 129,
+          "before": "    if (shard !== undefined && script !== undefined) throw new Error('Lua sharding cannot be combined with a single script');\n    let scripts = script ? [script] : readdirSync('tests/lua')",
+          "after": "    if (shard !== undefined && script !== undefined) throw new Error('Lua sharding cannot be combined with a single script');\n    if (shard !== undefined && process.env.STH_FULL_COVERAGE_VARIANT) {\n      // The collector owns this shard's single test execution and returns the worker's exit status.\n      const { STH_FULL_COVERAGE_VARIANT: variant, ...env } = process.env;\n      const cli = fileURLToPath(new URL('./check-lua-coverage.mjs', import.meta.url));\n      const child = spawnSync(process.execPath, [cli, '--capture-shard', shard, '--workers', String(workers),\n        '--variant', variant], { env, stdio: 'inherit' });\n      if (child.error) throw child.error;\n      process.exit(child.status ?? 1);\n    }\n    let scripts = script ? [script] : readdirSync('tests/lua')"
+        }
+      ]
+    }
   }
 ]
