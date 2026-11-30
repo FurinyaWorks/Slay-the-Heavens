@@ -5,7 +5,7 @@ import {readVerifiedArtifactZip} from './verified-artifact-zip.mjs';
 import {tmpdir} from 'node:os';
 import {isDeepStrictEqual} from 'node:util';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {qualityShardJobs} from './ci-quality-shape.mjs';
 import {projectRepositoryId,currentProjectRepository,projectRepositoryMatches,collectIdentityWitness,identityWitnessValid} from './repository-identity.mjs';
 import {prFastErrors,collectFastCheckout,qualityPendingStatusJob,qualityPendingStatusJobErrors} from './pr-quality-evidence.mjs';
@@ -626,6 +626,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
       const backlog=syncBacklogCloseout({pr:evidence.pr,files:filePages.flat(),targetSha:target.object?.sha});
       writeFileSync(join(dir,'backlog.json'),JSON.stringify(backlog,null,2)+'\n');
       console.log(`Backlog state: ${backlog.state}; ${backlog.taskIds.join(', ')||'no tasks declared'}`);
+      const closeoutScript=fileURLToPath(new URL('./branch-closeout.mjs',import.meta.url));
+      const closeout=spawnSync(process.execPath,[closeoutScript,join(dir,'evidence.json'),'--automatic'],
+        {stdio:'ignore',windowsHide:true});
+      if(closeout.status!==0)console.warn('Branch closeout pending');
       process.exitCode=0;
     } else {
       const {evidence,current}=collectPrDelivery(repo,Number(number),evidenceFile==='--low-risk-docs'?{disposition:'low-risk-docs'}:JSON.parse(readFileSync(evidenceFile,'utf8')),gh,

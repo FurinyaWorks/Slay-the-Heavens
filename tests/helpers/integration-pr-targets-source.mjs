@@ -13,8 +13,8 @@ export function beforeIntegrationPrTargets(path, source) {
   const lf = source.replaceAll('\r\n', '\n');
   if (lf.includes('\r') || source !== lf && source !== lf.replaceAll('\n', '\r\n')) return source;
   let current = lf;
-  const next = proof.continuation;
-  if (next && exactSourceMatches(current, {sha256: next.afterSha256, gitBlob: next.afterBlob})) {
+  for (const next of [proof.continuation?.continuation, proof.continuation]) {
+    if (!next || !exactSourceMatches(current, {sha256: next.afterSha256, gitBlob: next.afterBlob})) continue;
     current = restoreExactFixtureHunks(next, path, current);
     assert(exactSourceMatches(current, {sha256: next.beforeSha256, gitBlob: next.beforeBlob}),
       'exact PR target continuation predecessor: ' + path);
