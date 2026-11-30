@@ -435,7 +435,7 @@ export function resolveNativePreflight(intent,query=gh,{loadProof}={}){
 
 // The existing Actions envelope locates a published review for a normal
 // squash without representing it as an auto-merge request.
-export function resolvePublishedPreflight(saved,query=gh,{loadProof}={}){
+function resolvePublishedPreflight(saved,query=gh,{loadProof}={}){
   if(saved?.schemaVersion!==1||saved.kind!=='native-ai-review-proof'||saved.gate?.ref!=='refs/heads/develop'||
     !positiveId(saved.prNumber)||!positiveId(saved.nativeReview?.githubReviewId)||
     ![saved.head,saved.base,saved.preflight?.sourceTree].every(validSha))
@@ -652,17 +652,38 @@ export function collectMergedDelivery(repo,number,preflight,query=gh,loadCheckou
   return {schemaVersion:deliverySchemaVersion,repo,preflight,pr,commit,run,jobs,...receipt,current,currentRun,...(prFull?{prFull}:{}),...(queueFull?{queueFull}:{}),
     ...(waived?{changedFileCount,changedFiles}:{})};
 }
+// A published review authorizes this observation only. Export only identifiers for display.
+export function observePublishedDelivery(repo,number,saved,query,loadCheckout){
+  const preflight=resolvePublishedPreflight(saved,query);
+  if(repo!==preflight.repo||number!==preflight.prNumber)throw Error('Published proof belongs to a different PR/repository');
+  const evidence=collectMergedDelivery(repo,number,preflight,query,loadCheckout);
+  const result=verifyMergedDelivery(evidence,{query});
+  if(result.errors.length)throw Error(result.errors.join('\n'));
+  return {kind:'strict-squash-observation',repo,prNumber:number,head:preflight.head,base:preflight.base,tree:preflight.sourceTree,
+    mergedCommit:evidence.commit.sha,pushRun:evidence.run.id,pushAttempt:evidence.run.run_attempt,
+    proofArtifactId:preflight.nativeProof.artifact.id,proofDigest:preflight.nativeProof.artifact.digest,conclusion:'success'};
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
-  try {
+  function main(){
     const [number,evidenceFile,mode,...extra]=process.argv.slice(2);
     if(!/^[1-9]\d*$/.test(number??'')||!evidenceFile||mode!==undefined&&mode!=='--merged'||extra.length)throw new Error('Usage: npm run verify:delivery -- <PR-number> <independent-review.json>|--low-risk-docs OR <PR-number> <preflight-evidence.json> --merged');
     const repo=gh('repo','view','--json','nameWithOwner','--jq','.nameWithOwner').trim();
     if(!projectRepositoryMatches(currentProjectRepository(gh),repo))throw Error('Current repository differs from the fixed project');
     const dir=join('build/delivery',randomUUID());mkdirSync(dir,{recursive:true});
     if(mode==='--merged') {
-      const preflightText=readFileSync(evidenceFile,'utf8'),saved=JSON.parse(preflightText),
-        preflight=saved.schemaVersion===9?resolveNativePreflight(saved,gh):
-          saved.kind==='native-ai-review-proof'?resolvePublishedPreflight(saved,gh):saved;
+      const preflightText=readFileSync(evidenceFile,'utf8'),saved=JSON.parse(preflightText);
+      if(saved.kind==='native-ai-review-proof'){
+        const temp=mkdtempSync(join(tmpdir(),'strict-squash-checkout-'));
+        try{
+          const observation=observePublishedDelivery(repo,Number(number),saved,gh,
+            (run,jobs)=>checkoutReceipt(repo,run,jobs,join(temp,String(run.id))));
+          const file=join(dir,'observation.json');
+          writeFileSync(file,JSON.stringify(observation,null,2)+'\n');
+          console.log(`Verified ordinary squash ${observation.mergedCommit}; observation ${file}`);
+        }finally{rmSync(temp,{recursive:true,force:true});}
+        return;
+      }
+      const preflight=saved.schemaVersion===9?resolveNativePreflight(saved,gh):saved;
       const errors=[4,6].includes(preflight.schemaVersion)?verifyAutoMergeArm(preflight):verifyDelivery(preflight);
       const identityWitness=preflight.repo!==repo?collectIdentityWitness(preflightText,repo,gh):undefined;
       if(preflight.prNumber!==Number(number)||errors.length)throw new Error('Preflight evidence is invalid, stale or belongs to a different PR/repository');
@@ -672,20 +693,17 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
       writeFileSync(join(dir,'evidence.json'),JSON.stringify({...evidence,...result},null,2)+'\n');
       console.log(`Delivery state: ${result.state}; actual merged commit ${evidence.pr.merge_commit_sha}; evidence ${dir}`);
       if(result.errors.length)throw new Error(result.errors.join('\n'));
-      // This artifact-only command records delivery evidence without running branch cleanup.
-      if(!resolvedDirectPreflights.has(preflight)){
-        const filePages=JSON.parse(gh('api','--paginate','--slurp',`repos/${repo}/pulls/${number}/files?per_page=100`));
-        if(!Array.isArray(filePages)||filePages.some(page=>!Array.isArray(page))||filePages.flat().length!==evidence.pr.changed_files)
-          throw Error('Backlog pending: incomplete PR file list');
-        const target=JSON.parse(gh('api',`repos/${repo}/git/ref/heads/develop`));
-        const backlog=syncBacklogCloseout({pr:evidence.pr,files:filePages.flat(),targetSha:target.object?.sha});
-        writeFileSync(join(dir,'backlog.json'),JSON.stringify(backlog,null,2)+'\n');
-        console.log(`Backlog state: ${backlog.state}; ${backlog.taskIds.join(', ')||'no tasks declared'}`);
-        const closeoutScript=fileURLToPath(new URL('./branch-closeout.mjs',import.meta.url));
-        const closeout=spawnSync(process.execPath,[closeoutScript,join(dir,'evidence.json'),'--automatic'],
-          {stdio:'ignore',windowsHide:true});
-        if(closeout.status!==0)console.warn('Branch closeout pending');
-      }
+      const filePages=JSON.parse(gh('api','--paginate','--slurp',`repos/${repo}/pulls/${number}/files?per_page=100`));
+      if(!Array.isArray(filePages)||filePages.some(page=>!Array.isArray(page))||filePages.flat().length!==evidence.pr.changed_files)
+        throw Error('Backlog pending: incomplete PR file list');
+      const target=JSON.parse(gh('api',`repos/${repo}/git/ref/heads/develop`));
+      const backlog=syncBacklogCloseout({pr:evidence.pr,files:filePages.flat(),targetSha:target.object?.sha});
+      writeFileSync(join(dir,'backlog.json'),JSON.stringify(backlog,null,2)+'\n');
+      console.log(`Backlog state: ${backlog.state}; ${backlog.taskIds.join(', ')||'no tasks declared'}`);
+      const closeoutScript=fileURLToPath(new URL('./branch-closeout.mjs',import.meta.url));
+      const closeout=spawnSync(process.execPath,[closeoutScript,join(dir,'evidence.json'),'--automatic'],
+        {stdio:'ignore',windowsHide:true});
+      if(closeout.status!==0)console.warn('Branch closeout pending');
       process.exitCode=0;
     } else {
       const {evidence,current}=collectPrDelivery(repo,Number(number),evidenceFile==='--low-risk-docs'?{disposition:'low-risk-docs'}:JSON.parse(readFileSync(evidenceFile,'utf8')),gh,
@@ -696,5 +714,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
       if(errors.length)throw new Error(errors.join('\n'));
       console.log(`Delivery state: pr_passed; evidence ${dir}; merge with --match-head-commit ${evidence.head}. Then run verify:delivery -- ${number} ${join(dir,'evidence.json')} --merged. External reviewer provenance must still be inspected when required.`);
     }
-  }catch(error){console.error(error.message);process.exitCode=1;}
+  }
+  try{main();}catch(error){console.error(error.message);process.exitCode=1;}
 }

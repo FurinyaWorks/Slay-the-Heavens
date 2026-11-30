@@ -1226,42 +1226,40 @@ function directDeliveryFixture(fast=false){
     required_status_checks:['check','presentation','engineering-posix','inventory','independent-review','pr-quality']
      .map(context=>({context,integration_id:15368}))}}]};
  f.artifact.digest='sha256:'+createHash('sha256').update(f.zip()).digest('hex');
- const original=nativeProofQuery(f);
- f.query=(...args)=>args.at(-1).endsWith('/actions/artifacts/70/zip')?f.zip():original(...args);
+ const original=nativeProofQuery(f),e=f.e;
+ f.query=(...args)=>{
+  const path=args.at(-1);
+  if(path.endsWith('/actions/artifacts/70/zip'))return f.zip();
+  if(path.endsWith('/pulls/8'))return JSON.stringify(e.pr);
+  if(path.endsWith('/commits/'+e.pr.merge_commit_sha))return JSON.stringify(e.commit);
+  if(path.includes('event=push'))return JSON.stringify([{workflow_runs:[e.run]}]);
+  if(path.includes('/actions/runs/9/jobs?'))return JSON.stringify([{jobs:e.jobs}]);
+  return original(...args);
+ };
+ f.observe=(saved=JSON.parse(JSON.stringify(f.proof)))=>delivery.observePublishedDelivery(e.repo,8,saved,f.query,
+  run=>{assert.equal(run.id,e.run.id);return {checkout:e.checkout,checkoutArtifact:e.checkoutArtifact};});
  return f;
 }
 
 test('published Strict review proof verifies a direct squash and real push Full without queue or cleanup authority',()=>{
  for(const fast of [false,true]){
   const f=directDeliveryFixture(fast),e=f.e;
-  const preflight=delivery.resolvePublishedPreflight(JSON.parse(JSON.stringify(f.proof)),f.query);
-  assert.equal(preflight.schemaVersion,fast?7:3);
-  const actual=collectMergedDelivery(e.repo,8,preflight,(...args)=>{
-   const path=args.at(-1);
-   if(path.endsWith('/pulls/8'))return JSON.stringify(e.pr);
-   if(path.endsWith('/commits/'+e.pr.merge_commit_sha))return JSON.stringify(e.commit);
-   if(path.includes('event=push'))return JSON.stringify([{workflow_runs:[e.run]}]);
-   if(path.includes('/actions/runs/9/jobs?'))return JSON.stringify([{jobs:e.jobs}]);
-   assert.fail('Unexpected ordinary squash query: '+path);
-  },run=>{assert.equal(run.id,e.run.id);return {checkout:e.checkout,checkoutArtifact:e.checkoutArtifact};});
-  assert.equal(Object.hasOwn(actual,'queueFull'),false);
-  assert.deepEqual(verifyMergedDelivery(actual,{query:f.query}),{state:'merged_passed',errors:[]});
-  const clone=JSON.parse(JSON.stringify(actual));assert.equal(verifyMergedDelivery(clone).state,'merged_pending');
+  const observation=f.observe();
+  assert.deepEqual(observation,{kind:'strict-squash-observation',repo:e.repo,prNumber:8,head:f.proof.head,base:f.proof.base,
+   tree:f.proof.preflight.sourceTree,mergedCommit:e.commit.sha,pushRun:e.run.id,pushAttempt:e.run.run_attempt,
+   proofArtifactId:f.artifact.id,proofDigest:f.artifact.digest,conclusion:'success'});
+  assert.ok(verifyDelivery(observation).length);
+  assert.equal(verifyMergedDelivery(observation).state,'merged_pending');
   const intent=delivery.resolveNativePreflight(f.intent,f.query,{loadProof:()=>f.zip()});
-  assert.equal(verifyMergedDelivery({...actual,preflight:intent}).state,'merged_pending');
-  for(const mutate of [x=>x.commit.parents=[{sha:sha('f')}],x=>x.commit.commit.tree.sha=sha('f'),
-   x=>x.currentRun.run_attempt++,x=>x.jobs.pop(),x=>x.run.conclusion='failure',x=>x.queueFull={},
-   x=>x.current.head.ref='other',x=>x.pr.base.repo.id++]){
-   const changed=structuredClone(actual);changed.preflight=preflight;mutate(changed);
-   assert.equal(verifyMergedDelivery(changed,{query:f.query}).state,'merged_pending');
-  }
-  for(const field of ['nativeProof','nativeReview']){
-   const original=preflight[field];delete preflight[field];
-   assert.equal(verifyMergedDelivery(actual,{query:f.query}).state,'merged_pending');preflight[field]=original;
-  }
-  f.status.state='failure';
-  assert.equal(verifyMergedDelivery(actual,{query:f.query}).state,'merged_pending');
+  assert.equal(verifyMergedDelivery({...e,preflight:intent}).state,'merged_pending');
  }
+ for(const mutate of [e=>e.commit.parents=[{sha:sha('f')}],e=>e.commit.commit.tree.sha=sha('f'),
+  e=>e.jobs.pop(),e=>e.run.conclusion='failure',e=>e.pr.head.ref='other',e=>e.pr.base.repo.id++]){
+  const f=directDeliveryFixture();mutate(f.e);assert.throws(()=>f.observe());
+ }
+ const f=directDeliveryFixture(),query=f.query;let reads=0;
+ f.query=(...args)=>{if(args.at(-1).includes('commits/')&&args.at(-1).includes('/statuses?')&&++reads===3)f.status.state='failure';return query(...args);};
+ assert.throws(()=>f.observe());
 });
 
 test('direct squash proof rejects weak or queued policies, untrusted inputs and tampered ZIP bytes',()=>{
@@ -1271,12 +1269,12 @@ test('direct squash proof rejects weak or queued policies, untrusted inputs and 
   f=>f.proof.nativePolicy.bypass_actors[0].bypass_mode='always',f=>f.proof.gate.ref='refs/heads/other',
   f=>f.proof.mode='shadow']){
   const f=directDeliveryFixture();mutate(f);f.artifact.digest='sha256:'+createHash('sha256').update(f.zip()).digest('hex');
-  assert.throws(()=>delivery.resolvePublishedPreflight(JSON.parse(JSON.stringify(f.proof)),f.query));
+  assert.throws(()=>f.observe());
  }
  const f=directDeliveryFixture(),local=JSON.parse(JSON.stringify(f.proof));
- local.nativePolicy.rules=[];assert.throws(()=>delivery.resolvePublishedPreflight(local,f.query),/authenticated/);
+ local.nativePolicy.rules=[];assert.throws(()=>f.observe(local),/authenticated/);
  f.artifact.digest='sha256:'+'f'.repeat(64);
- assert.throws(()=>delivery.resolvePublishedPreflight(JSON.parse(JSON.stringify(f.proof)),f.query),/digest/);
+ assert.throws(()=>f.observe(),/digest/);
 });
 
 test('native Full PR delivery requires actual queue Full and real inventory as well as independent push Full',()=>{
