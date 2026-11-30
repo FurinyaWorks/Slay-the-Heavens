@@ -22,21 +22,32 @@ local function killNative(state)
     for _,tween in ipairs(state.tweens or {})do tween:Kill(false)end
     state.sequences,state.tweens={},{}
 end
-function M.clear(box)
+local function clearCurrent(current)return not current or current()end
+local function hideClearedPart(control,current)
+    if not clearCurrent(current) then return false end
+    if not control or control.alive==false then return true end
+    local accepted=control:SetVisible(false)
+    return clearCurrent(current) and (not current or accepted~=false)
+end
+function M.clear(box,current)
+    if not clearCurrent(current) then return false end
     local state=states[box]
-    if not state then return end
+    if not state then return true end
     states[box]=nil
     -- Tween handles outlive their target's alive flag. Always retire them first.
     killNative(state)
+    if not clearCurrent(current) then return false end
     if box.alive==false then return end
     local rim=box:GetChild('nativePlayableRim')
+    if not clearCurrent(current) then return false end
     if not rim or rim.alive==false then return end
     local soft=rim:GetChild('softEdge')
-    if soft and soft.alive~=false then soft:SetVisible(false)end
+    if not hideClearedPart(soft,current) then return false end
     for index=1,LAYERS do
         local pulse=state.refs[(index-1)*STRIDE+1]or rim:GetChild(layerName(index))
-        if pulse and pulse.alive~=false then pulse:SetVisible(false)end
+        if not hideClearedPart(pulse,current) then return false end
     end
+    return true
 end
 local function shapeOutline(group,blur)
     local k=blur/48

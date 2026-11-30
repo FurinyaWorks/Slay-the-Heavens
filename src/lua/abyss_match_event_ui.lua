@@ -26,8 +26,19 @@ local function ownership(ctx,view,panel,box,grid)
  local event,revision=flow.event,flow.event.revision
  local root,parent=ctx.root,ctx.rootParent
  local epoch,mode,picker=ctx.matchEpoch,self.mode,self.picker
+ local boxName=box and box.name
  local hit=box and box:GetChild('hit')
  local retired=false
+ local function alive()return ctx.nativeAlive(hit or panel)end
+ local function sameChild(owner,name,child)
+  return alive()and ctx.nativeAlive(owner)and owner:GetChild(name)==child
+ end
+ local function expectedTree(owner)
+  if not sameChild(root,'pickerView',panel)then return false end
+  if grid and not sameChild(panel,'forgeGrid',grid)then return false end
+  if box and (not sameChild(owner,boxName,box)or not sameChild(box,'hit',hit))then return false end
+  return not parent or sameChild(parent,'nodePanel',root)
+ end
  local function hostLinks(owner)
   return root.parent==parent and panel.parent==root
    and (not grid or grid.parent==panel)and(not box or box.parent==owner and hit.parent==box)
@@ -42,18 +53,10 @@ local function ownership(ctx,view,panel,box,grid)
  end
  return function()
   if retired then return false end
-  local attached=root:GetChild('pickerView')==panel
-  if grid then attached=panel:GetChild('forgeGrid')==grid and attached end
+  if not self.visible or self.run~=run then retired=true;return false end
   local owner=grid or panel
-  if box then
-   local actualBox,actualHit=owner:GetChild(box.name),box:GetChild('hit')
-   attached=actualBox==box and actualHit==hit and attached
-  end
-  -- Native reads may reenter. Check the immutable host last, then all captured
-  -- parent links and mutable owners after that final native call.
-  local hostAttached=not parent or parent:GetChild('nodePanel')==root
-  local linked=hostLinks(owner)
-  local valid=attached and hostAttached and linked and contextValid() and flowValid()
+  -- Native reads may reenter. Check liveness and ownership again after the last lookup.
+  local valid=expectedTree(owner)and alive()and hostLinks(owner)and contextValid()and flowValid()
   if not valid then retired=true end
   return valid
  end
@@ -80,9 +83,12 @@ function M.install(ctx)
   end
   CardDisplay.clearNativeArt(box);ctx.artFaces[box]=nil
  end
- function ctx.resetMatch()
+ function ctx.retireMatch()
   ctx.matchEpoch=ctx.matchEpoch+1
   ctx.matchClock,ctx.matchRetry=nil,nil
+ end
+ function ctx.resetMatch()
+  ctx.retireMatch()
   local picker=ctx.child('pickerView');local grid=picker:GetChild('forgeGrid')
   for i=1,12 do local box=grid:GetChild('card'..i);ctx.show(box:GetChild('matchBack'),false);restoreFace(box)end
   masks={}
@@ -97,9 +103,10 @@ function M.install(ctx)
   headers,active={},false
  end
  local function submit(choice,token,clock)
+  local epoch=ctx.matchEpoch
   ctx.matchRetry=nil
   local accepted,why=ctx.commit('chooseEvent',choice,function()return '留影牌局 · 剩余 '..ctx.self.run.nodeFlow.event.attemptsLeft..' 次机会'end,token)
-  if not accepted then
+  if not accepted and ctx.matchEpoch==epoch and ctx.self.run==clock.run then
    -- A rejected transaction retains the pair. Never retry every frame or
    -- silently abandon an earned award: expose one explicit recovery action.
    ctx.matchRetry=clock;ctx.self:render()
@@ -170,7 +177,10 @@ function M.install(ctx)
  function ctx.updateMatch(dt)
   local clock=ctx.matchClock
   if not clock then return end
-  if not clock.owned()then ctx.matchClock=nil;return end
+  local owned=clock.owned()
+  -- Native ownership checks can render a replacement timer.
+  if ctx.matchClock~=clock then return end
+  if not owned then ctx.matchClock=nil;return end
   if type(dt)~='number'or dt~=dt or dt<0 or dt==math.huge then return end
   clock.elapsed=clock.elapsed+dt
   if clock.elapsed<clock.seconds then return end

@@ -1,3 +1,4 @@
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -107,7 +108,7 @@ function uniformText(raw){
 }
 
 function entranceSource(path,raw){
- const text=beforeStsDetailSource(path,uniformText(raw));
+ const text=beforeStsDetailSource(path,uniformText(beforeHotfixNodeDestroy(path,raw)));
  return path==='src/lua/abyss_traveler_portraits.lua'?beforeReleaseEnemyClearance(path,text):text;
 }
 

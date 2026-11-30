@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {policyErrors} from '../scripts/check-engineering-quality.mjs';
+import './engineering/quality-architecture-metrics.test.mjs';
 import {sha256} from '../scripts/evidence-files.mjs';
 
 const files=['.luacheckrc','config/lua-tools.json'];

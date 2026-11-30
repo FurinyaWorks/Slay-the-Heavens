@@ -1,6 +1,6 @@
 // Opt-in, fixed protocol. Do not rerun to select favorable outcomes.
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync,mkdtempSync,rmSync,mkdirSync} from 'node:fs';
+import {readFileSync,readdirSync,writeFileSync,mkdtempSync,rmSync,mkdirSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
@@ -14,10 +14,19 @@ function replaceOnce(source,old,next){assert.equal(source.split(old).length,2);r
 let executable=replaceOnce(original,"from './lua-graph-observer.mjs'",'from '+JSON.stringify(pathToFileURL(resolve('tests/helpers/lua-graph-observer.mjs')).href));
 executable=replaceOnce(executable,'createRequire(import.meta.url)','createRequire('+JSON.stringify(resolve(helper))+')');
 executable+="\nconsole.log('VISIBILITY_CPU '+JSON.stringify(process.cpuUsage()));\n";
-// Bind exactly the same original A/B input inventory plus this protocol program.
-const manifest=JSON.parse(readFileSync('docs/evidence/intent-visibility-integrated-timing-20261106.json')).source.files.map(file=>file.path);
-manifest.push('scripts/benchmark-intent-visibility-controlled.mjs');manifest.sort();assert.equal(new Set(manifest).size,manifest.length);
-const identity=()=>{const files=manifest.map(path=>({path,sha256:hash(readFileSync(path))}));return {sha256:hash(JSON.stringify(files)),files};};
+// Bind the current complete A/B inputs. The historical timing report lists
+// retired Lua modules and is immutable evidence, not a live input manifest.
+const identity=()=>{
+ const paths=[];
+ for(const dir of ['src/lua','build/lua','tests/lua/support','scripts/runtime-baseline']){
+  for(const entry of readdirSync(dir,{withFileTypes:true}))if(entry.isFile()&&entry.name.endsWith('.lua'))paths.push(`${dir}/${entry.name}`);
+ }
+ paths.push('tests/fixtures/intent-visibility/before.lua',helper,'tests/helpers/lua-graph-observer.mjs',
+  'scripts/benchmark-intent-visibility.mjs','scripts/benchmark-intent-visibility-controlled.mjs','package-lock.json');
+ const files=paths.sort().map(path=>({path,sha256:hash(readFileSync(path))}));
+ assert.equal(new Set(paths).size,paths.length);
+ return {sha256:hash(JSON.stringify(files)),files};
+};
 const source=identity(),samples=[],startedAt=new Date().toISOString();
 const report={schemaVersion:1,protocol,protocolSha256:hash(JSON.stringify(protocol)),source,executable,executableSha256:hash(executable),startedAt,environment:{node:process.version,platform:platform(),release:release(),arch:process.arch,cpu:cpus()[0]?.model,logicalCpus:cpus().length},samples,limitations:['Shared cloud host load is recorded, not controlled; bootstrap uncertainty does not remove systematic drift.','Fresh processes include Node/Fengari JIT and observer overhead. No device/FPS claim.','Twenty pairs are finite, not stable tail latency; P95 is nearest-rank.','Previous unfavorable three-pair evidence remains authoritative history; this predeclared experiment is separate.']};
 const output='build/intent-visibility/controlled.json';mkdirSync('build/intent-visibility',{recursive:true});
@@ -34,16 +43,25 @@ try{
   assert.match(result.stdout,/RUNTIME_BASELINE_PASS seed=1 idleFrames=300/);assert(!result.stdout.includes('VISIBILITY_GRAPH '));
   const lines=result.stdout.split('\n'),rows=lines.filter(line=>line.startsWith('VISIBILITY_COUNTS ')),cpu=lines.filter(line=>line.startsWith('VISIBILITY_CPU '));assert.equal(rows.length,1);assert.equal(cpu.length,1);
   sample.counts=JSON.parse(rows[0].slice('VISIBILITY_COUNTS '.length));sample.cpu=JSON.parse(cpu[0].slice('VISIBILITY_CPU '.length));
-  sample.workloadSha256=hash(lines.filter(line=>!line.startsWith('VISIBILITY_COUNTS ')&&!line.startsWith('VISIBILITY_CPU ')).join('\n'));
+  const sampledSource=result.stdout.match(/^VISIBILITY_SOURCE ([a-f0-9]{64})\r?$/m);assert.ok(sampledSource);sample.sampledSourceSha256=sampledSource[1];
+  sample.workloadSha256=hash(lines.filter(line=>!line.startsWith('VISIBILITY_COUNTS ')&&!line.startsWith('VISIBILITY_CPU ')&&!line.startsWith('VISIBILITY_SOURCE ')).join('\n'));
   assert.equal(sample.workloadSha256,samples[0].workloadSha256);
-  assert.deepEqual(sample.counts,samples.find(s=>s.side===side).counts);
-  const idle=sample.counts.find(row=>row.phase==='idle-300');assert.deepEqual(idle.counts,side==='before'?[900,0,3600,7200,0]:[900,0,1800,5400,0]);
+  const sameSide=samples.find(s=>s.side===side);assert.deepEqual(sample.counts,sameSide.counts);assert.equal(sample.sampledSourceSha256,sameSide.sampledSourceSha256);
+  const idle=sample.counts.find(row=>row.phase==='idle-300');assert.deepEqual(idle.counts,side==='before'?[900,0,3300,8700,0]:[900,0,1500,6900,0]);
+  assert.deepEqual(idle.visibility,side==='before'?[1800,1800]:[0,0]);
   assert.deepEqual(identity(),source,'inputs changed during experiment');save();
  }
  for(let pair=1;pair<=protocol.warmupPairs+protocol.measuredPairs;pair++){
   const [before,after]=['before','after'].map(side=>samples.find(s=>s.pair===pair&&s.side===side));
+  assert.equal(after.sampledSourceSha256,hash(readFileSync('src/lua/abyss_battle_render_actors.lua')));
+  assert.notEqual(before.sampledSourceSha256,after.sampledSourceSha256);
   assert.deepEqual(before.counts.map(row=>row.phase),after.counts.map(row=>row.phase));
-  for(let i=0;i<before.counts.length;i++)for(const index of [0,1,4])assert.equal(before.counts[i].counts[index],after.counts[i].counts[index]);
+  for(let i=0;i<before.counts.length;i++){
+   const a=before.counts[i],b=after.counts[i];
+   for(const index of [0,1,4])assert.equal(a.counts[index],b.counts[index],'require/load/snapshot workload changed');
+   assert.equal(a.counts[2]-a.visibility[0],b.counts[2]-b.visibility[0],`${a.phase}: non-visibility native calls changed`);
+   assert.equal(a.counts[3]-a.visibility[1],b.counts[3]-b.visibility[1],`${a.phase}: non-visibility writes changed`);
+  }
  }
  const measured=samples.filter(s=>s.phase==='measurement');
  const quantile=(values,p)=>[...values].sort((a,b)=>a-b)[Math.ceil(values.length*p)-1];

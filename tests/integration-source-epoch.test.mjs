@@ -5,6 +5,8 @@ import {beforeAuthenticatedReleaseGuideSource} from './helpers/release-guide-bac
 import {authorizeCardFeedbackOwners,beforeCardFeedbackOwner} from './helpers/card-feedback-owner-source.mjs';
 import {authorizeSts1MapSource,beforeSts1MapSource} from './helpers/sts1-map-source.mjs';
 import {beforePc13RewardCover,pc13RewardCoverSourcePaths} from './helpers/pc13-reward-cover-source.mjs';
+import {readCurrentNodeDestroy} from './helpers/hotfix-node-destroy-source.mjs';
+import {readCurrentRetirementSource} from './helpers/hotfix-retirement-source.mjs';
 import {authorizeReleaseUiRestore,beforeAuthenticatedReleaseUiRestore,beforeReleaseControlsGuideRemoval,releaseControlsGuideRemovalSourcePaths} from './helpers/release-ui-restore-source.mjs';
 import {assertCharacterPreparationSources,beforeCharacterPreparationSource,beforeCurrentProductionSource,characterPreparationOwners} from './helpers/character-preparation-source.mjs';
 import {authenticateInputRetirement,beforeDeckBrowserBackflow,beforePotionBackflow,beforeInputRetirement,beforeInputRetirementReader,assertPointerInputSource,pointerInputPath,readRetiredController,retiredControllerPath} from './helpers/input-retirement-source.mjs';
@@ -389,7 +391,10 @@ test('current PC13 facade rejects every exact immediate predecessor before older
  const disk=path=>readFileSync(path,'utf8');
  const reviewed=reviewedSelectionRead(disk);
  const live=readSelectionProductionOwners(disk,reviewed);
- const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(disk));
+ const lifecycle='src/lua/abyss_node_ui_lifecycle.lua';
+ const readLifecycle=readCurrentRetirementSource(readCurrentNodeDestroy(disk));
+ const readPc13=path=>path===lifecycle?readLifecycle(path):disk(path);
+ const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(readPc13));
  const readMapPrior=owner=>beforeSts1MapSource(owner,beforeRebasedCi(owner,read(owner)));
  const readPc13Prior=owner=>pc13RewardCoverSourcePaths.includes(owner)
   ?beforePc13RewardCover(owner,beforeAuthenticatedReleaseGuideSource(owner,readMapPrior(owner),readMapPrior))

@@ -57,10 +57,19 @@ const releaseFixtures=Object.freeze({
  'tests/native-candidate-rebuild.test.mjs':['70c84225ac44eeb4d4fb891b071a5b7691e955528a78fff3ffaaa578e49a565c','bcc20ef97fa83430d7dd804603f3cc3991514c75'],
 });
 
+const rebuildFixturePath='tests/native-candidate-rebuild.test.mjs';
+const rebuildFixtureCurrent=['e4f1bd2f777376f7dbffe9e2ef12a701f6a863b0b5f9e4d24c8ed06120172229','16da22131e2ac68721347b3243d9a43d17e9ee45'];
+
 function fixtureMatches(path,source,after,{allowArchived=true}={}){
  source=beforeReleaseClosureFixture(path,source);
  if(typeof source!=='string'||source.includes('\r\r\n'))return false;
  const normalized=source.replaceAll('\r\n','\n'),archived=normalized===after.source;
+ if(path===rebuildFixturePath){
+  if(source!==normalized&&source!==normalized.replaceAll('\n','\r\n'))return false;
+  const [currentSha,currentBlob]=rebuildFixtureCurrent;
+  if(sha256(normalized)===currentSha&&blob(normalized)===currentBlob)return true;
+  if(!allowArchived)return false;
+ }
  if(allowArchived&&archived)return true;
  const release=releaseFixtures[path];
  return release?sha256(normalized)===release[0]&&blob(normalized)===release[1]:archived;

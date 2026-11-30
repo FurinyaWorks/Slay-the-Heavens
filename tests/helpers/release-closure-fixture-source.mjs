@@ -1,4 +1,10 @@
+import {beforeHotfixChoiceOwnership} from './hotfix-choice-ownership-source.mjs';
+import {beforeHotfixDeckVisibility} from './hotfix-deck-visibility-source.mjs';
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
+import {beforeHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
 import assert from 'node:assert/strict';
+import {beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {beforeReleaseMetadata} from './release-metadata-source.mjs';
@@ -7,6 +13,9 @@ import {beforeBossMapScroll} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 import {beforeReleaseCandidateCiSource} from './release-v220-ci-repair-source.mjs';
 import {beforeStableBattleBackflow} from './stable-battle-backflow-source.mjs';
+import {beforeHotfixAbandonedMatchSource,beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
+import {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';
+import {beforeHotfixShopHover} from './hotfix-shop-hover-source.mjs';
 
 export const selectionRawEntranceReplay=Object.freeze({
  "current": {
@@ -2318,7 +2327,27 @@ const sevenRefactorMapRepair=Object.freeze({
   }
  ]
 });
+const sessionMenuMapGuardContinuation=Object.freeze({
+ "path": "tests/session-menu-navigation.test.mjs",
+ "beforeSha256": "04e16eea6d55b385c811060c4941ea7c36d210d7708705123779405a16842a9b",
+ "beforeBlob": "dcc17499e85983eb0f8d59c5c7db0875163fae03",
+ "afterSha256": "a5a3c93a5b00438325d168dbd659474246d87bf4c12b72194c0e0b1180631d61",
+ "afterBlob": "2bf29991ac741d3287329b860993b1d391c8cdef",
+ "hunks": [
+  {
+   "at": 3,
+   "before": "import {beforeBossMapScroll} from './helpers/boss-map-scroll-source.mjs';\nimport {readStsDetailOwners} from './helpers/release-sts-detail-source.mjs';",
+   "after": "import {beforeBossMapScroll} from './helpers/boss-map-scroll-source.mjs';\nimport {beforeHotfixRetirementSource} from './helpers/hotfix-retirement-source.mjs';\nimport {readStsDetailOwners} from './helpers/release-sts-detail-source.mjs';"
+  },
+  {
+   "at": 225,
+   "before": " assert.equal(readHistoricalMenu(mapPath),sourceEpoch.proof.current[mapPath].source);\n for(const bad of [null,raw+'\\n',raw+'\\r\\n',beforeBossMapScroll(mapPath,raw)]){\n  assert.throws(()=>sourceSlice(mapPath,raw,'v2RunMenuPrior',path=>path===mapPath?bad:readLive(path)),/fresh release layout source/);",
+   "after": " assert.equal(readHistoricalMenu(mapPath),sourceEpoch.proof.current[mapPath].source);\n const beforeScroll=beforeBossMapScroll(mapPath,beforeHotfixRetirementSource(mapPath,raw));\n assert.notEqual(beforeScroll,raw,'the pre-scroll map is a distinct historical owner');\n for(const bad of [null,raw+'\\n',raw+'\\r\\n',beforeScroll]){\n  assert.throws(()=>sourceSlice(mapPath,raw,'v2RunMenuPrior',path=>path===mapPath?bad:readLive(path)),/fresh release layout source/);"
+  }
+ ]
+});
 function beforeSessionMenuHistoryRepair(path,raw){
+ raw=beforeReleaseInventoryReplayTest(path,raw,sessionMenuMapGuardContinuation);
  const proof=path===sevenRefactorMapRepair.path?sevenRefactorMapRepair:sessionMenuHistoryRepair;
  if(path!==proof.path)return raw;
  const buffered=Buffer.isBuffer(raw),source=buffered?raw.toString('utf8'):raw;
@@ -2549,7 +2578,219 @@ const formationMapReplayTest=Object.freeze({
   }
  ]
 });
+const matchTimerBackflow=Object.freeze([
+ {
+  "path": "src/lua/abyss_match_event_ui.lua",
+  "beforeSha256": "8e4c0b53fa6560029e2964801c78e128ba91589dea3469743f770d96a7a67673",
+  "beforeBlob": "0e22ba852785eb2fd59bf21b59c9839443e5a944",
+  "afterSha256": "8a6c7a9ffafa96bf0972ac1685f01db38267b111822f6f54d33bc15b1e450f42",
+  "afterBlob": "740d636c1ebf337e82c4e3b43be82287b48b57c0",
+  "hunks": [
+   {
+    "at": 170,
+    "before": "  local clock=ctx.matchClock\n  if not clock then return end\n  if not clock.owned()then ctx.matchClock=nil;return end\n  if type(dt)~='number'or dt~=dt or dt<0 or dt==math.huge then return end\n  clock.elapsed=clock.elapsed+dt",
+    "after": "  local clock=ctx.matchClock\n  if not clock then return end\n  local owned=clock.owned()\n  -- Native ownership checks can render a replacement timer.\n  if ctx.matchClock~=clock then return end\n  if not owned then ctx.matchClock=nil;return end\n  if type(dt)~='number'or dt~=dt or dt<0 or dt==math.huge then return end\n  clock.elapsed=clock.elapsed+dt"
+   }
+  ]
+ },
+ {
+  "path": "tests/lua/match_timer_host_ownership.lua",
+  "beforeSha256": "442541bf0edfbc12eda97390d33a4a5422c548f2e708c9f9df1d9d1013efd4be",
+  "beforeBlob": "a9485e8e9b46d5fd550a7f172ea83fbdf113d7e6",
+  "afterSha256": "328d325af6f5804be1e89f055d913f7df9f3991312312342c617222af23b0d3d",
+  "afterBlob": "f5aecb128032ce6ac13b9d53a39d59a3c5695d7c",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "local H=dofile('tests/helpers/act2_event_ui.lua')\nfor _,variant in ipairs({'host','root','reparent-render','nested-host-swap','host-reparent','host-root-swap','host-panel-reparent'})do\nlocal r,m=H.fixture('match_game');local ui,get,shown,click,changes,root,host=H.setup(r,m)\nassert(click('eventView/option1'));assert(click('eventView/option1'))",
+    "after": "local H=dofile('tests/helpers/act2_event_ui.lua')\nfor _,variant in ipairs({'host','root','reparent-render','nested-host-swap','host-reparent','host-root-swap','host-panel-reparent','reentrant-render'})do\nlocal r,m=H.fixture('match_game');local ui,get,shown,click,changes,root,host=H.setup(r,m)\nassert(click('eventView/option1'));assert(click('eventView/option1'))"
+   },
+   {
+    "at": 7,
+    "before": "local before=H.snapshot(r);local n=#r.deck\nlocal panel=root:GetChild('pickerView')\nif variant=='host'then host.children.nodePanel=H.control({name='nodePanel',children={}},host)\nelseif variant=='root'then ui.root={}",
+    "after": "local before=H.snapshot(r);local n=#r.deck\nlocal panel=root:GetChild('pickerView')\nif variant=='reentrant-render'then\n local original=root.GetChild\n local reentered=0\n root.GetChild=function(owner,name)\n  local child=original(owner,name)\n  if name=='pickerView'then\n   root.GetChild=original;reentered=reentered+1;ui:render()\n  end\n  return child\n end\n ui:update(2);H.eq(reentered,1);H.same(r,before)\n ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)\n ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)\n goto finished\nend\nif variant=='host'then host.children.nodePanel=H.control({name='nodePanel',children={}},host)\nelseif variant=='root'then ui.root={}"
+   },
+   {
+    "at": 52,
+    "before": "ui:render();ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)\nui:update(2);H.eq(#r.deck,n+1)\nend\nprint('MATCH_TIMER_HOST_PASS')",
+    "after": "ui:render();ui:update(2);H.eq(#r.deck,n+1);H.eq(r.nodeFlow.event.attemptsLeft,4)\nui:update(2);H.eq(#r.deck,n+1)\n::finished::\nend\nprint('MATCH_TIMER_HOST_PASS')"
+   }
+  ]
+ }
+]);
+export function assertCurrentMatchTimerSource(path,raw){
+ const row=matchTimerBackflow.find(owner=>owner.path===path);
+ if(row)assert.notEqual(beforeReleaseInventoryReplayTest(path,raw,row),raw,'fresh current production owner: '+path);
+}
+const intentVisibilityComparisonBackflow=Object.freeze([
+ {
+  "path": "tests/helpers/intent-visibility-vm.mjs",
+  "beforeSha256": "873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597",
+  "beforeBlob": "1fb0be4b656c01c50bb421678b673cdd493983d9",
+  "afterSha256": "7af31468e561f257c14cd6989f8e423c5d4d060933a60197355f6fb0a86026f5",
+  "afterBlob": "75774b4947b1a5e7fa23dfbc90da8c8007484a0b",
+  "hunks": [
+   {
+    "at": 12,
+    "before": "const execute=source=>{if(lauxlib.luaL_dostring(L,to_luastring(source))!==lua.LUA_OK)throw Error(to_jsstring(lua.lua_tostring(L,-1)));};\nif(baseline){",
+    "after": "const execute=source=>{if(lauxlib.luaL_dostring(L,to_luastring(source))!==lua.LUA_OK)throw Error(to_jsstring(lua.lua_tostring(L,-1)));};\nconst actorPath='src/lua/abyss_battle_render_actors.lua';\nconst source=readFileSync(actorPath,'utf8');\nlet sampledSource=source;\nif(baseline){"
+   },
+   {
+    "at": 18,
+    "before": " if(createHash('sha256').update(before.replaceAll('\\r\\n','\\n')).digest('hex')!=='f535f2d14b15e8af3fe49bf3e3af45900b4cae4fcc8f8ccb29a407cf6fdcc6d9')throw Error('baseline source identity changed');\n // Keep the immutable pre-cache algorithm, but match the integrated renderer's\n // exact current art and room dependencies so the workload remains comparable.\n const sharedDependencies=['local Acts = require(\"abyss_acts\")',\"local LowCostArt=require('abyss_lowcost_art')\"];\n const integrated=readFileSync('src/lua/abyss_battle_render_actors.lua','utf8');\n for(const dependency of sharedDependencies){\n  if(integrated.split(dependency).length!==2||before.includes(dependency))throw Error('integrated dependency changed: '+dependency);\n }\n const integratedBefore=sharedDependencies.join('\\n')+'\\n'+before;\n execute(`package.preload.abyss_battle_render_actors=assert(load(${JSON.stringify(integratedBefore)},'@visibility-before'))`);\n}\nconst fixture=readFileSync('tests/lua/support/game_ui_fixture.lua','utf8');",
+    "after": " if(createHash('sha256').update(before.replaceAll('\\r\\n','\\n')).digest('hex')!=='f535f2d14b15e8af3fe49bf3e3af45900b4cae4fcc8f8ccb29a407cf6fdcc6d9')throw Error('baseline source identity changed');\n // Both samples need the current actor ports. Disable only the cache hit on the before side.\n const gate='    if saved and saved.binding==binding and saved.value==value and control.alive~=false then return end';\n if(source.split(gate).length!==2)throw Error('integrated intent-visibility cache guard changed');\n sampledSource=source.replace(gate,'    -- Baseline: always submit the native visibility write.');\n}\nlua.lua_getglobal(L,to_luastring('package'));\nlua.lua_getfield(L,-1,to_luastring('preload'));\nconst bytes=to_luastring(sampledSource);\nif(lauxlib.luaL_loadbuffer(L,bytes,bytes.length,to_luastring('@'+actorPath))!==lua.LUA_OK)\n throw Error(to_jsstring(lua.lua_tostring(L,-1)));\nlua.lua_setfield(L,-2,to_luastring('abyss_battle_render_actors'));\nlua.lua_pop(L,2);\nconsole.log('VISIBILITY_SOURCE '+createHash('sha256').update(sampledSource).digest('hex'));\nconst fixture=readFileSync('tests/lua/support/game_ui_fixture.lua','utf8');"
+   },
+   {
+    "at": 34,
+    "before": "lua.lua_pushstring(L,to_luastring(fixture.replace(needle,'ABYSS_HOST_CONTROL(self); '+needle)));lua.lua_setglobal(L,to_luastring('BASELINE_FIXTURE'));\nconst rows=[];let previous=[0,0,0,0,0],previousProperties={};\nlua.lua_pushjsfunction(L,state=>{\n const current=previous.map((_,i)=>lua.lua_tonumber(state,i+2));\n const properties={};lua.lua_pushnil(state);",
+    "after": "lua.lua_pushstring(L,to_luastring(fixture.replace(needle,'ABYSS_HOST_CONTROL(self); '+needle)));lua.lua_setglobal(L,to_luastring('BASELINE_FIXTURE'));\nconst rows=[];let previous=[0,0,0,0,0],previousProperties={},previousVisibleCalls=0;\nlua.lua_pushjsfunction(L,state=>{\n const current=previous.map((_,i)=>lua.lua_tonumber(state,i+2));\n lua.lua_getfield(state,7,to_luastring('SetVisible'));\n const visibleCalls=lua.lua_tonumber(state,-1);lua.lua_pop(state,1);\n const properties={};lua.lua_pushnil(state);"
+   },
+   {
+    "at": 42,
+    "before": " rows.push({phase:to_jsstring(lua.lua_tostring(state,1)),counts:current.map((value,i)=>value-previous[i]),\n  properties:Object.fromEntries(Object.entries(properties).map(([key,value])=>[key,value-(previousProperties[key]??0)]))});\n previous=current;previousProperties=properties;return 0;\n});lua.lua_setglobal(L,to_luastring('BASELINE_MARK'));",
+    "after": " rows.push({phase:to_jsstring(lua.lua_tostring(state,1)),counts:current.map((value,i)=>value-previous[i]),\n  visibility:[visibleCalls-previousVisibleCalls,(properties.visible??0)-(previousProperties.visible??0)],\n  properties:Object.fromEntries(Object.entries(properties).map(([key,value])=>[key,value-(previousProperties[key]??0)]))});\n previous=current;previousProperties=properties;previousVisibleCalls=visibleCalls;return 0;\n});lua.lua_setglobal(L,to_luastring('BASELINE_MARK'));"
+   }
+  ]
+ },
+ {
+  "path": "tests/intent-visibility-cache.test.mjs",
+  "beforeSha256": "f06867480117cd768d2eb072af89f3e2faaabfdc395023eab053fa7b08b2cbf1",
+  "beforeBlob": "acf7d9073e4ec212c498933ed668debc75d2b67a",
+  "afterSha256": "588d6236310e872b3ba91fad17d47af3ba049938c58cb4af79ff8c661cb59b78",
+  "afterBlob": "185bd563fbf9fceee214bb70bae733628e2f4b48",
+  "hunks": [
+   {
+    "at": 36,
+    "before": "  const counts=r.stdout.split('\\n').filter(line=>line.startsWith('VISIBILITY_COUNTS '));assert.equal(counts.length,1);\n  return {side,graph:graphs[0],counts:JSON.parse(counts[0].slice('VISIBILITY_COUNTS '.length))};\n });\n assert.equal(samples[1].graph,samples[0].graph,'complete final Host/run/native graph changed');\n const idle=samples.map(s=>s.counts.find(row=>row.phase==='idle-300'));\n // Entrance assertions now require the fixture to mirror each position write\n // into anchoredPositionX/Y, which are measured separately below.\n // The enemy name visibility guard saves one setter and property write per idle frame.\n const anchorMirrors=idle.map(row=>(row.properties.anchoredPositionX??0)+(row.properties.anchoredPositionY??0));\n assert.deepEqual(anchorMirrors,[1800,1800]);\n assert.deepEqual(idle.map((row,i)=>row.counts.map((count,index)=>index===3?count-anchorMirrors[i]:count)),\n  [[900,0,3600,7200,0],[900,0,1500,5100,0]]);\n for(let i=0;i<samples[0].counts.length;i++)for(const index of [0,1,4])assert.equal(samples[0].counts[i].counts[index],samples[1].counts[i].counts[index],'require/load/snapshot workload changed');\n mkdirSync('build/intent-visibility',{recursive:true});\n writeFileSync('build/intent-visibility/equivalence.json',JSON.stringify({\n  beforeSource:createHash('sha256').update(readFileSync('tests/fixtures/intent-visibility/before.lua')).digest('hex'),\n  afterSource:createHash('sha256').update(readFileSync('src/lua/abyss_battle_render_actors.lua')).digest('hex'),\n  graphBytes:Buffer.byteLength(samples[0].graph),graphSha256:createHash('sha256').update(samples[0].graph).digest('hex'),",
+    "after": "  const counts=r.stdout.split('\\n').filter(line=>line.startsWith('VISIBILITY_COUNTS '));assert.equal(counts.length,1);\n  const source=r.stdout.match(/^VISIBILITY_SOURCE ([a-f0-9]{64})\\r?$/m);\n  assert.ok(source,'missing measured actor source digest');\n  return {side,source:source[1],graph:graphs[0],counts:JSON.parse(counts[0].slice('VISIBILITY_COUNTS '.length))};\n });\n const [before,after]=samples;\n const actorSource=createHash('sha256').update(readFileSync('src/lua/abyss_battle_render_actors.lua')).digest('hex');\n assert.equal(after.source,actorSource,'after sample must run exact production actor source');\n assert.notEqual(before.source,actorSource,'before sample must disable cache hits');\n assert.equal(after.graph,before.graph,'complete final Host/run/native graph changed');\n assert.deepEqual(before.counts.map(row=>row.phase),after.counts.map(row=>row.phase));\n const idle=samples.map(s=>s.counts.find(row=>row.phase==='idle-300'));\n // The shared fixture mirrors each position write into anchoredPositionX/Y.\n const anchorMirrors=idle.map(row=>(row.properties.anchoredPositionX??0)+(row.properties.anchoredPositionY??0));\n assert.deepEqual(anchorMirrors,[1800,1800]);\n assert.deepEqual(idle.map(row=>row.counts),[[900,0,3300,8700,0],[900,0,1500,6900,0]]);\n assert.deepEqual(idle.map(row=>row.visibility),[[1800,1800],[0,0]]);\n for(let i=0;i<before.counts.length;i++){\n  const a=before.counts[i],b=after.counts[i];\n  for(const index of [0,1,4])assert.equal(a.counts[index],b.counts[index],'require/load/snapshot workload changed');\n  assert.equal(a.counts[2]-a.visibility[0],b.counts[2]-b.visibility[0],`${a.phase}: non-visibility native calls changed`);\n  assert.equal(a.counts[3]-a.visibility[1],b.counts[3]-b.visibility[1],`${a.phase}: non-visibility writes changed`);\n }\n mkdirSync('build/intent-visibility',{recursive:true});\n writeFileSync('build/intent-visibility/equivalence.json',JSON.stringify({\n  beforeSource:before.source,afterSource:after.source,\n  historicalBeforeSource:createHash('sha256').update(readFileSync('tests/fixtures/intent-visibility/before.lua')).digest('hex'),\n  graphBytes:Buffer.byteLength(samples[0].graph),graphSha256:createHash('sha256').update(samples[0].graph).digest('hex'),"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/integrated-ci-source.mjs",
+  "beforeSha256": "2f7542fdeebd2b7fa58080883efa3d40f52bfc59199bc5a6f6711c86a6df76b0",
+  "beforeBlob": "88a42e54559e7fe5c900d0f00439755a9cd57d64",
+  "afterSha256": "f923c4a636bea1d1da7ea5711e31907bef8d39a15a69646077ea6a468636f209",
+  "afterBlob": "98d3b98c771512ddd396ab594d9d182b8ca05d32",
+  "hunks": [
+   {
+    "at": 58,
+    "before": "const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\nconst integratedEvidenceSuccessors=Object.freeze({",
+    "after": "const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\nconst integratedEvidenceSuccessors=Object.freeze({"
+   },
+   {
+    "at": 105,
+    "before": " 'tests/deck-browser-reveal-reuse.test.mjs':jsInventorySuccessors['tests/deck-browser-reveal-reuse.test.mjs'],\n 'tests/helpers/intent-visibility-vm.mjs':{\n  sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',\n },",
+    "after": " 'tests/deck-browser-reveal-reuse.test.mjs':jsInventorySuccessors['tests/deck-browser-reveal-reuse.test.mjs'],\n [intentVisibilityVm]:{\n  sha256:'7af31468e561f257c14cd6989f8e423c5d4d060933a60197355f6fb0a86026f5',gitBlob:'75774b4947b1a5e7fa23dfbc90da8c8007484a0b',\n },"
+   },
+   {
+    "at": 142,
+    "before": " if(!exactSourceMatches(source,binding))return false;\n if(path!==relicCloseoutOwner&&path!=='.release-please-manifest.json'&&path!=='scripts/verify-delivery.mjs')return true;\n const lf=norm(source);",
+    "after": " if(!exactSourceMatches(source,binding))return false;\n if(path!==relicCloseoutOwner&&path!=='.release-please-manifest.json'&&path!=='scripts/verify-delivery.mjs'\n   &&path!==intentVisibilityVm)return true;\n const lf=norm(source);"
+   },
+   {
+    "at": 184,
+    "before": "export function assertIntegratedCurrent(read=readFileSync){\n const rawRead=assertReleaseBootstrapCiCurrent(read);",
+    "after": "export function assertIntegratedCurrent(read=readFileSync){\n const readLive=read;\n const rawRead=assertReleaseBootstrapCiCurrent(read);"
+   },
+   {
+    "at": 189,
+    "before": "  const binding=integratedEvidenceSuccessors[path];\n  const raw=binding?rawRead(path,'utf8'):read(path,'utf8');\n  let source=path==='package.json'?checkedActorAlphaBuildPredecessor(path,raw):raw;",
+    "after": "  const binding=integratedEvidenceSuccessors[path];\n  const current=binding?rawRead:read;\n  const raw=(path===intentVisibilityVm?readLive:current)(path,'utf8');\n  let source=path==='package.json'?checkedActorAlphaBuildPredecessor(path,raw):raw;"
+   }
+  ]
+ }
+]);
+const intentVisibilityIntegratedInputContinuation=Object.freeze({
+ "path": "tests/helpers/integrated-ci-source.mjs",
+ "beforeSha256": "f923c4a636bea1d1da7ea5711e31907bef8d39a15a69646077ea6a468636f209",
+ "beforeBlob": "98d3b98c771512ddd396ab594d9d182b8ca05d32",
+ "afterSha256": "7cbfa460bd749d564678cf192532326cf70398cba8de5e050c67142ba337609a",
+ "afterBlob": "b23cdea72c9671a2ddd4c97b57f0b471da1f0e6e",
+ "hunks": [
+  {
+   "at": 58,
+   "before": "const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\nconst integratedEvidenceSuccessors=Object.freeze({\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow.",
+   "after": "const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';\nconst intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';\nconst priorIntentVisibilityVm=Object.freeze({\n sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',\n});\nconst integratedEvidenceSuccessors=Object.freeze({\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow."
+  },
+  {
+   "at": 152,
+   "before": " const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]\n  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n if(!binding||!matchesIntegratedEvidence(path,source,binding))return source;\n const prior=integratedCiProof.files[path].current.source;\n return source.includes('\\r\\n')?prior.replaceAll('\\n','\\r\\n'):prior;",
+   "after": " const binding=Object.hasOwn(integratedEvidenceSuccessors,path)?integratedEvidenceSuccessors[path]\n  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\n    (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;\n const prior=integratedCiProof.files[path].current.source;\n return source.includes('\\r\\n')?prior.replaceAll('\\n','\\r\\n'):prior;"
+  }
+ ]
+});
+export function beforeIntentVisibilityComparison(path,raw){
+ raw=beforeReleaseInventoryReplayTest(path,raw,intentVisibilityIntegratedInputContinuation);
+ const row=intentVisibilityComparisonBackflow.find(owner=>owner.path===path);
+ return beforeReleaseInventoryReplayTest(path,raw,row);
+}
+
+const legacySourceReaderContinuations=Object.freeze([
+ {
+  "path": "tests/menu-red-source-proof.cases.mjs",
+  "beforeSha256": "a0b255cfc44d8cfc0925d54f4d1f8aa41b0134b0ec9d1281421365bfa942e3a6",
+  "beforeBlob": "8e7afe826a4a9445f61e7e0d8b404a73f606381d",
+  "afterSha256": "5d340407695a5469d701010f388775f7d165efd4448ce450b4d47dadb3d44728",
+  "afterBlob": "9b2dc668e630ca466cf571ff1e17f1946bf6a043",
+  "hunks": [
+   {
+    "at": 14,
+    "before": "import {assertMenuRedCiCurrent,preMenuRedCiSource,menuRedCiProof,renderMenuRedCiBinding} from './helpers/menu-red-ci-source.mjs';\nconst readCurrent=readSelectionProductionOwners(readFileSync,reviewedSelectionRead());\nconst raw=path=>{\n const source=readCurrent(path,'utf8');\n const history=uiEntranceOwns(path)?beforeBattlePeriphery(path,beforeChapterBattleScene(path,source)):source;",
+    "after": "import {assertMenuRedCiCurrent,preMenuRedCiSource,menuRedCiProof,renderMenuRedCiBinding} from './helpers/menu-red-ci-source.mjs';\nimport {productionReadingBackflowOwns} from './helpers/master-backflow-source.mjs';\nconst reviewed=reviewedSelectionRead();\nconst readCurrent=readSelectionProductionOwners(readFileSync,reviewed);\nconst raw=path=>{\n const source=(productionReadingBackflowOwns(path)?reviewed:readCurrent)(path,'utf8');\n const history=uiEntranceOwns(path)?beforeBattlePeriphery(path,beforeChapterBattleScene(path,source)):source;"
+   }
+  ]
+ },
+ {
+  "path": "tests/integration-source-epoch.test.mjs",
+  "beforeSha256": "414ac94797e5fd35e8fa1e18dc0973c8d475d92809022e30c218a11e047131ce",
+  "beforeBlob": "8f977698ebd95509371abade3aeb47138ff8b2e0",
+  "afterSha256": "d6133316dde3a6f225ca8590664eabcd953fe6025c914e547bf770aac2cfd0a3",
+  "afterBlob": "056b899f8f56776ed9c254710c7e3b1574593447",
+  "hunks": [
+   {
+    "at": 6,
+    "before": "import {beforePc13RewardCover,pc13RewardCoverSourcePaths} from './helpers/pc13-reward-cover-source.mjs';\nimport {authorizeReleaseUiRestore,beforeAuthenticatedReleaseUiRestore,beforeReleaseControlsGuideRemoval,releaseControlsGuideRemovalSourcePaths} from './helpers/release-ui-restore-source.mjs';",
+    "after": "import {beforePc13RewardCover,pc13RewardCoverSourcePaths} from './helpers/pc13-reward-cover-source.mjs';\nimport {readCurrentNodeDestroy} from './helpers/hotfix-node-destroy-source.mjs';\nimport {readCurrentRetirementSource} from './helpers/hotfix-retirement-source.mjs';\nimport {authorizeReleaseUiRestore,beforeAuthenticatedReleaseUiRestore,beforeReleaseControlsGuideRemoval,releaseControlsGuideRemovalSourcePaths} from './helpers/release-ui-restore-source.mjs';"
+   },
+   {
+    "at": 392,
+    "before": " const live=readSelectionProductionOwners(disk,reviewed);\n const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(disk));\n const readMapPrior=owner=>beforeSts1MapSource(owner,beforeRebasedCi(owner,read(owner)));",
+    "after": " const live=readSelectionProductionOwners(disk,reviewed);\n const lifecycle='src/lua/abyss_node_ui_lifecycle.lua';\n const readLifecycle=readCurrentRetirementSource(readCurrentNodeDestroy(disk));\n const readPc13=path=>path===lifecycle?readLifecycle(path):disk(path);\n const read=beforeInputRetirementReader(readBeforeMasterBackflowSource(readPc13));\n const readMapPrior=owner=>beforeSts1MapSource(owner,beforeRebasedCi(owner,read(owner)));"
+   }
+  ]
+ }
+]);
+
+const gameUiAtomicRetirementTest=Object.freeze({
+ "path": "tests/game-ui-extraction-source-inverse.test.mjs",
+ "beforeSha256": "1f34a6ccb4daed6a6da58aa8b2aa9384d11d1ebeb5c0c3ce713ad82c03aaf97e",
+ "beforeBlob": "5ce98641788d97fed5a2662888053cb8ddb4d096",
+ "afterSha256": "dc0ce6719ebd6840485e46750d138d888f9c635413825ed835531f52eb21440c",
+ "afterBlob": "a20073c0d95acc692b99681c19e7085e1b79d5bb",
+ "hunks": [
+  {
+   "at": 279,
+   "before": "\ntest('combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>{",
+   "after": "\ntest('retirement refuses a disappeared prepared destination without deleting any remaining module',t=>{\n const root=mkdtempSync(join(tmpdir(),'game-ui-prepared-missing-'));\n t.after(()=>rmSync(root,{recursive:true,force:true}));\n for(const path of added){\n  const target=join(root,path),accepted=sourceEpoch.proof.targets.develop.files[path];\n  assert.equal(accepted.sha256,proof.files[path].afterSha256,'reviewed retirement fixture: '+path);\n  mkdirSync(dirname(target),{recursive:true});writeFileSync(target,accepted.source);\n }\n const cleanup=prepare(root),missing=added[0];rmSync(join(root,missing));\n assert.throws(cleanup,/retirement module missing after preparation/);\n for(const path of added.slice(1))assert.doesNotThrow(()=>readFileSync(join(root,path)),'no partial retirement after a prepared destination disappears');\n // An independently prepared absent destination remains a legitimate scope.\n prepare(root)();for(const path of added)assert.throws(()=>readFileSync(join(root,path)),/ENOENT/);\n});\n\ntest('combined retirement freshly authenticates every changed source owner and refuses hard-link aliases',t=>{"
+  }
+ ]
+});
+
 export function beforeReleaseClosureFixture(path,raw,{reviewedBuild=false}={}){
+ raw=beforeReleaseInventoryReplayTest(path,raw,gameUiAtomicRetirementTest);
+ for(const row of legacySourceReaderContinuations)raw=beforeReleaseInventoryReplayTest(path,raw,row);
+ raw=beforeHotfixChoiceOwnership(path,raw);
+ raw=beforeIntentVisibilityComparison(path,raw);
+ raw=beforeHotfixAbandonedMatchSource(path,raw);
+ raw=beforeHotfixDeckVisibility(path,raw);
+ raw=beforeHotfixChoiceRetry(path,raw);
+ raw=beforeHotfixRewardAnimation(path,raw);
+ raw=beforeHotfixNodeDestroy(path,raw);
+ raw=beforeHotfixFeedbackPublication(path,raw);
+ for(const row of matchTimerBackflow)if(row.path===path)
+  raw=beforeReleaseInventoryReplayTest(path,beforeHotfixRetirementSource(path,raw),row);
+ raw=beforeHotfixShopHover(path,beforeHotfixNeowRender(path,raw));
  raw=beforeStableBattleBackflow(path,raw);
  raw=beforeReleaseInventoryReplayTest(path,raw,formationMapReplayTest);
  raw=beforeReleaseInventoryReplayTest(path,raw,releaseLuaInventoryReplayTest);

@@ -20,6 +20,15 @@ test('Full and prose routes do not read inputs for an unused test graph', () => 
   assert.deepEqual(impact(['scripts/value.mjs'], () => sources, event, timing).js, ['tests/value.test.mjs']);
 });
 
+test('low-risk changes use Fast on develop, release and hotfix targets', () => {
+  for (const base of ['develop', 'release/v2.2.0', 'hotfix/v2.1.2']) {
+    assert.equal(impact(['scripts/value.mjs'], sources, {...event, base}, timing).mode, 'fast', base);
+    assert.equal(impact(['.github/workflows/quality.yml'], sources, {...event, base}, timing).mode, 'full', base);
+    assert.equal(impact(['scripts/value.mjs'], sources, {...event, base, forceFull: true}, timing).mode, 'full', base);
+  }
+  assert.equal(impact(['scripts/value.mjs'], sources, {...event, base: 'master'}, timing).mode, 'full');
+});
+
 test('Queue replay plans isolated and combined scopes without claiming proven coverage', () => {
   const member = {forceFull: false}, changes = {paths: ['scripts/value.mjs'], unsupported: false};
   const low = classifyQueueRisk(changes, sources, [member]);

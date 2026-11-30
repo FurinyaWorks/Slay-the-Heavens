@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,mkdirSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
@@ -12,6 +12,33 @@ function lua(body){
  if(result.status!==0){mkdirSync('.artifacts/deck-sort-reveal-audit-20261113',{recursive:true});writeFileSync('.artifacts/deck-sort-reveal-audit-20261113/failed-regression.lua',body);}
  assert.ifError(result.error);assert.equal(result.status,0,result.stdout+result.stderr);assert.match(result.stdout,/DECK_REUSE_PASS/);
 }
+test('official deck cover cannot retire a newer hand glow or native art lease',async t=>{
+ const base=resolve('.artifacts/test-tmp');mkdirSync(base,{recursive:true});const out=mkdtempSync(join(base,'deck-covered-hand-'));
+ t.after(()=>rmSync(out,{recursive:true,force:true}));
+ buildLuaData('data',join(out,'abyss_data.lua'));buildUI(out,undefined,{officialAssets:true});
+ const preloads=readdirSync(out).filter(name=>name.endsWith('.lua')).map(name=>
+  `package.preload[${luaString(name.slice(0,-4))}]=assert(loadfile(${luaString(join(out,name).replaceAll('\\','/'))}))`).join('\n');
+ const body=(name,prelude='')=>`package.path='src/lua/?.lua;'..package.path
+${preloads}
+${prelude}
+ABYSS_COVER_CASE=${luaString(name)};dofile('tests/lua/support/hotfix_deck_covered_hand.lua')`;
+ for(const name of ['reentry-read','reentry-glow','reentry-art','reentry-hand','reject-hand'])
+  await t.test(name,()=>lua(body(name)));
+ const mutants=[
+  ['abyss_battle_card_view','local function valid()return handPaint==paint and (not current or current())end',
+   'local function valid()return true end','reentry-glow',/old hand cleanup hid the newer playable glow/],
+  ['abyss_card_display',"    if current and not current() then return nil,false end\n    local intent=NativeArtRuntime.release",
+   '    local intent=NativeArtRuntime.release','reentry-art',/old covered cleanup destroyed the new active art lease/],
+ ];
+ for(const [name,anchor,replacement,scenario,failure]of mutants)await t.test(`rejects ${scenario} without its ownership check`,()=>{
+  const source=readFileSync(`src/lua/${name}.lua`,'utf8').replaceAll('\r\n','\n');
+  assert.equal(source.split(anchor).length,2);
+  const prelude=`package.preload[${luaString(name)}]=assert(load(${luaString(source.replace(anchor,replacement))},'@cover-mutant'))`;
+  const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body(scenario,prelude)],
+   {encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});
+  assert.ifError(result.error);assert.notEqual(result.status,0,'mutant survived');assert.match(result.stdout+result.stderr,failure);
+ });
+});
 test('post-paint fast publication is limited to existing deck content and Neow text, and never trusts pre-paint readiness',()=>{
  lua(`package.path='src/lua/?.lua;'..package.path
 local Gate=require('abyss_page_reveal');local ready=true;local callback;local shown=0

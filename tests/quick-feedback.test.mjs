@@ -337,7 +337,7 @@ test('formal Quality retains required jobs and runs independently of Fork dispat
 
 test('combined Release routing retains frozen publication Full and manual-only Fork preflight',async()=>{
  const workflow=beforeForkPush('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml','utf8')).replaceAll('\r\n','\n');
- const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\r\n','\n');
+ const licenses=beforeForkPush('.github/workflows/licenses.yml',readFileSync('.github/workflows/licenses.yml','utf8')).replaceAll('\r\n','\n');
  for(const source of [workflow,licenses])assert.match(source,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*'\]/);
  const publication=workflow.indexOf('run: node scripts/release-ci.mjs verify-pr');
  assert.doesNotMatch(workflow+licenses,/node scripts\/fork-preflight\.mjs/);
@@ -367,7 +367,9 @@ test('newer failed or active dispatch invalidates older success across forks',()
 
 test('license inventory stays independent of Fork dispatch and retries on ready',()=>{
  const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\r\n','\n');
- assert.doesNotMatch(licenses,/^  admission:|needs: admission|draft == false/m);
+ const inventory=licenses.split('  inventory:\n')[1].split('  independent-ai-review:\n')[0];
+ assert.doesNotMatch(licenses,/^  admission:|needs: admission/m);
+ assert.doesNotMatch(inventory,/draft == false/);
  assert.deepEqual([...licenses.slice(licenses.indexOf('\njobs:\n')).matchAll(/^  ([\w-]+):$/gm)].map(m=>m[1]),['inventory','independent-ai-review','cancel-obsolete-queue']);
  assert.match(licenses,/types: \[opened, synchronize, reopened, ready_for_review\]/);
  assert.match(licenses,/  inventory:[\s\S]*?    permissions:\n      contents: read\n      actions: read/);

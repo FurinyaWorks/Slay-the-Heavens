@@ -1,3 +1,4 @@
+import {beforeKnownMasterBackflowSource} from '../master-backflow-source.mjs';
 import {beforeReleaseClosureFixture} from '../release-closure-fixture-source.mjs';
 import {beforeStsDetailSource,readStsDetailOwners} from '../release-sts-detail-source.mjs';
 import { entrancePredecessor } from '../ui-entrance-source.mjs';
@@ -54,9 +55,14 @@ function configLayoutMatcher(current){
  return configSourceTokens(source)===currentTokens;
  });
 }
-// Use the shared exact Release inverse only for the linked runtime owners
-// whose v2.2 presentation successors postdate the frozen combined epoch.
-const releaseRuntimeOwner=path=>path==='src/lua/abyss_battle_reward_layout.lua'||path==='src/lua/abyss_map_ui.lua';
+// These linked owners changed after the frozen combined epoch. Each inverse
+// authenticates its own complete file before returning a predecessor.
+const releaseRuntimeOwners=new Set([
+ 'src/lua/abyss_battle_reward_layout.lua','src/lua/abyss_map_ui.lua','src/lua/abyss_battle_ui.lua',
+ 'src/lua/abyss_battle_detail_bindings.lua','src/lua/abyss_battle_details.lua','src/lua/abyss_battle_render_actors.lua',
+ 'src/lua/abyss_card_display.lua','src/lua/abyss_card_skin.lua','src/lua/abyss_game_ui_navigation.lua',
+ 'src/lua/abyss_node_ui_lifecycle.lua','src/lua/abyss_lowcost_art.lua',
+]);
 const validPath=p=>p==='config/architecture.json'||/^src\/lua\/[A-Za-z0-9_-]+\.lua$/.test(p);
 function freeze(value){if(value&&typeof value==='object'&&!Object.isFrozen(value)){for(const v of Object.values(value))freeze(v);Object.freeze(value);}return value;}
 // Immutable proof records are shared by complete historical targets. Their
@@ -117,13 +123,15 @@ export function readReleaseLayoutOwners(readRawInput){
   const releaseObservations=new Map();
   return owner=>{
    const raw=readRawInput(owner);
-   if(!releaseRuntimeOwner(owner))return raw;
-   const uniform=typeof raw==='string'&&
-    (raw===normalize(raw)||raw===normalize(raw).replaceAll('\n','\r\n'));
-   const observed=uniform?normalize(raw):raw;
+   if(!releaseRuntimeOwners.has(owner))return raw;
+   const text=typeof raw==='string'?normalize(raw):undefined;
+   const uniform=text!==undefined&&!text.includes('\r')&&(raw===text||raw===text.replaceAll('\n','\r\n'));
+   const observed=uniform?text:raw;
    if(releaseObservations.has(owner))
     assert(observed===releaseObservations.get(owner),'combined linked owner identity: '+owner+' changed during Release replay');
    else releaseObservations.set(owner,observed);
+   if(text!==undefined&&!uniform)return raw;
+   if(owner==='src/lua/abyss_lowcost_art.lua')return uniform?beforeKnownMasterBackflowSource(owner,raw):raw;
    return beforeReleaseClosureFixture(owner,raw);
   };
 }

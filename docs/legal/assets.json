@@ -11134,6 +11134,30 @@
       "lfs": true,
       "storage": "ci-media-lfs-v1",
       "sourceCommit": "d96c9f0d7958148ec1bb027f14a3214da81d06b4"
+    },
+    "docs/evidence/native-ui-ab-20261111/sdk-A.json.gz": {
+      "category": "project-ci-history-evidence",
+      "sha256": "9bf541289af8c8143a3c607725d60bb36ef330a1793731687725e4015588189c",
+      "bytes": 921267,
+      "lfs": true,
+      "storage": "ci-media-lfs-v1",
+      "sourceCommit": "3a061a76b5eb917ac0f4213c01a9cbafd28d1824"
+    },
+    "docs/evidence/native-ui-ab-20261111/sdk-diff.json.gz": {
+      "category": "project-ci-history-evidence",
+      "sha256": "609e6a500e7099fb12b8cd5ccc8a07fa868907113fb09a6a932cf8aedb3c103c",
+      "bytes": 921257,
+      "lfs": true,
+      "storage": "ci-media-lfs-v1",
+      "sourceCommit": "3a061a76b5eb917ac0f4213c01a9cbafd28d1824"
+    },
+    "docs/evidence/native-ui-ab-20261111/sdk-tween.json.gz": {
+      "category": "project-ci-history-evidence",
+      "sha256": "bcc45e726426f3ab5f857d28be6aebcd90843c4bebabe02cec26395afc0f76c3",
+      "bytes": 1131891,
+      "lfs": true,
+      "storage": "ci-media-lfs-v1",
+      "sourceCommit": "3a061a76b5eb917ac0f4213c01a9cbafd28d1824"
     }
   }
 }
