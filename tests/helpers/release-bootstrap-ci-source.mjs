@@ -2,6 +2,7 @@ import {beforeKnownMasterBackflowSource} from './master-backflow-source.mjs';
 import {readStsDetailOwners} from './release-sts-detail-source.mjs';
 import {assertCurrentJsInventory,assertCurrentLuaInventory,assertIntegrationSuccessorsCurrent,beforePreflightSource,exactReviewedBuildInput,beforeM05ShopCiSource,assertDevelopBackflowCurrent,authenticateDevelopBackflow,developBackflowOwns,readHistoricalPreflightInput} from './fork-preflight-source.mjs';
 import {beforeCloseoutReviewedDeckBuild,beforeCloseoutRunHudBuild} from './closeout-current-backflow-source.mjs';
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import {beforeInputRetirement} from './input-retirement-source.mjs';
 import {beforeRunHudMapIcon,beforeRunHudDeckLabel} from './run-hud-successors.mjs';
 // CI-only complete bootstrap continuation. No gameplay source or production projector.
@@ -92,11 +93,18 @@ function beforeRunHudDiskInput(path,source,read){
  source=beforeRunHudMapIcon(path,source);
  if(path!=='scripts/deck-ui-layout.mjs'&&path!=='tests/node-ui-layout.test.mjs')return source;
  const deck=path==='scripts/deck-ui-layout.mjs';
- if(!deck)source=beforeInputRetirement(path,source);
+ const raw=source;
+ if(!deck)source=beforeInputRetirement(path,beforeHotfixNodeDestroy(path,source));
  // Deck backflow authenticates the raw owner against its fresh reread before undoing the label.
  if(developBackflowOwns(path))assertDevelopBackflowCurrent(path,deck?beforeRunHudDeckLabel(source):source);
  // Authenticate the linked raw #1080 owners before reaching the frozen Deck view.
- source=authenticateDevelopBackflow(path,source,readStsDetailOwners(owner=>read(owner,'utf8')));
+ const readOwner=readStsDetailOwners(owner=>{
+  const live=read(owner,'utf8');
+  if(deck||owner!==path)return live;
+  assert.equal(live,raw,'fresh Run HUD node layout owner');
+  return beforeInputRetirement(path,beforeHotfixNodeDestroy(path,live));
+ });
+ source=authenticateDevelopBackflow(path,source,readOwner);
  if(deck)return exactReviewedBuildInput(path,()=>beforeCloseoutReviewedDeckBuild(path,source));
  assert(!source.includes('\r\r\n'),'fresh Run HUD source: '+path);
  const lf=norm(source),hashBlob=s=>createHash('sha1').update(`blob ${Buffer.byteLength(s)}\0`).update(s).digest('hex');
