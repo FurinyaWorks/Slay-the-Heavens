@@ -142,7 +142,18 @@ const pageRevealContinuation = {
   gitBlob: '9ef23fdb2e68b008903ade8eef3575789bb651a8',
 };
 
+// The storage-only migration also admits the original published backflow sources.
+const nativeUiStorageSuccessors = new Map([
+  ['.gitattributes', {sha256:'d72d52c8765bb4e3133fa12630f6af149cb59e2eb42afcea961cb60428919ec1',gitBlob:'b601e2fd0605397ab910307762fa36888abc3bbe'}],
+  ['config/ci-media-lfs.json', {sha256:'ab0b40141201fef8b4137a12d2c96b32bd85021b19e164d8f3572e6381d268c0',gitBlob:'20e4568900a25bff95391c7eecc9d73533711290'}],
+  ['docs/legal/assets.json', {sha256:'4645b6d8c46cd32e632ef778523f538a036f59c37033d5a77a20bac5055ef540',gitBlob:'1dc2175ee582821716fe950e37968c94751e2520'}],
+  ['scripts/ci-media-lfs.mjs', {sha256:'f583fc8acf578976ca9c0f6f5d6e07c8f47da48db1962d6cc3242a08baaffcaa',gitBlob:'5fe593972def88f6ecae535351fb226ec3496bac'}],
+  ['tests/ci-reviewed-lfs.test.mjs', {sha256:'16bf7f9ba203c480e2c5793799551a624231e1e53c0cbb7cd50c3f713e3524d9',gitBlob:'867bd3d34f5924e5eb2c66ca82e919dfbc0acbd2'}],
+]);
+
 function matchesSuccessor(path, source, original) {
+  const storageSuccessor = nativeUiStorageSuccessors.get(path);
+  if (storageSuccessor && exactSourceMatches(source, storageSuccessor)) return true;
   if (exactSourceMatches(source, original)) return true;
   if (path === 'docs/legal/assets.json' && exactSourceMatches(source, {sha256:'a31ebb2c1d348da1fab24af5cbc07ad6c957867a15b3e32caf85c9fbe2e3ac46',gitBlob:'16fe8d2ffd88f40698f7161f7aad8adfe25d0855'})) return true;
   if (path === pageRevealContinuation.path && exactSourceMatches(source, pageRevealContinuation)) return true;
