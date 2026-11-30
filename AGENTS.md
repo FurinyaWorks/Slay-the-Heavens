@@ -30,6 +30,7 @@
 - 开工先核对任务、同范围分支、PR 和脏文件。旧分支取证和接续见 [2.0 重建交接](docs/versions/V2-RELEASE-HANDOFF.md)。用 Conventional Commits，正式 PR 从主仓短分支指向 `develop`。可信协调者核实真实独立会话，以原生 COMMENTED Review 绑定 HEAD、BASE 和合并树。用 `npm run merge:auto -- <PR> <GitHub-Review-ID>` 挂起，经 Required Checks、严格基线和原生队列 Full 后 squash。暂停用同一入口 `--pause` 并读回。master 只接发布，release 从 develop、hotfix 从 master 切出。每次合入 master 后通过 [回流 PR 和祖先检查](docs/PUBLISHING.md#release-与-hotfix-回流结项)完整回流 develop，再结项。主仓集成和发布见 [CI](docs/CI.md)。不恢复旧任务锁。
 - **先分支、后 PR**：实现与基本验证完成、明确审批已取得、依赖已落地并可评审合并后才提 PR。任务占位、HOLD 和长期探索留在 Backlog；不成熟的既有 PR 关闭并保留分支/来源。Draft 用于 Owner 明确要求的提前协作评审或冻结留痕，具体收口见[任务执行](docs/TASK_EXECUTION.md#pr-生命周期)。
 - 所有 AI 提交后按[异步交接](docs/CI.md#异步交接与失败对账)记录一次精确 CI 身份，沿用已接入的 GitHub 回调。成功静默，只报告当前真实失败，禁止守候或轮询 CI。
+- 在支持收工 hook 的环境中，所有主、子 Agent 用 hook 自动运行项目声明的必要轻量检查，包括适用的类型检查、静态检查和定向单元测试。Codex 对主 Agent 用 `Stop`，对子 Agent 用 `SubagentStop`。全部通过时 hook 零输出。失败时阻止本次结束，仅将精简错误带回上下文，修复后重跑。
 - 任务收尾按 [分支生命周期](docs/BRANCH_LIFECYCLE.md#分支出口agent-的最小收口协议definition-of-done) 选择 DELIVERED_VERIFIED / SUPERSEDED / FROZEN / DISCARDED，记录固定 SHA、继任者、责任人和证据；仅入队或已关闭 PR 不等于交付。合并后核对分支没有新工作，保留可恢复历史并清理自己的干净工作树和分支；脏树与独立提交保留。每日云端巡检只发现未收口异常，不代替执行 Agent。版本与不可移动的注释 Tag 按 [PUBLISHING](docs/PUBLISHING.md)，不自动发版或创建归档 Tag。
 
 ## 授权与验收边界
