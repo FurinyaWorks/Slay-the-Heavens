@@ -534,6 +534,45 @@ test('unobserved head identities keep different or unknown commits independent',
   }
 });
 
+test('a moved ref stays protected without claiming the stale PR or another fork as the same slice', () => {
+  const target = ref(main, 'develop');
+  const { rows, wip } = branchInventory([
+    snapshot(main, [branch('fix/moved', next)], [
+      pr(71, ref(main, 'fix/moved'), target),
+      pr(72, ref(forkA, 'fix/moved', next), target)
+    ]),
+    snapshot(forkA, [branch('fix/moved', next)]),
+    snapshot(forkB, [branch('fix/moved', next)])
+  ], main, 2);
+  const [moved, exact, mirror] = rows;
+  assert.equal(moved.category, 'open-develop-pr');
+  assert.equal(needsBranchAge(moved), false);
+  assert.equal(moved.develop_slice, null);
+  assert.notEqual(exact.develop_slice, null);
+  assert.equal(mirror.develop_slice, exact.develop_slice);
+  assert.equal(wip.develop_open_pr_sources, 2);
+  assert.equal(wip.main_develop_open_pr_branches, 1);
+  assert.equal(wip.unresolved_main_develop_refs, 1);
+  assert.equal(wip.pause_new_nonurgent, true);
+  assert.deepEqual(wip.unobserved_develop_open_prs.map(row => row.number), [71]);
+});
+
+test('unknown PR or inventory hashes remain separate without unprotecting an open head', () => {
+  const target = ref(main, 'develop');
+  for (const [observed, recorded] of [[sha, null], [null, sha], [null, null]]) {
+    const { rows: [row], wip } = branchInventory([snapshot(main, [branch('fix/unknown', observed)], [
+      pr(71, ref(main, 'fix/unknown', recorded), target),
+      pr(72, ref(main, 'fix/unknown', recorded === null ? null : next), target)
+    ])], main, 2);
+    assert.equal(row.category, 'open-develop-pr');
+    assert.equal(needsBranchAge(row), false);
+    assert.equal(row.develop_slice, null);
+    assert.equal(wip.main_develop_open_pr_branches, 1);
+    assert.equal(wip.develop_open_pr_sources, 2);
+    assert.deepEqual(wip.unobserved_develop_open_prs.map(row => row.number), [71, 72]);
+  }
+});
+
 test('a pinned same-repository commit does not join independent open branches', () => {
   const target = ref(forkA, 'develop');
   const { rows, wip } = branchInventory([

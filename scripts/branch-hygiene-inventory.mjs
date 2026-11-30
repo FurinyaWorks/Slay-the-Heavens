@@ -13,7 +13,12 @@ function lastPrActivity(matches) {
 }
 
 function activeDevelopRefs(rows, owners, forkRoles) {
-  const ordinary = rows.filter(row => row.ordinary_branch && shaPattern.test(row.sha));
+  const exactDevelopHead = row => (owners.get(repoKey(row.repository, row.branch)) ?? []).some(({ pr }) =>
+    pr.state === 'open' && pr.base?.ref === 'develop' && pr.head.sha === row.sha);
+  // Ref and PR inventories may be read at different moments. Do not use a
+  // protected-but-unmatched PR head as a mirror or a WIP identity witness.
+  const ordinary = rows.filter(row => row.ordinary_branch && shaPattern.test(row.sha) &&
+    (!row.open_develop_head || exactDevelopHead(row)));
   const byBranch = new Map();
   const byCommit = new Map();
   const groups = new Map();
@@ -136,14 +141,14 @@ export function branchInventory(repositories, mainRepo, dynamicLimit = null) {
     };
   }));
 
-  const inventoryRefs = new Set(rows.map(row => repoKey(row.repository, row.branch)));
+  const inventoryRefs = new Map(rows.map(row => [repoKey(row.repository, row.branch), row.sha]));
   const unobserved = allPrs.flatMap(({ repo, pr }) => {
     if (pr.state !== 'open' || pr.base?.ref !== 'develop') return [];
     const headRepo = pr.head?.repo?.full_name;
     const headRef = pr.head?.ref;
     const headSha = pr.head?.sha ?? null;
     const refKey = headRepo && headRef ? repoKey(headRepo, headRef) : null;
-    if (refKey && inventoryRefs.has(refKey)) return [];
+    if (refKey && shaPattern.test(headSha) && inventoryRefs.get(refKey) === headSha) return [];
     return [{
       repository: repo, number: pr.number, head_repository: headRepo ?? null,
       head_ref: headRef ?? null, head_sha: headSha,
@@ -157,8 +162,9 @@ export function branchInventory(repositories, mainRepo, dynamicLimit = null) {
   const mirrors = [...activeRefs].filter(row => !row.open_develop_head);
   for (const row of mirrors.filter(needsBranchAge)) row.category = 'duplicate-open-pr-ref';
   const unresolved = rows.filter(row => row.ordinary_branch && !activeRefs.has(row) &&
-    (needsBranchAge(row) || row.category === 'open-pr-base' || row.category === 'protected'));
-  const ordinaryMain = [...activeRefs].filter(isMain).length;
+    (row.open_develop_head || needsBranchAge(row) || row.category === 'open-pr-base' || row.category === 'protected'));
+  const ordinaryMain = rows.filter(row => isMain(row) && row.ordinary_branch &&
+    (row.open_develop_head || activeRefs.has(row))).length;
   const effective = dynamicLimit === null ? null : Math.min(dynamicLimit, mainDevelopCap);
   const wip = {
     main_develop_open_pr_branches: ordinaryMain,
