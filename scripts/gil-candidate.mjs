@@ -109,10 +109,13 @@ async function preflight() {
       `GIL SHA-256: \`${existing.gilSha256}\`\n`);
     return;
   }
+  // A frozen manual controller can only look up its original request name.
+  // Keep that upload identity for the exact trigger migration in either order.
+  const archiveRequest = release ? releaseRequestBeforeTriggerChange(request, checks) ?? request : request;
   appendFileSync(process.env.GITHUB_OUTPUT, [
     'build=true', `archive=${Boolean(release)}`, `base_sha256=${request.baseSha256}`, `work_key=${request.configuration.workKey}`,
-    `tool_commit=${toolCommit}`, `request_id=${request.id}`, `release_version=${target.version ?? ''}`,
-    `artifact_name=${artifactName(request)}`, ...(checks ? [`quality_run=${checks.quality}`, `licenses_run=${checks.licenses}`,
+    `tool_commit=${toolCommit}`, `request_id=${archiveRequest.id}`, `release_version=${target.version ?? ''}`,
+    `artifact_name=${artifactName(archiveRequest)}`, ...(checks ? [`quality_run=${checks.quality}`, `licenses_run=${checks.licenses}`,
       `quality_attempt=${checks.qualityAttempt}`, `quality_checkout_artifact=${checks.qualityCheckoutArtifact}`] : []),
   ].join('\n') + '\n');
 }

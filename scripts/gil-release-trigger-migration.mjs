@@ -1,10 +1,10 @@
 import {releaseBuildRequest} from './gil-candidate-preflight.mjs';
 
 // The unified controller at 341fb0fb and the diagnostic-push-only controller
-// differ in the trigger list and in archive lookup and readback verification.
+// differ in the trigger list and in archive naming, lookup and readback verification.
 // Recognize those exact policy bytes. A later build-policy edit earns a new key.
 const migration = [
-  ['03808ddb78683f4749a496350339f5c2622891475e543867766c470f24a5b3e7', '8e7e43a82c7db1c047971cd33d0a3f2524254ccc60e1a7abeeac351588fc8977'],
+  ['03808ddb78683f4749a496350339f5c2622891475e543867766c470f24a5b3e7', '6189f4e35289d4b8d83112647319cfb243ee17ba7027303ec604e7da4f1bd682'],
   ['18480ebbad596343e5342c75935d24e165610406220f2e5264e54ad397434a26'],
   ['d02481b885efb0aa4e86951dab8c86fdc28864c4e463bae9b6dc6d0fcb86f7f2'],
   ['842f2def14a7d793ee0b714201f096679d1dc5a8ae31c8d5e72bf735979d9588', '121196f3ace161e8dc8e3ab36343a18dbde9ac635a372e9cead173686a7d0411'],
