@@ -11,9 +11,9 @@ import { sha256 } from '../../scripts/evidence-files.mjs';
 import { architectureSources } from '../../scripts/lua-quality-metrics.mjs';
 import { collectArchitectureMetrics, compareTrackedDirectories, summarizeDependencies, summarizeDirectories } from '../../scripts/quality-architecture-metrics.mjs';
 
-function graphInputs(sources, layers) {
+function graphInputs(sources, layers, deferredImports = []) {
   const { byModule, sourcePaths } = architectureSources(sources);
-  const architecture = analyzeSources(byModule, { layers }, { generated: '' }, sourcePaths);
+  const architecture = analyzeSources(byModule, { layers, deferredImports }, { generated: '' }, sourcePaths);
   const snapshot = qualitySnapshot({ modules: [] }, architecture, []);
   return { architecture, sourcePaths, snapshot, dependencies: snapshot.dependencies, cycles: snapshot.cycles };
 }
@@ -165,24 +165,37 @@ test('the opt-in report keeps native evidence and its observed failure, and reje
   };
   const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   git(['init', '-q', '--object-format=sha1']);
-  const path = 'src/lua/abyss_actor.lua', text = 'return {}\n', layers = { abyss_actor: 'core' };
-  write(path, text);
+  const path = 'src/lua/abyss_actor.lua', combat = 'src/lua/abyss_combat.lua';
+  const layers = { abyss_actor: 'core', abyss_combat: 'core' };
+  const deferredImports = [{ from: 'abyss_actor', to: 'abyss_combat' }];
+  const sources = {
+    [path]: 'return function()\n local combat = require("abyss_combat")\n return combat, require("abyss_combat")\nend\n',
+    [combat]: 'return require("abyss_actor")\n',
+  };
+  for (const [file, source] of Object.entries(sources)) write(file, source);
   const inputs = Object.fromEntries(['.luacheckrc', 'config/lua-tools.json', 'config/architecture.json',
     'config/luacheck-baseline.json', 'scripts/check-architecture.mjs', 'scripts/check-lua-static.mjs',
     'scripts/lua-quality-metrics.mjs', 'scripts/check-engineering-quality.mjs', 'scripts/check-engineering.mjs',
     'package.json', 'package-lock.json'].map(file => {
-    const bytes = file === 'config/architecture.json' ? JSON.stringify({ layers }) : readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+    const bytes = file === 'config/architecture.json' ? JSON.stringify({ layers, deferredImports }) : readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
     write(file, bytes);
     return [file, sha256(bytes)];
   }));
   for (const file of ['config/engineering-quality-baseline.json', 'config/engineering-quality-policy.json']) write(file, '{}\n');
   git(['add', '.']);
   git(['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'quality evidence']);
-  const { snapshot, architecture } = graphInputs({ [path]: text }, layers);
-  snapshot.modules = [{ file: path, sha256: sha256(text), functions: [{ complexity: 1 }] }];
+  const { snapshot, architecture } = graphInputs(sources, layers, deferredImports);
+  assert.deepEqual(architecture.errors, []);
+  snapshot.modules = [
+    { file: path, sha256: sha256(sources[path]), functions: [{ complexity: 1 }, { complexity: 1 }] },
+    { file: combat, sha256: sha256(sources[combat]), functions: [{ complexity: 1 }] },
+  ];
+  const [cycle] = snapshot.cycles;
+  assert.deepEqual(cycle.members, ['abyss_actor', 'abyss_combat']);
+  assert.deepEqual(cycle.edges.filter(edge => edge.from === 'abyss_actor').map(edge => edge.line), [2, 3]);
   const native = { revision: git(['rev-parse', 'HEAD']), schemaVersion: 1, mode: 'report-only', status: 'reported',
     errors: [], snapshot, architecture, inputs, baselineSha256: sha256('{}\n'), activePolicy: { sha256: sha256('{}\n') },
-    coverage: { modules: 1, functions: 0, measurements: 1, expectedMeasurements: 1 },
+    coverage: { modules: 2, functions: 1, measurements: 3, expectedMeasurements: 3 },
     tools: { parser: 'luaparse@0.3.1', luacheck: { version: '1.2.0', sha256: JSON.parse(read('config/lua-tools.json'))[process.platform].sha256 } } };
   const nativeFile = 'build/engineering-quality.json', reportFile = 'build/quality-architecture.json';
   write(nativeFile, JSON.stringify(native));
@@ -196,6 +209,8 @@ test('the opt-in report keeps native evidence and its observed failure, and reje
   assert.equal(report().status, 'failed');
   assert.equal(report().native.callerExitCode, 17);
   assert.equal(report().structure.graphSourceRevision, native.revision);
+  assert.deepEqual(report().structure.graph.cycles,
+    [{ size: 2, members: cycle.members, knownDomains: ['Combat'], unknownMembers: 0 }]);
   assert.equal(run('0').status, 0);
   assert.equal(report().status, 'reported');
   assert.equal(run('bad').status, 1);
@@ -203,6 +218,9 @@ test('the opt-in report keeps native evidence and its observed failure, and reje
     [path, 'return {unexpected=true}\n', /source inventory/],
     ['.luacheckrc', 'return {}\n', /differs from Git/],
     [nativeFile, JSON.stringify({ ...native, revision: 'a'.repeat(40) }), /revision/],
+    ...[[], [{ ...cycle, edges: cycle.edges.slice(1) }],
+      [{ ...cycle, edges: [{ ...cycle.edges[0], from: 'abyss_combat', to: 'abyss_actor' }, ...cycle.edges.slice(1)] }],
+    ].map(cycles => [nativeFile, JSON.stringify({ ...native, snapshot: { ...snapshot, cycles } }), /SCC snapshot differs/]),
   ]) {
     const original = read(file);
     write(file, changed);

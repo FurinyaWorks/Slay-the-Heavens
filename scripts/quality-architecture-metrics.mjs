@@ -159,7 +159,7 @@ export function collectArchitectureMetrics({ revision, sources, architecturePoli
 async function reportStructure(native, revision, nativeExitCode) {
   const { qualityContract } = await import('./check-engineering-quality.mjs');
   const { matchesEngineeringReport, ordinaryWarningEvidenceIssue } = await import('./engineering-quality-evidence.mjs');
-  const { architectureSources, discoverSources } = await import('./lua-quality-metrics.mjs');
+  const { architectureSources, dependencyCycles, discoverSources } = await import('./lua-quality-metrics.mjs');
   const { architecture, snapshot } = native ?? {};
   if (!matchesEngineeringReport(native, revision)
     || (native.status === 'failed' && nativeExitCode === 0) || architecture?.schemaVersion !== 1
@@ -206,8 +206,12 @@ async function reportStructure(native, revision, nativeExitCode) {
   }
   const dependencies = [...new Set(architecture.edges.map(edge => JSON.stringify([edge.from, edge.to])))].sort();
   if (!Array.isArray(snapshot.dependencies)
-    || !isDeepStrictEqual(snapshot.dependencies.map(edge => JSON.stringify(edge)).sort(), dependencies)
-    || !Array.isArray(snapshot.cycles)) throw new Error('Native quality dependency snapshot differs');
+    || !isDeepStrictEqual(snapshot.dependencies.map(edge => JSON.stringify(edge)).sort(), dependencies)) {
+    throw new Error('Native quality dependency snapshot differs');
+  }
+  if (!isDeepStrictEqual(snapshot.cycles, dependencyCycles(architecture.nodes, architecture.edges))) {
+    throw new Error('Native quality SCC snapshot differs from architecture edges');
+  }
   const functions = snapshot.modules.reduce((total, row) => total + row.functions.length, 0);
   const { coverage } = native;
   if (coverage?.modules !== nodes.length || coverage.functions !== functions - nodes.length
