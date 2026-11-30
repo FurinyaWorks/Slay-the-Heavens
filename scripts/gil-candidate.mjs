@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { api, artifactName, buildOnlyRequest, candidateTarget, digest, encoderSha256, releaseBuildRequest, releaseBuildTarget,
   GateError, profile, repository, requireGate, sha, toolCommit, validationTarget, verifySource } from './gil-candidate-preflight.mjs';
+import { releaseRequestBeforeTriggerChange } from './gil-release-trigger-migration.mjs';
 import { assertFullMatches, verifyGilArtifact } from './runtime-baseline/release-performance-artifacts.mjs';
 import { githubRequest } from './release-ci.mjs';
 import { hostedGilReceipt } from './hosted-gil-receipt.mjs';
@@ -20,6 +21,13 @@ const moduleAt = (root, path) => import(pathToFileURL(resolve(root, path)).href)
 
 export async function findReleaseArtifact(request, checks, nowRun, lookup = api,
     verify = (id, target) => verifyGilArtifact(githubRequest, id, target)) {
+  const current = await findNamedReleaseArtifact(request, checks, nowRun, lookup, verify);
+  if (current) return current;
+  const previous = releaseRequestBeforeTriggerChange(request, checks);
+  if (previous) return findNamedReleaseArtifact(previous, checks, nowRun, lookup, verify);
+}
+
+async function findNamedReleaseArtifact(request, checks, nowRun, lookup, verify) {
   const name = artifactName(request);
   const { artifacts, total_count: count } = await lookup(`actions/artifacts?name=${encodeURIComponent(name)}&per_page=100`);
   requireGate(Array.isArray(artifacts) && count === artifacts.length, 'Could not enumerate matching GIL Artifacts.');
@@ -40,10 +48,14 @@ export async function findReleaseArtifact(request, checks, nowRun, lookup = api,
   requireGate(accepted.length <= 1, 'More than one successful Artifact matches this release build.');
   requireGate(accepted.length === 1 || !expired, 'The existing GIL Artifact expired. Freeze new candidate evidence before building.');
   if (!accepted.length) return;
-  const { binding } = await verify(accepted[0],
+  const { binding, manifest } = await verify(accepted[0],
     { branch: request.branch, head: request.sourceSha, version: request.version.slice(1) });
-  requireGate(binding.custody === request.custody, 'Existing GIL does not use the unified build custody.');
+  requireGate(binding.id === accepted[0] && binding.name === name && binding.custody === request.custody,
+    'Existing GIL does not match the selected archive or unified build custody.');
   assertFullMatches(binding, { runId: checks.quality, attempt: checks.qualityAttempt, checkoutArtifactId: checks.qualityCheckoutArtifact });
+  if (request.configuration) requireGate(manifest.baseSha256 === request.baseSha256 && manifest.toolCommit === request.toolCommit &&
+    manifest.encoderSha256 === request.encoderSha256 && manifest.parameters.workKey === request.configuration.workKey &&
+    manifest.sourceChecks.licensesRun === checks.licenses, 'Existing GIL does not match the current production request and Licenses run.');
   return binding;
 }
 
@@ -97,10 +109,13 @@ async function preflight() {
       `GIL SHA-256: \`${existing.gilSha256}\`\n`);
     return;
   }
+  // A frozen manual controller can only look up its original request name.
+  // Keep that upload identity for the exact trigger migration in either order.
+  const archiveRequest = release ? releaseRequestBeforeTriggerChange(request, checks) ?? request : request;
   appendFileSync(process.env.GITHUB_OUTPUT, [
     'build=true', `archive=${Boolean(release)}`, `base_sha256=${request.baseSha256}`, `work_key=${request.configuration.workKey}`,
-    `tool_commit=${toolCommit}`, `request_id=${request.id}`, `release_version=${target.version ?? ''}`,
-    `artifact_name=${artifactName(request)}`, ...(checks ? [`quality_run=${checks.quality}`, `licenses_run=${checks.licenses}`,
+    `tool_commit=${toolCommit}`, `request_id=${archiveRequest.id}`, `release_version=${target.version ?? ''}`,
+    `artifact_name=${artifactName(archiveRequest)}`, ...(checks ? [`quality_run=${checks.quality}`, `licenses_run=${checks.licenses}`,
       `quality_attempt=${checks.qualityAttempt}`, `quality_checkout_artifact=${checks.qualityCheckoutArtifact}`] : []),
   ].join('\n') + '\n');
 }

@@ -726,6 +726,8 @@ const unifiedReleaseTestCurrent=Object.freeze({
 });
 const unifiedArchiveTest='tests/release-archive.test.mjs';
 const unifiedArchiveBinding=['9b66cbebd92e9074939e6ba92179a63f15cd2474a867fe3c2c9c9feff29dab5c','cfe7c7416a1a02b4e7af76d51f514df3a978b573'];
+const gilReleaseReuseTest='tests/gil-release-reuse.test.mjs';
+const gilReleaseReuseBinding=['a73626f8ce6bfda245eaa81a7c23d265732a837226a6f2f02c509bcc253640b3','0fffb20b548180a7732f9ab7d579f333246bf384'];
 function beforeUnifiedReleaseInventory(paths,read){
  const count=paths.filter(path=>path===unifiedArchiveTest).length;
  const live=paths.includes(gilCandidateTest)&&exactCheckoutSource(read(gilCandidateTest,'utf8'),unifiedReleaseTestCurrent[gilCandidateTest]);
@@ -866,7 +868,15 @@ function beforeMasterBackflowInventory(paths,bindings,changedTest,read){
  return paths.filter(path=>!Object.hasOwn(bindings,path));
 }
 export function beforeReleaseAdditionalInventory(paths,kind,read=readFileSync){
- if(kind==='js')paths=beforeMasterBackflowInventory(beforeUnifiedReleaseInventory(paths,read),masterBackflowJsTests,gilCandidateTest,read);
+ if(kind==='js'){
+  const count=paths.filter(path=>path===gilReleaseReuseTest).length;
+  if(count){
+   assert.equal(count,1,'complete current raw discovery inventory: '+gilReleaseReuseTest);
+   assert(exactCheckoutSource(read(gilReleaseReuseTest,'utf8'),gilReleaseReuseBinding),'fresh added inventory source: '+gilReleaseReuseTest);
+   paths=paths.filter(path=>path!==gilReleaseReuseTest);
+  }
+  paths=beforeMasterBackflowInventory(beforeUnifiedReleaseInventory(paths,read),masterBackflowJsTests,gilCandidateTest,read);
+ }
  paths=beforeM05BackflowInventory(paths,kind,(path,encoding)=>beforeCurrentReplayFixes(path,beforeUiEntranceWitness(path,read(path,encoding))));
  for(const [path,sha] of Object.entries(newerTests[kind])){
   const count=paths.filter(candidate=>candidate===path).length;
@@ -904,7 +914,7 @@ export function beforeShopEntryInventory(paths,kind,read=readFileSync){
 export function assertCurrentJsInventory(paths,preceding,read=readFileSync){
  // These tests remain mandatory in live Full. Only exact authenticated
  // successor paths can be omitted from the older replay inventory.
- for(const path of [...Object.keys(currentReleaseTests),unifiedArchiveTest])
+ for(const path of [...Object.keys(currentReleaseTests),unifiedArchiveTest,gilReleaseReuseTest])
   assert.equal(paths.filter(candidate=>candidate===path).length,1,'complete current raw discovery inventory: '+path);
  const readCurrent=read;
  read=(path,...args)=>{

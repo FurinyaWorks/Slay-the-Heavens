@@ -2,7 +2,7 @@
 
 **GIL build** 是正式有声候选的唯一构建入口。每轮以主仓 `release/vX.Y.Z` 或 `hotfix/vX.Y.Z` 的冻结 HEAD 为源码。先运行 `node scripts/release-ci.mjs freeze <分支> <完整HEAD>`，等待 Hosted Quality Full 成功。用 **Licenses** 在同一分支手动运行默认审计，确认 `inventory` 与实际 checkout 都对应同一 SHA。
 
-在主仓 Actions 的 **GIL build** 运行摘要核对冻结分支和完整源码 SHA，取得正式 Artifact 链接和 GIL SHA-256。自动构建尚未运行时，在同一工作流点 **Run workflow**，选择已冻结的 `release/vX.Y.Z` 或 `hotfix/vX.Y.Z` 分支。工作流从该 ref 复核完整 SHA，无额外输入。复跑前先查同一源码的已有成功归档，沿用该次构建的工件 ID 和摘要。
+冻结分支的 Hosted Quality Full 或手动 Licenses 完成后，**GIL build** 自动检查两项证据。等待自动构建或已有工件的复用结果，在运行摘要核对冻结分支、完整源码 SHA、正式 Artifact 链接和 GIL SHA-256。需要手动恢复时，在已包含 **GIL build** 的冻结分支运行该工作流。工作流从该 ref 复核完整 SHA，无额外输入。日常分支和正式发布线的 push 已退出构建入口，专用诊断分支保留按 push 触发。复跑前先查同一源码的已有成功归档，沿用该次构建的工件 ID 和摘要。
 
 构建使用[已发布的 v2.1.1 GIL](https://github.com/FurinyaWorks/Slay-the-Heavens/releases/tag/v2.1.1) 作为固定运行时起点，核对归档来源和实际字节。Windows Hosted Runner 使用锁定的 MCP 提交、v3 生产精绘和原生音频预设，重建 Lua、原生 UI 和结算/BGM 图，审计脚本、模板、节点图及其余继承容器段。构建回执默认使用 `offline-candidate` 标识。维护者可以设置仓库变量 `GIL_PRODUCTION_WORK_KEY` 指定回执标识。实际作品身份由 Owner 根据平台回执确认，底图和音频/资源授权范围见 [LICENSE-SCOPE.md](../LICENSE-SCOPE.md)。
 
