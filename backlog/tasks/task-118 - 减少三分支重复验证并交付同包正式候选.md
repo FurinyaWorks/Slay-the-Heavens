@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-29 13:10'
-updated_date: '2026-11-29 13:11'
+updated_date: '2026-11-30 03:00'
 labels: []
 dependencies: []
 documentation:
@@ -45,3 +45,11 @@ ordinal: 226000
 3. 分片复验和独立审查，按正式 PR 和 Ruleset 顺序逐步落地。先验证替代准入与陈旧证据拒绝，再撤队列，最后收敛普通 push Full。
 4. 沿现有 Release Plan 用真实版本验证各项证据与指标。
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-30 续接：#1184 本地实现 978c86cc34e4fbc98e58c1283b942a7883fe8a33 基于原 c72c13ae，从实际冻结 sourceCommit 读取批准索引和图片，两个工作目录同口径，换设计提交、脏索引和未跟踪图片拒绝。精确实现的直接验收 18/18、指引 15/15、构建卡面 27 通过及 1 原条件跳过。正式包 Windows 原下载目录、同次官方启动及手机验收待真实候选。#1183 双向工件复用在本地 5ee36f99a40477761b6f2472db306e1ea1969a79，实际控制器入口离线两向命中同一模拟工件、第二次不编译，改变 work-key 拒绝旧工件。两片等待 #1192 后按实际最终基线独审与准入。
+
+旧入口对账：#1016 的发布/冻结及人工同包验收治理保留预合 aeb7b32b5798222f4d9f9131bd4870fa5d83ca5b；#1014 的获批本地正式原包归档和 #1059 的独立提测仍有独有范围，走同一 GIL 控制器顺序接续。#1025 保留批准和分片记录，旧 Hosted 控制器由 #1046 接续。#1029 已有三项等价历史证据回流，仍按原 PR 固定基线复核未接路径。#1018 的 Windows pack 实际失败及保留范围续在 TASK-74.20。
+<!-- SECTION:NOTES:END -->
