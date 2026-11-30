@@ -1412,6 +1412,36 @@ const retirementReplayContinuations=Object.freeze([
  }
 ]);
 
+const currentLayoutRuntimeContinuation=Object.freeze({
+ "path": "tests/helpers/combined-epoch/source-epoch-runtime.mjs",
+ "beforeSha256": "fa5b3a2714d4b6cb6bbbed9d97acd96c2cef18ade3a060ab4daa1ae76f3bf9cb",
+ "beforeBlob": "cc0c23f7c8fe27d5a697099b2d43beeb0d57c2d4",
+ "afterSha256": "4b02ec6b0d6244bcb5ca4fee518e934a2f032029b5dd44008813b1708af01bee",
+ "afterBlob": "8c2310bd544188b7ecc469806b1745eaeb1f4d90",
+ "hunks": [
+  {
+   "at": 0,
+   "before": "import {beforeReleaseClosureFixture} from '../release-closure-fixture-source.mjs';",
+   "after": "import {beforeKnownMasterBackflowSource} from '../master-backflow-source.mjs';\nimport {beforeReleaseClosureFixture} from '../release-closure-fixture-source.mjs';"
+  },
+  {
+   "at": 56,
+   "before": "}\n// Use the shared exact Release inverse only for the linked runtime owners\n// whose v2.2 presentation successors postdate the frozen combined epoch.\nconst releaseRuntimeOwner=path=>path==='src/lua/abyss_battle_reward_layout.lua'||path==='src/lua/abyss_map_ui.lua'||path==='src/lua/abyss_battle_ui.lua';\nconst validPath=p=>p==='config/architecture.json'||/^src\\/lua\\/[A-Za-z0-9_-]+\\.lua$/.test(p);",
+   "after": "}\n// These linked owners changed after the frozen combined epoch. Each inverse\n// authenticates its own complete file before returning a predecessor.\nconst releaseRuntimeOwners=new Set([\n 'src/lua/abyss_battle_reward_layout.lua','src/lua/abyss_map_ui.lua','src/lua/abyss_battle_ui.lua',\n 'src/lua/abyss_battle_detail_bindings.lua','src/lua/abyss_battle_details.lua','src/lua/abyss_battle_render_actors.lua',\n 'src/lua/abyss_card_display.lua','src/lua/abyss_card_skin.lua','src/lua/abyss_game_ui_navigation.lua',\n 'src/lua/abyss_node_ui_lifecycle.lua','src/lua/abyss_lowcost_art.lua',\n]);\nconst validPath=p=>p==='config/architecture.json'||/^src\\/lua\\/[A-Za-z0-9_-]+\\.lua$/.test(p);"
+  },
+  {
+   "at": 124,
+   "before": "   const raw=readRawInput(owner);\n   if(!releaseRuntimeOwner(owner))return raw;\n   const text=typeof raw==='string'?normalize(raw):undefined;",
+   "after": "   const raw=readRawInput(owner);\n   if(!releaseRuntimeOwners.has(owner))return raw;\n   const text=typeof raw==='string'?normalize(raw):undefined;"
+  },
+  {
+   "at": 131,
+   "before": "   else releaseObservations.set(owner,observed);\n   return text!==undefined&&!uniform?raw:beforeReleaseClosureFixture(owner,raw);\n  };",
+   "after": "   else releaseObservations.set(owner,observed);\n   if(text!==undefined&&!uniform)return raw;\n   if(owner==='src/lua/abyss_lowcost_art.lua')return uniform?beforeKnownMasterBackflowSource(owner,raw):raw;\n   return beforeReleaseClosureFixture(owner,raw);\n  };"
+  }
+ ]
+});
+
 const mapRoomRuntimeContinuation=Object.freeze({
  "path": "tests/helpers/combined-epoch/source-epoch-runtime.mjs",
  "beforeSha256": "93d263928f8b024e6cd7557e7279220237e19aa119629dc1939549902653c49a",
@@ -2590,7 +2620,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/chapter-battle-scene-source.mjs':'4b99dedda537ad0f729ebb4946b0003fe3dc67e5ed7681323565c630882a95b5',
  'tests/helpers/boss-map-scroll-source.mjs':'750d9b0064adcad8b4f82bb23874a921406bbda3f88612c8291caf78563075af',
  'tests/fixtures/release-map-owner-before.lua.gz':'70dced3447a73e5e40ef8237463456e567b2c84156af5b63207003334df80335',
- [mapRoomRuntimeContinuation.path]:mapRoomRuntimeContinuation.afterSha256,
+ [currentLayoutRuntimeContinuation.path]:currentLayoutRuntimeContinuation.afterSha256,
  'tests/helpers/release-sts-detail-source.mjs':'39a2240262415938573b2553de026c7d3ed1984f19cd60b5b602e02d2bfabec0',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
  'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
@@ -2682,7 +2712,7 @@ function beforeStsDetailRuntime(path,raw){
 export function isStsDetailRuntimeCurrent(source){
  if(typeof source!=='string')return false;
  const lf=source.replaceAll('\r\n','\n');
- const {afterSha256,afterBlob}=mapRoomRuntimeContinuation;
+ const {afterSha256,afterBlob}=currentLayoutRuntimeContinuation;
  return !lf.includes('\r')&&(source===lf||source===lf.replaceAll('\n','\r\n'))&&
   exactSourceMatches(lf,{sha256:afterSha256,gitBlob:afterBlob});
 }
@@ -2962,6 +2992,7 @@ export function beforeDetachedReleaseBackflow(path,raw){
  raw=beforePreviewClosureContinuation(path,raw,feedbackRetirementContinuation);
  raw=beforeHotfixRetirementSource(path,raw);
  for(const row of retirementReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
+ raw=beforePreviewClosureContinuation(path,raw,currentLayoutRuntimeContinuation);
  raw=beforePreviewClosureContinuation(path,raw,mapRoomRuntimeContinuation);
  for(const row of cardReadingReplayContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,matchTimerClosureContinuation);
