@@ -419,6 +419,8 @@ test('Full collects the original Lua regression once and reuses the native engin
   assert.match(merge, /needs: \[impact, rules\][\s\S]+needs.impact.outputs.mode == 'full'/);
   assert.match(merge, /pattern: lua-coverage-windows-.*github.run_attempt/);
   assert.match(merge, /pattern: engineering-quality-windows-.*github.run_attempt/);
+  assert.match(merge, /first="\$RUNNER_TEMP\/lua-coverage\/lua-coverage-windows-\$GITHUB_RUN_ID-\$GITHUB_RUN_ATTEMPT-1"/);
+  assert.match(merge, /\$first\/engineering-quality-\$GITHUB_RUN_ID-\$GITHUB_RUN_ATTEMPT\.sha256/);
   assert.match(merge, /--merge-shards [^\n]+--shards [^\n]+--workers [^\n]+--variant/);
   assert.match(merge, /--engineering-report [^\n]+--engineering-report-sha256/);
   assert.doesNotMatch(merge, /statuses: write|merge-multiple: true|npm run check:engineering|--capture-shard/);

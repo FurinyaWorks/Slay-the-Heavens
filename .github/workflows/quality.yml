@@ -421,15 +421,17 @@ jobs:
       - name: Record native Windows complexity report digest
         if: matrix.shard == 1
         run: |
-          if (Test-Path -LiteralPath build/engineering-quality.json -PathType Leaf) {
+          if ((Test-Path -LiteralPath build/engineering-quality.json -PathType Leaf) -and (Test-Path -LiteralPath build/lua-coverage-shards -PathType Container)) {
             $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath build/engineering-quality.json).Hash.ToLowerInvariant()
-            Set-Content -LiteralPath "build/engineering-quality-${{ github.run_id }}-${{ github.run_attempt }}.sha256" -Value $digest -Encoding ascii
+            Set-Content -LiteralPath "build/lua-coverage-shards/engineering-quality-${{ github.run_id }}-${{ github.run_attempt }}.sha256" -Value $digest -Encoding ascii
           }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: lua-coverage-windows-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
-          path: build/lua-coverage-shards/shard-${{ matrix.shard }}-of-${{ strategy.job-total }}.json
+          path: |
+            build/lua-coverage-shards/shard-${{ matrix.shard }}-of-${{ strategy.job-total }}.json
+            build/lua-coverage-shards/engineering-quality-${{ github.run_id }}-${{ github.run_attempt }}.sha256
           retention-days: 7
           if-no-files-found: warn
       - name: Fetch exact upstream base for Fork B Full ratchet
@@ -464,7 +466,6 @@ jobs:
           path: |
             build/engineering-quality.json
             build/engineering-quality.md
-            build/engineering-quality-${{ github.run_id }}-${{ github.run_attempt }}.sha256
           retention-days: 7
           if-no-files-found: warn
       - run: node scripts/write-ci-receipt.mjs
@@ -583,7 +584,8 @@ jobs:
         run: |
           shards="$(node -p 'JSON.parse(process.env.WINDOWS_SHARDS).length')"
           report="$RUNNER_TEMP/lua-engineering/engineering-quality-windows-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          digest="$(cat "$report/engineering-quality-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.sha256" 2>/dev/null | tr -d '\r\n')" || digest=''
+          first="$RUNNER_TEMP/lua-coverage/lua-coverage-windows-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-1"
+          digest="$(cat "$first/engineering-quality-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.sha256" 2>/dev/null | tr -d '\r\n')" || digest=''
           node scripts/check-lua-coverage.mjs --merge-shards "$RUNNER_TEMP/lua-coverage" --shards "$shards" --workers "$WORKERS" --variant "github-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$WINDOWS_POOL" \
             --engineering-report "$report/engineering-quality.json" --engineering-report-sha256 "${digest:-missing}"
           node scripts/full-lua-coverage-run.mjs
