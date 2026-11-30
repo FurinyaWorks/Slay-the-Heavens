@@ -815,11 +815,22 @@ const starterBrowserThemeReceipt=Object.freeze({
   }
  ]
 });
+const currentMasterCopier=Object.freeze({
+ current:{"sha256":"9e4d41cb48ef7dc3e3de5a818f5b405dc30a26c4b4bef48bc4b73a12b03a62c2","gitBlob":"a0641fdf9ff7313e5fe209bf5ffb75dfdc9f7a2b"},
+ previous:nativeUiStorageCopier.current,
+ hunks:[
+ {
+  "at": 1056,
+  "before": "  const bound=liveSource?beforeExactReplayReader(path,beforeNativeUiStorageBackflow(path,bytes),candleReplayReaders):bytes;",
+  "after": "  // Current runtime needs the reviewed Blue Candle owner reader.\n  const currentMaster=exactRelease&&path==='tests/helpers/master-backflow-source.mjs';\n  const bound=liveSource&&!currentMaster?beforeExactReplayReader(path,beforeNativeUiStorageBackflow(path,bytes),candleReplayReaders):bytes;"
+ }
+]
+});
 function activeReceipt(path){
  if(path===starterBrowserThemePath)return starterBrowserThemeReceipt;
  if(path===mapRouteIconFixturePath)return rewardTitleSources[path];
  if(path===selectionLayoutPath)return releaseSelectionOverlay;
- if(path===copierPath)return nativeUiStorageCopier;
+ if(path===copierPath)return currentMasterCopier;
  if(path===returnedReadingReplayPath)return selectionRawEntranceReplay;
  return combinedReceipt(path)??receipt(path);
 }
@@ -837,7 +848,8 @@ function beforeReceipt(path,source,binding){
 
 export function beforeCandleCopier(path,source){
  if(path!==copierPath)return source;
- return beforeReceipt(path,beforeReceipt(path,source,nativeUiStorageCopier),candleCopierReceipt);
+ const prior=beforeReceipt(path,source,currentMasterCopier);
+ return beforeReceipt(path,beforeReceipt(path,prior,nativeUiStorageCopier),candleCopierReceipt);
 }
 
 export function beforeSelectionReceiptSource(path,source){

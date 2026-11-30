@@ -2710,6 +2710,41 @@ const closeoutOwnerSamplingContinuation=Object.freeze({
  ]
 });
 
+const relicMatchRuntimeContinuation=Object.freeze({
+ "path": "tests/helpers/combined-epoch/source-epoch-runtime.mjs",
+ "beforeSha256": "4b02ec6b0d6244bcb5ca4fee518e934a2f032029b5dd44008813b1708af01bee",
+ "beforeBlob": "8c2310bd544188b7ecc469806b1745eaeb1f4d90",
+ "afterSha256": "548182beb977db4cd4359cf0f9d5d183ece4ebd25dbdc6e34883e345932e7ee9",
+ "afterBlob": "10969388b4fcc0bd02afaeb5e4be35e476110566",
+ "hunks": [
+  {
+   "at": 1,
+   "before": "import {beforeReleaseClosureFixture} from '../release-closure-fixture-source.mjs';",
+   "after": "import {beforeReleaseClosureFixture} from '../release-closure-fixture-source.mjs';\nimport {restoreExactFixtureHunks} from '../exact-fixture-hunks.mjs';\nimport {exactSourceMatches} from '../source-fingerprint.mjs';"
+  },
+  {
+   "at": 58,
+   "before": "}",
+   "after": "}\nconst matchOwnerCurrent=Object.freeze({\"sha256\":\"829d985596f71990e0bd9b7774f09ec5460b0da3d4f932191416d514ef3eba9c\",\"gitBlob\":\"60c04fe914cee4e386d62c0e45620c3f1e73793d\"});\nconst matchOwnerPredecessor=Object.freeze({\n \"path\": \"src/lua/abyss_match_event_ui.lua\",\n \"beforeSha256\": \"0bd0aa80c86aab562b84b2283c4ea90716ae486f0577e8bafd38c7c3d2d9606b\",\n \"beforeBlob\": \"bd84ffdc4e39f8ea46cd4cb664f3ec921eef8e76\",\n \"afterSha256\": \"ed6d64443461af411acfcb2cf0137511f06ac55ff165c09bd23da19f66a83ec8\",\n \"afterBlob\": \"1d4102f454843e0d81daa39c9d81a359e54e0483\",\n \"hunks\": [\n  {\n   \"at\": 108,\n   \"before\": \"  for _,name in ipairs({'previous','next','before','after','target','arrow','empty','forgePrevious','forgeNext'})do ctx.show(panel:GetChild(name),false)end\",\n   \"after\": \"  for _,name in ipairs({'previous','next','before','after','target','arrow','empty'})do ctx.show(panel:GetChild(name),false)end\"\n  }\n ]\n});\n\nfunction beforeReleaseMatchOwner(path,raw,lf){\n if(!exactSourceMatches(lf,matchOwnerCurrent))return raw;\n const proof=matchOwnerPredecessor;\n // The Release repairs and Develop backflow restore the reviewed #820 source.\n const reviewed=beforeDevelopBackflow(path,beforeReleaseClosureFixture(path,lf));\n assert(exactSourceMatches(reviewed,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}),'exact Match replay input');\n const prior=restoreExactFixtureHunks(proof,path,reviewed);\n assert(exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),'exact Match replay predecessor');\n return raw===lf?prior:prior.replaceAll('\\n','\\r\\n');\n}\n"
+  },
+  {
+   "at": 92,
+   "before": " 'src/lua/abyss_node_ui_lifecycle.lua','src/lua/abyss_lowcost_art.lua',",
+   "after": " 'src/lua/abyss_node_ui_lifecycle.lua','src/lua/abyss_lowcost_art.lua',matchOwnerPredecessor.path,"
+  },
+  {
+   "at": 162,
+   "before": "   if(owner==='src/lua/abyss_lowcost_art.lua')return uniform?beforeKnownMasterBackflowSource(owner,raw):raw;",
+   "after": "   if(owner==='src/lua/abyss_lowcost_art.lua')return uniform?beforeKnownMasterBackflowSource(owner,raw):raw;\n   if(owner===matchOwnerPredecessor.path)return uniform?beforeReleaseMatchOwner(owner,raw,text):raw;"
+  },
+  {
+   "at": 201,
+   "before": "  const readRawInput=readStsDetailOwners(rawReader(readSource));",
+   "after": "  const readInput=rawReader(readSource);\n  // Authenticate the actual Match checkout before STS detail projects it to #1198.\n  const readMatch=readReleaseLayoutOwners(readInput);\n  const readRawInput=readStsDetailOwners(owner=>owner===matchOwnerPredecessor.path?readMatch(owner):readInput(owner));"
+  }
+ ]
+});
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2791,6 +2826,8 @@ export const currentDetachedInputs=Object.freeze({
  [storagePreflightContinuation.path]:storagePreflightContinuation.afterSha256,
  'tests/helpers/integration-pr-targets-source.mjs':'f9fcd671d355786daaeb250fbcd249ae68c64ee9c8a511a2404cf55d5db9c5ee',
  'tests/helpers/integration-pr-targets-source.json':'ae138512b88f29fee33c5aba72941e58731b974fd8f397b164b4688a85de1d71',
+ 'tests/helpers/master-backflow-source.mjs':'92f6987749b750400f794bee5708d81e18becffa4cc87dedd9242ed2eaa470cc',
+ [relicMatchRuntimeContinuation.path]:relicMatchRuntimeContinuation.afterSha256,
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -2816,6 +2853,8 @@ function beforeStsDetailRuntime(path,raw){
 export function isStsDetailRuntimeCurrent(source){
  if(typeof source!=='string')return false;
  const lf=source.replaceAll('\r\n','\n');
+ if(!lf.includes('\r')&&(source===lf||source===lf.replaceAll('\n','\r\n'))&&
+  exactSourceMatches(lf,{sha256:relicMatchRuntimeContinuation.afterSha256,gitBlob:relicMatchRuntimeContinuation.afterBlob}))return true;
  const {afterSha256,afterBlob}=currentLayoutRuntimeContinuation;
  return !lf.includes('\r')&&(source===lf||source===lf.replaceAll('\n','\r\n'))&&
   exactSourceMatches(lf,{sha256:afterSha256,gitBlob:afterBlob});
@@ -3072,9 +3111,50 @@ const storageLedgerContinuation=Object.freeze({
   }
  ]
 });
+// Both detached copier modes authenticate the HpLoss adapter before restoring older readers.
+const relicHpLossAdapterContinuation=Object.freeze({
+ "path": "tests/helpers/current-replay-fix-sources.mjs",
+ "beforeSha256": "e35b8b54ce1408fad62971b21b0283641f7908289cfca01eb8e86a7e257704e8",
+ "beforeBlob": "5eb87c6b9188583d7c556a5c044c3f12f4f81f9d",
+ "afterSha256": "d1712fbe4be38b6597ff07f700173a50cdf8581a588ffd07f2ad3235946544db",
+ "afterBlob": "73ddc4b2509025fd6d439afc328cae0ea450500f",
+ "hunks": [
+  {
+   "at": 2877,
+   "before": "export function beforeCurrentReplayFixes(path, source){",
+   "after": "const relicHpLossReplayFixture=Object.freeze({\n \"path\": \"tests/relic-query-source-inverse.test.mjs\",\n \"beforeSha256\": \"430f1438280e0cf993815e7e690b0cba3d8349494e04355ad7771704c96aa859\",\n \"beforeBlob\": \"f98816aa85b6e5e6de58af602c8b54d3f7a1d019\",\n \"afterSha256\": \"38dbe9ba5852d318b426b4db800c2071f23517f8d623dcdca710e8759489eb64\",\n \"afterBlob\": \"cbc015ac65e95ed5eae93aaf16179b19f741d059\",\n \"hunks\": [\n  {\n   \"at\": 1,\n   \"before\": \"import assert from 'node:assert/strict';\",\n   \"after\": \"import assert from 'node:assert/strict';\\nimport {execFileSync} from 'node:child_process';\"\n  },\n  {\n   \"at\": 165,\n   \"before\": \"\",\n   \"after\": \"\\nfunction checkoutBlob(path,expectedHead=process.env.GITHUB_SHA){\\n const head=execFileSync('git',['--no-replace-objects','rev-parse','--verify','HEAD^{commit}'],{encoding:'utf8'}).trim();\\n if(expectedHead!==undefined)assert.equal(head,expectedHead,'reviewed checkout HEAD mismatch');\\n return execFileSync('git',['--no-replace-objects','cat-file','blob',head+':'+path]);\\n}\\n\\nfunction assertCheckoutBytes(path,expected){\\n const bytes=readFileSync(path);\\n const crlf=Buffer.from(expected.toString('utf8').replaceAll('\\\\n','\\\\r\\\\n'));\\n assert(bytes.equals(expected)||bytes.equals(crlf),'reviewed checkout bytes changed: '+path);\\n return bytes;\\n}\\n\"\n  },\n  {\n   \"at\": 179,\n   \"before\": \"test('the isolated current relic facade reads all owners per entry and rejects real filesystem drift',async()=>{\",\n   \"after\": \"test('the isolated current relic facade reads all owners per entry and rejects real filesystem drift',async()=>{\\n const hpLoss='src/lua/abyss_hp_loss.lua';\\n const committed=checkoutBlob(hpLoss);\\n assert.throws(()=>checkoutBlob(hpLoss,'0'.repeat(40)),/reviewed checkout HEAD mismatch/);\\n assertCheckoutBytes(hpLoss,committed);\"\n  },\n  {\n   \"at\": 186,\n   \"before\": \"  const raw=copyCurrentSourceFixture(directory);\",\n   \"after\": \"  const raw=copyCurrentSourceFixture(directory);\\n  const hpLossCopy=join(directory,hpLoss);\\n  const copied=assertCheckoutBytes(hpLossCopy,committed);\\n  writeFileSync(hpLossCopy,Buffer.concat([copied,Buffer.from('\\\\n-- unexpected owner bytes\\\\n')]));\\n  assert.throws(()=>assertCheckoutBytes(hpLossCopy,committed),/reviewed checkout bytes changed/);\\n  rmSync(hpLossCopy);\\n  assert.throws(()=>assertCheckoutBytes(hpLossCopy,committed),{code:'ENOENT'});\\n  // The checkout check above uses the current Git object. This detached\\n  // historical inverse still receives the independently sealed N35 input.\\n  const historicalHpLoss=read(hpLoss);\\n  assert.equal(hash(historicalHpLoss),epoch.relicQuerySourceProof.files[hpLoss].afterSha256);\\n  writeFileSync(hpLossCopy,historicalHpLoss);\"\n  },\n  {\n   \"at\": 201,\n   \"before\": \"  const currentOwners=detachedEpoch.proof.owners;\",\n   \"after\": \"  const currentOwners=[...new Set([...detachedEpoch.proof.owners,hpLoss])];\"\n  }\n ]\n});\n\n// Authenticate the live HpLoss test successor before entering its unchanged N35 replay.\nfunction beforeRelicHpLossReplayFixture(path,source){\n const proof=relicHpLossReplayFixture;\n if(path!==proof.path||typeof source!=='string')return source;\n const lf=source.replaceAll('\\r\\n','\\n');\n if(lf.includes('\\r')||(source!==lf&&source!==lf.replaceAll('\\n','\\r\\n'))||\n    !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return source;\n const prior=restoreExactFixtureHunks(proof,path,lf);\n if(!exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}))\n  throw Error('invalid HpLoss replay test predecessor: '+path);\n return source===lf?prior:prior.replaceAll('\\n','\\r\\n');\n}\n\nexport function beforeCurrentReplayFixes(path, source){\n source=beforeRelicHpLossReplayFixture(path,source);"
+  }
+ ]
+});
+const masterCopierSelectionContinuation=Object.freeze({
+ "path": "tests/helpers/ui-selection-current-source.mjs",
+ "beforeSha256": "59ba272a748d6a10ec805f09384aa03644d12f296ddd1e6f641c87f492057557",
+ "beforeBlob": "0d415fe3c23410bdd443e441d093e2e425da491f",
+ "afterSha256": "b1c78e43174e9e7f7cc61a0fe12e0892e2176f59f972c569f030fa83fdbeb31d",
+ "afterBlob": "38ed234d4681ba788fd6433f36df7a01aa89c8d1",
+ "hunks": [
+  {
+   "at": 816,
+   "before": "});",
+   "after": "});\nconst currentMasterCopier=Object.freeze({\n current:{\"sha256\":\"9e4d41cb48ef7dc3e3de5a818f5b405dc30a26c4b4bef48bc4b73a12b03a62c2\",\"gitBlob\":\"a0641fdf9ff7313e5fe209bf5ffb75dfdc9f7a2b\"},\n previous:nativeUiStorageCopier.current,\n hunks:[\n {\n  \"at\": 1056,\n  \"before\": \"  const bound=liveSource?beforeExactReplayReader(path,beforeNativeUiStorageBackflow(path,bytes),candleReplayReaders):bytes;\",\n  \"after\": \"  // Current runtime needs the reviewed Blue Candle owner reader.\\n  const currentMaster=exactRelease&&path==='tests/helpers/master-backflow-source.mjs';\\n  const bound=liveSource&&!currentMaster?beforeExactReplayReader(path,beforeNativeUiStorageBackflow(path,bytes),candleReplayReaders):bytes;\"\n }\n]\n});"
+  },
+  {
+   "at": 832,
+   "before": " if(path===copierPath)return nativeUiStorageCopier;",
+   "after": " if(path===copierPath)return currentMasterCopier;"
+  },
+  {
+   "at": 850,
+   "before": " return beforeReceipt(path,beforeReceipt(path,source,nativeUiStorageCopier),candleCopierReceipt);",
+   "after": " const prior=beforeReceipt(path,source,currentMasterCopier);\n return beforeReceipt(path,beforeReceipt(path,prior,nativeUiStorageCopier),candleCopierReceipt);"
+  }
+ ]
+});
 export function beforeNativeUiStorageBackflow(path,raw){
  const row=path===storageBackflowContinuation.path?storageBackflowContinuation:
-  path===storageLedgerContinuation.path?storageLedgerContinuation:undefined;
+  path===storageLedgerContinuation.path?storageLedgerContinuation:
+  path===relicHpLossAdapterContinuation.path?relicHpLossAdapterContinuation:
+  path===masterCopierSelectionContinuation.path?masterCopierSelectionContinuation:undefined;
  if(!row)return raw;
  const text=typeof raw==='string';
  if(!text&&!Buffer.isBuffer(raw))return raw;
@@ -3125,6 +3205,8 @@ const deckOwnerSamplingContinuation=Object.freeze({
 });
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,relicMatchRuntimeContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,masterCopierSelectionContinuation);
  raw=beforePreviewClosureContinuation(path,raw,sessionMenuMapClosureContinuation);
  raw=beforePreviewClosureContinuation(path,raw,nodeLifecycleEntranceContinuation);
  raw=beforeNativeUiStorageBackflow(path,raw);
