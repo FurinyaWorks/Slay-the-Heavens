@@ -61,11 +61,15 @@ const proof=sourceEpoch.proof;
 // Snapshot consumers must first authenticate every live current owner. This is
 // per invocation; neither live reads nor authorization are cached.
 export function sourceSlice(path,source,target,readSource=p=>readFileSync(p,'utf8')){
- const readCurrent=readSource;
- readSource=readReleaseLayoutOwners(readCurrent);
- const previous=readReleaseLayoutOwners(()=>source)(path);
- if(previous!==source){
-  assert.equal(readCurrent(path),source,'fresh release layout source: '+path);
+ const rawRead=readSource,original=source;
+ const previous=readReleaseLayoutOwners(()=>original)(path);
+ const projectedPrimary=previous!==original;
+ readSource=readReleaseLayoutOwners(owner=>{
+  const live=rawRead(owner);
+  if(projectedPrimary&&owner===path)assert.equal(live,original,'fresh release layout source: '+path);
+  return live;
+ });
+ if(projectedPrimary){
   assert.equal(readSource(path),previous,'fresh projected release layout source: '+path);
   source=previous;
  }
