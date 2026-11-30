@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-30 00:06'
+updated_date: '2026-11-30 02:52'
 labels:
   - 待验
   - delivery-verify
@@ -219,4 +219,8 @@ Owner要求集中减负：2026-11-10旧PR/分支入口已关闭或清理，唯�
 现行报告支持架构目录对照、覆盖率与 CRAP、分片和原生测量复用，以及可比输入的趋势判定。历史量化基线 `5c8c621b0de957aa9997c8c5dd2e42be51a6ad33` 的 42 个 Lua 夹具通过 42/42，命中 26,971/51,397 条可执行行，CRAP 大于 30 的函数 1,606 个、未知 22 个。
 
 RNG 和 PC13 路径迁移、牌组生命周期附加对照及 HpLoss 生产依赖调整仍受现行冻结身份校验阻塞。Hosted Fast/Full、日常开销 P90≤30 秒和同候选 GIL 官方容量与真机验收暂缓。
+
+2026-11-30 续接核对：主仓 develop 0f5c8dd44c9936d1b6c49095f54ed9b7e5493d85，本地起点干净。#1232～#1244 十三笔合入提交均无 push CI，将按 #1192 最终组合统一补双平台与完整基线。#1192 原 HEAD 2fe39060d1873fef0a71eb9bd99040e0564feea4 与当前主线四段冲突；旧审查只覆盖旧 BASE。Fork B 46280217017 的 18 个 Windows 分片均在 128 MiB pack 检查失败，首个 Linux 读源失败在 develop 同样复现。主仓 46275826348 的 impact 已执行，其余分片仍未分配 Runner。保护与原队列保留。
+
+Fork A 复核保留：closeout 8ba8d9e75499c8b6ae2fa5dc1b5b7994155a884e 等 #1192 的 verify-delivery 接口；hygiene a955bf2445daa3cfdc1a27cddc33436d2ab5190e 连同前驱 a8c2945507e3c78f82761e09eb13a719ab4dc6a2；HpLoss 921b1628c5d3cd59657e51253534bdc847aabcc9 需保持 N35 与当前测试的历史身份；RNG #1231 原头 30cf4a01b15385918291e1f1f25e64f36636f80b 已关闭，迁移仅取 5a3896aeba4bbf7e684fb4ed8bbaecf587fea97d，先解耦七份冻结路径读取。旧 PR #1018 pack 阻塞保留，#1016/#1014/#1059/#1025/#1029 的独有成果与证据待继任切片逐项登记。此记录为继续施工起点。
 <!-- SECTION:NOTES:END -->
