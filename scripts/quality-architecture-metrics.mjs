@@ -4,10 +4,7 @@ import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync }
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { qualityContract } from './check-engineering-quality.mjs';
-import { matchesEngineeringReport, ordinaryWarningEvidenceIssue } from './engineering-quality-evidence.mjs';
 import { sha256 } from './evidence-files.mjs';
-import { architectureSources, discoverSources } from './lua-quality-metrics.mjs';
 
 const auditRoots = ['src/lua', 'tests', 'tests/lua', 'tests/helpers', 'tests/fixtures', 'scripts'];
 const nativeReportPath = 'build/engineering-quality.json';
@@ -111,6 +108,31 @@ function trackedEntries(revision, paths) {
       return { mode: match[1], oid: match[2], file: match[3] };
     });
 }
+
+export function compareTrackedDirectories(base, head) {
+  const started = performance.now();
+  const inventory = (revision, side) => {
+    if (!/^[a-f0-9]{40}$/.test(revision ?? '') || git(['cat-file', '-t', revision]).trim() !== 'commit') {
+      throw new Error(`Exact ${side} Git commit unavailable`);
+    }
+    const files = trackedEntries(revision, auditRoots).map(row => row.file);
+    return new Map(summarizeDirectories(files).map(row => [row.path, row]));
+  };
+  try {
+    const previous = inventory(base, 'BASE');
+    const current = base === head ? previous : inventory(head, 'HEAD');
+    const paths = [...new Set([...previous.keys(), ...current.keys()])].sort();
+    const changed = paths.flatMap(path => {
+      const before = previous.get(path) ?? null;
+      const after = current.get(path) ?? null;
+      return isDeepStrictEqual(before, after) ? [] : [{ path, before, after }];
+    });
+    return { status: 'measured', base, head, changed, durationMs: Math.round(performance.now() - started) };
+  } catch (error) {
+    return { status: 'unknown', base, head, error: error.message, durationMs: Math.round(performance.now() - started) };
+  }
+}
+
 const matchesBlob = ({ mode, oid }, source) => /^100(?:644|755)$/.test(mode) && typeof source === 'string'
   && (blobId(source) === oid || blobId(normalize(source)) === oid);
 
@@ -134,7 +156,10 @@ export function collectArchitectureMetrics({ revision, sources, architecturePoli
   return report;
 }
 
-function reportStructure(native, revision, nativeExitCode) {
+async function reportStructure(native, revision, nativeExitCode) {
+  const { qualityContract } = await import('./check-engineering-quality.mjs');
+  const { matchesEngineeringReport, ordinaryWarningEvidenceIssue } = await import('./engineering-quality-evidence.mjs');
+  const { architectureSources, discoverSources } = await import('./lua-quality-metrics.mjs');
   const { architecture, snapshot } = native ?? {};
   if (!matchesEngineeringReport(native, revision)
     || (native.status === 'failed' && nativeExitCode === 0) || architecture?.schemaVersion !== 1
@@ -206,7 +231,13 @@ function writeReport(report) {
   }
 }
 
-function main(args) {
+async function main(args) {
+  if (args[0] === '--directories') {
+    if (args.length !== 3) throw new Error('Usage: node scripts/quality-architecture-metrics.mjs --directories <BASE_SHA> <HEAD_SHA>');
+    const result = compareTrackedDirectories(args[1], args[2]);
+    console.log(JSON.stringify(result));
+    return result.status === 'measured' ? 0 : 1;
+  }
   if (args.length !== 1 || !/^(?:0|[1-9]\d{0,2})$/.test(args[0]) || Number(args[0]) > 255) {
     throw new Error('Run the native check immediately before reading its report:\n'
       + 'status=0\nnode scripts/check-engineering.mjs || status=$?\n'
@@ -223,7 +254,7 @@ function main(args) {
     report.native.sha256 = sha256(bytes);
     const native = JSON.parse(bytes);
     Object.assign(report.native, { status: native.status, errors: native.errors, tools: native.tools });
-    report.structure = reportStructure(native, report.revision, nativeExitCode);
+    report.structure = await reportStructure(native, report.revision, nativeExitCode);
     report.complexityMeasurements = native.coverage;
     report.status = nativeExitCode === 0 ? 'reported' : 'failed';
   } catch (error) {
@@ -236,6 +267,6 @@ function main(args) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  try { process.exitCode = main(process.argv.slice(2)); }
+  try { process.exitCode = await main(process.argv.slice(2)); }
   catch (error) { console.error(error.message); process.exitCode = 1; }
 }
