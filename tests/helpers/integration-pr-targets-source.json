@@ -608,5 +608,27 @@
         }
       ]
     }
+  },
+  {
+    "path": "package.json",
+    "beforeSha256": "4fb5b1280263635ae4519ec3bcf770545040485904a36659224a6b88acb6b613",
+    "afterSha256": "4fb5b1280263635ae4519ec3bcf770545040485904a36659224a6b88acb6b613",
+    "beforeBlob": "cf6ccf739391efb3da0b2552c6bd5f2e78dd51ce",
+    "afterBlob": "cf6ccf739391efb3da0b2552c6bd5f2e78dd51ce",
+    "hunks": [],
+    "continuation": {
+      "path": "package.json",
+      "beforeSha256": "4fb5b1280263635ae4519ec3bcf770545040485904a36659224a6b88acb6b613",
+      "beforeBlob": "cf6ccf739391efb3da0b2552c6bd5f2e78dd51ce",
+      "afterSha256": "42bc38472a612ff6bf99a8ab56e1bd9015e629bbec1428a9bfcfc9f841f2d825",
+      "afterBlob": "30362dbfb549fcf7f15b7edf64bf0fc6de1a06a8",
+      "hunks": [
+        {
+          "at": 25,
+          "before": "    \"verify:ui\": \"node scripts/verify-ui-acceptance.mjs docs/design/ui-acceptance.json\",",
+          "after": "    \"verify:ui\": \"node scripts/verify-ui-acceptance.mjs\","
+        }
+      ]
+    }
   }
 ]

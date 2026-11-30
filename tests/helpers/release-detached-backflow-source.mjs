@@ -2609,6 +2609,21 @@ const storageSelectionContinuation=Object.freeze({
  ]
 });
 
+const candidatePackagePreflightContinuation=Object.freeze({
+ "path": "tests/helpers/fork-preflight-source.mjs",
+ "beforeSha256": "488f36eab31b04b51c245d919419563f08727cb9b961f89d7bf97cc1c7e05127",
+ "beforeBlob": "9d1dede7a01573b9bc658de306ca998c120b636d",
+ "afterSha256": "856989d051c7d377d28fa68ad54e50039887b89311750edde1f1ece2465c6a27",
+ "afterBlob": "4278416b6b87f08be77f10ab377ea3db26086787",
+ "hunks": [
+  {
+   "at": 1661,
+   "before": "   source=selection?live:beforeMasterBackflowSource(path,live);",
+   "after": "   const prior=path==='package.json'?beforeIntegrationPrTargets(path,text):text;\n   const masterInput=prior===text?live:Buffer.isBuffer(live)?Buffer.from(prior):prior;\n   source=selection?live:beforeMasterBackflowSource(path,masterInput);"
+  }
+ ]
+});
+
 const prTargetPreflightContinuation=Object.freeze({
  "path": "tests/helpers/fork-preflight-source.mjs",
  "beforeSha256": "ed431ceafbb0de48d92bf8cd797cbc017bb1c2d3bd7dead9cca5067918e309ca",
@@ -2823,9 +2838,9 @@ export const currentDetachedInputs=Object.freeze({
  [sessionMenuMapClosureContinuation.path]:sessionMenuMapClosureContinuation.afterSha256,
  [nodeLifecycleEntranceContinuation.path]:nodeLifecycleEntranceContinuation.afterSha256,
  [storageSelectionContinuation.path]:storageSelectionContinuation.afterSha256,
- [storagePreflightContinuation.path]:storagePreflightContinuation.afterSha256,
+ [candidatePackagePreflightContinuation.path]:candidatePackagePreflightContinuation.afterSha256,
  'tests/helpers/integration-pr-targets-source.mjs':'f9fcd671d355786daaeb250fbcd249ae68c64ee9c8a511a2404cf55d5db9c5ee',
- 'tests/helpers/integration-pr-targets-source.json':'ae138512b88f29fee33c5aba72941e58731b974fd8f397b164b4688a85de1d71',
+ 'tests/helpers/integration-pr-targets-source.json':'195f4150c2237c8764ab7bbcb25927e335435445f628938ae5e5cb9231d2b576',
  'tests/helpers/master-backflow-source.mjs':'92f6987749b750400f794bee5708d81e18becffa4cc87dedd9242ed2eaa470cc',
  [relicMatchRuntimeContinuation.path]:relicMatchRuntimeContinuation.afterSha256,
 });
@@ -3211,6 +3226,7 @@ export function beforeDetachedReleaseBackflow(path,raw){
  raw=beforePreviewClosureContinuation(path,raw,nodeLifecycleEntranceContinuation);
  raw=beforeNativeUiStorageBackflow(path,raw);
  raw=beforePreviewClosureContinuation(path,raw,storageSelectionContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,candidatePackagePreflightContinuation);
  raw=beforePreviewClosureContinuation(path,raw,storagePreflightContinuation);
  raw=beforePreviewClosureContinuation(path,raw,prTargetPreflightContinuation);
  for(const row of deckOpeningContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
