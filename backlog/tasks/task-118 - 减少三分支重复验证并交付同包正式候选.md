@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-29 13:10'
-updated_date: '2026-11-30 04:17'
+updated_date: '2026-11-30 04:25'
 labels: []
 dependencies: []
 documentation:
@@ -56,4 +56,6 @@ ordinal: 226000
 恢复复审：#1184 的目录别名和回执绝对路径两处问题在本地 1c35418957fce20ff3818b1026e1e9022c14647c 修复。精确提交定向 18/18，并以真实水合 LFS 图验证同根目录别名 1/1，独立复审通过。相对 develop 0f5c8dd4 的合并树 ff6c882773bf810b1c85a3aa35656a9e2632e31c 待主仓实际 BASE 重新绑定。已读回 release/v2.2.0@1f1349ca0 仍缺主菜单 acceptanceImage，须由真实 RC 的冻结批准稿解决。Windows 原下载目录、同次官方启动和手机验收仍待真实工件。
 
 Owner 授权后的实际 develop 交付：#1192 squash 0a1dd711b39bbda72500b0f307d2465c768aded2，独审 6106742325 绑定真实合成树。#1183 squash 709d31ccc4b769c6f801ff9fd6480c582ac8154b，独审 6106825942，GIL/性能/归档 77/77、历史闭包 3/3，实际新旧控制器离线两向复用。两项已合入，Hosted 统一验证未验。主仓现有保护保持，日常队列只在替代准入真实验证后迁移。
+
+本阶段源码交付完成：#1184 已按 Owner PR-only squash 合入 develop 0253ef40ec4915a4ff29ff9ba5796b81c7298e7f，独审 6106841417，精确路径与批准稿定向测试均通过。#1192、#1183、#1184 的 Hosted 合并验证待本轮统一补，三分支 Rulesets 和真实 RC 流程未标为已验。
 <!-- SECTION:NOTES:END -->
