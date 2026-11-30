@@ -923,7 +923,7 @@ export function chapterBattleSceneReader(path, source, read) {
   const candidate = row && {sha256: row.afterSha256, gitBlob: row.afterBlob};
   const predecessor = row && {sha256: row.beforeSha256, gitBlob: row.beforeBlob};
   const bossMaskSource=path==='scripts/build-ui.mjs'&&beforeBossMapScroll(path,source)!==source;
-  const expected = clearanceIdentity ?? (bossMaskSource ? bossMapScrollIdentity(path)
+  const expected = clearanceIdentity ?? (bossMaskSource ? bossMapScrollIdentity(path,source)
     : hand ? {sha256: hand.afterSha256, gitBlob: hand.afterBlob}
     : before !== handSource ? candidate : matches(handSource, predecessor) ? predecessor : undefined);
   const assertReadingScope = (owner,live) => {

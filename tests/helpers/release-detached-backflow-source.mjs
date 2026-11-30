@@ -2817,6 +2817,72 @@ const dispatchReaderContinuations=Object.freeze([
  }
 ]);
 
+// The current encoder imports the relocated mask. Archived readers retain their exact imports.
+const maskReaderContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/boss-map-scroll-source.mjs",
+  "beforeSha256": "750d9b0064adcad8b4f82bb23874a921406bbda3f88612c8291caf78563075af",
+  "beforeBlob": "957d484dac5422291626e3e0d6366b66023cb930",
+  "afterSha256": "2225922e7d38eed1269ce4515e13a4e413ad1534f428fadb8994e29676b315cb",
+  "afterBlob": "130b260423e58e610bb41040059a40ee1677a45a",
+  "hunks": [
+   {
+    "at": 349,
+    "before": "export function bossMapScrollIdentity(path) {\n return Object.hasOwn(changes,path) ? changes[path].current : undefined;",
+    "after": "// Only the two production imports and the isolated encoder adapter change\n// when the six-line mask module moves. Keep the existing Boss receipts intact.\nconst originalMaskImport=\"import {isNativeRectMask} from './native-image-mask.mjs';\";\nconst movedMaskImport=\"import {isNativeRectMask} from './art/native-image-mask.mjs';\";\nconst maskMove={\n 'scripts/build-ui.mjs':{\n  sha256:'696218578e95a3a01b8fab52d6c4d65380825cc411eb4577fce447e919913aa0',gitBlob:'69c389be9b55aa23419b159bc14202267f1e56e1',\n  at:39,before:originalMaskImport,after:movedMaskImport,\n },\n 'scripts/native-ui-encoder.mjs':{\n  sha256:'ce77c37031fadbdf6bdf788db0aa80b99b223277a37544bcd725ef9602217484',gitBlob:'d05dd1f660e86ba98054eec1b4a479659f4f751d',\n  at:6,before:originalMaskImport,after:movedMaskImport,\n },\n 'tests/native-client-check.test.mjs':{\n  sha256:'d519e9cc5772c266fe2df285c3e22fa35810e035294d568dd2dbd4f1c4763411',gitBlob:'25a9a8fc7f5d361ff79dcbae1249301feb5be199',\n  at:144,before:\" writeFileSync(join(adapter,'native-image-mask.mjs'),readFileSync(new URL('../scripts/native-image-mask.mjs',import.meta.url)));\",\n  after:\" mkdirSync(join(adapter,'art'));\\n writeFileSync(join(adapter,'art','native-image-mask.mjs'),readFileSync(new URL('../scripts/art/native-image-mask.mjs',import.meta.url)));\",\n },\n};\n\nexport function bossMapScrollIdentity(path,source) {\n if(!Object.hasOwn(changes,path))return undefined;\n const current=changes[path].current;\n if(source===undefined)return current;\n if(typeof source!=='string')return undefined;\n const lf=source.replaceAll('\\r\\n','\\n');\n if(lf.includes('\\r')||source!==lf&&source!==lf.replaceAll('\\n','\\r\\n'))return undefined;\n if(exactSourceMatches(lf,current))return current;\n const moved=Object.hasOwn(maskMove,path)&&maskMove[path];\n if(moved&&exactSourceMatches(lf,moved))return {sha256:moved.sha256,gitBlob:moved.gitBlob};\n}\n\nfunction beforeMaskMove(path,source) {\n const moved=Object.hasOwn(maskMove,path)&&maskMove[path];\n if(!moved||!exactSourceMatches(source,moved))return source;\n const current=changes[path].current;\n const prior=restoreExactFixtureHunks({path,beforeSha256:current.sha256,afterSha256:moved.sha256,hunks:[moved]},path,source);\n assert(exactSourceMatches(prior,current),'exact pre-move native mask consumer: '+path);\n return prior;"
+   },
+   {
+    "at": 452,
+    "before": " const owner=beforeNativeCenterPivotFixture(path,beforeMapOwnerSplit(path,lf));",
+    "after": " const owner=beforeMaskMove(path,beforeNativeCenterPivotFixture(path,beforeMapOwnerSplit(path,lf)));"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/chapter-battle-scene-source.mjs",
+  "beforeSha256": "4b99dedda537ad0f729ebb4946b0003fe3dc67e5ed7681323565c630882a95b5",
+  "beforeBlob": "8b11d26f4918ed0f9f82e1c9eb7052f74a78aebf",
+  "afterSha256": "057dd66c4cd82a7bbf9c0ce77c40503f651394c34aa67810f1d6e4c8e0591424",
+  "afterBlob": "e7505e217027edd1b90312882b0d3df3156e0bda",
+  "hunks": [
+   {
+    "at": 925,
+    "before": "  const expected = clearanceIdentity ?? (bossMaskSource ? bossMapScrollIdentity(path)",
+    "after": "  const expected = clearanceIdentity ?? (bossMaskSource ? bossMapScrollIdentity(path,source)"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/release-enemy-clearance-source.mjs",
+  "beforeSha256": "639e23e4ec52595d0aacdfb126612cc7f5818982e934642a9beb360314d0af57",
+  "beforeBlob": "aab1663fc357fed3fddde758d4f79d4a939f2f72",
+  "afterSha256": "66cedaa19ed69aba0f73e2c27172c33fe4dc77b784258d28b2c837b3e226486e",
+  "afterBlob": "94af83eda74dfbad8d3a2abfcd1c4bf710b8ab31",
+  "hunks": [
+   {
+    "at": 547,
+    "before": "});",
+    "after": "});\nconst maskChapterPath='tests/helpers/chapter-battle-scene-source.mjs';\nconst maskChapter={\n current:{sha256:'057dd66c4cd82a7bbf9c0ce77c40503f651394c34aa67810f1d6e4c8e0591424',gitBlob:'e7505e217027edd1b90312882b0d3df3156e0bda'},\n previous:successorInputs[maskChapterPath].current,\n hunks:[{at:925,count:1,before:'  const expected = clearanceIdentity ?? (bossMaskSource ? bossMapScrollIdentity(path)'}],\n};\nfunction beforeMaskChapter(path,raw){\n return path===maskChapterPath?restoreReleaseInput(path,raw,maskChapter):raw;\n}"
+   },
+   {
+    "at": 561,
+    "before": "export function releaseEnemyClearanceIdentity(path,source) {",
+    "after": "export function releaseEnemyClearanceIdentity(path,source) {\n if(beforeMaskChapter(path,source)!==source)return maskChapter.current;"
+   },
+   {
+    "at": 578,
+    "before": "export function releaseEnemyClearanceStage(path,source) {",
+    "after": "export function releaseEnemyClearanceStage(path,source) {\n source=beforeMaskChapter(path,source);"
+   },
+   {
+    "at": 796,
+    "before": "export function beforeReleaseEnemyClearance(path,raw) {",
+    "after": "export function beforeReleaseEnemyClearance(path,raw) {\n raw=beforeMaskChapter(path,raw);"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2901,6 +2967,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/master-backflow-source.mjs':'92f6987749b750400f794bee5708d81e18becffa4cc87dedd9242ed2eaa470cc',
  [relicMatchRuntimeContinuation.path]:relicMatchRuntimeContinuation.afterSha256,
  ...Object.fromEntries(dispatchReaderContinuations.map(row=>[row.path,row.afterSha256])),
+ ...Object.fromEntries(maskReaderContinuations.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -3279,6 +3346,7 @@ const deckOwnerSamplingContinuation=Object.freeze({
 
 export function beforeDetachedReleaseBackflow(path,raw){
  for(const row of dispatchReaderContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
+ for(const row of maskReaderContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,relicMatchRuntimeContinuation);
  raw=beforePreviewClosureContinuation(path,raw,masterCopierSelectionContinuation);
  raw=beforePreviewClosureContinuation(path,raw,sessionMenuMapClosureContinuation);

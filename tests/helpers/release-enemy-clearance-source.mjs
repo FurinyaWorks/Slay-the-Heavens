@@ -546,11 +546,21 @@ const byrdScaleRetry=Object.freeze({
   }
  ]
 });
+const maskChapterPath='tests/helpers/chapter-battle-scene-source.mjs';
+const maskChapter={
+ current:{sha256:'057dd66c4cd82a7bbf9c0ce77c40503f651394c34aa67810f1d6e4c8e0591424',gitBlob:'e7505e217027edd1b90312882b0d3df3156e0bda'},
+ previous:successorInputs[maskChapterPath].current,
+ hunks:[{at:925,count:1,before:'  const expected = clearanceIdentity ?? (bossMaskSource ? bossMapScrollIdentity(path)'}],
+};
+function beforeMaskChapter(path,raw){
+ return path===maskChapterPath?restoreReleaseInput(path,raw,maskChapter):raw;
+}
 function beforeByrdScaleRetry(path,raw){
  return path===byrdScaleRetry.path?restoreReleaseInput(path,raw,byrdScaleRetry):raw;
 }
 
 export function releaseEnemyClearanceIdentity(path,source) {
+ if(beforeMaskChapter(path,source)!==source)return maskChapter.current;
  if(beforeByrdScaleRetry(path,source)!==source)return byrdScaleRetry.current;
  const choiceOwner=hotfixChoiceOwnershipIdentity(path,source);
  if(choiceOwner)return choiceOwner;
@@ -567,6 +577,7 @@ export function releaseEnemyClearanceIdentity(path,source) {
 }
 
 export function releaseEnemyClearanceStage(path,source) {
+ source=beforeMaskChapter(path,source);
  source=beforeByrdScaleRetry(path,source);
  source=beforeHotfixChoiceOwnership(path,source);
  source=beforeHotfixDeckVisibility(path,source);
@@ -784,6 +795,7 @@ export function assertHotfixPortraitFeedbackCurrent(path,raw){
 }
 
 export function beforeReleaseEnemyClearance(path,raw) {
+ raw=beforeMaskChapter(path,raw);
  raw=beforeByrdScaleRetry(path,raw);
  raw=beforeHotfixChoiceOwnership(path,raw);
  raw=beforeHotfixDeckVisibility(path,raw);
