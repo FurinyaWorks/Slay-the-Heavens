@@ -4,8 +4,8 @@ title: 交付 v2.2.0 体验与视觉升级
 status: In Progress
 assignee:
   - '@Furinya'
-created_date: '2026-11-25 20:59'
-updated_date: '2026-11-26 03:45'
+created_date: '2026-11-25T20:59:00Z'
+updated_date: '2026-11-30T05:45:46Z'
 labels:
   - v2.2.0
   - version-main
@@ -42,3 +42,9 @@ ordinal: 207000
 <!-- SECTION:PLAN:BEGIN -->
 2026-11-26 范围复审通过：四个核心交付目标。TASK-115 与现有 V2.2.0-RELEASE.md 持续维护。先对账，再并行集成产品、回流和发布治理；Release 准入、正式上线、发布后结项分开验收。保留 13 条历史直接子任务并明确分工，由版本规划记录范围复杂度例外。
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-30 路线图：保留 release/v2.2.0 体验候选身份，远端 1f1349ca0，正式冻结 SHA、RC Tag 和真机验收仍按 TASK-115.13 登记。成就开发同期独立推进，后续 MINOR 目标 v2.3.0。
+<!-- SECTION:NOTES:END -->

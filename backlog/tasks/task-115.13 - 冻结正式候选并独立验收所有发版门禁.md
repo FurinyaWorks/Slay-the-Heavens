@@ -4,11 +4,12 @@ title: 冻结正式候选并独立验收所有发版门禁
 status: To Do
 assignee:
   - '@Furinya'
-created_date: '2026-11-25 21:02'
-updated_date: '2026-11-26 03:45'
+created_date: '2026-11-25T21:02:00Z'
+updated_date: '2026-11-30 05:48'
 labels:
   - v2.2.0
   - release-gate
+  - P0
 milestone: m-8
 dependencies:
   - TASK-115.4
@@ -22,6 +23,8 @@ dependencies:
   - TASK-115.8
   - TASK-115.9
   - TASK-115.10
+references:
+  - 'https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1245'
 documentation:
   - docs/versions/V2.2.0-RELEASE.md
 parent_task_id: TASK-115
@@ -52,4 +55,6 @@ ordinal: 225000
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-26 工程依赖以成果验收。须复核 Full 结果及事故防回退，使用归档审计等效的获批本地或 Hosted 正式有声候选；Hosted CD、完整 CI 建设任务和通用工程任务独立推进。
+
+2026-11-30 路线图：正式工件须 Build Once, Promote Everywhere。各版上线后由人工在 T+3/T+7 核对官方创作者中心推荐率、平均游玩时长、CTR、热度与性能反馈，仅在 CHANGELOG.md 记录已上线且玩家可感知的变更；实际工程与平台版本映射以 GitHub Releases 为准。
 <!-- SECTION:NOTES:END -->
