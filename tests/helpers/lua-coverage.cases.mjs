@@ -406,3 +406,38 @@ test('authenticated engineering rows must match the exact producer, inputs and l
     assert.throws(() => run(save(report)), problem);
   }
 });
+
+test('Full collects the original Lua regression once and reuses the native engineering artifact', () => {
+  const workflow = readFileSync('.github/workflows/quality.yml', 'utf8').replaceAll('\r\n', '\n');
+  const job = name => workflow.match(new RegExp('^  ' + name + ':\\n([\\s\\S]*?)(?=^  [\\w-]+:|$(?![\\s\\S]))', 'm'))?.[1] ?? '';
+  const rules = job('rules'), merge = job('presentation');
+  assert.match(rules, /STH_FULL_COVERAGE_VARIANT: github-.*github.run_id.*github.run_attempt/);
+  assert.equal(rules.match(/node scripts\/test-lua.mjs --shard/g)?.length, 1);
+  assert.equal(rules.match(/npm run check:engineering/g)?.length, 1);
+  assert.match(rules, /node scripts\/test-lua.mjs --shard[^\n]+\n          if \(\$LASTEXITCODE -ne 0\) \{ exit \$LASTEXITCODE \}/);
+  assert.match(rules, /name: lua-coverage-windows-.*github.run_attempt.*matrix.shard/);
+  assert.match(merge, /needs: \[impact, rules\][\s\S]+needs.impact.outputs.mode == 'full'/);
+  assert.match(merge, /pattern: lua-coverage-windows-.*github.run_attempt/);
+  assert.match(merge, /pattern: engineering-quality-windows-.*github.run_attempt/);
+  assert.match(merge, /--merge-shards [^\n]+--shards [^\n]+--workers [^\n]+--variant/);
+  assert.match(merge, /--engineering-report [^\n]+--engineering-report-sha256/);
+  assert.doesNotMatch(merge, /statuses: write|merge-multiple: true|npm run check:engineering|--capture-shard/);
+  assert.doesNotMatch(job('fast'), /STH_FULL_COVERAGE_VARIANT|check-lua-coverage/);
+});
+
+test('Full report keeps the requested attempt and scope when producer evidence is missing', async () => {
+  const { attachFullCoverageRun } = await import('../../scripts/full-lua-coverage-run.mjs');
+  const request = { revision: 'a'.repeat(40), run: '12', attempt: '2', pool: 'windows-2025' };
+  const missing = attachFullCoverageRun({ status: 'unknown', identity: { revision: request.revision }, errors: ['missing digest'] }, request);
+  assert.equal(missing.status, 'unknown');
+  assert.deepEqual(missing.run, { ...request, fixtureScope: 'all-raw', platform: 'win32' });
+  assert.equal(missing.trend.status, 'unknown');
+  const report = { status: 'measured', identity: { revision: request.revision },
+    suite: { selection: 'all-raw' }, shards: { variant: 'github-12-2-windows-2025', producer: { platform: 'win32' } } };
+  assert.equal(attachFullCoverageRun(report, request).status, 'measured');
+  for (const changes of [{ revision: 'b'.repeat(40) }, { attempt: '1' }, { pool: 'local-special' }]) {
+    assert.equal(attachFullCoverageRun(report, { ...request, ...changes }).status, 'unknown');
+  }
+  assert.equal(attachFullCoverageRun({ ...report, suite: { selection: 'explicit' } }, request).status, 'unknown');
+  assert.equal(attachFullCoverageRun({ ...report, shards: { ...report.shards, producer: { platform: 'linux' } } }, request).status, 'unknown');
+});
