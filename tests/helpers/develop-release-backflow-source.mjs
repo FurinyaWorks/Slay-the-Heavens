@@ -1,3 +1,4 @@
+import {beforeReactionDispatch,reactionDispatchPath} from './visual-selection-source.mjs';
 import {beforeCardReadingScope,beforeChapterBattleScene,beforeResponsiveHand,chapterBattleSceneReader} from './chapter-battle-scene-source.mjs';
 import { beforeUiEntrance, entranceInventory, entrancePredecessor, entranceReader, underlyingEntranceReader, uiEntranceOwns, assertCurrentUiEntrance } from './ui-entrance-source.mjs';
 import {battlePeripheryPredecessor,beforeBattlePeriphery} from './battle-periphery-source.mjs';
@@ -430,7 +431,7 @@ export function beforeChapterEntranceOwner(path,source){
 }
 function beforeVocabularyOwner(path,source){
  if(!releaseVocabularyOwns(path))return source;
- return beforeReleaseVocabulary(path,beforeKnownMasterBackflowSource(path,source));
+ return beforeReleaseVocabulary(path,beforeKnownMasterBackflowSource(path,beforeReactionDispatch(path,source)));
 }
 export function beforeCurrentDeckEntranceOwner(path,source){
  if(path===deckPath)source=beforeReleaseDeckPointer(path,source);
@@ -443,12 +444,19 @@ export function beforeCurrentDeckEntranceOwner(path,source){
 function recentBackflowOwnerReader(read,historicalOwners){
  let epoch;
  const readEntrancePrior=entranceReader(path=>{
-  const raw=readReleaseEntrancePredecessor(path,read(path),underlyingEntranceReader(read));
+  let raw=readReleaseEntrancePredecessor(path,read(path),underlyingEntranceReader(read));
+  const frozen=historicalOwners?.[path]?.source;
+  if(path===reactionDispatchPath && !(typeof frozen==='string'&&(raw===frozen||raw===frozen.replaceAll('\n','\r\n')))
+    && !(uniformSource(raw)&&isReleaseVocabularyPredecessor(path,raw))){
+   // Authenticate before the architecture inverse can turn the superseded import into a valid older vocabulary.
+   const prior=beforeReactionDispatch(path,raw);
+   assert.notEqual(prior,raw,'combined linked owner identity: '+path+' changed during Develop backflow validation');
+   raw=prior;
+  }
   const source=beforeArchitectureOwner(path,path===deckLayoutPath?beforeRunHudDeckLabel(raw):
    path===deckPath?beforeReleaseDeckPointer(path,raw):raw);
   const vocabulary=releaseVocabularyOwns(path);
   if(!uiEntranceOwns(path)&&!vocabulary&&path!==battleActionsPath&&!Object.hasOwn(battleInputHistory,path)&&!Object.hasOwn(linkedBackflow,path))return source;
-  const frozen=historicalOwners?.[path]?.source;
   if(typeof frozen==='string'&&(source===frozen||source===frozen.replaceAll('\n','\r\n')))return source;
   if(Object.hasOwn(linkedBackflow,path))return beforeLinkedBackflow(path,source);
   if(Object.hasOwn(battleInputHistory,path))return beforeBattleInputHistory(path,source);

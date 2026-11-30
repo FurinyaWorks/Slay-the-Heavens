@@ -3,7 +3,7 @@ local Actors=require('abyss_actor')
 local PlatedArmor=require('abyss_plated_armor')
 local Act2Powers=require('abyss_act2_powers')
 local Awakened=require('abyss_awakened_one')
-local CardActions=require('abyss_card_actions')
+local Reactions=require('abyss_combat_reactions')
 local Damage=require('abyss_combat_effect_damage')
 local handlers={}
 for _,group in ipairs({Damage,require('abyss_combat_effect_choice'),require('abyss_combat_effect_powers'),require('abyss_combat_effect_cards')})do
@@ -41,7 +41,7 @@ local function reactions(c)
     end
     if action.effect.op=='staticRetaliation'then return true,M.staticRetaliation(state,action.effect)end
     if PlatedArmor.supports(action.effect.op)then
-        return true,PlatedArmor.apply(M,state,action.effect,CardActions.enqueueReaction)
+        return true,PlatedArmor.apply(M,state,action.effect,Reactions.enqueueReaction)
     end
     if Act2Powers.supports(action.effect.op)then return true,Act2Powers.apply(Actors,state,action.effect)end
     if action.effect.op=='discover'then

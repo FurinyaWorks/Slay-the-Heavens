@@ -2760,6 +2760,63 @@ const relicMatchRuntimeContinuation=Object.freeze({
  ]
 });
 
+// Keep the live Dispatch readers in current detached copies. Reconstruct their prior bytes for historical copies.
+const dispatchReaderContinuations=Object.freeze([
+ {
+  "path": "tests/helpers/visual-selection-source.mjs",
+  "beforeSha256": "3066522a5ed048b3bff4bac6424c0368676955d2c458076a1093b323761119c1",
+  "beforeBlob": "42be9d984b7c4f6590354ee183f2e6d5dc1302cc",
+  "afterSha256": "12d49f20ccc3194d82372c3fd39ae38950aa63188aaeaebed219d3b1f6c21636",
+  "afterBlob": "2077a464297fa86bbe97e41561c59c4344d4088c",
+  "hunks": [
+   {
+    "at": 42,
+    "before": "",
+    "after": "\n// The current Dispatch reads the same admission slot through Reactions.\nconst dispatch={\n path:'src/lua/abyss_combat_effect_dispatch.lua',\n beforeSha256:'2bcec906d17bd6d1de1e3477dd3dced38ed4dc85656d7ecc3a7c27c89692c3e3',\n afterSha256:'385db4d3288c93629bd91b17da798cb3a7858188902bcd3a7df5e9d784f909dd',\n beforeBlob:'4b30bdedb3c54b79cfbacdf7306616f69bbe5dd6',\n afterBlob:'6de6e5ecb7d3ce2b1352af3673853962fe89eaf2',\n hunks:[\n  {at:5,before:\"local CardActions=require('abyss_card_actions')\",after:\"local Reactions=require('abyss_combat_reactions')\"},\n  {at:43,before:'        return true,PlatedArmor.apply(M,state,action.effect,CardActions.enqueueReaction)',\n   after:'        return true,PlatedArmor.apply(M,state,action.effect,Reactions.enqueueReaction)'},\n ],\n};\n"
+   },
+   {
+    "at": 80,
+    "before": " return crlf?prior.replaceAll('\\n','\\r\\n'):prior;",
+    "after": " return crlf?prior.replaceAll('\\n','\\r\\n'):prior;\n}\n\nexport const reactionDispatchPath=dispatch.path;\nexport function beforeReactionDispatch(path,source){\n return beforeVisualFixture(dispatch,path,source);"
+   },
+   {
+    "at": 114,
+    "before": "  if(path===actorMotion||path===viewport.path){",
+    "after": "  if(path===dispatch.path){\n   source=beforeReactionDispatch(path,raw);\n   assert.notEqual(source,raw,'fresh reviewed Selection production owner: '+path);\n  }else if(path===actorMotion||path===viewport.path){"
+   }
+  ]
+ },
+ {
+  "path": "tests/helpers/develop-release-backflow-source.mjs",
+  "beforeSha256": "069ad92228337934facf2beeece0d1e15534b44974a2178b23475bd0360ddbb4",
+  "beforeBlob": "fc5b5f74f89c182b4e169ef14667af11d6902fe0",
+  "afterSha256": "c65e40623d82477174556596c1bb3e4b2970ce46c6b183e8b4dcf2a0ce5a5cfd",
+  "afterBlob": "dfa2e46801d2d25de6310faf924a36925ec00cdc",
+  "hunks": [
+   {
+    "at": 0,
+    "before": "import {beforeCardReadingScope,beforeChapterBattleScene,beforeResponsiveHand,chapterBattleSceneReader} from './chapter-battle-scene-source.mjs';",
+    "after": "import {beforeReactionDispatch,reactionDispatchPath} from './visual-selection-source.mjs';\nimport {beforeCardReadingScope,beforeChapterBattleScene,beforeResponsiveHand,chapterBattleSceneReader} from './chapter-battle-scene-source.mjs';"
+   },
+   {
+    "at": 433,
+    "before": " return beforeReleaseVocabulary(path,beforeKnownMasterBackflowSource(path,source));",
+    "after": " return beforeReleaseVocabulary(path,beforeKnownMasterBackflowSource(path,beforeReactionDispatch(path,source)));"
+   },
+   {
+    "at": 446,
+    "before": "  const raw=readReleaseEntrancePredecessor(path,read(path),underlyingEntranceReader(read));",
+    "after": "  let raw=readReleaseEntrancePredecessor(path,read(path),underlyingEntranceReader(read));\n  const frozen=historicalOwners?.[path]?.source;\n  if(path===reactionDispatchPath && !(typeof frozen==='string'&&(raw===frozen||raw===frozen.replaceAll('\\n','\\r\\n')))\n    && !(uniformSource(raw)&&isReleaseVocabularyPredecessor(path,raw))){\n   // Authenticate before the architecture inverse can turn the superseded import into a valid older vocabulary.\n   const prior=beforeReactionDispatch(path,raw);\n   assert.notEqual(prior,raw,'combined linked owner identity: '+path+' changed during Develop backflow validation');\n   raw=prior;\n  }"
+   },
+   {
+    "at": 458,
+    "before": "  if(!uiEntranceOwns(path)&&!vocabulary&&path!==battleActionsPath&&!Object.hasOwn(battleInputHistory,path)&&!Object.hasOwn(linkedBackflow,path))return source;\n  const frozen=historicalOwners?.[path]?.source;",
+    "after": "  if(!uiEntranceOwns(path)&&!vocabulary&&path!==battleActionsPath&&!Object.hasOwn(battleInputHistory,path)&&!Object.hasOwn(linkedBackflow,path))return source;"
+   }
+  ]
+ }
+]);
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2843,6 +2900,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/integration-pr-targets-source.json':'195f4150c2237c8764ab7bbcb25927e335435445f628938ae5e5cb9231d2b576',
  'tests/helpers/master-backflow-source.mjs':'92f6987749b750400f794bee5708d81e18becffa4cc87dedd9242ed2eaa470cc',
  [relicMatchRuntimeContinuation.path]:relicMatchRuntimeContinuation.afterSha256,
+ ...Object.fromEntries(dispatchReaderContinuations.map(row=>[row.path,row.afterSha256])),
 });
 
 const stsDetailRuntime=Object.freeze({
@@ -3220,6 +3278,7 @@ const deckOwnerSamplingContinuation=Object.freeze({
 });
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ for(const row of dispatchReaderContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,relicMatchRuntimeContinuation);
  raw=beforePreviewClosureContinuation(path,raw,masterCopierSelectionContinuation);
  raw=beforePreviewClosureContinuation(path,raw,sessionMenuMapClosureContinuation);
