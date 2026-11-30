@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-30 04:24'
+updated_date: '2026-11-30 04:33'
 labels:
   - 待验
   - delivery-verify
@@ -229,4 +229,6 @@ Fork A 复核保留：closeout 8ba8d9e75499c8b6ae2fa5dc1b5b7994155a884e 等 #119
 Pack 续接随 #1192 检查点，三个既有归档三仓远端读回 9/9。本地同条件空库冷检出 134,179,036 至 131,478,855 B，Hosted 待同一最终树验证。M2 HpLoss 五项定向对照已完成，正式历史整文件仍待共享复制器精确续接。M3 Dispatch 独立提交 cb2d41be88a86ef5cfa1fefe566a8e0d78075b24，seed 42 实际队列、事务、RNG 和输出一致，主 SCC 64 个成员的内部引用位置 496 至 495、唯一依赖 309 至 308，历史来源接线与合入待办。
 
 Owner PR-only 实际交付：#1192 squash 0a1dd711b39bbda72500b0f307d2465c768aded2，#1183 squash 709d31ccc4b769c6f801ff9fd6480c582ac8154b，#1184 squash 0253ef40ec4915a4ff29ff9ba5796b81c7298e7f。通过本地必要测试、静态与独审。Hosted 统一补验，现行 Rulesets 保持。三仓盘点在原 Fork A 分支预检 46345158974 与定向 122/122 成功，接真实主仓基线。
+
+M4 质量接入准备：18 对真实 Git 对象按同一精确选集离线 A/B，Linux Node 24.19.0，Fast 新增 P50 286ms、P90 562ms、最大 585ms。真实目录读取和摘要输出，回归只核同一派发范围，未冒称 Hosted Fast 的总耗时。Full 两条热门 Lua 夹具采集 2/2，其余全范围覆盖与 CRAP 尚待统一集成。5c8c621b 历史 42 夹具原清单与采集身份未取回，本轮覆盖和 CRAP 趋势 unknown。
 <!-- SECTION:NOTES:END -->
