@@ -11,6 +11,7 @@ import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs'
 import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
 import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import {beforeReleaseDeckPointer} from './release-deck-pointer-source.mjs';
+import {beforeReactionDispatch} from './visual-selection-source.mjs';
 import {closeoutCiProof} from './closeout-ci-source.mjs';
 
 const bytes=readFileSync(new URL('../fixtures/closeout-current-backflow-source.json.gz',import.meta.url));
@@ -155,6 +156,7 @@ export function beforeRelicRewardLimit(path,source){
 }
 
 function projectedCloseoutOwner(path,raw,read){
+ raw=beforeReactionDispatch(path,raw);
  if(path===relicRewardLimit.path)return beforeRelicRewardLimit(path,raw);
  if(path===lowcostArtSuccessor.path)return beforeExactFixture(path,lowcostArtSuccessor,raw);
  if(path==='src/lua/abyss_node_ui_lifecycle.lua')raw=beforeHotfixNodeDestroy(path,raw);
@@ -284,22 +286,42 @@ function readOfficialLayoutReceipt(read){
  return row.source;
 }
 
-const fastRunner={
- path:'scripts/ci-fast.mjs',
- current:{sha256:'0a885d190414f2a8594825d00908538abdaf50d2599447427e4c5cec3580304f',
-  gitBlob:'b79247f000a772c90c3a574ad4e383188b2dcc76'},
- before:{sha256:'d011d83ab3e45fca4a65f5c6d219180a32baa13fe526f5775c9e7b88242c1494',
-  gitBlob:'24542fa4efba89ee87846996e0421f66d8e3ccee'},
-};
+const archivedSources=new Map([
+ ['scripts/verify-ui-acceptance.mjs',{
+  current:{sha256:'25033f48ec6b10347d98498e35ae6e507315d39a80aeac991eb881816429b777',
+   gitBlob:'402d6bc9c227dc44ed54f9775e42d1f7b38e3f69'},
+  before:{sha256:'2e448ac5b498b78861ebec6c12e977307fee14b0b5882c152d9e2c641201057e',
+   gitBlob:'b9d1f258f5f78adcbd79dc54fad6444b27daf469'},
+ }],
+ ['tests/native-playtest-evidence.test.mjs',{
+  current:{sha256:'9e3c2a9844f0c5d06dfa82722124f41c39d6071e2dcb24b06108dd7f4e1896b8',
+   gitBlob:'06559069681d12e613999fcff95d7a27e8af7734'},
+  before:{sha256:'90425caa8bfafe0699699c24e5925707afca6a7f507bbd724a3d4f2857428a65',
+   gitBlob:'9afd13db889b25e0bd0a0ed8c5c3e4ddab341ffa'},
+ }],
+ ['tests/ui-acceptance.test.mjs',{
+  current:{sha256:'fb664274bcf211301785ab18f2e1566f85696681dfed20720dfc69091524a2ec',
+   gitBlob:'20b24b9a1bb1d801e8b3079c9b5bba3d45bbee21'},
+  before:{sha256:'503bbe471b7f31354bef2b5cfd283ea1ecc3d6c2260674ea65e832830d6aff4d',
+   gitBlob:'c077f30eeb483affd49c36393ec831fe7451eee6'},
+ }],
+ ['scripts/ci-fast.mjs',{
+  current:{sha256:'0a885d190414f2a8594825d00908538abdaf50d2599447427e4c5cec3580304f',
+   gitBlob:'b79247f000a772c90c3a574ad4e383188b2dcc76'},
+  before:{sha256:'d011d83ab3e45fca4a65f5c6d219180a32baa13fe526f5775c9e7b88242c1494',
+   gitBlob:'24542fa4efba89ee87846996e0421f66d8e3ccee'},
+ }],
+]);
 
 // These are reads of the original frozen Closeout hashes. Verify the live
 // Joust projection's linked production cohort before reconstructing old bytes.
 export function readCloseoutCurrentBackflowReceipt(path,digest,read){
- if(path===fastRunner.path&&digest===fastRunner.before.sha256){
-  const current=readExactOwner(path,fastRunner.current,read);
+ const binding=archivedSources.get(path);
+ if(binding&&digest===binding.before.sha256){
+  const current=readExactOwner(path,binding.current,read);
   const source=closeoutCiProof.records[digest];
-  assert.equal(closeoutCiProof.current[path],digest,'Closeout Fast runner archive identity');
-  assert(exactSourceMatches(source,fastRunner.before),'immutable Closeout Fast runner');
+  assert.equal(closeoutCiProof.current[path],digest,'Closeout archive identity: '+path);
+  assert(exactSourceMatches(source,binding.before),'immutable Closeout source: '+path);
   assert.equal(read(path,'utf8'),current,'closeout owner changed during the receipt read: '+path);
   return source;
  }
