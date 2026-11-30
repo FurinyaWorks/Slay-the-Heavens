@@ -2654,6 +2654,47 @@ const prTargetPreflightContinuation=Object.freeze({
  ]
 });
 
+const nodeLifecycleEntranceContinuation=Object.freeze({
+ "path": "tests/helpers/ui-entrance-source.mjs",
+ "beforeSha256": "1eb2ae165df8b0f475738a887f23163e2fdc14137ba07dc62e3b7e34ff765de7",
+ "beforeBlob": "7b5cd314c788eb9aa31c9c1ed8cf1e5bbe1fdcd9",
+ "afterSha256": "2794e02eb539a8ba5d9aa4f9045eac5c2b89e955da58a57f5924db5a27c4f769",
+ "afterBlob": "e98a1b631181fc10f16837b557de0b33d683acdc",
+ "hunks": [
+  {
+   "at": 12,
+   "before": "import {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';\nimport {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';",
+   "after": "import {beforeReleaseEntranceOwner,readReleaseEntrancePredecessor} from './release-entrance-owner-source.mjs';\nimport {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';\nimport {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';"
+  },
+  {
+   "at": 49,
+   "before": "function currentEntranceSource(path,source,expected){\n source=beforeHotfixRetirementSource(path,source);",
+   "after": "function currentEntranceSource(path,source,expected){\n if(path==='src/lua/abyss_node_ui_lifecycle.lua')source=beforeHotfixNodeDestroy(path,source);\n source=beforeHotfixRetirementSource(path,source);"
+  }
+ ]
+});
+
+// Closeout now samples the same raw linked owners at both entrance checks.
+const closeoutOwnerSamplingContinuation=Object.freeze({
+ "path": "tests/helpers/closeout-source-epoch.mjs",
+ "beforeSha256": "5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688",
+ "beforeBlob": "805676db8c919f667e5102fb48b9497a1aaba4a8",
+ "afterSha256": "012f3e697a57b1a18f231c0bd73a44a2d87f1b6ee677ec5b8c07a36e6f3bf617",
+ "afterBlob": "41723dfe824fac1fb349ca6548e8242b4265e37c",
+ "hunks": [
+  {
+   "at": 0,
+   "before": "import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';\nimport { entrancePredecessor, underlyingEntranceReader } from './ui-entrance-source.mjs';",
+   "after": "import { entrancePredecessor, underlyingEntranceReader } from './ui-entrance-source.mjs';"
+  },
+  {
+   "at": 62,
+   "before": "export function sourceSlice(path,source,target,readSource=p=>readFileSync(p,'utf8')){\n const releaseLayouts=new Set(['src/lua/abyss_battle_reward_layout.lua','src/lua/abyss_map_ui.lua']);\n const readCurrent=readSource;\n readSource=readReleaseLayoutOwners(readCurrent);\n if(releaseLayouts.has(path)){\n  const previous=beforeReleaseClosureFixture(path,source);\n  if(previous!==source)assert.equal(readCurrent(path),source,'fresh release layout source: '+path);\n  source=previous;",
+   "after": "export function sourceSlice(path,source,target,readSource=p=>readFileSync(p,'utf8')){\n const readCurrent=readSource;\n readSource=readReleaseLayoutOwners(readCurrent);\n const previous=readReleaseLayoutOwners(()=>source)(path);\n if(previous!==source){\n  assert.equal(readCurrent(path),source,'fresh release layout source: '+path);\n  assert.equal(readSource(path),previous,'fresh projected release layout source: '+path);\n  source=previous;"
+  }
+ ]
+});
+
 export const currentDetachedInputs=Object.freeze({
  [potionCallbackConfigLayout.path]:potionCallbackConfigLayout.afterSha256,
  [actorPresenceConfigLayout.path]:actorPresenceConfigLayout.afterSha256,
@@ -2668,7 +2709,7 @@ export const currentDetachedInputs=Object.freeze({
  [currentLayoutRuntimeContinuation.path]:currentLayoutRuntimeContinuation.afterSha256,
  'tests/helpers/release-sts-detail-source.mjs':'39a2240262415938573b2553de026c7d3ed1984f19cd60b5b602e02d2bfabec0',
  'tests/fixtures/release-sts-detail-source.json.gz':'8f755b932e94da02b8ed36d85b52a7c663a7fb896e1a55670d1504dbb8b07bf8',
- 'tests/helpers/closeout-source-epoch.mjs':'5622c6d85e9c80ed51a12a5c1cdadf0f00e2dfb33c2558e33c065bcc6b847688',
+ [closeoutOwnerSamplingContinuation.path]:closeoutOwnerSamplingContinuation.afterSha256,
  [defectClosureContinuation.path]:defectClosureContinuation.afterSha256,
  [formationClosureContinuation.path]:formationClosureContinuation.afterSha256,
  ...Object.fromEntries(releaseDetailInventoryContinuation.map(row=>[row.path,row.afterSha256])),
@@ -2729,6 +2770,7 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/hotfix-choice-ownership-source.mjs':'5dd5032eaf8fcccb3d28dd72886aa2de575d59ef3ee16c677aaf1903f128e3f6',
  [byrdScaleReceiptReplay.path]:byrdScaleReceiptReplay.afterSha256,
  ...Object.fromEntries(deckOpeningContinuations.map(row=>[row.path,row.afterSha256])),
+ [nodeLifecycleEntranceContinuation.path]:nodeLifecycleEntranceContinuation.afterSha256,
  [storageSelectionContinuation.path]:storageSelectionContinuation.afterSha256,
  [storagePreflightContinuation.path]:storagePreflightContinuation.afterSha256,
  'tests/helpers/integration-pr-targets-source.mjs':'f9fcd671d355786daaeb250fbcd249ae68c64ee9c8a511a2404cf55d5db9c5ee',
@@ -2782,18 +2824,10 @@ const stsDetailCloseout=Object.freeze({
   }
  ]
 });
-function beforeStsDetailCloseout(path,raw){
- if(path!==stsDetailCloseout.path)return raw;
- const source=raw.toString('utf8'),lf=source.replaceAll('\r\n','\n');
- if(!raw.equals(Buffer.from(source))||!isStsDetailCloseoutCurrent(source))return raw;
- const prior=restoreExactFixtureHunks(stsDetailCloseout,path,lf);
- assert(exactSourceMatches(prior,{sha256:stsDetailCloseout.beforeSha256,gitBlob:stsDetailCloseout.beforeBlob}),'exact pre-STS detail Closeout source');
- return Buffer.from(source===lf?prior:prior.replaceAll('\n','\r\n'));
-}
 export function isStsDetailCloseoutCurrent(source){
  if(typeof source!=='string')return false;
  const lf=source.replaceAll('\r\n','\n');
- const {afterSha256:sha256,afterBlob:gitBlob}=stsDetailCloseout;
+ const {afterSha256:sha256,afterBlob:gitBlob}=closeoutOwnerSamplingContinuation;
  return !lf.includes('\r')&&(source===lf||source===lf.replaceAll('\n','\r\n'))&&exactSourceMatches(lf,{sha256,gitBlob});
 }
 
@@ -3075,6 +3109,7 @@ const deckOwnerSamplingContinuation=Object.freeze({
 });
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforePreviewClosureContinuation(path,raw,nodeLifecycleEntranceContinuation);
  raw=beforeNativeUiStorageBackflow(path,raw);
  raw=beforePreviewClosureContinuation(path,raw,storageSelectionContinuation);
  raw=beforePreviewClosureContinuation(path,raw,storagePreflightContinuation);
@@ -3173,7 +3208,8 @@ export function beforeDetachedReleaseBackflow(path,raw){
  }
  raw=beforeColorlessFacade(path,beforeMapDeckDetailReplay(path,raw));
  raw=beforePowerShopFacade(path,beforeRecordingReplay(path,raw));
- raw=beforeStsDetailCloseout(path,beforeStsDetailRuntime(path,beforeReleaseEnemyClearance(path,raw)));
+ raw=beforePreviewClosureContinuation(path,raw,closeoutOwnerSamplingContinuation);
+ raw=beforePreviewClosureContinuation(path,beforeStsDetailRuntime(path,beforeReleaseEnemyClearance(path,raw)),stsDetailCloseout);
  if(path==='tests/helpers/chapter-battle-scene-source.mjs')return beforeBossMapScroll(path,raw);
  if(!Object.hasOwn(owners,path))return raw;
  let source=raw.toString('utf8'),lf=source.replaceAll('\r\n','\n');
