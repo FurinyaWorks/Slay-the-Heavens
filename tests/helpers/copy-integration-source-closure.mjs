@@ -1,7 +1,7 @@
 import {beforeMasterBackflowSource} from './master-backflow-source.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
-import {beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay,currentDetachedInputs} from './release-detached-backflow-source.mjs';
+import {beforeDetachedReleaseBackflow,beforeNativeUiStorageBackflow,beforeSharedReleaseRuntimeReplay,currentDetachedInputs} from './release-detached-backflow-source.mjs';
 // Copies only immutable test helper dependencies; production owners remain explicit fixtures.
 import assert from 'node:assert/strict';
 import {officialUiRepairClosure} from './official-ui-repair-closure.mjs';
@@ -1054,7 +1054,7 @@ export function copyIntegrationSourceClosure(directory,{sourceRoot=process.cwd()
   const sha=exactCurrent?reviewedCopySources[path].current.sha256:previousSha;
   assert((path.startsWith('tests/helpers/')||path.startsWith('tests/fixtures/'))&&!path.split('/').includes('..'),'fixed helper path');
   const source=join(sourceDirectory,path),bytes=readFileSync(source);
-  const bound=liveSource?beforeExactReplayReader(path,bytes,candleReplayReaders):bytes;
+  const bound=liveSource?beforeExactReplayReader(path,beforeNativeUiStorageBackflow(path,bytes),candleReplayReaders):bytes;
   const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bound):bound;
   let prior=raw;
   if(exactRelease){

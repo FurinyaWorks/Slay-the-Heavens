@@ -1,4 +1,4 @@
-import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';
+import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeNativeUiStorageBackflow,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';
 import {beforeBossMapScroll,beforeMapOwnerExtractionConfig} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance,beforeStsDetailInput} from './release-enemy-clearance-source.mjs';
 import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';
@@ -1721,7 +1721,9 @@ function cursesReceiptCurrentRead(read){
 export function assertIntegrationSuccessorsCurrent(read=readFileSync){
  const readRaw=read;
  read=(path,...args)=>{
-  const input=readRaw(path,...args);
+  const live=readRaw(path,...args);
+  const input=path===replayAssetLedger?beforeNativeUiStorageBackflow(path,live):live;
+  if(path===replayAssetLedger)assert.notStrictEqual(input,live,'fresh complete integration source: '+path);
   let raw=path===prologueRuntimeFixture.path?currentHudDeckPredecessor(path,input):input;
   if(path===reviewedSelectionFixture){
    const prior=beforeHotfixNodeDestroy(path,input);

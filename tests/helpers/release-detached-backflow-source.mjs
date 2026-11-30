@@ -2564,6 +2564,51 @@ const deckOpeningContinuations=Object.freeze([
  }
 ]);
 
+const storagePreflightContinuation=Object.freeze({
+ "path": "tests/helpers/fork-preflight-source.mjs",
+ "beforeSha256": "6e8fc33f760fc622446fc67527190cabb17b6fbc06ba34581f78d43d814c981b",
+ "beforeBlob": "d6622d6d58b9b469a451b8cf13c54e8eb658bcba",
+ "afterSha256": "9c12181c2a1703ad70004adb117295363a69b18a6047f7019a2047d4cc913de1",
+ "afterBlob": "2a17b685438557f58b383f728b513e350a0e0258",
+ "hunks": [
+  {
+   "at": 0,
+   "before": "import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';\nimport {beforeBossMapScroll,beforeMapOwnerExtractionConfig} from './boss-map-scroll-source.mjs';",
+   "after": "import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeNativeUiStorageBackflow,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';\nimport {beforeBossMapScroll,beforeMapOwnerExtractionConfig} from './boss-map-scroll-source.mjs';"
+  },
+  {
+   "at": 1722,
+   "before": " read=(path,...args)=>{\n  const input=readRaw(path,...args);\n  let raw=path===prologueRuntimeFixture.path?currentHudDeckPredecessor(path,input):input;",
+   "after": " read=(path,...args)=>{\n  const live=readRaw(path,...args);\n  const input=path===replayAssetLedger?beforeNativeUiStorageBackflow(path,live):live;\n  if(path===replayAssetLedger)assert.notStrictEqual(input,live,'fresh complete integration source: '+path);\n  let raw=path===prologueRuntimeFixture.path?currentHudDeckPredecessor(path,input):input;"
+  }
+ ]
+});
+
+const storageSelectionContinuation=Object.freeze({
+ "path": "tests/helpers/ui-selection-current-source.mjs",
+ "beforeSha256": "b580dd4aa4fa7fd7ef558b2b2ac268775279c08d7f7c40dc22eca4a526d63c81",
+ "beforeBlob": "1187511be19e386e8deda5caae31010c7bfb749d",
+ "afterSha256": "59ba272a748d6a10ec805f09384aa03644d12f296ddd1e6f641c87f492057557",
+ "afterBlob": "0d415fe3c23410bdd443e441d093e2e425da491f",
+ "hunks": [
+  {
+   "at": 741,
+   "before": "});\nconst candleCopierReceipt=Object.freeze({",
+   "after": "});\nconst nativeUiStorageCopier=Object.freeze({\n \"current\": {\n  \"sha256\": \"bfd7f8f3f8678f54c919932748d5ae6087e35b80b9602ba43167f262ab856f45\",\n  \"gitBlob\": \"8eea1f842c644a57b745c231705f90f8fcf03ac0\"\n },\n \"previous\": {\n  \"sha256\": \"bdf626ff3d3014338161c8b2fe4a5ccc10281c595adbffc8f7f9e38775994ae9\",\n  \"gitBlob\": \"e7b13408a49b15cfe111dc84bb7d8cde83ac8833\"\n },\n \"hunks\": [\n  {\n   \"at\": 2,\n   \"before\": \"import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\\nimport {beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay,currentDetachedInputs} from './release-detached-backflow-source.mjs';\\n// Copies only immutable test helper dependencies; production owners remain explicit fixtures.\",\n   \"after\": \"import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';\\nimport {beforeDetachedReleaseBackflow,beforeNativeUiStorageBackflow,beforeSharedReleaseRuntimeReplay,currentDetachedInputs} from './release-detached-backflow-source.mjs';\\n// Copies only immutable test helper dependencies; production owners remain explicit fixtures.\"\n  },\n  {\n   \"at\": 1055,\n   \"before\": \"  const source=join(sourceDirectory,path),bytes=readFileSync(source);\\n  const bound=liveSource?beforeExactReplayReader(path,bytes,candleReplayReaders):bytes;\\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bound):bound;\",\n   \"after\": \"  const source=join(sourceDirectory,path),bytes=readFileSync(source);\\n  const bound=liveSource?beforeExactReplayReader(path,beforeNativeUiStorageBackflow(path,bytes),candleReplayReaders):bytes;\\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bound):bound;\"\n  }\n ]\n});\nconst candleCopierReceipt=Object.freeze({"
+  },
+  {
+   "at": 820,
+   "before": " if(path===selectionLayoutPath)return releaseSelectionOverlay;\n if(path===copierPath)return candleCopierReceipt;\n if(path===returnedReadingReplayPath)return selectionRawEntranceReplay;",
+   "after": " if(path===selectionLayoutPath)return releaseSelectionOverlay;\n if(path===copierPath)return nativeUiStorageCopier;\n if(path===returnedReadingReplayPath)return selectionRawEntranceReplay;"
+  },
+  {
+   "at": 837,
+   "before": "export function beforeCandleCopier(path,source){\n return path===copierPath?beforeReceipt(path,source,candleCopierReceipt):source;\n}",
+   "after": "export function beforeCandleCopier(path,source){\n if(path!==copierPath)return source;\n return beforeReceipt(path,beforeReceipt(path,source,nativeUiStorageCopier),candleCopierReceipt);\n}"
+  }
+ ]
+});
+
 const prTargetPreflightContinuation=Object.freeze({
  "path": "tests/helpers/fork-preflight-source.mjs",
  "beforeSha256": "ed431ceafbb0de48d92bf8cd797cbc017bb1c2d3bd7dead9cca5067918e309ca",
@@ -2684,7 +2729,8 @@ export const currentDetachedInputs=Object.freeze({
  'tests/helpers/hotfix-choice-ownership-source.mjs':'5dd5032eaf8fcccb3d28dd72886aa2de575d59ef3ee16c677aaf1903f128e3f6',
  [byrdScaleReceiptReplay.path]:byrdScaleReceiptReplay.afterSha256,
  ...Object.fromEntries(deckOpeningContinuations.map(row=>[row.path,row.afterSha256])),
- [prTargetPreflightContinuation.path]:prTargetPreflightContinuation.afterSha256,
+ [storageSelectionContinuation.path]:storageSelectionContinuation.afterSha256,
+ [storagePreflightContinuation.path]:storagePreflightContinuation.afterSha256,
  'tests/helpers/integration-pr-targets-source.mjs':'f9fcd671d355786daaeb250fbcd249ae68c64ee9c8a511a2404cf55d5db9c5ee',
  'tests/helpers/integration-pr-targets-source.json':'ae138512b88f29fee33c5aba72941e58731b974fd8f397b164b4688a85de1d71',
 });
@@ -2947,6 +2993,46 @@ function beforeApprovedEntranceMemoFixture(path,raw){
  return Buffer.from(source===lf?prior:prior.replaceAll('\n','\r\n'));
 }
 
+const storageBackflowContinuation=Object.freeze({
+ "path": "tests/helpers/master-backflow-source.mjs",
+ "beforeSha256": "300fb3041f0fdcba312af79edc0e43964ee8367a4296399cdba23577687e3ad7",
+ "beforeBlob": "6fb1cb4821f8d64fc4fbaf87852ea19cf539f5de",
+ "afterSha256": "92f6987749b750400f794bee5708d81e18becffa4cc87dedd9242ed2eaa470cc",
+ "afterBlob": "805269589118f6f35acf89c70a71fa1d4fe6585e",
+ "hunks": [
+  {
+   "at": 143,
+   "before": "\nfunction matchesSuccessor(path, source, original) {\n  if (exactSourceMatches(source, original)) return true;",
+   "after": "\n// The storage-only migration also admits the original published backflow sources.\nconst nativeUiStorageSuccessors = new Map([\n  ['.gitattributes', {sha256:'d72d52c8765bb4e3133fa12630f6af149cb59e2eb42afcea961cb60428919ec1',gitBlob:'b601e2fd0605397ab910307762fa36888abc3bbe'}],\n  ['config/ci-media-lfs.json', {sha256:'ab0b40141201fef8b4137a12d2c96b32bd85021b19e164d8f3572e6381d268c0',gitBlob:'20e4568900a25bff95391c7eecc9d73533711290'}],\n  ['docs/legal/assets.json', {sha256:'4645b6d8c46cd32e632ef778523f538a036f59c37033d5a77a20bac5055ef540',gitBlob:'1dc2175ee582821716fe950e37968c94751e2520'}],\n  ['scripts/ci-media-lfs.mjs', {sha256:'f583fc8acf578976ca9c0f6f5d6e07c8f47da48db1962d6cc3242a08baaffcaa',gitBlob:'5fe593972def88f6ecae535351fb226ec3496bac'}],\n  ['tests/ci-reviewed-lfs.test.mjs', {sha256:'16bf7f9ba203c480e2c5793799551a624231e1e53c0cbb7cd50c3f713e3524d9',gitBlob:'867bd3d34f5924e5eb2c66ca82e919dfbc0acbd2'}],\n]);\n\nfunction matchesSuccessor(path, source, original) {\n  const storageSuccessor = nativeUiStorageSuccessors.get(path);\n  if (storageSuccessor && exactSourceMatches(source, storageSuccessor)) return true;\n  if (exactSourceMatches(source, original)) return true;"
+  }
+ ]
+});
+
+const storageLedgerContinuation=Object.freeze({
+ "path": "docs/legal/assets.json",
+ "beforeSha256": "20a4b5307cd582a2fd592d04e78057de39189e643d9bcdb0c70eff247ffbe686",
+ "beforeBlob": "e7f2cc3ffd76953ec8de677723996be28e32bf15",
+ "afterSha256": "4645b6d8c46cd32e632ef778523f538a036f59c37033d5a77a20bac5055ef540",
+ "afterBlob": "1dc2175ee582821716fe950e37968c94751e2520",
+ "hunks": [
+  {
+   "at": 11135,
+   "before": "      \"sourceCommit\": \"d96c9f0d7958148ec1bb027f14a3214da81d06b4\"\n    }",
+   "after": "      \"sourceCommit\": \"d96c9f0d7958148ec1bb027f14a3214da81d06b4\"\n    },\n    \"docs/evidence/native-ui-ab-20261111/sdk-A.json.gz\": {\n      \"category\": \"project-ci-history-evidence\",\n      \"sha256\": \"9bf541289af8c8143a3c607725d60bb36ef330a1793731687725e4015588189c\",\n      \"bytes\": 921267,\n      \"lfs\": true,\n      \"storage\": \"ci-media-lfs-v1\",\n      \"sourceCommit\": \"3a061a76b5eb917ac0f4213c01a9cbafd28d1824\"\n    },\n    \"docs/evidence/native-ui-ab-20261111/sdk-diff.json.gz\": {\n      \"category\": \"project-ci-history-evidence\",\n      \"sha256\": \"609e6a500e7099fb12b8cd5ccc8a07fa868907113fb09a6a932cf8aedb3c103c\",\n      \"bytes\": 921257,\n      \"lfs\": true,\n      \"storage\": \"ci-media-lfs-v1\",\n      \"sourceCommit\": \"3a061a76b5eb917ac0f4213c01a9cbafd28d1824\"\n    },\n    \"docs/evidence/native-ui-ab-20261111/sdk-tween.json.gz\": {\n      \"category\": \"project-ci-history-evidence\",\n      \"sha256\": \"bcc45e726426f3ab5f857d28be6aebcd90843c4bebabe02cec26395afc0f76c3\",\n      \"bytes\": 1131891,\n      \"lfs\": true,\n      \"storage\": \"ci-media-lfs-v1\",\n      \"sourceCommit\": \"3a061a76b5eb917ac0f4213c01a9cbafd28d1824\"\n    }"
+  }
+ ]
+});
+export function beforeNativeUiStorageBackflow(path,raw){
+ const row=path===storageBackflowContinuation.path?storageBackflowContinuation:
+  path===storageLedgerContinuation.path?storageLedgerContinuation:undefined;
+ if(!row)return raw;
+ const text=typeof raw==='string';
+ if(!text&&!Buffer.isBuffer(raw))return raw;
+ const input=text?Buffer.from(raw):raw;
+ const prior=beforePreviewClosureContinuation(path,input,row);
+ return prior===input?raw:text?prior.toString('utf8'):prior;
+}
+
 // #1219 extends the exact reader consumed by the stable battle backflow.
 const deckOwnerSamplingContinuation=Object.freeze({
  "path": "tests/helpers/release-map-deck-source.mjs",
@@ -2989,6 +3075,9 @@ const deckOwnerSamplingContinuation=Object.freeze({
 });
 
 export function beforeDetachedReleaseBackflow(path,raw){
+ raw=beforeNativeUiStorageBackflow(path,raw);
+ raw=beforePreviewClosureContinuation(path,raw,storageSelectionContinuation);
+ raw=beforePreviewClosureContinuation(path,raw,storagePreflightContinuation);
  raw=beforePreviewClosureContinuation(path,raw,prTargetPreflightContinuation);
  for(const row of deckOpeningContinuations)raw=beforePreviewClosureContinuation(path,raw,row);
  raw=beforePreviewClosureContinuation(path,raw,byrdScaleReceiptReplay);
