@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-29 13:10'
-updated_date: '2026-11-30 05:47'
+updated_date: '2026-11-30 09:04'
 labels: []
 dependencies: []
 documentation:
@@ -68,4 +68,8 @@ Owner 授权后的实际 develop 交付：#1192 squash 0a1dd711b39bbda72500b0f30
 2026-11-30 #1255 已合 develop 622c393fe4bf43390ff8a299263bb13cd298ff24，独审 6107157736。旧 Quality 46356574095 排队，仅一个作业未分配 runner，取消请求已接受。替换 Full 46357956062 attempt 1 已绑定 622c393f，待结果。Licenses 46356573462 attempt 1@1314136c 继续使用，已比对审计引擎、工作流、素材和依赖闭包均无变化。Rule Suites 与 Actions 权限查询返回 HTTP 403，现有保护保留，真实替代准入的端到端正反例与回退待验。本地发布分支未触。 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46357956062
 
 2026-11-30 管理员接续：无队列本地正反验证中，仅移除队列收据会使旧 schema 9 保持未验。实际 GraphQL 仅固定 expectedHeadOid；同 HEAD 新增 hold 的模拟仍可能在撤销前原生合入，现有 --pause 仅撤自动合并请求和出队。原生 Draft 是候选，develop 规则集 25870651 的 Strict 和原生队列保持。管理员只在隔离版本 canary 实证可信来源绑定、普通和自动合并拒绝 Draft 及回退，再交一份证明。Hosted Full 46357956062 与 Licenses 46356573462 沿用原回执。
+
+2026-11-30 接续：[#1259](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1259) 实合 `1e427c1f88b2e06ec32f5050a6cbc6203abd7d37`，仅从现有独审工件读取普通 Strict squash 的真实父、树与 push Full 观测证据。原准入、队列、合并和清理授权仍按现行机制。旧六条对账见 TASK-74.20，#1025 原证据见 TASK-115.10。管理员唯一接续点为 [#1260](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1260#issuecomment-7273617458) 的原交接楼，隔离 canary PR 已关闭，最终统一 Hosted 窗口待主控在该楼确认。
+
+Licenses 输入对账 `1314136c` 至 `1e427c1f` 的 1963 条路径、类型、mode、blob 完全相同，规范化 SHA-256 `ac6350f7ee677a31f1e0fd55bc6d13462286da893d1644136dd3ecddbfd00935`。现有 Licenses 运行待成功，成功后可按此口径复用。正式 RC 仍须同候选证据。旧 Quality `622c393f` 的 scripts/tests 树与当前组合不同，不能用作最终 Full。用户层 hook 本地直跑 Stop 和 SubagentStop 均验证成功退出 0 且输出 0 字节，失败退出 2 且输出 209 字节。客户端实际激活按各客户端确认。
 <!-- SECTION:NOTES:END -->
