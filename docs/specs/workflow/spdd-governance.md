@@ -19,7 +19,7 @@
 
 ## S — 结构与查找
 
-按需在 `docs/specs/<domain>/<module-or-feature>.md` 保存长期规约。目录与文件名采用 kebab-case。先查根索引、相关领域目录和任务引用。已有等价的 [架构规约](../../ENGINEERING.md#关键架构变更)、ADR 或其他仓库文档时，优先引用并维护原件。
+按需在 `docs/specs/<domain>/<module-or-feature>.md` 保存长期规约。目录与文件名采用 kebab-case。先查根索引、相关领域目录和任务引用。已有等价的架构规约、ADR 或其他仓库文档时，优先引用并维护原件。参阅[工程规范与验证](../../AGENT_GUIDANCE.md#工程规范与验证)。
 
 ## O — 生命周期
 
