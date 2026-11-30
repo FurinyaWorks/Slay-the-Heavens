@@ -3,26 +3,29 @@
 import { mkdir, writeFile, appendFile, readFile } from 'node:fs/promises';
 import { readBacklogRecords } from './backlog-closeout.mjs';
 import { auditHistory } from './branch-hygiene-history.mjs';
+import { addBranchAge, branchInventory, inventoryForkIds, needsBranchAge } from './branch-hygiene-inventory.mjs';
+import { projectRepositoryId, projectRepositoryMatches } from './repository-identity.mjs';
 const token = process.env.GITHUB_TOKEN;
 const repo = process.env.GITHUB_REPOSITORY || 'FurinyaWorks/Slay-the-Heavens';
 if (!token) throw new Error('GITHUB_TOKEN is required');
-const root = 'https://api.github.com/repos/' + repo;
+const root = 'https://api.github.com';
 const headers = {
   Accept: 'application/vnd.github+json',
   Authorization: 'Bearer ' + token,
   'X-GitHub-Api-Version': '2022-11-28',
   'User-Agent': 'branch-hygiene-audit'
 };
-async function api(path) {
+async function request(path) {
   const res = await fetch(root + path, { headers });
   if (!res.ok) throw new Error('GitHub ' + res.status + ': ' + path);
   return res.json();
 }
-async function paged(path, updatedSince) {
+const api = (path, repository = repo) => request('/repos/' + repository + path);
+async function paged(path, updatedSince, repository = repo) {
   const all = [];
   for (let page = 1; page <= 30; page++) {
     const data = await api(path + (path.includes('?') ? '&' : '?') +
-      'per_page=100&page=' + page);
+      'per_page=100&page=' + page, repository);
     if (!Array.isArray(data)) throw new Error('Expected paginated array');
     const recent = updatedSince ? data.filter(row => row.updated_at >= updatedSince) : data;
     all.push(...recent);
@@ -102,100 +105,119 @@ if (['pull_request_target', 'schedule'].includes(process.env.GITHUB_EVENT_NAME))
   process.exit(0);
 }
 
-const [branches, prs, comments] = await Promise.all([
-  paged('/branches'), paged('/pulls?state=all&sort=updated&direction=desc'), paged('/issues/comments')
+const options = new Set(process.argv.slice(2));
+const dynamicOptions = [...options].filter(option => option.startsWith('--dynamic-wip-limit='));
+const dynamicLimit = dynamicOptions.length ? Number(dynamicOptions[0].split('=')[1]) : null;
+if (dynamicOptions.length > 1 || (dynamicLimit !== null &&
+    (!/^--dynamic-wip-limit=\d+$/.test(dynamicOptions[0]) || !Number.isSafeInteger(dynamicLimit))) ||
+    [...options].some(option => !['--three-repos', '--branches-only', ...dynamicOptions].includes(option))) {
+  throw new Error('Usage: node scripts/branch-hygiene.mjs [--three-repos] [--branches-only] [--dynamic-wip-limit=N]');
+}
+const branchesOnly = options.has('--branches-only');
+const main = { full_name: repo };
+let repositories = [main];
+if (options.has('--three-repos')) {
+  const forkIds = Object.values(inventoryForkIds);
+  repositories = await Promise.all([projectRepositoryId, ...forkIds].map(id => request('/repositories/' + id)));
+  const [origin, ...forks] = repositories;
+  if (!projectRepositoryMatches(origin, origin.full_name) || origin.full_name !== repo ||
+      forks.some((fork, i) => fork.id !== forkIds[i] ||
+        fork.fork !== true || fork.parent?.id !== projectRepositoryId)) {
+    throw new Error('Three-repository branch inventory identity mismatch');
+  }
+}
+const [snapshots, comments] = await Promise.all([
+  Promise.all(repositories.map(async repository => {
+    const name = repository.full_name;
+    const [branches, prs] = await Promise.all([
+      paged('/branches', undefined, name), paged('/pulls?state=all&sort=updated&direction=desc', undefined, name)
+    ]);
+    return { repo: name, id: repository.id, defaultBranch: repository.default_branch, branches, prs,
+      deleteBranchOnMerge: repository.delete_branch_on_merge ?? null };
+  })),
+  branchesOnly ? [] : paged('/issues/comments')
 ]);
+const [{ branches, prs }] = snapshots;
 const developSha = branches.find(branch => branch.name === 'develop')?.commit.sha;
 if (!developSha) throw new Error('Missing develop inventory snapshot');
-const { tree, truncated } = await api('/git/trees/' + developSha + '?recursive=1');
+const { tree, truncated } = branchesOnly ? { tree: [], truncated: null }
+  : await api('/git/trees/' + developSha + '?recursive=1');
 const developTree = truncated ? null : new Map(tree.filter(row => row.type !== 'tree').map(row => [row.path, row.sha]));
 
-const history = auditHistory({ repo, branches, prs, comments, tasks: readBacklogRecords(process.cwd()), developTree, loadFiles });
-const byHead = new Map();
-for (const pr of prs) {
-  if (pr.head?.repo?.full_name !== repo || !pr.head?.ref) continue;
-  const list = byHead.get(pr.head.ref) || [];
-  list.push(pr);
-  byHead.set(pr.head.ref, list);
-}
-function category(branch, pr) {
-  const name = branch.name;
-  if (branch.protected || ['master', 'develop'].includes(name) ||
-      name.startsWith('release/') || name.startsWith('hotfix/')) return 'protected';
-  if (pr?.state === 'open') {
-    if (pr.base?.ref?.startsWith('release/')) return 'open-release-pr';
-    if (pr.base?.ref === 'develop') return 'open-develop-pr';
-    return 'open-other-pr';
-  }
-  if (name.startsWith('archive/')) return 'archive';
-  if (name.startsWith('gh-readonly-queue/')) return 'queue-reference';
-  if (name.startsWith('handoff/')) return 'handoff';
-  if (name.includes('design-lab') || name.includes('review-decisions') ||
-      name.includes('review-economy') || name.includes('review-presentation')) return 'frozen-experiment';
-  if (pr?.state === 'closed' && !pr.merged_at) return 'closed-unmerged-pr';
-  if (pr?.merged_at) return 'merged-pr-head-remains';
-  return 'no-pr';
-}
-const rows = branches.map(branch => {
-  const list = byHead.get(branch.name) || [];
-  const pr = list.find(x => x.state === 'open') || list[0] || null;
-  return {
-    branch: branch.name, sha: branch.commit.sha, protected: branch.protected,
-    category: category(branch, pr), pr: pr?.number ?? null,
-    pr_state: pr?.state ?? null, pr_base: pr?.base?.ref ?? null,
-    merged: Boolean(pr?.merged_at), last_commit: null, age_days: null
-  };
+const history = branchesOnly ? [] : auditHistory({
+  repo, branches, prs, comments, tasks: readBacklogRecords(process.cwd()), developTree, loadFiles
 });
-const ageCandidates = rows.filter(row =>
-  ['no-pr', 'closed-unmerged-pr', 'merged-pr-head-remains'].includes(row.category));
+const { rows, wip } = branchInventory(snapshots, repo, dynamicLimit);
+const ageCandidates = rows.filter(needsBranchAge);
+const measuredAt = Date.now();
+const commits = new Map();
+function loadCommit(row) {
+  const key = row.repository + ':' + row.sha;
+  if (!commits.has(key)) commits.set(key, api('/commits/' + row.sha, row.repository).catch(() => null));
+  return commits.get(key);
+}
 let cursor = 0;
 await Promise.all(Array.from({ length: 6 }, async () => {
   while (cursor < ageCandidates.length) {
     const row = ageCandidates[cursor++];
-    const commit = await api('/commits/' + row.sha);
-    const date = commit.commit?.committer?.date || commit.commit?.author?.date;
-    row.last_commit = date || null;
-    if (date) row.age_days = Math.max(0, Math.floor(
-      (Date.now() - new Date(date).getTime()) / 86400000));
+    const commit = await loadCommit(row);
+    const date = commit?.commit?.committer?.date || commit?.commit?.author?.date;
+    addBranchAge(row, date, measuredAt);
   }
 }));
 rows.sort((a, b) => a.category.localeCompare(b.category) ||
-  (b.age_days ?? -1) - (a.age_days ?? -1) || a.branch.localeCompare(b.branch));
+  (b.age_days ?? -1) - (a.age_days ?? -1) || a.repository.localeCompare(b.repository) || a.branch.localeCompare(b.branch));
 const counts = {};
 for (const row of rows) counts[row.category] = (counts[row.category] || 0) + 1;
 const handoffs = await history;
 const attention = {};
 for (const row of handoffs) for (const reason of row.review) attention[reason] = (attention[reason] ?? 0) + 1;
+const branchAnomalies = rows.filter(row => row.anomaly);
 const summary = {
-  generated_at: new Date().toISOString(), repository: repo, total: rows.length,
-  prs_open: prs.filter(pr => pr.state === 'open').length, counts,
-  develop_sha: developSha, develop_tree_truncated: Boolean(truncated),
-  closed_unmerged_prs: handoffs.filter(row => !row.release_merge).length,
-  merged_release_prs: handoffs.filter(row => row.release_merge).length, attention,
+  generated_at: new Date(measuredAt).toISOString(), repository: repo, total: rows.length,
+  repositories: snapshots.map(({ repo, branches, prs, deleteBranchOnMerge }) => ({
+    repository: repo, total: branches.length, develop_sha: branches.find(row => row.name === 'develop')?.commit.sha ?? null,
+    prs_open: prs.filter(pr => pr.state === 'open').length, delete_branch_on_merge: deleteBranchOnMerge
+  })),
+  prs_open: snapshots.reduce((total, snapshot) => total + snapshot.prs.filter(pr => pr.state === 'open').length, 0),
+  counts, wip, branch_anomalies: branchAnomalies.length, history_audited: !branchesOnly,
+  develop_sha: developSha, develop_tree_truncated: truncated === null ? null : Boolean(truncated),
+  closed_unmerged_prs: branchesOnly ? null : handoffs.filter(row => !row.release_merge).length,
+  merged_release_prs: branchesOnly ? null : handoffs.filter(row => row.release_merge).length, attention,
   warning: 'AUDIT ONLY: no-PR, age, and different SHA do not prove safe deletion'
 };
 await mkdir('build', { recursive: true });
 await writeFile('build/branch-hygiene.json',
-  JSON.stringify({ summary, branches: rows, handoffs }, null, 2) + '\n');
+  JSON.stringify({ summary, branches: rows, branch_anomalies: branchAnomalies, handoffs }, null, 2) + '\n');
 const esc = value => String(value ?? '-').replaceAll('|', '\\|').replaceAll('\n', ' ');
-const review = rows.filter(row => ['no-pr', 'closed-unmerged-pr',
-  'merged-pr-head-remains'].includes(row.category));
 const lines = [
   '# Branch lifecycle inventory', '',
   'Generated: ' + summary.generated_at,
   'Total: **' + rows.length + '**; open PRs: **' + summary.prs_open + '**.',
+  ...summary.repositories.map(row => '- ' + row.repository + ': ' + row.total + ' branches, ' + row.prs_open +
+    ' open PRs, native head deletion ' + (row.delete_branch_on_merge ?? 'unknown')),
+  '',
+  'Main ordinary branches associated with open develop PRs: **' +
+    wip.main_develop_open_pr_branches + '/' + wip.main_develop_cap + '**.',
+  'Distinct sources associated with open develop PRs: **' + wip.develop_open_pr_sources + '**. ' +
+    'Unresolved refs in this inventory: **' + wip.unresolved_develop_refs +
+    '** (main: **' + wip.unresolved_main_develop_refs + '**).',
+  'Open develop PRs with heads absent from inventory: **' + wip.unobserved_develop_open_prs.length + '**.',
+  'Effective develop WIP limit: **' + (wip.effective_develop_limit ?? 'dynamic capacity not supplied') + '**.',
+  wip.pause_new_nonurgent ? 'Pause new non-urgent develop work.' :
+    'Reconcile unresolved refs and pending acceptance in Backlog before allocating capacity.',
   '', '## Category counts', '',
   '| Category | Count |', '| --- | ---: |',
   ...Object.entries(counts).sort((a, b) => b[1] - a[1])
     .map(([key, val]) => '| ' + key + ' | ' + val + ' |'),
   '', '## Ownership and closeout review queue', '',
   'Do not delete based on this list alone. Preserve experiments and unique evidence.', '',
-  '| Branch | HEAD | PR | Last commit | Age (days) | Reason |',
-  '| --- | --- | --- | --- | ---: | --- |',
-  ...review.map(row => '| ' + esc(row.branch) + ' | ' + row.sha.slice(0, 12) +
-    ' | ' + (row.pr ? '#' + row.pr : '-') + ' | ' + esc(row.last_commit?.slice(0, 10)) +
-    ' | ' + esc(row.age_days) + ' | ' + row.category + ' |'),
-  '', '## PR handoff review', '',
+  '| Repository | Branch | HEAD | PR | Last activity | Age (days) | Reason |',
+  '| --- | --- | --- | --- | --- | ---: | --- |',
+  ...branchAnomalies.map(row => '| ' + esc(row.repository) + ' | ' + esc(row.branch) + ' | ' + row.sha.slice(0, 12) +
+    ' | ' + (row.pr ? '[#' + row.pr + '](https://github.com/' + row.pr_repository + '/pull/' + row.pr + ')' : '-') +
+    ' | ' + esc(row.last_activity?.slice(0, 10)) + ' | ' + esc(row.age_days) + ' | ' + row.anomaly + ' |'),
+  ...(branchesOnly ? [] : ['', '## PR handoff review', '',
   'Develop SHA: `' + developSha + '`. Closed without merge: **' + summary.closed_unmerged_prs +
     '**. Merged into Release: **' + summary.merged_release_prs + '**.', '',
   'Related PRs and file snapshots are review leads. Verify remaining behavior and record the actual disposition in the existing PR or Backlog task.', '',
@@ -205,7 +227,7 @@ const lines = [
     esc(row.base) + ' | ' + esc(row.head_state) + ' | ' + esc(row.backlog.map(task => task.id).join(', ') || '-') +
     ' | ' + esc(row.linked_develop_prs.map(pr => '#' + pr.pr).join(', ') || '-') + ' | ' + esc(row.review.join(', ')) + ' |'),
   '', 'The JSON inventory includes fixed source SHAs, closeout receipts and compared paths.',
-  'Reconcile Backlog, successor scope, integration SHA manifests and actual diff before closing or deleting a source.'
+  'Reconcile Backlog, successor scope, integration SHA manifests and actual diff before closing or deleting a source.'])
 ];
 const markdown = lines.join('\n') + '\n';
 await writeFile('build/branch-hygiene.md', markdown);

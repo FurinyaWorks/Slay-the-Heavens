@@ -126,9 +126,11 @@ PR 日常受影响 Fast/高风险 Full 路由不变；Fast 不发布 Full succes
 
 ### 异步交接与失败对账
 
-独审和准入核实后，按上文运行 `npm run merge:auto`，读回原生授权并交接。GitHub 接管正常等待和合并。按失败通知、依赖变化或验收需要查看当前 run/attempt，避免持续轮询。依赖未落地时记录阻塞和接续点。
+所有 AI 提交后，在原任务或 PR 对每个对应运行只记录一次精确的 PR、完整 HEAD、run ID 和 attempt。后续沿用已接入的 GitHub 回调异步推进，例如 Quality 成功后的 Licenses `workflow_run` 独审校验，以及已获得授权的原生 Auto-merge 和队列。没有可用回调或尚无运行身份时，在原任务或 PR 留下接续点。
 
-保留 PR、精确 HEAD/BASE、授权结果和 `build/delivery/auto-merge-*.json`。实际合入后运行 `npm run verify:delivery -- <PR> <schema9意图.json> --merged` 核对合入、push Full 与 Backlog；未取得对应证据保持待交付。
+成功静默。收到当前 HEAD 及实际 run/attempt 的真实失败时，只报一条异常，包含运行链接、失败点、影响和下一步。忽略被替代 SHA、失效 attempt 和已取消运行的通知。禁止 `gh run watch`、循环轮询及把 CI 原始日志灌入上下文。仅在明确的交付动作依赖结果或 Owner 要求时，只读查询一次当前状态。
+
+正式验证仍按现有准入合同。依赖未落地时记录阻塞和接续点。独审和准入核实后，按上文运行 `npm run merge:auto`，读回原生授权并交接，保留精确 HEAD/BASE、授权结果和 `build/delivery/auto-merge-*.json`。实际合入后运行 `npm run verify:delivery -- <PR> <schema9意图.json> --merged` 核对合入、push Full 与 Backlog。未取得对应证据保持待交付。
 
 ## Owner 授权的 PR-only 应急合并
 

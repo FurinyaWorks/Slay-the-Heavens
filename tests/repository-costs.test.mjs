@@ -5,6 +5,8 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, symlinkSyn
 import { join, resolve, relative, isAbsolute, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { addBranchAge, branchInventory, needsBranchAge } from '../scripts/branch-hygiene-inventory.mjs';
 import { inspectRepository, measureBuilds, requiredBuildOutputs } from '../scripts/repository-costs.mjs';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -392,4 +394,294 @@ test('rejects a symlink build directory before writing any output', t => {
   const { root } = buildFixture(t);
   mkdirSync(join(root, 'elsewhere')); symlinkSync('elsewhere', join(root, 'build'));
   assert.throws(() => measureBuilds(root, { rounds: 1 }), /symlink/);
+});
+
+const main = 'FurinyaWorks/Slay-the-Heavens';
+const forkA = 'FurinyaDev/Slay-the-Heavens-Fork-A';
+const forkB = 'v5g95m7t8m-max/Slay-the-Heavens-Fork-B';
+const sha = 'a'.repeat(40);
+const next = 'b'.repeat(40);
+const branch = (name, head = sha, protect = false) => ({ name, commit: { sha: head }, protected: protect });
+const ref = (repo, name, head = sha) => ({ ref: name, repo: { full_name: repo }, sha: head });
+const pr = (number, head, base, extra = {}) => ({ number, head, base, state: 'open', ...extra });
+const snapshot = (repo, branches, prs = [], defaultBranch = 'develop') =>
+  ({ repo, id: { [main]: 1429751262, [forkA]: 1460097312, [forkB]: 1460133275 }[repo], branches, prs, defaultBranch });
+
+test('cross-repository PR heads and bases stay protected even if one moves or has a namesake', () => {
+  const snapshots = [
+    snapshot(main, [branch('develop'), branch('fix/native-base'), branch('fix/source')], [
+      pr(1, ref(forkA, 'fix/source'), ref(main, 'fix/native-base')),
+      pr(2, ref(forkB, 'fix/from-b'), ref(main, 'develop')),
+      pr(3, ref(forkA, 'fix/source', next), ref(main, 'develop'))
+    ]),
+    snapshot(forkA, [branch('primary'), branch('fix/source', next)], [], 'primary'),
+    snapshot(forkB, [branch('fix/from-b'), branch('fix/ruleset', sha, true)])
+  ];
+  const { rows } = branchInventory(snapshots, main);
+  const byRef = rows.find.bind(rows);
+  assert.equal(byRef(r => r.repository === main && r.branch === 'fix/source').category, 'no-pr');
+  assert.equal(byRef(r => r.branch === 'fix/native-base').category, 'open-pr-base');
+  assert.deepEqual(byRef(r => r.branch === 'fix/native-base').open_pr_bases, [{ repository: main, number: 1 }]);
+  assert.equal(byRef(r => r.repository === forkA && r.branch === 'fix/source').category, 'open-develop-pr');
+  assert.equal(byRef(r => r.repository === forkA && r.branch === 'fix/source').open_pr_heads.length, 2);
+  assert.equal(byRef(r => r.branch === 'primary').category, 'protected');
+  assert.equal(byRef(r => r.branch === 'fix/ruleset').category, 'protected');
+});
+
+test('WIP counts distinct task branches at one SHA and deduplicates exact fork copies', () => {
+  const ordinary = Array.from({ length: 15 }, (_, index) => 'fix/' + index);
+  const snapshots = [
+    snapshot(main, [...ordinary.map(name => branch(name)), branch('release/v2'), branch('release-please--automated')], [
+      ...ordinary.map((name, index) => pr(index + 1, ref(main, name), ref(main, 'develop'))),
+      pr(16, ref(main, 'release/v2'), ref(main, 'develop')),
+      pr(17, ref(main, 'release-please--automated'), ref(main, 'develop'))
+    ]),
+    snapshot(forkA, [branch('fix/0'), branch('fix/1'), branch('fix/2', next)], [
+      pr(1, ref(forkA, 'fix/0'), ref(forkA, 'develop'))
+    ])
+  ];
+  const { rows, wip } = branchInventory(snapshots, main);
+  assert.equal(wip.main_develop_open_pr_branches, 15);
+  assert.equal(wip.develop_open_pr_sources, 15);
+  assert.equal(wip.duplicate_open_pr_refs, 1);
+  assert.equal(wip.matching_fork_refs, 1);
+  assert.equal(wip.pause_new_nonurgent, true);
+  assert.equal(rows.find(r => r.repository === forkA && r.branch === 'fix/1').category, 'duplicate-open-pr-ref');
+  assert.equal(rows.find(r => r.repository === forkA && r.branch === 'fix/2').category, 'no-pr');
+});
+
+test('a pinned Fork source links a different HEAD but a shared HEAD alone is ambiguous', () => {
+  const target = ref(main, 'develop');
+  const body = `[Fork A 来源](https://github.com/${forkA}/commit/${sha})`;
+  const { rows, wip } = branchInventory([
+    snapshot(main, [branch('fix/renamed', next), branch('fix/unrelated', next)], [
+      pr(1, ref(main, 'fix/renamed', next), target, { body }),
+      pr(2, ref(main, 'fix/unrelated', next), target, { body: '<!--' + body + '-->' })
+    ]),
+    snapshot(forkA, [branch('fix/original')], [pr(3, ref(forkA, 'fix/original'), ref(forkA, 'develop'))]),
+    snapshot(forkB, [branch('ci/full/fix/renamed', next), branch('fix/unrelated')])
+  ], main, 2);
+  assert.equal(wip.main_develop_open_pr_branches, 2);
+  assert.equal(wip.develop_open_pr_sources, 2);
+  assert.equal(wip.duplicate_open_pr_refs, 1);
+  assert.equal(wip.effective_develop_limit, 2);
+  assert.equal(wip.pause_new_nonurgent, true);
+  assert.equal(wip.unresolved_develop_refs, 1);
+  const renamed = rows.find(row => row.branch === 'fix/renamed');
+  const original = rows.find(row => row.branch === 'fix/original');
+  assert.equal(renamed.develop_slice, original.develop_slice);
+  assert.notEqual(renamed.develop_slice, rows.find(row => row.branch === 'fix/unrelated' &&
+    row.repository === main).develop_slice);
+  assert.equal(rows.find(row => row.branch === 'ci/full/fix/renamed').category, 'duplicate-open-pr-ref');
+  assert.equal(rows.find(row => row.repository === forkB && row.branch === 'fix/unrelated').category, 'no-pr');
+
+  const ambiguous = branchInventory([
+    snapshot(main, [branch('fix/renamed', next)], [pr(1, ref(main, 'fix/renamed', next), target, { body })]),
+    snapshot(forkA, [branch('fix/original'), branch('fix/other')], [
+      pr(3, ref(forkA, 'fix/original'), ref(forkA, 'develop'))
+    ])
+  ], main, 25);
+  assert.equal(ambiguous.wip.develop_open_pr_sources, 2);
+  assert.equal(ambiguous.wip.effective_develop_limit, 15);
+  assert.equal(ambiguous.wip.pause_new_nonurgent, false);
+});
+
+const fromA = `[Fork A 来源](https://github.com/${forkA}/commit/${sha})`;
+const fromB = `[Fork B 来源](https://github.com/${forkB}/commit/${next})`;
+for (const [name, body] of [
+  ['integration PR keeps its independently open source slices distinct', fromA + ' ' + fromB],
+  ['mismatched Fork role cannot claim another open slice', fromA.replace('Fork A', 'Fork B')]
+]) {
+  test(name, () => {
+    const target = ref(main, 'develop');
+    const { rows, wip } = branchInventory([
+      snapshot(main, [branch('ci/integration', 'c'.repeat(40))], [
+        pr(1, ref(main, 'ci/integration', 'c'.repeat(40)), target, { body })
+      ]),
+      snapshot(forkA, [branch('feat/source-a')], [pr(1, ref(forkA, 'feat/source-a'), ref(forkA, 'develop'))]),
+      snapshot(forkB, [branch('feat/source-b', next)], [pr(1, ref(forkB, 'feat/source-b', next), ref(forkB, 'develop'))])
+    ], main, 2);
+    assert.equal(wip.develop_open_pr_sources, 3, body);
+    assert.equal(wip.pause_new_nonurgent, true, body);
+    assert.equal(new Set(rows.map(row => row.develop_slice)).size, 3, body);
+  });
+}
+
+test('a develop PR from a fourth repository contributes WIP without inventing a main ref', () => {
+  const external = 'contributor/elsewhere';
+  const target = ref(main, 'develop');
+  const head = ref(external, 'fix/external');
+  const { wip } = branchInventory([snapshot(main, [branch('develop')], [
+    pr(61, head, target), pr(62, head, target)
+  ])], main, 1);
+  assert.equal(wip.develop_open_pr_sources, 1);
+  assert.equal(wip.main_develop_open_pr_branches, 0);
+  assert.equal(wip.pause_new_nonurgent, true);
+  assert.deepEqual(wip.unobserved_develop_open_prs.map(row => row.number), [61, 62]);
+});
+
+test('unobserved head identities keep different or unknown commits independent', () => {
+  const external = 'contributor/elsewhere';
+  const target = ref(main, 'develop');
+  const head = ref(external, 'fix/external');
+  for (const [first, second] of [[sha, next], [null, null], ['invalid', 'invalid']]) {
+    const { wip } = branchInventory([snapshot(main, [branch('develop')], [
+      pr(61, { ...head, sha: first }, target), pr(62, { ...head, sha: second }, target)
+    ])], main, 2);
+    assert.equal(wip.develop_open_pr_sources, 2);
+    assert.equal(wip.main_develop_open_pr_branches, 0);
+    assert.equal(wip.pause_new_nonurgent, true);
+  }
+});
+
+test('a pinned same-repository commit does not join independent open branches', () => {
+  const target = ref(forkA, 'develop');
+  const { rows, wip } = branchInventory([
+    snapshot(main, [branch('develop')]),
+    snapshot(forkA, [branch('fix/original'), branch('fix/follow-on', next)], [
+      pr(1, ref(forkA, 'fix/original'), target),
+      pr(2, ref(forkA, 'fix/follow-on', next), target, { body: fromA })
+    ])
+  ], main, 2);
+  assert.equal(wip.develop_open_pr_sources, 2);
+  assert.equal(wip.pause_new_nonurgent, true);
+  assert.equal(new Set(rows.filter(row => row.develop_slice).map(row => row.develop_slice)).size, 2);
+});
+
+test('a review theme in an ordinary branch name does not exempt it from WIP', () => {
+  const target = ref(main, 'develop');
+  const work = 'fix/review-presentation-regression';
+  const frozen = 'experiment/review-presentation/approved';
+  const { rows, wip } = branchInventory([snapshot(main, [branch(work), branch(frozen)], [
+    pr(1, ref(main, work), target), pr(2, ref(main, frozen), target)
+  ])], main, 1);
+  assert.equal(rows.find(row => row.branch === work).category, 'open-develop-pr');
+  assert.equal(rows.find(row => row.branch === frozen).category, 'frozen-experiment');
+  assert.equal(wip.main_develop_open_pr_branches, 1);
+  assert.equal(wip.pause_new_nonurgent, true);
+});
+
+test('a later update to an older closed PR keeps a shared HEAD active', () => {
+  const head = ref(main, 'fix/closed-twice');
+  const target = ref(main, 'develop');
+  const now = Date.parse('2026-11-30T12:00:00Z');
+  const { rows: [row] } = branchInventory([snapshot(main, [branch(head.ref)], [
+    pr(1, head, target, { state: 'closed', closed_at: '2026-11-01T12:00:00Z', updated_at: '2026-11-29T12:00:00Z' }),
+    pr(2, head, target, { state: 'closed', closed_at: '2026-11-03T12:00:00Z', updated_at: '2026-11-03T12:00:00Z' }),
+    pr(3, ref(main, head.ref, next), target, { state: 'closed', updated_at: '2026-11-30T12:00:00Z' })
+  ])], main);
+  addBranchAge(row, '2026-11-01T12:00:00Z', now);
+  assert.equal(row.pr, 2);
+  assert.equal(row.last_activity, '2026-11-29T12:00:00.000Z');
+  assert.equal(row.age_days, 1);
+  assert.equal(row.anomaly, null);
+});
+
+test('protected refs take precedence over PR activity and age anomalies', () => {
+  const { rows, wip } = branchInventory([snapshot(main, [
+    branch('archive/approved'), branch('handoff/in-progress'), branch('fix/child'), branch('fix/base')
+  ], [
+    pr(1, ref(main, 'archive/approved'), ref(main, 'develop')),
+    pr(2, ref(main, 'handoff/in-progress'), ref(main, 'develop')),
+    pr(3, ref(main, 'fix/child'), ref(main, 'fix/base'))
+  ])], main);
+  assert.deepEqual(Object.fromEntries(rows.map(row => [row.branch, row.category])), {
+    'archive/approved': 'archive', 'handoff/in-progress': 'handoff',
+    'fix/child': 'open-other-pr', 'fix/base': 'open-pr-base'
+  });
+  assert.equal(rows.some(needsBranchAge), false);
+  assert.equal(wip.develop_open_pr_sources, 0);
+  assert.equal(wip.effective_develop_limit, null);
+});
+
+test('fork-sourced work with exact main refs occupies main capacity even across protection', () => {
+  const names = Array.from({ length: 15 }, (_, index) => 'fix/' + index);
+  const { rows, wip } = branchInventory([
+    snapshot(main, names.map((name, i) => branch(name, sha, i === 0)),
+      [...names.map((name, i) => pr(i + 1, ref(forkA, name), ref(main, 'develop'))),
+        pr(16, ref(main, names[2]), ref(main, 'develop'), { state: 'closed', closed_at: '2026-11-01T00:00:00Z' })]),
+    snapshot(forkA, names.map((name, i) => branch(name, sha, i === 1)))
+  ], main);
+  assert.equal(wip.main_develop_open_pr_branches, 15);
+  assert.equal(wip.develop_open_pr_sources, 15);
+  assert.equal(wip.matching_main_refs, 15);
+  assert.equal(wip.unresolved_main_develop_refs, 0);
+  assert.equal(wip.pause_new_nonurgent, true);
+  assert.equal(rows.find(r => r.repository === main && r.branch === names[0]).category, 'protected');
+  assert.equal(rows.find(r => r.repository === forkA && r.branch === names[1]).category, 'protected');
+  const previouslyClosed = rows.find(r => r.repository === main && r.branch === names[2]);
+  assert.equal(previouslyClosed.category, 'duplicate-open-pr-ref');
+  assert.equal(previouslyClosed.pr, 16);
+  assert.equal(needsBranchAge(previouslyClosed), false);
+});
+
+test('activity dates flag stale branches precisely and preserve changed or unknown identities', () => {
+  const now = Date.parse('2026-11-29T12:00:00Z');
+  const old = '2026-11-01T00:00:00Z';
+  const target = ref(main, 'develop');
+  const closed = { state: 'closed', closed_at: old, updated_at: old };
+  const { rows } = branchInventory([snapshot(main, [
+    branch('old'), branch('boundary'), branch('unknown'), branch('reused', next),
+    branch('closed'), branch('recent-comment'), branch('closed-boundary')
+  ], [
+    pr(1, ref(main, 'reused'), target, closed), pr(2, ref(main, 'closed'), target, closed),
+    pr(3, ref(main, 'recent-comment'), target, { ...closed, updated_at: '2026-11-27T00:00:00Z' }),
+    pr(4, ref(main, 'closed-boundary'), target, { ...closed, updated_at: '2026-11-15T12:00:00Z' })
+  ])], main);
+  for (const row of rows.filter(needsBranchAge)) {
+    addBranchAge(row, { boundary: '2026-11-22T12:00:00Z', unknown: 'invalid' }[row.branch] ?? old, now);
+  }
+  assert.deepEqual(Object.fromEntries(rows.map(row => [row.branch, row.anomaly])), {
+    old: 'no-pr-over-7-days', boundary: null, unknown: 'activity-unknown',
+    reused: 'head-changed-since-pr', closed: 'closed-pr-over-14-days', 'recent-comment': null, 'closed-boundary': null
+  });
+  assert.equal(rows.find(row => row.branch === 'unknown').age_days, null);
+  assert.equal(rows.find(row => row.branch === 'recent-comment').age_days, 2);
+});
+
+test('daily inventory resolves the three repository IDs without scanning Release history', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'branch-hygiene-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const repositories = [
+    { id: 1429751262, full_name: main, default_branch: 'develop', delete_branch_on_merge: true },
+    { id: 1460097312, full_name: forkA, default_branch: 'develop', delete_branch_on_merge: false },
+    { id: 1460133275, full_name: forkB, default_branch: 'develop' }
+  ];
+  const integrated = 'c'.repeat(40);
+  const links = `[Fork A 来源](https://github.com/${forkA}/commit/${sha}) [Fork B 来源](https://github.com/${forkB}/commit/${next})`;
+  const target = ref(main, 'develop');
+  const refs = [branch('ci/integration', integrated), branch('fix/source'), branch('fix/second', next)];
+  const responses = Object.fromEntries(repositories.flatMap((repository, index) => {
+    const root = '/repos/' + repository.full_name;
+    const metadata = index ? { ...repository, fork: true, parent: { id: 1429751262 } } : repository;
+    return [
+      ['/repositories/' + repository.id, metadata],
+      [root + '/branches?per_page=100&page=1', [branch('develop'), refs[index]]],
+      [root + '/pulls?state=all&sort=updated&direction=desc&per_page=100&page=1',
+        index ? [] : [
+          pr(1, ref(forkA, 'fix/source'), target), pr(2, ref(forkB, 'fix/second', next), target),
+          pr(3, ref(main, 'ci/integration', integrated), target, { body: links }),
+          pr(4, ref('contributor/other', 'fix/external', integrated), target)]]
+    ];
+  }));
+  const preload = join(cwd, 'mock.mjs');
+  writeFileSync(preload, `const responses = ${JSON.stringify(responses)};
+globalThis.fetch = async url => {
+  const {pathname, search} = new URL(url);
+  const key = pathname + search;
+  if (!Object.hasOwn(responses, key)) throw Error('Unexpected request: ' + key);
+  return {ok: true, json: async () => responses[key]};
+};`);
+  const cli = fileURLToPath(new URL('../scripts/branch-hygiene.mjs', import.meta.url));
+  execFileSync(process.execPath, ['--import', preload, cli, '--three-repos', '--branches-only', '--dynamic-wip-limit=2'], {
+    cwd, env: { ...process.env, GITHUB_TOKEN: 'test', GITHUB_REPOSITORY: main, GITHUB_EVENT_NAME: '' }
+  });
+  const report = JSON.parse(readFileSync(join(cwd, 'build/branch-hygiene.json'), 'utf8'));
+  assert.equal(report.summary.history_audited, false);
+  assert.deepEqual(report.summary.repositories.map(row => row.delete_branch_on_merge), [true, false, null]);
+  assert.equal(report.summary.wip.develop_open_pr_sources, 4);
+  assert.deepEqual(report.summary.wip.unobserved_develop_open_prs.map(row => row.number), [4]);
+  assert.equal(report.summary.wip.effective_develop_limit, 2);
+  assert.equal(report.summary.wip.pause_new_nonurgent, true);
+  assert.equal(report.branches.find(row => row.branch === 'fix/source').pr_repository, main);
 });
