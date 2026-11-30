@@ -71,6 +71,10 @@ Licenses 与 Quality、Quick feedback 一样使用 GitHub 原生同引用 concur
 
 现有 [Release proposal](../.github/workflows/release-proposal.yml) 的 `propose` 仍只生成提案 PR，并跳过 GitHub Release。手动 `prepare` / `verify` 使用只读权限，从已有工程 Tag、候选构建回执给出的 SHA 和 Release 附件生成或校验元数据。结果见 Actions Summary。草稿可由有权访问草稿的维护者用相同脚本校验。入口与平台确认步骤见[发布操作单](PUBLISHING.md#双版本号与发布记录)。
 
+Release Plan 沿用现有[版本规划](versions/GOVERNANCE.md#release-准入)。冻结时人工对账必交付任务、依赖和已合 PR、批准设计版本、验收证据、发布范围及冻结源码 SHA。缺项保持待补，按既有发布门禁复核。
+
+**Build Once Promote Everywhere** 指同一 RC 在提测、官方发布和 GitHub 归档中复用同一份正式有声 GIL。按[候选提测流程](CI-FAST.md#候选提测与打回重测)核对冻结源码、配置、构建收据、工件 ID 与实际 GIL SHA-256。源码、发布配置、构建身份或工件改变时开新 RC 并重验。晋级仍走现有 Full、Licenses、正式性能、官方与设备验收及 Owner 人工发布流程。
+
 ## PR 自动合并准入
 
 主仓身份以 `/repositories/1429751262` 返回的当前名称和实际 PR/run 仓库 ID 为准。迁移前的授权和收据保留原文，合后验收按[仓库身份代码](../scripts/repository-identity.mjs)校验迁移见证。
@@ -80,6 +84,8 @@ develop PR 的独立评审与 CI 并行。审查与准入通过后可挂起原�
 ### 现有云端独审与 Actions 门禁
 
 由真实、独立的 Agent 会话在合并前审查。现有可信维护协调者亲自核实实际会话与未解决问题，再以自己的 GitHub 身份提交绑定精确 HEAD/实际 develop BASE/合并树的 COMMENTED Review；同 PR 作者账号也可使用。APPROVED 历史记录仍可读取，但不是准入所需的第二人审批。原生记录证明签署账号与提交，不自证 AI 独立，报告中的 agent 名称也不自证会话；沿用现有“可信协调者核实实际独审”的边界。后续 Actions 从受保护的实际 BASE 源码校验报告、依赖和正式 CI 证据，发布真实独审状态；移除连接器直接写状态、隐藏 bypass 字段认证及重复的入队者 Admin 授权。
+
+同一有效证据身份的代码独审和必要视觉评审各通过一次即结束。打回后复查原缺陷、修复增量及直接影响。受审 HEAD、BASE 或合并树改变时按现有准入合同取得当前审查证据。原生队列正常前缀推进沿用下文的组合验证合同。
 
 ### 常规使用
 
