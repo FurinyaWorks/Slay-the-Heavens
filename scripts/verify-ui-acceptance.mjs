@@ -68,13 +68,32 @@ for (const checks of Object.values(criticalUiChecks)) checks.push(
   'native1280x720', 'pcSafeArea', 'mobileSafeArea', 'fontAndLayers', 'input', 'capacityAndPerformance');
 
 function matchesFrozenDesign(root, commit, files) {
-  const git = args => spawnSync('git', ['--literal-pathspecs', ...args], {cwd: root, encoding: 'utf8'});
-  const revision = git(['rev-parse', '--show-prefix', 'HEAD']);
-  const [prefix, head] = (revision.stdout ?? '').split(/\r?\n/);
-  // Review JSON and captures are produced after the freeze. Only check the tracked design inputs.
-  return revision.status === 0 && prefix === '' && head === commit &&
-    git(['ls-files', '--error-unmatch', '--', ...files]).status === 0 &&
-    git(['diff', '--quiet', commit, '--', ...files]).status === 0;
+  try {
+    const physicalRoot = realpathSync.native(root);
+    const git = args => spawnSync('git', ['--no-replace-objects', ...args],
+      {cwd: physicalRoot, maxBuffer: 64 * 1024 * 1024});
+    const revision = git(['rev-parse', '--show-prefix', 'HEAD']);
+    const [prefix, head] = (revision.stdout ?? '').toString().split(/\r?\n/);
+    if (revision.status !== 0 || prefix !== '' || head !== commit) return false;
+    // Read the committed blobs directly: the local index can ignore worktree changes.
+    return files.every(path => {
+      const file = resolve(physicalRoot, path);
+      if (inside(physicalRoot, file) !== file) return false;
+      const blob = git(['cat-file', 'blob', `${commit}:${path}`]);
+      if (blob.status !== 0) return false;
+      const bytes = readFileSync(file);
+      if (bytes.equals(blob.stdout)) return true;
+      if (path === indexPath) {
+        return bytes.toString('utf8').replaceAll('\r\n', '\n') ===
+          blob.stdout.toString('utf8').replaceAll('\r\n', '\n');
+      }
+      const pointer = blob.stdout.length <= 256 &&
+        /^version https:\/\/git-lfs\.github\.com\/spec\/v1\noid sha256:([0-9a-f]{64})\nsize ([1-9][0-9]*)\n$/.exec(blob.stdout.toString('utf8'));
+      return Boolean(pointer && pointer[2] === String(bytes.length) && pointer[1] === sha256(bytes));
+    });
+  } catch {
+    return false;
+  }
 }
 
 export function reviewUiAcceptance(manifest, expected, {
@@ -118,7 +137,7 @@ export function reviewUiAcceptance(manifest, expected, {
         if(record.sha256!==row[`${field}Hash`])throw new Error('hash mismatch');
         if (field === 'baseline') {
           if (expected.designSourceCommit) {
-            baselineFiles.add(relative(realpathSync.native(referenceRoot), record.path).split(sep).join('/'));
+            baselineFiles.add(relative(resolve(referenceRoot), resolve(root, row[field])).split(sep).join('/'));
           }
           if (approved && record.sha256 !== (approvedImage ?? approved.reference).sha256) {
             throw new Error('approved screen reference required');

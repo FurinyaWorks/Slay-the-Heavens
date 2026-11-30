@@ -95,13 +95,18 @@ test('UI CLI binds the same design and startup across working directories and re
   const approved = {codePath: 'scripts/native-client-check.mjs', state: 'menu', targetVersion: 'v2.2.0',
     revision: 'first', status: 'APPROVED', backlogTask: 'TASK-118', supersedes: [], acceptanceScreen: 'menu',
     reference: {path: 'docs/design/actual.png', sha256: imageHash}, acceptanceImage: {path: referencePath, sha256: imageHash}};
-  const writeIndex = () => writeFileSync(index, JSON.stringify({references: [approved]}));
+  const writeIndex = () => writeFileSync(index, JSON.stringify({references: [approved]}, null, 2) + '\n');
   const git = (...args) => execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
     '-c', 'commit.gpgsign=false', ...args], {cwd: root, encoding: 'utf8'}).trim();
   writeIndex();
-  git('init', '-q');
+  // Commit an LFS pointer but exercise the verifier with the hydrated bytes.
+  const hydrated = readFileSync(image);
+  writeFileSync(join(root, referencePath), 'version https://git-lfs.github.com/spec/v1\n' +
+    `oid sha256:${imageHash}\nsize ${hydrated.length}\n`);
+  git('init', '-q', '--object-format=sha1');
   git('add', '.');
   git('commit', '-qm', 'frozen source');
+  copyFileSync(image, join(root, referencePath));
   receipt.sourceCommit = git('rev-parse', 'HEAD');
   writeFileSync(join(directory, 'candidate.json'), JSON.stringify(receipt));
   const review = completeReview({buildId: receipt.buildId, candidateHash: receipt.candidate.sha256, runId,
@@ -161,9 +166,21 @@ test('UI CLI binds the same design and startup across working directories and re
   for (const changes of [{mapPath: anotherMap}, {candidateHash: 'f'.repeat(64)}, {buildId: 'other-build'}, {runId: 'other-run'}]) {
     assert.match(verify(changes).stderr, /Startup evidence belongs to another candidate\/build\/run/);
   }
+  const frozenIndex = readFileSync(index, 'utf8');
+  writeFileSync(index, frozenIndex.replaceAll('\n', '\r\n'));
+  const windowsCheckout = verify({}, directory);
+  assert.equal(windowsCheckout.status, 0, windowsCheckout.stderr);
+  writeFileSync(index, frozenIndex);
   approved.revision = 'next';
   writeIndex();
   assert.match(verify().stderr, /frozen source checkout/);
+  git('update-index', '--assume-unchanged', 'docs/design/ui-references.json');
+  const hiddenDirty = structuredClone(review);
+  hiddenDirty.baselineRevision = approvedDesignDigest(design, undefined, 'v2.2.0');
+  writeFileSync(manifest, JSON.stringify(hiddenDirty));
+  assert.match(verify({}, directory).stderr, /frozen source checkout/);
+  git('update-index', '--no-assume-unchanged', 'docs/design/ui-references.json');
+  writeFileSync(manifest, JSON.stringify(review));
   git('commit', '-qam', 'different approved design');
   assert.match(verify().stderr, /frozen source checkout/);
   receipt.sourceCommit = git('rev-parse', 'HEAD');
