@@ -142,7 +142,8 @@ test('encoder helper identity executes fresh disk bytes even when the plain help
  const loader=join(adapter,'native-ui-encoder.mjs'),helper=join(adapter,'native-client-check.mjs');
  writeFileSync(loader,readFileSync(new URL('../scripts/native-ui-encoder.mjs',import.meta.url)));
  writeFileSync(join(adapter,'native-ui-rotations.mjs'),readFileSync(new URL('../scripts/native-ui-rotations.mjs',import.meta.url)));
- writeFileSync(join(adapter,'native-image-mask.mjs'),readFileSync(new URL('../scripts/native-image-mask.mjs',import.meta.url)));
+ mkdirSync(join(adapter,'art'));
+ writeFileSync(join(adapter,'art','native-image-mask.mjs'),readFileSync(new URL('../scripts/art/native-image-mask.mjs',import.meta.url)));
  const oldSource="export function checkScripts(){return {scripts:[{name:'cached-A'}]};}\n";
  const diskSource="export function checkScripts(){return {scripts:[{name:'disk-B'}]};}\n";
  writeFileSync(helper,oldSource);
