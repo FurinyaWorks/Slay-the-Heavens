@@ -33,7 +33,7 @@ function M.install(ctx)
         local flowId, flowFloor, eventId = sourceFlow.id, sourceFlow.floor, sourceEvent.id
         local sameDeck=eventId=='duplicator' and deckOwner(sourceRun) or function()return true end
         local selected, mode, picker, page = ctx.self.selected, ctx.self.mode, ctx.self.picker, ctx.self.pickPage
-        local original, handler, retired = entry.handler, nil, false
+        local original, handler = entry.handler, nil
         local offers, offerEpoch, offerSnapshot = sourceEvent.offers, sourceEvent.offerEpoch, {}
         if eventId=='the_library' then
             for i, offered in ipairs(offers or {}) do
@@ -62,23 +62,32 @@ function M.install(ctx)
         local native = ctx.actionInputs[key]
         local hit = native.hit
         owners[#owners + 1] = { owner = box, child = hit, name = "hit" }
+        local function sameChildren()
+            if box~=native.box then return false end
+            for _,link in ipairs(owners) do
+                if not ctx.nativeAlive(link.owner) or link.owner:GetChild(link.name)~=link.child then return false end
+            end
+            return true
+        end
+        local function attached()
+            if not sameChildren() or not ctx.nativeAlive(ctx.root) then return false end
+            local parent=ctx.rootParent
+            if parent and (parent.alive==false or parent:GetChild('nodePanel')~=ctx.root) then return false end
+            -- A native lookup may reenter. Check captured links after the last lookup.
+            if not ctx.nativeAlive(hit) or ctx.root.parent~=parent then return false end
+            for _,link in ipairs(owners) do
+                if link.child.alive==false or link.child.parent~=link.owner then return false end
+            end
+            local control=hit
+            while control do
+                if not control.visible then return false end
+                control=control.parent
+            end
+            return true
+        end
         local function owned()
-            if retired then return false end
-            local attached = box == native.box
-            for _, link in ipairs(owners) do
-                if link.owner:GetChild(link.name) ~= link.child then attached = false end
-            end
-            local hostAttached = not ctx.rootParent or ctx.rootParent:GetChild("nodePanel") == ctx.root
-            -- Native reads may reenter: validate every captured link and owner
-            -- only after the final GetChild, never adopt a replacement control.
-            for _, link in ipairs(owners) do
-                if link.child.parent ~= link.owner then attached = false end
-            end
-            local parent = hit
-            while parent do
-                if not parent.visible then attached = false end
-                parent = parent.parent
-            end
+            if not ctx.self.visible or ctx.self.run~=sourceRun or ctx.self.map~=sourceMap
+                or ctx.self.actions[key]~=entry or not ctx.nativeAlive(hit) or not attached() then return false end
             local function sameAction() return ctx.self.view == sourceView and ctx.self.actions[key] == entry and entry.handler == handler and entry.enabled
                     and ctx.self.run.nodeFlow == sourceFlow and sourceFlow.event == sourceEvent end
             local function sameRoom() return sourceRun.roomGeneration == generation and sourceRun.act == act and sourceRun.floor == floor
@@ -87,16 +96,17 @@ function M.install(ctx)
             local function sameSelection() return sourceEvent.id == eventId and sourceEvent.stage == stage and sourceEvent.choice == choice
                     and ctx.self.selected == selected and ctx.self.mode == mode and ctx.self.picker == picker and ctx.self.pickPage == page
                     and sameOffers() and (not gridGuard or gridGuard()) and sameDeck() end
-            local function sameHost() return attached and hostAttached and ctx.root.parent == ctx.rootParent and ctx.self.root == ctx.root
+            local function sameHost() return ctx.self.root == ctx.root
                     and ctx.self.visible and not ctx.self.busy and ctx.self.run == sourceRun and ctx.self.map == sourceMap end
             return sameHost()
                 and sameAction()
                 and sameRoom()
                 and sameSelection()
         end
+        local function retire() owned,original=nil,nil end
         local function observe()
-            if owned() then return true end
-            retired = true
+            if owned and owned() and original then return true end
+            retire()
             return false
         end
         handler = function()
@@ -104,7 +114,7 @@ function M.install(ctx)
             return original()
         end
         entry.handler, entry.observe = handler, observe
-        entry.retire = function() retired = true end
+        entry.retire = retire
     end
 end
 return M

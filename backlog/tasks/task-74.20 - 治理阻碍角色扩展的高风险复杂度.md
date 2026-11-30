@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-21T13:46:39Z'
+updated_date: '2026-11-30 00:06'
 labels:
   - 待验
   - delivery-verify
@@ -213,4 +213,10 @@ Owner要求集中减负：2026-11-10旧PR/分支入口已关闭或清理，唯�
 2026-11-14逐项对账：重复元数据经用户批准修复；Joust/GoldenIdol及六核心已由634及历史交付承接，不重复拆分。原全库绝对出口与残余范围未被Owner正式接受，未来按实际内容阻塞接续。
 
 2026-11-14第二轮状态纠正：六核心、Joust、GoldenIdol等已实现并进入历史组合；剩全库出口与残余接受，保持进行中待复核，不重做既有重构。 更正上一轮将待验统一退回To Do的处理；未勾AC及独立审批保持，In Progress表示工作已开展，不表示有人正持续占用执行窗口。
+
+2026-11-30 交付对账至 develop `ef9e5bb2d2f6e10e0d2a59cdfc6881b520c74fab`。#1232–#1241 十笔已合入，各合并 SHA 回读均为 0 条新增 Actions。已迁移 9 个 Python 展示测试与 2 个奖励选牌 Lua 夹具，原发现范围保持。11 项核心变异与四个冻结牌组源的独立回放已落地。 [#1232](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1232) [#1241](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1241)
+
+现行报告支持架构目录对照、覆盖率与 CRAP、分片和原生测量复用，以及可比输入的趋势判定。历史量化基线 `5c8c621b0de957aa9997c8c5dd2e42be51a6ad33` 的 42 个 Lua 夹具通过 42/42，命中 26,971/51,397 条可执行行，CRAP 大于 30 的函数 1,606 个、未知 22 个。
+
+RNG 和 PC13 路径迁移、牌组生命周期附加对照及 HpLoss 生产依赖调整仍受现行冻结身份校验阻塞。Hosted Fast/Full、日常开销 P90≤30 秒和同候选 GIL 官方容量与真机验收暂缓。
 <!-- SECTION:NOTES:END -->

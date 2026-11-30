@@ -428,3 +428,17 @@ test('native Full authorization records intent while unchanged exact Full eviden
   const preflight=collectPrDelivery(repo,m.e.number,m.review,m.query,m.load).evidence;assert.equal(preflight.schemaVersion,3);assert.deepEqual(verifyDelivery(preflight),[]);
  }finally{m.cleanup();}
 });
+
+test('the combined integration reader restores the exact intent predecessor in both checkout formats', async () => {
+ const {beforeIntegrationPrTargets} = await import('./helpers/integration-pr-targets-source.mjs');
+ const {createHash} = await import('node:crypto');
+ const path = 'tests/helpers/integrated-ci-source.mjs';
+ const lf = readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
+ const earlier = beforeIntegrationPrTargets(path, lf);
+ assert.equal(createHash('sha256').update(earlier).digest('hex'),
+  '7cbfa460bd749d564678cf192532326cf70398cba8de5e050c67142ba337609a');
+ assert.equal(beforeIntegrationPrTargets(path, lf.replaceAll('\n', '\r\n')), earlier.replaceAll('\n', '\r\n'));
+ for (const changed of [lf + ' ', lf.replace('\n', '\r\n'), lf.replace('\n', '\r')])
+  assert.equal(beforeIntegrationPrTargets(path, changed), changed);
+ assert.equal(beforeIntegrationPrTargets('tests/other-source.mjs', lf), lf);
+});

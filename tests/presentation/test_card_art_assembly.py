@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ASSEMBLE = runpy.run_path(str(ROOT / 'scripts/art/process-ai-samples.py'))['assemble_card_art']
 
 

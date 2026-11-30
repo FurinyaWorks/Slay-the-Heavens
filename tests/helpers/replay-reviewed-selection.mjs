@@ -1,3 +1,4 @@
+import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync,copyFileSync,cpSync,symlinkSync,realpathSync} from 'node:fs';
 import {join,dirname,resolve,relative,isAbsolute} from 'node:path';
@@ -30,7 +31,7 @@ const reviewedContracts=Object.freeze({
 });
 const readingOwner=path=>productionReadingBackflowOwns(path)||path==='src/lua/abyss_battle_card_layout.lua'||path==='src/lua/abyss_viewport.lua';
 export function readSelectionProductionOwners(read,readOwner){
- read=readCurrentNeowSource(readCurrentRetirementSource(read));
+ read=readCurrentNeowSource(readCurrentRetirementSource(readCurrentNodeDestroy(read)));
  const readEntrance=chapterEvidenceCurrentRead(checkedSelectionEntranceRead(read,(path,raw)=>{
   const source=Buffer.isBuffer(raw)?raw.toString('utf8'):raw;
   // The Selection reader authenticates the entire release entrance cohort from raw checkout bytes.

@@ -2,7 +2,7 @@ import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeShared
 import {beforeBossMapScroll,beforeMapOwnerExtractionConfig} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance,beforeStsDetailInput} from './release-enemy-clearance-source.mjs';
 import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';
-import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
+import {beforeIntentVisibilityComparison,beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
 import {beforePosixDeadlineWorkflow,beforeWindowsDeadlineWorkflow} from './auto-merge-workflow.mjs';
 import {beforeHotfixPublicationGate} from './release-ci-workflow.mjs';
 import {beforePerformanceBackflow,currentPerformancePredecessor} from './release-performance-backflow-source.mjs';
@@ -11,7 +11,8 @@ import {assertReleaseCandidateToolsCurrent,beforeDeckPagesSuiteSource} from './i
 import {beforeChapterBattleScene,beforeChapterPoolFixtureInventory,chapterBattleSceneReader,chapterSceneCurrentRead} from './chapter-battle-scene-source.mjs';
 import {prePosix16ReceiptSource} from './posix15-shape-source-inverse.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
-import {beforeHotfixRetirementSource} from './hotfix-retirement-source.mjs';
+import {beforeHotfixRetirementSource,currentHudDeckPredecessor} from './hotfix-retirement-source.mjs';
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
 import {beforeIntegrationPrTargets} from './integration-pr-targets-source.mjs';
 import {beforeVisualLegibility} from './visual-selection-source.mjs';
 export {beforeInputRetirementTestInventory} from './input-retirement-inventory.mjs';
@@ -1349,6 +1350,7 @@ function beforeReviewedStsFeedbackFixture(path,source){
  return source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
 }
 function beforeCalibrationReplayOwner(path,source){
+ source=beforeIntentVisibilityComparison(path,source);
  if(path==='tests/lore-v2.test.mjs'||path==='tests/act1-choice-responsibilities.test.mjs'
   ||path==='tests/silent-final-source-epoch.test.mjs'||path==='tests/encounter-formation-source-epoch.test.mjs')
   source=beforeReleaseClosureFixture(path,source);
@@ -1599,7 +1601,7 @@ const v25DeadlineIntegratedSuccessor=['2f7542fdeebd2b7fa58080883efa3d40f52bfc591
 const v25DeadlineIntegratedPredecessor=['9c84837be60110e8d91ed0c7ddf8df465cff11b23295fec04d71b1cf0dd6cbcf', '04548b60bcde99259cd999c6f1a8cf838ad11e2d'];
 function beforeV25DeadlineIntegrated(path,source){
  if(path!==integratedFixture)return source;
- source=beforeIntegrationPrTargets(path,source);
+ source=beforeIntentVisibilityComparison(path,beforeIntegrationPrTargets(path,source));
  if(!exactCheckoutSource(source,v25DeadlineIntegratedSuccessor))return source;
  const owner="sha256:'c2406175c4de2016e35de7fa87bef7f91316fba7b2d0747af8a6f95ee9e64407',gitBlob:'dc140e606011c4e4b0948544373f113deb7b6d8b',";
  const priorOwner="sha256:'f94b0534b4bd8468bf1a6bc76936b7d0264d8ce0e96d635f13a9d213034d04bb',gitBlob:'f8f3e90f9924902353cbe8c159b26f6123994745',";
@@ -1720,10 +1722,12 @@ export function assertIntegrationSuccessorsCurrent(read=readFileSync){
  const readRaw=read;
  read=(path,...args)=>{
   const input=readRaw(path,...args);
-  let raw=input;
+  let raw=path===prologueRuntimeFixture.path?currentHudDeckPredecessor(path,input):input;
   if(path===reviewedSelectionFixture){
-   raw=beforeHotfixRetirementSource(path,input);
-   assert.notStrictEqual(raw,input,'fresh complete integration source: '+path);
+   const prior=beforeHotfixNodeDestroy(path,input);
+   assert.notStrictEqual(prior,input,'fresh complete integration source: '+path);
+   raw=beforeHotfixRetirementSource(path,prior);
+   assert.notStrictEqual(raw,prior,'fresh complete integration source: '+path);
   }
   if(path===officialAssetsFixture||path===officialLegibilityFixture){
    raw=beforeStsDetailInput(path,input);

@@ -285,7 +285,21 @@
         "before": " }finally{m.cleanup();}\n});",
         "after": " }finally{m.cleanup();}\n});\n\ntest('release and hotfix pending, Fast and Full statuses bind the exact tested merge',()=>{\n for(const baseRef of ['release/v2.2.0','hotfix/v2.1.2'])for(const full of [false,true]){\n  const m=lifecycle({full});\n  try{\n   m.e.pr.base.ref=baseRef;\n   m.e.run.pull_requests[0].base={ref:baseRef};\n   m.running();m.publish({pending:true});m.publish();\n   assert.deepEqual(m.writes.map(status=>[status.state,status.context,status.commitEndpoint]),[\n    ['pending','pr-quality-version',`repos/${repo}/statuses/${m.e.tested}`],\n    ['success','pr-quality-version',`repos/${repo}/statuses/${m.e.tested}`],\n   ]);\n  }finally{m.cleanup();}\n }\n});\n\ntest('version Full refuses a fresh Draft or missing readiness after immutable receipt download',()=>{\n for(const change of [pr=>pr.draft=true,pr=>delete pr.draft]){\n  const m=lifecycle({full:true});\n  try{\n   m.e.pr.base.ref='release/v2.2.0';\n   m.e.run.pull_requests[0].base={ref:m.e.pr.base.ref};\n   m.afterDownload=()=>change(m.e.pr);\n   m.running();m.publish({pending:true});\n   assert.throws(()=>m.publish(),/Version Full requires a ready PR/);\n   assert.deepEqual(m.writes.map(status=>status.state),['pending','failure']);\n  }finally{m.cleanup();}\n }\n});\n\ntest('a retargeted or unlinked version run cannot publish success on the same HEAD and BASE SHAs',()=>{\n for(const full of [false,true])for(const mismatch of ['retarget','unlinked']){\n  const m=lifecycle({full});\n  try{\n   m.e.pr.base.ref='release/v2.2.0';\n   m.e.run.pull_requests[0].base={ref:mismatch==='retarget'?m.e.pr.base.ref:'hotfix/v2.1.2'};\n   if(mismatch==='retarget')m.afterDownload=()=>{m.e.pr.base.ref='hotfix/v2.1.2';};\n   m.running();\n   try{m.publish();}catch(error){assert.match(error.message,/Stale or invalid/);}\n   assert(!m.writes.some(status=>status.state==='success'),`${mismatch} ${full?'Full':'Fast'}`);\n  }finally{m.cleanup();}\n }\n});"
       }
-    ]
+    ],
+    "continuation": {
+      "path": "tests/pr-quality-evidence.test.mjs",
+      "beforeSha256": "d4b2549a786dfdf7f5464747cd1b55ff1b6f0664b74d22587665b3622727d749",
+      "beforeBlob": "6017ff353414527c68695b7985e689fa8356c47d",
+      "afterSha256": "11a2a5674f4881ce762eb85883078d252787fde3e4bf70afee8e9b71f4faf898",
+      "afterBlob": "24f370efdf2f33cad07651d5d02b40017b181d5a",
+      "hunks": [
+        {
+          "at": 430,
+          "before": "",
+          "after": "\ntest('the combined integration reader restores the exact intent predecessor in both checkout formats', async () => {\n const {beforeIntegrationPrTargets} = await import('./helpers/integration-pr-targets-source.mjs');\n const {createHash} = await import('node:crypto');\n const path = 'tests/helpers/integrated-ci-source.mjs';\n const lf = readFileSync(path, 'utf8').replaceAll('\\r\\n', '\\n');\n const earlier = beforeIntegrationPrTargets(path, lf);\n assert.equal(createHash('sha256').update(earlier).digest('hex'),\n  '7cbfa460bd749d564678cf192532326cf70398cba8de5e050c67142ba337609a');\n assert.equal(beforeIntegrationPrTargets(path, lf.replaceAll('\\n', '\\r\\n')), earlier.replaceAll('\\n', '\\r\\n'));\n for (const changed of [lf + ' ', lf.replace('\\n', '\\r\\n'), lf.replace('\\n', '\\r')])\n  assert.equal(beforeIntegrationPrTargets(path, changed), changed);\n assert.equal(beforeIntegrationPrTargets('tests/other-source.mjs', lf), lf);\n});\n"
+        }
+      ]
+    }
   },
   {
     "path": "tests/quick-feedback.test.mjs",
@@ -467,7 +481,26 @@
         "before": "  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n if(!binding||!matchesIntegratedEvidence(path,source,binding))return source;\n const prior=integratedCiProof.files[path].current.source;",
         "after": "  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n // Earlier authenticated source readers may already have restored a predecessor.\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\n  !(binding.predecessor&&matchesIntegratedEvidence(path,source,binding.predecessor)))return source;\n const prior=integratedCiProof.files[path].current.source;"
       }
-    ]
+    ],
+    "continuation": {
+      "path": "tests/helpers/integrated-ci-source.mjs",
+      "beforeSha256": "7cbfa460bd749d564678cf192532326cf70398cba8de5e050c67142ba337609a",
+      "beforeBlob": "b23cdea72c9671a2ddd4c97b57f0b471da1f0e6e",
+      "afterSha256": "e838d15938fdebc6f28f0af8c50ef2445b727814611b8cca8dd536d5dbae2e21",
+      "afterBlob": "830b23ebf08de38b730b28793c4f2aad502d9e05",
+      "hunks": [
+        {
+          "at": 63,
+          "before": "const integratedEvidenceSuccessors=Object.freeze({\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow.\n 'scripts/verify-delivery.mjs':{\n  sha256:'0cc36bf1fc188d5a0cf40163fbeb9fbbd227d1d62d98b991036b83b7d2dbd818',gitBlob:'70c27b3b02de90afe52a2800b1569181d5d5eb3d',\n },",
+          "after": "const integratedEvidenceSuccessors=Object.freeze({\n // Target-aware PR verification retains the sealed integration view.\n 'scripts/verify-delivery.mjs':{\n  sha256:'929fd5c962f66130e544ff655be61b8496064ee96e5f7a09f7705c105e5100b0',gitBlob:'741a6b9b1053508596b55e4aeba0f185ca237a97',\n  predecessor:{sha256:'0cc36bf1fc188d5a0cf40163fbeb9fbbd227d1d62d98b991036b83b7d2dbd818',gitBlob:'70c27b3b02de90afe52a2800b1569181d5d5eb3d'},\n },"
+        },
+        {
+          "at": 154,
+          "before": "  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\n    (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;\n const prior=integratedCiProof.files[path].current.source;",
+          "after": "  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n // Earlier authenticated source readers may already have restored a predecessor.\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\n  !(binding.predecessor&&matchesIntegratedEvidence(path,source,binding.predecessor))&&\n  (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;\n const prior=integratedCiProof.files[path].current.source;"
+        }
+      ]
+    }
   },
   {
     "path": "tests/ci-posix-concurrency.test.mjs",

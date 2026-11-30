@@ -309,6 +309,28 @@ local function stableBattleRecovery(self,run,active)
     end
 end
 
+local function visibilityRunCurrent(self,run,battle)
+    return not self.disabled and self.run==run and (not run or run.combat==battle)
+end
+
+local function retireSupersededProjection(self,run)
+    local view,deck=self.battleUI,self.deckUI
+    local battle,revision=run and run.combat,view.rewardRender
+    local mode,session,visible=self.mode,deck.openSession,deck.visible
+    if not view:retireSupersededActors(run) then return true end
+    -- Native destruction can reenter the Host or tear down every panel.
+    return visibilityRunCurrent(self,run,battle) and view.run==run
+        and view.rewardRender==revision and self.mode==mode and deck.openSession==session and deck.visible==visible
+end
+
+local function siblingFailureRecovery(self,deckOpen,recover)
+    if deckOpen and self.mode=='battle' then
+        -- The native setter can replace the Run or encounter before throwing.
+        return function()self.battleUI:retireSupersededActors(self.run)end
+    end
+    return recover
+end
+
 local function recoverBattleVisibility(recover,callback,...)
     if not recover then return callback(...) end
     local ok,reason=pcall(callback,...)
@@ -371,15 +393,21 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
     end
     return function(run,inMenu,deckOpen,potionOpen,blocked)
             visibilityPass=visibilityPass+1
-            local pass=visibilityPass
+            local pass,battle=visibilityPass,run and run.combat
             if syncNative then syncNative(run) end
             menu:SetVisible(inMenu and not self.characterOpen and not self.easterEggOpen)
+            if visibilityPass~=pass or not visibilityRunCurrent(self,run,battle) then
+                return nil,nil,false
+            end
+            if not retireSupersededProjection(self,run) or visibilityPass~=pass then return nil,nil,false end
             local active=self.mode=='battle' and not deckOpen and not potionOpen and not blocked
             -- A stable battle can paint after the native callbacks, while deck cover
             -- continues to carry its own projection validity check.
             local recover=stableBattleRecovery(self,run,active)
             local coveredPaint=refreshBattleVisibility(run,deckOpen,potionOpen,active,pass,recover)
-            recoverBattleVisibility(recover,refreshSiblingVisibility,run,deckOpen,potionOpen,blocked)
+            if visibilityPass~=pass or not visibilityRunCurrent(self,run,battle) then return nil,nil,false end
+            local onFailure=siblingFailureRecovery(self,deckOpen,recover)
+            recoverBattleVisibility(onFailure,refreshSiblingVisibility,run,deckOpen,potionOpen,blocked)
             return coveredPaint,recover
         end
 end
@@ -684,14 +712,23 @@ local function paintReveal(self)
     end
 end
 local function finishReveal(self,platform,roomPainted)
+    if self.disabled then return false end
     local intent=PageReveal.intent(self)
     PageReveal.registerSource(platform,intent.page)
     if self.pageReveal then
         self.pageReveal:finish(intent,roomPainted)
+        if self.disabled then return false end
         if not self.selectionMotion and self.pageReveal.localOnly and self.pageReveal:covered()then
             CharacterView.render(self.root:GetChild('characterPanel'),self.characterSelection,platform,false)
         end
     end
+end
+local function revealPainted(self,run,battle,render)
+    if self.mode~='battle' then return self.nodeUI.visible and not self.nodeUI.pendingOwner end
+    local view=self.battleUI
+    return battle and visibilityRunCurrent(self,run,battle) and run.phase=='reward'
+        and view.active and view.viewRun==run and view.viewBattle==battle and view.rewardScreen=='list'
+        and view.rewardRender==render and view.completedRender==render
 end
 local function publishCharacter(self,platform,syncPortraits,retained)
     local motion=self.selectionMotion
@@ -800,7 +837,9 @@ function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleS
             local blocked=overlaysBlocked() or covering
             local returnAvailable=syncRewardReturn(run,deckOpen,potionOpen,blocked,covering)
             refreshUtilities(run,inMenu,deckOpen,potionOpen,blocked,returnAvailable)
-            local coveredPaint,recoverBattle=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)
+            local coveredPaint,recoverBattle,current=refreshPageVisibility(run,inMenu,deckOpen,potionOpen,blocked)
+            if current==false then return end
+            local battle,render=run and run.combat,(self.battleUI.rewardRender or 0)+1
             renderCurrentPage(run,deckOpen,potionOpen,blocked,covering,coveredPaint,recoverBattle)
             bgm:update(self.settlementRequested and "stop" or Bgm.scene(self.mode, run, self.battleUI.busy, bgm.cue))
             present()
@@ -808,7 +847,7 @@ function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleS
             if self.easterEgg then self.easterEgg:refresh()end
             local retained=syncPortraits()
             CardSkin.endFrame(surfaceFrame,surfaceScopes(self))
-            finishReveal(self,platform,self.nodeUI.visible and not self.nodeUI.pendingOwner)
+            if finishReveal(self,platform,revealPainted(self,run,battle,render))==false then return end
             publishCharacter(self,platform,syncPortraits,retained)
             paintReveal(self)
             openingForeground(covering)

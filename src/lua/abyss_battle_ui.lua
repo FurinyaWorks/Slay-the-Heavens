@@ -143,7 +143,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
     -- Runtime bindings keep only their own ports, not the construction registry.
     services = {
         picture=services.picture, tint=services.tint, ink=services.ink, child=services.child, enemyPosition=services.enemyPosition, renderEnemies=services.renderEnemies,
-        describeInfo=services.describeInfo, show=services.show, placeCard=services.placeCard, placeReward=services.placeReward, dragTarget=services.dragTarget,
+        describeInfo=services.describeInfo, show=services.show, placeCard=services.placeCard, placeReward=services.placeReward, moveReward=services.moveReward, dragTarget=services.dragTarget,
         dragPose=services.dragPose, notice=services.notice, refresh=services.refresh, refreshAfterFeedback=services.refreshAfterFeedback, bind=services.bind, cancelPotionAim=services.cancelPotionAim,
         rewardScreen=services.rewardScreen, bindPotionControls=services.bindPotionControls, bindCardControls=services.bindCardControls, bindEnemyControl=services.bindEnemyControl, unbindEnemyControl=services.unbindEnemyControl,
         bindEnemyPowerControl=services.bindEnemyPowerControl, unbindEnemyPowerControl=services.unbindEnemyPowerControl,
@@ -221,7 +221,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
     -- under the pointer and neighbours never overlap (step > hover width).
     host.cardView = CardView.new(self, {
         child = services.child, show = services.show, ink = services.ink, tint = services.tint, picture = services.picture, platform = host.platform,
-        placeCard = services.placeCard, placeReward = services.placeReward,
+        placeCard = services.placeCard, placeReward = services.placeReward, moveReward = services.moveReward,
         dragTarget = services.dragTarget, dragPose = services.dragPose, enemyPosition = services.enemyPosition,
         renderAimActors = services.renderEnemies, handHoverReady = services.handHoverReady, renderPlayArea=services.renderPlayArea,
         potionTarget = services.potionDragTarget,

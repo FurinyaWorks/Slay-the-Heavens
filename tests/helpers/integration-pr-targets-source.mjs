@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+import {exactSourceMatches} from './source-fingerprint.mjs';
 import {readFileSync} from 'node:fs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 
@@ -10,7 +12,14 @@ export function beforeIntegrationPrTargets(path, source) {
   if (!proof || typeof source !== 'string') return source;
   const lf = source.replaceAll('\r\n', '\n');
   if (lf.includes('\r') || source !== lf && source !== lf.replaceAll('\n', '\r\n')) return source;
-  const prior = restoreExactFixtureHunks(proof, path, lf);
+  let current = lf;
+  const next = proof.continuation;
+  if (next && exactSourceMatches(current, {sha256: next.afterSha256, gitBlob: next.afterBlob})) {
+    current = restoreExactFixtureHunks(next, path, current);
+    assert(exactSourceMatches(current, {sha256: next.beforeSha256, gitBlob: next.beforeBlob}),
+      'exact PR target continuation predecessor: ' + path);
+  }
+  const prior = restoreExactFixtureHunks(proof, path, current);
   if (prior === lf) return source;
   return source === lf ? prior : prior.replaceAll('\n', '\r\n');
 }

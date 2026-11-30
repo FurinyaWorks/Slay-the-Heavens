@@ -3,6 +3,7 @@ local NeowHistory=require('abyss_neow_history')
 local Narrative=require('abyss_narrative')
 local Theme=require('abyss_theme')
 local Nodes=require('abyss_nodes')
+local PageReveal=require('abyss_page_reveal')
 local M={}
 
 local function canEnterNode(self)
@@ -84,6 +85,60 @@ function M.minimalRunMenu(self)
 end
 function M.routeAllowsMenu(self)
     return not self.routeOpen or Theme.presentationProfile=='official-assets-first'
+end
+
+local function recoverPage(self)
+    local gate=self.pageReveal
+    local intent=gate.intent
+    if gate.state~='failed' or not intent or self.exitOpen and not self.routeOpen then return false end
+    if intent.mandatoryChoice then
+        if intent.page=='choicePanel' and not self.choiceUI:ownsRecovery(intent.overlayRevision) then return false end
+        return gate:retryChoice(PageReveal.intent(self))
+    end
+    if self.routeOpen then return self:closeExit() end
+    if self.deckUI.paged then return self:closeDeck() end
+    return self:openMenu()
+end
+
+function M.bindRecovery(self,hit,clickEvent,cursor)
+    local gate=self.pageReveal
+    local press
+    local observed={}
+    local function recover()
+        press=nil
+        return recoverPage(self)
+    end
+    self.recoverPage=recover
+    if not (cursor and cursor.CursorDown and cursor.CursorUp) then
+        hit:AddCursorEventListener(clickEvent,recover)
+        return
+    end
+    local function touch(event) return event and event.touchId end
+    hit:AddCursorEventListener(cursor.CursorDown,function(event)
+        local id=touch(event)
+        observed[id~=nil]=true
+        press={touch=id,epoch=gate.state=='failed' and gate.epoch}
+    end)
+    hit:AddCursorEventListener(cursor.CursorUp,function(event)
+        if press and press.touch==touch(event) then press.released=true end
+    end)
+    local function cancel(event)
+        local id=touch(event)
+        if press and (id==nil or press.touch==id) then press=nil end
+    end
+    for _,event in pairs({cursor.CursorExit,cursor.CursorEndDrag}) do hit:AddCursorEventListener(event,cancel) end
+    hit:AddCursorEventListener(clickEvent,function(event)
+        -- Ordinary Back recovery retains the Click-only path.
+        if gate.state~='failed' or not gate.intent.mandatoryChoice then return recover() end
+        local id=touch(event)
+        if press and press.touch==id then
+            local token=press;press=nil
+            if not token.released or token.epoch~=gate.epoch then return false end
+        elseif observed[id~=nil] then
+            return false
+        end
+        return recover()
+    end)
 end
 local function choiceBlocksMenu(self)
     local choice=self.choiceUI

@@ -57,6 +57,10 @@ const jsInventorySuccessors=Object.freeze({
  },
 });
 const relicCloseoutOwner='tests/helpers/closeout-ci-source.mjs';
+const intentVisibilityVm='tests/helpers/intent-visibility-vm.mjs';
+const priorIntentVisibilityVm=Object.freeze({
+ sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',
+});
 const integratedEvidenceSuccessors=Object.freeze({
  // Target-aware PR verification retains the sealed integration view.
  'scripts/verify-delivery.mjs':{
@@ -104,8 +108,8 @@ const integratedEvidenceSuccessors=Object.freeze({
   sha256:'e01ca4da8d838b9ea38ef7663a097785e208c97fbac3f1d1df103c618d09957d',gitBlob:'fa1578151eb2565798e81843bc30681e42bcbb70',
  },
  'tests/deck-browser-reveal-reuse.test.mjs':jsInventorySuccessors['tests/deck-browser-reveal-reuse.test.mjs'],
- 'tests/helpers/intent-visibility-vm.mjs':{
-  sha256:'873779165d8bc25ca5bb2673f76726591931e0ce773f44914b8ce0ba6edf5597',gitBlob:'1fb0be4b656c01c50bb421678b673cdd493983d9',
+ [intentVisibilityVm]:{
+  sha256:'7af31468e561f257c14cd6989f8e423c5d4d060933a60197355f6fb0a86026f5',gitBlob:'75774b4947b1a5e7fa23dfbc90da8c8007484a0b',
  },
  'tests/lua/game_ui_classes.lua':{
   sha256:'09f1df83661ccabd3f90e47d39b7fe2aa9899bcd649f9b2598fc43a01f4312c3',gitBlob:'9f2452c15c29c69a93f150352d87d74dff8a4bd1',
@@ -141,7 +145,8 @@ export function assertIntegratedLuaFixturesCurrent(read){
 }
 function matchesIntegratedEvidence(path,source,binding){
  if(!exactSourceMatches(source,binding))return false;
- if(path!==relicCloseoutOwner&&path!=='.release-please-manifest.json'&&path!=='scripts/verify-delivery.mjs')return true;
+ if(path!==relicCloseoutOwner&&path!=='.release-please-manifest.json'&&path!=='scripts/verify-delivery.mjs'
+   &&path!==intentVisibilityVm)return true;
  const lf=norm(source);
  return source===lf||source===lf.replaceAll('\n','\r\n');
 }
@@ -150,7 +155,8 @@ function beforeIntegrationEvidence(path,source){
   :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;
  // Earlier authenticated source readers may already have restored a predecessor.
  if(!binding||!matchesIntegratedEvidence(path,source,binding)&&
-  !(binding.predecessor&&matchesIntegratedEvidence(path,source,binding.predecessor)))return source;
+  !(binding.predecessor&&matchesIntegratedEvidence(path,source,binding.predecessor))&&
+  (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;
  const prior=integratedCiProof.files[path].current.source;
  return source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
 }
@@ -184,11 +190,13 @@ export function integratedRead(target,{read=readFileSync}={}){read=preflightPrio
  return typeof raw==='string'?prior:prior===text?raw:Buffer.from(prior);
 };}
 export function assertIntegratedCurrent(read=readFileSync){
+ const readLive=read;
  const rawRead=assertReleaseBootstrapCiCurrent(read);
  read=preflightPriorRead(rawRead);
  for(const [path,row]of Object.entries(integratedCiProof.files)){
   const binding=integratedEvidenceSuccessors[path];
-  const raw=binding?rawRead(path,'utf8'):read(path,'utf8');
+  const current=binding?rawRead:read;
+  const raw=(path===intentVisibilityVm?readLive:current)(path,'utf8');
   let source=path==='package.json'?checkedActorAlphaBuildPredecessor(path,raw):raw;
   if(chapterCurrentOwners.has(path)){
    const chapter=chapterBattleSceneReader(path,source,owner=>rawRead(owner,'utf8'));

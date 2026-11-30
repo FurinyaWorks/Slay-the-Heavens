@@ -51,11 +51,15 @@ end
 local function finishBattle(host,root,settle,kind)
     -- Terminal combat setup follows scripts/runtime-baseline/host.lua.
     for _,enemy in ipairs(host.run.combat.enemies)do enemy.hp=0 end
-    assert(Run.finishCombat(host.run));host:refresh();settle()
+    assert(Run.finishCombat(host.run));host:refresh()
+    assert(not host.pageReveal:covered() and host.battleUI.rewardScreen=='list',
+        'ready battle rewards must publish on the first painted frame')
+    local roomGeneration=host.run.roomGeneration
     F.click(root,'battlePanel','continue');settle()
     if kind=='boss' then
         assert(host.mode=='node' and host.run.nodeFlow.roomKind=='boss_treasure',
             'Develop boss rewards should enter the existing automatic treasure room')
+        assert(host.run.roomGeneration==roomGeneration+1,'automatic boss treasure must enter once')
     else
         assert(host.mode=='map' and host.mapUI.navigationEnabled)
     end
@@ -134,6 +138,8 @@ for _,kind in ipairs({'camp','shop','event','combat','elite','boss','treasure'})
         dofile('tests/lua/support/shop_timeline.lua')(host)
         assert(host.nodeUI.actions['shopView/card1']==prepared and shelf:GetChild('card1').visible)
     elseif host.mode=='battle' then
+        -- The original map tap has finished. Continue owns automatic boss treasure entry.
+        Nodes.enter=enter
         finishBattle(host,root,settle,kind)
     end
     Nodes.enter=enter

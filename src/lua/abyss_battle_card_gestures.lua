@@ -321,8 +321,8 @@ function M.install(owner, ownership, host, dependencies)
         if not press then return false end
         if press.touch==(event and event.touchId) and (not input or input==press.input) then
             ownership.releasedDragTouch=press.touch
-            local _,_,handFocus=dependencies.closeInfo()
-            if owner.info then return true end
+            local closed,_,handFocus=dependencies.closeInfo()
+            if not closed then return true end
             if ended or Pointer.dragged(event,L.cardDrag.threshold) or not owner:openOverflowCard(info) then
                 if info.kind=='card' then owner:renderCardReadClose(info,handFocus) else owner:render(true) end
             end

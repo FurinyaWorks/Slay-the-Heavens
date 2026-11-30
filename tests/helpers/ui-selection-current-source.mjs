@@ -1,3 +1,6 @@
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeCurrentHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
+import {beforeCurrentHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
 import assert from 'node:assert/strict';
 import {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
@@ -10,6 +13,8 @@ import {beforeReleaseClosureFixture,rewardTitleSources,selectionRawEntranceRepla
 import {beforeHotfixNeowRender} from './hotfix-neow-render-source.mjs';
 import {assertHotfixPortraitFeedbackCurrent,beforeReleaseEnemyClearance} from './release-enemy-clearance-source.mjs';
 import {assertHotfixCardReadingCurrent} from './hotfix-card-reading-source.mjs';
+import {readCurrentDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
+import {readCurrentCardChoiceSource} from './hotfix-card-choice-source.mjs';
 
 // Replay the exact active fixture and copier predecessors without replacing prior receipts.
 const receipts=Object.freeze({
@@ -735,6 +740,24 @@ const sharedRuntimeReuseCopier=Object.freeze({
   }
  ]
 });
+const candleCopierReceipt=Object.freeze({
+ current:{sha256:'bdf626ff3d3014338161c8b2fe4a5ccc10281c595adbffc8f7f9e38775994ae9',gitBlob:'e7b13408a49b15cfe111dc84bb7d8cde83ac8833'},
+ previous:sharedRuntimeReuseCopier.current,
+ hunks:[
+  {at:977,
+   before:" ]\n});\nfunction beforeReleaseReplayReader(path,raw){\n if(path===runtime)return beforeSharedReleaseRuntimeReplay(path,raw);",
+   after:" ]\n});\nconst candleReplayReaders=Object.freeze({\n 'tests/helpers/master-backflow-source.mjs':{\n  current:{sha256:'300fb3041f0fdcba312af79edc0e43964ee8367a4296399cdba23577687e3ad7',gitBlob:'6fb1cb4821f8d64fc4fbaf87852ea19cf539f5de'},\n  previous:{sha256:'6014caac1014eae826148c7da3c2d7d3d3bb585ea7c168e247d974c5503d7b67',gitBlob:'a8d83792b7dbe0ae780c97469b2882d0114c732a'},\n  hunks:[{\n   at:41,\n   before:\"  ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],\",\n   after:\"  ['src/lua/abyss_game_ui_view.lua', ['817eb3428c3fc0bb081a11015212520f445f018368c2028a8c5e4216747eb178', '94addcbe13c7dd643469e0c1bf33062ed27a8a7a']],\\n  ['src/lua/abyss_lowcost_art.lua', ['db6f8a788780df28d37e4256579660796f72881ccd6c7a6994f2aeaf1ec7fa4f', '5857b7b5842e9013ba42c0c0f5f4776bb1fae197']],\",\n  }],\n },\n 'tests/helpers/input-retirement-source.mjs':{\n  current:{sha256:'a117d223920ac42e574208779e4bd4ad4f86a40befe2298a0bcc19e0476c88db',gitBlob:'3f4a9e4c3a128ab2f5e71147eac7eb9d9d7a63c4'},\n  previous:{sha256:'e52b313959cd8834b1769546603f0d1212563d4b1c9d8592f970abf6f3afc4ba',gitBlob:'7aeedadf169523e27bc697d9db7aa44821847733'},\n  hunks:[{\n   at:290,\n   before:'}\\n\\nexport function beforeInputRetirementStsSuite(paths,read,trustSuccessors){',\n   after:\"}\\n\\nconst relicViewInputPath='tests/relic-view-input.test.mjs';\\nconst relicViewInputWithCandle=Object.freeze({\\n sha256:'885ca727f1333013e0975b1cb7a4eb6a099436265d6fd588d980f348abf7c607',\\n gitBlob:'469a2f02ab8b3611346c06a9bd73fff47eac97ba',\\n});\\nexport function beforeInputRetirementStsSuite(paths,read,trustSuccessors){\",\n  },{\n   at:303,\n   before:\"  assert(names.delete(path)&&matches(read(path,'utf8'),identity),'fresh new StS inventory source: '+path);\",\n   after:\"  const message='fresh new StS inventory source: '+path;\\n  assert(names.delete(path),message);\\n  const source=read(path,'utf8');\\n  const exact=matches(source,identity)||path===relicViewInputPath&&matches(source,relicViewInputWithCandle);\\n  assert(exact,message);\",\n  }],\n },\n});\nfunction beforeExactReplayReader(path,raw,readers){\n if(!Object.hasOwn(readers,path))return raw;\n const {current,previous,hunks}=readers[path];\n const text=integrationClosureBytes(path,raw).toString('utf8');\n if(!exactSourceMatches(text,current))return raw;\n const crlf=text.replaceAll('\\n','\\r\\n');\n assert(raw.equals(Buffer.from(text))||raw.equals(Buffer.from(crlf)),'uniform release replay owner: '+path);\n const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,text);\n assert(exactSourceMatches(prior,previous),'exact release replay owner predecessor: '+path);\n return Buffer.from(prior);\n}\nfunction beforeReleaseReplayReader(path,raw){\n if(path===runtime)return beforeSharedReleaseRuntimeReplay(path,raw);",
+  },
+  {at:1026,
+   before:"  }\n }\n if(!Object.hasOwn(releaseReplayReaders,path))return raw;\n const {current,previous,hunks}=releaseReplayReaders[path];\n const text=integrationClosureBytes(path,raw).toString('utf8');\n if(!exactSourceMatches(text,current))return raw;\n const crlf=text.replaceAll('\\n','\\r\\n');\n assert(raw.equals(Buffer.from(text))||raw.equals(Buffer.from(crlf)),'uniform release replay owner: '+path);\n const prior=restoreExactFixtureHunks({path,beforeSha256:previous.sha256,afterSha256:current.sha256,hunks},path,text);\n assert(exactSourceMatches(prior,previous),'exact release replay owner predecessor: '+path);\n return Buffer.from(prior);\n}\nfunction beforeReviewedCopySource(path,raw){",
+   after:"  }\n }\n return beforeExactReplayReader(path,raw,releaseReplayReaders);\n}\nfunction beforeReviewedCopySource(path,raw){",
+  },
+  {at:1054,
+   before:"  assert((path.startsWith('tests/helpers/')||path.startsWith('tests/fixtures/'))&&!path.split('/').includes('..'),'fixed helper path');\n  const source=join(sourceDirectory,path),bytes=readFileSync(source);\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bytes):bytes;\n  let prior=raw;\n  if(exactRelease){",
+   after:"  assert((path.startsWith('tests/helpers/')||path.startsWith('tests/fixtures/'))&&!path.split('/').includes('..'),'fixed helper path');\n  const source=join(sourceDirectory,path),bytes=readFileSync(source);\n  const bound=liveSource?beforeExactReplayReader(path,bytes,candleReplayReaders):bytes;\n  const raw=liveSource&&!exactRelease?beforeReleaseReplayReader(path,bound):bound;\n  let prior=raw;\n  if(exactRelease){",
+  },
+ ],
+});
 const starterBrowserThemePath='tests/sts-character-browser.test.mjs';
 // Match only the reviewed generated-theme fixture before continuing the older
 // browser receipt chain; no archived fixture or source hash is replaced.
@@ -774,7 +797,7 @@ function activeReceipt(path){
  if(path===starterBrowserThemePath)return starterBrowserThemeReceipt;
  if(path===mapRouteIconFixturePath)return rewardTitleSources[path];
  if(path===selectionLayoutPath)return releaseSelectionOverlay;
- if(path===copierPath)return sharedRuntimeReuseCopier;
+ if(path===copierPath)return candleCopierReceipt;
  if(path===returnedReadingReplayPath)return selectionRawEntranceReplay;
  return combinedReceipt(path)??receipt(path);
 }
@@ -790,13 +813,23 @@ function beforeReceipt(path,source,binding){
  return source.includes('\r\n')?prior.replaceAll('\r\n','\n').replaceAll('\n','\r\n'):prior;
 }
 
+export function beforeCandleCopier(path,source){
+ return path===copierPath?beforeReceipt(path,source,candleCopierReceipt):source;
+}
+
 export function beforeSelectionReceiptSource(path,source){
  if(path===starterBrowserThemePath)source=beforeReceipt(path,source,starterBrowserThemeReceipt);
  if(path===mapRouteIconFixturePath)source=beforeReleaseClosureFixture(path,source);
  if(path===selectionLayoutPath)source=beforeReceipt(path,beforeReleaseEnemyClearance(path,source),releaseSelectionOverlay);
  if(path===selectionLayoutPath)source=beforeReceipt(path,source,selectionLayoutCurrent);
- if(path===returnedReadingReplayPath)source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);
- if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);
+ if(path===returnedReadingReplayPath){
+  source=beforeHotfixRetirementSource(path,beforeHotfixNodeDestroy(path,source));
+  source=beforeReceipt(path,beforeReceipt(path,beforeReleaseEnemyClearance(path,beforeHotfixNeowRender(path,source)),selectionRawEntranceReplay),returnedReadingReplay);
+ }
+ if(path===copierPath){
+  source=beforeCandleCopier(path,source);
+  source=beforeReceipt(path,beforeReceipt(path,source,sharedRuntimeReuseCopier),sharedRuntimeCopier);
+ }
  if(path===copierPath)source=beforeReceipt(path,beforeReceipt(path,source,currentDetachedCopier),tinyHouseTraceCopier);
  if(path===copierPath)source=beforeReceipt(path,source,releaseDetachedBackflowCopier);
  if(path===copierPath)source=beforeReceipt(path,source,releaseVocabularyCopier);
@@ -898,7 +931,7 @@ const combinedNodeNotice=Object.freeze({
 });
 export function beforeSelectionNodeNoticeSource(path,raw){
  if(path!==selectionNodeNoticePath)return raw;
- const source=beforeHotfixRetirementSource(path,decodedSelectionSource(raw));
+ const source=beforeHotfixRetirementSource(path,beforeHotfixNodeDestroy(path,decodedSelectionSource(raw)));
  const prior=beforeReceipt(path,source,combinedNodeNotice);
  assert(prior!==source,'combined linked owner identity: '+path);
  return Buffer.isBuffer(raw)?Buffer.from(prior):prior;
@@ -907,7 +940,11 @@ export function beforeSelectionNodeNoticeSource(path,raw){
 export function checkedSelectionEntranceRead(read,project=(_path,source)=>source){
  const readCurrent=(path,encoding)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,encoding));
-  assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,raw,'fresh current production source: '));
+  const retry=beforeCurrentHotfixChoiceRetry(path,raw,'fresh current production source: ');
+  const choice=readCurrentCardChoiceSource(path,retry);
+  const reward=beforeCurrentHotfixRewardAnimation(path,choice,'fresh current production source: ');
+  const detail=readCurrentDetailReentrySource(path,reward);
+  assertHotfixCardReadingCurrent(path,beforeCurrentHotfixFeedbackPublication(path,detail,'fresh current production source: '));
   return project(path,raw);
  };
  return (path,encoding)=>{
