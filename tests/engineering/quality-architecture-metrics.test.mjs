@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { linkSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -161,41 +161,19 @@ test('directory data comes from the named tree and modified or extra Lua cannot 
       }
       write('tests/selected.test.mjs', 'console.log("selected JS");');
       write('tests/lua/a.lua', 'return true;');
-      const plan = { mode: 'fast', sha: head, base: revision, js: ['tests/selected.test.mjs'], lua: ['tests/lua/a.lua'],
-        estimateByPlatformMs: { linux: 1234, win32: 2345 } };
-      const runFast = (plan, summary) => {
-        write('ci-impact.json', JSON.stringify(plan));
-        const env = { ...process.env, GITHUB_SHA: head, GITHUB_STEP_SUMMARY: join(root, summary) };
-        delete env.NODE_TEST_CONTEXT;
-        return spawnSync(process.execPath, ['scripts/ci-fast.mjs'], {
-          cwd: root, encoding: 'utf8', env,
-        });
-      };
-      write('build/quality-ratchet.json', JSON.stringify({ schemaVersion: 1, base: revision, head,
-        changedLua: ['src/lua/a.lua'], status: 'pass', errors: [], sccBefore: [3, 2], sccAfter: [2] }));
-      const fast = runFast(plan, 'fast-summary.md');
+      const summary = join(root, 'fast-summary.md');
+      write('ci-impact.json', JSON.stringify({ mode: 'fast', sha: head, base: revision,
+        js: ['tests/selected.test.mjs'], lua: ['tests/lua/a.lua'] }));
+      const env = { ...process.env, GITHUB_SHA: head, GITHUB_STEP_SUMMARY: summary };
+      delete env.NODE_TEST_CONTEXT;
+      const fast = spawnSync(process.execPath, ['scripts/ci-fast.mjs'], {
+        cwd: root, encoding: 'utf8', env,
+      });
       assert.equal(fast.status, 0, fast.stderr);
       for (const marker of ['selected JS', 'test-lua tests/lua/a.lua']) {
         assert.equal(fast.stdout.split(marker).length, 2, fast.stdout);
       }
-      const summary = readFileSync(join(root, 'fast-summary.md'), 'utf8');
-      assert.match(summary, /Fast 工程测量/);
-      assert.match(summary, /tests\/lua\/session/);
-      assert.match(summary, new RegExp(revision));
-      assert.match(summary, new RegExp(head));
-      assert.match(summary, /1 JS[^\n]*1 Lua[^\n]*1234[^\n]*2345/);
-      assert.match(summary, /CC\/LOC\/SCC[^\n]*pass[^\n]*1 Lua/);
-      assert.match(summary, /\[3,2\].*\[2\]/);
-      assert.match(summary, /CRAP[^\n]*unknown/);
-
-      const unavailable = runFast({ ...plan, base: '0'.repeat(40), js: [], lua: [], estimateByPlatformMs: undefined }, 'fast-unknown.md');
-      assert.equal(unavailable.status, 0, unavailable.stderr);
-      const missing = readFileSync(join(root, 'fast-unknown.md'), 'utf8');
-      assert.match(missing, /目录测量[^\n]*unknown/);
-      assert.match(missing, /CC\/LOC\/SCC[^\n]*unknown/);
-      assert.match(missing, /0 JS[^\n]*0 Lua[^\n]*unknown/);
-      assert.match(missing, /CRAP[^\n]*unknown/);
-      assert.doesNotMatch(missing, /目录统计无变化/);
+      assert.equal(existsSync(summary), false, 'Fast leaves directory reports to the opt-in CLI');
     }
   } finally {
     process.chdir(oldCwd);

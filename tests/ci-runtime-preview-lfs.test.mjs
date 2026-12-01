@@ -115,11 +115,15 @@ test('real fast and shard entrypoints dispatch bounded preparation only for sele
  for(const name of ['build-lua-data','build-ui','map-ui-layout','test-lua'])writeFileSync(join(root,'scripts',name+'.mjs'),'');
  const selected='tests/reviewed-traveler-geo-assets.test.mjs';writeFileSync(join(root,selected),'');
  const env={...process.env,GITHUB_SHA:'exact'};delete env.NODE_TEST_CONTEXT;
- for(const [js,lua,expected] of [[[],[],false],[[],['tests/lua/default.lua'],false],[[selected],[],true]]){
+ for(const [js,lua,expected] of [
+  [[],[],[]],
+  [[],['tests/lua/default.lua'],['media',{needed:false}]],
+  [[selected],[],['media','reviewed',{needed:true}]],
+ ]){
   writeFileSync(join(root,'ci-impact.json'),JSON.stringify({mode:'fast',sha:'exact',js,lua}));writeFileSync(join(root,'calls.jsonl'),'');
   const result=spawnSync(process.execPath,['scripts/ci-fast.mjs'],{cwd:root,env,encoding:'utf8'});assert.equal(result.status,0,result.stderr);
-  const calls=readFileSync(join(root,'calls.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
-  assert.deepEqual(calls,expected?['media','reviewed',{needed:true}]:['media',{needed:false}]);
+  const calls=readFileSync(join(root,'calls.jsonl'),'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
+  assert.deepEqual(calls,expected);
  }
  writeFileSync(join(root,'calls.jsonl'),'');
  const result=spawnSync(process.execPath,['scripts/ci-shards.mjs','--prepare=1/1'],{cwd:root,env,encoding:'utf8'});assert.equal(result.status,0,result.stderr);

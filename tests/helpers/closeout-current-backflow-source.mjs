@@ -305,9 +305,8 @@ const archivedSources=new Map([
   before:{sha256:'503bbe471b7f31354bef2b5cfd283ea1ecc3d6c2260674ea65e832830d6aff4d',
    gitBlob:'c077f30eeb483affd49c36393ec831fe7451eee6'},
  }],
+ // The retired Fast report has no live source prerequisite for its archived receipt.
  ['scripts/ci-fast.mjs',{
-  current:{sha256:'0a885d190414f2a8594825d00908538abdaf50d2599447427e4c5cec3580304f',
-   gitBlob:'b79247f000a772c90c3a574ad4e383188b2dcc76'},
   before:{sha256:'d011d83ab3e45fca4a65f5c6d219180a32baa13fe526f5775c9e7b88242c1494',
    gitBlob:'24542fa4efba89ee87846996e0421f66d8e3ccee'},
  }],
@@ -318,11 +317,11 @@ const archivedSources=new Map([
 export function readCloseoutCurrentBackflowReceipt(path,digest,read){
  const binding=archivedSources.get(path);
  if(binding&&digest===binding.before.sha256){
-  const current=readExactOwner(path,binding.current,read);
+  const current=binding.current&&readExactOwner(path,binding.current,read);
   const source=closeoutCiProof.records[digest];
   assert.equal(closeoutCiProof.current[path],digest,'Closeout archive identity: '+path);
   assert(exactSourceMatches(source,binding.before),'immutable Closeout source: '+path);
-  assert.equal(read(path,'utf8'),current,'closeout owner changed during the receipt read: '+path);
+  if(binding.current)assert.equal(read(path,'utf8'),current,'closeout owner changed during the receipt read: '+path);
   return source;
  }
  if(path===officialLayoutPath&&digest===frozenOfficialLayout.sha256)return readOfficialLayoutReceipt(read);
