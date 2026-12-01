@@ -312,6 +312,8 @@ test('the active 2026-12-01 product authorization enforces three acts, dual clas
   for (const drifted of [
     productAuthBody.replace('伊涅芙（`defect`', '伊涅芙（`defect`）与凯亚（`kaeya`'),
     `${productAuthBody}\n  - **新增职业**：凯亚（\`kaeya\`）。`,
+    `${productAuthBody}\n  * **新增职业**：凯亚（\`kaeya\`）。`,
+    `${productAuthBody}\n  - **双五星精品职业**：凯亚（\`kaeya\`）。`,
     productAuthBody.replace('TASK-62', 'TASK-620'),
     productAuthBody.replace('sth-wish-canvas-2026-12-01.md', 'sth-wish-canvas-2026-12-01.md.bak'),
     productAuthBody.replace('TASK-56', 'TASK-560'),
