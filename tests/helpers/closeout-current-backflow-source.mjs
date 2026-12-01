@@ -305,10 +305,14 @@ const archivedSources=new Map([
   before:{sha256:'503bbe471b7f31354bef2b5cfd283ea1ecc3d6c2260674ea65e832830d6aff4d',
    gitBlob:'c077f30eeb483affd49c36393ec831fe7451eee6'},
  }],
- // The retired Fast report has no live source prerequisite for its archived receipt.
+ // Prior Fast CI receipts describe the archived runner and fixture, not the current route.
  ['scripts/ci-fast.mjs',{
   before:{sha256:'d011d83ab3e45fca4a65f5c6d219180a32baa13fe526f5775c9e7b88242c1494',
    gitBlob:'24542fa4efba89ee87846996e0421f66d8e3ccee'},
+ }],
+ ['tests/ci-runtime-preview-lfs.test.mjs',{
+  before:{sha256:'08f3b46a859aedb269f200f1250e1afe13e23f3c7bb6b64362fec1c50c8eaf9f',
+   gitBlob:'2e1fa0743a35f184b9b2b1514599c3c1074aa016'},
  }],
 ]);
 
