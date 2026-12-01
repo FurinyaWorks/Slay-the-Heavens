@@ -21,6 +21,7 @@ end
 function M.onEngineDestroy(self)
     return function(_)
             self.disabled=true
+            self.mapUI:onEngineDestroy()
             self.nodeUI:onEngineDestroy()
             if self.choiceUI then self.choiceUI:onEngineDestroy() end
             abandonReveal(self)
