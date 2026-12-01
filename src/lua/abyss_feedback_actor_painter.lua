@@ -48,7 +48,7 @@ local function paintKnockback(effect,sample,x,y)
     local age,d,style,kind=sample.age,sample.detail,sample.style,sample.kind
     local after,frozen,lost,heavy=sample.after,sample.frozen,sample.lost,sample.heavy
     -- Knockback snaps out on contact, holds through the hit-stop, then eases home.
-    if lost and kind == "damage" then
+    if frozen or (lost and kind == "damage") then
         local reach = heavy and S.l or style.form == "area" and S.s or S.m
         local out = knockOut(frozen,heavy,after)
         x = x + effect.dir * reach * out
@@ -60,10 +60,10 @@ local function paintKnockback(effect,sample,x,y)
 end
 local function paintMotion(id,effect,sample,shakes,x,y,ink,flash)
     local age,kind=sample.age,sample.kind
-    local after,frozen,lost=sample.after,sample.frozen,sample.lost
+    local after,lost=sample.after,sample.lost
     x,y=paintKnockback(effect,sample,x,y)
     if lost then
-        flash = frozen and 1 or math.max(0, 1 - after / T.fast)
+        flash = math.max(0, 1 - (effect.pooled and age or after) / T.fast)
         ink = kind == "damage" and (id == "player" and C.danger or C.goldBright) or kind == "hp_loss" and C.danger or C.debuff
         appendShake(id,sample,shakes)
     elseif kind == "status" or kind == "heal" then
@@ -141,7 +141,7 @@ local function paintImpact(ctx,id,impact,effect,sample)
     -- Geo shard: one diamond image, shaped by non-uniform scale per attack form.
     local window = effect.icon and T.slow or heavy and T.base or T.fast
     local e = frozen and 0 or easeOut(after / window)
-    local show = (lost or kind == "status") and age < effect.stop + window
+    local show = (not effect.pooled or effect.icon) and (lost or kind == "status") and age < effect.stop + window
     impact:SetVisible(show)
     if show and bursts(effect,sample) then
         heavyBurst(ctx,impact,effect,sample,window)
@@ -187,7 +187,7 @@ local function paintNumber(ctx,id,box,effect,sample,window)
     -- Number: pops on contact, holds through the hit-stop, settles, rises and fades.
     local p = clamp(age / T.damagePop)
     local floating = box:GetChild("floating")
-    floating:SetVisible(p < 1)
+    floating:SetVisible(not effect.pooled and p < 1)
     local drift = style.form == "multi" and (style.hit % 2 == 1 and -S.m or S.m) or 0
     floating:SetAnchoredPosition(drift, L.enemyRow.portrait / 2 + S.xl * easeOut(p))
     floating.fontColor = colour(ctx,effect.ink, p < 0.5 and 1 or 2 - 2 * p)
@@ -277,6 +277,12 @@ local function retireUnboundFeedback(ctx,id)
     ctx.state.effects[id],ctx.state.poses[id]=nil,nil
     if id=="player" then ctx.state.dying[id]=nil end
 end
+local function sampleEffect(ctx, effect, dt)
+    effect.age = effect.start and ctx.state.vfx.time - effect.start or effect.age + dt
+    return {age=effect.age,detail=effect.detail,style=effect.style,kind=effect.kind,
+        after=math.max(0,effect.age-effect.stop),frozen=effect.age<effect.stop,
+        lost=hurts(effect.kind) and (effect.detail.amount or 0)>0,heavy=effect.style.weight=='heavy'}
+end
 function M.paint(ctx,id, dt, shakes)
     local unit, box = ctx.actor(id)
     if not box then retireUnboundFeedback(ctx,id);return end
@@ -286,17 +292,14 @@ function M.paint(ctx,id, dt, shakes)
     local motionState=ActorMotion.state(unit,posed,ctx.state.effects[id],ctx.state.dying[id],ctx.state.escaping[id])
     local x,y,sx,sy=ActorMotion.idle(unit,id,ctx.state.idleClock or 0,motionState,T.actorIdle,ctx.platform.nativeMonsterArtEnabled)
     if posed then
-        posed.age = posed.age + dt
+        posed.age = posed.start and ctx.state.vfx.time - posed.start or posed.age + dt
         local px, ps, done = pose(posed.keys, posed.age)
         if motionState=='action' then x, sx, sy = px, ps, ps end
         if done then ctx.state.poses[id] = nil end
     end
     local effect = ctx.state.effects[id]
     if effect then
-        effect.age = effect.age + dt
-        local sample={age=effect.age,detail=effect.detail,style=effect.style,kind=effect.kind,
-            after=math.max(0,effect.age-effect.stop),frozen=effect.age<effect.stop,
-            lost=hurts(effect.kind) and (effect.detail.amount or 0)>0,heavy=effect.style.weight=='heavy'}
+        local sample=sampleEffect(ctx,effect,dt)
         local impact,shield=box:GetChild('impact'),box:GetChild('shield')
         x,y,ink,flash=paintMotion(id,effect,sample,shakes,x,y,ink,flash)
         local window=paintImpact(ctx,id,impact,effect,sample)
