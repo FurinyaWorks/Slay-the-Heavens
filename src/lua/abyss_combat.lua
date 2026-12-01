@@ -1005,18 +1005,20 @@ local function finishQueuedPlay(state)
     drainNative(state)
     finish(state)
 end
+local function resumeCardChoice(state,accepted,why)
+    if not accepted then return false,why end
+    if state.actionQueue then
+        local result=require('abyss_action_queue').resume(state,queuedHandlers)
+        if result~='pause'then finishQueuedPlay(state)end
+    else drainNative(state);finish(state)end
+    return true
+end
 function M.chooseDiscard(state,uids,token,_generation,rollbackOwner)
     local discard,snapshot=require('abyss_discard'),require('abyss_snapshot')
     if state.pendingChoice and state.pendingChoice.op=='rareTacticalBadge'then
         local restore=rollbackOwner and snapshot.ownedRestore(rollbackOwner,state)or snapshot.capture(state)
         local called,ok,why=pcall(function()
-            local accepted,reason=Rare.chooseTacticalExchange(M,state,uids,token)
-            if not accepted then return false,reason end
-            if state.actionQueue then
-                local result=require('abyss_action_queue').resume(state,queuedHandlers)
-                if result~='pause'then finishQueuedPlay(state)end
-            else drainNative(state);finish(state)end
-            return true
+            return resumeCardChoice(state,Rare.chooseTacticalExchange(M,state,uids,token))
         end)
         if not called then restore();error(ok,0)end
         return ok,why
@@ -1183,13 +1185,10 @@ function M.chooseCard(state,token,uid,rollbackOwner)
             return chooseCodex(state,token,uid)
         end
         if op=='toolbox'then
-            local accepted,why=ShopRelics.chooseToolbox(M,state,token,uid,CardActions)
-            if not accepted then return false,why end
-            if state.actionQueue then
-                local result=require('abyss_action_queue').resume(state,queuedHandlers)
-                if result~='pause'then finishQueuedPlay(state)end
-            else drainNative(state);finish(state)end
-            return true
+            return resumeCardChoice(state,ShopRelics.chooseToolbox(M,state,token,uid,CardActions))
+        end
+        if op=='rareTacticalBadge'and uid==0 then
+            return resumeCardChoice(state,Rare.chooseTacticalExchange(M,state,state.pendingChoice.selected,token))
         end
         if state.actionQueue and op=='discover'then
             local accepted,why=require('abyss_potion_discovery').choose(M,state,token,uid,CardActions)
