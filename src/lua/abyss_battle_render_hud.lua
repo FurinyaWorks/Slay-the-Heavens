@@ -233,6 +233,16 @@ function M.install(owner, _ownership, host, dependencies)
             local lift=UnitView.noticeLift(frame.player,L.player.portrait,L.player.position[2],true)
             hero:SetAnchoredPosition(L.player.position[1],L.player.position[2]+lift)
             host.unit(hero,frame.player,L.player.portrait,Theme.icon.player,L.battleUnit.nameWidth,false)
+            local name=hero:GetChild('name')
+            if frame.run and frame.run.character=='defect' then
+                name.text=Theme.v25Nodes.referenceIdentity.defect
+                name:SetAnchoredPosition(0,L.player.portrait/2+Theme.font.label)
+                dependencies.ink(name,L.characterSelect.ineffaNameColor)
+                name:SetVisible(true)
+            else
+                dependencies.ink(name,C.gold)
+                name:SetVisible(L.battleUnit.heroNameLine>0)
+            end
         end
     end
     local function renderResult(frame)

@@ -1,8 +1,14 @@
 local CampUI = require('abyss_node_ui_camp')
 local Nodes = require("abyss_nodes")
+local Theme = require("abyss_theme")
 local number = require("abyss_numbers").integer
 local M = {}
 local Rare=require('abyss_rare_relics')
+local function campPrompt(run,source)
+    if source then return "篝火旁 · 休息、锻造或 Recall，只能选一项" end
+    local name=run.character=='defect' and Theme.v25Nodes.referenceIdentity.defect or '旅行者'
+    return "篝火旁，"..name.."稍作停留 · 休息或锻造，只能选一项"
+end
 local function rareResult(ctx,camp,rest,forge,result)
     if result.choice~='lift'and result.choice~='dig'then return false end
     local text=result.choice=='lift'and ('锻炼完成 · 每场战斗开始获得 '..number(ctx.self.run.relicCounters.girya or 0)..' 点力量')or ctx.self.notice
@@ -137,8 +143,7 @@ function M.install(ctx)
         local source = type(Nodes.recallSource) == "function" and type(Nodes.recall) == "function"
             and Nodes.recallSource(ctx.self.run, ctx.self.map) or nil
         if type(source) ~= "table" then source = nil end
-        return source and "篝火旁 · 休息、锻造或 Recall，只能选一项"
-            or "篝火旁，旅行者稍作停留 · 休息或锻造，只能选一项", source
+        return campPrompt(ctx.self.run,source),source
     end
 
     function ctx.campFooter(node,source,confirm)

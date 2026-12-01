@@ -97,6 +97,7 @@ end
 local function resultSubtitle(run,mode,victory)
     if victory and run.ending=='two_act_complete' then return '第一幕与第二幕已完成。本局挑战到此结束。' end
     if victory and run.ending=='true_victory' then return '腐化之心已击败。真结局已达成。' end
+    if victory and run.character=='defect' then return '守卫已倒下，遗迹重归寂静。' end
     return Narrative.flow[mode].full
 end
 local function finalFloor(ctx,victory)
@@ -116,7 +117,9 @@ end
 local function presentStats(ctx,victory,mode,available)
     local self,result,cards=ctx.owner,ctx.result,ctx.cards
     local run=ctx.owner.run
-    result:GetChild('subtitle').text=resultSubtitle(run,mode,victory)
+    local subtitle=resultSubtitle(run,mode,victory)
+    result:GetChild('subtitle').text=run.character=='defect'
+        and Theme.v25Nodes.referenceIdentity.defect..' · '..subtitle or subtitle
     local values={self.map.floor..' / '..finalFloor(ctx,victory),tostring(run.victories),clock(run.elapsedSeconds,ctx.platform.runTimeUnavailable),tostring(#run.deck)}
     for i,name in ipairs({'抵达层数','战斗胜场','用时','卡组张数'})do
         cards[i]:GetChild('label').text,cards[i]:GetChild('value').text=name,values[i]

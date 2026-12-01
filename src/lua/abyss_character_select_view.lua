@@ -4,6 +4,7 @@ local Select=require('abyss_character_select')
 local number=require('abyss_numbers').integer
 local Motion=require('abyss_character_entrance')
 local M={}
+local originalStories=setmetatable({}, {__mode='k'})
 local function visible(control,value)
     if control and control.visible~=value then control:SetVisible(value)end
 end
@@ -118,10 +119,13 @@ local function paintInfo(details,info,nativeV25)
     text(details:GetChild('gold'),(nativeV25 and '金币：' or '金币  ')..number(info.gold))
     paintRelics(details,info.relics)
     if not nativeV25 and details:GetChild('deckSummary') then renderStarterDeck(details,info) end
-    for _,name in ipairs({'v25Story','v25RelicIcon'})do
-        local detail=details:GetChild(name)
-        if detail then visible(detail,info.id=='ironclad')end
+    local story=details:GetChild('v25Story')
+    if story then
+        if originalStories[story]==nil then originalStories[story]=story.text or '' end
+        text(story,info.bio or originalStories[story])
+        visible(story,info.bio~=nil or info.id=='ironclad')
     end
+    visible(details:GetChild('v25RelicIcon'),info.id=='ironclad')
 end
 local function paintFigure(details,state,platform,originalSts,info)
     local large,native,portrait=paintPortraits(details,state,platform,originalSts)
@@ -168,7 +172,8 @@ function M.render(panel,state,platform,published,motion)
     if published==false then info=nil end
     local originalSts=Theme.presentationProfile=='official-assets-first' and panel:GetChild('stsCharacter')~=nil
     local nativeV25=officialPanel(panel)
-    text(panel:GetChild('hint'),state.notice or (nativeV25 and '' or (info and '查看初始信息，确认后开始冒险。' or '点击下方角色查看详情，再确认出发。')))
+    local hint=info and (info.bio or '查看初始信息，确认后开始冒险。') or '点击下方角色查看详情，再确认出发。'
+    text(panel:GetChild('hint'),state.notice or (nativeV25 and '' or hint))
     -- 只剩一个可选角色/元素时不摆假选择钮（Pan 2026-10-31：单角色发版）。
     local open=countAllowed(Select.characters,function(id)return state:allowsCharacter(id)end)
     local elementsOpen=countAllowed(Select.elements,function(id)return state:allowsElement(id)end)

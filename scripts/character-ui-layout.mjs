@@ -130,7 +130,7 @@ export function experimentalCharacterControls(theme = nativeTheme) {
         button('deckOpen', d.deckButton, '查看牌组', l, f.label),
       ] },
       { name: 'elements', kind: 'container', size: [...theme.canvas.base], visible: false, children:
-        l.elements.map((frame, i) => button(`element${i + 1}`, frame, ['岩', '风', '雷', '草'][i], l, f.small, false,
+        l.elements.map((frame, i) => button(`element${i + 1}`, frame, ['岩', '风', theme.v25Nodes.referenceIdentity.defect, '草'][i], l, f.small, false,
           null)) },
       ...l.choices.map((frame, i) => button(`character${i + 1}`, frame, names[i], l, f.small, false, slots.bust[roles[i]].id)),
       button('traveler', l.traveler, '旅行者', l, f.small, false, slots.bust.traveler.ironclad.id),

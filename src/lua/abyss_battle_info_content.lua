@@ -95,6 +95,13 @@ local function ownedStatusText(self, describe, entry, battle, actor, enemyPowerT
     return text, tag, note
 end
 
+local function actorIdentity(run,battle,actor)
+    if actor==battle.player and run and run.character=='defect' then
+        return Theme.v25Nodes.referenceIdentity.defect,L.characterSelect.themes.defect
+    end
+    return actor.name or '旅行者',C.gold
+end
+
 -- Fixed presentation dependencies stay with the existing battle description helpers.
 function M.new(self, describe)
     local function projectedIntent(battle,index)
@@ -275,7 +282,8 @@ function M.new(self, describe)
     return function(data, presentation, battle, info, actor)
         local entries = Combat.statusView(actor)
         if info.powerTips or info.kind == "powerTips" then return powerRows(entries, battle, info, actor) end
-        local card = {title = actor.name or "旅行者", tag = "当前状态", accent = C.gold,
+        local title,accent = actorIdentity(self.run,battle,actor)
+        local card = {title = title, tag = "当前状态", accent = accent,
             hp = actor.hp, maxHp = actor.maxHp, block = actor.block, sections = {}}
         if info.kind == "intent" then return intentCard(card, battle, info) end
         if info.kind == "card" or info.kind == "potion" or info.kind=='rewardCard' then return keywordCard(card, data, presentation, battle, info, actor) end

@@ -56,7 +56,7 @@ local names={
  ["Necronomicon"]='死灵之书',
  ["Enchiridion"]='圣书',
  ["Nilry's Codex"]='尼利宝典',
- ['Burning Blood']='岩脉残晶',Circlet='头环',['Ring of the Snake']='蛇之戒指',['Cracked Core']='破损核心',['PureWater']='纯净之水',
+ ['Burning Blood']='岩脉残晶',Circlet='头环',['Ring of the Snake']='蛇之戒指',['Cracked Core']='裂纹核心',['PureWater']='纯净之水',
 }
 local legacy={burning_blood='Burning Blood',anchor='Anchor',vajra='Vajra',bag_of_preparation='Bag of Preparation',
  lantern='Lantern',oddly_smooth_stone='Oddly Smooth Stone',bronze_scales='Bronze Scales',membership_card='Membership Card',

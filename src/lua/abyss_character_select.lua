@@ -2,10 +2,12 @@
 local M={}
 local Admission=require('abyss_run_admission')
 local Copy=require('abyss_copy').copy
+local Theme=require('abyss_theme')
+local RelicNames=require('abyss_relic_names')
 M.characters={'hutao','arlecchino','furina','raiden','traveler'}
 M.elements={'ironclad','silent','defect','watcher'}
 local names={hutao='胡桃',arlecchino='阿蕾奇诺',furina='芙宁娜',raiden='雷电将军',traveler='旅行者'}
-local elements={ironclad='岩',silent='风',defect='雷',watcher='草'}
+local elements={ironclad='岩',silent='风',defect=true,watcher='草'}
 local function contains(list,id)for _,value in ipairs(list)do if value==id then return true end end return false end
 local profiles={dev='full-source',alpha='competition-two-act',['competition-candidate']='competition-two-act',
     production='competition-two-act',['competition-two-act']='competition-two-act',['full-source']='full-source'}
@@ -26,6 +28,10 @@ function M.relicText(relic)
     if type(relic.description)=='string' and relic.description~='' then return relic.description end
     local effects=relic.effects or {}
     local e=effects[1]
+    if relic.id=='cracked_core' and relic.trigger=='combat_start' and #effects==1
+        and e.op=='channelOrb' and e.orb=='lightning' then
+        return '战斗开始时，生成 '..e.value..' 个闪电球。'
+    end
     if #effects==1 and e.op=='heal' and relic.trigger=='combat_end' then return '每场战斗结束时，回复 '..e.value..' 点生命。' end
     return ''
 end
@@ -60,11 +66,13 @@ function M.preview(source,presentation,id)
     local relics={}
     for _,owned in ipairs(data.rules.player.startingRelics)do
         for _,relic in ipairs(data.relics.relics)do if relic.id==owned then
-            relics[#relics+1]={id=owned,name=relic.name,text=M.relicText(relic)};break
+            local name=id=='defect' and RelicNames.get(data,owned) or relic.name
+            relics[#relics+1]={id=owned,name=name,text=M.relicText(relic)};break
         end end
     end
     local rules=data.rules.player
-    return {id=id,name=names[id] or names.traveler,
+    local name=id=='defect' and Theme.v25Nodes.referenceIdentity.defect or names[id] or names.traveler
+    return {id=id,name=name,bio=id=='defect' and ('挪德卡莱机关人偶 · '..profile.startingOrbSlots..' 充能球槽') or nil,
         maxHp=rules.maxHp,gold=rules.startingGold,relics=relics,deck=deck,
         deckSize=#data.cards.starter_deck.cards,profile=profile}
 end
