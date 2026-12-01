@@ -20,10 +20,10 @@
 | --- | --- | --- |
 | master | 已发行生产历史；只接正式 release 或 hotfix | 长期保护 |
 | release/v2.0.0 | 冻结的旧集成来源，供取证及接续 | 保留分支与精确提交，见 [2.0 重建交接](versions/V2-RELEASE-HANDOFF.md) |
-| fix/*（v2.0.0 缺陷） | 从最新 develop 起，默认在 Fork 开发 | 成熟候选提 develop PR，验收后清理临时 ref |
+| fix/*（v2.0.0 缺陷） | 从最新 develop 起，默认在主仓开发 | 成熟候选提 develop PR，验收后清理临时 ref |
 | develop | v2.0.0 重建及后续工作主线 | 长期保护 |
-| feature/*、feat/*、refactor/*、experiment/*、spike/* | 从最新 develop 起，在 Fork 开发 | 成熟切片提 develop PR，实验按实际出口保留证据 |
-| test/*、perf/*、docs/* | 从最新 develop 起，默认在 Fork 开发 | 经合入和验收清理 |
+| feature/*、feat/*、refactor/*、experiment/*、spike/* | 从最新 develop 起，默认在主仓开发 | 成熟切片提 develop PR，实验按实际出口保留证据 |
+| test/*、perf/*、docs/* | 从最新 develop 起，默认在主仓开发 | 经合入和验收清理 |
 | archive/*、冻结实验 | 有明确用途、来源 SHA、负责人和复核点 | 不因年龄自动删除；不用长期占用日常活跃 WIP |
 | gh-readonly-queue/*、handoff/* | 临时测试/交接引用 | 先确认对应 PR/作业结束、无后续引用再清理 |
 | 关闭未合并 PR 的来源 | 保留至 Backlog 和继承者记录完整 | 不等于“已交付”或“可以直接删” |

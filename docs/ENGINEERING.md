@@ -89,7 +89,7 @@ CLI从候选旁收据和启动证据取得预期身份，重验原始日志与�
 
 ## CI与交付
 
-正式检查、独立评审、应急批准和合并证据按 [CI](CI.md#pr-自动合并准入) 核对。关键重构、游戏逻辑与跨模块组合需深审状态边界、契约和 CI 盲区。纯说明文档的免独立审查范围由 [交付验证器](../scripts/verify-delivery.mjs) 的 `--low-risk-docs` 判定；该交付验证路径不免除 Ruleset 的 `independent-review` 或 `merge:auto` 的准入要求。
+正式检查、独立评审与合并证据按 [CI](CI.md#日常-pr-合入) 核对。关键重构、游戏逻辑与跨模块组合需审查状态边界、契约和验证覆盖。
 
 `pr_passed` 表示已验 PR 组合。合后用 `verify:delivery --merged` 在实际 squash、源码树、当前合入提交的 push Quality 及 Backlog 核实后才取得 `merged_passed`。历史证据使用原收据合同，完整版本记录见[历史工程说明](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/2ec45b9e52c870badc4d4888f6243a30556eecb4/docs/ENGINEERING.md#ci与交付)。
 
