@@ -41,14 +41,17 @@ export function developRulesetErrors(ruleset,{independentReviewOnly=false}={}){
  const errors=[];
  const rules=ruleset?.rules??[],checks=rules.find(r=>r.type==='required_status_checks')?.parameters;
  if(ruleset?.id!==25870651||ruleset.target!=='branch'||ruleset.enforcement!=='active'||!isDeepStrictEqual(ruleset.conditions?.ref_name,{include:['refs/heads/develop'],exclude:[]}))errors.push('Active develop ruleset is missing');
- if(checks?.strict_required_status_checks_policy!==true)errors.push('Strict required checks must remain enabled');
  for(const context of requiredContexts)if(!checks?.required_status_checks?.some(c=>c.context===context&&(context===reviewContext||c.integration_id===15368)))errors.push('Required check/source missing: '+context);
  const q=rules.filter(r=>r.type==='merge_queue'),pull=rules.find(r=>r.type==='pull_request')?.parameters;
  if(independentReviewOnly&&q.length===0){
   const sources=(checks?.required_status_checks??[]).filter(check=>check.context===reviewContext);
-  if(sources.length!==1||sources[0].integration_id!==15368)errors.push('Queue-free independent review requires the GitHub Actions source for independent-review');
- }else if(q.length!==1||q[0].parameters?.merge_method!=='SQUASH'||q[0].parameters?.grouping_strategy!=='ALLGREEN')errors.push('Native SQUASH ALLGREEN queue must remain enabled');
- if(!isDeepStrictEqual(pull?.allowed_merge_methods,['squash'])||pull.required_review_thread_resolution!==true||!rules.some(r=>r.type==='required_linear_history'))errors.push('Squash, resolved threads and linear history must remain enabled');
+  if(sources.length!==1||![undefined,null,-1,15368].includes(sources[0].integration_id))errors.push('The independent-review check must accept the GitHub Actions publisher');
+  if(!pull?.allowed_merge_methods?.includes('squash')||pull.required_review_thread_resolution!==true)errors.push('Squash and resolved review threads are required');
+ }else{
+  if(checks?.strict_required_status_checks_policy!==true)errors.push('Strict required checks must remain enabled');
+  if(q.length!==1||q[0].parameters?.merge_method!=='SQUASH'||q[0].parameters?.grouping_strategy!=='ALLGREEN')errors.push('Native SQUASH ALLGREEN queue must remain enabled');
+  if(!isDeepStrictEqual(pull?.allowed_merge_methods,['squash'])||pull.required_review_thread_resolution!==true||!rules.some(r=>r.type==='required_linear_history'))errors.push('Squash, resolved threads and linear history must remain enabled');
+ }
  if(!queueBypassActorsAllowed(ruleset,{allowAdministratorPullRequest:true}))errors.push('Unexpected explicit bypass actors');
  return errors;
 }

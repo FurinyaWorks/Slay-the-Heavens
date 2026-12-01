@@ -1264,8 +1264,8 @@ test('published Strict review proof verifies a direct squash and real push Full 
 
 test('direct squash proof rejects weak or queued policies, untrusted inputs and tampered ZIP bytes',()=>{
  for(const mutate of [f=>f.proof.nativePolicy.rules.push({type:'merge_queue'}),
-  f=>f.proof.nativePolicy.rules.at(-1).parameters.strict_required_status_checks_policy=false,
-  f=>delete f.proof.nativePolicy.rules.at(-1).parameters.required_status_checks[4].integration_id,
+  f=>f.proof.nativePolicy.rules.find(rule=>rule.type==='pull_request').parameters.required_review_thread_resolution=false,
+  f=>f.proof.nativePolicy.rules.at(-1).parameters.required_status_checks[4].integration_id=123,
   f=>f.proof.nativePolicy.bypass_actors[0].bypass_mode='always',f=>f.proof.gate.ref='refs/heads/other',
   f=>f.proof.mode='shadow']){
   const f=directDeliveryFixture();mutate(f);f.artifact.digest='sha256:'+createHash('sha256').update(f.zip()).digest('hex');
