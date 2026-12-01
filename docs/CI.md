@@ -6,7 +6,7 @@
 
 ## 核心分支原生保护
 
-线上保护以 [develop Ruleset](https://github.com/FurinyaWorks/Slay-the-Heavens/rules/25870651) 及各发布分支生效规则为准。多个切片必须一起交付时，集成 PR 记录来源和固定 SHA，验证并独立评审最终组合。
+线上保护以 [develop Ruleset](https://github.com/FurinyaWorks/Slay-the-Heavens/rules/25870651) 及各发布分支生效规则为准。多个切片必须一起交付时，集成 PR 记录来源和固定 SHA，用 `ci:full` 验证并独立评审最终组合。
 
 ## 手动版本提案与 Release 元数据
 
@@ -18,7 +18,7 @@ Release Plan 沿用现有[版本规划](versions/GOVERNANCE.md#release-准入)�
 
 ## 日常 PR 合入
 
-独立评审记录受审 HEAD、实际差异、验证结果及待解决问题。常规 PR 在 [Ruleset 25870651](https://github.com/FurinyaWorks/Slay-the-Heavens/rules/25870651) 的必需检查通过后使用 GitHub 原生 Squash。改革期间，旧独审发布器仍检查原 Strict 与线性历史配置，普通评审评论不会发布 `independent-review`。已取得真实独审和必要验证的授权候选可使用下文的管理员路径。
+独立评审记录受审 HEAD、实际差异、验证结果及待解决问题。常规 PR 在 [Ruleset 25870651](https://github.com/FurinyaWorks/Slay-the-Heavens/rules/25870651) 的必需检查通过后使用 GitHub 原生 Squash。改革期间，旧独审发布器仍要求原 Strict 与线性历史配置，当前规则下即使可信协调者已提交绑定 HEAD、BASE 和树的评审，`merge:auto -- <PR> <Review-ID> --review-only` 也无法发布 `independent-review`。已取得真实独审和必要验证的授权候选可使用下文的管理员路径。
 
 ### 异步交接与失败对账
 
@@ -26,7 +26,7 @@ Release Plan 沿用现有[版本规划](versions/GOVERNANCE.md#release-准入)�
 
 ## Owner 授权的 PR-only 应急合并
 
-执行前核对管理员权限和未解决评审，重读目标分支与候选 HEAD，比较实际合并树与受审记录。组合有变化时重新核对受影响范围。对获准的 develop 候选执行 `gh pr merge <PR> --admin --squash --match-head-commit <受审SHA>`。合入后读回实际提交、目标分支和 CI。发布及生产历史回流沿用其完整验收要求。
+执行前核对管理员权限和未解决评审，重读目标分支与候选 HEAD，比较实际合并树与受审记录。合并树有变化时先完成新的独立评审与必要验证。对获准的 develop 候选执行 `gh pr merge <PR> --admin --squash --match-head-commit <受审SHA>`。合入后读回实际提交、目标分支和 CI。发布及生产历史回流沿用其完整验收要求。
 
 ## 生产历史回流与祖先门禁
 

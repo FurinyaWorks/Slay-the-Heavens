@@ -38,7 +38,13 @@
 
 ## 开发分支
 
-从最新 `origin/develop` 建短分支，记录切片和验证入口。需要独立算力时可选 Fork A 或 B。候选通过受影响范围验证后提主仓 PR。
+认领前更新 `origin/develop` 并运行：
+
+```sh
+node scripts/check-pr-slice.mjs --start TASK-编号 --branch "fix/topic" --slice "行为范围" --verify "定向命令"
+```
+
+取得 `ALLOW` 后从输出的 `Develop base` 建短分支。需要独立算力时加 `--remote fork-a` 或 `--remote fork-b`。候选通过定向验证后提主仓 PR。
 
 ## 小批量集成
 
