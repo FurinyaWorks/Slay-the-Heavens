@@ -10,6 +10,14 @@ local C, L = Theme.color, Theme.layout
 local function usesSharedActionFace(name)
     return Theme.presentationProfile=='official-assets-first' and (name=='skip' or name=='start')
 end
+local function setActive(control, active)
+    if control and control.alive ~= false and type(control.SetActive) == "function" and control.active ~= active then
+        control:SetActive(active)
+    end
+end
+local function deactivateInfo(name, box)
+    if name == "statusInfo" then setActive(box, false) end
+end
 -- Explicit ports preserve the approved implementation without a shared constructor closure.
 function M.install(owner, ownership, host, dependencies)
     local closeInfo
@@ -68,6 +76,8 @@ function M.install(owner, ownership, host, dependencies)
         local box=dependencies.child(name)
         if not closeCurrent(run,battle) then return false end
         box:SetVisible(false)
+        if not closeCurrent(run,battle) then return false end
+        deactivateInfo(name,box)
         return closeCurrent(run,battle)
     end
     local function closeCardHover(info,preserveHover,run,battle)

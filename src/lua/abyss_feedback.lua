@@ -168,20 +168,41 @@ local function duration(entry,style,fastMode)
 end
 
 local function unchangedGroundY(_,_,_,y) return y end
+local function setActive(control, active)
+    if control and control.alive ~= false and type(control.SetActive) == "function" and control.active ~= active then
+        control:SetActive(active)
+    end
+end
 function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
     local self = { busy = false, fastMode = false, effects = {}, deaths = {}, dying = {}, poses = {}, escaping = {}, escaped = {}, slotOwners = {}, tints = {} }
     local overlay = stage:GetChild("feedback")
     local v25Notice=require('abyss_v25_turn_notice').new(overlay,platform)
+    local turnNotice=v25Notice and overlay:GetChild('v25TurnNotice')
     local surfaces=require('abyss_monster_surfaces').get(stage)
+    self.cardFlow=CardFlow.new(stage,platform,pileLayout)
+    local function overlayActive()
+        return self.busy or self.sweep ~= nil or self.dissolve ~= nil or self.cast ~= nil
+            or self.cardFlow:busy() or (turnNotice ~= nil and turnNotice.visible == true)
+    end
+    local function syncOverlayActive()
+        setActive(overlay, overlayActive())
+    end
+    local function bindNotice(battle)
+        if not v25Notice then return end
+        if battle and self.noticeBattle~=battle then
+            setActive(overlay,true);self.noticeBattle=battle
+        end
+        v25Notice:bind(battle)
+    end
     function self.bindIdle(_owner,battle)
         local changing=self.idleBattle and self.idleBattle~=battle
             or battle and self.battle and self.battle~=battle
         if not self.busy and changing then self:reset(battle==nil) end
         self.idleBattle = battle
-        if v25Notice then v25Notice:bind(battle)end
+        bindNotice(battle)
         if battle and not self.busy then self.shadow = battle end
+        syncOverlayActive()
     end
-    self.cardFlow=CardFlow.new(stage,platform,pileLayout)
     local function colour(c, alpha) return platform.color(c.r, c.g, c.b, math.floor((c.a or 255) * (alpha or 1))) end
     local function tint(box, c, alpha) box.imageColor = colour(c, alpha) end
     local function actor(id)
@@ -264,6 +285,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         self.slotOwners={}
         self.tints={}
         self.effects, self.deaths, self.dying, self.poses, self.sweep, self.escaping, self.escaped = {}, history, {}, {}, nil, {}, {}
+        syncOverlayActive()
     end
     local function finish(failure)
         local wasBusy = self.busy
@@ -278,6 +300,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         -- Cleanup errors are isolated so input always releases, even if an effect control failed.
         if failure then pcall(self.reset, self) end
         hideOverlay(false, true)
+        syncOverlayActive()
         if failure then print("ABYSS_FEEDBACK recovered " .. tostring(failure)) end
         if wasBusy then complete(failure) end
     end
@@ -675,6 +698,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         self.styles=classify(self.queue,battle.catalog)
         classifyIntentAttacks()
         if #self.queue==0 then finish();return end
+        setActive(overlay,true)
         self.index=0;advanceQueue()
     end
 
@@ -800,6 +824,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
             paintSweep(dt)
             paintCast()
             paintActors(dt)
+            syncOverlayActive()
         end)
         if not ok then finish(failure)end
     end
@@ -812,9 +837,11 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
     function self.begin(_owner,...)
         -- Own completion before reset/queue preparation can fail or find no events.
         self.busy = true
+        setActive(overlay,true)
         local ok, failure = pcall(self.start, self, ...)
         if not ok then finish(failure) end
     end
+    syncOverlayActive()
     return self
 end
 return M

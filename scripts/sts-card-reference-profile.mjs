@@ -185,7 +185,7 @@ export function buildStsSharedCardChrome(theme){
   position:[...geometry.type.position],size:[...geometry.type.backingSize]};
  return {name:'stsReferenceChrome',kind:'container',position:[0,0],size:[150,210],children:[body,
   {name:'portraits',kind:'container',position:[0,0],size:[150,210],children:['attack','skill','power'].map(kind=>{
-   const well=buildReferencePortrait(kind,tokens,theme.cardSkin.artWells);well.children=well.children.filter(n=>n.name==='well');return {...well,visible:kind==='attack'};
+   const well=buildReferencePortrait(kind,tokens,theme.cardSkin.artWells);well.children=well.children.filter(n=>n.name==='well');return {...well,visible:kind==='attack',active:kind==='attack'};
   })},frame,plaque,banner,cost]};
 }
 // The installer keeps semantic top-level controls and removes obsolete hidden

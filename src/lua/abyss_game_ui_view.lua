@@ -17,6 +17,11 @@ local Navigation=require('abyss_game_ui_navigation')
 local PageReveal=require('abyss_page_reveal')
 local RunHud=require('abyss_run_hud')
 local M = {}
+local function setActive(control,active)
+    if control and control.alive~=false and type(control.SetActive)=='function' and control.active~=active then
+        control:SetActive(active)
+    end
+end
 local function building(status)
     return status and (status.phase=='building' or status.phase=='revealing')
 end
@@ -594,12 +599,14 @@ function M.refreshForeground(characterPanel,self,platform,exitEntry,exitEntryVis
                 showBack=Input.mapReturnAvailable(self)
                 back:GetChild('hit').raycastTarget=showBack
             end
+            if showBack then setActive(back,true) end
             back:SetVisible(showBack)
             if hud and back:GetChild('v25Face') then
                 require('abyss_v25_menu_view').button(back,showBack and not self.disabled
                     and not self.settlementRequested and not self.settlementBusy,platform.color)
             end
             routeCaption(back)
+            if not showBack then setActive(back,false) end
     end
     return function()
             battleUtilities()

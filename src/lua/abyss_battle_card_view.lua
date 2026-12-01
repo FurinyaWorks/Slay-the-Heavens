@@ -15,6 +15,16 @@ local D = L.cardDrag
 local typeNames = { attack = "攻击", skill = "技能", power = "能力", status = "状态", curse = "诅咒" }
 local M = {}
 M.paintBanner=CardSkin.paintBanner
+local function setActive(control, active)
+    if control and control.alive ~= false and type(control.SetActive) == "function" and control.active ~= active then
+        control:SetActive(active)
+    end
+end
+local function setDragVisible(show, layer, visible)
+    if visible then setActive(layer, true) end
+    show("dragLayer", visible)
+    if not visible then setActive(layer, false) end
+end
 local function canAimCard(card,battle)
     if card.playable then return true end
     if card.blockReason~='invalid_target' or not card.instance or not battle then return false end
@@ -403,7 +413,7 @@ local function createDragAndAim(view, controls, state)
     local function renderPotionDrag(potion)
         local layer=child('dragLayer')
         local _,target,aiming=controls.potionTarget(potion)
-        show('dragLayer',true);layer:GetChild('hit'):SetVisible(true);layer.disableCursorEventPassthrough=true
+        setDragVisible(show,layer,true);layer:GetChild('hit'):SetVisible(true);layer.disableCursorEventPassthrough=true
         layer:GetChild('line'):SetVisible(false);layer:GetChild('hint').text=''
         local enemy=target and potion.battle.enemies[target]
         local ex,ey,ring=aimEndpoint(potion,target,enemy)
@@ -420,7 +430,7 @@ local function createDragAndAim(view, controls, state)
     local function renderDrag(valid, target, aiming, resolved, dt)
         local g = view.gesture or view.carry
         if renderActivePotion(g) then return end
-        show("dragLayer", g ~= nil and g.moving == true)
+        setDragVisible(show, child("dragLayer"), g ~= nil and g.moving == true)
         if g and g.moving then
             local box = child("card" .. g.slot)
             if not resolved then valid, target, aiming = dragTarget(g) end
