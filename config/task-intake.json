@@ -5,10 +5,11 @@
     "m-9"
   ],
   "blockedUntilOwnerApproval": [
+    "TASK-56",
     "TASK-85",
     "TASK-96",
     "TASK-97",
     "TASK-64"
   ],
-  "note": "Read-only preliminary check for new claims. M7 archived; M8/M9 active. 2026-12-01 Owner authorization: Act 3 (TASK-62) and Dual-Class Geo Traveler + Ineffa/Defect authorized; Silent/Watcher/Act 4 (TASK-64)/Raiden (TASK-85)/V4 originals (TASK-96/97) remain deferred until explicit Owner approval. ALLOW does not grant approval or claim ownership."
+  "note": "Read-only preliminary check for new claims. M7 archived; M8/M9 active. 2026-12-01 Owner authorization: Act 3 (TASK-62) and Dual-Class Geo Traveler + Ineffa/Defect authorized; Silent (TASK-56)/Watcher/Act 4 (TASK-64)/Raiden (TASK-85)/V4 originals (TASK-96/97) remain deferred until explicit Owner approval. ALLOW does not grant approval or claim ownership."
 }

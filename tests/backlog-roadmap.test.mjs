@@ -1,10 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auditRoleCapacityGate, auditRoadmap, auditPriorities, auditQueueOwners, auditMilestoneScope, auditCompetitionRoster, readTaskHeader } from '../scripts/verify-backlog-roadmap.mjs';
+import { auditRoleCapacityGate, auditRoadmap, auditPriorities, auditQueueOwners, auditMilestoneScope, auditProductAuthorization, auditCompetitionRoster, readTaskHeader } from '../scripts/verify-backlog-roadmap.mjs';
 
 const competitionTitles = ['M3｜岩系旅行者第一幕与第二幕核心闭环验收', 'M4｜前两幕首局UI、输入、音画与性能'];
 const competitionDecision = '最终选择仅岩系旅行者（Ironclad）完整玩通第一幕与第二幕并正常结算。';
 const competitionScope = (decision = competitionDecision) => `# 比赛范围\n\n## 2026-10-29 比赛单角色收敛决策\n\n${decision}\n`;
+const productAuthBody = [
+  '权威产品意图见 [全局许愿规约](specs/product/sth-wish-canvas-2026-12-01.md)。',
+  '- **授权推进范围**：第一至第三幕（Act 1–3，含 `TASK-62`）；双五星精品职业：岩系旅行者（`ironclad`）与伊涅芙（`defect`）。',
+  '- **明确延期**：风系旅行者/猎人（Silent，`TASK-56`）、观者（Watcher）、雷电将军（`TASK-85`）、V4 原创职业（`TASK-96`/`TASK-97`）、隐藏第四幕（`TASK-64`）。',
+].join('\n');
+const productAuthSection = (body = productAuthBody) => `## 2026-12-01 产品授权决策：三幕与双五星职业（岩系旅行者 + 伊涅芙）\n\n${body}\n`;
+const currentScope = ({ authBody = productAuthBody, decision = competitionDecision } = {}) =>
+  `# 杀戮原塔2 · 产品范围\n\n${productAuthSection(authBody)}\n## 2026-10-29 比赛单角色收敛决策\n\n${decision}\n`;
 
 const milestone = { 'm-2': 'M1', 'm-5': 'M4' };
 const task = (id, extra = {}) => ({ id, status: 'To Do', milestone: 'm-5', assignees: ['@Codex'], ...extra });
@@ -95,7 +103,7 @@ function backlogFixture(t, entries, roadmap = '') {
   for (const [i, title] of competitionTitles.entries()) {
     writeFileSync(join(root, `backlog/milestones/m-${i + 4}.md`), `---\nid: m-${i + 4}\ntitle: ${title}\n---\n`);
   }
-  writeFileSync(join(root, 'docs/SCOPE.md'), competitionScope());
+  writeFileSync(join(root, 'docs/SCOPE.md'), currentScope());
   writeFileSync(join(root, 'docs/MILESTONES.md'), roadmap);
   for (const [path, id, status = 'Done', metadata = ''] of entries) {
     const priority = /^priority:/m.test(metadata) ? '' : 'priority: medium\n';
@@ -291,21 +299,43 @@ test('the public milestone is bound only to Traveler and preserves superseded hi
   assert.match(auditCompetitionRoster(history).join('\n'), /职业合同/, 'The superseded pair cannot stand in for a current policy');
 });
 
-test('the actual repository milestone and named frozen-roster decision pass together', () => {
+test('the active 2026-12-01 product authorization enforces three acts, dual classes, wish-canvas link and explicit deferrals', () => {
+  assert.deepEqual(auditProductAuthorization(currentScope()), []);
+  assert.deepEqual(auditProductAuthorization(currentScope().replaceAll('\n', '\r\n')), []);
+  assert.match(auditProductAuthorization(competitionScope()).join('\n'), /SCOPE.*2026-12-01/);
+  assert.match(auditProductAuthorization(`${productAuthSection()}\n${productAuthSection()}`).join('\n'), /SCOPE.*2026-12-01/);
+  for (const token of ['specs/product/sth-wish-canvas-2026-12-01.md', '第一至第三幕', 'Act 1–3', 'TASK-62', '岩系旅行者', 'ironclad', '伊涅芙', 'defect', 'Silent', 'TASK-56', 'Watcher', 'TASK-85', 'TASK-96', 'TASK-97', 'TASK-64']) {
+    assert.match(auditProductAuthorization(currentScope({ authBody: productAuthBody.replace(token, '') })).join('\n'), /SCOPE.*2026-12-01/, `missing ${token}`);
+  }
+  for (const forbidden of ['TASK-56', 'Silent', 'Watcher', 'TASK-85', 'TASK-96', 'TASK-97', 'TASK-64', '雷电将军', '隐藏第四幕']) {
+    const leaked = productAuthBody.replace('双五星精品职业：', `双五星精品职业（含 ${forbidden}）：`);
+    assert.match(auditProductAuthorization(currentScope({ authBody: leaked })).join('\n'), /SCOPE.*2026-12-01/, `leaked ${forbidden}`);
+  }
+});
+
+test('the actual repository milestone, active 2026-12-01 authorization and historical roster pass together', () => {
   assert.deepEqual(verifyMilestoneScope(fileURLToPath(new URL('..', import.meta.url))), []);
 });
 
-test('the existing CLI accepts Traveler-only and rejects restored or substituted public rosters', t => {
+test('the existing CLI validates the 2026-12-01 product authorization and rejects scope or historical roster drift', t => {
   const root = backlogFixture(t, []);
   const script = fileURLToPath(new URL('../scripts/verify-backlog-roadmap.mjs', import.meta.url));
   const run = () => spawnSync(process.execPath, [script], { cwd: root, encoding: 'utf8' });
   const valid = run();
   assert.ifError(valid.error);
   assert.equal(valid.status, 0, valid.stdout + valid.stderr);
-  assert.match(valid.stdout, /仅岩系旅行者前两幕规划范围检查通过/);
+  assert.match(valid.stdout, /2026-12-01 三幕双五星职业（岩系旅行者 \+ 伊涅芙）产品授权与历史里程碑范围检查通过/);
+  assert.doesNotMatch(valid.stdout, /仅岩系旅行者前两幕规划范围检查通过/);
   assert.match(valid.stdout, /不认证运行时准入、平台或实机/);
+  for (const brokenAuth of [productAuthBody.replace('伊涅芙', '芙宁娜'), productAuthBody.replace('specs/product/sth-wish-canvas-2026-12-01.md', 'specs/other.md'), productAuthBody.replace('TASK-56', '')]) {
+    writeFileSync(join(root, 'docs/SCOPE.md'), currentScope({ authBody: brokenAuth }));
+    const invalid = run();
+    assert.ifError(invalid.error);
+    assert.equal(invalid.status, 1, invalid.stdout + invalid.stderr);
+    assert.match(invalid.stderr, /SCOPE.*2026-12-01/);
+  }
   for (const source of [competitionDecision.replace('岩系旅行者（Ironclad）', '芙宁娜'), competitionDecision.replace('仅岩系旅行者（Ironclad）', '岩系旅行者（Ironclad）与雷电将军')]) {
-    writeFileSync(join(root, 'docs/SCOPE.md'), competitionScope(source) + `\n## 历史与Alpha/Dev\n${competitionDecision}\n`);
+    writeFileSync(join(root, 'docs/SCOPE.md'), currentScope({ decision: source }) + `\n## 历史与Alpha/Dev\n${competitionDecision}\n`);
     const invalid = run();
     assert.ifError(invalid.error);
     assert.equal(invalid.status, 1, invalid.stdout + invalid.stderr);

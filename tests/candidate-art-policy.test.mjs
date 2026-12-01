@@ -6,8 +6,10 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {assertCandidateArtPolicy,assertCandidateArtReceipt} from '../scripts/candidate-art-policy.mjs';
 import {artFeatureReceipt,candidateArtDefaults} from '../scripts/art-features.mjs';
-import {sourceInputs,payloadDigest} from '../scripts/build-native-candidate.mjs';
-import {buildNativeAudioGame} from '../scripts/build-native-audio-game.mjs';
+import {officialAssetFlags} from '../scripts/official-assets-profile.mjs';
+import {sourceInputs,payloadDigest,nativeCandidateBuildArgs} from '../scripts/build-native-candidate.mjs';
+import {buildNativeAudioGame,nativeAudioBuildArgs} from '../scripts/build-native-audio-game.mjs';
+import {installNativeToolchainFixture} from './helpers/native-toolchain-fixture.mjs';
 
 function candidateOutputFixture(t){
  const build=resolve('build');
@@ -15,6 +17,16 @@ function candidateOutputFixture(t){
  const dir=mkdtempSync(join(build,'candidate-policy-'));
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
  return dir;
+}
+
+function stubToolchainFixture(t){
+ const dir=candidateOutputFixture(t);
+ const tool=join(dir,'tool');
+ installNativeToolchainFixture(tool,'export class Client {}');
+ writeFileSync(join(tool,'package.json'),'{"type":"module","version":"fixture"}');
+ writeFileSync(join(tool,'src/debug-log.mjs'),'export function inspectDebugLog(){}');
+ writeFileSync(join(tool,'node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js'),'export class StdioClientTransport {}');
+ return {dir,tool};
 }
 
 function policyFixture(t,disabledFeatures={cards:'deferred'}){
@@ -51,13 +63,29 @@ test('policy allows disabled cards without disabling independent portrait featur
   assert.throws(()=>assertCandidateArtReceipt({artFeatures:artFeatureReceipt({cards:false}),...extra},{root}),/payload conflicts/);
 });
 
-test('live repository policy unblocks opt-in card art while default candidate cards remain off',()=>{
+test('live repository policy unblocks opt-in card art while default and official-asset RC profiles keep cards off',t=>{
  const livePolicy=JSON.parse(readFileSync(resolve('data/release/candidate-art-policy.json'),'utf8'));
  assert.equal(livePolicy.schemaVersion,1);
  assert.equal(Object.hasOwn(livePolicy.disabledFeatures,'cards'),false);
  assert.equal(candidateArtDefaults.cards,false);
+ assert.equal(officialAssetFlags.cards,false);
+ const defaultCandidate=nativeCandidateBuildArgs(['missing.gil']).options;
+ const defaultAudio=nativeAudioBuildArgs(['missing.gil']).options;
+ assert.equal(defaultCandidate.officialAssets,true);
+ assert.equal(defaultCandidate.artFeatures.cards,undefined);
+ assert.equal(defaultAudio.officialAssets,true);
+ assert.equal(defaultAudio.artFeatures.cards,false);
+ const optInCandidate=nativeCandidateBuildArgs(['missing.gil','--art-cards=true']).options;
+ const optInAudio=nativeAudioBuildArgs(['missing.gil','--art-cards=true']).options;
+ assert.equal(optInCandidate.officialAssets,false);
+ assert.equal(optInCandidate.artFeatures.cards,true);
+ assert.equal(optInAudio.officialAssets,undefined);
+ assert.equal(optInAudio.artFeatures.cards,true);
  assert.doesNotThrow(()=>assertCandidateArtPolicy({cards:true,selectionAvatar:true,battlePortrait:true}));
  assert.doesNotThrow(()=>assertCandidateArtReceipt({artFeatures:artFeatureReceipt({cards:true})}));
+ assert.doesNotThrow(()=>assertCandidateArtReceipt({artFeatures:artFeatureReceipt({cards:false})}));
+ const deferredRoot=policyFixture(t,{cards:'deferred'});
+ assert.throws(()=>assertCandidateArtReceipt({artFeatures:artFeatureReceipt({cards:true})},{root:deferredRoot}),/CANDIDATE_ART_DISABLED: cards/);
  for(const extra of [{readyCardArt:{enabled:true}},{nativeCardArt:{registry:'stale'}}])
   assert.throws(()=>assertCandidateArtReceipt({artFeatures:artFeatureReceipt({cards:false}),...extra}),/payload conflicts/);
 });
@@ -69,17 +97,40 @@ test('native audio API rejects deferred card art before reserving its output',as
  assert.equal(existsSync(output),false);
 });
 
-for(const entry of ['build-native-candidate.mjs','build-native-audio-game.mjs'])
- test(`${entry} permits default-off, explicit-off, and authorized opt-in cards past the live policy`,t=>{
-  const dir=candidateOutputFixture(t);
-  for(const args of [[],['--art-cards=false','--no-ready-card-art'],['--art-cards=true']]){
-   const result=spawnSync(process.execPath,[`scripts/${entry}`,'missing.gil',join(dir,'output'),...args],{
-    encoding:'utf8',timeout:10000,env:{...process.env,MILIASTRA_MCP_ROOT:join(dir,'absent-sdk')},windowsHide:true,
+for(const entry of ['build-native-candidate.mjs','build-native-audio-game.mjs']){
+ test(`${entry} enforces the official-assets profile boundary against --art-cards=true`,t=>{
+  const {dir,tool}=stubToolchainFixture(t);
+  for(const [args,expected] of [
+   [['--official-assets','--art-cards=true'],/Official assets preserve the existing Traveler portraits and disable custom cards/],
+   [['--release-candidate','--official-assets','--art-cards=true'],/Official assets preserve the existing Traveler portraits and disable custom cards/],
+   [['--refined-release-monsters','--art-cards=true'],/Official refined release assets require the approved artwork flags/],
+  ]){
+   const output=join(dir,`official-${args[0].slice(2)}`);
+   const result=spawnSync(process.execPath,[`scripts/${entry}`,'missing.gil',output,...args],{
+    encoding:'utf8',timeout:10000,env:{...process.env,MILIASTRA_MCP_ROOT:tool},windowsHide:true,
    });
-   assert.equal(result.status,1);assert.match(result.stderr,/Cannot find module/);
-   assert.doesNotMatch(result.stderr,/CANDIDATE_ART_DISABLED/);
+   assert.equal(result.error,undefined);
+   assert.equal(result.status,1,result.stdout+result.stderr);
+   assert.match(result.stderr,expected);
+   assert.doesNotMatch(result.stderr,/CANDIDATE_ART_DISABLED|Cannot find module|ENOENT/);
+   assert.equal(existsSync(output),false,'official-assets boundary must reject before creating output');
   }
  });
+
+ test(`${entry} permits default-off, explicit-off, and opt-in --art-cards=true past live policy until missing input`,t=>{
+  const {dir,tool}=stubToolchainFixture(t);
+  for(const [label,args] of [['default',[]],['explicit-off',['--art-cards=false','--no-ready-card-art']],['opt-in',['--art-cards=true']]]){
+   const output=join(dir,`pass-${label}`);
+   const result=spawnSync(process.execPath,[`scripts/${entry}`,'missing.gil',output,...args],{
+    encoding:'utf8',timeout:10000,env:{...process.env,MILIASTRA_MCP_ROOT:tool},windowsHide:true,
+   });
+   assert.equal(result.error,undefined);
+   assert.equal(result.status,1,result.stdout+result.stderr);
+   assert.match(result.stderr,/ENOENT.*missing\.gil/);
+   assert.doesNotMatch(result.stderr,/CANDIDATE_ART_DISABLED|Cannot find module/);
+  }
+ });
+}
 
 test('standalone BGM cannot repackage forbidden or untracked input before SDK startup',t=>{
  const dir=mkdtempSync(join(tmpdir(),'candidate-policy-bgm-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));

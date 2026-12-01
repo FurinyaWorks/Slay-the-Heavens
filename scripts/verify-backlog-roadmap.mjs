@@ -58,9 +58,27 @@ export function auditMilestoneScope(titles, archivedTitles = [], requireCurrentS
   return [...historicalErrors,...currentErrors];
 }
 
+export function auditProductAuthorization(scope) {
+  // Active 2026-12-01 Product Authorization governs Acts 1-3 + Dual-Class (Geo Traveler + Ineffa/Defect).
+  const sections = scope.split(/^##[ \t]+/m).slice(1)
+    .filter(section => /^2026-12-01 产品授权决策：三幕与双五星职业（岩系旅行者 \+ 伊涅芙）[ \t]*\r?\n/.test(section));
+  const error = 'SCOPE: 当前 2026-12-01 产品授权决策必须完整声明三幕（第一至第三幕/Act 1–3/TASK-62）、双五星职业（岩系旅行者 ironclad + 伊涅芙 defect）、全局许愿规约链接（specs/product/sth-wish-canvas-2026-12-01.md）及明确延期项（Silent/TASK-56、Watcher、TASK-85、TASK-96/97、TASK-64），不得遗漏或静默扩权';
+  if (sections.length !== 1) return [error];
+  const lines = sections[0].split(/\r?\n/).slice(1);
+  const deferred = lines.filter(line => /明确延期/.test(line));
+  if (deferred.length !== 1) return [error];
+  const authorized = lines.filter(line => !/明确延期/.test(line)).join('\n');
+  const requiredAuth = ['specs/product/sth-wish-canvas-2026-12-01.md', '第一至第三幕', 'Act 1–3', 'TASK-62', '岩系旅行者', 'ironclad', '伊涅芙', 'defect'];
+  const requiredDeferred = ['Silent', 'TASK-56', 'Watcher', 'TASK-85', 'TASK-96', 'TASK-97', 'TASK-64'];
+  const forbiddenInAuth = /Silent|Watcher|TASK-56|TASK-85|TASK-96|TASK-97|TASK-64|雷电将军|隐藏第四幕|观者/;
+  return requiredAuth.every(token => authorized.includes(token))
+    && requiredDeferred.every(token => deferred[0].includes(token))
+    && !forbiddenInAuth.test(authorized)
+    ? [] : [error];
+}
+
 export function auditCompetitionRoster(scope) {
-  // Only the current decision is authoritative; historical rosters elsewhere stay intact.
-  // The current public roster must not silently restore Raiden or an arbitrary role.
+  // Preserved historical 2026-10-29 competition baseline; superseded by 2026-12-01 product authorization above.
   const current = scope.split(/^##[ \t]+/m).slice(1)
     .filter(section => /^2026-10-29 比赛单角色收敛决策[ \t]*\r?\n/.test(section));
   const decisions = current.length === 1 ? current[0].match(/最终选择[^。\r\n]*。/g) ?? [] : [];
@@ -84,9 +102,11 @@ function configuredCurrentStages(root) {
 }
 
 export function verifyMilestoneScope(root = '.') {
+  const scope = readFileSync(join(root, 'docs/SCOPE.md'), 'utf8');
   return [...auditMilestoneScope(milestoneTitles(join(root, 'backlog/milestones')),
     milestoneTitles(join(root, 'backlog/archive/milestones')), configuredCurrentStages(root)),
-  ...auditCompetitionRoster(readFileSync(join(root, 'docs/SCOPE.md'), 'utf8'))];
+  ...auditProductAuthorization(scope),
+  ...auditCompetitionRoster(scope)];
 }
 
 // Match Backlog's identity comparison, not a task-ID format requirement.
@@ -213,5 +233,5 @@ export function verifyBacklogRoadmap(root = '.') {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const errors = [...verifyBacklogRoadmap(), ...verifyMilestoneScope()];
   if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
-  else console.log('任务编号、首发排期、负责人及仅岩系旅行者前两幕规划范围检查通过；当前任务均有优先级、未完成High不超过5项；不认证运行时准入、平台或实机。');
+  else console.log('任务编号、首发排期、负责人及 2026-12-01 三幕双五星职业（岩系旅行者 + 伊涅芙）产品授权与历史里程碑范围检查通过；当前任务均有优先级、未完成High不超过5项；不认证运行时准入、平台或实机。');
 }
