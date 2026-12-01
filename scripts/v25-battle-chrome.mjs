@@ -4,6 +4,7 @@
 // approximations pending same-candidate visual/device review, not V25 equivalence.
 // Host/hit rectangles and live text identities belong to the existing controller.
 const states=['normal','hover','pressed','disabled'];
+const oldTurnDecoration=new Set(['border','borderLeft','borderRight','inner','innerLeft','innerRight']);
 const children=node=>node.controls??node.children??[];
 const requireChild=(node,name)=>{
  const matches=children(node).filter(child=>child.name===name);
@@ -105,7 +106,8 @@ export function applyV25BattleChrome(layout,theme){
   const label=requireChild(state,'label');
   label.text.colour=state.name==='disabled'?'#8F9591':'#E2DFD0';
   // Keep original objects and paths, including Lua's invisible compatibility plates.
-  state.children=[...state.children.filter(node=>node!==label),turnChrome(state.name,turn.size,theme),label];
+  const prune=theme.qualityMaterials&&theme.presentationProfile==='official-assets-first';
+  state.children=[...state.children.filter(node=>node!==label&&!(prune&&oldTurnDecoration.has(node.name))),turnChrome(state.name,turn.size,theme),label];
  }
  energyChrome(icon,theme);
  orbRim.colour='#514247';orbShell.colour='#24262A';

@@ -1,6 +1,10 @@
 import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './refined-release-monsters.mjs';
 import {validateOfficialAssets,candidateAssetsArgs,officialAssetFlagsFor} from './official-assets-profile.mjs';
 import {applyOfficialAssets,officialAssetsTheme} from './official-assets-layout.mjs';
+import {prepareNodeCardMaterials,prepareNodeRoomScenery} from './node-ui-layout.mjs';
+import {pageMaterialBindingModule,prepareTitleMaterials,prepareRewardMaterials,prepareRelicShapes,pageMaterialBindingSource} from './page-material-templates.mjs';
+import {cardQualityBindingModule,prepareCardQuality,cardQualityBindingSource,browserQualityManifest} from './card-quality-templates.mjs';
+import {qualityBrowserTemplates} from './deck-ui-layout.mjs';
 import {chapterBattleScenes} from './v220-chapter-battle-scenes.mjs';
 import {assertOfficialRunContracts} from './official-run-layout.mjs';
 import {resolveArtFeatures,artFeatureArgs,writeArtFeatures,artFeatureModule} from './art-features.mjs';
@@ -109,7 +113,8 @@ function rejectInputOutputAliases(outputDirectory, extraInputs = []) {
     'abyss_narrative.lua', 'abyss_presentation.lua', 'battle-ui.json', 'game-ui.json', 'abyss_ui_layout.lua',
     'game-ui-templates.json', 'abyss_ui_templates.lua', `${deckBrowserBindingModule}.lua`, 'native-card-art-receipt.json', 'lightweight-2d.json', 'v25-theme.json', 'official-assets-theme.json', `${uiProfileModule}.lua`, `${backgroundModule}.lua`,
     'abyss_ready_card_binding.lua','abyss_ready_card_assets.lua','abyss_traveler_portrait_assets.lua',`${artFeatureModule}.lua`,'abyss_monster_art_data.lua','abyss_monster_actor_binding.lua','abyss_component_binding.lua','art-performance.json','art-render-v2.json'];
-  outputs.push(`${v25CardModule}.lua`);
+  outputs.push(`${v25CardModule}.lua`, `${pageMaterialBindingModule}.lua`,
+    `${cardQualityBindingModule}.lua`, browserQualityManifest);
   for (const file of outputs) {
     const output = join(outputDirectory, file);
     let outputStat, outputRealPath;
@@ -155,6 +160,10 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   rejectInputOutputAliases(outputDirectory, [...(v25Cards?.inputs.map(row=>row.path)??[]),...(v25Masks?.inputs.map(row=>row.path)??[]),...(flags.menuBackground?backgroundInputs:[]),...portraitRuntimeInputs(flags), ...(readyArt?readyArtSourceInputs():[]), ...(art?.inputPaths??[]),...(eventArt?[eventArtRegistry]:[])].map(path=>resolve(path)));
   // The optional-art identity scan above also protects grass sources before decoding.
   const refined=options.refinedReleaseMonsterArt===true;
+  const qualityMaterials=options.qualityMaterials===true;
+  if(qualityMaterials&&!(officialAssets&&nativePageLifecycle&&refined)){
+    throw Error('Quality materials require official assets, native page lifecycle and refined release monster art');
+  }
   const refinedSource=refined?prepareRefinedReleaseMonsterArt(JSON.parse(readFileSync(refinedReleaseMonsterRegistry,'utf8'))):null;
   if(refinedSource)refinedSource.hostOrigin=[0,0];
   const tiers=refined?monsterActorTiers(refinedSource):null;
@@ -164,6 +173,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
     sourceIdentity: options.sourceIdentity });
   const sourceTheme = JSON.parse(readFileSync('data/presentation/ui_theme.json', 'utf8').replace(/^\uFEFF/, ''));
   const theme=officialAssets?officialAssetsTheme(sourceTheme,{includeEnemyLowCostArt:!refined}):v25BattleChrome?v25Theme(sourceTheme):sourceTheme;
+  if(qualityMaterials)theme.qualityMaterials=true;
   if(eventArt)theme.lowCostArt.event=eventArt;
   const battle = battleLayout(), layout = withViewport(gameLayout(undefined, options), theme);
   const templates = [deckCardTemplate()];
@@ -221,7 +231,19 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   if (officialAssets) assertOfficialRunContracts([battle, layout, ...templates]);
   anchorBattlePeriphery(stage, theme.canvas.base[0], officialAssets);
   const browserParts=officialAssets&&nativePageLifecycle?deckBrowserParts:[];
-  if(browserParts.length)templates.push(...splitDeckBrowserCard(templates.find(t=>t.name==='AbyssBattlePileCard')));
+  const browser=templates.find(t=>t.name==='AbyssBattlePileCard');
+  let browserVariants;
+  if(qualityMaterials){
+    templates.push(...prepareCardQuality(layout,theme));
+    prepareNodeCardMaterials(layout,templates);
+    prepareNodeRoomScenery(layout,templates);
+    prepareTitleMaterials(layout,templates);
+    prepareRewardMaterials(layout,templates);
+    prepareRelicShapes(layout,templates);
+    browserVariants=qualityBrowserTemplates(browser,theme);
+    templates.push(...browserVariants.templates);
+  }
+  if(browserParts.length)templates.push(...splitDeckBrowserCard(browser));
   for (const tree of [battle, layout, ...templates]) assertNativeUiCapacity(tree);
   const rendered = spawnSync(python, ['tools/render_traveler_cards.py', 'data/cards.json', 'data/presentation/traveler.zh-CN.json'],
     { encoding: 'utf8', timeout: 15000, maxBuffer: 1024 * 1024, env: { ...process.env, PYTHONUTF8: '1' } });
@@ -233,6 +255,11 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   mkdirSync(outputDirectory, { recursive: true });
   writeFileSync(join(outputDirectory,'abyss_component_binding.lua'),'-- Original-component comparison is opt-in.\nreturn {schemaVersion=1,enabled=false}\n');
   writeV25CardBinding(outputDirectory);
+  writeFileSync(join(outputDirectory,pageMaterialBindingModule+'.lua'),pageMaterialBindingSource());
+  writeFileSync(join(outputDirectory,cardQualityBindingModule+'.lua'),cardQualityBindingSource());
+  const browserManifest=join(outputDirectory,browserQualityManifest);
+  if(browserVariants)writeFileSync(browserManifest,JSON.stringify(browserVariants.partsByTier));
+  else rmSync(browserManifest,{force:true});
   const {scene: _chapterSceneLayout, ...chapterSceneData} = chapterScenes ?? {};
   writeFileSync(join(outputDirectory,'abyss_chapter_battle_scene_data.lua'),
     'return '+toLua(chapterSceneData)+'\n');
