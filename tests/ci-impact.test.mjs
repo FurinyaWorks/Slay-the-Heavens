@@ -45,6 +45,20 @@ test('prose allowlist cannot hide additional unmodelled changes', () => {
   assert.equal(impact(['docs/CI.md', 'unknown'], sources, event, timing).mode, 'full');
 });
 
+test('develop engineering guidance can use the prose route without widening release scope', () => {
+  const guidance = ['docs/AGENT_GUIDANCE.md', 'docs/TOOLCHAIN.md'];
+  const noGraph = () => assert.fail('unused source graph');
+  assert.deepEqual(impact(guidance, noGraph, event, timing), {
+    mode: 'fast', reason: 'Prose only; governance gates still run', changed: guidance, js: [], lua: [],
+  });
+  for (const base of ['release/v2.2.0', 'hotfix/v2.1.2', 'master']) {
+    assert.equal(impact(guidance, sources, { ...event, base }, timing).mode, 'full');
+  }
+  for (const path of ['docs/design/UI_DESIGN.md', 'docs/evidence/current.md', 'backlog/tasks/task.md']) {
+    assert.equal(impact([...guidance, path], sources, event, timing).mode, 'full', path);
+  }
+});
+
 test('admission control changes require Full even with proven tiny affected tests',()=>{
  for(const name of ['independent-ai-review','arm-auto-merge','verify-delivery','pr-quality-evidence','publish-pr-quality',
   'publish-full-quality','publish-merge-group','merge-queue-admission','merge-queue-policy',
@@ -187,6 +201,7 @@ test('actual impact CLI routes Full Fast unknown and merge-group through the com
   const base=git('rev-parse','HEAD'),head='a'.repeat(40),ref='refs/heads/gh-readonly-queue/develop/pr-1-fixture';
   for(const scenario of [
    {name:'fast',file:'docs/CI.md',mode:'fast'},
+   {name:'develop-prose',file:'docs/AGENT_GUIDANCE.md',mode:'fast'},
    {name:'full',file:'scripts/ci-quality-shape.mjs',mode:'full'},
    {name:'unknown',file:'unmapped-input',mode:'full'},
    {name:'merge-group',mode:'full',eventName:'merge_group'},

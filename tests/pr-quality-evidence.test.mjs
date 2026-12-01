@@ -118,10 +118,18 @@ test('Fast plan binds exact head/base/attempt and complete unique canonical test
  ]) {const e=fixture();mutate(e);assert(prFastErrors(e).length,String(mutate));}
 });
 test('explicit prose-only Fast may have zero tests; unknown prose cannot borrow that exception',()=>{
- const e=fixture();e.plan.js=[];e.plan.changed=['docs/CI.md','docs/HANDOFF.md','docs/CI-FAST.md'];
+ const e=fixture(),versionProse=['docs/CI.md','docs/HANDOFF.md','docs/CI-FAST.md'];
+ const guidance=['docs/AGENT_GUIDANCE.md','docs/TOOLCHAIN.md'];
+ e.plan.js=[];e.plan.changed=[...versionProse,...guidance];
  assert.deepEqual(prFastErrors(e),[]);
- for(const path of ['docs/design/UI_DESIGN.md','docs/evidence/test.json','README.md','unknown']) {
+ for(const path of ['docs/design/UI_DESIGN.md','docs/evidence/test.json','backlog/tasks/task.md','README.md','unknown']) {
   e.plan.changed=['docs/CI.md',path];assert(prFastErrors(e).length,path);
+ }
+ for(const ref of ['release/v2.2.0','hotfix/v2.1.2']) {
+  e.pr.base.ref=e.baseRef=ref;e.run.pull_requests[0].base={ref};
+  e.plan.changed=versionProse;assert.deepEqual(prFastErrors(e),[]);
+  e.plan.changed=[...versionProse,...guidance];
+  assert.deepEqual(prFastErrors(e),['Zero tests only qualify for the explicit prose allowlist']);
  }
 });
 function downloadedProof(e,mutate=()=>{}) {

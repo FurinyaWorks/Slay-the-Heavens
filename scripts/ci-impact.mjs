@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { selectTests, parseGitChanges } from './test-affected.mjs';
-import { isIntegrationPrTarget } from './pr-quality-evidence.mjs';
+import { isFastProsePath, isIntegrationPrTarget } from './pr-quality-evidence.mjs';
 const architectureLayers = JSON.parse(readFileSync(new URL('../config/architecture.json', import.meta.url), 'utf8')).layers;
 // Match the existing Fast job ceilings in quality.yml. Timing estimates do
 // not set fixture deadlines or the three-minute feedback target.
@@ -23,7 +23,7 @@ export function impact(changed, sources, event, timings) {
   if (!changed.length) return full('Empty comparison');
   // Documentation is not generally inert: evidence, design, source ledgers and
   // backlog are consumed by gates. Only this explicit prose allowlist is inert.
-  const active = changed.filter(p => !inert(p));
+  const active = changed.filter(path => !isFastProsePath(path, event.base));
   if (!active.length) return { mode: 'fast', reason: 'Prose only; governance gates still run', changed, js: [], lua: [] };
   // Develop and hotfix keep conservative core Full; Release retains its affected route.
   if (active.some(path => highRisk(path, release))) return full('High risk or shared infrastructure');
@@ -88,7 +88,6 @@ export function main() {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `CI plan: ${JSON.stringify(plan)}\n`);
 }
 
-const inert = path => /^docs\/(?:HANDOFF|CI|CI-FAST)\.md$/.test(path);
 const luaLayer = path => architectureLayers[path.match(/^src\/lua\/([^/]+)\.lua$/)?.[1]];
 const highRisk = (path, release = false) => /^(?:data\/|config\/|\.github\/|package|vendor\/)/.test(path)
   || /^scripts\/(?:ci-(?:impact|fast|quality-shape|timeout-policy|shards|reviewed-lfs)|publish-(?:full-quality|pr-quality|merge-group)|arm-auto-merge|merge-queue-(?:admission|policy)|pr-quality-evidence|verify-delivery|release-ci|repository-identity|write-ci-receipt|check-pr-history|fork-preflight|independent-ai-review)\.mjs$/.test(path)
