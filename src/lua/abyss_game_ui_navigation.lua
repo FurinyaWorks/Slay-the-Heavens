@@ -25,6 +25,7 @@ function M.requestNodeEntry(self,platform,changed)
         if platform.entryTrace then pcall(platform.entryTrace,phase,request.id,detail)end
     end
     local function enterNow(node)
+        self.saveStore.beforeNodeEntry(self.run,self.map)
         local ok,reason=Nodes.enter(self.run,self.map,node.id)
         if ok then changed()end
         return ok,reason
@@ -40,6 +41,7 @@ function M.requestNodeEntry(self,platform,changed)
         local function commit()
             if not canEnterNode(self) or not sameEntry(self,request) then return false,'entry_context_changed' end
             trace('core_enter_start',request,request.nodeId)
+            self.saveStore.beforeNodeEntry(request.run,request.map)
             local ok,reason=Nodes.enter(request.run,request.map,request.nodeId)
             if ok then request.committedGeneration=request.run.roomGeneration end
             trace('core_enter_end',request,reason)
@@ -205,6 +207,8 @@ function M.install(self,owner,neowHistory)
     end
     self.confirmNavigation=function(_)
         if blocked(self) or not self.exitOpen or not self.navigationAction or not M.hasRun(self) then return false end
+        local cleared=self.saveStore.clearRunResume()
+        if not cleared.ok then return false,cleared.reason end
         local action=self.navigationAction
         dismiss(self,owner) -- Consume confirmation before native cleanup can reenter.
         NeowHistory.finish(neowHistory,self.run,'abandon')

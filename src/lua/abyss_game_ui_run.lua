@@ -98,6 +98,7 @@ function M.beginRun(platform,data,self,newSeed,presentation,endingHistory,neowHi
             self.nodeUI.presentation=runPresentation
             self.deckUI:setPresentation(runPresentation)
             if self.choiceUI then self.choiceUI:close();self.choiceUI:setPresentation(runPresentation) end
+            run.seedSource=explicitSeed and 'player' or 'generated'
             self.run, self.map, self.runSeed = run, map, rawSeed
             self.settlementRequested, self.settlementBusy, self.settlementError = false, false, nil
             if explicitSeed then self.seed = type(seed)=='number' and (seed + 1) % 65536 or RunSeed.increment(rawSeed) end

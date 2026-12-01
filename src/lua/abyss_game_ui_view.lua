@@ -75,7 +75,10 @@ function M.finishRunFlow(neowHistory,endingHistory,self)
             if run and EndingHistory.finish(endingHistory,run,self.map)then run.endingHistoryResult=EndingHistory.read(endingHistory)end
             if not self.sessionPaused and not self.exitOpen and not self.settlementRequested and run and run.phase == "map" then
                 if run.nodeFlow and not run.nodeFlow.complete then Nodes.completeCombat(run, self.map) end
+                self.saveStore.syncRun(run,self.map)
                 enterBossTreasure(run, self.map)
+            else
+                self.saveStore.syncRun(run,self.map)
             end
         end
 end
