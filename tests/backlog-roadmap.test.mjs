@@ -7,8 +7,10 @@ const competitionDecision = '最终选择仅岩系旅行者（Ironclad）完整�
 const competitionScope = (decision = competitionDecision) => `# 比赛范围\n\n## 2026-10-29 比赛单角色收敛决策\n\n${decision}\n`;
 const productAuthBody = [
   '权威产品意图见 [全局许愿规约](specs/product/sth-wish-canvas-2026-12-01.md)。',
-  '- **授权推进范围**：第一至第三幕（Act 1–3，含 `TASK-62`）；双五星精品职业：岩系旅行者（`ironclad`）与伊涅芙（`defect`）。',
-  '- **明确延期**：风系旅行者/猎人（Silent，`TASK-56`）、观者（Watcher）、雷电将军（`TASK-85`）、V4 原创职业（`TASK-96`/`TASK-97`）、隐藏第四幕（`TASK-64`）。',
+  '- **授权推进范围**：',
+  '  - **章节**：第一至第三幕（Act 1–3，含 `TASK-62` 解除审批阻塞），形成完整三幕冒险。',
+  '  - **双五星精品职业**：岩系旅行者（`ironclad`）与伊涅芙（`defect`，基于 STS1 机器人卡池、充能球与集中等核心机制进行原神角色美术、命名与表现适配，不另行发明原创机制）。',
+  '- **明确延期（保留源码与成果，未获正式开放授权）**：风系旅行者/猎人（Silent，`TASK-56`）、观者（Watcher）、雷电将军（`TASK-85`）、V4 原创职业（`TASK-96`/`TASK-97`）、隐藏第四幕（`TASK-64`）。',
 ].join('\n');
 const productAuthSection = (body = productAuthBody) => `## 2026-12-01 产品授权决策：三幕与双五星职业（岩系旅行者 + 伊涅芙）\n\n${body}\n`;
 const currentScope = ({ authBody = productAuthBody, decision = competitionDecision } = {}) =>
@@ -307,8 +309,17 @@ test('the active 2026-12-01 product authorization enforces three acts, dual clas
   for (const token of ['specs/product/sth-wish-canvas-2026-12-01.md', '第一至第三幕', 'Act 1–3', 'TASK-62', '岩系旅行者', 'ironclad', '伊涅芙', 'defect', 'Silent', 'TASK-56', 'Watcher', 'TASK-85', 'TASK-96', 'TASK-97', 'TASK-64']) {
     assert.match(auditProductAuthorization(currentScope({ authBody: productAuthBody.replace(token, '') })).join('\n'), /SCOPE.*2026-12-01/, `missing ${token}`);
   }
+  for (const drifted of [
+    productAuthBody.replace('伊涅芙（`defect`', '伊涅芙（`defect`）与凯亚（`kaeya`'),
+    `${productAuthBody}\n  - **新增职业**：凯亚（\`kaeya\`）。`,
+    productAuthBody.replace('TASK-62', 'TASK-620'),
+    productAuthBody.replace('sth-wish-canvas-2026-12-01.md', 'sth-wish-canvas-2026-12-01.md.bak'),
+    productAuthBody.replace('TASK-56', 'TASK-560'),
+  ]) {
+    assert.match(auditProductAuthorization(currentScope({ authBody: drifted })).join('\n'), /SCOPE.*2026-12-01/, `drift accepted: ${drifted}`);
+  }
   for (const forbidden of ['TASK-56', 'Silent', 'Watcher', 'TASK-85', 'TASK-96', 'TASK-97', 'TASK-64', '雷电将军', '隐藏第四幕']) {
-    const leaked = productAuthBody.replace('双五星精品职业：', `双五星精品职业（含 ${forbidden}）：`);
+    const leaked = productAuthBody.replace('形成完整三幕冒险。', `形成完整三幕冒险（含 ${forbidden}）。`);
     assert.match(auditProductAuthorization(currentScope({ authBody: leaked })).join('\n'), /SCOPE.*2026-12-01/, `leaked ${forbidden}`);
   }
 });

@@ -62,17 +62,29 @@ export function auditProductAuthorization(scope) {
   // Active 2026-12-01 Product Authorization governs Acts 1-3 + Dual-Class (Geo Traveler + Ineffa/Defect).
   const sections = scope.split(/^##[ \t]+/m).slice(1)
     .filter(section => /^2026-12-01 产品授权决策：三幕与双五星职业（岩系旅行者 \+ 伊涅芙）[ \t]*\r?\n/.test(section));
-  const error = 'SCOPE: 当前 2026-12-01 产品授权决策必须完整声明三幕（第一至第三幕/Act 1–3/TASK-62）、双五星职业（岩系旅行者 ironclad + 伊涅芙 defect）、全局许愿规约链接（specs/product/sth-wish-canvas-2026-12-01.md）及明确延期项（Silent/TASK-56、Watcher、TASK-85、TASK-96/97、TASK-64），不得遗漏或静默扩权';
+  const error = 'SCOPE: 当前 2026-12-01 产品授权决策必须严格声明三幕（第一至第三幕/Act 1–3/TASK-62）、仅限双五星职业（岩系旅行者 ironclad 与伊涅芙 defect）、精确全局许愿规约链接（specs/product/sth-wish-canvas-2026-12-01.md）及明确延期项（Silent/TASK-56、Watcher、TASK-85、TASK-96/97、TASK-64），不得遗漏、篡改或静默扩权';
   if (sections.length !== 1) return [error];
-  const lines = sections[0].split(/\r?\n/).slice(1);
-  const deferred = lines.filter(line => /明确延期/.test(line));
+  const lines = sections[0].split(/\r?\n/).slice(1).map(line => line.trim()).filter(Boolean);
+  const deferred = lines.filter(line => /^-[ \t]+\*\*明确延期/.test(line));
   if (deferred.length !== 1) return [error];
-  const authorized = lines.filter(line => !/明确延期/.test(line)).join('\n');
-  const requiredAuth = ['specs/product/sth-wish-canvas-2026-12-01.md', '第一至第三幕', 'Act 1–3', 'TASK-62', '岩系旅行者', 'ironclad', '伊涅芙', 'defect'];
+  const authorizedLines = lines.filter(line => !/^-[ \t]+\*\*明确延期/.test(line));
+  const authorized = authorizedLines.join('\n');
+  const wishLink = /\[全局许愿规约\]\(specs\/product\/sth-wish-canvas-2026-12-01\.md\)/g;
+  const chapterLine = /^-[ \t]+\*\*章节\*\*：第一至第三幕（Act 1–3，含 `TASK-62` 解除审批阻塞），形成完整三幕冒险。$/;
+  const classLine = /^-[ \t]+\*\*双五星精品职业\*\*：岩系旅行者（`ironclad`）与伊涅芙（`defect`，基于 STS1 机器人卡池、充能球与集中等核心机制进行原神角色美术、命名与表现适配，不另行发明原创机制）。$/;
+  const allowedSubBullets = new Set(['章节', '双五星精品职业', '美术与演出', '原生系统']);
+  const bulletLines = authorizedLines.filter(line => line.startsWith('-'));
+  const subBulletLabels = bulletLines
+    .map(line => line.match(/^-[ \t]+\*\*([^*\r\n]+)\*\*/)?.[1])
+    .filter(label => label !== '授权推进范围' && label !== '渐进准入边界');
+  const exactToken = token => new RegExp(`(?<![A-Za-z0-9_-])${token}(?![A-Za-z0-9_-])`);
   const requiredDeferred = ['Silent', 'TASK-56', 'Watcher', 'TASK-85', 'TASK-96', 'TASK-97', 'TASK-64'];
-  const forbiddenInAuth = /Silent|Watcher|TASK-56|TASK-85|TASK-96|TASK-97|TASK-64|雷电将军|隐藏第四幕|观者/;
-  return requiredAuth.every(token => authorized.includes(token))
-    && requiredDeferred.every(token => deferred[0].includes(token))
+  const forbiddenInAuth = /(?<![A-Za-z0-9_-])(?:Silent|Watcher|TASK-56|TASK-85|TASK-96|TASK-97|TASK-64)(?![A-Za-z0-9_-])|雷电将军|隐藏第四幕|观者/;
+  return (authorized.match(wishLink) ?? []).length === 1
+    && authorizedLines.filter(line => chapterLine.test(line)).length === 1
+    && authorizedLines.filter(line => classLine.test(line)).length === 1
+    && subBulletLabels.every(label => Boolean(label) && allowedSubBullets.has(label))
+    && requiredDeferred.every(token => exactToken(token).test(deferred[0]))
     && !forbiddenInAuth.test(authorized)
     ? [] : [error];
 }
