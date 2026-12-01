@@ -41,6 +41,20 @@ const viewport={
  ]
 };
 
+// The current Dispatch reads the same admission slot through Reactions.
+const dispatch={
+ path:'src/lua/abyss_combat_effect_dispatch.lua',
+ beforeSha256:'2bcec906d17bd6d1de1e3477dd3dced38ed4dc85656d7ecc3a7c27c89692c3e3',
+ afterSha256:'385db4d3288c93629bd91b17da798cb3a7858188902bcd3a7df5e9d784f909dd',
+ beforeBlob:'4b30bdedb3c54b79cfbacdf7306616f69bbe5dd6',
+ afterBlob:'6de6e5ecb7d3ce2b1352af3673853962fe89eaf2',
+ hunks:[
+  {at:5,before:"local CardActions=require('abyss_card_actions')",after:"local Reactions=require('abyss_combat_reactions')"},
+  {at:43,before:'        return true,PlatedArmor.apply(M,state,action.effect,CardActions.enqueueReaction)',
+   after:'        return true,PlatedArmor.apply(M,state,action.effect,Reactions.enqueueReaction)'},
+ ],
+};
+
 const architecture='config/architecture.json';
 const actorMotion='src/lua/abyss_actor_motion.lua';
 const rewardOwners=new Set([
@@ -65,6 +79,11 @@ function beforeVisualFixture(proof,path,source){
  const prior=restoreExactFixtureHunks(proof,path,lf);
  assert(exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}),'exact visual predecessor: '+path);
  return crlf?prior.replaceAll('\n','\r\n'):prior;
+}
+
+export const reactionDispatchPath=dispatch.path;
+export function beforeReactionDispatch(path,source){
+ return beforeVisualFixture(dispatch,path,source);
 }
 
 export function beforeVisualLegibility(path,source){
@@ -93,7 +112,10 @@ export function visualSelectionOwnerRead(read){
   }
   const raw=assertCurrentCardReadingScope(path,read(path,'utf8'));
   let source=raw;
-  if(path===actorMotion||path===viewport.path){
+  if(path===dispatch.path){
+   source=beforeReactionDispatch(path,raw);
+   assert.notEqual(source,raw,'fresh reviewed Selection production owner: '+path);
+  }else if(path===actorMotion||path===viewport.path){
    source=path===actorMotion?beforeChapterBattleScene(path,raw):beforeVisualFixture(viewport,path,beforeCardReadingScope(path,raw));
    assert.notEqual(source,raw,'fresh reviewed Selection production owner: '+path);
   }

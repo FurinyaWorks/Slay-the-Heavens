@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@Furinya'
 created_date: '2026-11-25 21:02'
-updated_date: '2026-11-26 03:53'
+updated_date: '2026-11-30 09:04'
 labels:
   - v2.2.0
   - release-scope
@@ -58,4 +58,6 @@ ordinal: 222000
 #965 由 #981 合入，合入时 19 个文件与局部原审逐字节一致。#984 接续后至 #1006 保留 18 个，#1007 后为 15 个，战斗坐标沿统一入口。正式联调继续验详情写入、出牌、触屏和目标选择。#924 原公开头 a014d5cb 仍开放，原审对应 454b5897，实际接续需保留 #1005 隐藏详情面及后续原封存测试。#933 独立源 03699495 保留原生 6/6 和旧 Selection 10/10，原全量和当前计时待验。
 
 2026-11-26 必要切片为 #964 及 #924 的未继承差异。#989 只在低成本时合入。#932、#933、#909 的原引用继续保留，延期登记见 TASK-115.12。
+
+2026-11-30 旧台账保全：[#1022](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1022) 实合 `f9513b58a0d2ef836178001773eabbbc3459777a`，已核为 `develop@1e427c1f88b2e06ec32f5050a6cbc6203abd7d37` 的祖先。原 [Fork A Advisory Quick](https://github.com/FurinyaDev/Slay-the-Heavens-Fork-A/actions/runs/45759042869) 绑定审阅头 `93ce8c33e614bc884596947fd6c9c6b8bba777f9`，已审合成树 `417f1d63904aa6f60dde33c0a06c5cab773f6ae1`。该历史审阅证据按原身份保留，正式 RC 和设备验收按当前候选执行。[#1025 独有证据](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1025#issuecomment-7267364269)归入本任务，旧 Hosted 控制器由 [#1046](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1046) `32a15219aecd145c59cb1b2fcf477e5556766e5d` 接续。本条合入后，核对 #1025 当前 HEAD 仍为 `07bbb7dca0307802c240817a71ffaef12062927e` 再关闭旧台账。
 <!-- SECTION:NOTES:END -->

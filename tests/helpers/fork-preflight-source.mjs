@@ -1,8 +1,8 @@
-import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';
+import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeNativeUiStorageBackflow,beforeSharedReleaseRuntimeReplay,isStsDetailRuntimeCurrent,isStsDetailCloseoutCurrent} from './release-detached-backflow-source.mjs';
 import {beforeBossMapScroll,beforeMapOwnerExtractionConfig} from './boss-map-scroll-source.mjs';
 import {beforeReleaseEnemyClearance,beforeStsDetailInput} from './release-enemy-clearance-source.mjs';
 import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,productionReadingBackflowOwns} from './master-backflow-source.mjs';
-import {beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
+import {beforeIntentVisibilityComparison,beforeReleaseClosureFixture} from './release-closure-fixture-source.mjs';
 import {beforePosixDeadlineWorkflow,beforeWindowsDeadlineWorkflow} from './auto-merge-workflow.mjs';
 import {beforeHotfixPublicationGate} from './release-ci-workflow.mjs';
 import {beforePerformanceBackflow,currentPerformancePredecessor} from './release-performance-backflow-source.mjs';
@@ -11,6 +11,9 @@ import {assertReleaseCandidateToolsCurrent,beforeDeckPagesSuiteSource} from './i
 import {beforeChapterBattleScene,beforeChapterPoolFixtureInventory,chapterBattleSceneReader,chapterSceneCurrentRead} from './chapter-battle-scene-source.mjs';
 import {prePosix16ReceiptSource} from './posix15-shape-source-inverse.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
+import {beforeHotfixRetirementSource,currentHudDeckPredecessor} from './hotfix-retirement-source.mjs';
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeIntegrationPrTargets} from './integration-pr-targets-source.mjs';
 import {beforeVisualLegibility} from './visual-selection-source.mjs';
 export {beforeInputRetirementTestInventory} from './input-retirement-inventory.mjs';
 import {assertDevelopBackflowCurrent,authenticateDevelopBackflow,beforeDevelopBackflow,developBackflowOwns} from './develop-release-backflow-source.mjs';
@@ -116,6 +119,7 @@ const forkPushPacket=JSON.parse(gunzipSync(forkPushBytes));
 assert.equal(forkPushPacket.baseCommit,'73c21489efaab409d4c0c46bee517d410d3427fc');
 for(const row of Object.values(forkPushPacket.files))assert.equal(hash(row.before),row.beforeSha256);
 export function beforeForkPush(path,source){
+ source=beforeIntegrationPrTargets(path,source);
  source=prePosix16ReceiptSource(path,source);
  if(path==='.github/workflows/quality.yml'&&typeof source==='string')source=beforeHotfixPublicationGate(source);
  const row=Object.hasOwn(forkPushPacket.files,path)?forkPushPacket.files[path]:undefined;
@@ -146,6 +150,7 @@ const linuxCloseoutForecast=Object.freeze({
 });
 function beforeLinuxCloseoutForecast(path,source){
  if(path!==linuxCloseoutForecast.path||typeof source!=='string')return source;
+ source=beforeIntegrationPrTargets(path,source);
  const lf=normalize(source);
  if(lf.includes('\r')||source!==lf&&source!==lf.replaceAll('\n','\r\n'))return source;
  if(!exactCheckoutSource(lf,[linuxCloseoutForecast.afterSha256,'4a4bb3edf6524f8bdb58acbaabdaabe3d1c33ce0']))return source;
@@ -721,6 +726,8 @@ const unifiedReleaseTestCurrent=Object.freeze({
 });
 const unifiedArchiveTest='tests/release-archive.test.mjs';
 const unifiedArchiveBinding=['9b66cbebd92e9074939e6ba92179a63f15cd2474a867fe3c2c9c9feff29dab5c','cfe7c7416a1a02b4e7af76d51f514df3a978b573'];
+const gilReleaseReuseTest='tests/gil-release-reuse.test.mjs';
+const gilReleaseReuseBinding=['a73626f8ce6bfda245eaa81a7c23d265732a837226a6f2f02c509bcc253640b3','0fffb20b548180a7732f9ab7d579f333246bf384'];
 function beforeUnifiedReleaseInventory(paths,read){
  const count=paths.filter(path=>path===unifiedArchiveTest).length;
  const live=paths.includes(gilCandidateTest)&&exactCheckoutSource(read(gilCandidateTest,'utf8'),unifiedReleaseTestCurrent[gilCandidateTest]);
@@ -861,13 +868,21 @@ function beforeMasterBackflowInventory(paths,bindings,changedTest,read){
  return paths.filter(path=>!Object.hasOwn(bindings,path));
 }
 export function beforeReleaseAdditionalInventory(paths,kind,read=readFileSync){
- if(kind==='js')paths=beforeMasterBackflowInventory(beforeUnifiedReleaseInventory(paths,read),masterBackflowJsTests,gilCandidateTest,read);
+ if(kind==='js'){
+  const count=paths.filter(path=>path===gilReleaseReuseTest).length;
+  if(count){
+   assert.equal(count,1,'complete current raw discovery inventory: '+gilReleaseReuseTest);
+   assert(exactCheckoutSource(read(gilReleaseReuseTest,'utf8'),gilReleaseReuseBinding),'fresh added inventory source: '+gilReleaseReuseTest);
+   paths=paths.filter(path=>path!==gilReleaseReuseTest);
+  }
+  paths=beforeMasterBackflowInventory(beforeUnifiedReleaseInventory(paths,read),masterBackflowJsTests,gilCandidateTest,read);
+ }
  paths=beforeM05BackflowInventory(paths,kind,(path,encoding)=>beforeCurrentReplayFixes(path,beforeUiEntranceWitness(path,read(path,encoding))));
  for(const [path,sha] of Object.entries(newerTests[kind])){
   const count=paths.filter(candidate=>candidate===path).length;
   if(!count)continue;
   assert.equal(count,1,'single added Release test: '+path);
-  const live=beforePerformanceBackflow(path,read(path,'utf8'));
+  const live=beforePerformanceBackflow(path,beforeIntegrationPrTargets(path,read(path,'utf8')));
   if(kind==='lua'&&exactCurrentReleaseLuaFixture(path,live))continue;
   if(kind==='js'&&path!==gilCandidateTest&&Object.hasOwn(unifiedReleaseTestCurrent,path)
     &&exactCheckoutSource(live,unifiedReleaseTestCurrent[path]))continue;
@@ -892,18 +907,18 @@ export function beforeShopEntryInventory(paths,kind,read=readFileSync){
  const position=paths.indexOf(path);
  if(position===-1)return paths;
  assert.equal(paths.lastIndexOf(path),position,'duplicate inventory source: '+path);
- const source=beforeUiEntranceWitness(path,read(path,'utf8'));
+ const source=beforeUiEntranceWitness(path,beforeHotfixRetirementSource(path,read(path,'utf8')));
  assert(typeof source==='string'&&!source.includes('\r\r\n')&&authenticated.includes(hash(normalize(source))),'fresh added inventory source: '+path);
  return paths.filter(test=>test!==path);
 }
 export function assertCurrentJsInventory(paths,preceding,read=readFileSync){
  // These tests remain mandatory in live Full. Only exact authenticated
  // successor paths can be omitted from the older replay inventory.
- for(const path of [...Object.keys(currentReleaseTests),unifiedArchiveTest])
+ for(const path of [...Object.keys(currentReleaseTests),unifiedArchiveTest,gilReleaseReuseTest])
   assert.equal(paths.filter(candidate=>candidate===path).length,1,'complete current raw discovery inventory: '+path);
  const readCurrent=read;
  read=(path,...args)=>{
-  const source=currentPerformancePredecessor(path,readCurrent(path,...args));
+  const source=currentPerformancePredecessor(path,beforeIntegrationPrTargets(path,readCurrent(path,...args)));
   if(Object.hasOwn(unifiedReleaseTestCurrent,path))
    assert(exactCheckoutSource(source,unifiedReleaseTestCurrent[path]),'fresh current unified release test source: '+path);
   if(path===formalAct2ReleaseTest)
@@ -1345,6 +1360,7 @@ function beforeReviewedStsFeedbackFixture(path,source){
  return source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
 }
 function beforeCalibrationReplayOwner(path,source){
+ source=beforeIntentVisibilityComparison(path,source);
  if(path==='tests/lore-v2.test.mjs'||path==='tests/act1-choice-responsibilities.test.mjs'
   ||path==='tests/silent-final-source-epoch.test.mjs'||path==='tests/encounter-formation-source-epoch.test.mjs')
   source=beforeReleaseClosureFixture(path,source);
@@ -1560,7 +1576,7 @@ function beforeReleaseScriptStaticGate(path,source){
 export function beforeReviewedBuildInput(path,source,read){
  if(bossMaskRecordedOwners.has(path))source=beforeBossMapScroll(path,source);
  if(path==='scripts/official-assets-campaign.lua'||path==='scripts/verify-delivery.mjs')
-  source=beforeReleaseClosureFixture(path,source,{reviewedBuild:true});
+  source=beforeReleaseClosureFixture(path,beforeIntegrationPrTargets(path,source),{reviewedBuild:true});
  source=beforeForkPush(path,source);
  const reviewed=(owner,raw)=>{
   if(owner.startsWith('src/')||owner==='config/architecture.json')return raw;
@@ -1594,7 +1610,9 @@ const bossMaskRecordedOwners=new Set(['scripts/native-ui-encoder.mjs','tests/nat
 const v25DeadlineIntegratedSuccessor=['2f7542fdeebd2b7fa58080883efa3d40f52bfc59199bc5a6f6711c86a6df76b0', '88a42e54559e7fe5c900d0f00439755a9cd57d64'];
 const v25DeadlineIntegratedPredecessor=['9c84837be60110e8d91ed0c7ddf8df465cff11b23295fec04d71b1cf0dd6cbcf', '04548b60bcde99259cd999c6f1a8cf838ad11e2d'];
 function beforeV25DeadlineIntegrated(path,source){
- if(path!==integratedFixture||!exactCheckoutSource(source,v25DeadlineIntegratedSuccessor))return source;
+ if(path!==integratedFixture)return source;
+ source=beforeIntentVisibilityComparison(path,beforeIntegrationPrTargets(path,source));
+ if(!exactCheckoutSource(source,v25DeadlineIntegratedSuccessor))return source;
  const owner="sha256:'c2406175c4de2016e35de7fa87bef7f91316fba7b2d0747af8a6f95ee9e64407',gitBlob:'dc140e606011c4e4b0948544373f113deb7b6d8b',";
  const priorOwner="sha256:'f94b0534b4bd8468bf1a6bc76936b7d0264d8ce0e96d635f13a9d213034d04bb',gitBlob:'f8f3e90f9924902353cbe8c159b26f6123994745',";
  assert.equal(source.split(owner).length,2,'exact V25 deadline evidence binding');
@@ -1641,7 +1659,9 @@ export function currentReviewedSelectionRead(read){
    const text=Buffer.isBuffer(live)?live.toString('utf8'):live;
    // Check the live chapter receipt before the master reader can strip the clearance successor.
    const selection=path===clearanceChapterHelper||productionReadingBackflowOwns(path)||beforeSelectionReceiptSource(path,text)!==text||beforeOfficialCharacterBackflow(path,text)!==text;
-   source=selection?live:beforeMasterBackflowSource(path,live);
+   const prior=path==='package.json'?beforeIntegrationPrTargets(path,text):text;
+   const masterInput=prior===text?live:Buffer.isBuffer(live)?Buffer.from(prior):prior;
+   source=selection?live:beforeMasterBackflowSource(path,masterInput);
   }
   catch(cause){
    if(cause?.code!=='ERR_ASSERTION')throw cause;
@@ -1713,8 +1733,16 @@ function cursesReceiptCurrentRead(read){
 export function assertIntegrationSuccessorsCurrent(read=readFileSync){
  const readRaw=read;
  read=(path,...args)=>{
-  const input=readRaw(path,...args);
-  let raw=input;
+  const live=readRaw(path,...args);
+  const input=path===replayAssetLedger?beforeNativeUiStorageBackflow(path,live):live;
+  if(path===replayAssetLedger)assert.notStrictEqual(input,live,'fresh complete integration source: '+path);
+  let raw=path===prologueRuntimeFixture.path?currentHudDeckPredecessor(path,input):input;
+  if(path===reviewedSelectionFixture){
+   const prior=beforeHotfixNodeDestroy(path,input);
+   assert.notStrictEqual(prior,input,'fresh complete integration source: '+path);
+   raw=beforeHotfixRetirementSource(path,prior);
+   assert.notStrictEqual(raw,prior,'fresh complete integration source: '+path);
+  }
   if(path===officialAssetsFixture||path===officialLegibilityFixture){
    raw=beforeStsDetailInput(path,input);
    assert.notStrictEqual(raw,input,'fresh event preview fixture: '+path);

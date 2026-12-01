@@ -8,6 +8,7 @@ local integer=require('abyss_numbers').integer
 
 local function bindOutside(state, owner, hit, clickEvent, cursor, platform, current)
     local active,foreground,released,observed={},{},nil,false
+    local relicTouches,relicFlow={},nil
     local noTouch={}
     local function key(event) return event and event.touchId or noTouch end
     local function ready(token)
@@ -15,14 +16,25 @@ local function bindOutside(state, owner, hit, clickEvent, cursor, platform, curr
             and state.selected==token.selection and current(token.selection)
     end
     local function matches(token,event) return token and token.touch==(event and event.touchId) end
+    local function sameRelicShop()
+        return relicFlow and owner.run and owner.run.nodeFlow==relicFlow and not relicFlow.complete
+    end
     local function cancel(event)
         active[key(event)]=nil
         if matches(released,event) then released=nil end
         return true
     end
-    state.resetOutside=function() active,foreground,released={},{},nil end
+    state.resetOutside=function()
+        active,foreground,released={},{},nil
+        if relicFlow and not sameRelicShop() then relicTouches,relicFlow={},nil end
+    end
+    state.ownsOutsideRelicTouch=function(event)
+        local touch=event and event.touchId
+        return touch~=nil and sameRelicShop() and relicTouches[touch]==true
+    end
     state.foregroundDown=function(event)
         observed=true
+        relicTouches[key(event)]=nil
         foreground[key(event)]=true;cancel(event)
     end
     state.foregroundUp=function(event)
@@ -40,10 +52,16 @@ local function bindOutside(state, owner, hit, clickEvent, cursor, platform, curr
     if cursor and cursor.CursorDown and cursor.CursorUp then
         hit:AddCursorEventListener(cursor.CursorDown,function(event)
             observed=true
+            relicTouches[key(event)]=nil
             if foreground[key(event)] then return true end
             foreground[key(event)]=nil;released=nil
             local token={selection=state.selected,touch=event and event.touchId}
-            if not ready(token) then token.selection=nil end
+            if not ready(token) then token.selection=nil
+            elseif token.touch~=nil and token.selection.category=='relics' then
+                -- Quote changes, cancellation and read-only covers still belong to this shop.
+                if not sameRelicShop() then relicTouches,relicFlow={},token.selection.flow end
+                relicTouches[token.touch]=true
+            end
             active[key(event)]=token
             return true
         end)
@@ -70,10 +88,14 @@ local function bindOutside(state, owner, hit, clickEvent, cursor, platform, curr
     end)
 end
 
-function M.new(owner, root, options)
-    local state = { entries = {}, scales = {} }
+function M.new(owner, root, options, refreshSelection)
+    local state = { entries = {}, scales = {}, revision = 0 }
     local retry = {}
     local function mobile() return options.touchScreen and options.touchScreen() == true end
+    local function refresh(previous)
+        if mobile() and refreshSelection then refreshSelection(previous)
+        else owner:render() end
+    end
     local function current(q)
         if not q or not owner.visible or owner.run ~= q.run or owner.map ~= q.map
             or owner.mode ~= 'main' or owner.run.phase ~= 'node' or owner.run.nodeFlow ~= q.flow
@@ -96,7 +118,13 @@ function M.new(owner, root, options)
         self.selected, self.focus = nil, nil
         if repaint then self.dirty=true;self:paint(1) end
     end
+    function state:retire()
+        self.revision=self.revision+1
+        self.entries={}
+        self:clear()
+    end
     function state:begin()
+        self.revision=self.revision+1
         if self.resetOutside then self.resetOutside() end
         self.dirty,self.repaint=true,true
         self.entries = {}
@@ -106,47 +134,74 @@ function M.new(owner, root, options)
     function state.inspectable(_self,category,offer)
         return mobile() and category=='relics' and not offer.sold and not offer.unavailable
     end
+    local function callbacks(key,identity)
+        local revision=state.revision
+        local function ownsQuote()
+            local quote=state.entries[key]
+            return revision==state.revision and quote and quote.identity==identity and observe(quote)
+        end
+        return function()
+            if not ownsQuote() then return false, 'stale_action' end
+            local q=state.entries[key]
+            if q.purchasable and owner.run.gold<q.price then return false,'insufficient_gold' end
+            if q.category=='potions' and not mobile() then
+                state.selected = nil
+                return q.handler()
+            end
+            local previous=state.selected
+            if q.category~='potions' and previous and previous.key==key then
+                state.selected = nil
+            else
+                state.selected = q
+            end
+            owner.notice=not q.purchasable and q.reason or ''
+            refresh(previous)
+            return true
+        end, ownsQuote
+    end
     function state:bind(key, category, slot, handler, name, description, enabled, reason)
         local flow = owner.run.nodeFlow
         local offer = flow[category][slot]
-        local q = {key=key,category=category,slot=slot,offer=offer,id=offer.id,price=offer.price,
+        local identity={}
+        self.entries[key]={key=key,category=category,slot=slot,offer=offer,id=offer.id,price=offer.price,
             upgraded=offer.upgraded,run=owner.run,map=owner.map,flow=flow,
-            handler=handler,name=name,description=description,purchasable=enabled,reason=reason}
-        self.entries[key] = q
-        return function()
-            if self.entries[key]~=q or not observe(q) then return false, 'stale_action' end
-            if enabled and owner.run.gold<q.price then return false,'insufficient_gold' end
-            if category=='potions' and not mobile() then
-                self.selected = nil
-                return q.handler()
-            end
-            if category~='potions' and self.selected and self.selected.key==key then
-                self.selected = nil
-            else
-                self.selected = q
-            end
-            owner.notice=not enabled and reason or ''
-            owner:render()
-            return true
-        end, function() return self.entries[key]==q and observe(q) end
+            handler=handler,name=name,description=description,purchasable=enabled,reason=reason,identity=identity}
+        return callbacks(key,identity)
+    end
+    function state:refresh(action)
+        if self.resetOutside then self.resetOutside() end
+        self.revision=self.revision+1
+        self.focus,self.dirty=nil,true
+        for key,quote in pairs(self.entries) do
+            local prior=owner.actions[key]
+            local invoke,ownsQuote=callbacks(key,quote.identity)
+            action(key,prior.enabled,invoke,prior.reason,prior.poor,prior.observe and ownsQuote)
+        end
+        self:paint(0)
     end
     function state:footer()
         local selected = self.selected
         if not selected or not observe(selected) then self.selected = nil; return end
         local q = self.entries[selected.key]
         if not q or q.offer ~= selected.offer or q.price ~= selected.price then self.selected = nil; return end
-        local function buy()
-            if self.selected ~= selected or not observe(selected) then return false,'stale_action' end
-            if not q.purchasable then return false,'unavailable_action' end
-            self.selected = nil
-            return q.handler()
+        local revision,key,identity=self.revision,selected.key,selected.identity
+        local function ownsSelection()
+            local choice=self.selected
+            return revision==self.revision and choice and choice.identity==identity and observe(choice)
         end
-        return '取消选择', q.purchasable and ('购买 · ' .. integer(selected.price)) or '暂不可购买', q.purchasable, buy, nil,
-            function() return self.selected == selected and observe(selected) end
+        local function buy()
+            if not ownsSelection() then return false,'stale_action' end
+            local quote=self.entries[key]
+            if not quote.purchasable then return false,'unavailable_action' end
+            self.selected = nil
+            return quote.handler()
+        end
+        return '取消选择', q.purchasable and ('购买 · ' .. integer(selected.price)) or '暂不可购买', q.purchasable, buy, nil, ownsSelection
     end
     function state:cancel()
-        if not self.selected then return false end
-        self:clear(); owner:render(); return true
+        local previous=self.selected
+        if not previous then return false end
+        self:clear(); refresh(previous); return true
     end
     function state:enter(key)
         if mobile() or not owner.visible or owner.shopBusy or owner.shopOpen==false or owner.mode ~= 'main' then return end
@@ -213,9 +268,11 @@ function M.new(owner, root, options)
         end
         local q = focused and self.entries[focused]
         local detail=q and q.category~='cards' and q or nil
-        if self.repaint or self.retryDetail or detail~=self.paintedDetail then
+        -- The paint cache tracks the quote identity without owning its run.
+        local identity=detail and detail.identity
+        if self.repaint or self.retryDetail or identity~=self.paintedDetailIdentity then
             self.retryDetail=not paintDetail(detail)
-            self.paintedDetail=detail
+            self.paintedDetailIdentity=identity
         end
         self.paintedFocus=focused
         self.dirty,self.repaint=moving or self.retryDetail,nil

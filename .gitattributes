@@ -1539,3 +1539,6 @@ docs/evidence/v2.1.1-performance-20261125/runtime/runtime-evidence.tar.gz filter
 docs/evidence/v2.1.1-performance-20261125/runtime/runtime-stacks.csv.gz filter=lfs -diff merge=lfs -text ci-immutable-media
 docs/evidence/v2.1.1-performance-20261125/runtime/runtime-trace.csv.gz filter=lfs -diff merge=lfs -text ci-immutable-media
 docs/evidence/v2.1.1-performance-20261125/startup/startup-evidence.tar.gz filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/evidence/native-ui-ab-20261111/sdk-A.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/evidence/native-ui-ab-20261111/sdk-diff.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/evidence/native-ui-ab-20261111/sdk-tween.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media

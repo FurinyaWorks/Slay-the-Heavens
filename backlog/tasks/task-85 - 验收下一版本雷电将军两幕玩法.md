@@ -4,11 +4,13 @@ title: 验收下一版本雷电将军两幕玩法
 status: Blocked
 assignee:
   - '@Furinya'
-created_date: '2026-10-29 01:28'
-updated_date: '2026-11-14 06:51'
+created_date: '2026-10-29T01:28:00Z'
+updated_date: '2026-11-30T05:45:53Z'
 labels:
   - future
-milestone: m-8
+  - deferred
+  - frozen-v4
+milestone: m-9
 dependencies: []
 references:
   - docs/backlog-details/TRAVELER-SCOPE-20261029.md
@@ -71,4 +73,6 @@ TASK-47迁出原文（均未勾，保留完整历史）：
 2026-11-07 看板核对（develop 2c85bc61）：按 config/sprint-intake.json 属 blockedUntilOwnerApproval，当前无在途 PR；状态归 To Do（待 Owner 定方向），不勾 AC。
 
 2026-11-14第二轮状态纠正：冻结V4与离线验证已开展；当前正式雷电方向及后续版本实施仍需Owner单独批准。 状态表示整个任务的完成进展，不表示当前有执行者持续占用；保留原未验AC、负责人、依赖及历史证据。更正过去把已开展待验事项退回To Do的处理。
+
+2026-11-30 路线图：雷电将军与冻结 V4 源码、卡牌、离线结果完整保留，延至后续独立交付。保留六项未验 AC，等待 Owner 批准与正式同候选真机验收。
 <!-- SECTION:NOTES:END -->

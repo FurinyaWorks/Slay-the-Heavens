@@ -2,7 +2,7 @@ name: GIL build
 run-name: GIL build / ${{ github.event.workflow_run.head_branch || github.ref_name }} / ${{ github.event.workflow_run.head_sha || github.sha }}
 on:
   push:
-    branches: [develop, master, 'release/**', 'hotfix/**', 'test/gil-build/**', 'ci/full/gil-build/**']
+    branches: ['test/gil-build/**', 'ci/full/gil-build/**']
   workflow_dispatch:
   workflow_run:
     workflows: [Quality, Licenses]

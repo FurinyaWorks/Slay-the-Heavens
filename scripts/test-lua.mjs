@@ -128,6 +128,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       else script = args[i];
     }
     if (shard !== undefined && script !== undefined) throw new Error('Lua sharding cannot be combined with a single script');
+    if (shard !== undefined && process.env.STH_FULL_COVERAGE_VARIANT) {
+      // The collector owns this shard's single test execution and returns the worker's exit status.
+      const { STH_FULL_COVERAGE_VARIANT: variant, ...env } = process.env;
+      const cli = fileURLToPath(new URL('./check-lua-coverage.mjs', import.meta.url));
+      const child = spawnSync(process.execPath, [cli, '--capture-shard', shard, '--workers', String(workers),
+        '--variant', variant], { env, stdio: 'inherit' });
+      if (child.error) throw child.error;
+      process.exit(child.status ?? 1);
+    }
     let scripts = script ? [script] : readdirSync('tests/lua')
       .filter(file => file.endsWith('.lua')).sort().map(file => `tests/lua/${file}`);
     if (!scripts.length) throw new Error('No Lua test files discovered');

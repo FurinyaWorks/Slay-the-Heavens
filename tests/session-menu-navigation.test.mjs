@@ -2,6 +2,7 @@ import {developReleaseBackflowRead} from './helpers/develop-release-backflow-pre
 import {actorFocusAdded,assertActorFocusInventory,deckPagesAdded,stasisUpgradeAddedPaths} from './helpers/develop-release-backflow-source.mjs';
 import {beforeCharacterPreparationSource} from './helpers/character-preparation-source.mjs';
 import {beforeBossMapScroll} from './helpers/boss-map-scroll-source.mjs';
+import {beforeHotfixRetirementSource} from './helpers/hotfix-retirement-source.mjs';
 import {readStsDetailOwners} from './helpers/release-sts-detail-source.mjs';
 import {exactSourceMatches} from './helpers/source-fingerprint.mjs';
 import {entranceInventory} from './helpers/ui-entrance-source.mjs';
@@ -223,7 +224,9 @@ test('v2 run menu continuation preserves the prior owner and rejects changed sib
 test('session-menu map replay only admits the exact current map owner',()=>{
  const raw=readLive(mapPath);
  assert.equal(readHistoricalMenu(mapPath),sourceEpoch.proof.current[mapPath].source);
- for(const bad of [null,raw+'\n',raw+'\r\n',beforeBossMapScroll(mapPath,raw)]){
+ const beforeScroll=beforeBossMapScroll(mapPath,beforeHotfixRetirementSource(mapPath,raw));
+ assert.notEqual(beforeScroll,raw,'the pre-scroll map is a distinct historical owner');
+ for(const bad of [null,raw+'\n',raw+'\r\n',beforeScroll]){
   assert.throws(()=>sourceSlice(mapPath,raw,'v2RunMenuPrior',path=>path===mapPath?bad:readLive(path)),/fresh release layout source/);
  }
  const foreign=raw+'\n';

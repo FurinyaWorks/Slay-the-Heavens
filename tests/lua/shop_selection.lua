@@ -349,3 +349,129 @@ test('a rejected final card scale is retried without repainting the other slots'
  assert(rejected and card.scale[1]==Theme.layout.nativeNode.shop.hoverScale)
  assert(stable.total==0)
 end)
+
+local function selectionWork()
+ local ui,get,_,tap=setup(true)
+ local stable=countSameWrites(get,2,7)
+ local project,projectRoom,definition=Nodes.view,Nodes.roomView,Combat.cardDefinition
+ local projects,definitions=0,0
+ Nodes.view=function(...) projects=projects+1;return project(...) end
+ Nodes.roomView=function(...) projects=projects+1;return projectRoom(...) end
+ Combat.cardDefinition=function(...) definitions=definitions+1;return definition(...) end
+ assert(tap('shopView/card1',1))
+ assert(tap('back',2))
+ Nodes.view,Nodes.roomView,Combat.cardDefinition=project,projectRoom,definition
+ assert(not get('confirm').visible and get('back/label').text=='关闭')
+ print(('AUD-05 mobile select + cancel: %d node projections, %d card definitions, unchanged slots %d writes')
+  :format(projects,definitions,stable.total))
+ return projects+definitions+stable.total
+end
+
+
+test('AUD-05 mobile selection and cancellation skip unchanged shelf work',function()
+ assert(selectionWork()==0,'mobile shop interaction repeated unchanged shelf work')
+end)
+
+test('selection falls back to the shelf renderer after a different offer changes',function()
+ local ui,get,_,tap=setup(true)
+ local run=ui.run
+ local before=ui.actions['shopView/card2'].handler
+ local offer=run.nodeFlow.cards[2]
+ offer.price=offer.price+7
+ assert(tap('shopView/card1',1))
+ assert(get('shopView/price2/value').text==tostring(offer.price))
+ assert(not before(),'previous price is not an actionable quote')
+ assert(tap('shopView/card2',2))
+ assert(get('confirm/label').text=='购买 · '..offer.price)
+ assert(tap('confirm',3));assert(get('shopView/price2/value').text=='已售出')
+end)
+
+test('replacing the shelf list rebinds confirmation even when every offer is unchanged',function()
+ local ui,_,_,tap=setup(true)
+ local run,flow=ui.run,ui.run.nodeFlow
+ flow.cards={table.unpack(flow.cards)}
+ local gold,price=run.gold,flow.cards[1].price
+ assert(tap('shopView/card1',1))
+ assert(tap('confirm',2),'fresh confirmation must use the current shelf list')
+ assert(run.gold==gold-price and run.nodeFlow.cards[1].sold)
+end)
+
+test('a native art binding invalidates the selection-only refresh',function()
+ local ui,get,_,tap=setup(true)
+ local cards=require('abyss_card_display')
+ local id=ui.run.nodeFlow.cards[2].id
+ local metadata={cardId=id,runtime=true}
+ local before=ui.presentation[id].nativeArt
+ local write,painted=cards.writeNativeArt,false
+ cards.writeNativeArt=function(box,definition,art,...)
+  if box==get('shopView/card2') and art==metadata then painted=true end
+  return write(box,definition,art,...)
+ end
+ cards.bindNativeAssets(ui.presentation,{[id]=metadata})
+ local accepted=tap('shopView/card1',1)
+ cards.writeNativeArt,ui.presentation[id].nativeArt=write,before
+ assert(accepted and painted,'fresh art on an unselected slot must be submitted')
+end)
+
+test('selection chrome matches a full shelf render and old confirmations stay stale',function()
+ local ui,get,_,tap=setup(true)
+ local border=get('shopView/card1/border')
+ local resting=border.imageColor
+ assert(tap('shopView/card1',1))
+ local focused=border.imageColor
+ assert(focused~=resting and get('shopView/card1/glow').visible)
+ ui:render();same(focused,border.imageColor)
+ local stale=ui.actions.confirm.handler
+ assert(tap('back',2));same(resting,border.imageColor)
+ assert(tap('shopView/card1',3))
+ assert(not stale(),'an old confirmation must not regain its quote after reselecting the same card')
+ assert(tap('back',4))
+end)
+
+test('mobile focus stops reading a control after the Node UI retires',function()
+ local ui,get,emit=setup(true)
+ local card=get('shopView/card1')
+ emit('shopView/card1','down',71)
+ emit('shopView/card1','up',71)
+ local read=card.GetChild
+ local retired,invalidReads=false,0
+ function card:GetChild(name)
+   local child=read(self,name)
+   if name=='border' then
+     self.GetChild=read
+     ui:onEngineDestroy()
+     retired=ui.destroyed and ui.run==nil
+     self.alive=false
+     self.GetChild=function()invalidReads=invalidReads+1;error('shop focus native read after retirement')end
+   end
+   return child
+ end
+ local ok,why=pcall(emit,'shopView/card1','click',71)
+ assert(retired and invalidReads==0 and ok,'focus paint kept reading after the shop owner retired')
+end)
+
+test('a fresh mobile touch buys the actual Courier replacement once',function()
+ local ui,get,emit,tap=setup(true);local run=ui.run
+ run.relics[#run.relics+1]='courier';ui:render()
+ local first=run.nodeFlow.cards[1]
+ assert(tap('shopView/card1',1));local stale=ui.actions.confirm.handler
+ emit('confirm','down',2)
+ assert(Nodes.buyCardSlot(run,1))
+ local replacement=run.nodeFlow.cards[1]
+ assert(replacement~=first and not replacement.sold)
+ local gold,deck=run.gold,#run.deck
+ ui:update(.02)
+ emit('confirm','up',2);assert(not emit('confirm','click',2))
+ assert(not stale())
+ assert(run.gold==gold and #run.deck==deck)
+ assert(tap('shopView/card1',3));assert(tap('back',4))
+ assert(run.gold==gold and #run.deck==deck)
+ assert(tap('shopView/card1',5))
+ assert(get('confirm/label').text=='购买 · '..replacement.price)
+ local confirm=ui.actions.confirm.handler
+ assert(tap('confirm',6))
+ assert(run.gold==gold-replacement.price and #run.deck==deck+1)
+ assert(run.deck[#run.deck].cardId==replacement.id)
+ assert(not confirm() and not emit('confirm','click',6))
+ assert(run.gold==gold-replacement.price and #run.deck==deck+1)
+end)

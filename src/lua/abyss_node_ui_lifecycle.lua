@@ -26,12 +26,30 @@ local M = {}
 
 -- Installs the lifecycle responsibility on one node UI instance.
 function M.install(ctx)
+    function ctx.self:onEngineDestroy()
+        if self.destroyed then return end
+        self.destroyed,self.visible=true,false
+        ctx.retireActions()
+        ctx.retireFeedback()
+        ctx.retireMatch()
+        self.run,self.map,self.renderRun,self.renderMap=nil,nil,nil,nil
+        self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''
+        self.pendingOwner,self.rareCampFlow,self.upgradeRows,self.removeRows,self.offerRows=nil,nil,nil,nil,nil
+        self.merchantRun,self.merchantNode=nil,nil
+        ctx.run,ctx.map,ctx.shopRun,ctx.shopMap,ctx.shopId=nil,nil,nil,nil,nil
+        ctx.eventCards,ctx.inspectCards,ctx.shopNotification=nil,{},nil
+        ctx.skinFaces,ctx.artFaces={},{}
+        ctx.campUI:onEngineDestroy()
+        ctx.roomMotion.active,self.presentationBusy=nil,nil
+        ctx.retireShop()
+    end
+
     local function stagedVisibleEvent(node)
         return node and node.type == 'event' and stagedEvent(node.event.id)
     end
 
     function ctx.self:resize(width, height)
-        ctx.resetButtons()
+        if not ctx.resetButtons() then return end
         ctx.shopSelection:clear()
         ctx.roomMotion:cancel()
         ctx.cancelShop(false)
@@ -44,6 +62,7 @@ function M.install(ctx)
     end
 
     function ctx.self.prepare(_,dt)
+        if not ctx.nativeAlive() then return end
         -- Resource/skin work may run behind the publication cover. Match clocks,
         -- input holds and room/merchant timelines start only after publication.
         ctx.campUI:update()
@@ -52,7 +71,9 @@ function M.install(ctx)
     end
 
     function ctx.self:update(dt)
+        if not ctx.nativeAlive() then return end
         self:prepare(dt)
+        if not ctx.nativeAlive() then return end
         ctx.roomMotion:update(dt)
         ctx.updateShop(dt)
         ctx.rewardDetail:update(dt)
@@ -87,17 +108,22 @@ function M.install(ctx)
         if ctx.options.enhancedRooms or stagedVisibleEvent(node) or node.type == 'shop' then self:render() end
     end
 
+    local function hidePage(retainPage)
+        if not ctx.resetButtons() then return false end
+        ctx.shopSelection:clear();ctx.roomMotion:cancel();ctx.cancelShop(false)
+        if not retainPage then
+            ctx.invalidateShopVisuals()
+            ctx.campUI:hide()
+            for box in pairs(ctx.artFaces)do CardDisplay.clearNativeArt(box)end;ctx.artFaces={}
+        end
+        return ctx.nativeAlive()
+    end
+
     function ctx.self:setVisible(value,retainPage,renderByHost)
         assert(type(value) == "boolean", "node visibility must be boolean")
+        if not ctx.nativeAlive() then self:onEngineDestroy();return false,'panel_hidden' end
         if value and not self.run then return false, "node_unbound" end
-        if not value then
-            ctx.resetButtons();ctx.shopSelection:clear();ctx.roomMotion:cancel();ctx.cancelShop(false)
-            if not retainPage then
-                ctx.invalidateShopVisuals()
-                ctx.campUI:hide()
-                for box in pairs(ctx.artFaces)do CardDisplay.clearNativeArt(box)end;ctx.artFaces={}
-            end
-        end
+        if not value and not hidePage(retainPage) then return false,'panel_hidden' end
         local wasVisible = self.visible
         if not value then self.pendingGeneration=(self.pendingGeneration or 0)+1 end
         -- Retaining the covered page must never keep its input controller live.
@@ -109,7 +135,22 @@ function M.install(ctx)
         elseif not wasVisible and not renderByHost then
             refreshShownPage(self)
         end
+        if not ctx.nativeAlive() then return false,'panel_hidden' end
         ctx.root:SetVisible(value or retainPage==true)
+    end
+
+    function ctx.self:retireRun()
+        ctx.retireMatch()
+        self.visible=false
+        self.run,self.map,self.renderRun,self.renderMap=nil,nil,nil,nil
+        self:setVisible(false)
+        if self.destroyed then return end
+        self.view,self.result,self.nodeId,self.actions,self.notice=nil,nil,nil,{},''
+        self.pendingOwner,self.rareCampFlow,self.upgradeRows,self.removeRows=nil,nil,nil,nil
+        ctx.eventCards,ctx.inspectCards,ctx.shopNotification=nil,{},nil
+        self.merchantRun,self.merchantNode=nil,nil
+        ctx.shopRun,ctx.shopMap,ctx.shopId=nil,nil,nil
+        ctx.cancelShop(true)
     end
 
     local function currentPendingRelic(self)
@@ -133,6 +174,7 @@ function M.install(ctx)
 
     function ctx.current()
         local self = ctx.self
+        if not ctx.nativeAlive() then return false,'panel_hidden' end
         if not self.visible or ctx.options.inputCovered and ctx.options.inputCovered() then return false, "panel_hidden" end
         if self.busy or self.presentationBusy or self.shopBusy then return false, "unavailable_action" end
         if self.pendingOwner then return currentPendingRelic(self) end

@@ -1,6 +1,7 @@
 -- Read-only card roots belong to the browser, with a lifetime independent of pages.
 local Pointer = require('abyss_pointer_input')
 local CardDisplay = require('abyss_card_display')
+local Combat = require('abyss_combat')
 local Theme = require('abyss_theme')
 local RoundedButton = require('abyss_rounded_button')
 local M = {pageSize=10}
@@ -90,6 +91,7 @@ local function remove(pool,entry,engineDestroyed)
 end
 
 local function retire(pool,entry)
+    entry.model=nil
     local ok,removed=pcall(remove,pool,entry,pool.dead)
     if not ok or not removed then pool.retired[#pool.retired+1]=entry end
 end
@@ -176,6 +178,59 @@ function M.sameLook(a,b)
     return true
 end
 
+-- Models compare detached card and definition snapshots, even when a catalog is edited in place.
+local function sameSnapshot(a,b,seen)
+    if a==b then return true end
+    if type(a)~='table' or type(b)~='table' then return false end
+    seen=seen or {}
+    if seen[a] then return seen[a]==b end
+    seen[a]=b
+    for key,value in pairs(a)do if not sameSnapshot(value,b[key],seen)then return false end end
+    for key in pairs(b)do if a[key]==nil then return false end end
+    return true
+end
+
+local function copyInput(display)
+    return {display.name,display.text or false,display.upgradeText or false,
+        display.combatText or false,display.upgradeCombatText or false}
+end
+
+local function matchesModel(previous,display,catalogEntry,copy,instance,shell)
+    return previous and previous.display==display and previous.browserShell==shell
+        and M.sameLook(previous.copyInput,copy) and sameSnapshot(previous.instance,instance)
+        and sameSnapshot(previous.printed,catalogEntry)
+end
+
+local function modelLook(definition,instance,display,base,pile,text)
+    return {definition.id,definition.type,definition.rarity or false,definition.color or false,
+        definition.originalV4 and definition.originalV4.role or false,display.name,not not instance.upgraded,
+        definition.repeatable and (instance.upgrades or 1) or false,definition.cost,definition.costMode or false,
+        base or false,not not pile,text}
+end
+
+function M.model(deck,presentation,instance,previous,printedField,cardBody)
+    local battle=deck.pileKind and deck.battle
+    local permanent=not deck.pileKind and not deck.previewInfo
+    local display=assert(presentation[instance.cardId],'missing browser presentation')
+    local printed=deck.catalog.cards[instance.cardId]
+    local copy=permanent and copyInput(display)
+    if permanent and matchesModel(previous,display,printed,copy,instance,deck.browserShell) then return previous end
+    local definition=Combat.cardDefinition(battle or {catalog=deck.catalog},instance)
+    local base=printedField(printed,instance,'cost')
+    local text=cardBody(display,definition,instance,battle)
+    return {definition=definition,display=display,instance=instance,text=text,base=base,
+        permanent=permanent,printed=permanent and Combat.copy(printed),copyInput=copy,browserShell=deck.browserShell,
+        look=modelLook(definition,instance,display,base,deck.pileView,text)}
+end
+
+local function rememberModel(entry,model)
+    entry.model=model.permanent and model or nil
+end
+
+local function discardModels(entries)
+    for _,entry in ipairs(entries)do entry.model=nil end
+end
+
 local function showHit(hit)
     if hit.visible~=true then
         assert(hit:SetVisible(true)~=false,'deck browser hit visibility rejected')
@@ -186,12 +241,13 @@ local function prepare(pool,job)
     local i=job.next
     if not job.assigned then
         if i<=#job.cards then
-            job.models[i]=pool.model(job.cards[i])
+            local instance=job.cards[i]
+            job.models[i]=pool.model(instance,job.priorModels[instance.uid])
             job.next=i+1
             return
         end
         match(pool.entries,job.models,job)
-        job.assigned,job.next=true,1
+        job.assigned,job.next,job.priorModels=true,1,nil
         return
     end
     if i>#job.cards then
@@ -214,7 +270,7 @@ local function prepare(pool,job)
     end
     local model=job.models[i]
     local unchanged=M.sameLook(entry.look,model.look)
-    entry.look=nil
+    entry.look,entry.model=nil,nil
     pool.paint(entry,model,unchanged,function()return live(pool,job) and entryAlive(entry) end)
     if not live(pool,job) then return end
     assert(entryAlive(entry),'deck browser entry was destroyed while painting')
@@ -231,6 +287,7 @@ local function prepare(pool,job)
         if entry.root.alive~=false then hide(entry) end
         return
     end
+    rememberModel(entry,model)
     job.next=i+1
 end
 
@@ -278,7 +335,12 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
                 if self.revision~=revision or self.dead then return end
             end
         end
-        self.job={cards=cards,models={},slots={},next=1,yielded=false,ready=#cards==0}
+        local priorModels={}
+        for _,entry in ipairs(self.entries)do
+            local model=entry.model
+            if model and model.instance.uid~=nil then priorModels[model.instance.uid]=model end
+        end
+        self.job={cards=cards,models={},priorModels=priorModels,slots={},next=1,yielded=false,ready=#cards==0}
     end
     function pool:step()
         local job=self.job
@@ -310,6 +372,8 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
             end
             if not live(self,job) then break end
             if not ok then
+                discardModels(self.entries)
+                job.priorModels=nil
                 local revision=self:cancel()
                 if self.revision==revision and not self.dead then self.job=job;job.error=tostring(reason) end
                 break

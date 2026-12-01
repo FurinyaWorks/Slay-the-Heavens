@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-24 05:30'
-updated_date: '2026-11-24 05:48'
+updated_date: '2026-12-01 07:21'
 labels: []
 milestone: m-8
 dependencies: []
@@ -46,4 +46,6 @@ ordinal: 188000
 
 <!-- SECTION:NOTES:BEGIN -->
 集成基线为 364f43e8（#915），与 c420b028 的实际测量输入相同。采用方案 A，正式静态分段牌面沿用 4 ms 软预算。四维独立审查及最终 312 条离线样本见 docs/evidence/deck-cold-start-20261124/README.md。10/75 张首卡 P95 为 7/5→2/2 轮，冷开整页 7/5→9/7 轮，暖态整页两组均为 2 轮、零新增卡面。暖态 CPU P95 分别增加 1.082/0.715 ms。官方导入、首反馈 P95≤100 ms 及设备暖态不退化待验。源码、严格就绪和回放定向验证通过，保留 In Progress。开发短分支 perf/deck-cold-start，Fork A Quick 与 Fork B Full 按新流程自动执行。
+
+2026-12-01 源码与原始验收证据已保全。通过 https://github.com/FurinyaWorks/Slay-the-Heavens/tree/archive/deck-cold-start-20261201 恢复并在当期 develop 重新独审和验证。原验收项继续追踪。
 <!-- SECTION:NOTES:END -->

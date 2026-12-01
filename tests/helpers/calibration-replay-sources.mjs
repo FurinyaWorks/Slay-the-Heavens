@@ -1,4 +1,12 @@
+import {beforeHotfixCoveredHandSource} from './hotfix-deck-visibility-source.mjs';
+import {beforeHotfixNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeHotfixShopHover} from './hotfix-shop-hover-source.mjs';
 import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
+import {beforeHotfixAbandonedMatchSource} from './hotfix-retirement-source.mjs';
+import {beforeHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
+import {beforeHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
+import {beforeHotfixCardReadingSource} from './hotfix-card-reading-source.mjs';
+import {beforeHotfixDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
 import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';
 import {beforeMapRoomReplayCohort} from './develop-replay-merge-source.mjs';
 import {beforeCombinedDetailInventory,beforeDetachedReleaseBackflow,beforeSharedReleaseRuntimeReplay} from './release-detached-backflow-source.mjs';
@@ -6,7 +14,7 @@ import {beforeReleaseCandidateCiSource,releaseCandidateCiPriorIdentity} from './
 import {readStsDetailOwners} from './release-sts-detail-source.mjs';
 import {beforeMapNodeVisualsLineEndings} from './input-retirement-sts-binding.mjs';
 import {readCloseoutLuaVocabularyReceipt} from './closeout-lua-vocabulary-source.mjs';
-import {beforeCloseoutHistoryTooling,beforeCloseoutJoustCiFixture,readCloseoutCurrentBackflowReceipt} from './closeout-current-backflow-source.mjs';
+import {beforeCloseoutHistoryTooling,beforeCloseoutJoustCiFixture,beforeRelicRewardLimit,readCloseoutCurrentBackflowReceipt} from './closeout-current-backflow-source.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -20,7 +28,7 @@ import {beforeUiEntranceWitness} from './ui-entrance-source.mjs';
 import {stsStylePriorRuntime} from './sts-style-prior-runtime.mjs';
 import {stsStyleCiBytes} from './sts-style-ci-binding.mjs';
 import {componentUiCiSourceProof} from './component-ui-ci-source-inverse.mjs';
-import {beforeSelectionReceiptSource,selectionCopierReceipt} from './ui-selection-current-source.mjs';
+import {beforeCandleCopier,beforeSelectionReceiptSource,selectionCopierReceipt} from './ui-selection-current-source.mjs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {beforeRunHudDeckLabel} from './run-hud-successors.mjs';
 import {beforeCardReadingScope} from './chapter-battle-scene-source.mjs';
@@ -243,6 +251,7 @@ export function beforeCurrentReplayCopier(path,source){
   assert.equal(hash(prior),'f606b9a16cf0800cdec7f8a781aaab7deca6f05e08937a3488fef86a54b6742b','exact entrance copier predecessor');
   source=source.includes('\r\n')?prior.replaceAll('\n','\r\n'):prior;
  }
+ source=beforeCandleCopier(path,source);
  if(path!==copierPath||!(matches(source,{
   sha256:'f606b9a16cf0800cdec7f8a781aaab7deca6f05e08937a3488fef86a54b6742b',gitBlob:'a796a1ddf69bd0a3c19e21eb7be78d21f498e720',
  })||matches(source,{
@@ -262,6 +271,7 @@ export function beforeCurrentReplayCopier(path,source){
 // Match's live #1080 Lua test uses the real inspection adapter. Preserve
 // earlier receipts' exact fixture bytes without changing today's live test.
 function beforeMatchInspectionReceipt(path,source){
+ source=beforeHotfixAbandonedMatchSource(path,source);
  if(path!=='tests/lua/match_event_ui.lua'||!matches(source,{
   sha256:'b7325016afe3b49d1ce43a8c1e9ba8923ab172247b964a6cebaf020247625c4e',
   gitBlob:'99cefe643462eb5dd65d1e1e8344f04e24634227',
@@ -277,7 +287,67 @@ function beforeMatchInspectionReceipt(path,source){
  }),'exact pre-inspection Match fixture');
  return source===normalized?prior:prior.replaceAll('\n','\r\n');
 }
+// Reviewed file successors from #1201, #1220 and #1189.
+const calibrationFileSuccessors={
+ 'tests/lua/native_ui_parity.lua':{
+  before:{sha256:'d88c5b085f3091867bb14846d333ce711d43d383c5454082f51946e923771c45',gitBlob:'70ab62d20bc93ce829a8b5f108105150cd164c64'},
+  after:{sha256:'f0e978241a82bdfb4c0484cfa84b062d9d3a49b7f12a501b5d149eaf9fc5d9e4',gitBlob:'ecd88d4d449415dd3e81c8101be47d814f0f85fa'},
+  hunks:[
+   {at:33,count:3,before:"assert(ui.mapUI:scrollBy(200) and ui.mapUI.scroll>0)\nassert(tap(open,nil) and not ui.mapUI.visible)"},
+   {at:37,count:3,before:"ui:update(1)\nassert(ui.mapUI.scroll==0,'mouse menu return must recenter the existing map')\nassert(ui.map==map and ui.mapUI.map==map and ui.run.floor==floor and ui.mapUI.map.currentNodeId==node)"},
+   {at:43,count:4,before:"drag.listeners.drag(pointer(7,250))\nassert(ui.mapUI.scroll==150)\nassert(tap(open,8) and not ui.mapUI.visible)"},
+   {at:50,count:3,before:"drag.listeners.up(pointer(7,100))\nassert(ui.mapUI.scroll==0,'resuming must retire the old touch before recentering')\nassert(ui.map==map and ui.mapUI.map==map and ui.run.floor==floor and ui.mapUI.map.currentNodeId==node)"},
+  ],
+ },
+ 'scripts/benchmark-intent-visibility-controlled.mjs':{
+  before:{sha256:'4b7d2d93c874587b343d65c2f2caddb33aad545a11b29c92b23e6732d1ee5306',gitBlob:'e6f29184385dd9d2c2e95cda83844d1746147d8a'},
+  after:{sha256:'435b9c31e21a15a279af417dfffdad1f5258cdb5b18f1cd53906724192dffa23',gitBlob:'79768c0a423fb46908bf83bfb860dbeb89aea660'},
+  hunks:[
+   {at:1,count:3,before:"import assert from 'node:assert/strict';\nimport {readFileSync,writeFileSync,mkdtempSync,rmSync,mkdirSync} from 'node:fs';\nimport {spawnSync} from 'node:child_process';"},
+   {at:15,count:15,before:"executable+=\"\\nconsole.log('VISIBILITY_CPU '+JSON.stringify(process.cpuUsage()));\\n\";\n// Bind exactly the same original A/B input inventory plus this protocol program.\nconst manifest=JSON.parse(readFileSync('docs/evidence/intent-visibility-integrated-timing-20261106.json')).source.files.map(file=>file.path);\nmanifest.push('scripts/benchmark-intent-visibility-controlled.mjs');manifest.sort();assert.equal(new Set(manifest).size,manifest.length);\nconst identity=()=>{const files=manifest.map(path=>({path,sha256:hash(readFileSync(path))}));return {sha256:hash(JSON.stringify(files)),files};};\nconst source=identity(),samples=[],startedAt=new Date().toISOString();"},
+   {at:44,count:8,before:"  sample.counts=JSON.parse(rows[0].slice('VISIBILITY_COUNTS '.length));sample.cpu=JSON.parse(cpu[0].slice('VISIBILITY_CPU '.length));\n  sample.workloadSha256=hash(lines.filter(line=>!line.startsWith('VISIBILITY_COUNTS ')&&!line.startsWith('VISIBILITY_CPU ')).join('\\n'));\n  assert.equal(sample.workloadSha256,samples[0].workloadSha256);\n  assert.deepEqual(sample.counts,samples.find(s=>s.side===side).counts);\n  const idle=sample.counts.find(row=>row.phase==='idle-300');assert.deepEqual(idle.counts,side==='before'?[900,0,3600,7200,0]:[900,0,1800,5400,0]);\n  assert.deepEqual(identity(),source,'inputs changed during experiment');save();"},
+   {at:54,count:11,before:"  const [before,after]=['before','after'].map(side=>samples.find(s=>s.pair===pair&&s.side===side));\n  assert.deepEqual(before.counts.map(row=>row.phase),after.counts.map(row=>row.phase));\n  for(let i=0;i<before.counts.length;i++)for(const index of [0,1,4])assert.equal(before.counts[i].counts[index],after.counts[i].counts[index]);\n }"},
+  ],
+ },
+ 'scripts/benchmark-intent-visibility.mjs':{
+  before:{sha256:'96b18e95cab770e9980f38fbbb4aacf9ce496a4e5b600657e297911166cc996b',gitBlob:'6a295d190daa3fcf04a97c8bd82c4c1632a6f6f1'},
+  after:{sha256:'d0733ea883fa99f652b2aa9e82764180ce8fb97457a8788284ca687f5631d861',gitBlob:'5851197285d6ec01b0ac1a64f39eae7c1d4f6202'},
+  hunks:[
+   {at:27,count:5,before:" const counts=JSON.parse(lines[0].slice('VISIBILITY_COUNTS '.length));\n const workload=result.stdout.split('\\n').filter(line=>!line.startsWith('VISIBILITY_COUNTS ')).join('\\n');\n samples.push({pair,side,startedAt,wallMs,counts,workloadSha256:hash(workload)});\n}"},
+   {at:35,count:3,before:" const sameSide=samples.find(s=>s.side===sample.side);assert.deepEqual(sample.counts,sameSide.counts,'same-side operation counts changed');\n}"},
+   {at:40,count:13,before:" assert.deepEqual(before.counts.map(row=>row.phase),after.counts.map(row=>row.phase));\n for(let i=0;i<before.counts.length;i++)for(const index of [0,1,4])assert.equal(before.counts[i].counts[index],after.counts[i].counts[index],'require/load/snapshot workload changed');\n assert.deepEqual(before.counts.find(r=>r.phase==='idle-300').counts,[900,0,3600,7200,0]);\n assert.deepEqual(after.counts.find(r=>r.phase==='idle-300').counts,[900,0,1800,5400,0]);\n}"},
+  ],
+ },
+ 'scripts/runtime-baseline/worker.mjs':{
+  before:{sha256:'1c48aa0213c5a7e228be20640aed3a3eef6acd910a99e503d7537d7663620e65',gitBlob:'cccabf9197bdc144979af4bdb5d318dea1c079ef'},
+  after:{sha256:'ec14ca87647198ecfd94f46a7a61065e4dd427b03960046ed49bcc4ab75a9b58',gitBlob:'c5d1fd2c386f44262e8b13d7728ee700aa48ee83'},
+  hunks:[
+   {at:30,count:3,before:"// Candidate expectations come from the formal controller without new imports.\nconst expectedScene=/^--act2-candidate=([1-9]\\d{0,5})$/.exec(sceneMode);\nif(sceneMode.startsWith('--act2-candidate')&&!expectedScene)throw Error('invalid approved Act II scene slot count');"},
+  ],
+ },
+
+};
+function beforeCalibrationFileSuccessor(path,source){
+ const row=Object.hasOwn(calibrationFileSuccessors,path)&&calibrationFileSuccessors[path];
+ if(!row||typeof source!=='string')return source;
+ const normalized=lf(source);
+ if((source!==normalized&&source!==normalized.replaceAll('\n','\r\n'))||!matches(normalized,row.after))return source;
+ const lines=normalized.split('\n');
+ const hunks=row.hunks.map(({at,count,before})=>({at,before,after:lines.slice(at,at+count).join('\n')}));
+ const prior=restoreExactFixtureHunks({path,beforeSha256:row.before.sha256,afterSha256:row.after.sha256,hunks},path,normalized);
+ assert(matches(prior,row.before),'exact calibration file predecessor: '+path);
+ return source===normalized?prior:prior.replaceAll('\n','\r\n');
+}
 function matchesCurrentReceipt(path,source,expected){
+ if(path==='src/lua/abyss_battle_card_glow.lua'){
+  const prior=beforeHotfixCoveredHandSource(path,source);
+  return prior!==source&&matches(prior,expected);
+ }
+ if(path==='tests/lua/native_ui_parity.lua'){
+  const prior=beforeCalibrationFileSuccessor(path,source);
+  if(prior===source)return false;
+  source=prior;
+ }
  source=beforeCurrentReplayFixes(path,beforeUiEntranceWitness(path,beforeMatchInspectionReceipt(path,source)));
  if(matches(source,expected))return true;
  const ui=beforeDevelopUiBackflows(path,source);
@@ -397,13 +467,18 @@ function readOfficialCalibrationReceipt(path,digest,readCurrent){
  // receipts can reconstruct predecessors. Keep all other receipt readers raw.
  const readDetailOwner=readStsDetailOwners(owner=>readCurrent(owner,'utf8'));
  const live=readDetailOwner(row.currentPath);
- // The reviewed #1064 inverse authenticates both map successors without
- // changing the bytes used by live Full or other receipt readers.
- const mapOwner=['src/lua/abyss_map_ui.lua','scripts/map-ui-layout.mjs','scripts/v25-map-layout.mjs'].includes(row.currentPath);
- const current=row.currentPath==='scripts/deck-ui-layout.mjs'?beforeRunHudDeckLabel(live):
+ // Use the exact Release inverses for changed production owners in this receipt.
+ // Each inverse binds the full successor and its immediate Git predecessor.
+ const closureOwner=row.currentPath.startsWith('src/lua/')||['scripts/map-ui-layout.mjs','scripts/v25-map-layout.mjs'].includes(row.currentPath);
+ const registeredSuccessor=row.currentPath==='data/relics.json'||row.currentPath==='scripts/runtime-baseline/worker.mjs';
+ const current=row.currentPath==='data/relics.json'?beforeRelicRewardLimit(row.currentPath,live):
+  registeredSuccessor?beforeCalibrationFileSuccessor(row.currentPath,live):
+  row.currentPath==='scripts/deck-ui-layout.mjs'?beforeRunHudDeckLabel(live):
   row.currentPath==='src/lua/abyss_viewport.lua'?beforeCardReadingScope(row.currentPath,live):
-  mapOwner?beforeReleaseClosureFixture(row.currentPath,live):live;
- const source=matches(current,row.current)?current:readReleaseEntrancePredecessor(row.currentPath,current,readDetailOwner);
+  closureOwner&&!matches(live,row.current)?beforeReleaseClosureFixture(row.currentPath,live):live;
+ if(registeredSuccessor)assert.notEqual(current,live,'current official receipt input changed: '+row.currentPath);
+ const shopPrior=row.currentPath==='src/lua/abyss_shop_selection.lua'?beforeHotfixShopHover(row.currentPath,current):current;
+ const source=matches(shopPrior,row.current)?shopPrior:readReleaseEntrancePredecessor(row.currentPath,shopPrior,readDetailOwner);
  assert(matches(source,row.current),'current official receipt input changed: '+row.currentPath);
  const normalized=lf(source);
  assert(source===normalized||source===normalized.replaceAll('\n','\r\n'),'mixed official receipt line endings: '+row.currentPath);
@@ -730,10 +805,54 @@ const layoutCalibrationReceipts=Object.freeze({
   prior:{sha256:'7164f8e40e7a9d014c1eac7759095442b4c4c187bbce62bdd0823100d9a67b4f',gitBlob:'9be4f6c119845c5115840f8e851882deb69b7a71'},
  },
 });
+const rngCalibrationFixtures=Object.freeze({
+ 'tests/lua/support/chaos_shared_chain.lua':{
+  currentPath:'tests/lua/support/rng/chaos_shared_chain.lua',
+  sha256:'8c43f45df3b531aee32dfca7b201c96acafb09e72f533d5e96160a2e53e86a77',
+  gitBlob:'84075d5d72cc413004d888b0f6bbea13422bfe0f',
+ },
+ 'tests/lua/support/deep_breath_vectors.lua':{
+  currentPath:'tests/lua/support/rng/deep_breath_vectors.lua',
+  sha256:'24170dc8af1bb018efebcdac22e5bf4b3651692c5c33c7ad0eeb9547745491e6',
+  gitBlob:'2ad4c5dbe831836a2b76b97ace2bd238e94c8689',
+ },
+});
+function readRngCalibrationFixture(path,digest,readCurrent){
+ if(!Object.hasOwn(rngCalibrationFixtures,path))return;
+ const binding=rngCalibrationFixtures[path];
+ if(digest!==binding.sha256)return;
+ let source;
+ try{source=readCurrent(binding.currentPath,'utf8');}
+ catch(error){
+  if(error.code!=='ENOENT')throw error;
+  // The receipt reader also works before the fixture moves.
+  source=readCurrent(path,'utf8');
+ }
+ assert(matches(source,binding),'current RNG receipt input changed: '+path);
+ const normalized=lf(source);
+ assert(!normalized.includes('\r')&&(source===normalized||source===normalized.replaceAll('\n','\r\n')),
+  'mixed RNG receipt line endings: '+path);
+ return restoreExactFixtureHunks({path,beforeSha256:digest,afterSha256:digest,hunks:[]},path,normalized);
+}
 export function readCalibrationReceiptInput(path,digest,read,readCurrent=readFileSync){
+ const rng=readRngCalibrationFixture(path,digest,readCurrent);
+ if(rng!==undefined)return rng;
+ if((path==='scripts/benchmark-intent-visibility-controlled.mjs'||path==='scripts/benchmark-intent-visibility.mjs')&&
+    digest===calibrationFileSuccessors[path].before.sha256){
+  const raw=readCurrent(path,'utf8'),prior=beforeCalibrationFileSuccessor(path,raw);
+  assert.notEqual(prior,raw,'current controlled intent benchmark receipt');
+  return lf(prior);
+ }
+ if(path==='src/lua/abyss_node_ui_event_ownership.lua'&&digest==='a9d0ebe3d0f9973274bfe0734c14881c90a5947ece6955770e27c15fb507af58'){
+  const raw=readCurrent(path,'utf8'),prior=beforeHotfixNodeDestroy(path,raw);
+  assert(prior!==raw&&matches(prior,{sha256:digest,gitBlob:'5b55d05dd73dd7967e149fd8a8ed435a734326a5'}),
+   'exact pre-retirement event ownership calibration input');
+  return lf(prior);
+ }
  if(typeof digest==='string'&&digest===hotfixHandFocusPriorSha256(path)){
   const raw=readCurrent(path,'utf8');
-  const source=beforeHotfixHandFocusSource(path,raw);
+  const detail=beforeHotfixDetailReentrySource(path,beforeHotfixRewardAnimation(path,raw));
+  const source=beforeHotfixHandFocusSource(path,beforeHotfixCardReadingSource(path,beforeHotfixFeedbackPublication(path,detail)));
   assert(typeof source==='string','current hand focus calibration source: '+path);
   const normalized=lf(source);
   assert((source===normalized||source===normalized.replaceAll('\n','\r\n'))&&hash(normalized)===digest,

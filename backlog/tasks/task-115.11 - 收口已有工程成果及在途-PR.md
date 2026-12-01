@@ -4,10 +4,13 @@ title: 收口已有工程成果及在途 PR
 status: In Progress
 assignee:
   - '@Furinya'
-created_date: '2026-11-25 21:02'
-updated_date: '2026-11-26 03:53'
+created_date: '2026-11-25T21:02:00Z'
+updated_date: '2026-11-30 05:48'
+due_date: '2026-12-05'
 labels:
   - engineering
+  - P0
+  - refactor-closeout
 milestone: m-8
 dependencies: []
 references:
@@ -55,4 +58,6 @@ ordinal: 223000
 #999 本地接续候选 cda3fca9bcf168548120c4ea463616d7de3cccb0 建在待合入的 #1000 a87a8d40 上，已独立复审。真实 Git 治理用例通过 8/8，正式构建协议 24/24。各现行入口拒绝旧源码及重新读取时回退，历史 LF/CRLF 和原 #1000 归档适用。待实际基线和 Hosted 验证。
 
 #967 工程切片在实际 454b 的本地接续 652bf5b2 和假定 #1000 a87 上的 03a2f0bf 获独立源码复审。五个文件仍是原切片范围，九项受控回调按原执行且验证通过。实际 Windows 和 Stop/SubagentStop、主仓 Hosted 回调继续待验。
+
+2026-11-30 路线图：T+3（12-03）收口复核，T+5（12-05）结束集中重构。仅接续已批准专项，逐项核对精确 HEAD、替换关系和真实发布阻断。到期未完成的非阻断项转 TASK-115.12 常规维护，真实发布阻断缺陷继续按现有门禁处理。
 <!-- SECTION:NOTES:END -->

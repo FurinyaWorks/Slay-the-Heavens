@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@Furinya'
 created_date: '2026-11-24T05:48:37Z'
-updated_date: '2026-11-24T05:53:54Z'
+updated_date: '2026-12-01 07:22'
 labels: []
 dependencies: []
 references:
@@ -47,3 +47,9 @@ ordinal: 188000
 2. 分别推进全局导航与分页、事件与奖励、战斗与提示、其余菜单和结算；避免并行修改现有选角 PR。
 3. 按切片独审与 CI；使用固定输入记录离线测量，在有权限的官方客户端对同候选完成设备验证。
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01 源码与原始验收证据已保全。通过 https://github.com/FurinyaWorks/Slay-the-Heavens/tree/archive/ui-confirmation-spec-20261201 恢复并在当期 develop 重新独审和验证。原验收项继续追踪。
+<!-- SECTION:NOTES:END -->

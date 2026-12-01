@@ -267,7 +267,7 @@ function developmentFixture(root){
   return {base,git,run};
 }
 
-test('short-branch start holds blocked dependencies even with a valid Fork plan',t=>{
+test('short-branch start holds blocked dependencies even with a valid branch plan',t=>{
   const root=fixture(t);
   const {run}=developmentFixture(root);
   writeRawTask(root,'---\nid: TASK-25\nstatus: To Do\ndependencies: [TASK-26]\n---\n');
@@ -282,7 +282,7 @@ test('short-branch start holds blocked dependencies even with a valid Fork plan'
   assert.match(allowed.stdout,/^ALLOW TASK-25\n/);
 });
 
-test('short-branch start routes routine work to verified Forks and limits main exceptions',t=>{
+test('short-branch start defaults to origin and verifies explicitly selected Forks',t=>{
   const root=fixture(t);
   writeTask(root,'TASK-25','To Do');
   const {base,git,run}=developmentFixture(root);
@@ -293,21 +293,17 @@ test('short-branch start routes routine work to verified Forks and limits main e
   };
   for(const type of ['feature','feat','refactor','experiment','spike']){
     const branch=type+'/one-caller';
-    assert.ok(code(0,'--branch',branch).includes('Development branch: fork-a/'+branch));
-    assert.match(code(1,'--branch',branch,'--remote','origin','--main-reason','External constraint'),/must start on a Fork/);
+    assert.ok(code(0,'--branch',branch).includes('Development branch: origin/'+branch));
   }
   assert.ok(code(0,'--branch','fix/one-caller','--remote','fork-b').includes('Develop base: '+base));
-  assert.match(code(1,'--branch','fix/one-caller','--remote','origin'),/specific single-line --main-reason/);
-  assert.match(code(0,'--branch','fix/one-caller','--remote','origin','--main-reason','External integration constraint'),
-    /Fork-First-Exception: External integration constraint/);
-  assert.match(code(1,'--branch','hotfix/emergency','--remote','origin','--main-reason','Release incident'),/emergency Release Hotfix procedure/);
+  assert.match(code(1,'--branch','hotfix/emergency'),/emergency Release Hotfix procedure/);
   assert.match(code(1,'--branch','feature/bad..name'),/valid Git branch name/);
   assert.match(code(1),/--branch/);
   git('remote','set-url','--push','fork-a','https://github.com/FurinyaWorks/Slay-the-Heavens.git');
-  assert.match(code(1,'--branch','test/one-caller'),/exactly one push URL/);
+  assert.match(code(1,'--branch','test/one-caller','--remote','fork-a'),/exactly one push URL/);
   git('remote','set-url','--push','fork-a','https://github.com/FurinyaDev/Slay-the-Heavens-Fork-A.git');
   git('remote','set-url','--add','--push','fork-a','https://github.com/FurinyaWorks/Slay-the-Heavens.git');
-  assert.match(code(1,'--branch','docs/one-caller'),/exactly one push URL/);
+  assert.match(code(1,'--branch','docs/one-caller','--remote','fork-a'),/exactly one push URL/);
   git('update-ref','-d','refs/remotes/origin/develop');
   assert.match(code(1,'--branch','perf/one-caller','--remote','fork-b'),/Fetch origin\/develop/);
 });

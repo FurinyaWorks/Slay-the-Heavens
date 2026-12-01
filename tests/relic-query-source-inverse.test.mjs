@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync,mkdirSync,mkdtempSync,rmSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {gunzipSync} from 'node:zlib';
@@ -163,14 +164,42 @@ test('real isolated thirty-five-owner files reject warm source edits, configurat
 });
 
 
+function checkoutBlob(path,expectedHead=process.env.GITHUB_SHA){
+ const head=execFileSync('git',['--no-replace-objects','rev-parse','--verify','HEAD^{commit}'],{encoding:'utf8'}).trim();
+ if(expectedHead!==undefined)assert.equal(head,expectedHead,'reviewed checkout HEAD mismatch');
+ return execFileSync('git',['--no-replace-objects','cat-file','blob',head+':'+path]);
+}
+
+function assertCheckoutBytes(path,expected){
+ const bytes=readFileSync(path);
+ const crlf=Buffer.from(expected.toString('utf8').replaceAll('\n','\r\n'));
+ assert(bytes.equals(expected)||bytes.equals(crlf),'reviewed checkout bytes changed: '+path);
+ return bytes;
+}
+
 test('the isolated current relic facade reads all owners per entry and rejects real filesystem drift',async()=>{
+ const hpLoss='src/lua/abyss_hp_loss.lua';
+ const committed=checkoutBlob(hpLoss);
+ assert.throws(()=>checkoutBlob(hpLoss,'0'.repeat(40)),/reviewed checkout HEAD mismatch/);
+ assertCheckoutBytes(hpLoss,committed);
  const directory=mkdtempSync(join(tmpdir(),'relic-query-current-source-'));
  try{
   const raw=copyCurrentSourceFixture(directory);
+  const hpLossCopy=join(directory,hpLoss);
+  const copied=assertCheckoutBytes(hpLossCopy,committed);
+  writeFileSync(hpLossCopy,Buffer.concat([copied,Buffer.from('\n-- unexpected owner bytes\n')]));
+  assert.throws(()=>assertCheckoutBytes(hpLossCopy,committed),/reviewed checkout bytes changed/);
+  rmSync(hpLossCopy);
+  assert.throws(()=>assertCheckoutBytes(hpLossCopy,committed),{code:'ENOENT'});
+  // The checkout check above uses the current Git object. This detached
+  // historical inverse still receives the independently sealed N35 input.
+  const historicalHpLoss=read(hpLoss);
+  assert.equal(hash(historicalHpLoss),epoch.relicQuerySourceProof.files[hpLoss].afterSha256);
+  writeFileSync(hpLossCopy,historicalHpLoss);
   const {preRelicQuerySource:prior}=await import(pathToFileURL(join(directory,'tests/helpers/relic-query-source-inverse.mjs')).href);
   const {sourceEpoch:detachedEpoch}=await import(pathToFileURL(join(directory,'tests/helpers/combined-epoch/source-epoch.mjs')).href);
   assert.deepEqual(detachedEpoch.proof,sourceEpoch.proof);
-  const currentOwners=detachedEpoch.proof.owners;
+  const currentOwners=[...new Set([...detachedEpoch.proof.owners,hpLoss])];
   const source=Object.fromEntries([...new Set([...paths,...currentOwners,pointerInputPath])].filter(path=>path!==retiredControllerPath).map(path=>[path,raw(path)]));
   assert.throws(()=>raw(retiredControllerPath),{code:'ENOENT'});
   const retired=readRetiredController(raw);

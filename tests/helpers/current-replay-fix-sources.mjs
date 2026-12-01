@@ -2852,7 +2852,80 @@ function beforeHostedRewardLaneFixture(path,source){
 
 // Retain at most one verified byte-for-byte projection per declared path.
 const lastVerifiedProjection=new Map();
+const nativeRebuildToolchain=Object.freeze({
+ "path": "tests/helpers/native-toolchain-fixture.mjs",
+ "beforeSha256": "59a9c6a50e488598acc03e5782a8f4ed6bab8b74cda899f18a0b06ca7b4fdcdc",
+ "beforeBlob": "a5762fb74c71698e81c50ced15e5faf0cca8d299",
+ "afterSha256": "cc6a8fbf8f6f214ff903a0c6d184cdc40af8091814fe68e337dac997eb462a2a",
+ "afterBlob": "e48f15420b80a609b6f8e03a8da3528b298f1787",
+ "hunks": [
+  {
+   "at": 67,
+   "before": " if(!Object.hasOwn(indices,name))throw Error('Unregistered native template '+name);\n return {mapPath,templateIndex:indices[name]};\n}",
+   "after": " if(!Object.hasOwn(indices,name))throw Error('Unregistered native template '+name);\n const templateIndex=name==='AbyssBattlePileCard'&&scenario().aliasedDeckTemplate?indices.AbyssMonsterActor:indices[name];\n return {mapPath,templateIndex};\n}"
+  }
+ ]
+});
+function beforeNativeRebuildToolchain(path,source){
+ const row=nativeRebuildToolchain;
+ if(path!==row.path||typeof source!=='string')return source;
+ const lf=source.replaceAll('\r\n','\n');
+ if((source!==lf&&source!==lf.replaceAll('\n','\r\n'))||!exactSourceMatches(lf,{sha256:row.afterSha256,gitBlob:row.afterBlob}))return source;
+ const prior=restoreExactFixtureHunks(row,path,lf);
+ return source===lf?prior:prior.replaceAll('\n','\r\n');
+}
+
+const relicHpLossReplayFixture=Object.freeze({
+ "path": "tests/relic-query-source-inverse.test.mjs",
+ "beforeSha256": "430f1438280e0cf993815e7e690b0cba3d8349494e04355ad7771704c96aa859",
+ "beforeBlob": "f98816aa85b6e5e6de58af602c8b54d3f7a1d019",
+ "afterSha256": "38dbe9ba5852d318b426b4db800c2071f23517f8d623dcdca710e8759489eb64",
+ "afterBlob": "cbc015ac65e95ed5eae93aaf16179b19f741d059",
+ "hunks": [
+  {
+   "at": 1,
+   "before": "import assert from 'node:assert/strict';",
+   "after": "import assert from 'node:assert/strict';\nimport {execFileSync} from 'node:child_process';"
+  },
+  {
+   "at": 165,
+   "before": "",
+   "after": "\nfunction checkoutBlob(path,expectedHead=process.env.GITHUB_SHA){\n const head=execFileSync('git',['--no-replace-objects','rev-parse','--verify','HEAD^{commit}'],{encoding:'utf8'}).trim();\n if(expectedHead!==undefined)assert.equal(head,expectedHead,'reviewed checkout HEAD mismatch');\n return execFileSync('git',['--no-replace-objects','cat-file','blob',head+':'+path]);\n}\n\nfunction assertCheckoutBytes(path,expected){\n const bytes=readFileSync(path);\n const crlf=Buffer.from(expected.toString('utf8').replaceAll('\\n','\\r\\n'));\n assert(bytes.equals(expected)||bytes.equals(crlf),'reviewed checkout bytes changed: '+path);\n return bytes;\n}\n"
+  },
+  {
+   "at": 179,
+   "before": "test('the isolated current relic facade reads all owners per entry and rejects real filesystem drift',async()=>{",
+   "after": "test('the isolated current relic facade reads all owners per entry and rejects real filesystem drift',async()=>{\n const hpLoss='src/lua/abyss_hp_loss.lua';\n const committed=checkoutBlob(hpLoss);\n assert.throws(()=>checkoutBlob(hpLoss,'0'.repeat(40)),/reviewed checkout HEAD mismatch/);\n assertCheckoutBytes(hpLoss,committed);"
+  },
+  {
+   "at": 186,
+   "before": "  const raw=copyCurrentSourceFixture(directory);",
+   "after": "  const raw=copyCurrentSourceFixture(directory);\n  const hpLossCopy=join(directory,hpLoss);\n  const copied=assertCheckoutBytes(hpLossCopy,committed);\n  writeFileSync(hpLossCopy,Buffer.concat([copied,Buffer.from('\\n-- unexpected owner bytes\\n')]));\n  assert.throws(()=>assertCheckoutBytes(hpLossCopy,committed),/reviewed checkout bytes changed/);\n  rmSync(hpLossCopy);\n  assert.throws(()=>assertCheckoutBytes(hpLossCopy,committed),{code:'ENOENT'});\n  // The checkout check above uses the current Git object. This detached\n  // historical inverse still receives the independently sealed N35 input.\n  const historicalHpLoss=read(hpLoss);\n  assert.equal(hash(historicalHpLoss),epoch.relicQuerySourceProof.files[hpLoss].afterSha256);\n  writeFileSync(hpLossCopy,historicalHpLoss);"
+  },
+  {
+   "at": 201,
+   "before": "  const currentOwners=detachedEpoch.proof.owners;",
+   "after": "  const currentOwners=[...new Set([...detachedEpoch.proof.owners,hpLoss])];"
+  }
+ ]
+});
+
+// Authenticate the live HpLoss test successor before entering its unchanged N35 replay.
+function beforeRelicHpLossReplayFixture(path,source){
+ const proof=relicHpLossReplayFixture;
+ if(path!==proof.path||typeof source!=='string')return source;
+ const lf=source.replaceAll('\r\n','\n');
+ if(lf.includes('\r')||(source!==lf&&source!==lf.replaceAll('\n','\r\n'))||
+    !exactSourceMatches(lf,{sha256:proof.afterSha256,gitBlob:proof.afterBlob}))return source;
+ const prior=restoreExactFixtureHunks(proof,path,lf);
+ if(!exactSourceMatches(prior,{sha256:proof.beforeSha256,gitBlob:proof.beforeBlob}))
+  throw Error('invalid HpLoss replay test predecessor: '+path);
+ return source===lf?prior:prior.replaceAll('\n','\r\n');
+}
+
 export function beforeCurrentReplayFixes(path, source){
+ source=beforeRelicHpLossReplayFixture(path,source);
+ source=beforeNativeRebuildToolchain(path,source);
  source=beforeHostedRewardLaneFixture(path,source);
  source=beforeActorFocusDetailRepair(path,source);
  source=beforeGameUiPortraitTrace(path,source);

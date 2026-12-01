@@ -1,0 +1,793 @@
+[
+  {
+    "path": ".github/workflows/quality.yml",
+    "beforeSha256": "280d7e3f58ddb88935cbd2e0b0f1e1bdc74ceff1858f5a3b0b03f48b8152aef1",
+    "afterSha256": "40dba264265bc1f753eab53e10aec3e68ca9bb07ceab75859741c70c6ce74ff7",
+    "hunks": [
+      {
+        "at": 3,
+        "before": "  pull_request:\n    branches: [develop, master, 'release/**']\n    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]",
+        "after": "  pull_request:\n    branches: [develop, master, 'release/**', 'hotfix/**']\n    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]"
+      },
+      {
+        "at": 56,
+        "before": "      - name: Invalidate previous PR admission status\n        if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository\n        env:",
+        "after": "      - name: Invalidate previous PR admission status\n        if: github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'develop' || startsWith(github.event.pull_request.base.ref, 'release/') || startsWith(github.event.pull_request.base.ref, 'hotfix/')) && github.event.pull_request.head.repo.full_name == github.repository\n        env:"
+      },
+      {
+        "at": 487,
+        "before": "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\n        if: always() && (github.event_name == 'merge_group' || (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository))\n        with:",
+        "after": "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\n        if: always() && (github.event_name == 'merge_group' || (github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'develop' || startsWith(github.event.pull_request.base.ref, 'release/') || startsWith(github.event.pull_request.base.ref, 'hotfix/')) && github.event.pull_request.head.repo.full_name == github.repository))\n        with:"
+      },
+      {
+        "at": 491,
+        "before": "      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n        if: always() && (github.event_name == 'merge_group' || (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository))\n        with:",
+        "after": "      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\n        if: always() && (github.event_name == 'merge_group' || (github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'develop' || startsWith(github.event.pull_request.base.ref, 'release/') || startsWith(github.event.pull_request.base.ref, 'hotfix/')) && github.event.pull_request.head.repo.full_name == github.repository))\n        with:"
+      },
+      {
+        "at": 502,
+        "before": "      - name: Publish exact PR admission status\n        if: always() && github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'develop' && github.event.pull_request.head.repo.full_name == github.repository\n        env:",
+        "after": "      - name: Publish exact PR admission status\n        if: always() && github.event_name == 'pull_request' && (github.event.pull_request.base.ref == 'develop' || startsWith(github.event.pull_request.base.ref, 'release/') || startsWith(github.event.pull_request.base.ref, 'hotfix/')) && github.event.pull_request.head.repo.full_name == github.repository\n        env:"
+      }
+    ],
+    "continuation": {
+      "path": ".github/workflows/quality.yml",
+      "beforeSha256": "40dba264265bc1f753eab53e10aec3e68ca9bb07ceab75859741c70c6ce74ff7",
+      "beforeBlob": "d659c112dedeb576c426a53e5902fe059e87f4f1",
+      "afterSha256": "54553fd7d2a47d44e201133ca87fd6a3b572cca8a5576ec2c87713d21ab7d597",
+      "afterBlob": "9d3c2ab9666d3f3089fd92d87644a882828e6a68",
+      "hunks": [
+        {
+          "at": 408,
+          "before": "      - name: Lua regression shard\n        run: |",
+          "after": "      - name: Lua regression shard\n        env:\n          STH_FULL_COVERAGE_VARIANT: github-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.runner_pool == 'local-special' && 'local-special' || 'windows-2025' }}\n        run: |"
+        },
+        {
+          "at": 419,
+          "before": "        if: matrix.shard == 1\n      - name: Fetch exact upstream base for Fork B Full ratchet",
+          "after": "        if: matrix.shard == 1\n      - name: Record native Windows complexity report digest\n        if: matrix.shard == 1\n        run: |\n          if ((Test-Path -LiteralPath build/engineering-quality.json -PathType Leaf) -and (Test-Path -LiteralPath build/lua-coverage-shards -PathType Container)) {\n            $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath build/engineering-quality.json).Hash.ToLowerInvariant()\n            Set-Content -LiteralPath \"build/lua-coverage-shards/engineering-quality-${{ github.run_id }}-${{ github.run_attempt }}.sha256\" -Value $digest -Encoding ascii\n          }\n      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4\n        if: always()\n        with:\n          name: lua-coverage-windows-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}\n          path: |\n            build/lua-coverage-shards/shard-${{ matrix.shard }}-of-${{ strategy.job-total }}.json\n            build/lua-coverage-shards/engineering-quality-${{ github.run_id }}-${{ github.run_attempt }}.sha256\n          retention-days: 7\n          if-no-files-found: warn\n      - name: Fetch exact upstream base for Fork B Full ratchet"
+        },
+        {
+          "at": 534,
+          "before": "  presentation:\n    needs: impact\n    if: ${{ !cancelled() && needs.impact.result == 'success' }}",
+          "after": "  presentation:\n    needs: [impact, rules]\n    if: ${{ !cancelled() && needs.impact.result == 'success' }}"
+        },
+        {
+          "at": 563,
+          "before": "          ABYSS_PYTHON: python3\n  engineering-posix-shards:",
+          "after": "          ABYSS_PYTHON: python3\n      - name: Install locked Lua coverage reducer dependencies\n        if: needs.impact.outputs.mode == 'full'\n        run: npm ci --ignore-scripts --no-audit --no-fund\n      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4\n        if: needs.impact.outputs.mode == 'full'\n        with:\n          pattern: lua-coverage-windows-${{ github.run_id }}-${{ github.run_attempt }}-*\n          path: ${{ runner.temp }}/lua-coverage\n      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4\n        if: needs.impact.outputs.mode == 'full'\n        with:\n          pattern: engineering-quality-windows-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/lua-engineering\n      - name: Merge existing Windows Lua traces with native complexity\n        if: needs.impact.outputs.mode == 'full'\n        env:\n          WINDOWS_SHARDS: ${{ inputs.runner_pool == 'local-special' && '[1]' || needs.impact.outputs.windows_shards }}\n          WORKERS: ${{ inputs.runner_pool == 'local-special' && 1 || 2 }}\n          WINDOWS_POOL: ${{ inputs.runner_pool == 'local-special' && 'local-special' || 'windows-2025' }}\n        run: |\n          shards=\"$(node -p 'JSON.parse(process.env.WINDOWS_SHARDS).length')\"\n          report=\"$RUNNER_TEMP/lua-engineering/engineering-quality-windows-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\n          first=\"$RUNNER_TEMP/lua-coverage/lua-coverage-windows-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-1\"\n          digest=\"$(cat \"$first/engineering-quality-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.sha256\" 2>/dev/null | tr -d '\\r\\n')\" || digest=''\n          node scripts/check-lua-coverage.mjs --merge-shards \"$RUNNER_TEMP/lua-coverage\" --shards \"$shards\" --workers \"$WORKERS\" --variant \"github-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$WINDOWS_POOL\" \\\n            --engineering-report \"$report/engineering-quality.json\" --engineering-report-sha256 \"${digest:-missing}\"\n          node scripts/full-lua-coverage-run.mjs\n      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4\n        if: needs.impact.outputs.mode == 'full'\n        with:\n          name: lua-coverage-full-${{ github.run_id }}-${{ github.run_attempt }}\n          path: build/lua-coverage.json\n          retention-days: 7\n          if-no-files-found: error\n  engineering-posix-shards:"
+        }
+      ]
+    }
+  },
+  {
+    "path": ".github/workflows/licenses.yml",
+    "beforeSha256": "a27f39914855cbecebf6ee7285ff9744fa394d0a85b5fb89dfcc915e83b55d8d",
+    "afterSha256": "fe4ed63dc3954509eeefe05455a75b8e0d1cfa075fa5bed6d41f70f7f71e5d47",
+    "hunks": [
+      {
+        "at": 2,
+        "before": "  pull_request:\n    branches: [develop, master, 'release/**']\n    types: [opened, synchronize, reopened, ready_for_review]",
+        "after": "  pull_request:\n    branches: [develop, master, 'release/**', 'hotfix/**']\n    types: [opened, synchronize, reopened, ready_for_review]"
+      },
+      {
+        "at": 18,
+        "before": "      ai_review_pr:\n        description: 'Existing develop PR number; blank runs the normal license audit'\n        type: string",
+        "after": "      ai_review_pr:\n        description: 'Existing develop, release, or hotfix PR number; blank runs the normal license audit'\n        type: string"
+      },
+      {
+        "at": 35,
+        "before": "concurrency:\n  group: ${{ github.event_name == 'pull_request_target' && format('queue-cleanup-{0}', github.repository_id) || (github.event_name == 'workflow_run' || inputs.ai_review_pr != '') && format('ai-review-{0}', inputs.ai_review_pr || github.event.workflow_run.pull_requests[0].number || github.run_id) || format('licenses-{0}', github.ref) }}\n  cancel-in-progress: true",
+        "after": "concurrency:\n  group: >-\n    ${{ github.event_name == 'pull_request_target' && format('queue-cleanup-{0}', github.repository_id)\n    || github.event_name == 'workflow_run' && (github.event.workflow_run.pull_requests[0].base.ref != 'develop' || github.event.workflow_run.event != 'pull_request' || github.event.workflow_run.conclusion != 'success') && format('ai-review-ignored-{0}', github.run_id)\n    || github.event_name == 'workflow_dispatch' && inputs.ai_review_pr != '' && github.ref != 'refs/heads/develop' && format('ai-review-isolated-{0}', github.run_id)\n    || (github.event_name == 'workflow_run' || inputs.ai_review_pr != '') && format('ai-review-{0}', inputs.ai_review_pr || github.event.workflow_run.pull_requests[0].number || github.run_id)\n    || format('licenses-{0}', github.ref) }}\n  cancel-in-progress: true"
+      },
+      {
+        "at": 72,
+        "before": "  independent-ai-review:\n    if: github.event_name != 'pull_request_target' && github.repository_id == '1429751262' && (inputs.ai_review_pr != '' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'))\n    permissions:",
+        "after": "  independent-ai-review:\n    if: >-\n      ${{ github.repository_id == '1429751262' && (\n      (github.ref == 'refs/heads/develop' && (\n      (github.event_name == 'workflow_dispatch' && inputs.ai_review_pr != '' && !inputs.ai_review_bootstrap)\n      || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.pull_requests[0].base.ref == 'develop')))\n      || (github.event_name == 'workflow_dispatch' && inputs.ai_review_pr != '' && inputs.ai_review_bootstrap\n      && startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/master'\n      && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/heads/hotfix/')\n      && (github.actor_id == '111138384' || github.actor_id == '337201427') && github.actor == github.triggering_actor\n      && github.sha == inputs.ai_review_head)) }}\n    permissions:"
+      },
+      {
+        "at": 96,
+        "before": "    steps:\n      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\n        with:\n          persist-credentials: false",
+        "after": "    steps:\n      - name: Verify the native develop installation PR before checkout\n        if: inputs.ai_review_bootstrap\n        run: |\n          set -euo pipefail\n          [[ \"$AI_REVIEW_PR\" =~ ^[1-9][0-9]*$ ]]\n          gh api \"repos/$GITHUB_REPOSITORY/pulls/$AI_REVIEW_PR\" | jq -e \\\n            --arg branch \"$GITHUB_REF_NAME\" --arg head \"$GITHUB_SHA\" --argjson repo \"$GITHUB_REPOSITORY_ID\" '\n            .state == \"open\" and .draft == false and .merged == false and\n            .base.ref == \"develop\" and .base.repo.id == $repo and\n            .head.ref == $branch and .head.sha == $head and .head.repo.id == $repo'\n      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\n        with:\n          ref: ${{ github.sha }}\n          persist-credentials: false"
+      }
+    ]
+  },
+  {
+    "path": "scripts/ci-impact.mjs",
+    "beforeSha256": "87dfdb1166cf6b0bab59164b472ee580a3fa3651b5d137d6b569ff0da03d57c9",
+    "afterSha256": "91f23258b22e1fd46cc86613aa9b517539ae0cf56ca831415e2bfc772f55adbc",
+    "hunks": [
+      {
+        "at": 5,
+        "before": "import { selectTests, parseGitChanges } from './test-affected.mjs';\nconst architectureLayers = JSON.parse(readFileSync(new URL('../config/architecture.json', import.meta.url), 'utf8')).layers;",
+        "after": "import { selectTests, parseGitChanges } from './test-affected.mjs';\nimport { isIntegrationPrTarget } from './pr-quality-evidence.mjs';\nconst architectureLayers = JSON.parse(readFileSync(new URL('../config/architecture.json', import.meta.url), 'utf8')).layers;"
+      },
+      {
+        "at": 20,
+        "before": "  const release = /^release\\/[\\w][\\w./-]*$/.test(event.base ?? '');\n  if (event.eventName !== 'pull_request' || event.base !== 'develop' && !release || event.forceFull) return full('Integration or explicit full validation');\n  if (!changed.length) return full('Empty comparison');",
+        "after": "  const release = /^release\\/[\\w][\\w./-]*$/.test(event.base ?? '');\n  if (event.eventName !== 'pull_request' || !isIntegrationPrTarget(event.base) || event.forceFull) return full('Integration or explicit full validation');\n  if (!changed.length) return full('Empty comparison');"
+      },
+      {
+        "at": 26,
+        "before": "  if (!active.length) return { mode: 'fast', reason: 'Prose only; governance gates still run', changed, js: [], lua: [] };\n  // develop keeps conservative core Full; Release fixes use proven affected tests.\n  if (active.some(path => highRisk(path, release))) return full('High risk or shared infrastructure');",
+        "after": "  if (!active.length) return { mode: 'fast', reason: 'Prose only; governance gates still run', changed, js: [], lua: [] };\n  // Develop and hotfix keep conservative core Full; Release retains its affected route.\n  if (active.some(path => highRisk(path, release))) return full('High risk or shared infrastructure');"
+      }
+    ]
+  },
+  {
+    "path": "scripts/pr-quality-evidence.mjs",
+    "beforeSha256": "96d436f81ff21859bec550cdd63ea504d8ae3635036fddfdcb84eef3dd31a61a",
+    "afterSha256": "07ab9bc34c511cc5d1749dc0cf2daf4bad7f3af340a7d8ae1a5d1e29cc8a48a0",
+    "hunks": [
+      {
+        "at": 6,
+        "before": "export const qualityPendingStatusJob='status-pending';\n",
+        "after": "export const qualityPendingStatusJob='status-pending';\nexport const isIntegrationPrTarget=ref=>ref==='develop'||/^(?:release|hotfix)\\/[\\w][\\w./-]*$/.test(ref??'');\n"
+      },
+      {
+        "at": 19,
+        "before": "  const target=pr?.base?.ref??baseRef??run.pull_requests?.[0]?.base?.ref;\n  if(headRepository?.full_name===run.repository?.full_name&&target==='develop')expected='success';\n  else if(!headRepository?.full_name||!target&&headRepository.full_name===run.repository?.full_name)expected=undefined;",
+        "after": "  const target=pr?.base?.ref??baseRef??run.pull_requests?.[0]?.base?.ref;\n  if(headRepository?.full_name===run.repository?.full_name&&isIntegrationPrTarget(target))expected='success';\n  else if(!headRepository?.full_name||!target&&headRepository.full_name===run.repository?.full_name)expected=undefined;"
+      },
+      {
+        "at": 76,
+        "before": " if(!e||typeof e!=='object')return ['Missing Fast PR evidence'];\n const errors=[],run=e.run;\n const running=allowRunningAggregate&&run?.status==='in_progress'&&run.conclusion==null;",
+        "after": " if(!e||typeof e!=='object')return ['Missing Fast PR evidence'];\n const errors=[],run=e.run,baseRef=e.baseRef??'develop';\n const running=allowRunningAggregate&&run?.status==='in_progress'&&run.conclusion==null;"
+      },
+      {
+        "at": 82,
+        "before": "  run?.repository?.full_name!==e.repo||!Array.isArray(run?.pull_requests)||\n  !run.pull_requests.some(p=>p?.number===e.number)||\n  !running&&(run?.status!=='completed'||run?.conclusion!=='success')||",
+        "after": "  run?.repository?.full_name!==e.repo||!Array.isArray(run?.pull_requests)||\n  !run.pull_requests.some(p=>p?.number===e.number&&(p.base?.ref??'develop')===baseRef)||\n  !running&&(run?.status!=='completed'||run?.conclusion!=='success')||"
+      },
+      {
+        "at": 90,
+        "before": "  pr.head?.sha!==e.head||pr.head.repo?.full_name!==e.repo||\n  pr.base?.ref!=='develop'||pr.base.sha!==e.base||e.target!==e.base||\n  pr.merge_commit_sha!==e.tested||e.commit?.sha!==e.tested||",
+        "after": "  pr.head?.sha!==e.head||pr.head.repo?.full_name!==e.repo||\n  !isIntegrationPrTarget(baseRef)||pr.base?.ref!==baseRef||pr.base.sha!==e.base||e.target!==e.base||\n  pr.merge_commit_sha!==e.tested||e.commit?.sha!==e.tested||"
+      }
+    ]
+  },
+  {
+    "path": "scripts/publish-full-quality.mjs",
+    "beforeSha256": "2aaeba6e5a41a9f33ce5d00dc015405f92a72efc6bb71b9e8171640a3d07f2d5",
+    "afterSha256": "4a67989e1620f297e22fea47b886bd22efd94d2444627ba217c7a50edfeaf6d0",
+    "hunks": [
+      {
+        "at": 5,
+        "before": "import {currentFullQualityJobs,qualityWorkflowPath,checkoutReceipt,receiptErrors} from './verify-delivery.mjs';\n",
+        "after": "import {currentFullQualityJobs,qualityWorkflowPath,checkoutReceipt,receiptErrors} from './verify-delivery.mjs';\nimport {isIntegrationPrTarget} from './pr-quality-evidence.mjs';\n"
+      },
+      {
+        "at": 11,
+        "before": " e.run.repository?.full_name===e.repo&&e.run.path===qualityWorkflowPath&&e.run.event==='pull_request'&&\n e.run.pull_requests?.some(p=>p.number===e.number);\nexport function fullGateErrors(e,{metadataOnly=false}={}){\n const errors=[],sha=value=>/^[a-f0-9]{40}$/.test(value??'');\n if(e.mode!=='full')errors.push('Fast is feedback, not Full validation; request ci:full');",
+        "after": " e.run.repository?.full_name===e.repo&&e.run.path===qualityWorkflowPath&&e.run.event==='pull_request'&&\n e.run.pull_requests?.some(p=>p.number===e.number&&(p.base?.ref??'develop')===(e.baseRef??'develop'))&&\n e.pr?.base?.ref===(e.baseRef??'develop')&&\n ((e.baseRef??'develop')==='develop'||e.pr.merge_commit_sha===e.tested);\nexport function fullGateErrors(e,{metadataOnly=false}={}){\n const errors=[],sha=value=>/^[a-f0-9]{40}$/.test(value??''),baseRef=e.baseRef??'develop';\n if(e.mode!=='full')errors.push('Fast is feedback, not Full validation; request ci:full');"
+      },
+      {
+        "at": 23,
+        "before": "  e.run.event!=='pull_request'||e.run.path!==qualityWorkflowPath||e.run.status!=='in_progress'||\n  e.run.repository?.full_name!==e.repo||!e.run.pull_requests?.some(p=>p.number===e.number)||\n  e.latestRun?.id!==e.runId||e.latestRun.run_attempt!==e.attempt)errors.push('Stale or invalid Full run/attempt');\n if(!sha(e.head)||!sha(e.base)||!sha(e.tested)||e.pr?.number!==e.number||e.pr.state!=='open'||e.pr.merged||\n  e.pr.head?.sha!==e.head||e.pr.head.repo?.full_name!==e.repo||e.pr.base?.ref!=='develop'||\n  e.pr.base.sha!==e.base||e.target!==e.base||e.pr.merge_commit_sha!==e.tested||",
+        "after": "  e.run.event!=='pull_request'||e.run.path!==qualityWorkflowPath||e.run.status!=='in_progress'||\n  e.run.repository?.full_name!==e.repo||!e.run.pull_requests?.some(p=>p.number===e.number&&(p.base?.ref??'develop')===baseRef)||\n  e.latestRun?.id!==e.runId||e.latestRun.run_attempt!==e.attempt)errors.push('Stale or invalid Full run/attempt');\n if(!sha(e.head)||!sha(e.base)||!sha(e.tested)||e.pr?.number!==e.number||e.pr.state!=='open'||e.pr.merged||\n  e.pr.head?.sha!==e.head||e.pr.head.repo?.full_name!==e.repo||!isIntegrationPrTarget(baseRef)||e.pr.base?.ref!==baseRef||\n  e.pr.base.sha!==e.base||e.target!==e.base||e.pr.merge_commit_sha!==e.tested||"
+      },
+      {
+        "at": 30,
+        "before": "  errors.push('Full tested merge differs from current HEAD/BASE');\n const ids=new Set(),identities=new Set();",
+        "after": "  errors.push('Full tested merge differs from current HEAD/BASE');\n if(baseRef!=='develop'&&e.pr?.draft!==false)errors.push('Version Full requires a ready PR');\n const ids=new Set(),identities=new Set();"
+      },
+      {
+        "at": 65,
+        "before": "function publishStatus(e,state,description,query,context=fullQualityContext){\n const result=JSON.parse(query('api','--method','POST',`repos/${e.repo}/statuses/${e.head}`,\n  '-f','state='+state,'-f','context='+context,'-f','description='+",
+        "after": "function publishStatus(e,state,description,query,context=fullQualityContext){\n const statusSha=(e.baseRef??'develop')==='develop'?e.head:e.tested;\n const result=JSON.parse(query('api','--method','POST',`repos/${e.repo}/statuses/${statusSha}`,\n  '-f','state='+state,'-f','context='+context,'-f','description='+"
+      },
+      {
+        "at": 73,
+        "before": "export function beginFullQuality(e,query,context=fullQualityContext){\n if(!currentRun(e)||e.pr?.state!=='open'||e.pr.merged||e.pr.head?.sha!==e.head)\n  return {state:'superseded',errors:[]};",
+        "after": "export function beginFullQuality(e,query,context=fullQualityContext){\n if(!currentRun(e)||e.pr?.state!=='open'||e.pr.merged||e.pr.head?.sha!==e.head||\n  (e.baseRef??'develop')!=='develop'&&e.pr.draft!==false)\n  return {state:'superseded',errors:[]};"
+      },
+      {
+        "at": 94,
+        "before": " const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8')),prEvent=event.pull_request;\n if(env.GITHUB_EVENT_NAME!=='pull_request'||prEvent?.base?.ref!=='develop'||prEvent?.head?.repo?.full_name!==env.GITHUB_REPOSITORY)return;\n const repo=env.GITHUB_REPOSITORY,head=prEvent.head.sha,base=prEvent.base.sha,tested=env.GITHUB_SHA;",
+        "after": " const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8')),prEvent=event.pull_request;\n const baseRef=prEvent?.base?.ref;\n if(env.GITHUB_EVENT_NAME!=='pull_request'||!isIntegrationPrTarget(baseRef)||(context===fullQualityContext&&baseRef!=='develop')||prEvent.head?.repo?.full_name!==env.GITHUB_REPOSITORY)return;\n const repo=env.GITHUB_REPOSITORY,head=prEvent.head.sha,base=prEvent.base.sha,tested=env.GITHUB_SHA;"
+      },
+      {
+        "at": 104,
+        "before": " const latestRun=latest();\n if(pending){console.log(JSON.stringify(beginFullQuality({repo,head,runId,attempt,number,run,latestRun,pr:get('pulls/'+number)},query,context)));return;}\n const jobs=pages(`actions/runs/${runId}/jobs?filter=all&per_page=100`,'jobs');\n const evidence={repo,head,base,tested,runId,attempt,number,mode:env.FULL_MODE,needs:JSON.parse(env.FULL_NEEDS),\n  run,jobs,latestRun,pr:get('pulls/'+number),target:get('git/ref/heads/develop').object?.sha,commit:get('commits/'+tested)};\n if(currentRun(evidence)&&fullGateErrors(evidence,{metadataOnly:true}).length===0){",
+        "after": " const latestRun=latest();\n if(pending){console.log(JSON.stringify(beginFullQuality({repo,head,baseRef,tested,runId,attempt,number,run,latestRun,pr:get('pulls/'+number)},query,context)));return;}\n const jobs=pages(`actions/runs/${runId}/jobs?filter=all&per_page=100`,'jobs');\n const evidence={repo,head,baseRef,base,tested,runId,attempt,number,mode:env.FULL_MODE,needs:JSON.parse(env.FULL_NEEDS),\n  run,jobs,latestRun,pr:get('pulls/'+number),target:get('git/ref/heads/'+baseRef).object?.sha,commit:get('commits/'+tested)};\n if(currentRun(evidence)&&fullGateErrors(evidence,{metadataOnly:true}).length===0){"
+      },
+      {
+        "at": 117,
+        "before": " evidence.pr=get('pulls/'+number);\n evidence.target=get('git/ref/heads/develop').object?.sha;\n const result=publishFullQuality(evidence,query,context);console.log(JSON.stringify(result));",
+        "after": " evidence.pr=get('pulls/'+number);\n evidence.target=get('git/ref/heads/'+baseRef).object?.sha;\n const result=publishFullQuality(evidence,query,context);console.log(JSON.stringify(result));"
+      }
+    ]
+  },
+  {
+    "path": "scripts/publish-pr-quality.mjs",
+    "beforeSha256": "e918f7bb12474f60a5272e72d285e22bb207765e098847ff726cb54621b277f7",
+    "afterSha256": "e342f9b34225ed4aceca3060fd0a9e5c37e07906d37e4e6d8112e70e3bb7327b",
+    "hunks": [
+      {
+        "at": 5,
+        "before": "import {isDeepStrictEqual} from 'node:util';\nimport {collectIndependentAiReview,collectCloudGateSource} from './independent-ai-review.mjs';\nimport {collectPrDelivery,verifyDelivery} from './verify-delivery.mjs';\nimport {autoMergeErrors} from './arm-auto-merge.mjs';\nimport {projectRepositoryId,projectRepositoryMatches} from './repository-identity.mjs';\nimport {main as fullMain,beginFullQuality} from './publish-full-quality.mjs';\nimport {prFastErrors,collectFastCheckout} from './pr-quality-evidence.mjs';\n\nexport const prQualityContext='pr-quality';\nfunction gh(...args){",
+        "after": "import {isDeepStrictEqual} from 'node:util';\nimport {collectIndependentAiReview,collectCloudGateSource,isIndependentReviewTarget,isVersionPrTarget} from './independent-ai-review.mjs';\nimport {collectPrDelivery,verifyDelivery} from './verify-delivery.mjs';\nimport {autoMergeErrors,hasManualMergeLabel,queueBypassActorsAllowed} from './arm-auto-merge.mjs';\nimport {projectRepositoryId,projectRepositoryMatches} from './repository-identity.mjs';\nimport {main as fullMain,beginFullQuality} from './publish-full-quality.mjs';\nimport {prFastErrors,collectFastCheckout,isIntegrationPrTarget} from './pr-quality-evidence.mjs';\n\nexport const prQualityContext='pr-quality';\nconst versionPrQualityContext='pr-quality-version';\nfunction gh(...args){"
+      },
+      {
+        "at": 38,
+        "before": " const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8')),pr=event.pull_request;\n if(env.GITHUB_EVENT_NAME!=='pull_request'||pr?.base?.ref!=='develop'||pr.head?.repo?.full_name!==env.GITHUB_REPOSITORY)return;\n if(!pending&&env.FULL_MODE==='full')return fullMain(env,query,{context:prQualityContext,loadCheckout});\n const repo=env.GITHUB_REPOSITORY,head=pr.head.sha,number=pr.number,runId=Number(env.GITHUB_RUN_ID),attempt=Number(env.GITHUB_RUN_ATTEMPT);",
+        "after": " const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8')),pr=event.pull_request;\n const baseRef=pr?.base?.ref;\n if(env.GITHUB_EVENT_NAME!=='pull_request'||!isIntegrationPrTarget(baseRef)||pr.head?.repo?.full_name!==env.GITHUB_REPOSITORY)return;\n const context=baseRef==='develop'?prQualityContext:versionPrQualityContext;\n if(!pending&&env.FULL_MODE==='full')return fullMain(env,query,{context,loadCheckout});\n const repo=env.GITHUB_REPOSITORY,head=pr.head.sha,number=pr.number,runId=Number(env.GITHUB_RUN_ID),attempt=Number(env.GITHUB_RUN_ATTEMPT);"
+      },
+      {
+        "at": 48,
+        "before": " const run=get('actions/runs/'+runId),latestRun=latest();\n if(pending)return beginFullQuality({repo,head,number,runId,attempt,run,latestRun,pr:get('pulls/'+number)},query,prQualityContext);\n const current=()=>{",
+        "after": " const run=get('actions/runs/'+runId),latestRun=latest();\n if(pending)return beginFullQuality({repo,head,baseRef,tested:env.GITHUB_SHA,number,runId,attempt,run,latestRun,pr:get('pulls/'+number)},query,context);\n const current=()=>{"
+      },
+      {
+        "at": 55,
+        "before": " if(!current())return {state:'superseded'};\n const evidence={repo,head,number,base:pr.base.sha,tested:env.GITHUB_SHA,runId,attempt,run,latestRun,\n  mode:env.FULL_MODE,needs:JSON.parse(env.FULL_NEEDS),jobs:pages(`actions/runs/${runId}/jobs?filter=all&per_page=100`,'jobs'),\n  pr:get('pulls/'+number),target:get('git/ref/heads/develop').object?.sha,commit:get('commits/'+env.GITHUB_SHA)};\n let errors=env.FULL_MODE==='fast'?[]:['Unknown PR Quality mode'];",
+        "after": " if(!current())return {state:'superseded'};\n const evidence={repo,head,baseRef,number,base:pr.base.sha,tested:env.GITHUB_SHA,runId,attempt,run,latestRun,\n  mode:env.FULL_MODE,needs:JSON.parse(env.FULL_NEEDS),jobs:pages(`actions/runs/${runId}/jobs?filter=all&per_page=100`,'jobs'),\n  pr:get('pulls/'+number),target:get('git/ref/heads/'+baseRef).object?.sha,commit:get('commits/'+env.GITHUB_SHA)};\n let errors=env.FULL_MODE==='fast'?[]:['Unknown PR Quality mode'];"
+      },
+      {
+        "at": 67,
+        "before": " if(!current())return {state:'superseded'};\n evidence.run=get('actions/runs/'+runId);evidence.latestRun=latest();evidence.pr=get('pulls/'+number);evidence.target=get('git/ref/heads/develop').object?.sha;\n errors.push(...prFastErrors(evidence,{allowRunningAggregate:true}));\n const state=errors.length?'failure':'success';\n const written=JSON.parse(query('api','--method','POST',`repos/${repo}/statuses/${head}`,\n  '-f','state='+state,'-f','context='+prQualityContext,\n  '-f','description='+(errors.length?'PR quality unavailable: '+errors[0].slice(0,110):`Exact dual-platform Fast run ${runId}, attempt ${attempt}`),\n  '-f',`target_url=https://github.com/${repo}/actions/runs/${runId}`));\n if(written.state!==state||written.context!==prQualityContext)throw Error('PR quality status write readback differs');\n if(errors.length)throw Error(errors.join('\\n'));",
+        "after": " if(!current())return {state:'superseded'};\n evidence.run=get('actions/runs/'+runId);evidence.latestRun=latest();evidence.pr=get('pulls/'+number);evidence.target=get('git/ref/heads/'+baseRef).object?.sha;\n if(evidence.pr.base?.ref!==baseRef||baseRef!=='develop'&&evidence.pr.merge_commit_sha!==evidence.tested)return {state:'superseded'};\n errors.push(...prFastErrors(evidence,{allowRunningAggregate:true}));\n const state=errors.length?'failure':'success';\n // Version rules use the tested merge identity to avoid reusing a HEAD\n // status from a PR that targets a different branch.\n const statusSha=baseRef==='develop'?head:evidence.tested;\n const written=JSON.parse(query('api','--method','POST',`repos/${repo}/statuses/${statusSha}`,\n  '-f','state='+state,'-f','context='+context,\n  '-f','description='+(errors.length?'PR quality unavailable: '+errors[0].slice(0,110):`Exact dual-platform Fast run ${runId}, attempt ${attempt}`),\n  '-f',`target_url=https://github.com/${repo}/actions/runs/${runId}`));\n if(written.state!==state||written.context!==context)throw Error('PR quality status write readback differs');\n if(errors.length)throw Error(errors.join('\\n'));"
+      },
+      {
+        "at": 97,
+        "before": " if(env.GITHUB_EVENT_NAME==='workflow_run'&&(event.workflow_run?.event!=='pull_request'||event.workflow_run?.path!=='.github/workflows/quality.yml'||event.workflow_run?.repository?.id!==projectRepositoryId))return {state:'not-requested'};\n const pr=get(prefix+'/pulls/'+number);\n if(pr.state!=='open'||pr.merged||pr.base?.ref!=='develop'||pr.head?.sha!==expectedHead)return {state:'superseded'};\n const review=collectIndependentAiReview({api,prNumber:number,expectedHeadSha:expectedHead});\n if(review.conclusion!=='pass')throw Error(review.errors.join('\\n'));\n const ruleset=get(prefix+'/rulesets/25870651');\n const policyErrors=autoMergeErrors({repo,settings:hostedMergeSettings(repo,settings,query),pr,ruleset,nativeReview:review});\n if(mode==='publish'&&policyErrors.length)throw Error(policyErrors.join('\\n'));",
+        "after": " if(env.GITHUB_EVENT_NAME==='workflow_run'&&(event.workflow_run?.event!=='pull_request'||event.workflow_run?.path!=='.github/workflows/quality.yml'||event.workflow_run?.repository?.id!==projectRepositoryId))return {state:'not-requested'};\n const pr=get(prefix+'/pulls/'+number),baseRef=pr.base?.ref,versionTarget=isVersionPrTarget(baseRef);\n if(pr.state!=='open'||pr.merged||!isIndependentReviewTarget(baseRef)||pr.head?.sha!==expectedHead||\n  versionTarget&&env.GITHUB_EVENT_NAME!=='workflow_dispatch')return {state:'superseded'};\n const review=collectIndependentAiReview({api,prNumber:number,expectedHeadSha:expectedHead,expectedBaseRef:baseRef});\n if(review.conclusion!=='pass')throw Error(review.errors.join('\\n'));\n const ruleset=get(prefix+'/rulesets/25870651');\n const controlRef=versionTarget?get(prefix+'/git/ref/heads/develop'):null;\n const controlBase=controlRef?.ref==='refs/heads/develop'&&controlRef.object?.type==='commit'?controlRef.object.sha:undefined;\n const verifyPolicy=(repoSettings,candidate,policy,nativeReview)=>{\n  if(!versionTarget)return autoMergeErrors({repo,settings:hostedMergeSettings(repo,repoSettings,query),pr:candidate,ruleset:policy,nativeReview});\n  const errors=[];\n  if(policy?.id!==25870651||policy.target!=='branch'||policy.enforcement!=='active'||\n   !isDeepStrictEqual(policy.conditions?.ref_name,{include:['refs/heads/develop'],exclude:[]})||\n   !policy.rules?.some(rule=>rule.type==='pull_request')||!queueBypassActorsAllowed(policy,{allowAdministratorPullRequest:true}))\n   errors.push('Trusted develop review workflow protection could not be confirmed');\n  if(hasManualMergeLabel(candidate))errors.push('PR has a manual/blocked merge label');\n  return errors;\n };\n const policyErrors=verifyPolicy(settings,pr,ruleset,review);\n if(mode==='publish'&&policyErrors.length)throw Error(policyErrors.join('\\n'));"
+      },
+      {
+        "at": 120,
+        "before": " const sourceRun=get(prefix+'/actions/runs/'+Number(env.GITHUB_RUN_ID));\n const source=collectCloudGateSource({api,run:sourceRun,repo,head:review.head,base:review.base,ref:env.GITHUB_REF,bootstrap,coordinator:review.coordinator,reviewedBranch:pr.head.ref,installBaseSha:review.report.installBaseSha});\n const sourceErrors=source.errors;",
+        "after": " const sourceRun=get(prefix+'/actions/runs/'+Number(env.GITHUB_RUN_ID));\n const source=collectCloudGateSource({api,run:sourceRun,repo,head:review.head,base:review.base,baseRef,controlBase,ref:env.GITHUB_REF,bootstrap,coordinator:review.coordinator,reviewedBranch:pr.head.ref,installBaseSha:review.report.installBaseSha});\n const sourceErrors=source.errors;"
+      },
+      {
+        "at": 124,
+        "before": " if(bootstrap&&String(env.GITHUB_ACTOR_ID)!==String(review.coordinator.id))sourceErrors.push('Bootstrap execution actor differs from the signing coordinator');\n if(!bootstrap&&env.GITHUB_REF!=='refs/heads/'+settings.default_branch)sourceErrors.push('Cloud gate is not executing the trusted default branch');",
+        "after": " if(bootstrap&&String(env.GITHUB_ACTOR_ID)!==String(review.coordinator.id))sourceErrors.push('Bootstrap execution actor differs from the signing coordinator');\n if(versionTarget&&String(env.GITHUB_ACTOR_ID)!==String(review.coordinator.id))sourceErrors.push('Version review execution actor differs from the signing coordinator');\n if(!bootstrap&&env.GITHUB_REF!=='refs/heads/'+settings.default_branch)sourceErrors.push('Cloud gate is not executing the trusted default branch');"
+      },
+      {
+        "at": 128,
+        "before": " const legacyReview={repo,prNumber:number,reviewId:review.reviewId,reviewedHeadSha:review.head,reviewedBaseSha:review.base,conclusion:'pass',unresolved:[]};\n const collected=collectPrDelivery(repo,number,legacyReview,query,loadCheckout);\n const errors=verifyDelivery(collected.evidence);\n if(errors.length||collected.evidence.head!==review.head||collected.evidence.base!==review.base||collected.evidence.sourceTree!==review.tree)throw Error('Exact formal test evidence failed: '+errors.join('; '));\n if(env.GITHUB_EVENT_NAME==='workflow_run'&&(event.workflow_run.id!==collected.evidence.runId||event.workflow_run.run_attempt!==collected.evidence.attempt))return {state:'superseded'};\n const current=collectIndependentAiReview({api,prNumber:number,expectedHeadSha:review.head,expectedBaseSha:review.base,expectedTreeSha:review.tree});\n const policyNow=get(prefix+'/rulesets/25870651');",
+        "after": " const legacyReview={repo,prNumber:number,reviewId:review.reviewId,reviewedHeadSha:review.head,reviewedBaseSha:review.base,conclusion:'pass',unresolved:[]};\n if(versionTarget)legacyReview.reviewedBaseRef=baseRef;\n const collected=collectPrDelivery(repo,number,legacyReview,query,loadCheckout);\n const errors=verifyDelivery(collected.evidence);\n if(errors.length||collected.evidence.head!==review.head||collected.evidence.base!==review.base||collected.evidence.baseRef!==baseRef||\n  collected.evidence.tested!==review.mergeCommitSha||collected.evidence.sourceTree!==review.tree)throw Error('Exact formal test evidence failed: '+errors.join('; '));\n if(env.GITHUB_EVENT_NAME==='workflow_run'&&(event.workflow_run.id!==collected.evidence.runId||event.workflow_run.run_attempt!==collected.evidence.attempt))return {state:'superseded'};\n const current=collectIndependentAiReview({api,prNumber:number,expectedHeadSha:review.head,expectedBaseSha:review.base,expectedTreeSha:review.tree,expectedBaseRef:baseRef});\n const policyNow=get(prefix+'/rulesets/25870651');"
+      },
+      {
+        "at": 138,
+        "before": " const settingsNow=get('repositories/'+projectRepositoryId);\n const admissionErrors=autoMergeErrors({repo,settings:hostedMergeSettings(repo,settingsNow,query),pr:freshPr,ruleset:policyNow,nativeReview:current});\n if(!isDeepStrictEqual(pr.labels,freshPr.labels)||pr.changed_files!==freshPr.changed_files||mode==='publish'&&admissionErrors.length)throw Error('PR labels, files or native admission changed during evidence collection');\n if(!isDeepStrictEqual(current,review)||!isDeepStrictEqual(policyNow,ruleset)||settings.default_branch!==settingsNow.default_branch)throw Error('Review or native policy changed during evidence collection');\n const envelope={schemaVersion:1,kind:'native-ai-review-proof',mode,state:mode==='publish'?'pr_passed':'shadow_verified',repo,prNumber:number,head:review.head,base:review.base,nativeReview:review,nativePolicy:ruleset,sourceObservations:source.observations,preflight:collected.evidence,gate:{runId:Number(env.GITHUB_RUN_ID),attempt:Number(env.GITHUB_RUN_ATTEMPT),ref:env.GITHUB_REF,bootstrap},policyErrors};\n if(!release){mkdirSync(resolve(proofFile,'..'),{recursive:true});writeFileSync(proofFile,JSON.stringify(envelope,null,2)+'\\n');return {state:envelope.state,policyErrors};}",
+        "after": " const settingsNow=get('repositories/'+projectRepositoryId);\n const admissionErrors=verifyPolicy(settingsNow,freshPr,policyNow,current);\n if(!isDeepStrictEqual(pr.labels,freshPr.labels)||pr.changed_files!==freshPr.changed_files||mode==='publish'&&admissionErrors.length)throw Error('PR labels, files or native admission changed during evidence collection');\n if(!isDeepStrictEqual(current,review)||!isDeepStrictEqual(policyNow,ruleset)||settings.default_branch!==settingsNow.default_branch||\n  versionTarget&&!isDeepStrictEqual(controlRef,get(prefix+'/git/ref/heads/develop')))throw Error('Review or native policy changed during evidence collection');\n const envelope={schemaVersion:1,kind:'native-ai-review-proof',mode,state:mode==='publish'?'pr_passed':'shadow_verified',repo,prNumber:number,head:review.head,base:review.base,nativeReview:review,nativePolicy:ruleset,sourceObservations:{...source.observations,...(versionTarget?{controlRef}:{})},preflight:collected.evidence,gate:{runId:Number(env.GITHUB_RUN_ID),attempt:Number(env.GITHUB_RUN_ATTEMPT),ref:env.GITHUB_REF,bootstrap},policyErrors};\n if(!release){mkdirSync(resolve(proofFile,'..'),{recursive:true});writeFileSync(proofFile,JSON.stringify(envelope,null,2)+'\\n');return {state:envelope.state,policyErrors};}"
+      },
+      {
+        "at": 151,
+        "before": " const description=`AI review ${review.githubReviewId} [base:${review.base}] [proof:${artifactId}]`;\n const status=getStatusWrite(query,repo,review.head,description,runId);\n if(status.context!=='independent-review'||status.state!=='success'||status.creator?.id!==41898282)throw Error('Required independent-review status source/readback differs');\n return {state:'published',head:review.head,artifactId,reviewId:review.githubReviewId};\n}\nfunction getStatusWrite(query,repo,head,description,runId){return JSON.parse(query('api','--method','POST',`repos/${repo}/statuses/${head}`,'-f','state=success','-f','context=independent-review','-f','description='+description,'-f',`target_url=https://github.com/${repo}/actions/runs/${runId}`));}\nexport function independentReviewProofReady(result){",
+        "after": " const description=`AI review ${review.githubReviewId} [base:${review.base}] [proof:${artifactId}]`;\n // Version checks must not borrow develop's HEAD status or the other release\n // channel's status. Publish only for the exact tested merge of this target.\n const context=versionTarget?'independent-review-'+baseRef.split('/')[0]:'independent-review';\n const status=getStatusWrite(query,repo,versionTarget?review.mergeCommitSha:review.head,description,runId,context);\n if(status.context!==context||status.state!=='success'||status.creator?.id!==41898282)throw Error('Required independent-review status source/readback differs');\n return {state:'published',head:review.head,artifactId,reviewId:review.githubReviewId};\n}\nfunction getStatusWrite(query,repo,target,description,runId,context){return JSON.parse(query('api','--method','POST',`repos/${repo}/statuses/${target}`,'-f','state=success','-f','context='+context,'-f','description='+description,'-f',`target_url=https://github.com/${repo}/actions/runs/${runId}`));}\nexport function independentReviewProofReady(result){"
+      }
+    ],
+    "continuation": {
+      "path": "scripts/publish-pr-quality.mjs",
+      "beforeSha256": "e342f9b34225ed4aceca3060fd0a9e5c37e07906d37e4e6d8112e70e3bb7327b",
+      "beforeBlob": "9261de4dae0f3328b87fc1d5bdfbcf1673c11d10",
+      "afterSha256": "d06604457c43ef7272ebaac5b2fa94d81ab6ecbc10b204b5866dc35b030e079c",
+      "afterBlob": "e7e372876f314df0dc5f699f4d514d6eae6968b7",
+      "hunks": [
+        {
+          "at": 107,
+          "before": "  if(!versionTarget)return autoMergeErrors({repo,settings:hostedMergeSettings(repo,repoSettings,query),pr:candidate,ruleset:policy,nativeReview});",
+          "after": "  if(!versionTarget)return autoMergeErrors({repo,settings:hostedMergeSettings(repo,repoSettings,query),pr:candidate,ruleset:policy,nativeReview,independentReviewOnly:true});"
+        }
+      ]
+    }
+  },
+  {
+    "path": "tests/ci-impact.test.mjs",
+    "beforeSha256": "f0d58ccffc4236a6099ea118901acd2079cc7091b9bb8c9461dc5c486e3ccc93",
+    "afterSha256": "a79e5b5ec5348649410205d85ac07e4f3aa4010c9ff9aeb1f6a5f91d1a42f877",
+    "hunks": [
+      {
+        "at": 19,
+        "before": "  assert.deepEqual(impact(['scripts/value.mjs'], () => sources, event, timing).js, ['tests/value.test.mjs']);\n});",
+        "after": "  assert.deepEqual(impact(['scripts/value.mjs'], () => sources, event, timing).js, ['tests/value.test.mjs']);\n});\n\ntest('low-risk changes use Fast on develop, release and hotfix targets', () => {\n  for (const base of ['develop', 'release/v2.2.0', 'hotfix/v2.1.2']) {\n    assert.equal(impact(['scripts/value.mjs'], sources, {...event, base}, timing).mode, 'fast', base);\n    assert.equal(impact(['.github/workflows/quality.yml'], sources, {...event, base}, timing).mode, 'full', base);\n    assert.equal(impact(['scripts/value.mjs'], sources, {...event, base, forceFull: true}, timing).mode, 'full', base);\n  }\n  assert.equal(impact(['scripts/value.mjs'], sources, {...event, base: 'master'}, timing).mode, 'full');\n});"
+      }
+    ]
+  },
+  {
+    "path": "tests/full-quality.test.mjs",
+    "beforeSha256": "fbde3453f819e66953c18dd963d4e56ecea667c80e26f2ba4837878a574bc5ef",
+    "afterSha256": "d3b0523afed987cdb8ed4e2e83cb359e3d324b86314b3d0225ac0e015e4dbbbb",
+    "hunks": [
+      {
+        "at": 230,
+        "before": " const physical=readFileSync('.github/workflows/quality.yml','utf8').replaceAll('\\r\\n','\\n');\n assert.match(physical,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n assert.match(physical,/permissions:\\n  contents: read/);",
+        "after": " const physical=readFileSync('.github/workflows/quality.yml','utf8').replaceAll('\\r\\n','\\n');\n const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\\r\\n','\\n');\n for(const source of [physical,licenses])\n  assert.match(source,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*', 'hotfix\\/\\*\\*'\\]/);\n assert.match(physical,/permissions:\\n  contents: read/);"
+      }
+    ]
+  },
+  {
+    "path": "tests/pr-quality-evidence.test.mjs",
+    "beforeSha256": "cd94791ae4a0349f17c23229b42e2488659a36d45d3de282e2ee49b140925279",
+    "afterSha256": "d4b2549a786dfdf7f5464747cd1b55ff1b6f0664b74d22587665b3622727d749",
+    "hunks": [
+      {
+        "at": 217,
+        "before": "   if(endpoint.endsWith('/dispatches'))return '';\n   const status={id:++statusId,state:args.find(a=>a.startsWith('state=')).slice(6),context:args.find(a=>a.startsWith('context=')).slice(8),\n    description:args.find(a=>a.startsWith('description='))?.slice(12)};",
+        "after": "   if(endpoint.endsWith('/dispatches'))return '';\n   const status={id:++statusId,commitEndpoint:endpoint,state:args.find(a=>a.startsWith('state=')).slice(6),context:args.find(a=>a.startsWith('context=')).slice(8),\n    description:args.find(a=>a.startsWith('description='))?.slice(12)};"
+      },
+      {
+        "at": 228,
+        "before": "   ...(state.merged?{state:'closed',merged:true,merge_commit_sha:sha('e')}:{auto_merge:state.armed?{merge_method:'squash'}:null})});\n  if(endpoint.endsWith('/git/ref/heads/develop'))return JSON.stringify({ref:'refs/heads/develop',object:{type:'commit',sha:e.target}});\n  if(endpoint.endsWith('/commits/'+e.tested))return JSON.stringify(e.commit);",
+        "after": "   ...(state.merged?{state:'closed',merged:true,merge_commit_sha:sha('e')}:{auto_merge:state.armed?{merge_method:'squash'}:null})});\n  if(endpoint.includes('/git/ref/heads/'))return JSON.stringify({ref:`refs/${endpoint.slice(endpoint.indexOf('heads/'))}`,object:{type:'commit',sha:e.target}});\n  if(endpoint.endsWith('/commits/'+e.tested))return JSON.stringify(e.commit);"
+      },
+      {
+        "at": 260,
+        "before": " };\n state.publish=()=>{\n  const eventFile=join(dir,'event.json');writeFileSync(eventFile,JSON.stringify({pull_request:e.pr}));",
+        "after": " };\n state.publish=({pending=false}={})=>{\n  const eventFile=join(dir,'event.json');writeFileSync(eventFile,JSON.stringify({pull_request:e.pr}));"
+      },
+      {
+        "at": 265,
+        "before": "    impact:{result:'success'},rules:{result:full?'success':'skipped'},fast:{result:full?'skipped':'success'},\n    presentation:{result:'success'},'engineering-posix':{result:'success'}})},query,{loadCheckout:state.load});\n };",
+        "after": "    impact:{result:'success'},rules:{result:full?'success':'skipped'},fast:{result:full?'skipped':'success'},\n    presentation:{result:'success'},'engineering-posix':{result:'success'}})},query,{pending,loadCheckout:state.load});\n };"
+      },
+      {
+        "at": 295,
+        "before": " }finally{m.cleanup();}\n});",
+        "after": " }finally{m.cleanup();}\n});\n\ntest('release and hotfix pending, Fast and Full statuses bind the exact tested merge',()=>{\n for(const baseRef of ['release/v2.2.0','hotfix/v2.1.2'])for(const full of [false,true]){\n  const m=lifecycle({full});\n  try{\n   m.e.pr.base.ref=baseRef;\n   m.e.run.pull_requests[0].base={ref:baseRef};\n   m.running();m.publish({pending:true});m.publish();\n   assert.deepEqual(m.writes.map(status=>[status.state,status.context,status.commitEndpoint]),[\n    ['pending','pr-quality-version',`repos/${repo}/statuses/${m.e.tested}`],\n    ['success','pr-quality-version',`repos/${repo}/statuses/${m.e.tested}`],\n   ]);\n  }finally{m.cleanup();}\n }\n});\n\ntest('version Full refuses a fresh Draft or missing readiness after immutable receipt download',()=>{\n for(const change of [pr=>pr.draft=true,pr=>delete pr.draft]){\n  const m=lifecycle({full:true});\n  try{\n   m.e.pr.base.ref='release/v2.2.0';\n   m.e.run.pull_requests[0].base={ref:m.e.pr.base.ref};\n   m.afterDownload=()=>change(m.e.pr);\n   m.running();m.publish({pending:true});\n   assert.throws(()=>m.publish(),/Version Full requires a ready PR/);\n   assert.deepEqual(m.writes.map(status=>status.state),['pending','failure']);\n  }finally{m.cleanup();}\n }\n});\n\ntest('a retargeted or unlinked version run cannot publish success on the same HEAD and BASE SHAs',()=>{\n for(const full of [false,true])for(const mismatch of ['retarget','unlinked']){\n  const m=lifecycle({full});\n  try{\n   m.e.pr.base.ref='release/v2.2.0';\n   m.e.run.pull_requests[0].base={ref:mismatch==='retarget'?m.e.pr.base.ref:'hotfix/v2.1.2'};\n   if(mismatch==='retarget')m.afterDownload=()=>{m.e.pr.base.ref='hotfix/v2.1.2';};\n   m.running();\n   try{m.publish();}catch(error){assert.match(error.message,/Stale or invalid/);}\n   assert(!m.writes.some(status=>status.state==='success'),`${mismatch} ${full?'Full':'Fast'}`);\n  }finally{m.cleanup();}\n }\n});"
+      }
+    ],
+    "continuation": {
+      "path": "tests/pr-quality-evidence.test.mjs",
+      "beforeSha256": "d4b2549a786dfdf7f5464747cd1b55ff1b6f0664b74d22587665b3622727d749",
+      "beforeBlob": "6017ff353414527c68695b7985e689fa8356c47d",
+      "afterSha256": "11a2a5674f4881ce762eb85883078d252787fde3e4bf70afee8e9b71f4faf898",
+      "afterBlob": "24f370efdf2f33cad07651d5d02b40017b181d5a",
+      "hunks": [
+        {
+          "at": 430,
+          "before": "",
+          "after": "\ntest('the combined integration reader restores the exact intent predecessor in both checkout formats', async () => {\n const {beforeIntegrationPrTargets} = await import('./helpers/integration-pr-targets-source.mjs');\n const {createHash} = await import('node:crypto');\n const path = 'tests/helpers/integrated-ci-source.mjs';\n const lf = readFileSync(path, 'utf8').replaceAll('\\r\\n', '\\n');\n const earlier = beforeIntegrationPrTargets(path, lf);\n assert.equal(createHash('sha256').update(earlier).digest('hex'),\n  '7cbfa460bd749d564678cf192532326cf70398cba8de5e050c67142ba337609a');\n assert.equal(beforeIntegrationPrTargets(path, lf.replaceAll('\\n', '\\r\\n')), earlier.replaceAll('\\n', '\\r\\n'));\n for (const changed of [lf + ' ', lf.replace('\\n', '\\r\\n'), lf.replace('\\n', '\\r')])\n  assert.equal(beforeIntegrationPrTargets(path, changed), changed);\n assert.equal(beforeIntegrationPrTargets('tests/other-source.mjs', lf), lf);\n});\n"
+        }
+      ],
+      "continuation": {
+        "path": "tests/pr-quality-evidence.test.mjs",
+        "beforeSha256": "11a2a5674f4881ce762eb85883078d252787fde3e4bf70afee8e9b71f4faf898",
+        "afterSha256": "128fd3de9c9e31f42e220597faf439f98c025212f1b3ce7cc4a2b4107c198604",
+        "beforeBlob": "24f370efdf2f33cad07651d5d02b40017b181d5a",
+        "afterBlob": "d596410dd305f7c10422d575adbb61842599a2e3",
+        "hunks": [
+          {
+            "at": 1,
+            "before": "import assert from 'node:assert/strict';\nimport {mkdtempSync,writeFileSync,rmSync,readFileSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {join} from 'node:path';",
+            "after": "import assert from 'node:assert/strict';\nimport {mkdtempSync,writeFileSync,rmSync,readFileSync,realpathSync} from 'node:fs';\nimport {tmpdir} from 'node:os';\nimport {spawnSync} from 'node:child_process';\nimport {fileURLToPath} from 'node:url';\nimport {join} from 'node:path';"
+          },
+          {
+            "at": 10,
+            "before": "import {collectPrDelivery,collectMergedDelivery,verifyDelivery,verifyAutoMergeArm,verifyMergedDelivery,checkoutReceipt,currentFullQualityJobs} from '../scripts/verify-delivery.mjs';\nimport {projectRepositoryId} from '../scripts/repository-identity.mjs';",
+            "after": "import {collectPrDelivery,collectMergedDelivery,verifyDelivery,verifyAutoMergeArm,verifyMergedDelivery,checkoutReceipt,currentFullQualityJobs} from '../scripts/verify-delivery.mjs';\nimport * as branchCloseout from '../scripts/branch-closeout.mjs';\nimport {projectRepositoryId} from '../scripts/repository-identity.mjs';"
+          },
+          {
+            "at": 447,
+            "before": "",
+            "after": "\nfunction branchCloseoutFixture(delivery) {\n const names={origin:delivery?.repo??'FurinyaWorks/Slay-the-Heavens','fork-a':'FurinyaDev/Slay-the-Heavens-Fork-A',\n  'fork-b':'v5g95m7t8m-max/Slay-the-Heavens-Fork-B'};\n const ids={origin:1429751262,'fork-a':1460097312,'fork-b':1460133275};\n const repositories=Object.fromEntries(Object.entries(names).map(([remote,full_name])=>[remote,\n  {full_name,id:ids[remote],default_branch:'develop',fork:remote!=='origin',parent:{id:ids.origin}}]));\n const head=delivery?.pr.head.sha??sha('a'),merge=delivery?.pr.merge_commit_sha??sha('b'),develop=sha('c');\n const branch=delivery?.pr.head.ref??'fix/source',preflight='ci/full/'+branch.slice(branch.indexOf('/')+1);\n const fullRef='refs/heads/'+branch,preflightRef='refs/heads/'+preflight;\n const pr=delivery?.pr??{number:17,state:'closed',merged:true,merge_commit_sha:merge,changed_files:1,\n  head:{ref:branch,sha:head,repo:repositories.origin},base:{ref:'develop',repo:repositories.origin},\n  body:`Backlog: none\\nCloseout-ref: ${names['fork-a']}:${branch}@${head}\\nCloseout-ref: ${names['fork-b']}:${preflight}@${head}`};\n const commit=delivery?.commit??{sha:merge,parents:[{sha:develop}],commit:{tree:{sha:'e'.repeat(40)}}};\n const state={pr,commit,sourceCommit:head,retained:head,protect:false,backlogDirty:'',\n  developReads:0,newDevelop:null,otherRun:false,activeRunScope:null,localBranch:fullRef,localHead:head,inFlight:false,openPRs:[],works:[],dirty:'',pushes:[],removals:[],\n  pushRace:null,records:[],changedFiles:[{filename:'scripts/change.mjs'}]};\n const remotes=new Map([['origin '+fullRef,head],['fork-a '+fullRef,head],['fork-b '+preflightRef,head],\n  ['origin refs/heads/develop',develop]]);\n const evidence=delivery??{repo:names.origin,pr,commit};\n const args={evidence:{...structuredClone(evidence),state:'merged_passed'},backlog:{state:'backlog_synced',taskIds:[]},\n  refs:['origin/'+branch,'fork-a/'+branch,'fork-b/'+preflight]};\n const api=(...parts)=>{\n  const path=parts.at(-1);\n  if(path.startsWith('repositories/'))return Object.values(repositories).find(repo=>'repositories/'+repo.id===path);\n  if(path.endsWith('/pulls/'+pr.number))return state.pr;\n  if(path.endsWith('/git/commits/'+merge))return {...state.commit,tree:state.commit.commit.tree};\n  if(path.endsWith('/git/commits/'+head))return{sha:state.sourceCommit};\n  if(path.includes('/pulls/'+pr.number+'/files?'))return[state.changedFiles];\n  if(path.includes('/compare/'))return{base_commit:{sha:merge},merge_base_commit:{sha:merge},status:'ahead'};\n  if(path.includes('/branches/'))return{name:decodeURIComponent(path.split('/branches/').at(-1)),\n   commit:{sha:head},protected:state.protect};\n  if(path.includes('/actions/runs?')){\n   if(state.activeRunScope?.(path))return {total_count:1,workflow_runs:[\n    {head_branch:branch,head_sha:head,status:'queued'}]};\n   if(state.otherRun&&!path.includes('&head_sha='))return{total_count:1,workflow_runs:[\n     {head_branch:branch,head_sha:'d'.repeat(40),status:'in_progress'}]};\n   return state.inFlight?{total_count:1,workflow_runs:[{head_branch:branch,head_sha:head,status:'queued'}]}:\n    {total_count:0,workflow_runs:[]};\n  }\n  if(path.includes('/pulls?'))return path.includes(names['fork-b'])?[state.openPRs]:[[]];\n  throw Error('Unexpected API request '+path);\n };\n const git=(...parts)=>{\n  const [cmd,a,b]=parts;\n  if(cmd==='remote')return 'https://github.com/'+names[parts.at(-1)]+'.git\\n';\n  if(cmd==='rev-parse'&&a==='HEAD')return develop+'\\n';\n  if(cmd==='rev-parse'&&a==='--show-toplevel')return process.cwd()+'\\n';\n  if(cmd==='status'&&parts.at(-1)===':(top)backlog')return state.backlogDirty;\n  if(cmd==='check-ref-format')return '';\n  if(cmd==='ls-remote'){\n   const oid=b==='refs/heads/develop'&&++state.developReads>1&&state.newDevelop?state.newDevelop:\n    b==='refs/pull/'+pr.number+'/head'?state.retained:remotes.get(a+' '+b);\n   return oid?oid+'\\t'+b+'\\n':'';\n  }\n  if(cmd==='worktree'&&a==='list')return [\n   ['worktree '+process.cwd(),'HEAD '+develop,'branch refs/heads/work','',''].join('\\0'),\n   ...state.works.map(path=>['worktree '+path,'HEAD '+state.localHead,'branch '+state.localBranch,'',''].join('\\0'))\n  ].join('');\n  if(cmd==='worktree'&&a==='remove'){assert.equal(parts.length,3);state.removals.push(b);rmSync(b,{recursive:true});return '';}\n  if(cmd==='-C'&&b==='status'){assert.ok(parts.includes('--ignored=matching'));return state.dirty;}\n  if(cmd==='push'){\n   const remote=parts.at(-2),ref=parts.at(-1).slice(1),current=remotes.get(remote+' '+ref);\n   assert.ok(parts.includes('--force-with-lease='+ref+':'+current));\n   if(state.pushRace){\n    remotes.set(remote+' '+ref,state.pushRace);\n    throw Error('remote rejected stale deletion');\n   }\n   state.pushes.push([remote,ref]);remotes.delete(remote+' '+ref);return '';\n  }\n  throw Error('Unexpected Git command '+parts.join(' '));\n };\n const adapters={api,git,...(delivery?{}:{verify:evidence=>({state:evidence.state})}),\n  readRecords:()=>state.records};\n return{args,state,remotes,head,fullRef,preflightRef,pr,names,adapters,\n  run:overrides=>branchCloseout.runCloseout({...args,...overrides},adapters)};\n\n}\n\ntest('merged branch closeout dry run and apply bind exact owned refs and read back remote state',()=>{\n const f=branchCloseoutFixture();\n assert.deepEqual(f.run().refs.map(row=>row.status),['eligible','eligible','eligible']);\n assert.deepEqual(f.state.pushes,[]);\n assert.deepEqual(f.run({apply:true}).refs.map(row=>row.status),['deleted','deleted','deleted']);\n assert.deepEqual(f.state.pushes,[['origin',f.fullRef],['fork-a',f.fullRef],['fork-b',f.preflightRef]]);\n assert.deepEqual(f.run({apply:true}).refs.map(row=>row.status),['already-absent','already-absent','already-absent']);\n});\n\ntest('merged branch closeout preserves exact refs used as open PR heads, bases or by queued workflows',()=>{\n const f=branchCloseoutFixture();\n f.state.openPRs=[{state:'open',head:{repo:null,ref:'ci/full/source'},\n  base:{repo:{full_name:f.names['fork-a']},ref:'fix/source'}}];\n assert.deepEqual(f.run().refs.map(row=>row.status),[\n  'eligible','retained: open PR uses this head or base','retained: open PR uses this head or base']);\n f.state.inFlight=true;\n assert.equal(f.run().refs[0].status,'retained: workflow active or unverified');\n f.state.protect=true;\n assert.equal(f.run().refs[0].status,'retained: branch protected or changed');\n f.remotes.set('origin '+f.fullRef,'d'.repeat(40));\n assert.equal(f.run().refs[0].status,'retained: remote HEAD changed');\n assert.deepEqual(f.state.pushes,[]);\n});\n\ntest('merged branch closeout binds the Backlog receipt to actual PR changes and task state',()=>{\n const f=branchCloseoutFixture();\n assert.throws(()=>f.run({apply:true,backlog:{state:'backlog_synced',taskIds:['TASK-9']}}),/receipt does not match/);\n f.state.changedFiles=[{filename:'backlog/tasks/task-9 - recorded-work.md'}];\n assert.throws(()=>f.run({apply:true}),/pending actions or invalid records/);\n f.state.pr.body=f.state.pr.body.replace('Backlog: none','Backlog: TASK-9=continue');\n const backlog={state:'backlog_synced',taskIds:['TASK-9']};\n assert.throws(()=>f.run({apply:true,backlog}),/declaration changed/);\n f.args.evidence.pr.body=f.state.pr.body;\n assert.throws(()=>f.run({apply:true,backlog}),/pending actions or invalid records/);\n const merge=f.pr.merge_commit_sha;\n f.state.records=[{id:'TASK-9',location:'tasks',status:'In Progress',acCount:2,acCompleted:1,\n  source:`[delivery:${merge}] continue PR #17; remaining AC: 1.`}];\n assert.deepEqual(f.run({backlog}).refs.map(row=>row.status),['eligible','eligible','eligible']);\n assert.deepEqual(f.state.pushes,[]);\n});\n\ntest('merged branch closeout fails closed for incomplete evidence, undeclared forks and other refs',()=>{\n const f=branchCloseoutFixture();\n assert.throws(()=>f.run({backlog:{state:'pending'},apply:true}),/Backlog closeout required/);\n assert.throws(()=>f.run({refs:['origin/master'],apply:true}),/outside this slice/);\n f.state.pr.body=f.state.pr.body.split('\\n')[0];\n assert.throws(()=>f.run({apply:true}),/no exact delivery ownership declaration/);\n f.state.retained=null;\n assert.throws(()=>f.run({apply:true}),/Original source is not retained/);\n assert.deepEqual(f.state.pushes,[]);\n});\n\ntest('merged branch closeout preserves work published between inspection and leased deletion',()=>{\n const f=branchCloseoutFixture();\n f.state.pushRace='d'.repeat(40);\n assert.equal(f.run({apply:true,refs:[f.args.refs[0]]}).refs[0].status,'retained: remote HEAD changed');\n assert.equal(f.remotes.get('origin '+f.fullRef),f.state.pushRace);\n assert.deepEqual(f.state.pushes,[]);\n});\n\ntest('merged branch closeout leaves any local worktree unless it is explicitly owned and clean',t=>{\n const f=branchCloseoutFixture(),root=realpathSync(mkdtempSync(join(tmpdir(),'sth-branch-closeout-')));\n t.after(()=>rmSync(root,{recursive:true,force:true}));\n assert.throws(()=>f.run({apply:true,worktree:join(root,'missing')}),/worktree missing/);\n assert.deepEqual(f.state.pushes,[]);\n f.state.works=[root];\n assert.deepEqual(f.run({apply:true}).refs.slice(0,2).map(row=>row.status),[\n  'retained: local worktree uses this branch','retained: local worktree uses this branch']);\n f.state.pushes.length=0;\n f.state.dirty='!! build/\\n';\n assert.throws(()=>f.run({apply:true,worktree:root}),/ignored changes/);\n assert.deepEqual(f.state.pushes,[]);\n f.state.dirty='';\n assert.equal(f.run({worktree:root}).worktree,'eligible');\n assert.equal(f.run({apply:true,worktree:root}).worktree,'removed');\n assert.deepEqual(f.state.removals,[root]);\n f.state.works=[];\n assert.equal(f.run({apply:true,worktree:root}).worktree,'already-absent');\n});\n\ntest('closeout rejects a live squash parent or tree different from the delivery receipt',()=>{\n const f=branchCloseoutFixture();\n f.state.commit.parents=[{sha:'e'.repeat(40)}];\n assert.throws(()=>f.run(),/Actual squash differs/);\n f.state.commit=structuredClone(f.args.evidence.commit);\n f.state.commit.commit.tree.sha='f'.repeat(40);\n assert.throws(()=>f.run(),/Actual squash differs/);\n});\n\ntest('closeout rejects a retained ref whose original Git object cannot be read',()=>{\n const f=branchCloseoutFixture();\n f.state.sourceCommit=null;\n assert.throws(()=>f.run(),/Original source is not retained/);\n});\n\ntest('closeout rejects uncommitted Backlog identity on the correct checkout',()=>{\n const f=branchCloseoutFixture();\n f.state.backlogDirty='?? backlog/tasks/task-1.md\\n';\n assert.throws(()=>f.run(),/Backlog checkout has uncommitted/);\n});\n\ntest('closeout retains a reused branch with an active job for a different head',()=>{\n const f=branchCloseoutFixture();\n f.state.otherRun=true;\n assert.equal(f.run({refs:[f.args.refs[0]]}).refs[0].status,'retained: workflow active or unverified');\n assert.deepEqual(f.state.pushes,[]);\n});\n\ntest('closeout revalidates develop after inspection before a leased action',()=>{\n const f=branchCloseoutFixture();\n f.state.newDevelop='d'.repeat(40);\n assert.throws(()=>f.run({apply:true}),/Develop changed before cleanup/);\n assert.deepEqual(f.state.pushes,[]);\n});\n\ntest('candidate cleanup checks origin workflows even after the remote ref disappears',t=>{\n const f=branchCloseoutFixture(),root=realpathSync(mkdtempSync(join(tmpdir(),'sth-closeout-workflow-')));\n t.after(()=>rmSync(root,{recursive:true,force:true}));\n const refs=[f.args.refs[2]];\n f.state.activeRunScope=path=>path.includes(f.names.origin)&&path.includes('branch=fix%2Fsource');\n assert.equal(f.run({refs}).refs[0].status,'retained: workflow active or unverified');\n f.remotes.delete('fork-b '+f.preflightRef);\n f.state.activeRunScope=path=>path.includes(f.names.origin)&&path.includes('head_sha='+f.head);\n f.state.works=[root];\n const absent=f.run({refs,worktree:root});\n assert.equal(absent.refs[0].status,'retained: workflow active or unverified');\n assert.equal(absent.worktree,'retained');\n assert.deepEqual(f.state.removals,[]);\n});\n\ntest('a Fork preflight ref cannot bypass the known source worktree',t=>{\n const f=branchCloseoutFixture(),root=realpathSync(mkdtempSync(join(tmpdir(),'sth-closeout-source-')));\n t.after(()=>rmSync(root,{recursive:true,force:true}));\n f.state.works=[root];\n f.state.dirty=' M scripts/change.mjs\\n';\n const refs=[f.args.refs[2]];\n assert.equal(f.run({refs}).refs[0].status,'retained: local worktree uses this branch');\n assert.throws(()=>f.run({refs,worktree:root}),/ignored changes/);\n f.state.localBranch='refs/heads/fix/unrelated';\n assert.equal(f.run({refs}).refs[0].status,'eligible');\n f.state.localHead='0'.repeat(40);\n assert.throws(()=>f.run({refs}),/Unknown linked worktree HEAD/);\n assert.deepEqual(f.state.pushes,[]);\n});\n\ntest('branch closeout requires the real merged delivery contract for PR-only work',t=>{\n const m=lifecycle();\n t.after(m.cleanup);\n m.e.pr.body+='\\nBacklog: none';\n const proof=authorizeFast(m);\n m.merged=true;\n const evidence=collectMergedDelivery(repo,m.e.number,proof,m.query,m.load);\n assert.equal(verifyMergedDelivery(evidence).state,'merged_passed');\n const f=branchCloseoutFixture(evidence),refs=[f.args.refs[0]];\n assert.equal(f.run({refs}).refs[0].status,'eligible');\n const prOnly={...evidence,state:'merged_passed'};\n for(const field of ['queueFull','run','currentRun','jobs','checkout','checkoutArtifact'])delete prOnly[field];\n assert.equal(verifyMergedDelivery(prOnly).state,'merged_pending');\n assert.throws(()=>f.run({evidence:prOnly,refs,apply:true}),/Verified merged delivery and Backlog closeout required/);\n assert.throws(()=>branchCloseout.closeoutVerifiedDelivery({...f.args,evidence:prOnly},f.adapters),\n  /Verified merged delivery and Backlog closeout required/);\n assert.deepEqual(f.state.pushes,[]);\n});\n\ntest('verified delivery automatically dry-runs the exact refs before applying',()=>{\n const f=branchCloseoutFixture();\n const result=branchCloseout.closeoutVerifiedDelivery(f.args,f.adapters);\n assert(result.apply);\n assert.deepEqual(result.refs.map(row=>row.ref),f.args.refs);\n assert.deepEqual(result.refs.map(row=>row.status),['deleted','deleted','deleted']);\n assert.deepEqual(f.state.pushes,[['origin',f.fullRef],['fork-a',f.fullRef],['fork-b',f.preflightRef]]);\n assert.equal(branchCloseout.closeoutVerifiedDelivery(f.args,f.adapters),null);\n\n const raced=branchCloseoutFixture();\n raced.state.activeRunScope=()=>raced.state.developReads>1;\n const blocked=branchCloseout.closeoutVerifiedDelivery(raced.args,raced.adapters);\n assert(blocked.apply);\n assert(blocked.refs.every(row=>row.status==='retained: workflow active or unverified'));\n assert.deepEqual(raced.state.pushes,[]);\n});\n\ntest('automatic delivery closeout preserves the slice when its dry run is blocked',()=>{\n const f=branchCloseoutFixture();\n f.state.protect=true;\n const result=branchCloseout.closeoutVerifiedDelivery(f.args,f.adapters);\n assert.equal(result.apply,false);\n assert(result.refs.every(row=>row.status==='retained: branch protected or changed'));\n assert.deepEqual(f.state.pushes,[]);\n});\n\ntest('automatic closeout emits a fixed diagnostic and manual mode retains details',t=>{\n const dir=mkdtempSync(join(tmpdir(),'sth-closeout-output-'));\n t.after(()=>rmSync(dir,{recursive:true,force:true}));\n const cli=new URL('../scripts/branch-closeout.mjs',import.meta.url);\n const evidence=join(dir,'missing-proof-with-sensitive-context.json');\n const run=(...args)=>spawnSync(process.execPath,[fileURLToPath(cli),evidence,...args],{encoding:'utf8'});\n const automatic=run('--automatic');\n assert.equal(automatic.status,1);\n assert.equal(automatic.stdout,'');\n assert.equal(automatic.stderr,'Branch closeout pending\\n');\n const manual=run('--ref','origin/fix/source');\n assert.equal(manual.status,1);\n assert.match(manual.stderr,/missing-proof-with-sensitive-context/);\n writeFileSync(evidence,JSON.stringify({pr:{head:{ref:'archive/preserved'}}}));\n writeFileSync(join(dir,'backlog.json'),'{}');\n const silent=run('--automatic');\n assert.equal(silent.status,0);\n assert.equal(silent.stdout+silent.stderr,'');\n});\n"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "tests/quick-feedback.test.mjs",
+    "beforeSha256": "150a0789fa8497ec777f037c4f78d24781149fa67945bebb11c46ed578f69951",
+    "afterSha256": "d3ae2ecf30848982f8a162e3dd6bb8f0d0393dbedb90961abe70dadd2f8c6c9b",
+    "hunks": [
+      {
+        "at": 338,
+        "before": " const workflow=beforeForkPush('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml','utf8')).replaceAll('\\r\\n','\\n');\n const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\\r\\n','\\n');\n for(const source of [workflow,licenses])assert.match(source,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);",
+        "after": " const workflow=beforeForkPush('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml','utf8')).replaceAll('\\r\\n','\\n');\n const licenses=beforeForkPush('.github/workflows/licenses.yml',readFileSync('.github/workflows/licenses.yml','utf8')).replaceAll('\\r\\n','\\n');\n for(const source of [workflow,licenses])assert.match(source,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);"
+      },
+      {
+        "at": 368,
+        "before": " const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\\r\\n','\\n');\n assert.doesNotMatch(licenses,/^  admission:|needs: admission|draft == false/m);\n assert.deepEqual([...licenses.slice(licenses.indexOf('\\njobs:\\n')).matchAll(/^  ([\\w-]+):$/gm)].map(m=>m[1]),['inventory','independent-ai-review','cancel-obsolete-queue']);",
+        "after": " const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\\r\\n','\\n');\n const inventory=licenses.split('  inventory:\\n')[1].split('  independent-ai-review:\\n')[0];\n assert.doesNotMatch(licenses,/^  admission:|needs: admission/m);\n assert.doesNotMatch(inventory,/draft == false/);\n assert.deepEqual([...licenses.slice(licenses.indexOf('\\njobs:\\n')).matchAll(/^  ([\\w-]+):$/gm)].map(m=>m[1]),['inventory','independent-ai-review','cancel-obsolete-queue']);"
+      }
+    ]
+  },
+  {
+    "path": "tests/release-performance-verification.test.mjs",
+    "beforeSha256": "7d4b9ed0ab6176504f6636047bbba3119637b7bcb0227411e4468388ec5d2b91",
+    "afterSha256": "88f80e0a3784d772b6bf00e113200350032ab9dde0a9a20145ef7a2ffb7cae98",
+    "hunks": [
+      {
+        "at": 11,
+        "before": "import {beforeHotfixPublicationGate, hotfixPublicationGate} from './helpers/release-ci-workflow.mjs';\n",
+        "after": "import {beforeHotfixPublicationGate, hotfixPublicationGate} from './helpers/release-ci-workflow.mjs';\nimport {beforeIntegrationPrTargets} from './helpers/integration-pr-targets-source.mjs';\n"
+      },
+      {
+        "at": 149,
+        "before": "  assert.equal(quality.split(hotfixPublicationGate).length, 2);\n  assert(!beforeHotfixPublicationGate(quality).includes('verify-hotfix-pr'));\n  assert.equal(beforeHotfixPublicationGate(quality + hotfixPublicationGate), quality + hotfixPublicationGate);\n});",
+        "after": "  assert.equal(quality.split(hotfixPublicationGate).length, 2);\n  const historicalQuality = source => beforeHotfixPublicationGate(beforeIntegrationPrTargets('.github/workflows/quality.yml', source));\n  assert(!historicalQuality(quality).includes('verify-hotfix-pr'));\n  assert.equal(historicalQuality(quality + hotfixPublicationGate), quality + hotfixPublicationGate);\n});"
+      }
+    ]
+  },
+  {
+    "path": "scripts/arm-auto-merge.mjs",
+    "beforeSha256": "f9bb0f3615be546dec27376c8acf3ac139fe1e4d0632c5a6b8f1bb1fd4d88248",
+    "afterSha256": "0be36b3c4401d49c39927594163bbcf7fa14e66154e25da5f0c71cb2be004239",
+    "hunks": [
+      {
+        "at": 6,
+        "before": "import {projectRepositoryId,currentProjectRepository,projectRepositoryMatches} from './repository-identity.mjs';\nimport {collectIndependentAiReview,parseIndependentAiReview,independentAiReportErrors,INDEPENDENT_AI_REVIEW_MARKER,TRUSTED_REVIEW_COORDINATOR_IDS} from './independent-ai-review.mjs';\nexport {parseDependencies} from './independent-ai-review.mjs';",
+        "after": "import {projectRepositoryId,currentProjectRepository,projectRepositoryMatches} from './repository-identity.mjs';\nimport {branchRefPath,collectIndependentAiReview,isIndependentReviewTarget,isVersionPrTarget,parseIndependentAiReview,independentAiReportErrors,INDEPENDENT_AI_REVIEW_MARKER,TRUSTED_REVIEW_COORDINATOR_IDS} from './independent-ai-review.mjs';\nexport {parseDependencies} from './independent-ai-review.mjs';"
+      },
+      {
+        "at": 10,
+        "before": "export const requiredContexts=['check','presentation','engineering-posix','inventory',reviewContext,'pr-quality'];\nconst validSha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);",
+        "after": "export const requiredContexts=['check','presentation','engineering-posix','inventory',reviewContext,'pr-quality'];\nexport const hasManualMergeLabel=pr=>(pr?.labels??[]).some(label=>\n ['hold','blocked','do-not-merge','manual-merge','merge:manual','risk:critical'].includes((typeof label==='string'?label:label.name)?.toLowerCase()));\nconst validSha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);"
+      },
+      {
+        "at": 34,
+        "before": " if(pr?.state!=='open'||pr.merged||pr.draft||pr.mergeable!==true||pr.base?.ref!=='develop')errors.push('PR must be ready, mergeable and target develop');\n if((pr?.labels??[]).some(l=>['hold','blocked','do-not-merge','manual-merge','merge:manual','risk:critical'].includes((typeof l==='string'?l:l.name)?.toLowerCase())))errors.push('PR has a manual/blocked merge label');\n const rules=ruleset?.rules??[],checks=rules.find(r=>r.type==='required_status_checks')?.parameters;",
+        "after": " if(pr?.state!=='open'||pr.merged||pr.draft||pr.mergeable!==true||pr.base?.ref!=='develop')errors.push('PR must be ready, mergeable and target develop');\n if(hasManualMergeLabel(pr))errors.push('PR has a manual/blocked merge label');\n const rules=ruleset?.rules??[],checks=rules.find(r=>r.type==='required_status_checks')?.parameters;"
+      },
+      {
+        "at": 55,
+        "before": "// cannot silently repost an old pass over a later rejection.\nexport function signCloudReview(repo,number,report,query=gh,{dryRun=false}={}){\n const api=path=>json(query,'api',path),repository=api('repositories/'+projectRepositoryId),actor=api('user');",
+        "after": "// cannot silently repost an old pass over a later rejection.\nexport function signCloudReview(repo,number,report,query=gh,{dryRun=false,reviewOnly=false}={}){\n const api=path=>json(query,'api',path),repository=api('repositories/'+projectRepositoryId),actor=api('user');"
+      },
+      {
+        "at": 60,
+        "before": " if(permission.user?.id!==actor.id||permission.user.login!==actor.login||!(role==='admin'&&permission.permission==='admin'||role==='maintain'&&['write','maintain'].includes(permission.permission)))throw Error('Current coordinator must retain maintain/admin authority');\n const pr=api(`repos/${repo}/pulls/${number}`),target=api(`repos/${repo}/git/ref/heads/develop`),ruleset=api(`repos/${repo}/rulesets/25870651`);\n const policyErrors=mergePolicyErrors({repo,settings:repository,pr,ruleset});\n if(target.ref!=='refs/heads/develop'||target.object?.type!=='commit'||target.object.sha!==pr.base?.sha)policyErrors.push('Actual BASE changed before cloud attestation');\n if(policyErrors.length)throw Error(policyErrors.join('\\n'));",
+        "after": " if(permission.user?.id!==actor.id||permission.user.login!==actor.login||!(role==='admin'&&permission.permission==='admin'||role==='maintain'&&['write','maintain'].includes(permission.permission)))throw Error('Current coordinator must retain maintain/admin authority');\n const pr=api(`repos/${repo}/pulls/${number}`),baseRef=pr.base?.ref;\n if(!(reviewOnly?isIndependentReviewTarget(baseRef):baseRef==='develop'))throw Error('Unsupported target for this review operation');\n const target=api(`repos/${repo}/git/ref/heads/${branchRefPath(baseRef)}`);\n const policyErrors=reviewOnly?[]:mergePolicyErrors({repo,settings:repository,pr,ruleset:api(`repos/${repo}/rulesets/25870651`)});\n if(target.ref!=='refs/heads/'+baseRef||target.object?.type!=='commit'||target.object.sha!==pr.base?.sha)policyErrors.push('Actual BASE changed before cloud attestation');\n if(policyErrors.length)throw Error(policyErrors.join('\\n'));"
+      },
+      {
+        "at": 112,
+        "before": "}\nexport function armAutoMerge(repo,number,review,query=gh,{dryRun=false,shadow=false,bootstrapRef,persist=()=>{}}={}){",
+        "after": "}\nfunction currentFormalQuality(repo,number,head,query){\n const runs=json(query,'api','--paginate','--slurp',`repos/${repo}/actions/workflows/quality.yml/runs?event=pull_request&head_sha=${head}&per_page=100`).flatMap(p=>p.workflow_runs)\n  .filter(r=>r.head_sha===head&&r.path==='.github/workflows/quality.yml'&&r.pull_requests?.some(p=>p.number===number)).sort((a,b)=>b.id-a.id);\n const run=runs[0];\n if(!run||run.status==='completed'&&run.conclusion!=='success')throw Error('Current formal Quality CI is missing, failed or cancelled');\n const jobs=json(query,'api','--paginate','--slurp',`repos/${repo}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`).flatMap(p=>p.jobs);\n if(jobs.some(j=>['failure','cancelled','timed_out','action_required'].includes(j.conclusion)))throw Error('Current formal Quality job failed');\n return run;\n}\n// Only request the existing protected workflow. The workflow verifies exact CI\n// and releases its own status. This path never activates a native merge.\nexport function requestIndependentReview(repo,number,review,query=gh,{dryRun=false,shadow=false}={}){\n const api=path=>json(query,'api',path),nativeReview=collectIndependentAiReview({api,prNumber:number});\n if(nativeReview.conclusion!=='pass')throw Error(nativeReview.errors.join('\\n'));\n const id=typeof review==='number'?review:review?.githubReviewId;\n if(!Number.isSafeInteger(id)||id!==nativeReview.githubReviewId)\n  throw Error('Requested server-side Review ID differs from the verified native approval');\n const baseRef=nativeReview.observations.prBefore.base.ref,head=nativeReview.head,base=nativeReview.base;\n const run=currentFormalQuality(repo,number,head,query);\n if(run.status!=='completed')throw Error('Exact formal CI must finish before independent review proof dispatch');\n if(isVersionPrTarget(baseRef)&&api('user')?.id!==nativeReview.coordinator.id)\n  throw Error('Version review must be dispatched by the signing coordinator');\n if(dryRun)return {state:'review-eligible',head,base,baseRef};\n const gateRef=dispatchGate(repo,number,{defaultBranch:'develop',headSha:head},query,{shadow});\n return {state:shadow?'shadow-requested':'review-requested',head,base,baseRef,gateRef};\n}\nexport function armAutoMerge(repo,number,review,query=gh,{dryRun=false,shadow=false,bootstrapRef,persist=()=>{}}={}){"
+      },
+      {
+        "at": 144,
+        "before": " if(blocking(current).length||!isDeepStrictEqual(before,current))throw Error('PR, native Review or policy changed before activation');\n const runs=json(query,'api','--paginate','--slurp',`repos/${repo}/actions/workflows/quality.yml/runs?event=pull_request&head_sha=${current.headSha}&per_page=100`).flatMap(p=>p.workflow_runs)\n  .filter(r=>r.head_sha===current.headSha&&r.path==='.github/workflows/quality.yml'&&r.pull_requests?.some(p=>p.number===number)).sort((a,b)=>b.id-a.id);\n const run=runs[0];\n if(!run||run.status==='completed'&&run.conclusion!=='success')throw Error('Current formal Quality CI is missing, failed or cancelled');\n const jobs=json(query,'api','--paginate','--slurp',`repos/${repo}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`).flatMap(p=>p.jobs);\n if(jobs.some(j=>['failure','cancelled','timed_out','action_required'].includes(j.conclusion)))throw Error('Current formal Quality job failed');\n if(dryRun)return {state:'eligible',head:current.headSha,base:current.baseSha};",
+        "after": " if(blocking(current).length||!isDeepStrictEqual(before,current))throw Error('PR, native Review or policy changed before activation');\n const run=currentFormalQuality(repo,number,current.headSha,query);\n if(dryRun)return {state:'eligible',head:current.headSha,base:current.baseSha};"
+      },
+      {
+        "at": 239,
+        "before": " const [numberArg,reviewArg,...flags]=args,number=Number(numberArg),repo=currentProjectRepository(query).full_name;\n if(!/^[1-9][0-9]*$/.test(numberArg??''))throw Error('Usage: merge:auto <PR> <GitHub-Review-record-ID|review.json> [--dry-run|--shadow] [--bootstrap-ref=branch]');\n if(reviewArg==='--pause'&&!flags.length){const r=pauseAutoMerge(repo,number,query);console.log(JSON.stringify(r));return r;}\n if(!reviewArg||flags.some(f=>!['--dry-run','--shadow'].includes(f)&&!f.startsWith('--bootstrap-ref='))||flags.filter(f=>f.startsWith('--bootstrap-ref=')).length>1||flags.includes('--dry-run')&&flags.includes('--shadow'))throw Error('Invalid native merge options');\n let review=/^[1-9][0-9]*$/.test(reviewArg)?Number(reviewArg):JSON.parse(readFileSync(reviewArg,'utf8'));\n if(review?.schemaVersion===1&&review.kind==='independent-ai-review'&&!review.githubReviewId)review=signCloudReview(repo,number,review,query,{dryRun:flags.includes('--dry-run')});\n if(!flags.includes('--dry-run'))mkdirSync('build/delivery',{recursive:true});\n const journal=`build/delivery/native-auto-${number}-${Date.now()}-attempt.json`;\n const result=armAutoMerge(repo,number,review,query,{persist:record=>writeFileSync(journal,JSON.stringify(record,null,2)+'\\n'),dryRun:flags.includes('--dry-run'),shadow:flags.includes('--shadow'),bootstrapRef:flags.find(f=>f.startsWith('--bootstrap-ref='))?.slice(16)});\n if(result.proof){mkdirSync('build/delivery',{recursive:true});const file=`build/delivery/auto-merge-${number}-${result.head.slice(0,12)}.json`;writeFileSync(file,JSON.stringify(result.proof,null,2)+'\\n');result.proofFile=file;}",
+        "after": " const [numberArg,reviewArg,...flags]=args,number=Number(numberArg),repo=currentProjectRepository(query).full_name;\n if(!/^[1-9][0-9]*$/.test(numberArg??''))throw Error('Usage: merge:auto <PR> <GitHub-Review-record-ID|review.json> [--dry-run|--shadow] [--review-only|--bootstrap-ref=branch]');\n if(reviewArg==='--pause'&&!flags.length){const r=pauseAutoMerge(repo,number,query);console.log(JSON.stringify(r));return r;}\n const reviewOnly=flags.includes('--review-only'),dryRun=flags.includes('--dry-run'),shadow=flags.includes('--shadow');\n const bootstrapRefs=flags.filter(flag=>flag.startsWith('--bootstrap-ref='));\n if(!reviewArg||flags.some(f=>!['--dry-run','--shadow','--review-only'].includes(f)&&!f.startsWith('--bootstrap-ref='))||\n  bootstrapRefs.length>1||reviewOnly&&bootstrapRefs.length||dryRun&&shadow)throw Error('Invalid native merge options');\n let review=/^[1-9][0-9]*$/.test(reviewArg)?Number(reviewArg):JSON.parse(readFileSync(reviewArg,'utf8'));\n if(review?.schemaVersion===1&&review.kind==='independent-ai-review'&&!review.githubReviewId)review=signCloudReview(repo,number,review,query,{dryRun,reviewOnly});\n if(reviewOnly){const result=requestIndependentReview(repo,number,review,query,{dryRun,shadow});console.log(JSON.stringify(result));return result;}\n if(!dryRun)mkdirSync('build/delivery',{recursive:true});\n const journal=`build/delivery/native-auto-${number}-${Date.now()}-attempt.json`;\n const result=armAutoMerge(repo,number,review,query,{persist:record=>writeFileSync(journal,JSON.stringify(record,null,2)+'\\n'),dryRun,shadow,bootstrapRef:bootstrapRefs[0]?.slice(16)});\n if(result.proof){mkdirSync('build/delivery',{recursive:true});const file=`build/delivery/auto-merge-${number}-${result.head.slice(0,12)}.json`;writeFileSync(file,JSON.stringify(result.proof,null,2)+'\\n');result.proofFile=file;}"
+      }
+    ],
+    "continuation": {
+      "path": "scripts/arm-auto-merge.mjs",
+      "beforeSha256": "0be36b3c4401d49c39927594163bbcf7fa14e66154e25da5f0c71cb2be004239",
+      "beforeBlob": "c56d74ba450126b6bc11bd2ca900ad694d36be50",
+      "afterSha256": "86164eeb56a644ba3bc169914547f6095bca5dc00d0c9f8da95f925ea92d9675",
+      "afterBlob": "8fd337a6d7219171dd4c3500d6c7bac1f0a6281b",
+      "hunks": [
+        {
+          "at": 30,
+          "before": "export function mergePolicyErrors({repo,settings,pr,ruleset}){",
+          "after": "export function mergePolicyErrors({repo,settings,pr,ruleset,independentReviewOnly=false}){"
+        },
+        {
+          "at": 41,
+          "before": " if(q.length!==1||q[0].parameters?.merge_method!=='SQUASH'||q[0].parameters?.grouping_strategy!=='ALLGREEN')errors.push('Native SQUASH ALLGREEN queue must remain enabled');",
+          "after": " if(independentReviewOnly&&q.length===0){\n  const sources=(checks?.required_status_checks??[]).filter(check=>check.context===reviewContext);\n  if(sources.length!==1||sources[0].integration_id!==15368)errors.push('Queue-free independent review requires the GitHub Actions source for independent-review');\n }else if(q.length!==1||q[0].parameters?.merge_method!=='SQUASH'||q[0].parameters?.grouping_strategy!=='ALLGREEN')errors.push('Native SQUASH ALLGREEN queue must remain enabled');"
+        }
+      ],
+      "continuation": {
+        "path": "scripts/arm-auto-merge.mjs",
+        "beforeSha256": "86164eeb56a644ba3bc169914547f6095bca5dc00d0c9f8da95f925ea92d9675",
+        "beforeBlob": "8fd337a6d7219171dd4c3500d6c7bac1f0a6281b",
+        "afterSha256": "830decd07a9c3b5cf12909d4040e09f7e8115838be4f9dbac2b936f391b36c4c",
+        "afterBlob": "b614db595c23b9046771fa3da7427574296fd903",
+        "hunks": [
+          {
+            "at": 35,
+            "before": " if(hasManualMergeLabel(pr))errors.push('PR has a manual/blocked merge label');\n const rules=ruleset?.rules??[],checks=rules.find(r=>r.type==='required_status_checks')?.parameters;",
+            "after": " if(hasManualMergeLabel(pr))errors.push('PR has a manual/blocked merge label');\n return [...errors,...developRulesetErrors(ruleset,{independentReviewOnly})];\n}\n\nexport function developRulesetErrors(ruleset,{independentReviewOnly=false}={}){\n const errors=[];\n const rules=ruleset?.rules??[],checks=rules.find(r=>r.type==='required_status_checks')?.parameters;"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "tests/auto-merge.test.mjs",
+    "beforeSha256": "f0c1597a357cbfd20f23186aa53c0670c5fa82e4b37b8d755a1e57d09a3def4c",
+    "afterSha256": "c5f29db650116834e150710549a46742e4621642e489ca1fc5867e71f2fb2d2a",
+    "hunks": [
+      {
+        "at": 5,
+        "before": "import {tmpdir} from 'node:os';\nimport {projectRepositoryId} from '../scripts/repository-identity.mjs';\nimport {armAutoMerge,autoMergeErrors,collectEligibility,pauseAutoMerge,signCloudReview} from '../scripts/arm-auto-merge.mjs';\nimport {independentReviewGate,independentReviewProofReady} from '../scripts/publish-pr-quality.mjs';\nimport {currentFullQualityJobs} from '../scripts/verify-delivery.mjs';",
+        "after": "import {tmpdir} from 'node:os';\nimport {runInNewContext} from 'node:vm';\nimport {projectRepositoryId} from '../scripts/repository-identity.mjs';\nimport {armAutoMerge,autoMergeErrors,collectEligibility,pauseAutoMerge,requestIndependentReview,signCloudReview} from '../scripts/arm-auto-merge.mjs';\nimport {independentReviewGate,independentReviewProofReady} from '../scripts/publish-pr-quality.mjs';\nimport {currentFastQualityJobs} from '../scripts/pr-quality-evidence.mjs';\nimport {currentFullQualityJobs} from '../scripts/verify-delivery.mjs';"
+      },
+      {
+        "at": 37,
+        "before": "  if(path==='repositories/'+projectRepositoryId)value=f.repository;\n  else if(path===prefix+'/git/ref/heads/develop'){targetReads++;value={ref:'refs/heads/develop',object:{type:'commit',sha:f.baseSha}};}\n  else if(path===prefix+'/pulls/712'){prReads++;value=f.pr;}",
+        "after": "  if(path==='repositories/'+projectRepositoryId)value=f.repository;\n  else if(path===prefix+'/git/ref/heads/'+f.pr.base.ref){\n   targetReads++;value={ref:'refs/heads/'+f.pr.base.ref,object:{type:'commit',sha:f.baseSha}};\n  }else if(path===prefix+'/git/ref/heads/develop'&&f.controlBase){\n   value={ref:'refs/heads/develop',object:{type:'commit',sha:f.controlBase}};\n  }\n  else if(path===prefix+'/pulls/712'){prReads++;value=f.pr;}"
+      },
+      {
+        "at": 227,
+        "before": "\nfunction nativeFixture(){",
+        "after": "\ntest('version reviews bind the complete target ref as well as HEAD, BASE and merge tree',()=>{\n for(const baseRef of ['release/v2.3.0','hotfix/v2.3.1']){\n  const f=aiDependency(aiFixture());\n  f.pr.base.ref=baseRef;f.dependencies[0].pr.base.ref=baseRef;\n  assert.equal(aiCollect(f).conclusion,'fail','a historical develop report cannot authorize a version branch');\n  f.report.reviewedBaseRef=baseRef;f.reviews[0].body=aiBody(f.report);\n  assert.equal(aiCollect(f).conclusion,'pass');\n  const {api,calls}=aiApi(f),result=collectIndependentAiReview({api,prNumber:712,expectedBaseRef:'release/alternate'});\n  assert.equal(result.conclusion,'fail');\n  f.pr.base.ref=baseRef+'/alternate';f.dependencies[0].pr.base.ref=f.pr.base.ref;\n  assert.equal(aiCollect(f).conclusion,'fail','retargeting to an identical commit requires a report for the new branch');\n  assert(!calls.some(path=>path.includes('/git/ref/heads/')));\n }\n});\n\nfunction nativeFixture(){"
+      },
+      {
+        "at": 262,
+        "before": "   if(path?.endsWith('/dispatches')){f.dispatched=JSON.parse(readFileSync(args[args.indexOf('--input')+1],'utf8'));return '';}\n   value={state:'success',context:'independent-review',creator:{id:41898282}};\n  }else if(args[1]==='graphql'){",
+        "after": "   if(path?.endsWith('/dispatches')){f.dispatched=JSON.parse(readFileSync(args[args.indexOf('--input')+1],'utf8'));return '';}\n   value={state:'success',context:args.find(arg=>arg.startsWith('context='))?.slice(8),creator:{id:41898282}};\n  }else if(args[1]==='graphql'){"
+      },
+      {
+        "at": 315,
+        "before": "});\nfunction gateExecute(f,{mode='publish',release=false,mutateEnv=()=>{},saved,proofFile,readProof=true}={}){\n const dir=mkdtempSync(join(tmpdir(),'native-gate-test-')),event=join(dir,'event.json');writeFileSync(event,'{}');\n const file=proofFile??join(dir,'proof.json');if(saved)writeFileSync(file,JSON.stringify(saved));",
+        "after": "});\nfunction gateExecute(f,{mode='publish',release=false,mutateEnv=()=>{},saved,proofFile,readProof=true,eventBody={}}={}){\n const dir=mkdtempSync(join(tmpdir(),'native-gate-test-')),event=join(dir,'event.json');writeFileSync(event,JSON.stringify(eventBody));\n const file=proofFile??join(dir,'proof.json');if(saved)writeFileSync(file,JSON.stringify(saved));"
+      },
+      {
+        "at": 343,
+        "before": " assert(f.calls.some(a=>a.includes('POST')&&a.includes('context=independent-review')));\n});",
+        "after": " assert(f.calls.some(a=>a.includes('POST')&&a.includes('context=independent-review')));\n});\nfunction versionFixture(baseRef='release/v2.3.0'){\n const f=nativeFixture();\n f.pr.base.ref=baseRef;f.report.reviewedBaseRef=baseRef;f.reviews[0].body=aiBody(f.report);\n f.run.pull_requests[0].base={ref:baseRef};\n f.controlBase=sha('6');\n f.gateRun.head_sha=f.controlBase;f.proofArtifact.workflow_run.head_sha=f.controlBase;\n f.ruleset.rules=f.ruleset.rules.filter(rule=>rule.type!=='merge_queue');\n return f;\n}\ntest('independent review dispatches the protected control workflow without native queue or merge mutation',()=>{\n const f=versionFixture('hotfix/v2.3.1');\n assert.throws(()=>armAutoMerge(aiRepo,712,100,f.query,{dryRun:true}),/target develop/);\n f.calls.length=0;\n const result=requestIndependentReview(aiRepo,712,100,f.query,{shadow:true});\n assert.equal(result.baseRef,'hotfix/v2.3.1');assert.equal(result.gateRef,'refs/heads/develop');\n assert.equal(f.dispatched.ref,'develop');assert.equal(f.dispatched.inputs.ai_review_mode,'shadow');\n assert(f.calls.every(args=>args[1]!=='graphql'&&(!args.includes('POST')||args.some(arg=>arg.endsWith('/dispatches')))));\n const other=versionFixture(),query=other.query;\n assert.throws(()=>requestIndependentReview(aiRepo,712,100,(...args)=>args.at(-1)==='user'?JSON.stringify({id:2}):query(...args)),/signing coordinator/);\n assert(!other.calls.some(args=>args.includes('POST')));\n});\ntest('version review status is channel-specific and only addresses the exact tested merge',()=>{\n for(const baseRef of ['release/v2.3.0','hotfix/v2.3.1']){\n  const f=versionFixture(baseRef),mutateEnv=e=>{e.GITHUB_SHA=f.controlBase;};\n  const {proof}=gateExecute(f,{mutateEnv});\n  assert.equal(proof.preflight.baseRef,baseRef);assert.equal(proof.sourceObservations.controlRef.object.sha,f.controlBase);\n  assert.equal(gateExecute(f,{mutateEnv,release:true,saved:proof}).result.state,'published');\n  const writes=f.calls.filter(args=>args.includes('POST'));\n  assert.equal(writes.length,1);assert(writes[0].includes('repos/'+aiRepo+'/statuses/'+sha('d')));\n  assert(writes[0].includes('context=independent-review-'+baseRef.split('/')[0]));\n  const untrusted=versionFixture(baseRef);\n  assert.throws(()=>gateExecute(untrusted,{mutateEnv:e=>{e.GITHUB_REF='refs/heads/'+baseRef;}}),/protected develop source/);\n  untrusted.gateRun.triggering_actor={id:5};\n  assert.throws(()=>gateExecute(untrusted,{mutateEnv}),/signing coordinator/);\n  assert(!untrusted.calls.some(args=>args.includes('POST')));\n  const retargeted=versionFixture(baseRef);\n  retargeted.run.pull_requests[0].base.ref=baseRef+'/alternate';\n  assert.throws(()=>gateExecute(retargeted,{mutateEnv}),/Full run does not match the version target branch/);\n  const callback=gateExecute(versionFixture(baseRef),{mutateEnv:e=>{e.GITHUB_EVENT_NAME='workflow_run';},readProof:false,\n   eventBody:{workflow_run:{event:'pull_request',path:'.github/workflows/quality.yml',repository:{id:projectRepositoryId}}}});\n  assert.equal(callback.result.state,'superseded');\n }\n});\ntest('version review applies existing dual-platform Fast evidence to the actual target',()=>{\n const f=versionFixture('hotfix/v2.3.1');\n f.jobs=currentFastQualityJobs.map((name,i)=>({...f.jobs[i],name,\n  conclusion:name.startsWith('needs.impact.outputs.mode')?'skipped':'success'}));\n f.artifact.name='quality-7-1-fast';\n const plan={mode:'fast',sha:f.checkout.tested,head:f.checkout.head,base:f.checkout.base,\n  runId:7,attempt:1,reason:'affected UI',changed:['src/lua/abyss_ui.lua'],\n  js:['tests/auto-merge.test.mjs'],lua:[]};\n f.loadCheckout=()=>({checkout:f.checkout,checkoutArtifact:f.artifact,plan});\n const mutateEnv=env=>{env.GITHUB_SHA=f.controlBase;};\n assert.equal(gateExecute(f,{mutateEnv}).proof.preflight.schemaVersion,7);\n f.jobs=f.jobs.filter(job=>job.name!=='fast (windows-2025)');\n assert.throws(()=>gateExecute(f,{mutateEnv}),/Exact formal test evidence failed/);\n assert(!f.calls.some(args=>args.includes('POST')));\n});"
+      },
+      {
+        "at": 451,
+        "before": " assert(text.indexOf('--independent-review')<text.indexOf('id: proof'));assert(text.indexOf('id: proof')<text.indexOf('--release-independent-review'));\n});",
+        "after": " assert(text.indexOf('--independent-review')<text.indexOf('id: proof'));assert(text.indexOf('id: proof')<text.indexOf('--release-independent-review'));\n});\n\ntest('only the trusted develop controller or authenticated develop bootstrap can run the write-capable review job',()=>{\n const workflow=readFileSync(new URL('../.github/workflows/licenses.yml',import.meta.url),'utf8').replaceAll('\\r\\n','\\n');\n const job=workflow.split('  independent-ai-review:\\n')[1].split('  cancel-obsolete-queue:\\n')[0];\n const condition=job.match(/^    if: >-\\n([\\s\\S]*?)^    permissions:/m)[1];\n const group=workflow.match(/^  group: >-\\n([\\s\\S]*?)^  cancel-in-progress:/m)[1];\n const evaluate=(expression,github,inputs)=>runInNewContext(expression.trim().slice(3,-2).trim(),{\n  github,inputs,startsWith:(value,prefix)=>value.startsWith(prefix),format:(template,value)=>template.replace('{0}',value),\n });\n const main={repository_id:String(projectRepositoryId),ref:'refs/heads/develop',event_name:'workflow_dispatch',\n  sha:sha('a'),actor_id:String(aiRoleId),actor:'FurinyaDev',triggering_actor:'FurinyaDev',run_id:41,event:{}};\n const inputs={ai_review_pr:'712',ai_review_head:main.sha,ai_review_bootstrap:false};\n const bootstrap={...inputs,ai_review_bootstrap:true};\n assert(evaluate(condition,main,inputs));\n assert.equal(evaluate(group,main,inputs),'ai-review-712');\n for(const ref of ['refs/heads/release/v2.3.0','refs/heads/hotfix/v2.3.1','refs/heads/master','refs/tags/rc','refs/heads/feature/installer']){\n  const candidate={...main,ref};\n  assert(!evaluate(condition,candidate,inputs),ref);\n  assert.notEqual(evaluate(group,candidate,inputs),'ai-review-712');\n  assert.equal(evaluate(condition,candidate,bootstrap),ref==='refs/heads/feature/installer');\n }\n const installer={...main,ref:'refs/heads/feature/installer'};\n for(const mutation of [{actor_id:'999'},{triggering_actor:'Other'},{sha:sha('b')},{repository_id:'999'}])\n  assert(!evaluate(condition,{...installer,...mutation},bootstrap));\n assert(!evaluate(condition,main,bootstrap));\n for(const base of ['develop','release/v2.3.0','hotfix/v2.3.1','']){\n  const github={...main,event_name:'workflow_run',run_id:42,event:{workflow_run:{\n   event:'pull_request',conclusion:'success',pull_requests:[{number:712,base:{ref:base}}],\n  }}};\n  assert.equal(evaluate(condition,github,{ai_review_pr:''}),base==='develop');\n  assert.equal(evaluate(group,github,{ai_review_pr:''}),base==='develop'?'ai-review-712':'ai-review-ignored-42');\n }\n assert(job.indexOf('Verify the native develop installation PR before checkout')<job.indexOf('uses: actions/checkout'));\n assert.match(job,/\\.base\\.ref == \"develop\" and \\.base\\.repo\\.id == \\$repo/);\n assert.match(job,/\\.head\\.ref == \\$branch and \\.head\\.sha == \\$head and \\.head\\.repo\\.id == \\$repo/);\n assert.match(job,/ref: \\$\\{\\{ github\\.sha \\}\\}/);\n});"
+      }
+    ]
+  },
+  {
+    "path": "scripts/verify-delivery.mjs",
+    "beforeSha256": "0cc36bf1fc188d5a0cf40163fbeb9fbbd227d1d62d98b991036b83b7d2dbd818",
+    "afterSha256": "929fd5c962f66130e544ff655be61b8496064ee96e5f7a09f7705c105e5100b0",
+    "hunks": [
+      {
+        "at": 11,
+        "before": "import {syncBacklogCloseout} from './backlog-closeout.mjs';\nimport {validateIndependentAiReview,cloudGateSourceErrors,collectCloudGateSource} from './independent-ai-review.mjs';\nexport {planBacklogCloseout,syncBacklogCloseout} from './backlog-closeout.mjs';",
+        "after": "import {syncBacklogCloseout} from './backlog-closeout.mjs';\nimport {branchRefPath,isIndependentReviewTarget,isVersionPrTarget,validateIndependentAiReview,cloudGateSourceErrors,collectCloudGateSource} from './independent-ai-review.mjs';\nexport {planBacklogCloseout,syncBacklogCloseout} from './backlog-closeout.mjs';"
+      },
+      {
+        "at": 26,
+        "before": "const parentShas=commit=>Array.isArray(commit?.parents)?commit.parents.map(parent=>parent?.sha):undefined;\n// Deliberately narrow: only non-executable narrative documents qualify.",
+        "after": "const parentShas=commit=>Array.isArray(commit?.parents)?commit.parents.map(parent=>parent?.sha):undefined;\nconst versionRunTarget=(run,e)=>Array.isArray(run?.pull_requests)&&\n  run.pull_requests.some(pr=>pr?.number===e.prNumber&&pr.base?.ref===e.baseRef);\n// Deliberately narrow: only non-executable narrative documents qualify."
+      },
+      {
+        "at": 194,
+        "before": "      errors.push('Fast review belongs to a different repository/PR');\n    if(e.kind!=='pr-fast'||e.event!=='pull_request'||e.baseRef!=='develop'||e.prNumber!==e.number||e.targetBeforeSha!==e.base||e.targetAfterSha!==e.base||\n      e.testedCommit?.sha!==e.tested||e.testedCommit?.commit?.tree?.sha!==e.sourceTree||",
+        "after": "      errors.push('Fast review belongs to a different repository/PR');\n    if(e.kind!=='pr-fast'||e.event!=='pull_request'||!isIndependentReviewTarget(e.baseRef)||e.pr?.base?.ref!==e.baseRef||e.prNumber!==e.number||e.targetBeforeSha!==e.base||e.targetAfterSha!==e.base||\n      e.testedCommit?.sha!==e.tested||e.testedCommit?.commit?.tree?.sha!==e.sourceTree||"
+      },
+      {
+        "at": 198,
+        "before": "      errors.push('Fast source tree or observed target differs');\n    return errors;",
+        "after": "      errors.push('Fast source tree or observed target differs');\n    if(isVersionPrTarget(e.baseRef)&&(e.review?.reviewedBaseRef!==e.baseRef||!versionRunTarget(e.currentRun,e)))\n      errors.push('Fast review or current run does not match the version target branch');\n    return errors;"
+      },
+      {
+        "at": 206,
+        "before": "  const errors=[];\n  if(![2,3].includes(e.schemaVersion)||!/^[-\\w.]+\\/[-\\w.]+$/.test(e.repo??'')||!['develop','master'].includes(e.baseRef))errors.push('Missing versioned repository/target evidence');\n  for(const field of ['head','base','tested','sourceTree'])if(!validSha(e[field]))errors.push(`Invalid ${field}`);",
+        "after": "  const errors=[];\n  if(![2,3].includes(e.schemaVersion)||!/^[-\\w.]+\\/[-\\w.]+$/.test(e.repo??'')||\n    !['develop','master'].includes(e.baseRef)&&!(e.schemaVersion===3&&isVersionPrTarget(e.baseRef)))\n    errors.push('Missing versioned repository/target evidence');\n  for(const field of ['head','base','tested','sourceTree'])if(!validSha(e[field]))errors.push(`Invalid ${field}`);"
+      },
+      {
+        "at": 227,
+        "before": "    errors.push('Review is missing, stale, or has unresolved findings');\n  return errors;",
+        "after": "    errors.push('Review is missing, stale, or has unresolved findings');\n  if(isVersionPrTarget(e.baseRef)&&(e.review?.reviewedBaseRef!==e.baseRef||!versionRunTarget(e.run,e)||!versionRunTarget(e.currentRun,e)))\n    errors.push('Review or Full run does not match the version target branch');\n  return errors;"
+      },
+      {
+        "at": 510,
+        "before": "function targetHead(query,repo,baseRef) {\n  if(!['develop','master'].includes(baseRef))throw new Error('Unexpected target branch');\n  const ref=JSON.parse(query('api',`repos/${repo}/git/ref/heads/${baseRef}`));\n  if(ref?.ref!==`refs/heads/${baseRef}`||ref.object?.type!=='commit'||!validSha(ref.object?.sha))",
+        "after": "function targetHead(query,repo,baseRef) {\n  if(baseRef!=='master'&&!isIndependentReviewTarget(baseRef))throw new Error('Unexpected target branch');\n  const ref=JSON.parse(query('api',`repos/${repo}/git/ref/heads/${branchRefPath(baseRef)}`));\n  if(ref?.ref!==`refs/heads/${baseRef}`||ref.object?.type!=='commit'||!validSha(ref.object?.sha))"
+      }
+    ],
+    "continuation": {
+      "path": "scripts/verify-delivery.mjs",
+      "beforeSha256": "929fd5c962f66130e544ff655be61b8496064ee96e5f7a09f7705c105e5100b0",
+      "afterSha256": "43d2d52113cf4010a7996de6e2bd52115c9e6f30c731c0d17a7c00b7e361de12",
+      "beforeBlob": "741a6b9b1053508596b55e4aeba0f185ca237a97",
+      "afterBlob": "e21183b0421461e9fde18a2388081bb0d2817c1b",
+      "hunks": [
+        {
+          "at": 6,
+          "before": "import { spawnSync } from 'node:child_process';\nimport { pathToFileURL } from 'node:url';\nimport {qualityShardJobs} from './ci-quality-shape.mjs';",
+          "after": "import { spawnSync } from 'node:child_process';\nimport { fileURLToPath, pathToFileURL } from 'node:url';\nimport {qualityShardJobs} from './ci-quality-shape.mjs';"
+        },
+        {
+          "at": 627,
+          "before": "      console.log(`Backlog state: ${backlog.state}; ${backlog.taskIds.join(', ')||'no tasks declared'}`);\n      process.exitCode=0;",
+          "after": "      console.log(`Backlog state: ${backlog.state}; ${backlog.taskIds.join(', ')||'no tasks declared'}`);\n      const closeoutScript=fileURLToPath(new URL('./branch-closeout.mjs',import.meta.url));\n      const closeout=spawnSync(process.execPath,[closeoutScript,join(dir,'evidence.json'),'--automatic'],\n        {stdio:'ignore',windowsHide:true});\n      if(closeout.status!==0)console.warn('Branch closeout pending');\n      process.exitCode=0;"
+        }
+      ],
+      "continuation": {
+        "path": "scripts/verify-delivery.mjs",
+        "beforeSha256": "43d2d52113cf4010a7996de6e2bd52115c9e6f30c731c0d17a7c00b7e361de12",
+        "beforeBlob": "e21183b0421461e9fde18a2388081bb0d2817c1b",
+        "afterSha256": "3f4f11290a17b4da7dc5e4da961ac91e9e9b643ca767bf74052d06bd792f46e1",
+        "afterBlob": "b3efbd490c579f844905e4d9ecfdfa69c581f193",
+        "hunks": [
+          {
+            "at": 2,
+            "before": "import { randomUUID, createHash } from 'node:crypto';\nimport {readVerifiedArtifactZip} from './verified-artifact-zip.mjs';",
+            "after": "import { randomUUID, createHash } from 'node:crypto';\nimport {developRulesetErrors} from './arm-auto-merge.mjs';\nimport {readVerifiedArtifactZip} from './verified-artifact-zip.mjs';"
+          },
+          {
+            "at": 232,
+            "before": "}\nexport function verifyMergedDelivery(e) {\n  if(!e||typeof e!=='object')return {state:'merged_pending',errors:['Missing merged evidence']};",
+            "after": "}\n// Only an authenticated published envelope can select the ordinary squash path.\n// Reopen the original artifact to verify a saved result in another process.\nconst resolvedDirectPreflights=new WeakSet();\n\nexport function verifyMergedDelivery(e,{query=gh,loadProof}={}) {\n  if(!e||typeof e!=='object')return {state:'merged_pending',errors:['Missing merged evidence']};"
+          },
+          {
+            "at": 248,
+            "before": "  if(early)errors.push(...verifyHistoricalAutoFull(e.prFull,preflight,e.identityWitness));\n  if(preflight.nativeReview!==undefined){\n    errors.push(...nativeReviewErrors(preflight));\n    errors.push(...verifyNativeQueueFull(e.queueFull,preflight,e.pr?.merge_commit_sha));\n  }else if([6,7].includes(preflight.schemaVersion))errors.push(...verifyFastQueueFull(e.queueFull,preflight,e.pr?.merge_commit_sha));",
+            "after": "  if(early)errors.push(...verifyHistoricalAutoFull(e.prFull,preflight,e.identityWitness));\n  let direct=false;\n  const resolved=resolvedDirectPreflights.has(preflight);\n  if(resolved||preflight.nativeProof?.nativePolicy!==undefined){\n    try{\n      if(!resolved||!preflight.nativeReview||!preflight.nativeProof?.nativePolicy)\n        throw Error('Ordinary squash requires a freshly authenticated review artifact');\n      const locator={repo:preflight.repo,prNumber:preflight.prNumber,head:preflight.head,base:preflight.base,\n        sourceTree:preflight.sourceTree,githubReviewId:preflight.nativeReview.githubReviewId,\n        gateRef:'refs/heads/'+preflight.nativeProof.gateRun?.head_branch};\n      const fresh=resolveReviewProof(locator,query,{loadProof,requireDirect:true});\n      if(!isDeepStrictEqual(fresh,preflight)||e.queueFull!==undefined)\n        throw Error('Saved ordinary squash proof differs from its authenticated delivery');\n      const branch=fresh.nativeReview.observations.prBefore.head.ref;\n      if([e.pr,e.current].some(pr=>pr?.head?.ref!==branch||\n        !projectRepositoryMatches(pr?.head?.repo,e.repo)||!projectRepositoryMatches(pr?.base?.repo,e.repo)))\n        throw Error('Ordinary squash PR repository or branch differs from the reviewed source');\n      direct=true;\n    }catch(error){errors.push(error.message);}\n  }\n  if(preflight.nativeReview!==undefined){\n    errors.push(...nativeReviewErrors(preflight));\n    if(!direct)errors.push(...verifyNativeQueueFull(e.queueFull,preflight,e.pr?.merge_commit_sha));\n  }else if([6,7].includes(preflight.schemaVersion))errors.push(...verifyFastQueueFull(e.queueFull,preflight,e.pr?.merge_commit_sha));"
+          },
+          {
+            "at": 279,
+            "before": "  if(!validSha(e.commit?.sha)||e.commit?.sha!==e.pr?.merge_commit_sha)errors.push('Actual merged commit does not match merge_commit_sha');\n  const native=preflight.nativeReview!==undefined,squashBase=native?e.queueFull?.checkout?.base:preflight.base;\n  const testedTree=native?e.queueFull?.commit?.commit?.tree?.sha:preflight.sourceTree;",
+            "after": "  if(!validSha(e.commit?.sha)||e.commit?.sha!==e.pr?.merge_commit_sha)errors.push('Actual merged commit does not match merge_commit_sha');\n  const native=preflight.nativeReview!==undefined&&!direct,squashBase=native?e.queueFull?.checkout?.base:preflight.base;\n  const testedTree=native?e.queueFull?.commit?.commit?.tree?.sha:preflight.sourceTree;"
+          },
+          {
+            "at": 431,
+            "before": "    throw Error('Invalid native auto-merge intent locator; this is not CI preflight evidence');\n  const repository=JSON.parse(query('api','repositories/'+projectRepositoryId)),repo=intent.repo;",
+            "after": "    throw Error('Invalid native auto-merge intent locator; this is not CI preflight evidence');\n  return resolveReviewProof(intent,query,{loadProof});\n}\n\n// The existing Actions envelope locates a published review for a normal\n// squash without representing it as an auto-merge request.\nfunction resolvePublishedPreflight(saved,query=gh,{loadProof}={}){\n  if(saved?.schemaVersion!==1||saved.kind!=='native-ai-review-proof'||saved.gate?.ref!=='refs/heads/develop'||\n    !positiveId(saved.prNumber)||!positiveId(saved.nativeReview?.githubReviewId)||\n    ![saved.head,saved.base,saved.preflight?.sourceTree].every(validSha))\n    throw Error('Invalid published develop review proof');\n  const locator={repo:saved.repo,prNumber:saved.prNumber,head:saved.head,base:saved.base,\n    sourceTree:saved.preflight.sourceTree,githubReviewId:saved.nativeReview.githubReviewId,gateRef:saved.gate.ref};\n  return resolveReviewProof(locator,query,{loadProof,requireDirect:true,saved});\n}\n\nfunction resolveReviewProof(intent,query,{loadProof,requireDirect=false,saved}){\n  const repository=JSON.parse(query('api','repositories/'+projectRepositoryId)),repo=intent.repo;"
+          },
+          {
+            "at": 471,
+            "before": "  let bytes;\n  if(loadProof)bytes=nativeProofZip(loadProof({repo,intent,artifact,gateRun},query),artifact);\n  else{",
+            "after": "  let bytes;\n  const readZip=()=>nativeProofZip(loadProof?loadProof({repo,intent,artifact,gateRun},query):\n    query('api',`repos/${repo}/actions/artifacts/${artifact.id}/zip`),artifact);\n  if(loadProof||requireDirect)bytes=readZip();\n  else{"
+          },
+          {
+            "at": 496,
+            "before": "    throw Error('Native proof is shadow, unsuccessful or belongs to a different exact preflight');\n  const converted={...preflight,nativeReview:proof.nativeReview};",
+            "after": "    throw Error('Native proof is shadow, unsuccessful or belongs to a different exact preflight');\n  const policy=proof.nativePolicy,rules=policy?.rules;\n  const direct=requireDirect&&intent.gateRef==='refs/heads/develop'&&policy?.id===25870651&&Array.isArray(rules)&&\n    rules.every(rule=>typeof rule?.type==='string'&&rule.type!=='merge_queue')&&\n    developRulesetErrors(policy,{independentReviewOnly:true}).length===0;\n  if((requireDirect&&!direct)||(saved&&!isDeepStrictEqual(saved,proof)))\n    throw Error('Published proof does not match the authenticated Strict ordinary squash policy');\n  const converted={...preflight,nativeReview:proof.nativeReview};"
+          },
+          {
+            "at": 513,
+            "before": "    last.status.id!==first.status.id||!isDeepStrictEqual(last,first))throw Error('Native review artifact, gate attempt or latest status changed during download');\n  return {...converted,nativeProof:{artifact,gateRun,status:first.status,sourceObservations:source.observations}};\n}\nfunction gh(...args) {\n  const result=spawnSync('gh',args,{encoding:'utf8',timeout:60000,maxBuffer:16*1024*1024});\n  if(result.error||result.status!==0)throw new Error(`GitHub query failed: ${result.error?.message||result.stderr}`);return result.stdout;",
+            "after": "    last.status.id!==first.status.id||!isDeepStrictEqual(last,first))throw Error('Native review artifact, gate attempt or latest status changed during download');\n  const result={...converted,nativeProof:{artifact,gateRun,status:first.status,sourceObservations:source.observations,\n    ...(direct?{nativePolicy:policy}:{})}};\n  if(direct)resolvedDirectPreflights.add(result);\n  return result;\n}\nfunction gh(...args) {\n  const zip=args[0]==='api'&&args.at(-1).endsWith('/zip');\n  const result=spawnSync('gh',args,{encoding:zip?'buffer':'utf8',timeout:60000,maxBuffer:(zip?34:16)*1024*1024});\n  if(result.error||result.status!==0)throw new Error(`GitHub query failed: ${result.error?.message||result.stderr}`);return result.stdout;"
+          },
+          {
+            "at": 626,
+            "before": "  let queueFull;\n  if([6,7].includes(preflight.schemaVersion)||preflight.nativeReview!==undefined){\n    const native=preflight.nativeReview!==undefined,queueBase=native?parentShas(commit)[0]:preflight.base;",
+            "after": "  let queueFull;\n  if(!resolvedDirectPreflights.has(preflight)&&([6,7].includes(preflight.schemaVersion)||preflight.nativeReview!==undefined)){\n    const native=preflight.nativeReview!==undefined,queueBase=native?parentShas(commit)[0]:preflight.base;"
+          },
+          {
+            "at": 653,
+            "before": "}\nif(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {\n  try {\n    const [number,evidenceFile,mode,...extra]=process.argv.slice(2);",
+            "after": "}\n// A published review authorizes this observation only. Export only identifiers for display.\nexport function observePublishedDelivery(repo,number,saved,query,loadCheckout){\n  const preflight=resolvePublishedPreflight(saved,query);\n  if(repo!==preflight.repo||number!==preflight.prNumber)throw Error('Published proof belongs to a different PR/repository');\n  const evidence=collectMergedDelivery(repo,number,preflight,query,loadCheckout);\n  const result=verifyMergedDelivery(evidence,{query});\n  if(result.errors.length)throw Error(result.errors.join('\\n'));\n  return {kind:'strict-squash-observation',repo,prNumber:number,head:preflight.head,base:preflight.base,tree:preflight.sourceTree,\n    mergedCommit:evidence.commit.sha,pushRun:evidence.run.id,pushAttempt:evidence.run.run_attempt,\n    proofArtifactId:preflight.nativeProof.artifact.id,proofDigest:preflight.nativeProof.artifact.digest,conclusion:'success'};\n}\nif(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {\n  function main(){\n    const [number,evidenceFile,mode,...extra]=process.argv.slice(2);"
+          },
+          {
+            "at": 672,
+            "before": "    if(mode==='--merged') {\n      const preflightText=readFileSync(evidenceFile,'utf8'),saved=JSON.parse(preflightText),\n        preflight=saved.schemaVersion===9?resolveNativePreflight(saved,gh):saved;\n      const errors=[4,6].includes(preflight.schemaVersion)?verifyAutoMergeArm(preflight):verifyDelivery(preflight);",
+            "after": "    if(mode==='--merged') {\n      const preflightText=readFileSync(evidenceFile,'utf8'),saved=JSON.parse(preflightText);\n      if(saved.kind==='native-ai-review-proof'){\n        const temp=mkdtempSync(join(tmpdir(),'strict-squash-checkout-'));\n        try{\n          const observation=observePublishedDelivery(repo,Number(number),saved,gh,\n            (run,jobs)=>checkoutReceipt(repo,run,jobs,join(temp,String(run.id))));\n          const file=join(dir,'observation.json');\n          writeFileSync(file,JSON.stringify(observation,null,2)+'\\n');\n          console.log(`Verified ordinary squash ${observation.mergedCommit}; observation ${file}`);\n        }finally{rmSync(temp,{recursive:true,force:true});}\n        return;\n      }\n      const preflight=saved.schemaVersion===9?resolveNativePreflight(saved,gh):saved;\n      const errors=[4,6].includes(preflight.schemaVersion)?verifyAutoMergeArm(preflight):verifyDelivery(preflight);"
+          },
+          {
+            "at": 715,
+            "before": "    }\n  }catch(error){console.error(error.message);process.exitCode=1;}\n}",
+            "after": "    }\n  }\n  try{main();}catch(error){console.error(error.message);process.exitCode=1;}\n}"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "tests/helpers/integrated-ci-source.mjs",
+    "beforeSha256": "2f7542fdeebd2b7fa58080883efa3d40f52bfc59199bc5a6f6711c86a6df76b0",
+    "afterSha256": "a08ce71d432ddfeb6c0491e19668175527af2eeacd6f1604437826de78ba90b0",
+    "hunks": [
+      {
+        "at": 59,
+        "before": "const integratedEvidenceSuccessors=Object.freeze({\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow.\n 'scripts/verify-delivery.mjs':{\n  sha256:'0cc36bf1fc188d5a0cf40163fbeb9fbbd227d1d62d98b991036b83b7d2dbd818',gitBlob:'70c27b3b02de90afe52a2800b1569181d5d5eb3d',\n },",
+        "after": "const integratedEvidenceSuccessors=Object.freeze({\n // Target-aware PR verification retains the sealed integration view.\n 'scripts/verify-delivery.mjs':{\n  sha256:'929fd5c962f66130e544ff655be61b8496064ee96e5f7a09f7705c105e5100b0',gitBlob:'741a6b9b1053508596b55e4aeba0f185ca237a97',\n  predecessor:{sha256:'0cc36bf1fc188d5a0cf40163fbeb9fbbd227d1d62d98b991036b83b7d2dbd818',gitBlob:'70c27b3b02de90afe52a2800b1569181d5d5eb3d'},\n },"
+      },
+      {
+        "at": 149,
+        "before": "  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n if(!binding||!matchesIntegratedEvidence(path,source,binding))return source;\n const prior=integratedCiProof.files[path].current.source;",
+        "after": "  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n // Earlier authenticated source readers may already have restored a predecessor.\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\n  !(binding.predecessor&&matchesIntegratedEvidence(path,source,binding.predecessor)))return source;\n const prior=integratedCiProof.files[path].current.source;"
+      }
+    ],
+    "continuation": {
+      "path": "tests/helpers/integrated-ci-source.mjs",
+      "beforeSha256": "7cbfa460bd749d564678cf192532326cf70398cba8de5e050c67142ba337609a",
+      "beforeBlob": "b23cdea72c9671a2ddd4c97b57f0b471da1f0e6e",
+      "afterSha256": "e838d15938fdebc6f28f0af8c50ef2445b727814611b8cca8dd536d5dbae2e21",
+      "afterBlob": "830b23ebf08de38b730b28793c4f2aad502d9e05",
+      "hunks": [
+        {
+          "at": 63,
+          "before": "const integratedEvidenceSuccessors=Object.freeze({\n // #1047 replaced the legacy artifact handoff with the unified GIL workflow.\n 'scripts/verify-delivery.mjs':{\n  sha256:'0cc36bf1fc188d5a0cf40163fbeb9fbbd227d1d62d98b991036b83b7d2dbd818',gitBlob:'70c27b3b02de90afe52a2800b1569181d5d5eb3d',\n },",
+          "after": "const integratedEvidenceSuccessors=Object.freeze({\n // Target-aware PR verification retains the sealed integration view.\n 'scripts/verify-delivery.mjs':{\n  sha256:'929fd5c962f66130e544ff655be61b8496064ee96e5f7a09f7705c105e5100b0',gitBlob:'741a6b9b1053508596b55e4aeba0f185ca237a97',\n  predecessor:{sha256:'0cc36bf1fc188d5a0cf40163fbeb9fbbd227d1d62d98b991036b83b7d2dbd818',gitBlob:'70c27b3b02de90afe52a2800b1569181d5d5eb3d'},\n },"
+        },
+        {
+          "at": 154,
+          "before": "  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\n    (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;\n const prior=integratedCiProof.files[path].current.source;",
+          "after": "  :Object.hasOwn(luaFixtureSuccessors,path)?luaFixtureSuccessors[path]:undefined;\n // Earlier authenticated source readers may already have restored a predecessor.\n if(!binding||!matchesIntegratedEvidence(path,source,binding)&&\n  !(binding.predecessor&&matchesIntegratedEvidence(path,source,binding.predecessor))&&\n  (path!==intentVisibilityVm||!matchesIntegratedEvidence(path,source,priorIntentVisibilityVm)))return source;\n const prior=integratedCiProof.files[path].current.source;"
+        }
+      ]
+    }
+  },
+  {
+    "path": "tests/ci-posix-concurrency.test.mjs",
+    "beforeSha256": "e765a7022f427ecb89b1420d961355fd3ee4820cc19a28a7a2bc30f3f8b9c3cd",
+    "afterSha256": "8918a84c631dd8a33e37a4bf9ba9e8ab898359c00d77529bcb779bb1ab55e4a3",
+    "hunks": [
+      {
+        "at": 6,
+        "before": "import {beforeAutoMergeWorkflow} from './helpers/auto-merge-workflow.mjs';\nimport {beforePlatformWorkflow} from './helpers/platform-load-wiring.mjs';",
+        "after": "import {beforeAutoMergeWorkflow} from './helpers/auto-merge-workflow.mjs';\nimport {beforeIntegrationPrTargets} from './helpers/integration-pr-targets-source.mjs';\nimport {beforePlatformWorkflow} from './helpers/platform-load-wiring.mjs';"
+      },
+      {
+        "at": 19,
+        "before": "test('physical Quality workflow caps concurrent POSIX shards at twelve',()=>{\n  assert.equal((current.match(/^\\s*max-parallel:/gm)??[]).length,1);",
+        "after": "test('physical Quality workflow caps concurrent POSIX shards at twelve',()=>{\n  assert.match(current,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*', 'hotfix\\/\\*\\*'\\]/);\n  assert.equal((current.match(/^\\s*max-parallel:/gm)??[]).length,1);"
+      },
+      {
+        "at": 37,
+        "before": "test('exact concurrency inverse preserves old bytes and LF or CRLF endings',()=>{\n  assert.match(current,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  const historical=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',current);",
+        "after": "test('exact concurrency inverse preserves old bytes and LF or CRLF endings',()=>{\n  const legacy = beforeIntegrationPrTargets('.github/workflows/quality.yml',current);\n  assert.match(legacy,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  const historical=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',current);"
+      }
+    ]
+  },
+  {
+    "path": "tests/ci-complete-calibration.test.mjs",
+    "beforeSha256": "bea8d6800b26d18f3787878af8214d0c128ee4162c56995485415ed0f19ccb78",
+    "afterSha256": "992ad80dc269a08c763ca28bf6ff35ab342aac4ed65c7fac71dda94e33712a27",
+    "hunks": [
+      {
+        "at": 49,
+        "before": "import {assertCurrentJsInventory} from './helpers/fork-preflight-source.mjs';\nimport {readCalibrationReceiptInput,beforeCurrentHistoricalStsSource} from './helpers/calibration-replay-sources.mjs';",
+        "after": "import {assertCurrentJsInventory} from './helpers/fork-preflight-source.mjs';\nimport {beforeIntegrationPrTargets} from './helpers/integration-pr-targets-source.mjs';\nimport {readCalibrationReceiptInput,beforeCurrentHistoricalStsSource} from './helpers/calibration-replay-sources.mjs';"
+      },
+      {
+        "at": 2073,
+        "before": "  const source=rawBootstrapReadFileSync(path,'utf8').replaceAll('\\r\\n','\\n');\n  assert.match(source,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  assert.match(source,path==='.github/workflows/quality.yml'?",
+        "after": "  const source=rawBootstrapReadFileSync(path,'utf8').replaceAll('\\r\\n','\\n');\n  assert.match(source,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*', 'hotfix\\/\\*\\*'\\]/);\n  assert.match(beforeIntegrationPrTargets(path,source),/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  assert.match(source,path==='.github/workflows/quality.yml'?"
+      }
+    ]
+  },
+  {
+    "path": "tests/engineering-quality.test.mjs",
+    "beforeSha256": "f30f1d7fa320a16329b3e65ff51150161122b193da52414190974aceba2cac40",
+    "afterSha256": "cdbe1ae6fbfd2bc8d5da5c7643397ea43a3509cbeb3f9826d7b7a9641330df9b",
+    "hunks": [
+      {
+        "at": 0,
+        "before": "import {beforePreflightSource} from './helpers/fork-preflight-source.mjs';\nimport {createHash} from 'node:crypto';",
+        "after": "import {beforePreflightSource} from './helpers/fork-preflight-source.mjs';\nimport {beforeIntegrationPrTargets} from './helpers/integration-pr-targets-source.mjs';\nimport {createHash} from 'node:crypto';"
+      },
+      {
+        "at": 189,
+        "before": "  assert.ok(workflow.includes('        if: always() && matrix.shard == 1\\n        with:\\n          name: engineering-'));\n  assert.match(workflow,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  const historical=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',workflow);\n  const restored=beforeQualityArtifacts(historical);",
+        "after": "  assert.ok(workflow.includes('        if: always() && matrix.shard == 1\\n        with:\\n          name: engineering-'));\n  assert.match(workflow,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*', 'hotfix\\/\\*\\*'\\]/);\n  const legacy=beforeIntegrationPrTargets('.github/workflows/quality.yml',workflow);\n  assert.match(legacy,/  pull_request:\\n    branches: \\[develop, master, 'release\\/\\*\\*'\\]/);\n  const historical=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',legacy);\n  const restored=beforeQualityArtifacts(historical);"
+      }
+    ]
+  },
+  {
+    "path": "scripts/test-lua.mjs",
+    "beforeSha256": "6f35fd632d0e509c7694050456139814bdc2da358d1afa3ea8c2770cb7156c90",
+    "beforeBlob": "059255988db003a7eab7e49a9245cccb82d71577",
+    "afterSha256": "6f35fd632d0e509c7694050456139814bdc2da358d1afa3ea8c2770cb7156c90",
+    "afterBlob": "059255988db003a7eab7e49a9245cccb82d71577",
+    "hunks": [],
+    "continuation": {
+      "path": "scripts/test-lua.mjs",
+      "beforeSha256": "6f35fd632d0e509c7694050456139814bdc2da358d1afa3ea8c2770cb7156c90",
+      "beforeBlob": "059255988db003a7eab7e49a9245cccb82d71577",
+      "afterSha256": "fc5c5457193aafaac6a9002ca16d2cf1bcb8015acdd15fbc5474ec2bae6da499",
+      "afterBlob": "d46a24e44b069ce3406401edd8fcd30cab1f7aff",
+      "hunks": [
+        {
+          "at": 129,
+          "before": "    if (shard !== undefined && script !== undefined) throw new Error('Lua sharding cannot be combined with a single script');\n    let scripts = script ? [script] : readdirSync('tests/lua')",
+          "after": "    if (shard !== undefined && script !== undefined) throw new Error('Lua sharding cannot be combined with a single script');\n    if (shard !== undefined && process.env.STH_FULL_COVERAGE_VARIANT) {\n      // The collector owns this shard's single test execution and returns the worker's exit status.\n      const { STH_FULL_COVERAGE_VARIANT: variant, ...env } = process.env;\n      const cli = fileURLToPath(new URL('./check-lua-coverage.mjs', import.meta.url));\n      const child = spawnSync(process.execPath, [cli, '--capture-shard', shard, '--workers', String(workers),\n        '--variant', variant], { env, stdio: 'inherit' });\n      if (child.error) throw child.error;\n      process.exit(child.status ?? 1);\n    }\n    let scripts = script ? [script] : readdirSync('tests/lua')"
+        }
+      ]
+    }
+  },
+  {
+    "path": "package.json",
+    "beforeSha256": "4fb5b1280263635ae4519ec3bcf770545040485904a36659224a6b88acb6b613",
+    "afterSha256": "4fb5b1280263635ae4519ec3bcf770545040485904a36659224a6b88acb6b613",
+    "beforeBlob": "cf6ccf739391efb3da0b2552c6bd5f2e78dd51ce",
+    "afterBlob": "cf6ccf739391efb3da0b2552c6bd5f2e78dd51ce",
+    "hunks": [],
+    "continuation": {
+      "path": "package.json",
+      "beforeSha256": "4fb5b1280263635ae4519ec3bcf770545040485904a36659224a6b88acb6b613",
+      "beforeBlob": "cf6ccf739391efb3da0b2552c6bd5f2e78dd51ce",
+      "afterSha256": "42bc38472a612ff6bf99a8ab56e1bd9015e629bbec1428a9bfcfc9f841f2d825",
+      "afterBlob": "30362dbfb549fcf7f15b7edf64bf0fc6de1a06a8",
+      "hunks": [
+        {
+          "at": 25,
+          "before": "    \"verify:ui\": \"node scripts/verify-ui-acceptance.mjs docs/design/ui-acceptance.json\",",
+          "after": "    \"verify:ui\": \"node scripts/verify-ui-acceptance.mjs\","
+        }
+      ]
+    }
+  }
+]

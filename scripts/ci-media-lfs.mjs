@@ -8,8 +8,9 @@ import {spawnSync} from 'node:child_process';
 import {lfsArguments,lfsEnvironment,prepareRuntimePreviews,runtimePreviewPaths,runtimePreviewObjects} from './ci-reviewed-lfs.mjs';
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const bytes=readFileSync(new URL('../config/ci-media-lfs.json',import.meta.url));
-assert.equal(hash(bytes),'2c8470c78d11cddfa0a33c234f624175636fa5f42fa2a9a558eb92425507ce00','exact media and evidence manifest');
-const manifest=JSON.parse(bytes);
+assert.equal(hash(bytes),'ab0b40141201fef8b4137a12d2c96b32bd85021b19e164d8f3572e6381d268c0','exact media and evidence manifest');
+const {nativeUiReplayExtension,...manifest}=JSON.parse(bytes);
+assert.equal(hash(JSON.stringify(manifest,null,2)+'\n'),'2c8470c78d11cddfa0a33c234f624175636fa5f42fa2a9a558eb92425507ce00','complete pre-migration manifest');
 assert.equal(manifest.schemaVersion,1);
 const {productionBackflowExtension,checkoutExtension,replayArchiveExtension,...sharedManifest}=manifest;
 assert.equal(hash(JSON.stringify({...sharedManifest,replayArchiveExtension},null,2)+'\n'),
@@ -28,6 +29,7 @@ export const helperArchiveFiles=Object.freeze(manifest.helperExtension.files.map
 export const replayArchiveFiles=Object.freeze(manifest.replayArchiveExtension.files.map(freeze));
 export const checkoutFiles=Object.freeze(checkoutExtension.files.map(freeze));
 export const productionBackflowFiles=Object.freeze(productionBackflowExtension.files.map(freeze));
+export const nativeUiReplayFiles=Object.freeze(nativeUiReplayExtension.files.map(freeze));
 const replayByPath=new Map(replayArchiveFiles.map(row=>[row.path,row]));
 const sharedReplayFiles=checkoutFiles.filter(row=>replayByPath.has(row.path));
 for(const row of sharedReplayFiles){
@@ -37,7 +39,7 @@ for(const row of sharedReplayFiles){
  assert.deepEqual(published,develop,'shared replay archive payload and provenance: '+row.path);
 }
 export const mediaFiles=Object.freeze([...originalMediaFiles,...evidenceFiles,...archiveFiles,...helperArchiveFiles,
- ...replayArchiveFiles,...checkoutFiles.filter(row=>!replayByPath.has(row.path)),...productionBackflowFiles]);
+ ...replayArchiveFiles,...checkoutFiles.filter(row=>!replayByPath.has(row.path)),...productionBackflowFiles,...nativeUiReplayFiles]);
 const mediaMap=new Map(mediaFiles.map(row=>[row.path,row]));
 export const mediaByPath=Object.freeze({size:mediaMap.size,has:path=>mediaMap.has(path),get:path=>mediaMap.get(path)});
 export const maxMediaPayloadBytes=117369505;
@@ -47,6 +49,7 @@ export const maxHelperArchivePayloadBytes=5435595;
 export const maxReplayArchivePayloadBytes=20312962;
 export const maxCheckoutPayloadBytes=26443831;
 export const maxProductionBackflowPayloadBytes=11402323;
+const maxNativeUiReplayPayloadBytes=2974415;
 const sharedReplayPayloadBytes=18767343;
 assert.equal(manifest.maxPayloadBytes,maxMediaPayloadBytes);
 assert.equal(manifest.evidenceExtension.maxPayloadBytes,maxEvidencePayloadBytes);
@@ -79,6 +82,10 @@ assert.equal(productionBackflowExtension.maxPayloadBytes,maxProductionBackflowPa
 assert.equal(productionBackflowFiles.length,55);
 assert(productionBackflowFiles.every(row=>/^docs\/evidence\/.+\.(gz|xz|png)$/.test(row.path)
  &&row.sourceCommit===productionBackflowExtension.sourceCommit),'exact production evidence paths and provenance');
+assert.equal(nativeUiReplayExtension.sourceCommit,'3a061a76b5eb917ac0f4213c01a9cbafd28d1824');
+assert.equal(nativeUiReplayExtension.maxPayloadBytes,maxNativeUiReplayPayloadBytes);
+assert.deepEqual(nativeUiReplayFiles.map(row=>row.path),['sdk-A','sdk-diff','sdk-tween'].map(name=>'docs/evidence/native-ui-ab-20261111/'+name+'.json.gz'));
+assert(nativeUiReplayFiles.every(row=>row.sourceCommit===nativeUiReplayExtension.sourceCommit));
 assert.equal(mediaByPath.size,mediaFiles.length);
 const unique=new Map();
 for(const row of mediaFiles){
@@ -87,7 +94,7 @@ for(const row of mediaFiles){
   :archiveFiles.includes(row)?row.sourceCommit===manifest.archiveExtension.sourceCommit
   :helperArchiveFiles.includes(row)?row.sourceCommit===manifest.helperExtension.sourceCommit
   :replayArchiveFiles.includes(row)?row.sourceCommit===replayArchiveExtension.sourceCommit
-  :checkoutFiles.includes(row)||productionBackflowFiles.includes(row)||/\.(png|jpe?g|gif)$/i.test(row.path);
+  :checkoutFiles.includes(row)||productionBackflowFiles.includes(row)||nativeUiReplayFiles.includes(row)||/\.(png|jpe?g|gif)$/i.test(row.path);
  assert(scoped&&/^[0-9a-f]{64}$/.test(row.sha256)&&Number.isSafeInteger(row.bytes)&&row.bytes>0);
  assert(row.oldBinaryGitBlobs.length>0&&row.oldBinaryGitBlobs.every(id=>/^[0-9a-f]{40}$/.test(id))&&typeof row.category==='string');
  if(unique.has(row.sha256))assert.equal(unique.get(row.sha256),row.bytes);unique.set(row.sha256,row.bytes);
@@ -101,9 +108,10 @@ assert.equal(payload(helperArchiveFiles),maxHelperArchivePayloadBytes,'distinct 
 assert.equal(payload(replayArchiveFiles),maxReplayArchivePayloadBytes,'distinct exact existing replay archive payload');
 assert.equal(payload(checkoutFiles),maxCheckoutPayloadBytes,'distinct exact checkout payload');
 assert.equal(payload(productionBackflowFiles),maxProductionBackflowPayloadBytes,'distinct exact production evidence payload');
+assert.equal(payload(nativeUiReplayFiles),maxNativeUiReplayPayloadBytes,'distinct native UI replay payload');
 assert.equal(payload(sharedReplayFiles),sharedReplayPayloadBytes,'shared replay and checkout payload');
 const maxStoragePayloadBytes=maxMediaPayloadBytes+maxEvidencePayloadBytes+maxArchivePayloadBytes+maxHelperArchivePayloadBytes
- +maxReplayArchivePayloadBytes+maxCheckoutPayloadBytes-sharedReplayPayloadBytes+maxProductionBackflowPayloadBytes;
+ +maxReplayArchivePayloadBytes+maxCheckoutPayloadBytes-sharedReplayPayloadBytes+maxProductionBackflowPayloadBytes+maxNativeUiReplayPayloadBytes;
 assert.equal([...unique.values()].reduce((a,b)=>a+b,0),maxStoragePayloadBytes,'distinct exact storage payload');
 export const mediaPointer=row=>Buffer.from(`version https://git-lfs.github.com/spec/v1\noid sha256:${row.sha256}\nsize ${row.bytes}\n`);
 export function validateMediaPointers(pointers){

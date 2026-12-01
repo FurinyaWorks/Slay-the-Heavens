@@ -1,5 +1,10 @@
+import {readCurrentNodeDestroy} from './hotfix-node-destroy-source.mjs';
+import {beforeCurrentHotfixChoiceRetry} from './hotfix-choice-retry-source.mjs';
+import {beforeCurrentHotfixRewardAnimation} from './hotfix-reward-animation-source.mjs';
 import {removeMapOwnerFromHistoricalInventory} from './boss-map-scroll-source.mjs';
+import {beforeCurrentHotfixFeedbackPublication} from './hotfix-feedback-publication-source.mjs';
 import assert from 'node:assert/strict';
+import {assertCurrentMatchTimerSource} from './release-closure-fixture-source.mjs';
 import {readFileSync} from 'node:fs';
 import {restoreExactFixtureHunks} from './exact-fixture-hunks.mjs';
 import {exactSourceMatches} from './source-fingerprint.mjs';
@@ -10,8 +15,12 @@ import {beforeKnownMasterBackflowSource,beforeMasterBackflowSource,readBeforeMas
 import {beforeShopPurchaseOwner,shopPurchaseOwner} from './shop-deck-purchase-source.mjs';
 import {beforeHotfixShopHover} from './hotfix-shop-hover-source.mjs';
 import {readCurrentNeowSource} from './hotfix-neow-render-source.mjs';
+import {readCurrentRetirementSource} from './hotfix-retirement-source.mjs';
 import {beforeHotfixBgmResume,bgmResumeReceipt} from './hotfix-bgm-resume-source.mjs';
 import {assertHotfixPortraitFeedbackCurrent} from './release-enemy-clearance-source.mjs';
+import {beforeHotfixCardReadingSource,hotfixCardReadingOwns} from './hotfix-card-reading-source.mjs';
+import {readCurrentDetailReentrySource} from './hotfix-detail-reentry-source.mjs';
+import {readCurrentCardChoiceSource} from './hotfix-card-choice-source.mjs';
 import {beforeHotfixHandFocusSource,hotfixHandFocusPriorSha256} from './hotfix-hand-focus-source.mjs';
 
 const replayBase='02dcb2466b2c90308f9a9e42896c2c5af3ed288c';
@@ -68,11 +77,23 @@ function reviewedSelectionOwners(){
 // The original replay still walks and checks its whole closure. Bind only
 // known current owners here and reread each one whenever that closure asks.
 export function reviewedSelectionRead(read=readFileSync){
+ const readOriginal=readCurrentRetirementSource(readCurrentNodeDestroy(read));
+ read=(path,...args)=>{
+  const raw=readOriginal(path,...args);
+  assertCurrentMatchTimerSource(path,raw);
+  return raw;
+ };
  read=readCurrentNeowSource(read);
  const readRuntime=(path,...args)=>{
   const raw=assertHotfixPortraitFeedbackCurrent(path,read(path,...args));
-  const source=beforeHotfixHandFocusSource(path,raw);
-  if(hotfixHandFocusPriorSha256(path))assert.notEqual(source,raw,'fresh current production owner: '+path);
+  const retry=beforeCurrentHotfixChoiceRetry(path,raw);
+  const choice=readCurrentCardChoiceSource(path,retry);
+  const reward=beforeCurrentHotfixRewardAnimation(path,choice);
+  const feedback=beforeCurrentHotfixFeedbackPublication(path,readCurrentDetailReentrySource(path,reward));
+  const reading=beforeHotfixCardReadingSource(path,feedback);
+  if(hotfixCardReadingOwns(path))assert.notEqual(reading,feedback,'fresh current production owner: '+path);
+  const source=beforeHotfixHandFocusSource(path,reading);
+  if(hotfixHandFocusPriorSha256(path))assert.notEqual(source,reading,'fresh current production owner: '+path);
   return source;
  };
  const readMaster=readBeforeMasterBackflowSource(readRuntime);
