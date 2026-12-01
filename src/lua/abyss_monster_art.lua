@@ -5,23 +5,45 @@ local M={}
 local bindings=setmetatable({},{__mode='k'})
 -- Keep aim and feedback for fallback art even without a paintable native binding.
 local owners=setmetatable({},{__mode='k'})
+local OPACITY_STEP,OPACITY_TAIL=0.1,0.02
 local function optionalChild(box,name)
  local ok,control=pcall(box.GetChild,box,name)
  return ok and control or nil
 end
-local function tint(state,colour,alpha)
- local opacity=(colour.a or 255)/255*alpha
- local key=table.concat({colour.r,colour.g,colour.b,opacity},':')
- if key==state.tone then return end
- state.tone=key
- local pool=state.root:GetChild('monsterSamples')
- for index,slot in ipairs(state.asset.slots)do
-  local group=pool:GetChild(string.format('group%03d',math.floor((index-1)/60)))
-  local control=group:GetChild(string.format('shape%04d',index-1))
-  local c=slot.colour
-  control.imageColor=state.platform.color(math.floor(c[1]*colour.r/255),math.floor(c[2]*colour.g/255),
-   math.floor(c[3]*colour.b/255),math.floor(c[4]*opacity))
+local function sameTint(state,r,g,b,opacity)
+ local prev=state.tintOpacity
+ if prev==nil or state.tintR~=r or state.tintG~=g or state.tintB~=b then return false end
+ if prev==opacity then return true end
+ if opacity<=0 or opacity>=1 then return false end
+ if opacity<OPACITY_TAIL and prev>=OPACITY_TAIL then return false end
+ return math.abs(opacity-prev)<OPACITY_STEP
+end
+local function resolveShapes(state)
+ if state.shapes and state.shapesAsset==state.asset then return state.shapes end
+ local pool=state.samples or state.root:GetChild('monsterSamples')
+ local shapes,group={},nil
+ for index=1,#state.asset.slots do
+  if (index-1)%60==0 then group=pool:GetChild(string.format('group%03d',math.floor((index-1)/60))) end
+  shapes[index]=group:GetChild(string.format('shape%04d',index-1))
  end
+ state.shapes,state.shapesAsset=shapes,state.asset
+ return shapes
+end
+local function clearTintCache(state)
+ state.tintR,state.tintG,state.tintB,state.tintOpacity=nil,nil,nil,nil
+ state.shapes,state.shapesAsset=nil,nil
+end
+local function tint(state,colour,alpha)
+ local r,g,b=colour.r,colour.g,colour.b
+ local opacity=(colour.a or 255)/255*alpha
+ if sameTint(state,r,g,b,opacity) then return end
+ local shapes,color,slots=resolveShapes(state),state.platform.color,state.asset.slots
+ for index=1,#slots do
+  local c=slots[index].colour
+  shapes[index].imageColor=color(math.floor(c[1]*r/255),math.floor(c[2]*g/255),
+   math.floor(c[3]*b/255),math.floor(c[4]*opacity))
+ end
+ state.tintR,state.tintG,state.tintB,state.tintOpacity=r,g,b,opacity
 end
 function M.aimOpacity(box)
  local state=owners[box]
@@ -44,6 +66,7 @@ function M.pose(box,x,y,sx,sy,colour,alpha)
   state.root:SetLocalScale(sx,sy,1)
   state.root:SetVisible(alpha>0)
  end
+ if alpha<=0 then return end
  tint(state,colour,alpha*state.aimOpacity)
 end
 local function useFallback(state,box,base)
@@ -88,8 +111,9 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
   self.engineDestroyed=true
   local owner=actorBox or self.box
   if owner then bindings[owner]=nil;owners[owner]=nil end
-  self.box,self.asset,self.tone,self.actorId,self.selectedAsset,self.poseState=nil,nil,nil,nil,nil,nil
+  self.box,self.asset,self.actorId,self.selectedAsset,self.poseState=nil,nil,nil,nil,nil
   self.aimOpacity=nil
+  clearTintCache(self)
   self.root,self.samples,self.sampleScale=nil,nil,nil
  end
  function view:clear()
@@ -97,13 +121,14 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
   local owner=actorBox or self.box
   if owner then bindings[owner]=nil;owners[owner]=nil end
   self.poseState,self.aimOpacity=nil,nil
+  clearTintCache(self)
   if not self.root then return end
   if self.box then
    self.box:GetChild('portrait'):SetVisible(true)
   end
   CardDisplay.clearNativeArt(self.host)
   self.root:SetVisible(false)
-  self.box,self.asset,self.tone,self.actorId,self.selectedAsset=nil,nil,nil,nil,nil
+  self.box,self.asset,self.actorId,self.selectedAsset=nil,nil,nil,nil
   self.samples,self.sampleScale=nil,nil
  end
  function view:select(rows)
@@ -132,7 +157,7 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
   self.asset=self.selectedAsset or self.data.asset
   local fallback=box:GetChild('portrait')
   local ok=CardDisplay.writeNativeArt(self.host,{id=self.asset.enemyId},self.asset,self.platform,fallback)
-  if not ok then bindings[box]=nil;self.root:SetVisible(false);return useFallback(self,box,colour) end
+  if not ok then bindings[box]=nil;clearTintCache(self);self.root:SetVisible(false);return useFallback(self,box,colour) end
   self.x,self.y=actorBox and 0 or x,actorBox and 0 or y
   local pool=self.samples or self.root:GetChild('monsterSamples')
   local scale=portrait/math.max(self.data.canvas[1],self.data.canvas[2])

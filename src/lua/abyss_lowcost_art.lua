@@ -3,6 +3,15 @@ local Theme=require('abyss_theme')
 local M={}
 local painted=setmetatable({},{__mode='k'})
 local suppressedAtlas=setmetatable({},{__mode='k'})
+local OPACITY_STEP,OPACITY_TAIL=0.1,0.02
+local function sameTint(state,r,g,b,opacity)
+ local prev=state.tintOpacity
+ if prev==nil or state.tintR~=r or state.tintG~=g or state.tintB~=b then return false end
+ if prev==opacity then return true end
+ if opacity<=0 or opacity>=1 then return false end
+ if opacity<OPACITY_TAIL and prev>=OPACITY_TAIL then return false end
+ return math.abs(opacity-prev)<OPACITY_STEP
+end
 local function poolFor(icon)
  if not icon or icon.alive==false then return nil end
  if type(icon.name)~='string' then return nil end
@@ -34,7 +43,7 @@ local function fallback(pool,icon,state,restore)
  if active~=state then
   -- The outer visibility write may have hidden a newly painted event.
   if not active.asset then return end
-  active.ready=false
+  active.ready=false;active.shapes=nil
  elseif restore==false then return end
  paintAtlas(icon,pool,active.hideAtlas)
 end
@@ -42,7 +51,7 @@ local function check(pool,icon,state)
  if current(pool,icon,state)then return end
  local newer=painted[pool]
  if newer and current(pool,icon,newer)then
-  newer.ready=false;fallback(pool,icon,newer)
+  newer.ready=false;newer.shapes=nil;fallback(pool,icon,newer)
  end
  error('artwork ownership changed')
 end
@@ -59,8 +68,9 @@ local function reveal(pool,icon,old)
    local accepted=visible(pool,true);check(pool,icon,old);assert(accepted)
    accepted=visible(icon,false);check(pool,icon,old);assert(accepted)
   end)
-  if not ok and current(pool,icon,old)then old.ready=false;fallback(pool,icon,old)end
-  return ok and current(pool,icon,old)
+  if ok and current(pool,icon,old)then old.poseHidden=nil;return true end
+  if not ok and current(pool,icon,old)then old.ready=false;old.shapes=nil;fallback(pool,icon,old)end
+  return false
 end
 local function drawEventShape(call, control, shape, fillRight)
  call(control,'SetPivot',shape.pivot[1],shape.pivot[2])
@@ -84,9 +94,11 @@ local function draw(pool,icon,token,registry,asset,size,platform)
   -- Native handles need not expose initial x/y getters before their first write.
   call(pool,'SetVisible',false)
   call(pool,'SetLocalScale',size/registry.canvas,size/registry.canvas,1)
+  local shapes={}
   for i=1,registry.capacity do
    local control=pool:GetChild('shape'..(i-1));local shape=asset.shapes[i]
    if shape then
+    shapes[i]=control
     call(control,'SetImage',platform.imageSource,shape.image)
     if shape.pivot then
      control.enableMask=shape.halfMask;check(pool,icon,token)
@@ -98,11 +110,12 @@ local function draw(pool,icon,token,registry,asset,size,platform)
    end
    call(control,'SetVisible',shape~=nil)
   end
+  token.shapes=shapes
   call(pool,'SetVisible',true);call(icon,'SetVisible',false)
  end)
 end
 local function finish(pool,icon,token,ok)
- if not ok and current(pool,icon,token)then token.failed=true;fallback(pool,icon,token)end
+ if not ok and current(pool,icon,token)then token.failed=true;token.shapes=nil;fallback(pool,icon,token)end
  if ok and current(pool,icon,token)then token.ready=true;return true end
  return false
 end
@@ -162,37 +175,52 @@ function M.tint(icon,ink)
  local pool=poolFor(icon);local state=pool and painted[pool]
  if not state or not state.ready or state.tint==ink then return end
  local ok=pcall(function()
+  local shapes=state.shapes
   for i,shape in ipairs(state.asset.shapes)do
    local c=shape.colour
-   colour(pool,icon,state,pool:GetChild('shape'..(i-1)),math.floor(c.r*ink/255),
+   colour(pool,icon,state,shapes and shapes[i] or pool:GetChild('shape'..(i-1)),math.floor(c.r*ink/255),
     math.floor(c.g*ink/255),math.floor(c.b*ink/255),c.a or 255)
   end
-  state.tint=ink
+  state.tint,state.tintOpacity=ink,nil
  end)
- if not ok and current(pool,icon,state)then state.ready=false;fallback(pool,icon,state)end
+ if not ok and current(pool,icon,state)then state.ready=false;state.shapes=nil;fallback(pool,icon,state)end
 end
 function M.scale(icon,scale)
  local pool=poolFor(icon);local state=pool and painted[pool]
  if state then pool:SetLocalScale(state.size/100*scale,state.size/100*scale,1)end
 end
+local function applyPoseVisibility(pool,icon,state,hidden)
+ if (state.poseHidden==true)==hidden then return end
+ local accepted=visible(pool,not hidden);check(pool,icon,state);assert(accepted)
+ state.poseHidden=hidden
+end
+local function applyPoseTint(pool,icon,state,tone,rawOpacity,opacity)
+ local r,g,b=tone.r,tone.g,tone.b
+ if sameTint(state,r,g,b,opacity) then return end
+ local shapes=state.shapes
+ for i,shape in ipairs(state.asset.shapes)do
+  local c=shape.colour
+  colour(pool,icon,state,shapes and shapes[i] or pool:GetChild('shape'..(i-1)),
+   math.floor(c.r*r/255),math.floor(c.g*g/255),math.floor(c.b*b/255),
+   math.floor((c.a or 255)*(tone.a or 255)/255*rawOpacity))
+ end
+ state.tintR,state.tintG,state.tintB,state.tintOpacity=r,g,b,opacity
+end
 function M.pose(box,x,y,sx,sy,tone,alpha)
  local icon=box:GetChild('portrait');local pool=poolFor(icon);local state=pool and painted[pool]
  if not state or not state.ready then return end
- local opacity=(state.dim or 1)*alpha
- local key=table.concat({tone.r,tone.g,tone.b,tone.a or 255,opacity},':')
+ local rawOpacity=(state.dim or 1)*alpha
+ local opacity=(tone.a or 255)/255*rawOpacity
  local ok=pcall(function()
   local accepted=pool:SetAnchoredPosition(x,y);check(pool,icon,state);assert(accepted~=false)
   accepted=pool:SetLocalScale(state.size/100*sx,state.size/100*sy,1);check(pool,icon,state);assert(accepted~=false)
   state.pose={x=x,y=y,sx=sx,sy=sy,tone=tone,alpha=alpha}
-  if state.tone==key then return end
-  for i,shape in ipairs(state.asset.shapes)do
-   local c=shape.colour
-   colour(pool,icon,state,pool:GetChild('shape'..(i-1)),math.floor(c.r*tone.r/255),math.floor(c.g*tone.g/255),
-    math.floor(c.b*tone.b/255),math.floor((c.a or 255)*(tone.a or 255)/255*opacity))
-  end
-  state.tone=key
+  local hidden=alpha<=0
+  applyPoseVisibility(pool,icon,state,hidden)
+  if hidden then return end
+  applyPoseTint(pool,icon,state,tone,rawOpacity,opacity)
  end)
- if not ok and current(pool,icon,state)then state.ready=false;visible(pool,false);visible(icon,true)end
+ if not ok and current(pool,icon,state)then state.ready=false;state.shapes=nil;visible(pool,false);visible(icon,true)end
 end
 function M.dim(icon,alpha)
  local pool=poolFor(icon);local state=pool and painted[pool]
