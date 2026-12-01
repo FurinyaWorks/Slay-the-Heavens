@@ -94,8 +94,8 @@ const mutations=[
  ['failed write','if accepted and current and ','if current and ','failed hand geometry promise survived'],
  ['reentry','if accepted and current and ','if accepted and ','overlapping hand write was incorrectly cached'],
  ['throw cleanup',
-  'handGeometry[box]=nil\n    if not ok then error(accepted,0) end',
-  'if not ok then error(accepted,0) end\n    handGeometry[box]=nil',
+  'if not owned or current then handGeometry[box]=nil end\n    if not ok then error(accepted,0) end',
+  'if not ok then error(accepted,0) end\n    if not owned or current then handGeometry[box]=nil end',
   'overlapping hand write was incorrectly cached'],
  ['layout writer',
   'handGeometry[box]=nil\n        local point=placeCard',
@@ -123,7 +123,7 @@ test('runtime UI negative control: eager stable activation paints the battle twi
  try{const result=runLua(entry);assert.notEqual(result.status,0);assert.match(result.stdout+result.stderr,/stable battle refresh must paint exactly once/);}finally{unlinkSync(entry);}
 });
 test('runtime UI negative control: a failed sibling setter still publishes the active battle',()=>{
- const module='abyss_game_ui_view',source=readFileSync(`src/lua/${module}.lua`,'utf8');
+ const module='abyss_game_ui_view',source=readFileSync(`src/lua/${module}.lua`,'utf8').replaceAll('\r\n','\n');
  const anchor='    pcall(recover)\n';assert.equal(source.split(anchor).length-1,1);
  const entry=join(tmpdir(),`gameui-render-mutant-${randomUUID()}.lua`);
  writeFileSync(entry,`ABYSS_VISIBILITY_CASE='active';package.preload[${luaString(module)}]=assert(load(${luaString(source.replace(anchor,''))},'@${module}-mutant'))\ndofile('tests/lua/game_ui_visibility_failure.lua')\n`);

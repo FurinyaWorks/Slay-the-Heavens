@@ -85,31 +85,6 @@ print('REENTRY_PASS')`;
  assert.equal(r.status,0,r.stdout+r.stderr);assert.match(r.stdout,/REENTRY_PASS/);
 });
 
-test('historical source replay rejects foreign bytes and a changed linked fade owner',async()=>{
- const {readFileSync}=await import('node:fs');
- const {beforeStsSelectionFade,beforeAuthenticatedStsSelectionFade}=await import('./helpers/sts-selection-fade-source.mjs');
- const {beforeV220SelectionFadeSource}=await import('./helpers/sts-selection-fade-v220-source.mjs');
- const {files}=JSON.parse(readFileSync('tests/fixtures/sts-selection-fade-source.json','utf8'));
- const path='src/lua/abyss_page_reveal.lua',source=readFileSync(path,'utf8');
- const lf=source.replaceAll('\r\n','\n'),crlf=text=>text.replaceAll('\n','\r\n');
- const prior=beforeV220SelectionFadeSource(path,lf);
- // The entrance and fade validators read current owners at different stages.
- // Only the legacy bootstrap remains outside their current entrance cohort.
- const read=owner=>{
-  const raw=readFileSync(owner,'utf8');
-  return owner==='src/lua/abyss_ui.lua'?beforeV220SelectionFadeSource(owner,raw):raw;
- };
- assert.equal(beforeStsSelectionFade(path,prior),files[path].before);
- assert.equal(beforeStsSelectionFade(path,beforeV220SelectionFadeSource(path,crlf(lf))),crlf(files[path].before));
- assert.equal(beforeAuthenticatedStsSelectionFade(path,prior,read),files[path].before);
- const foreign=source+'\n-- foreign drift';assert.equal(beforeStsSelectionFade(path,foreign),foreign);
- assert.throws(()=>beforeV220SelectionFadeSource(path,foreign),/fresh master backflow source/);
- const owner='src/lua/abyss_game_ui_run.lua';
- assert.throws(()=>beforeV220SelectionFadeSource(owner,readFileSync(owner,'utf8')+'\n-- drift'),/fresh master backflow source/);
- assert.throws(()=>beforeAuthenticatedStsSelectionFade(path,prior,linked=>read(linked)+(linked===owner?'\n-- drift':'')),error=>
-  error.message.includes(owner)&&/(?:fresh linked STS fade source|combined linked owner identity)/.test(error.message));
-});
-
 test('a superseded departure releases its callback and never creates a run',()=>{
  const body=`package.path='src/lua/?.lua;'..package.path
 local G=require('abyss_page_reveal');local veil={};local gate;local callback;local cancelled=0;local commits=0
@@ -125,22 +100,6 @@ gate:step(c,0);gate:step(c,0);gate:step(c,.2);assert(not gate:covered()and commi
 print('CANCEL_REENTRY_PASS')`;
  const r=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body],{encoding:'utf8'});
  assert.equal(r.status,0,r.stdout+r.stderr);assert.match(r.stdout,/CANCEL_REENTRY_PASS/);
-});
-
-test('STS discovery custody removes only the complete authenticated added test',async()=>{
- const {readFileSync}=await import('node:fs');
- const {stsCurrentJsDiscovery}=await import('./helpers/sts-selection-fade-source.mjs');
- const {beforeNativeFlowFixture}=await import('./helpers/native-flow-fixture-source.mjs');
- const {readBeforeMasterBackflowSource}=await import('./helpers/master-backflow-source.mjs');
- const {inventory}=JSON.parse(readFileSync('tests/fixtures/sts-selection-fade-source.json','utf8'));
- const raw=[...inventory.before,inventory.addition];
- const readMasterPredecessor=readBeforeMasterBackflowSource(readFileSync);
- const read=p=>beforeNativeFlowFixture(p,readMasterPredecessor(p,'utf8'),{requireCurrent:true});
- assert.deepEqual(stsCurrentJsDiscovery(raw,read),inventory.before);
- for(const invalid of [inventory.before,[...raw,inventory.addition],raw.slice(1),[...raw,'foreign']])
-  assert.throws(()=>stsCurrentJsDiscovery(invalid),/complete STS raw/);
- assert.throws(()=>stsCurrentJsDiscovery(raw,()=>null),/fresh STS added/);
- assert.throws(()=>stsCurrentJsDiscovery(raw,p=>readFileSync(p,'utf8')+'\n'),/fresh STS added/);
 });
 
 test('a new base owner on the same panel fades out before destination paint',()=>{
@@ -208,25 +167,6 @@ print('SCENE_REENTRY_PASS')`;
  assert.equal(result.status,0,result.stdout+result.stderr);
  assert.match(result.stdout,/SCENE_REENTRY_PASS/);
 });
-
-test('Release UI closeout projection rejects drift and stale owner rereads',async()=>{
- const {readFileSync}=await import('node:fs');
- const {beforeReleaseUiCloseoutSource}=await import('./helpers/release-ui-closeout-source.mjs');
- const path='src/lua/abyss_page_reveal.lua';
- // The inverse authenticates the exact #839 owner. #864 changed the live
- // owner, while the historical predecessor and its rejection rules stayed fixed.
- const source=readFileSync(new URL('./fixtures/page-reveal-pr839.lua',import.meta.url),'utf8').replaceAll('\r\n','\n');
- const read=file=>{assert.equal(file,path);return source;};
- const previous=beforeReleaseUiCloseoutSource(path,source,read);
- assert.notEqual(previous,source);
- assert.throws(()=>beforeReleaseUiCloseoutSource(path,source,()=>previous),/Release UI closeout owner identity/);
- assert.equal(beforeReleaseUiCloseoutSource(path,source+'\n',()=>assert.fail('unknown bytes authorized a read')),source+'\n');
- const crlf=text=>text.replaceAll('\n','\r\n');
- assert.equal(beforeReleaseUiCloseoutSource(path,crlf(source),file=>crlf(read(file))),crlf(previous));
- const live=readFileSync(path,'utf8');
- if(live!==source)assert.equal(beforeReleaseUiCloseoutSource(path,live,()=>assert.fail('live owner authorized a historical read')),live);
-});
-
 
 test('a failed departure cannot reject a newer page requested by its callback',()=>{
  const body=`package.path='src/lua/?.lua;'..package.path

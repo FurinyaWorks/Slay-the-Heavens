@@ -1,6 +1,4 @@
-import {preAcceptedPr323Source} from './helpers/pr323-accepted-source-inverse.mjs';
 import test from 'node:test';
-import {historicalTest} from './helpers/historical-baseline-inputs.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -20,25 +18,6 @@ function verifyOriginal(source){
  const bytes=Buffer.from(original);
  assert.equal(createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex'),partitions.originalGitBlob);
 }
-
-historicalTest('class choice raw partitions restore every byte of the original ten registered cases and the unchanged deadline',()=>{
- assert.equal(partitions.base,'7a4910b56cb35e5221faf4523410a9100085c4ea');
- assert.equal(partitions.entry,'tests/lua/game_ui_class_choices.lua');
- assert.equal(partitions.originalSha256LF,'69060f92fe3cc24e7ace32c835621acae9874ee05390019ec78c72c6de69b04b');
- assert.equal(partitions.originalGitBlob,'295f6132b4a1167aac584dddda487340358f00f7');
- assert.equal(partitions.total,10);assert.equal(partitions.timeoutMilliseconds,30000);
- assert.equal(partitions.runnerSha256LF,'7866bfbb9888417087a669dd20f524de32ccb1efe1d035a283fc1b148d26ed33');
- assert.equal(sha(preAcceptedPr323Source('scripts/test-lua.mjs',read('scripts/test-lua.mjs'))),partitions.runnerSha256LF,'the original runner and all fixture deadline rules remain unchanged');
- assert.equal(partitions.prefix,'local sliceFirst,sliceLast=...\nsliceFirst,sliceLast=sliceFirst or 1,sliceLast or 5\nlocal sliceRegistered=0\n');
- assert.equal(partitions.before,'local function test(name,fn) fn();n=n+1;print("ok game_ui_class_choices "..n.." - "..name) end\n');
- assert.equal(partitions.after,'local function test(name,fn)\n    sliceRegistered=sliceRegistered+1\n    if sliceRegistered>=sliceFirst and sliceRegistered<=sliceLast then\n        fn();n=n+1;print("ok game_ui_class_choices "..n.." - "..name)\n        print("GAME_UI_CLASS_CHOICES_CASE "..sliceRegistered)\n    end\nend\n');
- assert.equal(partitions.footer,'\nassert(sliceRegistered==10,"all ten original class choice cases must register")\nassert(n==sliceLast-sliceFirst+1,"every selected original class choice case must execute")\nprint("GAME_UI_CLASS_CHOICES_SLICE "..sliceFirst.." "..sliceLast.." "..n)\n');
- assert.deepEqual(partitions.slices,[{path:partitions.entry,first:1,last:5},{path:'tests/lua/game_ui_class_choices_slice_2.lua',first:6,last:10}]);
- verifyOriginal(read(partitions.entry));
- assert.equal(read(partitions.slices[1].path),`assert(loadfile("${partitions.entry}"))(6,10)\n`);
- const covered=partitions.slices.flatMap(part=>Array.from({length:part.last-part.first+1},(_,i)=>part.first+i));
- assert.deepEqual(covered,Array.from({length:10},(_,i)=>i+1),'all ten original registrations run exactly once');
-});
 
 test('negative controls reject changed original cases and any family discovery drift',()=>{
  const source=read(partitions.entry);

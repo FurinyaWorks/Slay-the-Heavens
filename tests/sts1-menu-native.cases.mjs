@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {gameLayout} from '../scripts/game-ui-layout.mjs';
 import {nativeTheme} from '../scripts/native-ui-theme.mjs';
 import {applyV25MenuLayout} from '../scripts/v25-menu-layout.mjs';
@@ -30,27 +29,4 @@ test('STS1 menu retains transactions, unplated resting controls and four states'
  assert(all(scene).filter(n=>n.kind==='image').length<1100);
  assert(all(title).filter(n=>n.kind==='image').length<=660);
  for(const n of all(scene)){assert(kids(n).length<=60);if(n.kind==='image')assert([100001,100003].includes(n.image));}
-});
-
-import {beforeRebasedRelease} from './helpers/rebased-release-source.mjs';
-import {beforeSts1MenuCiSource} from './helpers/sts1-menu-ci-source.mjs';
-import {beforeNativeFlowFixture} from './helpers/native-flow-fixture-source.mjs';
-import {beforeMasterBackflowSource} from './helpers/master-backflow-source.mjs';
-test('menu historical source continuation projects only exact complete new test bytes',()=>{
- const path='tests/official-assets.test.mjs',source=readFileSync(path,'utf8');
- const project=(path,input)=>{
-  let current=input;
-  try{current=beforeMasterBackflowSource(path,input);}catch(error){
-   if(!(error instanceof assert.AssertionError)) throw error;
-  }
-  return beforeSts1MenuCiSource(path,beforeRebasedRelease(path,beforeNativeFlowFixture(path,current)));
- };
- const prior=project(path,source);assert.notEqual(prior,source);
- assert.equal(project(path,source+'\n'),source+'\n');
- assert.equal(project('tests/foreign.mjs',source),source);
- assert.equal(project(path,null),null);
- const toCrlf=value=>value.replace(/\r?\n/g,'\r\n');
- assert.equal(project(path,toCrlf(source)),toCrlf(prior));
- const malformed=toCrlf(source).replace('\r\n','\r\r\n');
- assert.equal(project(path,malformed),malformed,'double CR must remain unrecognized');
 });

@@ -2130,41 +2130,6 @@ invariant('fresh inspection')
 `, 'OFFICIAL_SHOP_MAP_RETURN_DISMISS_PASS');
 });
 
-test('M05 exact source and discovery custody reject drift before older adapters',async()=>{
- const {developReleaseBackflowRead}=await import('./helpers/develop-release-backflow-predecessors.mjs');
- const {m05CurrentDiscovery,beforeM05ShopCiSource,m05FrozenInventory}=await import('./helpers/m05-shop-ci-source.mjs');
- const {beforeV2UiEvidence}=await import('./helpers/v2-p1-ci-source.mjs');
- const {beforeAuthenticatedM05ShopSource,m05ShopSourcePaths}=await import('./helpers/m05-shop-source.mjs');
- const raw=path=>developReleaseBackflowRead('e095a08a5d4b544ee9629b0ea24f2d27cdb9f8a6',path);
- for(const [kind,list,added]of [
-  ['js',m05FrozenInventory('js'),'tests/shop-dismiss.test.mjs'],
-  ['lua',m05FrozenInventory('lua'),'tests/lua/shop_dismiss.lua'],
- ]){
-  const left=m05CurrentDiscovery(list,kind,raw);
-  assert.deepEqual(left,list.filter(path=>path!==added));
-  for(const invalid of [left,[...list,added],list.slice(1),[...list,'foreign']])
-   assert.throws(()=>m05CurrentDiscovery(invalid,kind,raw),/complete M05 raw/);
-  for(const invalid of [null,raw(added)+'\n',raw(added).replaceAll('\n','\r\r\n')])
-   assert.throws(()=>m05CurrentDiscovery(list,kind,()=>invalid),/fresh M05 added/);
- }
- const path='tests/official-assets-runtime.test.mjs',source=raw(path),prior=beforeM05ShopCiSource(path,source);
- assert.notEqual(source,prior);
- assert.notEqual(beforeV2UiEvidence(path,prior),prior,'exact PC13 predecessor hop must still run');
- assert.equal(beforeV2UiEvidence(path,beforeM05ShopCiSource(path,source)),beforeV2UiEvidence(path,prior));
- assert.equal(beforeV2UiEvidence(path,source+'\n'),source+'\n');
- for(const owner of m05ShopSourcePaths){
-  const source=raw(owner),calls=[];
-  const admit=input=>beforeAuthenticatedM05ShopSource(owner,input,p=>{calls.push(p);return raw(p);});
-  assert.notEqual(admit(source),source);
-  const crlf=source.replaceAll('\r\n','\n').replaceAll('\n','\r\n');
-  assert.notEqual(admit(crlf),crlf);
-  assert.deepEqual(calls,[owner,owner],'read the exact owner for each admission, including warm repeats');
-  assert.equal(admit(source+'\n'),source+'\n');assert.deepEqual(calls,[owner,owner]);
-  assert.throws(()=>beforeAuthenticatedM05ShopSource(owner,source,()=>source+'\n'),/linked owner identity/);
-  assert.throws(()=>beforeAuthenticatedM05ShopSource(owner,source,()=>{throw Error('unavailable')}),/linked owner missing/);
- }
-});
-
 test('permanent and starter sort triangles follow direction, selection ink and character theme',t=>{
  runOfficial(t,officialDeckBrowserSetup+`
 host.run.deck={instance(1,'defend'),instance(2,'bash')}

@@ -2,13 +2,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
-import {watcherExecutionBefore} from './epochs/watcher/tests/helpers/watcher-final-execution-source-inverse.mjs';
 import {installLuaGraphObserver} from './lua-graph-observer.mjs';
 import {luaString} from '../../scripts/build-lua-data.mjs';
 const require=createRequire(import.meta.url);
 const {lua,lauxlib,lualib,to_luastring,to_jsstring}=require('fengari');
-// Only verified moved sites with identical source and error bodies are comparable.
-// Never rewrite the thrown value itself, table errors, or unrecognized locations.
 const errorSites=[
  [243,243,"assert(M.availablePowers[effect.status],'unsupported Watcher final Power')",'unsupported Watcher final Power'],
  [265,277,"assert(not state.pendingChoice,'another choice is pending')",'another choice is pending'],
@@ -24,10 +21,8 @@ export function comparableWatcherError(value){
  return value;
 }
 function verifyErrorSites(){
- const before=watcherExecutionBefore.split('\n');
  const after=readFileSync('src/lua/abyss_watcher_final_cards.lua','utf8').replaceAll('\r\n','\n').split('\n');
- for(const [oldLine,newLine,statement] of errorSites){
-  assert(before[oldLine-1].includes(statement),`before error site ${oldLine}`);
+ for(const [,newLine,statement] of errorSites){
   assert(after[newLine-1].includes(statement),`after error site ${newLine}`);
  }
 }
@@ -42,7 +37,7 @@ export function watcherExecutionVm(variant,fixture,{mutation}={}){
  lua.lua_setglobal(L,to_luastring('print'));
  lua.lua_pushcfunction(L,L=>{lua.lua_pushstring(L,to_luastring(comparableWatcherError(to_jsstring(lauxlib.luaL_checkstring(L,1)))));return 1;});
  lua.lua_setglobal(L,to_luastring('WATCHER_ERROR_LOCATION'));
- const source=mutation??(variant==='before'?watcherExecutionBefore:null);
+ const source=mutation??null;
  let prelude="package.path='tests/lua/?.lua;src/lua/?.lua;build/lua/?.lua;'..package.path;";
  if(source)prelude+=`package.preload.abyss_watcher_final_cards=assert(load(${luaString(source)},'@src/lua/abyss_watcher_final_cards.lua'));`;
  prelude+=`

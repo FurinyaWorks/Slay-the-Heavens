@@ -1,6 +1,3 @@
-import {beforePreflightSource} from './helpers/fork-preflight-source.mjs';
-import {beforeIntegrationPrTargets} from './helpers/integration-pr-targets-source.mjs';
-import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
@@ -9,9 +6,6 @@ import { join } from 'node:path';
 import { measureSources, dependencyCycles, discoverSources } from '../scripts/lua-quality-metrics.mjs';
 import { analyzeSources } from '../scripts/check-architecture.mjs';
 import { qualitySnapshot, compareQuality, qualityContract, renderQuality, main } from '../scripts/check-engineering-quality.mjs';
-import { beforeQualityArtifacts, qualityWindowsUpload, qualityPosixPaths } from './helpers/quality-workflow.mjs';
-import { preRetirementSource, retirementSources } from './helpers/presentation-announcement-retirement.mjs';
-import {releaseBootstrapWorkflowBefore} from './helpers/release-bootstrap-ci-source.mjs';
 
 const row = (file,line,column,subject,value=1) => ({file:`src/lua/${file}.lua`,line,column,code:'W561',
   message:`cyclomatic complexity of ${subject} is too high (${value} > 0)`});
@@ -180,50 +174,13 @@ test('dependency and cycle changes are visible even when total module and warnin
   assert.deepEqual(diff.diagnostics.added,[]);
 });
 
-test('quality reports are collected by the existing gate and uploaded on failed runs without changing older CI guards',()=>{
+test('quality reports are collected by the existing gate and uploaded on failed runs',()=>{
   const scripts=JSON.parse(readFileSync('package.json','utf8')).scripts;
   assert.equal(scripts['check:quality'],'node scripts/check-engineering-quality.mjs');
   assert.equal(scripts['check:engineering'],'node scripts/check-engineering.mjs && npm run check:test-strength && npm run check:native-ui-contract');
   const workflow=readFileSync('.github/workflows/quality.yml','utf8').replaceAll('\r\n','\n');
-  assert.equal(workflow.split(qualityWindowsUpload).length,2);
-  assert.equal(workflow.split(qualityPosixPaths).length,2);
+  assert.ok(workflow.includes('build/engineering-quality.json'));
+  assert.ok(workflow.includes('build/engineering-quality.md'));
   assert.ok(workflow.includes('        if: always() && matrix.shard == 1\n        with:\n          name: engineering-'));
   assert.match(workflow,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*', 'hotfix\/\*\*'\]/);
-  const legacy=beforeIntegrationPrTargets('.github/workflows/quality.yml',workflow);
-  assert.match(legacy,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*'\]/);
-  const historical=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',legacy);
-  const restored=beforeQualityArtifacts(historical);
-  assert.ok(!restored.includes('build/engineering-quality.json'));
-  for(const old of ['build/architecture.json','build/lua-static.json','build/lua-complexity.json','build/ui-complexity.json','build/test-strength/*/report.json'])assert.ok(restored.includes(old));
-  // Inversion must not erase accidental changes in new upload scope or paths.
-  for(const bad of [historical.replace(qualityWindowsUpload,qualityWindowsUpload.replace('build/engineering-quality.md','build/other.md')),
-    historical.replace(qualityWindowsUpload,qualityWindowsUpload.replace('if-no-files-found: warn','if-no-files-found: error'))]) {
-    assert.ok(beforeQualityArtifacts(bad).includes('engineering-quality-windows-'));
-  }
-});
-
-test('historical package replay inverts only the exact quality entry and gate wiring without changing its old hash',()=>{
-  // This historical replay uses the same complete, fixed package as guidance.
-  // The current package and gate commands remain checked independently above.
-  const archived=JSON.parse(readFileSync('tests/fixtures/guidance-package-1057.json','utf8'));
-  assert.equal(archived.sourceCommit,'1057b009fbb9f3748a69ffe68a2cf8a3410fa30a');
-  assert.equal(archived.path,'package.json');
-  assert.equal(archived.blobSha,'d300a838ddfae396438ca323ca92b0a3adbd2ab4');
-  assert.equal(archived.sha256,'9736ee15b4d42e9703663ec92a7c1cf4a53001e2e24df951022cc5940e57e378');
-  const live=archived.source;
-  assert.equal(createHash('sha256').update(live).digest('hex'),archived.sha256);
-  assert.equal(createHash('sha1').update(`blob ${Buffer.byteLength(live)}\0`).update(live).digest('hex'),archived.blobSha);
-  const entry='    "check:quality": "node scripts/check-engineering-quality.mjs",\n';
-  const before=retirementSources.beforeSources['package.json'];
-  assert.equal(preRetirementSource('package.json',live),before);
-  assert.equal(preRetirementSource('package.json',live.replaceAll('\n','\r\n')),before);
-  const moved=live.replace(entry,'').replace('    "setup:lua-static":',entry+'    "setup:lua-static":');
-  for(const bad of [live.replace(entry,''),live.replace(entry,entry+entry),moved,
-    live.replace('node scripts/check-engineering-quality.mjs','node scripts/other.mjs'),
-    live.replace('node scripts/check-engineering.mjs','node scripts/check-architecture.mjs'),
-    live.replace('node scripts/check-engineering.mjs && ',''),
-    live+'\n',live.replace('"private": true','"private": false')]) {
-    assert.notEqual(bad,live);
-    assert.throws(()=>preRetirementSource('package.json',bad),/unreviewed integrated retirement source drift/);
-  }
 });

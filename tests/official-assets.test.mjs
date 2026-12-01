@@ -71,11 +71,6 @@ test('receipts and pinned source audits reconstruct official art and reject mism
   assert.throws(()=>officialAssetsFromReceipt({...value,...patch}));
 });
 
-// The complete pre-capacity assertions remain byte-authenticated in the release view.
-test('historical approved pages keep live input identities while unrelated pages retain their geometry',t=>{
- t.diagnostic(replayReviewedSelection('tests/official-assets.test.mjs'));
-});
-
 test('approved pages keep live input identities while unrelated pages retain their geometry',()=>{
  const layout=gameLayout(),template=deckCardTemplate(),theme=officialAssetsTheme(nativeTheme);
  const nodes=[...paths(layout),...paths(template)];
@@ -506,7 +501,6 @@ test('audio wrapper forwards the explicit official profile and lifecycle without
   assert.deepEqual(options.artFeatures,officialAssetFlags);throw stop;
  }}),error=>error===stop);assert(called);
 });
-import {replayReviewedSelection} from './helpers/replay-reviewed-selection.mjs';
 
 test('official selection leaves the portrait unobscured and exit retains the live button owner',()=>{
  const layout=gameLayout(),theme=officialAssetsTheme(nativeTheme);

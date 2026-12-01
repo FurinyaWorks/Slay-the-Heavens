@@ -330,12 +330,213 @@ local function rewardFacesReady(view,controls,page,options)
     return true
 end
 
+local function createDragAndAim(view, controls, state)
+    local child, show, tint = controls.child, controls.show, controls.tint
+    local dragTarget, dragPose, enemyPosition = controls.dragTarget, controls.dragPose, controls.enemyPosition
+    local function placeDraggedCard(box, g, aiming, dt)
+        handGeometry[box]=nil
+        local x, y = dragPose(g)
+        local h = L.card.size[2] * D.scale
+        local entry=state.poses()[g.uid]
+        local prev=entry and entry.current
+        local sourceAim=aiming and not g.touchScreen and Theme.presentationProfile=='official-assets-first'
+        -- Mouse carry parks under the line. A held finger keeps its continuous
+        -- pickup pose; the reticle remains the authoritative pointer/target.
+        if aiming and not g.touchScreen then
+            local floor = -Theme.canvas.base[2]/2 + Theme.canvas.safe.y + h/2
+            x, y = g.origin[1], math.max(floor,(g.touchScreen and 260 or 126)*g.sourceScale-Theme.canvas.base[2]/2)
+            -- AbstractPlayer 1169–1170 parks mouse targeting at WIDTH/2,
+            -- 126*scale; AbstractCard 936–937 moves there once per real dt.
+            if sourceAim then x,y=sourceAimPosition(g,prev,y,dt) end
+        end
+        local scale=draggedScale(prev,sourceAim,dt)
+        x,y=readableDragPosition(x,y,scale)
+        box:SetAnchoredPosition(x, y)
+        box:SetLocalScale(scale, scale, 1)
+        box.localRotationZ = 0
+        if entry then entry.current={x=x,y=y,scale=scale,angle=0} end
+        return x, y, h
+    end
+
+    -- STS TargetArrow 行为参考：箭头终点在换目标时平滑插值而非瞬移，
+    -- 点链沿曲线持续流向目标，锁定时准星轻微收缩脉冲。只读 dragTarget 结果，不改输入规则。
+    local aim = {phase = 1, lock = nil, target = nil}
+    local function aimEndpoint(g, target, enemy)
+        if enemy then
+            local tx, _, portrait, _, ty = enemyPosition(g.battle, target)
+            ty = ty or L.enemyRow.y
+            if aim.target ~= target then
+                -- 首次锁定直接落点；敌人之间切换从上次画出的终点出发插值。
+                aim.from = not (view.fastMode and touchSourceAim(g)) and (aim.target and aim.ex) and {aim.ex, aim.ey} or nil
+                aim.target, aim.lock, aim.blend = target, 0, aim.from and 0 or 1
+            end
+            local k = aim.blend or 1
+            if aim.from and k < 1 then
+                local e = 1-(1-k)*(1-k)*(1-k)
+                tx, ty = aim.from[1]+(tx-aim.from[1])*e, aim.from[2]+(ty-aim.from[2])*e
+            end
+            aim.ex, aim.ey = tx, ty
+            return tx, ty, portrait + D.reticlePad
+        end
+        -- 未锁定时终点紧贴手指，避免自由瞄准产生拖尾延迟。
+        aim.target, aim.lock, aim.from, aim.ex, aim.ey = nil, nil, nil, nil, nil
+        return g.x, g.y, D.aimDot[2] * 2
+    end
+
+    local function renderReticle(layer, aiming, ex, ey, ring, enemy)
+        local reticle = layer:GetChild("reticle")
+        -- Original targeting uses the arrow head and the creature's corner marks.
+        reticle:SetVisible(aiming == true and Theme.presentationProfile~='official-assets-first')
+        reticle:SetAnchoredPosition(ex, ey)
+        reticle:SetSizeDelta(ring, ring)
+        tint(reticle, enemy and C.danger or C.textDim)
+        -- 锁定脉冲：从 aimLockPulse 倍缩回 1（ease-out），之后极轻呼吸。
+        local pulse = 1
+        if enemy and aim.lock then
+            local p = D.aimLockPulse or {1, 0.18, 0}
+            local k = math.min(1, aim.lock/p[2])
+            pulse = 1 + (p[1]-1)*(1-k)*(1-k) + (k >= 1 and p[3]*math.sin(aim.lock*6.283) or 0)
+        end
+        reticle:SetLocalScale(pulse, pulse, 1)
+    end
+
+    local function renderPotionDrag(potion)
+        local layer=child('dragLayer')
+        local _,target,aiming=controls.potionTarget(potion)
+        show('dragLayer',true);layer:GetChild('hit'):SetVisible(true);layer.disableCursorEventPassthrough=true
+        layer:GetChild('line'):SetVisible(false);layer:GetChild('hint').text=''
+        local enemy=target and potion.battle.enemies[target]
+        local ex,ey,ring=aimEndpoint(potion,target,enemy)
+        renderReticle(layer,aiming,ex,ey,ring,enemy)
+        local arrowY=Theme.presentationProfile=='official-assets-first' and ey or ey-(enemy and ring/2 or 0)
+        AimArrow.render(layer,aiming,potion.origin[1],potion.origin[2],ex,arrowY,enemy,tint,aim.phase,aim.lock)
+        layer:SetAsLastSibling()
+    end
+    local function renderActivePotion(g)
+        local potion=not g and view.potionAim
+        if potion and potion.moving then renderPotionDrag(potion);return true end
+        return false
+    end
+    local function renderDrag(valid, target, aiming, resolved, dt)
+        local g = view.gesture or view.carry
+        if renderActivePotion(g) then return end
+        show("dragLayer", g ~= nil and g.moving == true)
+        if g and g.moving then
+            local box = child("card" .. g.slot)
+            if not resolved then valid, target, aiming = dragTarget(g) end
+            local x, y, h = placeDraggedCard(box, g, aiming, dt)
+            if Theme.presentationProfile=='official-assets-first' then view.cardPositions[g.uid]={x,y} end
+            box:GetChild("glow"):SetVisible(valid == true)
+            local layer = child("dragLayer")
+            -- STS 不画出牌阈线：越线反馈只靠卡牌自身的 glow（AbstractCard.isGlowing 式），不再显示细长金线。
+            layer:GetChild('line'):SetVisible(false)
+            layer:GetChild('hit'):SetVisible(view.gesture ~= nil)
+            layer.disableCursorEventPassthrough = view.gesture ~= nil
+            -- 隐藏线仍跟随权威阈值定位（触屏卡面上移 270*scale），只作几何锚点。
+            local lineY = g.touchScreen and g.dropStart or math.min(g.hoverStartLine,g.dropStart)
+            if g.touchScreen then lineY = lineY + 270*g.sourceScale end
+            layer:GetChild('line'):SetAnchoredPosition(0,lineY)
+            local enemy = target and g.battle.enemies[target]
+            -- Card glow and reticle already say "release to play"; no caption over the card.
+            layer:GetChild("hint").text = ""
+            -- Dotted arc from the card's top edge to the reticle (or the bare pointer).
+            local ex, ey, ring = aimEndpoint(g, target, enemy)
+            renderReticle(layer, aiming, ex, ey, ring, enemy)
+            local sx, sy = aimStart(g,x,y,h)
+            local fy = ey-(enemy and ring/2 or 0)
+            if Theme.presentationProfile=='official-assets-first' then fy=ey end
+            AimArrow.render(layer, aiming, sx, sy, ex, fy, enemy, tint, aim.phase,aim.lock)
+            layer:SetAsLastSibling()
+            g.drawn, g.drawnValid, g.drawnTarget, g.drawnAiming = true, valid, target, aiming
+        end
+    end
+    local function advanceAim(held,dt)
+        if not held then aim.phase, aim.target, aim.lock, aim.from = 1, nil, nil, nil;return end
+        if not (held.moving and held.drawnAiming) then return end
+        if view.fastMode and not (Theme.presentationProfile=='official-assets-first' and not held.touchScreen) then return end
+        aim.phase = (aim.phase + dt*(D.aimFlow or 0)) % 1
+        if aim.lock then aim.lock = aim.lock + dt end
+        if aim.blend and aim.blend < 1 then aim.blend = math.min(1, aim.blend + dt/(D.aimRetarget or 0.12)) end
+        renderDrag(held.drawnValid, held.drawnTarget, held.drawnAiming, true, dt)
+    end
+    local function aimContext(battle)
+        return {data=view.data,presentation=view.presentation,battle=battle,fighting=true,run=view.run,active=true,rewards={}}
+    end
+    local function refreshRetiredDrag(g)
+        local battle=localBattle(view)
+        if not battle or view.info or not matchingHand(view,battle,state.geometryPorts()) then return false end
+        local instance=battle.hand[g.slot]
+        if g.battle~=battle or g.turn~=battle.turn or not instance or g.uid~=instance.uid then return false end
+        local context=aimContext(battle)
+        if not state.refreshHandFocus(battle) then return false end
+        local paint=state.paint()
+        local currentTop=state.top()
+        state.renderSlot(context,g.slot)
+        if state.paint()~=paint then return false end
+        reorderHand(battle.hand,state.poses(),g.slot,currentTop)
+        controls.renderAimActors(context)
+        controls.renderPlayArea(context)
+        renderDrag()
+        return state.paint()==paint
+    end
+    local function refreshAim(g,valid,target,aiming)
+        local battle=localAimBattle(view,state.geometryPorts(),g)
+        if not battle or view.info or not controls.renderAimActors then return false end
+        -- Fresh card values for the owned UID; no retained core snapshot/preview.
+        if not state.refreshHandFocus(battle) then return false end
+        local paint=state.paint()
+        local context=aimContext(battle)
+        controls.renderAimActors(context)
+        if state.paint()~=paint then return false end
+        local _,top=state.renderSlot(context,g.slot,g.uid,target)
+        if state.paint()~=paint then return false end
+        if top then top:SetAsLastSibling()end
+        renderDrag(valid,target,aiming,true)
+        return state.paint()==paint
+    end
+    return {renderDrag=renderDrag, advanceAim=advanceAim, refreshRetiredDrag=refreshRetiredDrag, refreshAim=refreshAim}
+end
+
+local function updateSlotFocus(view, controls, handPoses, handGeometryOwner, battle, instance, slot, hovered, current, reader)
+    local entry = handPoses[instance.uid]
+    local selected = instance.uid == view.selected
+    local hot = selected or hovered
+    if entry.hot ~= hot then
+        local box, definition = entry.box, Combat.cardDefinition(battle, instance)
+        local target = handTarget(controls.placeCard(box, #battle.hand, slot - 1, hot, true))
+        -- The current projection owns the slot even if this geometry write reenters.
+        handGeometry[box] = nil
+        if reader then controls.placeCard(box, #battle.hand, slot - 1, hot, false, current) end
+        if not current() then return end
+        entry.hot, entry.target = hot, target
+        applyHandPose(entry, handGeometryOwner, current)
+        if not current() then return end
+        local glow = box:GetChild('glow')
+        if not current() then return end
+        glow:SetVisible(hot)
+        if not current() then return end
+        if not CardSkin.paintFocus(box, definition, hot, controls.tint, current) then
+            if not current() then return end
+            writeBorder(box, definition, Combat.canPlay(battle, instance.uid, view.target), hot, controls.tint, current)
+        end
+    end
+    if not current() then return end
+    if Theme.presentationProfile == 'official-assets-first' and entry.selected ~= selected then
+        local rim = entry.box:GetChild('nativePlayableRim')
+        if not current() then return end
+        CardGlow.bind(entry.box, rim, rim.visible, controls.platform, selected, instance.uid)
+        if not current() then return end
+    end
+    entry.selected = selected
+    return hot
+end
+
 function M.new(view, controls)
-    local child, show = controls.child, controls.show
+    local child = controls.child
     local ink, tint, picture = controls.ink, controls.tint, controls.picture
     local placeCard, placeReward = controls.placeCard, controls.placeReward
     local pileLayout = controls.pileLayout or Viewport.pileLayout(view.root)
-    local dragTarget, dragPose, enemyPosition = controls.dragTarget, controls.dragPose, controls.enemyPosition
+    local dragTarget = controls.dragTarget
     local handBattle,handPoses,previousPiles=nil,{},{}
     local handSuspended=false
     local handPaint,handPlayable=0,false
@@ -577,39 +778,6 @@ function M.new(view, controls)
     local function geometryPorts()
         return {battle=handBattle,turn=handTurn,count=handCount,width=handWidth,height=handHeight,poses=handPoses,child=child}
     end
-    local function refreshSlotFocus(battle,instance,slot,hovered,current,reader)
-        local entry=handPoses[instance.uid]
-        local selected=instance.uid==view.selected
-        local hot=selected or hovered
-        if entry.hot~=hot then
-            local box,definition=entry.box,Combat.cardDefinition(battle,instance)
-            local target=handTarget(placeCard(box,#battle.hand,slot-1,hot,true))
-            -- The current projection owns the slot even if this geometry write reenters.
-            handGeometry[box]=nil
-            if reader then placeCard(box,#battle.hand,slot-1,hot,false,current) end
-            if not current() then return end
-            entry.hot,entry.target=hot,target
-            applyHandPose(entry,handGeometryOwner,current)
-            if not current() then return end
-            local glow=box:GetChild('glow')
-            if not current() then return end
-            glow:SetVisible(hot)
-            if not current() then return end
-            if not CardSkin.paintFocus(box,definition,hot,tint,current) then
-                if not current() then return end
-                writeBorder(box,definition,Combat.canPlay(battle,instance.uid,view.target),hot,tint,current)
-            end
-        end
-        if not current() then return end
-        if Theme.presentationProfile=='official-assets-first' and entry.selected~=selected then
-            local rim=entry.box:GetChild('nativePlayableRim')
-            if not current() then return end
-            CardGlow.bind(entry.box,rim,rim.visible,controls.platform,selected,instance.uid)
-            if not current() then return end
-        end
-        entry.selected=selected
-        return hot
-    end
     local function refreshHandFocus(battle,owned,reader)
         handPaint=handPaint+1
         local paint=handPaint
@@ -618,7 +786,7 @@ function M.new(view, controls)
         if not current() then return false,true end
         local top
         for slot,instance in ipairs(battle.hand)do
-            if refreshSlotFocus(battle,instance,slot,slot==hovered,current,reader) then top=slot end
+            if updateSlotFocus(view,controls,handPoses,handGeometryOwner,battle,instance,slot,slot==hovered,current,reader) then top=slot end
             if not current() then return false,true end
         end
         reorderHand(battle.hand,handPoses,handTop,top,current)
@@ -666,173 +834,20 @@ function M.new(view, controls)
         return refreshHandFocus(battle)
     end
 
-    local function placeDraggedCard(box, g, aiming, dt)
-        handGeometry[box]=nil
-        local x, y = dragPose(g)
-        local h = L.card.size[2] * D.scale
-        local entry=handPoses[g.uid]
-        local prev=entry and entry.current
-        local sourceAim=aiming and not g.touchScreen and Theme.presentationProfile=='official-assets-first'
-        -- Mouse carry parks under the line. A held finger keeps its continuous
-        -- pickup pose; the reticle remains the authoritative pointer/target.
-        if aiming and not g.touchScreen then
-            local floor = -Theme.canvas.base[2]/2 + Theme.canvas.safe.y + h/2
-            x, y = g.origin[1], math.max(floor,(g.touchScreen and 260 or 126)*g.sourceScale-Theme.canvas.base[2]/2)
-            -- AbstractPlayer 1169–1170 parks mouse targeting at WIDTH/2,
-            -- 126*scale; AbstractCard 936–937 moves there once per real dt.
-            if sourceAim then x,y=sourceAimPosition(g,prev,y,dt) end
-        end
-        local scale=draggedScale(prev,sourceAim,dt)
-        x,y=readableDragPosition(x,y,scale)
-        box:SetAnchoredPosition(x, y)
-        box:SetLocalScale(scale, scale, 1)
-        box.localRotationZ = 0
-        if entry then entry.current={x=x,y=y,scale=scale,angle=0} end
-        return x, y, h
-    end
-
-    -- STS TargetArrow 行为参考：箭头终点在换目标时平滑插值而非瞬移，
-    -- 点链沿曲线持续流向目标，锁定时准星轻微收缩脉冲。只读 dragTarget 结果，不改输入规则。
-    local aim = {phase = 1, lock = nil, target = nil}
-    local function aimEndpoint(g, target, enemy)
-        if enemy then
-            local tx, _, portrait, _, ty = enemyPosition(g.battle, target)
-            ty = ty or L.enemyRow.y
-            if aim.target ~= target then
-                -- 首次锁定直接落点；敌人之间切换从上次画出的终点出发插值。
-                aim.from = not (view.fastMode and touchSourceAim(g)) and (aim.target and aim.ex) and {aim.ex, aim.ey} or nil
-                aim.target, aim.lock, aim.blend = target, 0, aim.from and 0 or 1
-            end
-            local k = aim.blend or 1
-            if aim.from and k < 1 then
-                local e = 1-(1-k)*(1-k)*(1-k)
-                tx, ty = aim.from[1]+(tx-aim.from[1])*e, aim.from[2]+(ty-aim.from[2])*e
-            end
-            aim.ex, aim.ey = tx, ty
-            return tx, ty, portrait + D.reticlePad
-        end
-        -- 未锁定时终点紧贴手指，避免自由瞄准产生拖尾延迟。
-        aim.target, aim.lock, aim.from, aim.ex, aim.ey = nil, nil, nil, nil, nil
-        return g.x, g.y, D.aimDot[2] * 2
-    end
-
-    local function renderReticle(layer, aiming, ex, ey, ring, enemy)
-        local reticle = layer:GetChild("reticle")
-        -- Original targeting uses the arrow head and the creature's corner marks.
-        reticle:SetVisible(aiming == true and Theme.presentationProfile~='official-assets-first')
-        reticle:SetAnchoredPosition(ex, ey)
-        reticle:SetSizeDelta(ring, ring)
-        tint(reticle, enemy and C.danger or C.textDim)
-        -- 锁定脉冲：从 aimLockPulse 倍缩回 1（ease-out），之后极轻呼吸。
-        local pulse = 1
-        if enemy and aim.lock then
-            local p = D.aimLockPulse or {1, 0.18, 0}
-            local k = math.min(1, aim.lock/p[2])
-            pulse = 1 + (p[1]-1)*(1-k)*(1-k) + (k >= 1 and p[3]*math.sin(aim.lock*6.283) or 0)
-        end
-        reticle:SetLocalScale(pulse, pulse, 1)
-    end
-
-    local function renderPotionDrag(potion)
-        local layer=child('dragLayer')
-        local _,target,aiming=controls.potionTarget(potion)
-        show('dragLayer',true);layer:GetChild('hit'):SetVisible(true);layer.disableCursorEventPassthrough=true
-        layer:GetChild('line'):SetVisible(false);layer:GetChild('hint').text=''
-        local enemy=target and potion.battle.enemies[target]
-        local ex,ey,ring=aimEndpoint(potion,target,enemy)
-        renderReticle(layer,aiming,ex,ey,ring,enemy)
-        local arrowY=Theme.presentationProfile=='official-assets-first' and ey or ey-(enemy and ring/2 or 0)
-        AimArrow.render(layer,aiming,potion.origin[1],potion.origin[2],ex,arrowY,enemy,tint,aim.phase,aim.lock)
-        layer:SetAsLastSibling()
-    end
-    local function renderActivePotion(g)
-        local potion=not g and view.potionAim
-        if potion and potion.moving then renderPotionDrag(potion);return true end
-        return false
-    end
-    local function renderDrag(valid, target, aiming, resolved, dt)
-        local g = view.gesture or view.carry
-        if renderActivePotion(g) then return end
-        show("dragLayer", g ~= nil and g.moving == true)
-        if g and g.moving then
-            local box = child("card" .. g.slot)
-            if not resolved then valid, target, aiming = dragTarget(g) end
-            local x, y, h = placeDraggedCard(box, g, aiming, dt)
-            if Theme.presentationProfile=='official-assets-first' then view.cardPositions[g.uid]={x,y} end
-            box:GetChild("glow"):SetVisible(valid == true)
-            local layer = child("dragLayer")
-            -- STS 不画出牌阈线：越线反馈只靠卡牌自身的 glow（AbstractCard.isGlowing 式），不再显示细长金线。
-            layer:GetChild('line'):SetVisible(false)
-            layer:GetChild('hit'):SetVisible(view.gesture ~= nil)
-            layer.disableCursorEventPassthrough = view.gesture ~= nil
-            -- 隐藏线仍跟随权威阈值定位（触屏卡面上移 270*scale），只作几何锚点。
-            local lineY = g.touchScreen and g.dropStart or math.min(g.hoverStartLine,g.dropStart)
-            if g.touchScreen then lineY = lineY + 270*g.sourceScale end
-            layer:GetChild('line'):SetAnchoredPosition(0,lineY)
-            local enemy = target and g.battle.enemies[target]
-            -- Card glow and reticle already say "release to play"; no caption over the card.
-            layer:GetChild("hint").text = ""
-            -- Dotted arc from the card's top edge to the reticle (or the bare pointer).
-            local ex, ey, ring = aimEndpoint(g, target, enemy)
-            renderReticle(layer, aiming, ex, ey, ring, enemy)
-            local sx, sy = aimStart(g,x,y,h)
-            local fy = ey-(enemy and ring/2 or 0)
-            if Theme.presentationProfile=='official-assets-first' then fy=ey end
-            AimArrow.render(layer, aiming, sx, sy, ex, fy, enemy, tint, aim.phase,aim.lock)
-            layer:SetAsLastSibling()
-            g.drawn, g.drawnValid, g.drawnTarget, g.drawnAiming = true, valid, target, aiming
-        end
-    end
-    local function advanceAim(held,dt)
-        if not held then aim.phase, aim.target, aim.lock, aim.from = 1, nil, nil, nil;return end
-        if not (held.moving and held.drawnAiming) then return end
-        if view.fastMode and not (Theme.presentationProfile=='official-assets-first' and not held.touchScreen) then return end
-        aim.phase = (aim.phase + dt*(D.aimFlow or 0)) % 1
-        if aim.lock then aim.lock = aim.lock + dt end
-        if aim.blend and aim.blend < 1 then aim.blend = math.min(1, aim.blend + dt/(D.aimRetarget or 0.12)) end
-        renderDrag(held.drawnValid, held.drawnTarget, held.drawnAiming, true, dt)
-    end
-    local function aimContext(battle)
-        return {data=view.data,presentation=view.presentation,battle=battle,fighting=true,run=view.run,active=true,rewards={}}
-    end
-    local function refreshRetiredDrag(g)
-        local battle=localBattle(view)
-        if not battle or view.info or not matchingHand(view,battle,geometryPorts()) then return false end
-        local instance=battle.hand[g.slot]
-        if g.battle~=battle or g.turn~=battle.turn or not instance or g.uid~=instance.uid then return false end
-        local context=aimContext(battle)
-        if not refreshHandFocus(battle) then return false end
-        local paint=handPaint
-        local currentTop=handTop
-        renderSlot(context,g.slot)
-        if handPaint~=paint then return false end
-        reorderHand(battle.hand,handPoses,g.slot,currentTop)
-        controls.renderAimActors(context)
-        controls.renderPlayArea(context)
-        renderDrag()
-        return handPaint==paint
-    end
-    local function refreshAim(g,valid,target,aiming)
-        local battle=localAimBattle(view,geometryPorts(),g)
-        if not battle or view.info or not controls.renderAimActors then return false end
-        -- Fresh card values for the owned UID; no retained core snapshot/preview.
-        if not refreshHandFocus(battle) then return false end
-        local paint=handPaint
-        local context=aimContext(battle)
-        controls.renderAimActors(context)
-        if handPaint~=paint then return false end
-        local _,top=renderSlot(context,g.slot,g.uid,target)
-        if handPaint~=paint then return false end
-        if top then top:SetAsLastSibling()end
-        renderDrag(valid,target,aiming,true)
-        return handPaint==paint
-    end
+    local dragAndAim = createDragAndAim(view, controls, {
+        poses = function() return handPoses end,
+        paint = function() return handPaint end,
+        top = function() return handTop end,
+        geometryPorts = geometryPorts,
+        refreshHandFocus = refreshHandFocus,
+        renderSlot = renderSlot,
+    })
     local function update(dt)
         if handSuspended then return end
         for i=1,10 do local box=child('card'..i);CardSkin.tick(box,dt);CardGlow.tick(box,dt)end
         if not handBattle or dt<=0 then return end
         local held=view.gesture or view.carry
-        advanceAim(held,dt)
+        dragAndAim.advanceAim(held,dt)
         for uid,entry in pairs(handPoses) do
             if not (held and held.moving and held.uid==uid) then
                 advancePose(entry,dt,view.fastMode==true)
@@ -847,8 +862,8 @@ function M.new(view, controls)
         for _,box in pairs(glowBoxes)do CardGlow.clear(box)end
         glowBoxes={}
     end
-    return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = renderDrag, refreshHover=refreshHover,
+    return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = dragAndAim.renderDrag, refreshHover=refreshHover,
         refreshSelection=refreshSelection, cardReadCurrent=cardReadCurrent, refreshReward=refreshReward,
-        refreshAim=refreshAim, refreshRetiredDrag=refreshRetiredDrag, update=update, destroy=destroy }
+        refreshAim=dragAndAim.refreshAim, refreshRetiredDrag=dragAndAim.refreshRetiredDrag, update=update, destroy=destroy }
 end
 return M

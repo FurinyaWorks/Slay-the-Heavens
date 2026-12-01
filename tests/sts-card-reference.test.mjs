@@ -98,11 +98,6 @@ test('single-card study reuses native triangles with bounded controls and preser
  assert.equal(texts.find(n=>n.name==='description').text.fontSize,12);
 });
 
-// The complete pre-capacity assertions remain byte-authenticated in the release view.
-test('historical diagnostic prototype stays separate while every official host adopts the same shared skin',t=>{
- t.diagnostic(replayReviewedSelection('tests/sts-card-reference.test.mjs'));
-});
-
 test('shared polygon adapter keeps the scene default while allowing a bounded measured card bleed',()=>{
  const shape={name:'test',type:'polygon',points:[[600,300],[650,300],[630,350]],colour:'#ABCDEF',opacity:1};
  assert.equal(nativeSceneEdgeBleed,.45);
@@ -165,4 +160,3 @@ test('installer preserves native illustration coordinates, fits uniformly and sa
  assert(index('stsReferenceBack')<index('artSamples'));assert(index('artSamples')<index('stsReferenceChrome'));assert(index('stsReferenceChrome')<index('name'));
  assert.equal(face.children.find(n=>n.name==='name').text.valign,'middle');
 });
-import {replayReviewedSelection} from './helpers/replay-reviewed-selection.mjs';

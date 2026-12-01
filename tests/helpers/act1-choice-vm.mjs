@@ -3,12 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,openSync,closeSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {luaString} from '../../scripts/build-lua-data.mjs';
-import {comparableAct1ChoiceError,verifyAct1ChoiceErrorSite} from './epochs/act1/tests/helpers/act1-choice-source-inverse.mjs';
 import {installLuaGraphObserver} from './lua-graph-observer.mjs';
 const require=createRequire(import.meta.url);
 const {lua,lauxlib,lualib,to_luastring,to_jsstring}=require('fengari');
 const {source,fixture,output,group}=JSON.parse(readFileSync(0,'utf8'));
-verifyAct1ChoiceErrorSite(readFileSync('src/lua/abyss_act1_events.lua','utf8'));
 const L=lauxlib.luaL_newstate();lualib.luaL_openlibs(L);
 const logs=[];let bytes=0,checkpoints=0;
 const graphFile=openSync(output,'w');
@@ -24,7 +22,7 @@ installLuaGraphObserver(L,'ACT1_GRAPH',(label,graph)=>{
 });
 lua.lua_pushcfunction(L,L=>{logs.push(to_jsstring(lauxlib.luaL_tolstring(L,1)));return 0;});
 lua.lua_setglobal(L,to_luastring('print'));
-lua.lua_pushcfunction(L,L=>{lua.lua_pushstring(L,to_luastring(comparableAct1ChoiceError(to_jsstring(lauxlib.luaL_checkstring(L,1)))));return 1;});
+lua.lua_pushcfunction(L,L=>{lua.lua_pushstring(L,to_luastring(to_jsstring(lauxlib.luaL_checkstring(L,1))));return 1;});
 lua.lua_setglobal(L,to_luastring('ACT1_ERROR_LOCATION'));
 const prelude=`package.path='tests/lua/?.lua;src/lua/?.lua;build/lua/?.lua;'..package.path
  package.preload.abyss_act1_events=assert(load(${luaString(source)},'@src/lua/abyss_act1_events.lua'))

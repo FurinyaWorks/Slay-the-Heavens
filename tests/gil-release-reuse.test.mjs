@@ -10,23 +10,20 @@ const hash = input => createHash('sha256').update(input).digest('hex');
 test('GIL builds triggered by push are limited to explicit diagnostic branches', () => {
   const workflow = readFileSync(new URL('../.github/workflows/gil-build.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
   const branches = workflow.match(/^  push:\n    branches: \[([^\n]+)\]/m)?.[1].split(', ');
-  assert.deepEqual(branches, ["'test/gil-build/**'", "'ci/full/gil-build/**'"]);
+  assert.deepEqual(branches, ["'test/gil-build/**'"]);
 });
 
 test('diagnostic-only triggers still reuse the verified pre-migration release GIL', async () => {
-  const inputs = ['scripts/gil-candidate.mjs', 'scripts/gil-candidate-preflight.mjs',
-    'scripts/runtime-baseline/published-baseline.mjs', 'scripts/runtime-baseline/release-performance-artifacts.mjs',
-    'scripts/verified-artifact-zip.mjs', '.github/workflows/gil-build.yml'];
-  const source = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
-  const current = inputs.map(path => hash(source(path)));
-  const previous = [
-    '03808ddb78683f4749a496350339f5c2622891475e543867766c470f24a5b3e7',
-    '18480ebbad596343e5342c75935d24e165610406220f2e5264e54ad397434a26',
-    'd02481b885efb0aa4e86951dab8c86fdc28864c4e463bae9b6dc6d0fcb86f7f2',
-    '842f2def14a7d793ee0b714201f096679d1dc5a8ae31c8d5e72bf735979d9588',
-    '2ea667ebedb6202c899f0a86ed4a8794a2101f013157a046658038f4a8f6bfd1',
-    'c08ad6555b8f3c7914625f96f730076a5a7ce1e03b9edeeaa8729ded00530bb9',
+  const migratedPolicy = [
+    ['03808ddb78683f4749a496350339f5c2622891475e543867766c470f24a5b3e7', '6189f4e35289d4b8d83112647319cfb243ee17ba7027303ec604e7da4f1bd682'],
+    ['18480ebbad596343e5342c75935d24e165610406220f2e5264e54ad397434a26'],
+    ['d02481b885efb0aa4e86951dab8c86fdc28864c4e463bae9b6dc6d0fcb86f7f2'],
+    ['842f2def14a7d793ee0b714201f096679d1dc5a8ae31c8d5e72bf735979d9588', '121196f3ace161e8dc8e3ab36343a18dbde9ac635a372e9cead173686a7d0411'],
+    ['2ea667ebedb6202c899f0a86ed4a8794a2101f013157a046658038f4a8f6bfd1'],
+    ['c08ad6555b8f3c7914625f96f730076a5a7ce1e03b9edeeaa8729ded00530bb9', '0fc65dc9cbefcd6c0d1887fe0245f83052005778c26d64306345419bb922157c'],
   ];
+  const previous = migratedPolicy.map(([oldHash]) => oldHash);
+  const current = migratedPolicy.map(([oldHash, currentHash = oldHash]) => currentHash);
   const checks = {quality:10, qualityAttempt:2, qualityCheckoutArtifact:90, licenses:11};
   const target = {branch:'release/v2.2.0', version:'v2.2.0'};
   const head = '1f1349ca0d46531e4c7ce9dc06f1ca615282c6e4';
@@ -63,8 +60,7 @@ test('diagnostic-only triggers still reuse the verified pre-migration release GI
   assert.equal((await locate(request, request)).id, 317);
   assert.deepEqual(calls.splice(0), [artifactName(request)]);
 
-  const changedWorkflow = source(inputs.at(-1)).replace('windows-2025', 'windows-2022');
-  const changedPolicy = build([...current.slice(0, -1), hash(changedWorkflow)]);
+  const changedPolicy = build([...current.slice(0, -1), hash('altered-workflow-policy')]);
   assert.equal(await locate(changedPolicy, old), undefined);
   assert.deepEqual(calls.splice(0), [artifactName(changedPolicy)]);
   assert.equal(await locate(build(current, 'other-production'), old), undefined);

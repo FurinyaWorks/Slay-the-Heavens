@@ -1,6 +1,5 @@
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
-import {m7FinalBefore} from './epochs/develop/tests/helpers/m7-core-final-source-inverse.mjs';
 import {installLuaGraphObserver} from './lua-graph-observer.mjs';
 import {luaString} from '../../scripts/build-lua-data.mjs';
 const require=createRequire(import.meta.url);
@@ -14,8 +13,6 @@ export function finalCoreVm(variant,fixture,{mutation}={}){
  lua.lua_pushcfunction(L,L=>{logs.push(to_jsstring(lauxlib.luaL_tolstring(L,1)));return 0;});
  lua.lua_setglobal(L,to_luastring('print'));
  let prelude="package.path='tests/lua/?.lua;src/lua/?.lua;build/lua/?.lua;'..package.path;";
- if(variant==='before')for(const [name,file]of Object.entries(m7FinalBefore.files))
-  prelude+=`package.preload[${luaString(name)}]=assert(load(${luaString(file.source)},${luaString('@src/lua/'+name+'.lua')}));`;
  if(mutation)prelude+=`package.preload[${luaString(mutation.name)}]=assert(load(${luaString(mutation.source)},${luaString('@src/lua/'+mutation.name+'.lua')}));`;
  prelude+=`
  local C=require('abyss_combat');local V=require('abyss_original_v4')

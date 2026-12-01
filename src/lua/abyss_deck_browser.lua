@@ -337,8 +337,8 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
         end
         local priorModels={}
         for _,entry in ipairs(self.entries)do
-            local model=entry.model
-            if model and model.instance.uid~=nil then priorModels[model.instance.uid]=model end
+            local prior=entry.model
+            if prior and prior.instance.uid~=nil then priorModels[prior.instance.uid]=prior end
         end
         self.job={cards=cards,models={},priorModels=priorModels,slots={},next=1,yielded=false,ready=#cards==0}
     end

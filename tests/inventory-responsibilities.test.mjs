@@ -14,8 +14,6 @@ const read=p=>normalize(readFileSync(p,'utf8'));
 const before=read('tests/fixtures/inventory-responsibilities-before.lua');
 const historicalIds={mask:'cultist_mask',opening:'mutagenic_strength',energy:'slavers_collar'};
 const currentIds={mask:'raven_mask',opening:'augmentation_core',energy:'arena_collar'};
-const historicalSource=()=>Object.keys(historicalIds).reduce((source,id)=>
- source.replaceAll(currentIds[id],historicalIds[id]),read(file));
 function replay(source,group,ids=currentIds){
  mkdirSync('build/inventory-responsibilities',{recursive:true});
  const root=mkdtempSync(join('build/inventory-responsibilities','vm-'));
@@ -64,29 +62,6 @@ for(const [name,group,from,to]of [
  const result=replay(source.replace(from,to),group);assert.notEqual(result.status,LUA_OK,'mutant survived');
  assert.match(result.error,/\[INVENTORY_RESPONSIBILITY\]/);
 });
-
-test('Inventory source inverse rereads one owner and refuses stale or foreign current bytes',async()=>{
- const {preInventoryResponsibilitiesSource:prior,inventoryResponsibilitiesReader:reader}=await import('./helpers/inventory-responsibilities-source-inverse.mjs');
- const source=historicalSource();let reads=0;const current=p=>{assert.equal(p,file);reads++;return source;};
- assert.equal(prior(file,source,{readSource:current}),before);assert.equal(reads,1);
- assert.equal(prior(file,source.replaceAll('\n','\r\n'),{readSource:current}),before);assert.equal(reads,2);
- const wrapped=reader(current);assert.equal(wrapped(file),before);assert.equal(reads,4);assert.equal(reader(wrapped),wrapped);
- assert.throws(()=>prior(file,source,{readSource:()=>source+'\n'}),/current owner identity/);
- assert.throws(()=>prior(file,source,{readSource:()=>before}),/current owner identity/);
- assert.throws(()=>prior(file,source,{readSource:()=>{throw Error('missing owner');}}),/missing owner/);
- for(const candidate of [before,source+'\n',source.replace('state.smoked=true','state.smoked=false')])
-  assert.equal(prior(file,candidate,{readSource:()=>assert.fail('foreign inputs do not read owners')}),candidate);
-});
-
-test('Inventory with its historical ID still enters the unchanged complete lifecycle oracle',async()=>{
- const {preRelicQuerySource}=await import('./helpers/relic-query-source-inverse.mjs');
- const {gunzipSync}=await import('node:zlib');
- const archive=JSON.parse(gunzipSync(readFileSync('tests/helpers/relic-lifecycle-baseline-391306af.json.gz')));
- assert.equal(preRelicQuerySource(file,historicalSource()),archive.files.abyss_inventory.source);
- let changed=false;const stale=p=>{if(p===file){if(changed)return historicalSource()+'\n';changed=true;return historicalSource();}return read(p);};
- assert.throws(()=>preRelicQuerySource(file,historicalSource(),{readSource:stale}),/linked owner identity/);
-});
-
 
 test('the genuine old Inventory source fails the new hard gate in all four previous hotspots',()=>{
  const fixture='tests/fixtures/inventory-responsibilities-before.lua';

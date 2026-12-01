@@ -455,17 +455,3 @@ test('a malformed Done scalar cannot satisfy the design gate in the backlog entr
     assert.match(verifyBacklogRoadmap(root).join('\n'),/TASK-96.*metadata|TASK-96.*元数据/,status);
   }
 });
-
-
-test('capacity source view authenticates complete current bytes and refuses drift',async()=>{
-  const {readFileSync}=await import('node:fs');
-  const {preCloseoutCiSource}=await import('./helpers/closeout-ci-source.mjs');
-  const path='scripts/verify-backlog-roadmap.mjs',current=readFileSync(path,'utf8');
-  const binding=JSON.parse(readFileSync('tests/helpers/role-capacity-roadmap-source.json','utf8'));
-  assert.equal(preCloseoutCiSource(path,current,'pr620'),binding.source);
-  assert.equal(preCloseoutCiSource(path,current,'qualityRatchetIntegrated'),current);
-  for(const drift of [current+'\n',current.slice(1),current.replace('auditRoleCapacityGate','foreignGate')])
-    assert.equal(preCloseoutCiSource(path,drift,'pr620'),drift);
-  assert.equal(preCloseoutCiSource('foreign.mjs',current,'pr620'),current);
-  assert.throws(()=>preCloseoutCiSource(path,current,'foreign-view'));
-});

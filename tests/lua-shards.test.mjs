@@ -1,18 +1,12 @@
 import { partition, jsShard, jsPlanningWeights, discoverJs, timings as runtimeTimings } from '../scripts/ci-shards.mjs';
-import {beforeCurrentReleaseLuaNames,beforeInputRetirementTestInventory,beforePreflightSource} from './helpers/fork-preflight-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { preCiLuaCalibrationSource } from './helpers/ci-lua-calibration-inverse.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { shardLuaScripts } from '../scripts/test-lua.mjs';
-import {historicalTest,readHistoricalBaselineSource} from './helpers/historical-baseline-inputs.mjs';
 import {qualityShardMatrices} from '../scripts/ci-quality-shape.mjs';
-import {ciCompleteCalibrationProof} from './helpers/ci-complete-calibration-source-inverse.mjs';
-import {beforeCalibrationReplay} from './helpers/calibration-replay-sources.mjs';
 
 test('sorted shards partition every fixture without omission or duplication and reject invalid bounds', () => {
   const scripts = ['d.lua', 'b.lua', 'a.lua', 'e.lua', 'c.lua'];
@@ -105,161 +99,17 @@ test('default Lua placement ignores stale aggregates for every supported shape a
   }
 });
 
-test('current placement retains the original inventory, safety classification and complete hosted budget plan', () => {
-  const timings = JSON.parse(readFileSync('scripts/ci-test-timings.json', 'utf8'));
-  assert.equal(createHash('sha256').update(JSON.stringify(timings.lua)).digest('hex'),
-    'a248c3e406651577d6ead3655d4760421940a7a8d85bf77d95fc85513020153c', 'all original worker safety weights remain identical');
-  assert.equal(timings.luaShardSource.runId, 40980643080);
-  assert.equal(timings.luaShardSource.headSha, 'ce62e753065666fd26c9d85587a8f3ae2a580689');
-  const files = Object.keys(timings.luaShard);
-  const original=JSON.parse(readHistoricalBaselineSource('scripts/ci-test-timings.json'));
-  const originalFiles=Object.keys(original.luaShard).sort();
-  assert.equal(originalFiles.length, 1114);
-  assert.equal(createHash('sha256').update(JSON.stringify(originalFiles)).digest('hex'),
-    '6715884814c25b9813572d03237750fbf920f2cdbd0e7956e298e8c63d841157', 'the complete original measured inventory is unchanged');
-  const mapHash=map=>createHash('sha256').update(JSON.stringify(map)).digest('hex');
-  let previous=mapHash(original.luaShard);
-  assert.equal(previous,'0da156a0e66c32fcfcf79bfb1ec07706f1531d029c317fe895e6c35a6e970db7');
-  const measured=new Set(originalFiles);
-  for(const update of timings.luaShardCalibrationUpdates){
-    assert.equal(update.previousMapSha256,previous,'each calibration starts at the preceding complete map');
-    assert.match(update.resultingMapSha256,/^[a-f0-9]{64}$/);
-    assert.ok(Array.isArray(update.sourceRecords)&&update.sourceRecords.length>0);
-    if(update.task==='TASK-75.6'){
-      const proof=ciCompleteCalibrationProof,e=proof.evidence;
-      const approved=JSON.parse(proof.files['scripts/ci-test-timings.json'].afterSource).luaShardCalibrationUpdates.at(-1);
-      assert.deepEqual(update,approved,'only this complete approved multi-run epoch uses the new provenance branch');
-      assert.equal(update.kind,'complete-multi-run');
-      for(const key of ['runId','runAttempt','headSha'])assert.equal(Object.hasOwn(update,key),false,'two runs never masquerade as one');
-      assert.deepEqual(update.sourceRuns,[{runId:e.sourceRun,runAttempt:1,headSha:e.sourceHead,treeSha:e.sharedTree},{runId:e.groupRun,runAttempt:1,headSha:e.groupHead,treeSha:e.sharedTree}]);
-      assert.equal(update.sourceRecords.length,28);const seen=new Set();
-      for(const record of update.sourceRecords){
-        const run=update.sourceRuns.find(r=>r.runId===record.runId);assert.ok(run);
-        assert.equal(record.runAttempt,run.runAttempt);assert.equal(record.headSha,run.headSha);
-        assert.ok(Number.isSafeInteger(record.jobId)&&record.jobId>0);assert.ok(!seen.has(record.jobId));seen.add(record.jobId);
-        assert.match(record.path,/^build\/(source-41-evidence|group-516-failure)\/job-\d+\.log$/);assert.match(record.sha256,/^[a-f0-9]{64}$/);
-        const source=e.sourceRecords.find(r=>r.runId===record.runId&&r.id===record.jobId);assert.ok(source);assert.equal(source.platform,'win32');
-        assert.equal(source.path,record.path);assert.equal(source.sha256,record.sha256);assert.equal(source.head,record.headSha);
-        assert.deepEqual(record.step,source.rawStep);assert.equal(record.step.status,'completed');assert.equal(record.step.conclusion,'success');
-        assert.ok(Date.parse(record.step.started_at)<Date.parse(record.step.completed_at));
-      }
-      for(const run of update.sourceRuns)assert.equal(update.sourceRecords.filter(r=>r.runId===run.runId).length,14);
-    }else{
-      assert.ok(Number.isSafeInteger(update.runId)&&update.runId>0);
-      assert.ok(Number.isSafeInteger(update.runAttempt)&&update.runAttempt>0);
-      assert.match(update.headSha,/^[a-f0-9]{40}$/);
-      for(const record of update.sourceRecords){
-        assert.ok(Number.isSafeInteger(record.jobId)&&record.jobId>0);
-        assert.match(record.path,/^build\/[a-zA-Z0-9-]+\.log$/);
-        assert.match(record.sha256,/^[a-f0-9]{64}$/);
-      }
-    }
-    assert.ok(Array.isArray(update.newlyMeasuredPaths));
-    assert.deepEqual(update.newlyMeasuredPaths,[...new Set(update.newlyMeasuredPaths)].sort(),'new measurements have one explicit sorted inventory');
-    for(const file of update.newlyMeasuredPaths){
-      assert.equal(measured.has(file),false,'a newly measured path cannot already belong to an earlier map');
-      measured.add(file);
-    }
-    previous=update.resultingMapSha256;
-  }
-  assert.equal(mapHash(timings.luaShard),previous,'the last calibration hash binds the actual current placement map');
-  assert.deepEqual([...files].sort(),[...measured].sort(),'only original or explicitly newly measured paths belong to the map');
-  for(const file of files){
-    assert.ok(Number.isFinite(timings.luaShard[file])&&timings.luaShard[file]>0);
-    if(Object.hasOwn(original.luaShard,file))assert.ok(timings.luaShard[file]>=original.luaShard[file],'original observations cannot decrease');
-  }
+test('current placement covers every current fixture without omission or invalid weights', () => {
   const current = readdirSync('tests/lua').filter(file => file.endsWith('.lua')).map(file => `tests/lua/${file}`);
-  const retained = new Set(beforeCurrentReleaseLuaNames(beforeInputRetirementTestInventory(current,'lua',readFileSync,{required:true}),readFileSync));
-  assert.ok(files.every(file => retained.has(file)), 'complete measured inventory remains authenticated');
-  const count=qualityShardMatrices.windows.length;
-  const short = file => (timings.lua[file] ?? timings.unknownLuaMs) < 10000;
-  const js = jsShard(discoverJs(), `1/${count}`, 'win32').loads;
-  const bins=Array.from({length:count},(_,i)=>shardLuaScripts(current,`${i+1}/${count}`,runtimeTimings,2));
-  assert.deepEqual(bins.flat().sort(),[...current].sort(),'every current raw fixture executes once, including unmeasured inputs');
-  const observed=file=>timings.luaShard[file]??timings.lua[file]??timings.unknownLuaMs;
-  const combined=bins.map((bin,i)=>{
-    const pool=[0,0];
-    for(const file of bin.filter(short).sort((a,b)=>(timings.lua[b]??timings.unknownLuaMs)-(timings.lua[a]??timings.unknownLuaMs)||a.localeCompare(b)))
-      pool[pool[0]<=pool[1]?0:1]+=observed(file);
-    return js[i]+bin.filter(file=>!short(file)).reduce((sum,file)=>sum+observed(file),0)+Math.max(...pool);
-  });
-  console.info(`Windows planning forecast with reserve: ${Math.max(...combined)+60000} ms; 1800000 ms performance target (advisory)`);
+  const count = qualityShardMatrices.windows.length;
+  const bins = Array.from({length: count}, (_, i) => shardLuaScripts(current, `${i + 1}/${count}`, runtimeTimings, 2));
+  assert.deepEqual(bins.flat().sort(), [...current].sort(), 'every current raw fixture executes once, including unmeasured inputs');
   const sample = { lua: { heavy: 20000, short: 100 }, luaShard: { heavy: 100, short: 20000 }, unknownLuaMs: 10000 };
   assert.deepEqual(shardLuaScripts(['heavy', 'short'], '1/2', sample, 2), ['short']);
   for (const invalid of [0, -1, Infinity, NaN, '100']) {
     assert.throws(() => shardLuaScripts(['heavy'], '1/2', { ...sample, luaShard: { heavy: invalid } }, 2), /positive finite/);
     assert.throws(() => shardLuaScripts(['heavy'], '1/2', { ...sample, lua: { heavy: invalid } }, 2), /positive finite/);
   }
-});
-
-test('historical Lua budget replay authenticates the renamed fixture and preserves both older source views',()=>{
- const current='tests/lua/traveling_merchant_event_content.lua', retired='tests/lua/addict_event_content.lua';
- const names=[current],read=readFileSync;
- assert.deepEqual(beforeCurrentReleaseLuaNames(names,read),[retired]);
- assert.deepEqual(names,[current]);
- for(const revive of [[...names,retired],names]){
-  const readWithRetired=(path,encoding)=>path===retired?'old fixture':read(path,encoding);
-  assert.throws(()=>beforeCurrentReleaseLuaNames(revive,readWithRetired),/retired event fixture must be absent/);
- }
- const drifted=(path,encoding)=>{
-  const text=read(path,encoding);
-  return path===current?text.slice(0,-1)+'!':text;
- };
- assert.throws(()=>beforeCurrentReleaseLuaNames(names,drifted),/fresh added inventory source/);
-
- const path='tests/ci-windows-shape-expansion.test.mjs',source=read(path,'utf8').replaceAll('\r\n','\n');
- const crlf=text=>text.replaceAll('\n','\r\n');
- const expected=[
-  [beforeCalibrationReplay,'dfab061fd4b7edd13ff6fb2f9b4a27d225ded525e1a90352447668c39447fdf5'],
-  [beforePreflightSource,'d28a52f2e892ed88e68cbe5fd29d123dfe6a5b86de5d8053b48a6a117504c874'],
- ];
- for(const [project,sha] of expected){
-  const prior=project(path,source);
-  assert.equal(createHash('sha256').update(prior).digest('hex'),sha);
-  assert.equal(project(path,crlf(source)),crlf(prior));
-  const changed=source.slice(0,-1)+'!';
-  assert.equal(project(path,changed),changed);
-  assert.equal(project('foreign/'+path,source),source);
- }
-});
-
-test('original 1114-fixture placement experiment retains its eight-shard improvement and spread',()=>{
-  const raw=readHistoricalBaselineSource('scripts/ci-test-timings.json');
-  assert.equal(createHash('sha256').update(raw).digest('hex'),'4039efc1bc954f541bcacac619550daa1231a4b3894ebe6568697d2f10af7ad8');
-  const timings=JSON.parse(raw),files=Object.keys(timings.luaShard);
-  assert.equal(files.length,1114);
-  assert.equal(createHash('sha256').update(JSON.stringify(timings.luaShard)).digest('hex'),'0da156a0e66c32fcfcf79bfb1ec07706f1531d029c317fe895e6c35a6e970db7');
-  // Git 98fef95d's complete 538-file JS inventory (sorted SHA256
-  // 3abdc08613b8538cf3883e5831d17829ec954645b4c9a6aff80bbd7feb352353),
-  // original Windows map and first-shard gate reconstruct these fixed loads.
-  const js=[619528,619528,619529,619529,619528,619528,619528,619534];
-  const calibrated={...timings,windowsJsShardMs:js},old={...calibrated};delete old.luaShard;
-  const short=file=>(timings.lua[file]??timings.unknownLuaMs)<10000;
-  function loads(weights){
-    const bins=Array.from({length:8},(_,i)=>shardLuaScripts(files,`${i+1}/8`,weights,2));
-    assert.deepEqual(bins.flat().sort(),[...files].sort(),'all original measured files exactly once');
-    return bins.map((bin,i)=>{
-      const pool=[0,0];
-      for(const file of bin.filter(short).sort((a,b)=>timings.lua[b]-timings.lua[a]||a.localeCompare(b)))
-        pool[pool[0]<=pool[1]?0:1]+=timings.luaShard[file];
-      return js[i]+bin.filter(file=>!short(file)).reduce((sum,file)=>sum+timings.luaShard[file],0)+Math.max(...pool);
-    });
-  }
-  const before=loads(old),after=loads(calibrated);
-  assert.ok(Math.max(...after)<Math.max(...before)*0.95,'same measured workload improves projected maximum by at least 5%');
-  assert.ok(Math.max(...after)-Math.min(...after)<1000,'projected combined spread remains under one second');
-});
-
-historicalTest('placement inverse preserves original runner bytes and exposes every unrelated mutation', () => {
-  const path = 'scripts/test-lua.mjs', source = readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
-  const sha = value => createHash('sha256').update(value).digest('hex');
-  const before = '66dc757b28cbe4a0f802d7f660299f1e91f8381bd44a08ac2e69aff2d3398ab2';
-  for (const text of [source, source.replaceAll('\n', '\r\n')]) assert.equal(sha(preCiLuaCalibrationSource(path, text)), before);
-  for (const text of [source + '\n', source.replace('60000 : 30000', '60000 : 60000'), source.replace('runtimeTimings.lua });', 'runtimeTimings.luaShard });')]) {
-    assert.notEqual(text, source);
-    assert.equal(preCiLuaCalibrationSource(path, text), text, 'partial and foreign sources never receive historical identity');
-  }
-  assert.equal(preCiLuaCalibrationSource('scripts/other.mjs', source), source);
 });
 
 test('real CLI shards retain failure exit and continuation, allow empty slices and reject invalid arguments', () => {

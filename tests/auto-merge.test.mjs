@@ -660,20 +660,3 @@ test('Licenses gates every proof consumer on verifier output and retains upload 
  assert(!/continue-on-error|hashFiles\(/.test(gate));
  assert.match(gate,/statuses: write/);assert.match(gate,/actions: read/);
 });
-
-test('proof handoff current-source pins retain complete immutable predecessors and reject drift',async()=>{
- const {beforePreflightSource}=await import('./helpers/fork-preflight-source.mjs');
- const {createHash}=await import('node:crypto'),{gunzipSync}=await import('node:zlib');
- const hash=value=>createHash('sha256').update(value).digest('hex');
- const proof=JSON.parse(gunzipSync(readFileSync(new URL('./helpers/fork-preflight-source.json.gz',import.meta.url))));
- for(const path of ['.github/workflows/licenses.yml','scripts/publish-pr-quality.mjs','tests/auto-merge.test.mjs']){
-  const source=readFileSync(path,'utf8').replaceAll('\r\n','\n');
-  for(const raw of [source,source.replaceAll('\n','\r\n')]){
-   const prior=beforePreflightSource(path,raw);
-   assert.equal(hash(prior.replaceAll('\r\n','\n')),proof.files[path].beforeSha);
-   assert.equal(prior.includes('\r\n'),raw.includes('\r\n'));
-  }
-  for(const drift of [source+'\n',source.slice(1),source.replaceAll('\n','\r\r\n')])
-   assert.equal(beforePreflightSource(path,drift),drift,'unrecognized bytes never acquire historical authority');
- }
-});

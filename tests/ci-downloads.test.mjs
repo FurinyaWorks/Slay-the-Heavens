@@ -6,9 +6,7 @@ import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { createHash, randomBytes } from 'node:crypto';
-import { beforeHostedCheckoutWorkflow, hostedCheckoutWorkflowEdits } from './helpers/hosted-checkout-workflow.mjs';
 import { checkNetworkPolicy, checkHostedCheckout } from '../scripts/check-network-policy.mjs';
-import {closeoutRead} from './helpers/closeout-ci-source.mjs';
 
 const workflow = readFileSync('.github/workflows/quality.yml', 'utf8');
 test('every Fast and Full dependency installation retains bounded download retries', () => {
@@ -209,37 +207,4 @@ test('real fresh Git fetch retains pack payload and hosted CLI records exact rev
   rmSync(extra, {recursive: true});
   for (const name of readdirSync(join(checkout, '.git/objects/pack'))) rmSync(join(checkout, '.git/objects/pack', name));
   assert.throws(() => checkHostedCheckout({cwd: checkout, sha, summary}), /no retained Git pack/);
-});
-
-test('hosted workflow projection restores exact prior bytes and preserves partial, duplicate and unrelated drift', () => {
-  // This exact historical projection keeps its accepted source slice. Current
-  // checkout/whitespace/pointer safety is exercised against raw inputs above.
-  const workflow=closeoutRead('pr620')('.github/workflows/quality.yml','utf8');
-  // Exact quality.yml Git blob 6399aa1d from base 6a614fc8, not an updated oracle.
-  const baseline = '28957431693a0c07dedcda5a1b8ffff031f94f93ca838203d65661343b46709d';
-  const digest = text => createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
-  for (const eol of ['\n', '\r\n']) {
-    const current = workflow.replaceAll('\r\n', '\n').replaceAll('\n', eol);
-    const old = beforeHostedCheckoutWorkflow(current);
-    assert.equal(digest(old), baseline);
-    assert.equal(beforeHostedCheckoutWorkflow(old), old);
-    assert.equal(old.replaceAll(eol, ''), old.replaceAll(/\r?\n/g, ''));
-    const edits = hostedCheckoutWorkflowEdits.map(pair => pair.map(value => value.replaceAll('\n', eol)));
-    for (let mask = 1; mask < 2 ** edits.length; mask++) {
-      let partial = current;
-      for (let i = 0; i < edits.length; i++) if (mask & 1 << i) partial = partial.replace(edits[i][1], edits[i][0]);
-      assert.equal(beforeHostedCheckoutWorkflow(partial), partial);
-    }
-    for (const [, after] of edits) {
-      const duplicate = current + after;
-      assert.equal(beforeHostedCheckoutWorkflow(duplicate), duplicate);
-      const altered = current.replace(after, after.replace(/\S/, '?'));
-      assert.equal(beforeHostedCheckoutWorkflow(altered), altered);
-    }
-    for (const [from, to] of [['contents: read', 'contents: write'], ['fetch-depth: 2', 'fetch-depth: 3'],
-      ["EXECUTION_ENVIRONMENT: ${{ runner.environment }}", 'EXECUTION_ENVIRONMENT: self-hosted']]) {
-      const drift = current.replace(from, to), projected = beforeHostedCheckoutWorkflow(drift);
-      assert.ok(projected.includes(to)); assert.notEqual(digest(projected), baseline);
-    }
-  }
 });

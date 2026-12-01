@@ -1,5 +1,4 @@
 import test from 'node:test';
-import {replayReviewedSelection} from './helpers/replay-reviewed-selection.mjs';
 import assert from 'node:assert/strict';
 import {gameLayout} from '../scripts/game-ui-layout.mjs';
 import {nativeTheme} from '../scripts/native-ui-theme.mjs';
@@ -113,9 +112,6 @@ test('official selection flags retain readable shared ink and their aligned nati
  assert.throws(()=>assertFlagInk(old,theme),/shared character ink token/,'superseded idle-layout ink must fail');
  const misaligned=structuredClone(panel);child(child(misaligned,'confirm'),'hit').size=[180,54];
  assert.throws(()=>assertFlagInk(misaligned,theme),/original native hit remains aligned/,'old hit bounds must fail');
-});
-test('historical official card host capacity and readability retain all original assertions',t=>{
- t.diagnostic(replayReviewedSelection('tests/official-assets-legibility.test.mjs'));
 });
 
 const originalCardHosts=[

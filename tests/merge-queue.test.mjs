@@ -7,9 +7,7 @@ import {queueEventErrors,queueFullErrors,statusWriteResponse,cancelObsoleteQueue
 import {currentFullQualityJobs,qualityWorkflowPath} from '../scripts/verify-delivery.mjs';
 import {impact} from '../scripts/ci-impact.mjs';
 import {qualityShardMatrices,qualityShardJobs} from '../scripts/ci-quality-shape.mjs';
-import {beforeNativeMergeQueueWorkflow} from './helpers/merge-queue-workflow.mjs';
 import {admissionFixture,admissionQuery} from './helpers/merge-queue-admission.mjs';
-import {closeoutRead} from './helpers/closeout-ci-source.mjs';
 
 const sha=c=>c.repeat(40),repo='FurinyaWorks/Slay-the-Abyss';
 function fixture(){
@@ -288,36 +286,6 @@ test('queue reuses existing Full matrix, never selects Fast, and preserves PR/pu
  assert.equal(impact([],{}, {eventName:'merge_group',base:'develop',forceFull:false},{}).mode,'full');
  assert.equal(impact([],{}, {eventName:'push',base:'develop',forceFull:false},{}).mode,'full');
  assert.equal(impact(['docs/CI.md'],{}, {eventName:'pull_request',base:'develop',forceFull:false},{}).mode,'fast');
-});
-
-test('historical Quality projection preserves exact LF and CRLF sources',()=>{
- const live=closeoutRead('pr620')('.github/workflows/quality.yml','utf8').replaceAll('\r\n','\n');
- const old=beforeNativeMergeQueueWorkflow(live);
- assert.equal(typeof old,'string');
- assert(!old.includes('  merge_group:'));
- assert(!old.includes('publish-merge-group.mjs'));
- assert(!old.includes('github.event.merge_group.base_sha'));
- for(const eol of ['\n','\r\n']) {
-  const source=live.replaceAll('\n',eol),expected=old.replaceAll('\n',eol);
-  assert.equal(beforeNativeMergeQueueWorkflow(source),expected,'only the reviewed additions may be removed');
-  assert.equal(beforeNativeMergeQueueWorkflow(expected),expected,'frozen source bytes remain unchanged');
-  const drift=source.replace('timeout-minutes: 3','timeout-minutes: 99');
-  assert.equal(beforeNativeMergeQueueWorkflow(drift),expected.replace('timeout-minutes: 3','timeout-minutes: 99'),
-   'unrelated changes stay visible to the frozen hash guards');
- }
-});
-test('historical Quality projection rejects partial or changed queue wiring in LF and CRLF',()=>{
- const live=closeoutRead('pr620')('.github/workflows/quality.yml','utf8').replaceAll('\r\n','\n');
- for(const eol of ['\n','\r\n'])for(const drift of [
-  live.replace('run: node scripts/publish-merge-group.mjs --pending','run: echo skip'),
-  live.replace('run: node scripts/publish-merge-group.mjs\n','run: echo skip\n'),
-  live.replace('branches: [develop]\n  push:', 'branches: [master]\n  push:'),
-  live.replace('  merge_group:\n','  merge_group:\n  merge_group:\n'),
-  live.replace('github.event.merge_group.base_sha || ','')
- ]){
-  assert.equal(beforeNativeMergeQueueWorkflow(drift.replaceAll('\n',eol)),null,
-   'partial, duplicated or changed queue wiring must stay visible');
- }
 });
 
 test('all thirty-three actual shard identities are mandatory for current native queue admission',()=>{

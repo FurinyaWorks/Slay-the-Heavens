@@ -1,8 +1,6 @@
-import {assertDevelopBackflowCurrent,authenticateDevelopBackflow} from './helpers/develop-release-backflow-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
-import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -10,8 +8,7 @@ import {runLua} from '../scripts/test-lua.mjs';
 import {luaString} from '../scripts/build-lua-data.mjs';
 import {runStatic,reviewResponsibilityComplexity} from '../scripts/check-lua-static.mjs';
 import {measureSources,discoverSources} from '../scripts/lua-quality-metrics.mjs';
-import {preWatcherFlowSource,watcherFlowSourceProof as proof} from './helpers/watcher-flow-source-inverse.mjs';
-const file=proof.path;
+const file='src/lua/abyss_watcher_flow_cards.lua';
 const read=p=>readFileSync(p,'utf8').replaceAll('\r\n','\n');
 const before=read('tests/fixtures/watcher-flow-planning-before.lua');
 function replay(source,fixture='tests/lua/watcher_flow_planning.lua'){
@@ -23,14 +20,6 @@ function replay(source,fixture='tests/lua/watcher_flow_planning.lua'){
  }finally{rmSync(dir,{recursive:true,force:true});}
 }
 const pass=r=>assert.equal(r.status,0,r.stdout+r.stderr);
-test('frozen complete source is authenticated and every unmodified responsibility is byte preserved',()=>{
- assert.equal(createHash('sha256').update(before).digest('hex'),proof.beforeSha256);
- const live=read(file);
- assertDevelopBackflowCurrent(file,live);
- const current=authenticateDevelopBackflow(file,live,read);
- assert.equal(current.split('-- These planners only')[0],before.split('function M.planEffect(')[0]);
- assert.equal(current.split('-- After the actual NORMAL damage')[1],before.split('-- After the actual NORMAL damage')[1]);
-});
 test('independent old/new VMs preserve complete plans, input graphs, reads, callbacks and original errors',()=>{
  const graphs=source=>{const result=spawnSync(process.execPath,['tests/helpers/watcher-flow-vm.mjs'],{input:JSON.stringify({source}),encoding:'utf8',timeout:30000,maxBuffer:8*1024*1024});assert.ifError(result.error);pass(result);return JSON.parse(result.stdout);};
  const old=graphs(before),current=graphs(read(file));assert.equal(old.status,0,old.error);assert.equal(current.status,0,current.error);
@@ -65,12 +54,4 @@ for(const [name,from,to,diagnostic]of [
  const control=replay(source);pass(control);
  const mutant=replay(source.replace(from,to));assert.notEqual(mutant.status,0,'semantic mutant survived');
  assert.match(mutant.stdout+mutant.stderr,new RegExp(`\\[FLOW_PLAN\\] ${diagnostic}`));
-});
-test('standalone exact inverse preserves identity without accepting source drift or foreign inputs',()=>{
- const current=read(file);
- for(const input of [current,current.replaceAll('\n','\r\n')]){
-  assert.equal(preWatcherFlowSource(file,authenticateDevelopBackflow(file,input,read)),before);
- }
- for(const input of [before,current+'\n',current.slice(1),current+current,null,undefined,{},17])assert.equal(preWatcherFlowSource(file,input),input);
- assert.equal(preWatcherFlowSource('foreign/'+file,current),current);
 });

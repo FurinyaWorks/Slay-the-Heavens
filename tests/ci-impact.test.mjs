@@ -1,4 +1,3 @@
-import {beforeForkPush} from './helpers/fork-preflight-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync,writeFileSync,mkdtempSync,mkdirSync,rmSync } from 'node:fs';
@@ -159,7 +158,7 @@ test('distributed measured work beyond a develop Fast job uses the existing Full
   assert.equal(impact(changed, input, event, weights).mode, 'full', 'Windows alone can exceed its job ceiling');
   assert.equal(impact(changed, input, { ...event, base: 'release/v2.0.0' }, weights).mode, 'fast');
 
-  const workflow = beforeForkPush('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml', 'utf8')).replaceAll('\r\n', '\n');
+  const workflow = readFileSync('.github/workflows/quality.yml', 'utf8').replaceAll('\r\n', '\n');
   const fastJob = workflow.split('\n  fast:\n')[1].split('\n  rules:\n')[0];
   assert.match(fastJob, /timeout-minutes: \$\{\{ matrix\.os == 'windows-2025' && 45 \|\| 30 \}\}/);
 });
@@ -167,7 +166,7 @@ test('distributed measured work beyond a develop Fast job uses the existing Full
 test('actual required gate commands reject every missing, failed, cancelled or skipped selected execution', () => {
   const workflow = readFileSync('.github/workflows/quality.yml', 'utf8').replaceAll('\r\n', '\n');
   const shell = process.platform === 'win32' ? `${process.env.ProgramFiles}/Git/bin/bash.exe` : '/bin/bash';
-  const push = "(github.event_name != 'push' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master' || (github.event.repository.id == 1460133275 && startsWith(github.ref, 'refs/heads/ci/full/')))";
+  const push = "(github.event_name != 'push' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master')";
   const ready = "(github.event_name != 'pull_request' || github.event.pull_request.draft == false)";
   const condition = ['${{ !cancelled()', push, ready + ' }}'].join(' && ');
   for (const [job, fullResult] of [['check', 'RULES_RESULT'], ['engineering-posix', 'ENGINEERING_RESULT']]) {

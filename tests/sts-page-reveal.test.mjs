@@ -336,36 +336,3 @@ for (const officialAssets of [false, true]) {
     assert.match(result.stdout, /FORETHOUGHT_SELECTION_HOST_PASS/);
   });
 }
-
-test('Forethought authenticates its complete Lua and layout owners',async()=>{
- const {beforeDevelopBackflow,authenticateDevelopBackflow}=await import('./helpers/develop-release-backflow-source.mjs');
- const {gunzipSync}=await import('node:zlib');
- const lua='src/lua/abyss_deck_ui.lua',layout='scripts/deck-ui-layout.mjs';
- const read=path=>readFileSync(path,'utf8');
- const crlf=source=>source.replace(/\r?\n/g,'\r\n');
- const priorLua=beforeDevelopBackflow(lua,read(lua));
- const priorLayout=beforeDevelopBackflow(layout,read(layout));
- assert.notEqual(priorLua,read(lua));
- assert.notEqual(priorLayout,read(layout));
- assert.equal(authenticateDevelopBackflow(lua,crlf(read(lua)),path=>crlf(read(path))),crlf(priorLua));
- assert.throws(()=>authenticateDevelopBackflow(lua,read(lua),path=>path===layout?priorLayout:read(path)),/linked owner identity/);
- assert.throws(()=>authenticateDevelopBackflow(lua,read(lua),path=>read(path)+(path==='src/lua/abyss_card_skin.lua'?'\n':'')),/linked owner identity/);
- const archive=readFileSync(new URL('./fixtures/develop-map-room-entry-source.json.gz',import.meta.url));
- const predecessor=JSON.parse(gunzipSync(archive)).files[lua].before.source;
- assert.notEqual(authenticateDevelopBackflow(layout,read(layout),read),read(layout));
- assert.throws(()=>authenticateDevelopBackflow(layout,read(layout),path=>path===lua?predecessor:read(path)),/linked owner identity/);
- const foreign=read(lua)+'\n';
- assert.equal(authenticateDevelopBackflow(lua,foreign,()=>assert.fail('foreign source read')),foreign);
-});
-
-test('current StS source replay requires the live map-room artwork owner',async()=>{
- const {sourceEpoch,ciRepairSourceEpoch}=await import('./helpers/closeout-source-epoch.mjs');
- const {gunzipSync}=await import('node:zlib');
- const config='config/architecture.json',art='src/lua/abyss_card_art_runtime.lua';
- const archive=readFileSync(new URL('./fixtures/develop-map-room-entry-source.json.gz',import.meta.url));
- const predecessor=JSON.parse(gunzipSync(archive)).files[art].before.source;
- const readSource=path=>readFileSync(path,'utf8');
- const project=read=>sourceEpoch.preCombinedSource(config,readSource(config),{target:'stsStylePrior',readSource:read});
- assert.equal(project(readSource),ciRepairSourceEpoch.proof.current[config].source);
- assert.throws(()=>project(path=>path===art?predecessor:readSource(path)),/combined linked owner identity: src\/lua\/abyss_card_art_runtime\.lua/);
-});

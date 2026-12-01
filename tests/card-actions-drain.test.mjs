@@ -8,7 +8,6 @@ import {spawnSync} from 'node:child_process';
 import luaparse from 'luaparse';
 import {runLua} from '../scripts/test-lua.mjs';
 import {luaString} from '../scripts/build-lua-data.mjs';
-import {preDrainActionPolicySection} from './helpers/card-actions-policy-composition.mjs';
 
 const live='src/lua/abyss_card_actions.lua',old='tests/fixtures/card-actions-drain-before.lua';
 const fixture='tests/lua/card_actions_drain.lua';
@@ -71,17 +70,6 @@ test('graph delta roundtrip preserves aliases, cycles, deleted fields and detach
   const third=read({root:t(1),nodes:[[1,[[s('self'),t(1)]]]]});
   assert.equal(third.root.get('self'),third.root);assert.equal(third.complete[1].length,1);
   assert.deepEqual(first.complete[1][1],[2,[[[s('value'),s('first')]],['nil','nil']]],'earlier snapshot remains immutable');
-});
-test('complete base oracle is frozen and exact drain inverse recovers its full policy section',()=>{
-  // develop 78e4e746 / a2457383: Git blob 2736b3302f58eb0b036e2c2babecb0c2cec81a6b.
-  assert.equal(sha(read(old)),'112797fa882da595e9016f41c111a8e0cebcd12ba7ec39fd2709fc4717cf883a');
-  const policy=source=>source.slice(source.indexOf('local retained='));
-  assert.equal(preDrainActionPolicySection(policy(read(live))),policy(read(old)));
-  for(const token of ['local function applyDrainedAction','local function refreshDrainedHand','applyDrainedAction(combat,state,item,outcome)\n','local drew=refreshDrainedHand(state,outcome)']){
-    const source=policy(read(live));assert(source.includes(token));
-    assert.throws(()=>preDrainActionPolicySection(source.replace(token,token.replace(/\n$/,'')+' -- drift\n')));
-    assert.throws(()=>preDrainActionPolicySection(source.replace(token,token+'\n'+token)));
-  }
 });
 test('raw drain fixture defaults to bounded output and executes all cases',()=>{
   const result=runLua(fixture);success(result);

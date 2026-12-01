@@ -38,8 +38,9 @@ function M.start(view)
             local actor=s.enemies[2]
             local manager=assert(Surfaces.get(view.root:GetChild('battlePanel')),'missing controlled native actor manager')
             assert(manager:find(actor.id),'controlled vulnerable actor must own a live native surface')
-            local target=EnemyView.geometry(actor)
-            local peer=EnemyView.geometry(s.enemies[1])
+            local nativeArt=not view.platform or view.platform.nativeMonsterArtEnabled~=false
+            local target=EnemyView.geometry(actor,nativeArt)
+            local peer=EnemyView.geometry(s.enemies[1],nativeArt)
             -- Explicit diagnostic encounters use constructor positions. Their
             -- hitboxes overlap, so the target's centre also hits the first actor.
             -- Aim inside Raven Adept's exclusive upper band instead of moving actors.
@@ -54,7 +55,7 @@ function M.start(view)
             -- Controlled aim context for renderer QA, not native pointer evidence.
             ui.gesture={run=view.run,battle=s,turn=s.turn,uid=s.hand[slot].uid,slot=slot,
                 phase='combat',origin=pose,sx=pose[1],sy=pose[2],
-                x=aimX,y=aimY,moving=true}
+                x=aimX,y=aimY,moving=true,generation=ui.selectionEpoch}
             CardInput.begin(ui.gesture,Theme.canvas.base[2],false,Theme.canvas.base[1])
             ui:render()
             print('CARD_VALUE_FIXTURE aim targetUID='..actor.id..' intendedIndex=2 x='..aimX..' y='..aimY

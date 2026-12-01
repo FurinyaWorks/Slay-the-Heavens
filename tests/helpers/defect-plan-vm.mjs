@@ -4,17 +4,15 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {luaString} from '../../scripts/build-lua-data.mjs';
 import {installLuaGraphObserver} from './lua-graph-observer.mjs';
-import {comparableDefectPlanError,verifyDefectPlanErrorSites} from './epochs/defect/tests/helpers/defect-plan-source-inverse.mjs';
 const {lua,lauxlib,lualib,to_luastring,to_jsstring}=createRequire(import.meta.url)('fengari');
 const {source,fixture,mode,group,output}=JSON.parse(readFileSync(0,'utf8'));
-verifyDefectPlanErrorSites(readFileSync('src/lua/abyss_defect_engine_cards.lua','utf8'));
 const L=lauxlib.luaL_newstate();lualib.luaL_openlibs(L);const records=[],logs=[];let bytes=0;
 installLuaGraphObserver(L,'DEFECT_PLAN_GRAPH',(label,graph)=>{
  const row=JSON.stringify({label,graph:JSON.parse(graph)});bytes+=Buffer.byteLength(row)+1;
  assert(bytes<=1024**3,'full graph output bound');records.push(row);
 });
 lua.lua_pushcfunction(L,L=>{logs.push(to_jsstring(lauxlib.luaL_tolstring(L,1)));return 0;});lua.lua_setglobal(L,to_luastring('print'));
-lua.lua_pushcfunction(L,L=>{lua.lua_pushstring(L,to_luastring(comparableDefectPlanError(to_jsstring(lauxlib.luaL_checkstring(L,1)))));return 1;});lua.lua_setglobal(L,to_luastring('DEFECT_ERROR_LOCATION'));
+lua.lua_pushcfunction(L,L=>{lua.lua_pushstring(L,to_luastring(to_jsstring(lauxlib.luaL_checkstring(L,1))));return 1;});lua.lua_setglobal(L,to_luastring('DEFECT_ERROR_LOCATION'));
 const prelude=`package.path='tests/lua/?.lua;src/lua/?.lua;build/lua/?.lua;'..package.path
  package.preload.abyss_defect_engine_cards=assert(load(${luaString(source)},'@src/lua/abyss_defect_engine_cards.lua'))
  local E=require('abyss_defect_engine_cards');local C=require('abyss_combat')

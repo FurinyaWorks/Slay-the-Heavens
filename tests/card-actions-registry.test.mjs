@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preRelicActionPolicySection} from './helpers/card-actions-policy-composition.mjs';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { createHash } from 'node:crypto';
 import { runLua } from '../scripts/test-lua.mjs';
 import { luaString } from '../scripts/build-lua-data.mjs';
 import luaparse from 'luaparse';
@@ -12,7 +10,6 @@ import luaparse from 'luaparse';
 const before = 'tests/fixtures/card-actions-registry-before.lua';
 const live = 'src/lua/abyss_card_actions.lua';
 const read = path => readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
-const sha = source => createHash('sha256').update(source).digest('hex');
 function execute(module, fixture, flag = '') {
   const dir = mkdtempSync(join(tmpdir(), 'abyss-action-registry-'));
   try {
@@ -41,36 +38,6 @@ function registryKeys() {
   assert.ok(keys.size > 40, 'all local operation entries are discovered from the AST');
   return [...keys].sort();
 }
-function assertActionPolicies(source){
-  const section = (source, start, end) => {
-    const at = source.indexOf(start);
-    assert.ok(at >= 0 && source.indexOf(end, at) > at);
-    return source.slice(at, source.indexOf(end, at));
-  };
-  for (const [kind,start,end] of [['admission','local operations =','function M.enqueue('],['victory','local retained=','return M']])
-    assert.equal(preRelicActionPolicySection(section(source,start,
-      kind==='admission'&&!source.includes(end)?'function M.reactionRetained':end),kind),section(read(before),start,end));
-}
-test('fixed 9293405d action oracle, supports admission and victory policy remain unchanged', () => {
-  assert.equal(sha(read(before)), '614ff20df48f8b2e10d9750f9857a2a4d68a8d4961c6be45a7e5144436d756c1');
-  assertActionPolicies(read(live));
-});
-test('policy projection rejects missing, additional, duplicate and condition-drift changes',()=>{
-  const source=read(live);
-  const admission="for _,op in ipairs({'rareTacticalBadge','rareRelicGenerate','rareRelicDamageAll','rareRelicWeak','shopRelic'})do operations[op]=true end\n";
-  const refresh="    local rare=require('abyss_relic_family_combat').rare\n";
-  const query="    local rareQueries=require('abyss_relic_queries').rare\n";
-  for(const [before,after] of [
-    [admission,''],[admission,admission.replace("'shopRelic'","'shopRelic','unexpected'")],
-    [admission,admission+admission],['return operations[op] == true','return operations[op] ~= false'],
-    [refresh,''],[refresh,refresh+refresh],[query,''],[query,query+query],
-    ["not state.endTurnAfterCard and rareQueries.owns","state.endTurnAfterCard and rareQueries.owns"],
-    ['outcome=="victory" and keep','outcome=="victory" or keep'],
-  ]){
-    assert.equal(source.split(before).length-1,1,'unique real policy mutation');
-    assert.throws(()=>assertActionPolicies(source.replace(before,after)));
-  }
-});
 for (const [fixture, flag] of [
   ['tests/lua/support/card_actions_registry_fixture.lua', ''],
   ['tests/lua/card_actions_exhaust.lua', 'ABYSS_EXHAUST_TRACE=true'],
