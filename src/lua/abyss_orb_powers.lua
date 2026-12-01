@@ -70,6 +70,10 @@ local function orderOf(state)
     end
     return result
 end
+local function prepareOrdinaryStart(state,passive)
+    for index=1,#state.orbs.balls do passive(index,'start') end
+    if Orbs.hasCables(state) and #state.orbs.balls>0 then passive(1,'start') end
+end
 -- Construct a selected Power slot, ordinary orb hooks, or the legacy full set.
 -- Dark growth is intentionally synchronous; queued actions contain no actors.
 function M.prepareStart(state,slot)
@@ -100,9 +104,7 @@ function M.prepareStart(state,slot)
         end
     end
     -- Normal orb start-of-turn hooks follow the Power hooks, still pre-draw.
-    if slot==nil or slot=='orbs' then
-        for index=1,#state.orbs.balls do passive(index,'start') end
-    end
+    if slot==nil or slot=='orbs' then prepareOrdinaryStart(state,passive) end
     return actions
 end
 -- Compatibility host: preparation remains separate from execution so every

@@ -252,6 +252,16 @@ local function publishCombatRelic(staged, definition)
     end
 end
 
+local function replacedRelic(definition)
+    return definition.replaces or (definition.id=='frozen_core' and 'cracked_core' or nil)
+end
+local function afterEquipRelic(staged,definition)
+    if definition.id=='inserter' then
+        staged.relicCounters=staged.relicCounters or {}
+        staged.relicCounters.inserter=0
+    end
+end
+
 function M.obtainRelic(run,id)
     return M.transaction(run,function(staged)
         local definition=relicDefinition(staged,id)
@@ -266,8 +276,9 @@ function M.obtainRelic(run,id)
         end
         for _,owned in ipairs(staged.relics) do if RelicHooks.localId(owned)==definition.id then return false,'relic_already_owned' end end
         local position
-        if definition.replaces then
-            for i,owned in ipairs(staged.relics) do if owned==definition.replaces then position=i;break end end
+        local replaces=replacedRelic(definition)
+        if replaces then
+            for i,owned in ipairs(staged.relics) do if owned==replaces then position=i;break end end
             if not position then return false,'relic_condition_unmet' end
         end
         if position then staged.relics[position]=definition.id
@@ -297,6 +308,7 @@ function M.obtainRelic(run,id)
                 return true
             end, runCommands=M})
         if equipped==false then return false,equipReason end
+        afterEquipRelic(staged,definition)
     publishCombatRelic(staged, definition)
         return true,definition.id
     end)

@@ -12,7 +12,7 @@ local maximum = 2147483647
 local bossRelics = { black_blood = true, arena_collar = true, sozu = true, coffee_dripper=true, fusion_hammer=true, sacred_bark=true,
  velvet_choker=true,runic_dome=true,snecko_eye=true,pandoras_box=true,cursed_key=true,busted_crown=true,
  ectoplasm=true,tiny_house=true,philosophers_stone=true,astrolabe=true,empty_cage=true,runic_pyramid=true,
- calling_bell=true,mark_of_pain=true,runic_cube=true }
+ calling_bell=true,mark_of_pain=true,runic_cube=true,inserter=true,frozen_core=true,nuclear_battery=true }
 
 -- AbstractPotion.getPotency doubles values, not the number of use() calls.
 -- Entropic uses total slots directly; escape and cost randomisation are fixed.
@@ -25,10 +25,11 @@ end
 
 function M.bossEligible(relic, owned)
     if relic.rarity ~= "boss" or not bossRelics[relic.id] then return false end
-    local prerequisite = relic.replaces == nil
+    local replaces = relic.replaces or (relic.id == "frozen_core" and "cracked_core" or nil)
+    local prerequisite = replaces == nil
     for _, id in ipairs(owned) do
         if id == relic.id then return false end
-        if id == relic.replaces then prerequisite = true end
+        if id == replaces then prerequisite = true end
     end
     return prerequisite
 end
@@ -79,12 +80,15 @@ local openingPosition = { ring_of_the_snake="battle_bottom", cracked_core="pre_b
     anchor = "battle_bottom", bag_of_preparation = "battle_bottom",gremlin_mask="battle_bottom" }
 
 -- Hook-only relics still bind their original ordered owner at apply time.
+local preBattleOrbs={symbiotic_virus='dark',nuclear_battery='plasma'}
 local battleTopHooks={augmentation_core=true,blood_vial=true,akabeko=true,
     data_disk=true,thread_and_needle=true,girya=true,du_vu_doll=true}
 local battleBottomHooks={bag_of_marbles=true,pen_nib=true,red_skull=true,
     red_mask=true,fossilized_helix=true,mark_of_pain=true,raven_mask=true}
 local function appendOpening(relic,id,context,turnTop,battleTop,bottom,preBattle,preDraw)
-    if battleTopHooks[id] or id=='pantograph' and context and context.tier=='boss' then
+    if preBattleOrbs[id] then
+        preBattle[#preBattle+1]={{op='relic_orb',id=id,orb=preBattleOrbs[id]}}
+    elseif battleTopHooks[id] or id=='pantograph' and context and context.tier=='boss' then
         table.insert(battleTop,1,{{op='relic_hook',id=id}})
     elseif battleBottomHooks[id] then
         bottom[#bottom+1]={{op='relic_hook',id=id}}
@@ -133,6 +137,8 @@ function M.applyOpening(state, groups)
     end
     for _, effects in ipairs(groups) do
         if effects[1] and effects[1].op=='relic_hook' then RelicHooks.battleStart(state,effects[1].id)
+        elseif effects[1] and effects[1].op=='relic_orb' then
+            if state.orbs then require('abyss_orbs').channel(state,effects[1].orb,Combat) end
         else
             local ok, reason = M.apply(state, effects)
             if not ok then return false, reason end
