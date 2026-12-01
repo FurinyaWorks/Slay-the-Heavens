@@ -7,6 +7,7 @@ local RunSeed = require("abyss_run_seed")
 local EncounterQueue = require("abyss_encounter_queue")
 local CardRandom = require("abyss_card_random")
 local RelicPool = require('abyss_relic_pool')
+local Acts = require('abyss_acts')
 
 local M = {}
 
@@ -80,6 +81,25 @@ function M.install(Run, shared)
         end
     end
 
+    local function configureAscension(run, level)
+        if level==0 then return end
+        local role=run.character or run.data.characterId or 'ironclad'
+        assert(role=='ironclad' or role=='defect','unsupported ascension character')
+        run.data.rules.ascension=level
+        run.hp,run.maxHp=Acts.startingHp(run.maxHp,role,level)
+        run.scoreStats=require('abyss_run_score').newStats(run.maxHp)
+        if level>=11 then run.potionSlots=run.data.rules.player.potionSlots-1 end
+        if level>=10 then
+            local card={id='ascenders_bane',sourceId='AscendersBane',sts_name="Ascender's Bane",
+                name='进阶之灾',type='curse',rarity='curse',cost=-2,ethereal=true,effects={},
+                text='不能打出。虚无。无法从牌组移除。'}
+            local cards=run.data.cards.cards
+            cards[#cards+1]=card
+            run.deck[#run.deck+1]={uid=run.nextDeckUid,cardId=card.id,upgraded=false}
+            run.nextDeckUid=run.nextDeckUid+1
+        end
+    end
+
     function Run.new(data, seed, options)
         local sourceData=data
         local profile,ownsData,ownsCatalog
@@ -89,7 +109,7 @@ function M.install(Run, shared)
         local legacyPrepared
         data, ownsData, ownsCatalog, legacyPrepared = prepareCatalog(sourceData, data, profile, ownsData, options)
         data=require('abyss_colorless_cards').withCards(data,ownsCatalog)
-        local eventSeed = RunSeed.normalize(seed)
+        local eventSeed,seedSource,playerSeed=Acts.runSeed(seed,options and options.playerSeed)
         local cardOwner = CardRandom.new(eventSeed)
         -- Profile factories already detached the whole input graph. Their private
         -- result can be adopted; caller-owned/default bundles still need a copy.
@@ -101,6 +121,7 @@ function M.install(Run, shared)
         end
         require('abyss_class_potions').register(runData)
         local run = { version = data.rules.version, data = runData, seed = RunSeed.legacy(eventSeed),runSeed=eventSeed,
+            ascension=Acts.ascensionLevel(options and options.ascension),seedSource=seedSource,playerSeed=playerSeed,
             eventSeed = eventSeed, eventRng = EventRandom.fromSeed(eventSeed), miscRng = EventRandom.fromSeed(eventSeed),
             treasureRng = EventRandom.fromSeed(eventSeed),
             cardRng = cardOwner.cardRng,cardRarityOffset=cardOwner.cardRarityOffset,
@@ -114,7 +135,6 @@ function M.install(Run, shared)
             scoreStats = require("abyss_run_score").newStats(data.rules.player.maxHp),
             gold = data.rules.player.startingGold, deck = {}, nextDeckUid = 1,
             relics = Copy.copy(data.rules.player.startingRelics), potions = {} }
-        finishCatalog(run, ownsCatalog)
         if profile then run.character, run.characterProfile = profile.id, Copy.copy(profile) end
         if profile and profile.originalV4 then run.originalCommands={}end
         if options and options.campaign then
@@ -126,6 +146,8 @@ function M.install(Run, shared)
             run.deck[#run.deck + 1] = { uid = run.nextDeckUid, cardId = id, upgraded = false }
             run.nextDeckUid = run.nextDeckUid + 1
         end
+        configureAscension(run,run.ascension)
+        finishCatalog(run, ownsCatalog)
         initializeRelicPool(run, data, profile, legacyPrepared, runData, eventSeed)
         return run
     end

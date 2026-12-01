@@ -63,7 +63,7 @@ function M.install(Run)
             local tinyChest=staged.unknown.chances.tinyChestCount
             staged.unknown.chances=Unknown.newPc()
             staged.unknown.chances.tinyChestCount=tinyChest
-            Run.heal(staged,staged.maxHp)
+            Run.heal(staged,Acts.bossHealing(staged))
             staged.act,staged.phase,staged.floor=nextAct,'map',Acts.get(nextAct).first-1
             staged.nodeFlow,staged.pendingAct,staged.pendingCombatRewards,staged.rewards=nil,nil,nil,nil
             staged.combat,staged.lastResult=nil,nil

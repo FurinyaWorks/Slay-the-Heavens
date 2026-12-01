@@ -1,5 +1,6 @@
 -- Independent source _WIN ownership. Never consume Neow's _SPIRITS history.
 local M={}
+local Acts=require('abyss_acts')
 local roles={ironclad=true,silent=true,defect=true}
 local function plain(value)return type(value)=='table'and getmetatable(value)==nil end
 local function copyWins(wins)
@@ -23,8 +24,11 @@ local function readProvider(owner)
 end
 function M.new(provider)
  provider=plain(provider)and provider or {}
- return {wins={},runs=setmetatable({},{__mode='k'}),reader=provider.read,writer=provider.write,
+ return {wins={},ascension={},runs=setmetatable({},{__mode='k'}),reader=provider.read,writer=provider.write,
   loaded=false,readStatus='unavailable',persistence='unavailable',sessionWon=false}
+end
+function M.unlockedAscension(owner,role)
+ return owner.ascension[role] or 0
 end
 function M.read(owner)
  readProvider(owner)
@@ -63,6 +67,9 @@ local function flags(context)
  return plain(context)and type(context.seedSet)=='boolean'and type(context.isDailyRun)=='boolean'
   and type(context.isTrial)=='boolean'
 end
+local function standardSeed(run,context)
+ return run.seedSource~='player' and not context.seedSet
+end
 function M.begin(owner,run,context)
  if not plain(run)then return nil,'invalid_ending_run'end
  if run.campaignProfile=='competition-two-act'then
@@ -72,8 +79,8 @@ function M.begin(owner,run,context)
  if owner.runs[run]then return nil,'ending_run_already_registered'end
  local state=M.read(owner)
  local valid=flags(context)
- owner.runs[run]={role=identity(run),character=run.character,seed=run.runSeed,
-  standard=valid and not context.seedSet and not context.isDailyRun and not context.isTrial
+ owner.runs[run]={role=identity(run),character=run.character,seed=run.runSeed,ascension=run.ascension or 0,
+  standard=valid and standardSeed(run,context) and not context.isDailyRun and not context.isTrial
    and run.campaign==true and run.act==1 and run.phase=='map'and run.floor==1}
  -- Existing _WIN permits seeded final-act access; only recording that win is
  -- forbidden. Daily/trial (or unknown mode flags) cannot enable the ending.
@@ -120,6 +127,12 @@ local function persist(owner,role)
  local called,accepted=pcall(owner.writer,{version=1,wins={[role]=true}})
  owner.persistence=called and accepted==true and 'acknowledged'or 'write_failed'
 end
+local function advanceAscension(owner,entry)
+ local role,level=entry.role,entry.ascension
+ if (role=='ironclad' or role=='defect') and level<Acts.MAX_ASCENSION and level==M.unlockedAscension(owner,role) then
+  owner.ascension[role]=level+1
+ end
+end
 function M.finish(owner,run,map)
  local entry=type(run)=='table'and owner.runs[run]
  if not entry or entry.finished then return false,'unregistered_or_finished_run'end
@@ -127,8 +140,12 @@ function M.finish(owner,run,map)
   if run.phase=='defeat'then entry.finished=true end
   return false,'not_victory'
  end
- if not entry.standard or not terminal(run,map,entry)then return false,'ineligible_ending_win'end
+ if not entry.standard or run.seedSource=='player' or (run.ascension or 0)~=entry.ascension then
+  return false,'ineligible_ending_win'
+ end
+ if not terminal(run,map,entry)then return false,'ineligible_ending_win'end
  entry.finished=true
+ advanceAscension(owner,entry)
  if owner.wins[entry.role]==true then return true,'already_won'end
  owner.wins[entry.role],owner.sessionWon=true,true
  persist(owner,entry.role)
