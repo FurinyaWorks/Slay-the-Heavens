@@ -1,7 +1,8 @@
 // Single-card geometry study. Source rasters stay private; no production theme
 // switch or full-pool replacement is enabled by importing this module.
+import {compactFrameProfiles,peakProfiles,poolImage,compactBanner} from './card-quality-geometry.mjs';
 import {nativeShape} from './v25-battle-scene.mjs';
-import {nativeRoundedMaterial} from './official-battle-card-chrome.mjs';
+import {nativeRoundedMaterial,buildPlayableRim} from './official-battle-card-chrome.mjs';
 
 const freeze=value=>{if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;};
 export const stsAngerReference=freeze({
@@ -116,9 +117,9 @@ function horizontalStrips(points,step=4){
  return freeze(strips);
 }
 const bannerStrips=Object.fromEntries(Object.entries(stsAngerReference.materialGeometry.bannerPartition).map(([key,indices])=>[key,horizontalStrips(indices.map(i=>stsAngerReference.contours.banner.points[i]))]));
-export function buildReferenceBannerStrips(rarity){
+export function buildReferenceBannerStrips(rarity,steps){
  const c=stsAngerReference.contours.banner;
- return {name:'rarityBannerStrips',kind:'container',position:[0,0],size:[150,210],children:['left','right','front'].map(key=>({name:key,kind:'container',position:[0,0],size:[150,210],children:bannerStrips[key].map((s,i)=>sourceRect('strip'+i,s.centre,s.size,key==='front'?rarity.banner:rarity.bannerFold,100001,c.offset))}))};
+ return {name:'rarityBannerStrips',kind:'container',position:[0,0],size:[150,210],children:['left','right','front'].map(key=>({name:key,kind:'container',position:[0,0],size:[150,210],children:(steps?horizontalStrips(stsAngerReference.materialGeometry.bannerPartition[key].map(i=>c.points[i]),steps[key]):bannerStrips[key]).map((s,i)=>sourceRect('strip'+i,s.centre,s.size,key==='front'?rarity.banner:rarity.bannerFold,100001,c.offset))}))};
 }
 
 const anchor=([x,y])=>[x*.25-75,105-y*.25];
@@ -142,6 +143,31 @@ export const stsReferenceRuntimeGeometry=freeze({
  frameProfiles:Object.fromEntries(['attack','skill','power'].map(kind=>[kind,frameGeometry(kind)])),
  typography:{policy:'native minimum retained; source 8/12 are analysis only; long rules expand within the existing card face'},
 });
+// The linked inner/outer power landmarks preserve the thickness of the B82 study.
+const powerLandmarks=[
+ [0,2,5,7,8,9,11,13,14,16,18,19,23,25,27,28,29,30,32,34],
+ [0,2,4,6,7,9,11,13,14,15,17,18,21,22,24,26,28,30,33],
+];
+export function cardTierGeometry(tier) {
+ if(!['A','B','C'].includes(tier))throw Error('Unsupported native card face tier '+tier);
+ const geometry=structuredClone(stsReferenceRuntimeGeometry);
+ if(tier==='A'){
+  const loops=powerLandmarks.map((ids,k)=>ids.map(i=>stsTypeFrameReference.power[k?'inner':'points'][i]));
+  const ring=loops.flatMap(points=>[...points,points[0]]);
+  const root=referenceGeometry('frame',ring,'#FFFFFF',stsAngerReference.contours.frame.offset);
+  const rows=[];
+  function collect(node){
+   if(node.kind==='image')rows.push({position:node.position,size:node.size,rotation:node.rotation,scale:node.scale});
+   else node.children.forEach(collect);
+  }
+  collect(root);geometry.frameProfiles.power=rows;
+ }else {
+  Object.assign(geometry,compactFrameProfiles(tier));
+  geometry.wellCapacity=peakProfiles(geometry.wellProfiles);
+ }
+ geometry.frameCapacity=peakProfiles(geometry.frameProfiles);geometry.cardFaceTier=tier;
+ return geometry;
+}
 function roundedSource(name,bounds,radius,colour){
  const [l,t,r,b]=bounds,k=.25;
  return {...nativeRoundedMaterial(name,(r-l)*k,(b-t)*k,radius*k,colour),position:anchor([(l+r)/2,(t+b)/2])};
@@ -159,6 +185,12 @@ export function buildReferencePortrait(kind,tokens,artWells){
  return {name:kind,kind:'container',position:[0,0],size:[150,210],children:[
   sourceRect('well',[303,233],[494,420],well,100002),referenceGeometry('frame',ring,r.frame,c.offset),...common]};
 }
+// Push an unrotated material group's translation into its painted leaves.
+function flattenMaterial(group){
+ const [x,y]=group.position??[0,0];
+ return group.children.map(leaf=>({...leaf,name:group.name+'_'+leaf.name,
+  position:[x+leaf.position[0],y+leaf.position[1]]}));
+}
 export function buildStsSharedCardChrome(theme){
  const tokens=geoCardReferenceTokens(theme),m=tokens.character,r=tokens.rarity.common,g=stsAngerReference.materialGeometry,c=stsAngerReference.contours;
  const body={name:'body',kind:'container',position:[0,0],size:[150,210],children:[
@@ -167,26 +199,58 @@ export function buildStsSharedCardChrome(theme){
   sourceRect('rightBevel',[574,423],[40,754],m.outer),sourceRect('bottomBevel',[301,816],[520,37],m.outer),
   referenceLines('innerLight',{width:6,paths:[[[45,146],[48,780]],[[563,143],[563,781]],[[54,794],[551,794]]]},m.bevel),
   referenceLines('cornerBevel',{width:7,paths:[[[10,13],[53,57]],[[590,15],[550,58]],[[9,831],[49,793]],[[590,830],[554,794]]]},m.bevel)]};
+ const geometry=theme.officialAssets.stsCardReference.geometry??stsReferenceRuntimeGeometry;
+ const tier=geometry.cardFaceTier;
+ if(tier){
+  body.children=body.children.filter(n=>!['bottomBevel','rightBevel'].includes(n.name));
+  const paper=body.children.find(n=>n.name==='paperWell');
+  Object.assign(paper,{position:[.625,-4.75],size:[125.75,179]});
+  const inner=body.children.find(n=>n.name==='innerLight');
+  if(tier==='A')inner.children.push(inner.children.splice(1,1)[0]);
+  if(tier==='B')inner.children.splice(1,1);
+  if(tier==='C'){
+   body.children=body.children.filter(n=>n!==inner);
+   body.children[0]=sourceRect('bodyFit',[300,420],[592,828],m.outer);
+  }
+  if(tier!=='B')body.children=body.children.flatMap(part=>part.children?flattenMaterial(part):[part]);
+ }
  const centre=g.costEllipse.centre.map((n,i)=>n+c.cost.offset[i]);
  const cost={name:'costMaterial',kind:'container',position:[0,0],size:[150,210],children:[
   sourceRect('rim',centre,g.costEllipse.radii.map(n=>n*2),tokens.cost.rim,100002),
   sourceRect('field',centre,[116,116],tokens.cost.face,100002),sourceRect('light',centre,[88,88],tokens.cost.light,100002)]};
- const banner=buildReferenceBannerStrips(r);banner.name='banner';
- const geometry=theme.officialAssets.stsCardReference.geometry??stsReferenceRuntimeGeometry,profiles=geometry.frameProfiles;
+ const banner=tier==='C'?compactBanner(r):buildReferenceBannerStrips(r,tier==='A'?{front:6,left:7,right:7}:tier==='B'?{front:12,left:16,right:16}:undefined);banner.name='banner';
+ if(tier==='C')banner.children=banner.children.flatMap(part=>part.children?flattenMaterial(part):[part]);
+ const profiles=geometry.frameProfiles;
  const capacity=Math.max(...Object.values(profiles).map(items=>items.length));
- const pool=Array.from({length:capacity},(_,i)=>({name:'part'+(i+1),kind:'image',image:100003,colour:r.frame,
+ const pool=geometry.wellProfiles?Array.from({length:capacity},(_,i)=>poolImage('part'+(i+1),profiles.attack[i],r[profiles.attack[i]?.material]??r.frame)):Array.from({length:capacity},(_,i)=>({name:'part'+(i+1),kind:'image',image:100003,colour:r.frame,
   pivot:[.5,0],fill:{shape:'horizontal',from:'right',amount:.5},visible:i<profiles.attack.length,
   ...(profiles.attack[i]??{position:[0,0],size:[1,1],rotation:0,scale:[1,1]})}));
- const frame={name:'frame',kind:'container',position:[0,0],size:[150,210],children:Array.from({length:Math.ceil(capacity/50)},(_,i)=>({name:'batch'+i,kind:'container',position:[0,0],size:[150,210],children:pool.slice(i*50,(i+1)*50)}))};
+ const frame={name:'frame',kind:'container',position:[0,0],size:[150,210],children:Array.from({length:(tier?3:Math.ceil(capacity/50))},(_,i)=>({name:'batch'+i,kind:'container',position:[0,0],size:[150,210],children:pool.slice(i*50,(i+1)*50)}))};
  // Native CJK minimum 14px uses a 38px content-width/16.8px line budget.
  // Keep the measured source plaque unchanged; this light backing is the
  // explicit native readability adaptation, with about 2px inset per side.
- const plaque={...sourceRect('plaqueFace',g.plaque.centre,g.plaque.size,r.plaque),
+ const plaque={...sourceRect(tier?'plaqueFace'+tier:'plaqueFace',g.plaque.centre,g.plaque.size,r.plaque),
   position:[...geometry.type.position],size:[...geometry.type.backingSize]};
  return {name:'stsReferenceChrome',kind:'container',position:[0,0],size:[150,210],children:[body,
-  {name:'portraits',kind:'container',position:[0,0],size:[150,210],children:['attack','skill','power'].map(kind=>{
+  {name:'portraits',kind:'container',position:[0,0],size:[150,210],children:geometry.wellProfiles?
+    Array.from({length:peakProfiles(geometry.wellProfiles)},(_,i)=>{const shape=geometry.wellProfiles.attack[i];return poolImage('well'+(i+1),shape,shape?.material==='portrait'?theme.cardSkin.artWells.attack:r.frame);}):
+    ['attack','skill','power'].map(kind=>{
    const well=buildReferencePortrait(kind,tokens,theme.cardSkin.artWells);well.children=well.children.filter(n=>n.name==='well');return {...well,visible:kind==='attack',active:kind==='attack'};
   })},frame,plaque,banner,cost]};
+}
+function separateMaterialLayers(theme){
+ const root=buildStsSharedCardChrome(theme);
+ const back={name:'stsReferenceBack',kind:'container',position:[0,0],size:[150,210],children:root.children.filter(n=>n.name==='body'||n.name==='portraits')};
+ const cost=root.children.find(n=>n.name==='costMaterial');
+ root.children=root.children.filter(n=>!back.children.includes(n)&&n!==cost);
+ if(theme.officialAssets.stsCardReference.geometry?.cardFaceTier==='C'){
+  back.children=back.children.flatMap(n=>n.name==='body'?n.children:[n]);
+ }
+ return {root,back,cost};
+}
+export function buildCardQualityLayers(theme,{playable=true}={}){
+ const {root,back}=separateMaterialLayers(theme);
+ return {stsReferenceBack:back,stsReferenceChrome:root,nativePlayableRim:buildPlayableRim(theme,playable)};
 }
 // The installer keeps semantic top-level controls and removes obsolete hidden
 // decoration payloads. Runtime writers dispatch on the one new root.
@@ -197,8 +261,7 @@ export function installStsReferenceCardChrome(face,theme){
  for(const name of removed){const node=find(name);if(node){node.visible=false;node.children=[];}}
  const oldBody=find('nativeCardBody');if(oldBody)oldBody.children=[{name:'outerBevel',kind:'container',position:[0,0],size:[150,210],children:[]}];
  for(const name of ['nameBand','nameRule','roleRing','nativeBannerRight','artPlate','artWell','costCore','costDisc','typeEdge','typeTag'])if(find(name))find(name).visible=false;
- const root=buildStsSharedCardChrome(theme),back={name:'stsReferenceBack',kind:'container',position:[0,0],size:[150,210],children:root.children.filter(n=>n.name==='body'||n.name==='portraits')};
- root.children=root.children.filter(n=>n.name!=='body'&&n.name!=='portraits');
+ const {root,back,cost:costMaterial}=separateMaterialLayers(theme);
  const artNode=n=>n.name==='art'||n.name.startsWith('art_')||n.name==='artSamples';
  const textNames=new Set(['name','type','cost','label','description','costDirection']);
  const arts=face.children.filter(artNode),texts=face.children.filter(n=>textNames.has(n.name));
@@ -207,8 +270,6 @@ export function installStsReferenceCardChrome(face,theme){
  face.children.splice(overlay<0?face.children.length:overlay,0,back,...arts,root,...texts);
  // The disabled veil covers the card face, while the cost retains its own
  // material and semantic red/green numeral (STS1 insufficient-energy treatment).
- const costMaterial=root.children.find(n=>n.name==='costMaterial');
- root.children=root.children.filter(n=>n!==costMaterial);
  const costLayer={name:'stsReferenceCost',kind:'container',position:[0,0],size:[150,210],children:[costMaterial]};
  const costText=find('cost'),direction=find('costDirection');face.children=face.children.filter(n=>n!==costText&&n!==direction);
  face.children.push(costLayer,costText,direction);
