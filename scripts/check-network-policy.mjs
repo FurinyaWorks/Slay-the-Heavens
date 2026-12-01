@@ -41,7 +41,6 @@ export function checkNetworkPolicy(text) {
   };
   const preparation = step('Record execution environment and check free workspace space');
   const hosted = step('Check out exact revision on a fresh hosted VM');
-  const local = step('Check out exact revision with installed Git');
   const guard = step('Check hosted checkout Git pack payload');
   const comparison = step('Prepare exact non-media comparison blobs');
   const condition = (value, expected) => {
@@ -50,8 +49,7 @@ export function checkNetworkPolicy(text) {
   };
   if (!condition(hosted, "runner.environment == 'github-hosted'") || !condition(guard, "runner.environment == 'github-hosted'"))
     errors.push('Hosted checkout and pack guard must share the reachable hosted condition');
-  if (!condition(local, "runner.environment == 'self-hosted'")) errors.push('Local checkout must use the reachable self-hosted condition');
-  if (/^        if:/m.test(preparation) || [preparation, hosted, local, comparison, guard].some(value => /^        continue-on-error:/m.test(value)))
+  if (/^        if:/m.test(preparation) || [preparation, hosted, comparison, guard].some(value => /^        continue-on-error:/m.test(value)))
     errors.push('Checkout safeguards must not be conditional or continue on error');
   if (!preparation.split(/\r?\n/).includes('          EXECUTION_ENVIRONMENT: ${{ runner.environment }}'))
     errors.push('Hosted empty-database guard must bind the real runner environment');
@@ -65,15 +63,14 @@ export function checkNetworkPolicy(text) {
   if(!condition(comparison,"runner.environment == 'github-hosted'")||
     !/^        run: node scripts\/ci-comparison-blobs\.mjs\r?$/m.test(comparison)||
     !comparison.includes('CI_COMPARISON_TOKEN: ${{ github.token }}')||
-    !(steps.indexOf(local)<steps.indexOf(comparison)&&steps.indexOf(comparison)<steps.indexOf(guard)))
+    !(steps.indexOf(hosted)<steps.indexOf(comparison)&&steps.indexOf(comparison)<steps.indexOf(guard)))
     errors.push('Every non-media comparison input must be prepared before the unchanged pack guard');
   if(!check.includes('node scripts/ci-whitespace.mjs $env:BASE_SHA $env:GITHUB_SHA'))errors.push('Complete authenticated text/pointer whitespace comparison is missing');
-  if (!(steps.indexOf(preparation) < steps.indexOf(hosted) && steps.indexOf(hosted) < steps.indexOf(local)
-    && steps.indexOf(local) < steps.indexOf(guard) && steps.indexOf(guard) < steps.findIndex(value => value.includes('uses: actions/setup-node@'))))
+  if (!(steps.indexOf(preparation) < steps.indexOf(hosted)
+    && steps.indexOf(hosted) < steps.indexOf(guard) && steps.indexOf(guard) < steps.findIndex(value => value.includes('uses: actions/setup-node@'))))
     errors.push('Hosted pack guard must follow checkout and precede dependency setup');
-  if (/git remote remove origin|actions\/cache(?:@|\/)/.test(check)) errors.push('Local CI must preserve Git refs and avoid remote dependency cache downloads');
-  for (const required of ['git update-ref refs/ci/previous', '+${env:CI_SHA}:refs/ci/current', '--no-auto-maintenance', 'git checkout --force --detach refs/ci/current', '$receivedPackBytes -gt 128MB', '$env:GITHUB_STEP_SUMMARY', 'npm run check:network']) if (!(required === 'npm run check:network' ? check : local).includes(required)) errors.push(`Missing CI download safeguard: ${required}`);
-  for (const required of ['CI_REF: ${{ github.ref }}', 'git check-ref-format $env:CI_REF', "'\\A[0-9a-fA-F]{40}\\z'", "'^refs/((heads|tags)/.+|pull/[1-9][0-9]*/merge)$'", "'refs/ci/quality-tips/'", '[Security.Cryptography.SHA256]::Create()', 'git update-ref --no-deref $checkoutRef refs/ci/current', '$maxCheckoutTips = 64', "--format='%(refname)' refs/ci/quality-tips/", "Where-Object { $_ -cmatch '^refs/ci/quality-tips/[0-9a-f]{64}$' -and $_ -cne $checkoutRef }", 'Select-Object -Skip ($maxCheckoutTips - 1)', 'git update-ref --no-deref -d $staleRef']) if (!local.includes(required)) errors.push(`Missing bounded per-branch checkout safeguard: ${required}`);
+  if (/git remote remove origin|actions\/cache(?:@|\/)/.test(check)) errors.push('Hosted CI must avoid remote dependency cache downloads');
+  if (!check.includes('npm run check:network')) errors.push('Missing CI download safeguard: npm run check:network');
   // Fast planning/execution also installs dependencies. Apply the same bounded
   // download contract to every job, rather than only the original rules job.
   const installs = text.match(/npm ci[^\r\n]*/g) || [];
@@ -86,6 +83,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   } else {
   const errors = checkNetworkPolicy(readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8'));
   if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
-  else console.log('CI download safeguards verified: reachable hosted/local Git pack guards, incremental refs, bounded npm retries');
+  else console.log('CI download safeguards verified: reachable hosted Git pack guard, bounded npm retries');
   }
 }

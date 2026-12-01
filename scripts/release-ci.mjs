@@ -129,7 +129,7 @@ export async function freezeReleaseFull(repo,branch,head,request,readCheckout=lo
  await checkRef();
  const registered=await matching();if(registered)return reuse(registered);
  await checkRef();
- await request(`${prefix}/actions/workflows/quality.yml/dispatches`,{ref:branch,inputs:{runner_pool:'hosted'}});
+ await request(`${prefix}/actions/workflows/quality.yml/dispatches`,{ref:branch});
  await checkRef();
  return {state:'requested',branch,head};
 }

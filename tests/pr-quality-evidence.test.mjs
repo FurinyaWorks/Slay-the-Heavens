@@ -178,7 +178,6 @@ function lifecycle({full=false,legacy=false}={}) {
   conditions:{ref_name:{include:['refs/heads/develop'],exclude:[]}},rules:[
    {type:'pull_request',parameters:{allowed_merge_methods:['squash'],required_review_thread_resolution:true,required_approving_review_count:1,dismiss_stale_reviews_on_push:true,require_code_owner_review:true}},
    {type:'required_linear_history'},
-   {type:'merge_queue',parameters:{merge_method:'SQUASH',grouping_strategy:'ALLGREEN'}},
    {type:'required_status_checks',parameters:{strict_required_status_checks_policy:true,
     required_status_checks:requiredContexts.map(context=>({context:!legacy&&context==='full-quality'?'pr-quality':context,
      integration_id:context===reviewContext?null:15368}))}},
@@ -390,9 +389,9 @@ test('collector rechecks Fast policy changed during the immutable download',()=>
   }finally{m.cleanup();}
  }
 });
-test('Fast activation rejects missing native queue, wrong required source and non-Strict protection',()=>{
+test('Fast activation rejects missing linear history, wrong required source and non-Strict protection',()=>{
  for(const change of [
-  m=>m.ruleset.rules=m.ruleset.rules.filter(r=>r.type!=='merge_queue'),
+  m=>m.ruleset.rules=m.ruleset.rules.filter(r=>r.type!=='required_linear_history'),
   m=>m.ruleset.rules.find(r=>r.type==='required_status_checks').parameters.required_status_checks.find(c=>c.context==='pr-quality').integration_id=null,
   m=>m.ruleset.rules.find(r=>r.type==='required_status_checks').parameters.strict_required_status_checks_policy=false,
  ]){

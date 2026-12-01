@@ -246,7 +246,7 @@ function nativeFixture(){
  f.pr.node_id='PR_712';f.pr.head.ref='feat/native';f.pr.labels=[];f.pr.user=f.reviews[0].user;f.reviews[0].state='COMMENTED';
  f.ruleset={id:25870651,target:'branch',enforcement:'active',conditions:{ref_name:{include:['refs/heads/develop'],exclude:[]}},rules:[
   {type:'pull_request',parameters:{required_approving_review_count:0,dismiss_stale_reviews_on_push:false,require_code_owner_review:false,allowed_merge_methods:['squash'],required_review_thread_resolution:true}},
-  {type:'merge_queue',parameters:{merge_method:'SQUASH',grouping_strategy:'ALLGREEN'}},{type:'required_linear_history'},
+  {type:'required_linear_history'},
   {type:'required_status_checks',parameters:{strict_required_status_checks_policy:true,required_status_checks:['check','presentation','engineering-posix','inventory','independent-review','pr-quality'].map(context=>({context,integration_id:context==='independent-review'?null:15368}))}}]};
  f.run={id:7,run_attempt:1,head_sha:sha('a'),path:'.github/workflows/quality.yml',event:'pull_request',status:'completed',conclusion:'success',repository:{full_name:aiRepo},pull_requests:[{number:712}]};
  f.jobs=currentFullQualityJobs.map((name,i)=>({id:100+i,name,run_id:7,run_attempt:1,head_sha:sha('a'),status:'completed',conclusion:name==='fast'?'skipped':'success'}));
@@ -291,7 +291,7 @@ test('native merge dry-run requires actual Review and retained policy without Ad
  const f=nativeFixture();assert.equal(armAutoMerge(aiRepo,712,100,f.query,{dryRun:true}).state,'eligible');
  assert(f.calls.every(args=>!args.includes('POST')&&args[1]!=='graphql'));
  assert.throws(()=>armAutoMerge(aiRepo,712,{reviewId:'local-pass'},f.query),/server-side Review/);
- for(const mutate of [f=>f.ruleset.rules[3].parameters.strict_required_status_checks_policy=false,f=>f.ruleset.rules[1].parameters.merge_method='MERGE',f=>f.ruleset.rules[3].parameters.required_status_checks.pop(),f=>f.ruleset.bypass_actors=[{actor_id:1}]]){
+ for(const mutate of [f=>f.ruleset.rules[2].parameters.strict_required_status_checks_policy=false,f=>f.ruleset.rules[0].parameters.allowed_merge_methods=['merge'],f=>f.ruleset.rules[2].parameters.required_status_checks.pop(),f=>f.ruleset.bypass_actors=[{actor_id:1}]]){
   const bad=nativeFixture();mutate(bad);assert.throws(()=>armAutoMerge(aiRepo,712,100,bad.query));assert(!bad.calls.some(a=>a.includes('POST')));
  }
 });
@@ -440,7 +440,7 @@ test('hosted review gate denies false or malformed settings and foreign or chang
 test('shadow cannot publish and stale signed review, policy, CI, artifact or untrusted source fails closed',()=>{
  const shadow=nativeFixture(),s=gateExecute(shadow,{mode:'shadow'});assert.equal(s.result.state,'shadow_verified');
  gateExecute(shadow,{mode:'shadow',release:true,saved:s.proof});assert(!shadow.calls.some(a=>a.includes('POST')));
- for(const mutate of [f=>f.ruleset.rules[3].parameters.strict_required_status_checks_policy=false,f=>f.reviews[0].state='DISMISSED',f=>f.run.conclusion='failure',f=>f.jobs[0].conclusion='failure']){
+ for(const mutate of [f=>f.ruleset.rules[0].parameters.required_review_thread_resolution=false,f=>f.reviews[0].state='DISMISSED',f=>f.run.conclusion='failure',f=>f.jobs[0].conclusion='failure']){
   const f=nativeFixture();mutate(f);assert.throws(()=>gateExecute(f));assert(!f.calls.some(a=>a.includes('POST')));
  }
  const f=nativeFixture(),p=gateExecute(f).proof;f.proofArtifact.expired=true;assert.throws(()=>gateExecute(f,{release:true,saved:p}),/artifact/);assert(!f.calls.some(a=>a.includes('POST')));
@@ -454,7 +454,7 @@ test('gate-only workflow keeps Required inventory distinct and uses a separate c
 
 test('only the trusted develop controller or authenticated develop bootstrap can run the write-capable review job',()=>{
  const workflow=readFileSync(new URL('../.github/workflows/licenses.yml',import.meta.url),'utf8').replaceAll('\r\n','\n');
- const job=workflow.split('  independent-ai-review:\n')[1].split('  cancel-obsolete-queue:\n')[0];
+ const job=workflow.split('  independent-ai-review:\n')[1];
  const condition=job.match(/^    if: >-\n([\s\S]*?)^    permissions:/m)[1];
  const group=workflow.match(/^  group: >-\n([\s\S]*?)^  cancel-in-progress:/m)[1];
  const evaluate=(expression,github,inputs)=>runInNewContext(expression.trim().slice(3,-2).trim(),{
@@ -648,7 +648,7 @@ test('real workflow-run CLI returns a false handoff for missing PR, regardless o
 
 test('Licenses gates every proof consumer on verifier output and retains upload failure',()=>{
  const workflow=readFileSync(new URL('../.github/workflows/licenses.yml',import.meta.url),'utf8').replaceAll('\r\n','\n');
- const gate=workflow.split('  independent-ai-review:\n')[1].split('  cancel-obsolete-queue:\n')[0];
+ const gate=workflow.split('  independent-ai-review:\n')[1];
  const steps=gate.split(/^      - /m).slice(1);
  const verify=steps.find(step=>step.includes('run: node scripts/publish-pr-quality.mjs --independent-review'));
  assert.match(verify,/^        id: review$/m);
@@ -659,4 +659,28 @@ test('Licenses gates every proof consumer on verifier output and retains upload 
  assert.match(upload,/if-no-files-found: error/);assert.match(upload,/path: build\/native-ai-review-proof\.json/);
  assert(!/continue-on-error|hashFiles\(/.test(gate));
  assert.match(gate,/statuses: write/);assert.match(gate,/actions: read/);
+});
+
+test('direct squash auto-merge confirms waiting state without merge queue and rejects non-squash requests',()=>{
+ const runWith=nodePatch=>{
+  const dir=mkdtempSync(join(tmpdir(),'direct-squash-')),proof=join(dir,'proof.json');
+  try{
+   const f=nativeFixture(),baseQuery=f.query;
+   const query=(...args)=>{
+    if(args[0]==='pr'&&args[1]==='merge'&&args.includes('--disable-auto')){f.pr.auto_merge=null;return '';}
+    if(args[1]==='graphql'&&!args.some(a=>a.includes('enablePullRequestAutoMerge')||a.includes('autoMergeAllowed'))){
+     return JSON.stringify({data:{node:{id:'PR_712',number:712,state:'OPEN',baseRefName:'develop',headRefOid:sha('a'),
+      repository:{databaseId:projectRepositoryId,nameWithOwner:aiRepo},isInMergeQueue:false,mergeQueueEntry:null,
+      isMergeQueueEnabled:false,autoMergeRequest:{mergeMethod:'SQUASH'},mergeQueue:null,...nodePatch}}});
+    }
+    return baseQuery(...args);
+   };
+   return armAutoMerge(aiRepo,712,100,query,{proofPath:proof,loadCheckout:f.loadCheckout});
+  }finally{rmSync(dir,{recursive:true,force:true});}
+ };
+ const waiting=runWith({});
+ assert.equal(waiting.state,'auto-merge-requested');
+ assert.deepEqual(waiting.proof.nativeAuto,{confirmed:true,state:'waiting',queueId:null,entryId:null});
+ assert.throws(()=>runWith({autoMergeRequest:{mergeMethod:'MERGE'}}),/direct squash auto-merge/);
+ assert.throws(()=>runWith({autoMergeRequest:null}),/direct squash auto-merge/);
 });

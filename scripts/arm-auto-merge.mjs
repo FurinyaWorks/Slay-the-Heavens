@@ -42,14 +42,13 @@ export function developRulesetErrors(ruleset,{independentReviewOnly=false}={}){
  const rules=ruleset?.rules??[],checks=rules.find(r=>r.type==='required_status_checks')?.parameters;
  if(ruleset?.id!==25870651||ruleset.target!=='branch'||ruleset.enforcement!=='active'||!isDeepStrictEqual(ruleset.conditions?.ref_name,{include:['refs/heads/develop'],exclude:[]}))errors.push('Active develop ruleset is missing');
  for(const context of requiredContexts)if(!checks?.required_status_checks?.some(c=>c.context===context&&(context===reviewContext||c.integration_id===15368)))errors.push('Required check/source missing: '+context);
- const q=rules.filter(r=>r.type==='merge_queue'),pull=rules.find(r=>r.type==='pull_request')?.parameters;
- if(independentReviewOnly&&q.length===0){
-  const sources=(checks?.required_status_checks??[]).filter(check=>check.context===reviewContext);
-  if(sources.length!==1||![undefined,null,-1,15368].includes(sources[0].integration_id))errors.push('The independent-review check must accept the GitHub Actions publisher');
+ const pull=rules.find(r=>r.type==='pull_request')?.parameters;
+ const sources=(checks?.required_status_checks??[]).filter(check=>check.context===reviewContext);
+ if(sources.length!==1||![undefined,null,-1,15368].includes(sources[0].integration_id))errors.push('The independent-review check must accept the GitHub Actions publisher');
+ if(independentReviewOnly){
   if(!pull?.allowed_merge_methods?.includes('squash')||pull.required_review_thread_resolution!==true)errors.push('Squash and resolved review threads are required');
  }else{
   if(checks?.strict_required_status_checks_policy!==true)errors.push('Strict required checks must remain enabled');
-  if(q.length!==1||q[0].parameters?.merge_method!=='SQUASH'||q[0].parameters?.grouping_strategy!=='ALLGREEN')errors.push('Native SQUASH ALLGREEN queue must remain enabled');
   if(!isDeepStrictEqual(pull?.allowed_merge_methods,['squash'])||pull.required_review_thread_resolution!==true||!rules.some(r=>r.type==='required_linear_history'))errors.push('Squash, resolved threads and linear history must remain enabled');
  }
  if(!queueBypassActorsAllowed(ruleset,{allowAdministratorPullRequest:true}))errors.push('Unexpected explicit bypass actors');
@@ -183,7 +182,7 @@ export function armAutoMerge(repo,number,review,query=gh,{dryRun=false,shadow=fa
   if(after.base.sha!==current.baseSha||after.merge_commit_sha!==current.tested)throw Error('PR proposal changed after native enable');
   const node=readNativeQueueState(repo,number,after,query,true);
   if(!node.isInMergeQueue&&!node.autoMergeRequest)throw enableError??Error('Native auto-merge/queue request was not confirmed');
-  native={confirmed:true,state:node.isInMergeQueue?'queued':'waiting',queueId:node.mergeQueue.id,entryId:node.mergeQueueEntry?.id??null};
+  native={confirmed:true,state:node.isInMergeQueue?'queued':'waiting',queueId:node.mergeQueue?.id??null,entryId:node.mergeQueueEntry?.id??null};
  }
 
  proof.nativeAuto=native;
@@ -212,11 +211,18 @@ function readNativeQueueState(repo,number,pr,query,requirePolicy=false){
       throw Error('Native queue identity/capability could not be confirmed');
     if(requirePolicy){
       const queue=node.mergeQueue,entry=node.mergeQueueEntry,p=entry?.pullRequest;
-      if(node.isMergeQueueEnabled!==true||typeof queue?.id!=='string'||!queue.id||
-        queue.configuration?.mergeMethod!=='SQUASH'||queue.configuration?.mergingStrategy!=='ALLGREEN'||
-        node.isInMergeQueue&&(!['QUEUED','AWAITING_CHECKS','MERGEABLE','LOCKED'].includes(entry.state)||
-          entry.mergeQueue?.id!==queue.id||p?.id!==pr.node_id||p.number!==number||p.headRefOid!==pr.head.sha||p.baseRefName!=='develop'))
+      if(node.isMergeQueueEnabled===true){
+        if(typeof queue?.id!=='string'||!queue.id||
+          queue.configuration?.mergeMethod!=='SQUASH'||queue.configuration?.mergingStrategy!=='ALLGREEN'||
+          node.isInMergeQueue&&(!['QUEUED','AWAITING_CHECKS','MERGEABLE','LOCKED'].includes(entry.state)||
+            entry.mergeQueue?.id!==queue.id||p?.id!==pr.node_id||p.number!==number||p.headRefOid!==pr.head.sha||p.baseRefName!=='develop'))
+          throw Error('Native queue policy or entry identity could not be confirmed');
+      }else if(node.isMergeQueueEnabled===false){
+        if(node.isInMergeQueue||node.mergeQueueEntry!==null||node.autoMergeRequest?.mergeMethod!=='SQUASH')
+          throw Error('Native direct squash auto-merge request could not be confirmed');
+      }else{
         throw Error('Native queue policy or entry identity could not be confirmed');
+      }
     }
     return node;
 }

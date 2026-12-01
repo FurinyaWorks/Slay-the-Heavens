@@ -99,7 +99,7 @@ test('platform-native placement covers every current file once and unknown platf
 
 test('workflow uses the same balanced shard for materialization and isolated test execution', () => {
   const workflow = readFileSync('.github/workflows/quality.yml', 'utf8');
-  assert.ok(workflow.includes("--workers ${{ inputs.runner_pool == 'local-special' && 1 || 2 }}"));
+  assert.ok(workflow.includes("node scripts/test-lua.mjs --shard ${{ matrix.shard }}/${{ strategy.job-total }} --workers 2"));
   assert.equal((workflow.match(/node scripts\/ci-shards.mjs --prepare=/g) ?? []).length, 2);
   assert.equal((workflow.match(/node scripts\/ci-shards.mjs --shard=/g) ?? []).length, 2);
   const source = readFileSync('scripts/ci-shards.mjs', 'utf8');

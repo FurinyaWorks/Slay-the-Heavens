@@ -35,7 +35,7 @@ const fixtureModulePath=join(fixtureModuleDir,'ci-reviewed-lfs.mjs');
 writeFileSync(fixtureModulePath,fixtureSource(source));
 const fixtureLfs=await import(pathToFileURL(fixtureModulePath).href);
 
-const shardStep = `      - name: Materialize reviewed PNGs for this shard\n        timeout-minutes: 2\n        env:\n          CI_LFS_TOKEN: \${{ github.token }}\n          CI_MEDIA_BUNDLE: \${{ inputs.runner_pool != 'local-special' && format('{0}/verified-ci-media', runner.temp) || '' }}\n        run: node scripts/ci-shards.mjs --prepare=\${{ matrix.shard }}/\${{ strategy.job-total }}\n`;
+const shardStep = `      - name: Materialize reviewed PNGs for this shard\n        timeout-minutes: 2\n        env:\n          CI_LFS_TOKEN: \${{ github.token }}\n          CI_MEDIA_BUNDLE: \${{ runner.temp }}/verified-ci-media\n        run: node scripts/ci-shards.mjs --prepare=\${{ matrix.shard }}/\${{ strategy.job-total }}\n`;
 const licenseStep = `      - name: Materialize reviewed PNGs for the license audit\n        timeout-minutes: 2\n        env:\n          CI_LFS_TOKEN: \${{ github.token }}\n        run: node scripts/ci-reviewed-lfs.mjs\n`;
 function temp(t) { const dir = mkdtempSync(join(tmpdir(), 'abyss-reviewed-lfs-')); t.after(() => rmSync(dir, { recursive: true, force: true })); return dir; }
 function git(cwd, ...args) {
@@ -81,7 +81,7 @@ function workflowContract(quality, licenses) {
   assert.ok(quality.includes(shardStep+'      - name: JavaScript regression shard\n'));
   assert.ok(quality.includes(shardStep+'      - name: POSIX JavaScript regression shard\n'));
   assert.ok(licenses.includes(licenseStep+'      - run: node --test scripts/check-license.test.mjs\n'));
-  assert.ok(quality.includes("          CI_REPOSITORY: ${{ github.repository }}\n          GIT_LFS_SKIP_SMUDGE: '1'\n"));
+  assert.ok(quality.includes("          GIT_CONFIG_VALUE_0: '1'\n          GIT_LFS_SKIP_SMUDGE: '1'\n"));
   assert.doesNotMatch(quality.match(/\n  presentation:\n([\s\S]*?)(?=\n  engineering-posix-shards:)/)[1],/ci-reviewed-lfs|lfs:\s*true/);
 }
 
