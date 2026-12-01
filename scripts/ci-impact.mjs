@@ -90,7 +90,7 @@ export function main() {
 
 const luaLayer = path => architectureLayers[path.match(/^src\/lua\/([^/]+)\.lua$/)?.[1]];
 const highRisk = (path, release = false) => /^(?:data\/|config\/|\.github\/|package|vendor\/)/.test(path)
-  || /^scripts\/(?:ci-(?:impact|fast|quality-shape|timeout-policy|shards|reviewed-lfs)|publish-(?:full-quality|pr-quality|merge-group)|arm-auto-merge|merge-queue-(?:admission|policy)|pr-quality-evidence|verify-delivery|release-ci|repository-identity|write-ci-receipt|check-pr-history|fork-preflight|independent-ai-review)\.mjs$/.test(path)
+  || /^scripts\/(?:ci-(?:impact|fast|quality-shape|timeout-policy|shards|reviewed-lfs)|publish-(?:full-quality|pr-quality|merge-group)|arm-auto-merge|merge-queue-(?:admission|policy)|pr-quality-evidence|verify-delivery|release-ci|repository-identity|write-ci-receipt|check-pr-history|independent-ai-review)\.mjs$/.test(path)
   || !release && path.startsWith('src/lua/') && luaLayer(path) !== 'ui';
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();

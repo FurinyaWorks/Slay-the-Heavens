@@ -242,3 +242,45 @@ test('historical guidance receipts verify their exact predecessor and preserve f
 });
 
 import './helpers/v2-ui-reference-cases.mjs';
+
+import {developRulesetErrors} from '../scripts/arm-auto-merge.mjs';
+
+const liveRuleset = {
+  id: 25870651,
+  target: 'branch',
+  enforcement: 'active',
+  conditions: {ref_name: {include: ['refs/heads/develop'], exclude: []}},
+  bypass_actors: [{actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'pull_request'}],
+  rules: [
+    {type: 'pull_request', parameters: {
+      allowed_merge_methods: ['squash', 'merge'],
+      required_review_thread_resolution: true,
+    }},
+    {type: 'required_status_checks', parameters: {
+      strict_required_status_checks_policy: false,
+      required_status_checks: [
+        ...['check', 'presentation', 'engineering-posix', 'inventory', 'pr-quality']
+          .map(context => ({context, integration_id: 15368})),
+        {context: 'independent-review'},
+      ],
+    }},
+  ],
+};
+
+test('the live develop ruleset permits independent-review publication', () => {
+  assert.deepEqual(developRulesetErrors(liveRuleset, {independentReviewOnly: true}), []);
+  assert.notDeepEqual(developRulesetErrors(liveRuleset), []);
+});
+
+test('independent review still requires protected PRs, threads and every live check', () => {
+  for (const invalidate of [
+    ruleset => {ruleset.enforcement = 'disabled';},
+    ruleset => {ruleset.rules[0].parameters.required_review_thread_resolution = false;},
+    ruleset => {ruleset.rules[1].parameters.required_status_checks.shift();},
+    ruleset => {ruleset.rules[1].parameters.required_status_checks.at(-1).integration_id = 123;},
+  ]) {
+    const ruleset = structuredClone(liveRuleset);
+    invalidate(ruleset);
+    assert.notDeepEqual(developRulesetErrors(ruleset, {independentReviewOnly: true}), []);
+  }
+});

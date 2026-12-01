@@ -10,13 +10,13 @@ develop 按 `config/architecture.json` 分类，核心模块仍保守 Full。`re
 
 Release 完成集成后才冻结准确 HEAD，由人显式执行 `node scripts/release-ci.mjs freeze <本轮批准的发布分支> <40位HEAD>` 请求一次现有 hosted Full；该命令不等待、不发布。完成后执行同入口 `verify <本轮批准的发布分支> <同一HEAD>`，核对最新手动运行、实际完整分片和最新执行结果，并再次读取分支与 attempt；Fast、local-special、失败、取消、漏片或 SHA 变化均不能放行。Release→master PR 的现有 impact 作业强制执行此校验，缺证据直接失败。代码变化须重新冻结验收，不自动批量重跑 Full。提测、打回和重新冻结按[候选版本流程](#候选提测与打回重测)执行。
 
-草稿 PR 的正式 Quality 延后到 Ready；Fork 预检沿现有 Quick feedback 手动运行，不再为 Draft 或 Ready PR 重复触发 Quick。转回 Draft 会通过原 concurrency 取消过时 Quality，不额外建立调度器。草稿跳过不构成准入证据：Ready、精确 HEAD/BASE/attempt、双平台成功及独审仍须满足。Merge Queue、push、发布和手动验证不受草稿条件影响。
+草稿 PR 的正式 Quality 延后到 Ready；主仓可手动运行 Quick feedback，不再为 Draft 或 Ready PR 重复触发 Quick。转回 Draft 会通过原 concurrency 取消过时 Quality，不额外建立调度器。草稿跳过不构成准入证据：Ready、精确 HEAD/BASE/attempt、双平台成功及独审仍须满足。Merge Queue、push、发布和手动验证不受草稿条件影响。
 
 Required Checks保留check、engineering-posix、presentation、inventory及independent-review。TASK-81.2将额外PR准入改为Actions来源的`pr-quality`：安全PR须双平台Fast、实际不可变checkout/完整选测计划收据及当前独审；高风险仍须PR Full。`full-quality`保留原义，Fast永不发布Full成功。Ruleset切换必须等实现经原门禁合入后读回，源码合入本身不代表远端配置已生效。
 
 原生Merge Queue对真实组合SHA强制原完整Full，同时发布`pr-quality`、`full-quality`和队列准入状态，全部必要检查通过才squash；develop push继续Full。失败、取消、漏片、旧HEAD/BASE/run/attempt、过期artifact及规则指纹漂移均拒绝。Fast不支持借用旧attempt的收据。`merge:auto`仅在原生队列已受保护时接受Fast，仍使用pending独审握手、精确HEAD及暂停读回。schema6授权和schema7 Fast证据与原schema3/4 Full证据分开；合后另外核验schema8真实队列Full、inventory及独立push Full。纯文字白名单也必须经过双平台治理和独审。
 
-Quick feedback 仅手动运行，作为 Fork 完整受影响预检；操作见 [Fork 预检](CI-PREFLIGHT.md)。原本地 advisory CLI 保留裁剪语义，它是 advisory，不进入 Required Checks。`npm run test:fast -- --base <commit>` 与 `--ci-fast` 共用选集：纯 JS 和按测量权重在 90 秒估算内安排的完整 Lua 夹具，优先直接修改的夹具；执行时先跑选中的直接修改 Lua，再跑 JS，最后跑其余 Lua，任一步失败立即停止，不重复夹具。估算不是超时，不更改夹具原断言和期限。`--plan` 的 `feedback` 可查看两入口的实际选集。`test:related` 仍运行完整受影响集合，未知输入回退 `check`。
+主仓 Quick feedback 可手动指定比较 SHA，执行完整受影响验证。原本地 advisory CLI 保留裁剪语义，它是 advisory，不进入 Required Checks。`npm run test:fast -- --base <commit>` 与 `--ci-fast` 共用选集：纯 JS 和按测量权重在 90 秒估算内安排的完整 Lua 夹具，优先直接修改的夹具；执行时先跑选中的直接修改 Lua，再跑 JS，最后跑其余 Lua，任一步失败立即停止，不重复夹具。估算不是超时，不更改夹具原断言和期限。`--plan` 的 `feedback` 可查看两入口的实际选集。`test:related` 仍运行完整受影响集合，未知输入回退 `check`。
 
 fast/advisory 对未知输入只提供可独立映射部分的反馈，并明确要求完整 Quality；零测试显示未执行及非回归验收，不启动重复全量，也不声明覆盖。集成 JS 和未排入的 Lua 由完整 Quality 兜底。PR 使用精确 merge SHA 和事件 base SHA，在隔离托管 runner 上运行，只读权限且不持久化凭据；新提交取消同 PR 的旧 advisory。Node 固定 24.18.0。Full路径当前实测主耗时为测试本身，不能为了初始化优化破坏完整测试依赖。
 
@@ -36,7 +36,7 @@ fast/advisory 对未知输入只提供可独立映射部分的反馈，并明确
 2. **版本协调者登记并打注释 Tag。** 在已有版本规划或验收任务登记 Tag、分支、源码 SHA、Full run/attempt、候选构建归档和回执、GIL SHA-256、buildId、配置标识及摘要（如美术、UI、启用范围），附修复 PR、上一轮 RC 和证据入口。Tag 注释保存源码、GIL、配置及候选记录的定位信息。只向主仓 `origin` 推该 Tag。内部 RC 的成果与状态登记在原任务，GitHub Release 用于正式版本归档。需要长期追溯的候选在 Actions 工件过期前保存获准留存的副本和回执。
 3. **测试签收同一候选，记录通过或打回。** 独立测试验收人读回 Tag 指向的提交，下载已登记的有声 GIL，校验实际文件摘要（`sha256sum <文件>` 或 PowerShell `Get-FileHash <文件> -Algorithm SHA256`）、buildId 和配置。使用这个候选完成缺陷复测、受影响回归及正式所需的 Simulator、PC、实体手机、官方导入与启动、容量/负载等验收。把结果、设备/客户端、日志和报告链接记在该 RC 名下。打回时保留复现步骤、预期与实际、严重性和阻塞项，保留原 Tag、工件与证据。已打回的 RC 不得晋级。尚未判定失败的候选仅因测试中断而补测时，沿用原 RC 和同一工件，核对新证据仍满足当前门禁。
 4. **开发修复后重新提测。** 只把阻断发布的必要修复经受保护 PR 合入同一 `release/v1.2.0`（紧急修复沿用该 Hotfix 分支），先按受影响验证规则做 Fast 等必要检查。新增功能继续在 `develop` 集成。合入后读取新 HEAD，重新冻结并验证本轮产物，按下一序号创建注释 Tag。即使源码 SHA 相同，替换 GIL（包括同提交重打包导致摘要改变）、构建身份或发布配置也要开新 RC，并用新工件重验，不能沿用上轮的通过结论。
-5. **通过后晋级并回流。** 版本协调者核对已通过的 RC、当前冻结 HEAD 和正式发布门禁，确认最终 GIL、配置与 SHA-256 都与通过记录相同。用同仓 `release/*` 或 `hotfix/*` → `master` 发布 PR 走现有检查。正式版本显示为 `v1.2.0`，唯一正式 Tag 为 `engine-v1.2.0`。创建后核对它与获准 RC 解引用到同一个构建提交。按[版本提案、候选与平台确认](PUBLISHING.md#版本提案候选与平台确认)，在 Owner 官方发布并取得回执后，用原工件归档一条 GitHub Release 并复核附件。正式元数据只接受 `engine-vX.Y.Z`，新正式版本不加 `vX.Y.Z` 兼容别名。以后若需别名，先统一发布及校验约定，仍只保留一条正式 Release。发布分支合入 `master` 后，按[分支收口规则](BRANCH_LIFECYCLE.md#自动化范围与执行)把修复和生产历史回流 `develop`，核对线上修复确实继承并保留回流证据。
+5. **通过后晋级并回流。** 版本协调者核对已通过的 RC、当前冻结 HEAD 和正式发布门禁，确认最终 GIL、配置与 SHA-256 都与通过记录相同。用同仓 `release/*` 或 `hotfix/*` → `master` 发布 PR 走现有检查。正式版本显示为 `v1.2.0`，唯一正式 Tag 为 `engine-v1.2.0`。创建后核对它与获准 RC 解引用到同一个构建提交。按[版本提案、候选与平台确认](PUBLISHING.md#版本提案候选与平台确认)，在 Owner 官方发布并取得回执后，用原工件归档一条 GitHub Release 并复核附件。正式元数据只接受 `engine-vX.Y.Z`，新正式版本不加 `vX.Y.Z` 兼容别名。以后若需别名，先统一发布及校验约定，仍只保留一条正式 Release。发布分支合入 `master` 后，按[发布回流流程](PUBLISHING.md#release-与-hotfix-回流结项)把修复和生产历史回流 `develop`，核对线上修复确实继承并保留回流证据。
 
 ### 注释 Tag 的创建与读回
 

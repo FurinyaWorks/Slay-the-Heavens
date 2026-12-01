@@ -178,10 +178,10 @@ test('diagnostic refs only upload a manifest and do not trigger tag rebuilds', (
   for (const branch of ['develop', 'master', 'test/gil-build/probe']) {
     assert.deepEqual(validationTarget('1429751262', 'refs/heads/' + branch, sourceSha), { branch });
   }
-  assert.deepEqual(validationTarget(fork, testRef, sourceSha), { branch: testRef.slice(11) });
-  assert.throws(() => validationTarget(fork, 'refs/heads/develop', sourceSha), /assigned Fork B/);
-  assert.throws(() => validationTarget('1429751262', testRef, sourceSha), /assigned Fork B/);
-  assert.throws(() => validationTarget('3', testRef, sourceSha), /assigned Fork B/);
+  assert.throws(() => validationTarget(fork, testRef, sourceSha), /enabled primary ref/);
+  assert.throws(() => validationTarget(fork, 'refs/heads/develop', sourceSha), /enabled primary ref/);
+  assert.throws(() => validationTarget('1429751262', testRef, sourceSha), /enabled primary ref/);
+  assert.throws(() => validationTarget('3', testRef, sourceSha), /enabled primary ref/);
   assert.throws(() => validationTarget('1429751262', 'refs/tags/engine-v2.2.0', sourceSha), /enabled primary ref/);
   assert.match(workflow, /path: source\/build\/gil-artifact\/manifest\.json\n/);
   assert.match(workflow, /outputs\.build == 'true' && steps\.candidate\.outputs\.archive != 'true'/);

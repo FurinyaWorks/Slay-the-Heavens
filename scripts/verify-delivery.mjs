@@ -500,7 +500,7 @@ function resolveReviewProof(intent,query,{loadProof,requireDirect=false,saved}){
     rules.every(rule=>typeof rule?.type==='string'&&rule.type!=='merge_queue')&&
     developRulesetErrors(policy,{independentReviewOnly:true}).length===0;
   if((requireDirect&&!direct)||(saved&&!isDeepStrictEqual(saved,proof)))
-    throw Error('Published proof does not match the authenticated Strict ordinary squash policy');
+    throw Error('Published proof does not match the authenticated ordinary squash policy');
   const converted={...preflight,nativeReview:proof.nativeReview};
   const sourceContext={repo,head:intent.head,base:intent.base,ref:intent.gateRef,bootstrap:proof.gate.bootstrap,
     coordinator:proof.nativeReview?.coordinator,reviewedBranch:proof.nativeReview?.observations?.prBefore?.head?.ref,
@@ -700,10 +700,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
       const backlog=syncBacklogCloseout({pr:evidence.pr,files:filePages.flat(),targetSha:target.object?.sha});
       writeFileSync(join(dir,'backlog.json'),JSON.stringify(backlog,null,2)+'\n');
       console.log(`Backlog state: ${backlog.state}; ${backlog.taskIds.join(', ')||'no tasks declared'}`);
-      const closeoutScript=fileURLToPath(new URL('./branch-closeout.mjs',import.meta.url));
-      const closeout=spawnSync(process.execPath,[closeoutScript,join(dir,'evidence.json'),'--automatic'],
-        {stdio:'ignore',windowsHide:true});
-      if(closeout.status!==0)console.warn('Branch closeout pending');
       process.exitCode=0;
     } else {
       const {evidence,current}=collectPrDelivery(repo,Number(number),evidenceFile==='--low-risk-docs'?{disposition:'low-risk-docs'}:JSON.parse(readFileSync(evidenceFile,'utf8')),gh,

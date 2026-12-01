@@ -114,11 +114,16 @@ for(const [path,row] of Object.entries(transport.files)){
 const normalize=s=>s.replaceAll('\r\n','\n');
 // Exact complete successor bytes preserve the existing immutable historical CI views.
 const forkPushBytes=readFileSync(new URL('../fixtures/fork-push-ci-source.json.gz',import.meta.url));
-assert.equal(hash(forkPushBytes),'d8f0cb25d3884387b232a67ce8a99bf6570bdb50dcbecbba15b25ec3bcfd9d83','complete Fork push CI continuation');
+assert.equal(hash(forkPushBytes),'8fbebf2162bc7f0455af3aa5c1728c1bf562c89a8e1aeaf9e95d4da059d33231','complete Fork push CI continuation');
 const forkPushPacket=JSON.parse(gunzipSync(forkPushBytes));
 assert.equal(forkPushPacket.baseCommit,'73c21489efaab409d4c0c46bee517d410d3427fc');
 for(const row of Object.values(forkPushPacket.files))assert.equal(hash(row.before),row.beforeSha256);
 export function beforeForkPush(path,source){
+ const retired=forkPushPacket.forkRetirement?.[path];
+ if(retired&&typeof source==='string'&&hash(normalize(source))===retired.afterSha256){
+  assert.equal(hash(retired.before),retired.beforeSha256);
+  source=source.includes('\r\n')?retired.before.replaceAll('\n','\r\n'):retired.before;
+ }
  source=beforeIntegrationPrTargets(path,source);
  source=prePosix16ReceiptSource(path,source);
  if(path==='.github/workflows/quality.yml'&&typeof source==='string')source=beforeHotfixPublicationGate(source);

@@ -2,7 +2,7 @@
 
 ## 日常验证
 
-默认在主仓短分支开发并向 `develop` 提 PR。定向验证按[按影响选测](CI-FAST.md)执行。需要额外算力时可按[可选 Fork 诊断](CI-PREFLIGHT.md)运行。
+默认在主仓短分支开发并向 `develop` 提 PR。定向验证按[按影响选测](CI-FAST.md)执行。按需在主仓手动运行 Quick feedback 或 Quality，并填写比较 SHA。
 
 ## 核心分支原生保护
 
@@ -18,7 +18,9 @@ Release Plan 沿用现有[版本规划](versions/GOVERNANCE.md#release-准入)�
 
 ## 日常 PR 合入
 
-独立评审记录受审 HEAD、实际差异、验证结果及待解决问题。常规 PR 在 [Ruleset 25870651](https://github.com/FurinyaWorks/Slay-the-Heavens/rules/25870651) 的必需检查通过后使用 GitHub 原生 Squash。改革期间，旧独审发布器仍要求原 Strict 与线性历史配置，当前规则下即使可信协调者已提交绑定 HEAD、BASE 和树的评审，`merge:auto -- <PR> <Review-ID> --review-only` 也无法发布 `independent-review`。已取得真实独审和必要验证的授权候选可使用下文的管理员路径。
+可信协调者确认独立会话，通过 GitHub Review 签署精确 HEAD、实际 BASE 和合并树。Quality 通过后运行 `npm run merge:auto -- <PR> <Review-ID> --review-only`，由受保护的 Licenses 工作流发布 `independent-review`。
+
+以 [Ruleset 25870651](https://github.com/FurinyaWorks/Slay-the-Heavens/rules/25870651) 为准。常规 PR 在评审线程全部解决且 `check`、`presentation`、`engineering-posix`、`inventory`、`independent-review` 和 `pr-quality` 均通过后，用 GitHub 原生 Squash 合入。合并前核对受审 HEAD、BASE 和树。
 
 ### 异步交接与失败对账
 
@@ -56,9 +58,9 @@ GitHub 托管 Full 的 JS 分片可将文件划为两组，在隔离的检出内
 
 原始Lua的双进程只用于历史实测不足10秒的短夹具；达到10秒或未测的新夹具独占执行，再启动短夹具池。分片将独占夹具按占用两个潜在槽位计费。
 
-2026-11-07 Owner要求停止逐秒放宽、反复整套重跑：Windows30分钟、POSIX20分钟改为性能目标，当前执行硬超时分别45/30分钟；耗时预测及60秒预留只作提示，不因超过预测扩分片或阻止交付。17/13分片、worker、安全资格、完整唯一覆盖、功能断言及严格合并门禁保持。默认Lua防卡死预算集中于`ci-timeout-policy.mjs`；调用方显式timeout和故意超时测试仍按原值执行。Sapphire每片准备、构建、Lua共用90秒防卡死预算，原21组与五片不变。保留真实耗时日志，用实际性能回退证据处理速度问题。
+2026-11-07 Owner要求停止逐秒放宽、反复整套重跑：Windows30分钟、POSIX20分钟改为性能目标，当前执行硬超时分别45/30分钟；耗时预测及60秒预留只作提示，不因超过预测扩分片或阻止交付。17/13分片、worker、安全资格、完整唯一覆盖、功能断言与现行 Required Checks 继续执行。默认Lua防卡死预算集中于`ci-timeout-policy.mjs`；调用方显式timeout和故意超时测试仍按原值执行。Sapphire每片准备、构建、Lua共用90秒防卡死预算，原21组与五片不变。保留真实耗时日志，用实际性能回退证据处理速度问题。
 
-同一SHA的Full因临时runner故障失败时，保存日志、定位原因后可用GitHub原生`gh run rerun <run-id> --failed`只重跑失败作业；已有证据验证器按同run、同SHA、每个作业最新执行验证，保留前次成功作业。当前develop基线与tested组合也必须相同，基线推进后旧组合不能借用。业务失败必须修复，新SHA仍重新执行完整验证；不自动循环重试，不将旧失败记为成功。Fast仍要求当前attempt完整双平台，合并队列始终Full。
+同一SHA的Full因临时runner故障失败时，保存日志、定位原因后可用GitHub原生`gh run rerun <run-id> --failed`只重跑失败作业；已有证据验证器按同run、同SHA、每个作业最新执行验证，保留前次成功作业。当前develop基线与tested组合也必须相同，基线推进后旧组合不能借用。业务失败必须修复，新SHA仍重新执行完整验证；不自动循环重试，不将旧失败记为成功。Fast 仍要求当前 attempt 完整双平台。
 
 两项required汇总使用`!cancelled()`：普通失败或跳过依赖仍进入原严格shell断言，整轮被取消则不再排队执行汇总，避免旧run占着同PR并发组阻塞新候选。取消没有成功资格。已卡住的历史运行在核对精确过期HEAD并保留证据后，可用GitHub原生force-cancel清理，不反复取消或重跑业务。
 
@@ -75,6 +77,6 @@ Windows hosted仍从空Git数据库检出精确SHA、depth2及双父，增加blo
 
 Full、Fast、Quick、Licenses及presentation在实际读取媒体前恢复并逐文件验证原始SHA和大小；无token的缓存命中同样重验索引/模式/内容。只读token仅放Git子进程，不持久化或回显认证信息；关闭额外重试，准备共用90秒期限及原步骤时限。metadata导入不依赖可选globSync，实际分片仍在固定Node24.18.0运行，presentation显式同版。新实现不新增job、worker或放宽测试/官方容量门槛。
 
-按风险分配的完整预检与复用规则见 [Fork 预检](CI-PREFLIGHT.md)。Full 的 impact 按冻结清单下载并校验媒体一次，当前运行内的 Windows/POSIX 分片取同一份中间工件并重核索引、大小和 SHA-256。既有受审 PNG、运行预览和许可证验证继续按各自入口执行。工件保留七天，超过保留期的失败分片需从 impact 开始重跑。
+正式检查使用主仓 PR 的实际合成提交。Full 的 impact 按冻结清单下载并校验媒体一次，当前运行内的 Windows/POSIX 分片取同一份中间工件并重核索引、大小和 SHA-256。既有受审 PNG、运行预览和许可证验证继续按各自入口执行。工件保留七天，超过保留期的失败分片需从 impact 开始重跑。
 
 治理以原生机制为底座。新增自定义防护先用真实失败证明需要，再比较故障拦截、CI耗时和维护返工；先做最小诊断，按已发生的问题逐步补强，不预先堆叠来源快照、签名或强制收据。持续复用 `ci-run-costs.mjs` 按需取样，不新增常驻统计任务。

@@ -2,7 +2,7 @@ name: GIL build
 run-name: GIL build / ${{ github.event.workflow_run.head_branch || github.ref_name }} / ${{ github.event.workflow_run.head_sha || github.sha }}
 on:
   push:
-    branches: ['test/gil-build/**', 'ci/full/gil-build/**']
+    branches: ['test/gil-build/**']
   workflow_dispatch:
   workflow_run:
     workflows: [Quality, Licenses]
@@ -24,8 +24,7 @@ jobs:
          (github.event_name != 'workflow_run' &&
           (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master' ||
            startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/hotfix/') ||
-           startsWith(github.ref, 'refs/heads/test/gil-build/'))))) ||
-      (github.repository_id == '1460133275' && startsWith(github.ref, 'refs/heads/ci/full/gil-build/'))
+           startsWith(github.ref, 'refs/heads/test/gil-build/')))))
     runs-on: windows-2025
     timeout-minutes: 45
     env:

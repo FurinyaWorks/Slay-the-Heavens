@@ -98,8 +98,6 @@ export function checkHostedSlice(env = process.env) {
 
 const developmentRemotes = {
   origin: 'FurinyaWorks/Slay-the-Heavens',
-  'fork-a': 'FurinyaDev/Slay-the-Heavens-Fork-A',
-  'fork-b': 'v5g95m7t8m-max/Slay-the-Heavens-Fork-B',
 };
 const gitRead = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
@@ -135,11 +133,10 @@ function developmentPlan(args) {
   } catch {
     throw new Error('Supply a valid Git branch name.');
   }
-  if (!Object.hasOwn(developmentRemotes, remote)) throw new Error('Choose fork-a, fork-b or origin.');
+  if (remote !== 'origin') throw new Error('Develop from the primary origin remote.');
   const type = branch.split('/')[0].toLowerCase();
   if (type === 'hotfix') throw new Error('Use the existing emergency Release Hotfix procedure for hotfix/*.');
   verifyDevelopmentRemote('origin');
-  if (remote !== 'origin') verifyDevelopmentRemote(remote);
   verifyDevelopmentRemote(remote, { push: true });
   let base;
   try {
