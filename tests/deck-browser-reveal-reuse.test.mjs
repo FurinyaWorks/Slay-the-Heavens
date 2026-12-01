@@ -34,7 +34,9 @@ ABYSS_COVER_CASE=${luaString(name)};dofile('tests/lua/support/hotfix_deck_covere
   const source=readFileSync(`src/lua/${name}.lua`,'utf8').replaceAll('\r\n','\n');
   assert.equal(source.split(anchor).length,2);
   const prelude=`package.preload[${luaString(name)}]=assert(load(${luaString(source.replace(anchor,replacement))},'@cover-mutant'))`;
-  const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',body(scenario,prelude)],
+  const mutantScript=join(out,`mutant-${scenario}.lua`);
+  writeFileSync(mutantScript,body(scenario,prelude));
+  const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',`dofile(${luaString(mutantScript.replaceAll('\\','/'))})`],
    {encoding:'utf8',timeout:60000,maxBuffer:2*1024*1024});
   assert.ifError(result.error);assert.notEqual(result.status,0,'mutant survived');assert.match(result.stdout+result.stderr,failure);
  });
