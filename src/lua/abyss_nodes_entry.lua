@@ -133,6 +133,7 @@ return function(M)
 
     local function validateRunEntry(run,map)
         if Acts.isCompetition(run) and run.act~=1 and run.act~=2 then return false,'competition_act_limit' end
+        if Acts.isThreeAct(run) and run.act~=1 and run.act~=2 and run.act~=3 then return false,'ending_unavailable' end
         if run.nodeFlow and not run.nodeFlow.complete then return false,'node_pending' end
         if run.phase~='map' then return false,'not_on_map' end
         if type(run.roomGeneration)~='number' or run.roomGeneration%1~=0
@@ -152,6 +153,7 @@ return function(M)
     end
 
     local function endingDoor(run)
+        if Acts.isBounded(run) then return false end
         local keys=run.keys or {}
         return run.endingUnlocked==true and keys.ruby==true and keys.emerald==true and keys.sapphire==true
     end

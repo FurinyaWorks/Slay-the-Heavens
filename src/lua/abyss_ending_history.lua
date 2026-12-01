@@ -70,10 +70,12 @@ end
 local function standardSeed(run,context)
  return run.seedSource~='player' and not context.seedSet
 end
+local disabledSources={['competition-two-act']='competition-disabled',['release-three-act']='release-three-act-disabled'}
 function M.begin(owner,run,context)
  if not plain(run)then return nil,'invalid_ending_run'end
- if run.campaignProfile=='competition-two-act'then
-  return {known=false,unlocked=false,wins={},source='competition-disabled',
+ local disabled=disabledSources[run.campaignProfile]
+ if disabled then
+  return {known=false,unlocked=false,wins={},source=disabled,
    readStatus='disabled',persistence='disabled'}
  end
  if owner.runs[run]then return nil,'ending_run_already_registered'end

@@ -73,13 +73,14 @@ local function finishHistory(self,neowHistory)
     end
 end
 local function beginNeow(run,map,neowHistory)
-    local history,historyReason=NeowHistory.read(neowHistory,run.character,Acts.isCompetition(run))
-    if not history and Acts.isCompetition(run) then history={bossCount=0,source='fresh-start'} end
+    local bounded=Acts.isBounded(run)
+    local history,historyReason=NeowHistory.read(neowHistory,run.character,bounded)
+    if not history and bounded then history={bossCount=0,source='fresh-start'} end
     if history then
         local ok,why=Nodes.beginNeow(run,map,history);if not ok then return false,why end
         run.neowHistorySource=history.source
     else
-        run.neowStatus=Acts.isCompetition(run) and 'disabled' or 'unavailable'
+        run.neowStatus=bounded and 'disabled' or 'unavailable'
         run.neowUnavailableReason=historyReason
     end
     return true

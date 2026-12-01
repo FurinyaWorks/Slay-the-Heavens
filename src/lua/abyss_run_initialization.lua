@@ -10,6 +10,7 @@ local RelicPool = require('abyss_relic_pool')
 local Acts = require('abyss_acts')
 
 local M = {}
+local allowedCampaignProfiles={['competition-two-act']=true,['release-three-act']=true,['full-source']=true}
 
 function M.install(Run, shared)
     local preparedCharacters=shared.preparedCharacters
@@ -20,7 +21,7 @@ function M.install(Run, shared)
             assert(type(options)=='table','invalid character options')
             assert(options.campaign==nil or type(options.campaign)=='boolean','invalid campaign option')
             assert(options.campaignProfile==nil or options.campaign==true
-                and (options.campaignProfile=='competition-two-act' or options.campaignProfile=='full-source'),
+                and allowedCampaignProfiles[options.campaignProfile]==true,
                 'invalid campaign profile')
             assert(not options.campaign or options.experimental==true,
                 'campaign requires explicit experimental mode')
