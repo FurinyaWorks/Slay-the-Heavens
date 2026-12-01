@@ -33,6 +33,19 @@ test('explicit Owner approvals survive removal of Sprint gates',()=>{
     assert.ok(result.reasons.includes('explicit Owner approval required'),id);
   }
 });
+test('live task intake policy holds deferred Silent (TASK-56) and other unapproved tasks while unblocking Act 3 (TASK-62)',()=>{
+  const livePolicy=JSON.parse(readFileSync(new URL('../config/task-intake.json',import.meta.url),'utf8'));
+  assert.equal(livePolicy.schemaVersion,1);
+  for(const id of ['TASK-56','TASK-85','TASK-96','TASK-97','TASK-64']) {
+    assert.ok(livePolicy.blockedUntilOwnerApproval.includes(id),`expected ${id} in blockedUntilOwnerApproval`);
+    const result=evaluateIntake({id,task:{id,milestone:'m-8',status:'To Do'},policy:livePolicy});
+    assert.equal(result.decision,'HOLD',id);
+    assert.ok(result.reasons.includes('explicit Owner approval required'),id);
+  }
+  assert.equal(livePolicy.blockedUntilOwnerApproval.includes('TASK-62'),false);
+  const act3=evaluateIntake({id:'TASK-62',task:{id:'TASK-62',milestone:'m-9',status:'To Do'},policy:livePolicy});
+  assert.equal(act3.decision,'ALLOW');
+});
 test('verification-only and fully checked tasks cannot be picked as new implementation',t=>{
   const root=fixture(t);
   for(const metadata of ['labels: [待验]\n','labels:\n  - 待验\n',

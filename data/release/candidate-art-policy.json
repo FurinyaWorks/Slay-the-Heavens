@@ -1,6 +1,4 @@
 {
   "schemaVersion": 1,
-  "disabledFeatures": {
-    "cards": "Owner决定：卡牌插画暂时废弃，留待后续；保留源资产，当前Alpha和Production候选均不得启用。"
-  }
+  "disabledFeatures": {}
 }

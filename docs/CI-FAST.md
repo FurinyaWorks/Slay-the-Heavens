@@ -2,19 +2,17 @@
 
 TASK-81。快速反馈、完整受影响回归、集成验收分层报告；性能验收仍须真实当前版本的样本，不沿用旧 PR 或取消运行的资格。
 
-当前 v2.0.0 在 develop 重建，旧 `release/v2.0.0` 冻结。下文 Release 门禁适用于后续批准的发布分支。见 [重建交接](versions/V2-RELEASE-HANDOFF.md)。
-
 普通 develop PR 使用完整受影响集合。Windows和POSIX均执行选中的完整JS文件和Lua夹具，保留原断言、子进程预算及失败语义。`exceedsFastTarget` 报告超过180秒反馈目标。对于任一平台，若仅已测文件的串行估算在扣除最长一项之后仍超过该平台 Fast 作业现有上限（Windows 45分钟、POSIX 30分钟），本轮直接使用既有 Full 分片。计划记录原选集数量、估算和分流原因。其余已证明选集继续完整执行 Fast，包括只有单项较慢或缺少计时的选集。只有明确列出的纯文字文件可免业务回归，仍执行治理、许可和presentation门禁。
 
-develop 按 `config/architecture.json` 分类，核心模块仍保守 Full。`release/*` 日常修复（含核心 Lua）默认使用已证明完整的受影响 Fast；未知范围、数据/配置/依赖/工作流与 CI 准入基础设施仍保守 Full，显式 `ci:full` 仍有效。Release 合入后的 push 不再触发 Quality，PR 的双平台回归、治理、presentation 和 inventory 必须通过才可 Auto-merge；Release 不使用 Merge Queue。develop/master push、develop 队列组合及手动 Quality 仍 Full，现有矩阵、断言和失败阻断保留。
+develop 按 `config/architecture.json` 分类，核心模块仍保守 Full。`release/*` 日常修复（含核心 Lua）默认使用已证明完整的受影响 Fast；未知范围、数据/配置/依赖/工作流与 CI 准入基础设施仍保守 Full，显式 `ci:full` 仍有效。Release 合入后的 push 不再触发 Quality，PR 的双平台回归、治理、presentation 和 inventory 必须通过才可合并。develop/master push 及手动 Quality 仍 Full，现有矩阵、断言和失败阻断保留。
 
 Release 完成集成后才冻结准确 HEAD，由人显式执行 `node scripts/release-ci.mjs freeze <本轮批准的发布分支> <40位HEAD>` 请求一次现有 hosted Full；该命令不等待、不发布。完成后执行同入口 `verify <本轮批准的发布分支> <同一HEAD>`，核对最新手动运行、实际完整分片和最新执行结果，并再次读取分支与 attempt；Fast、local-special、失败、取消、漏片或 SHA 变化均不能放行。Release→master PR 的现有 impact 作业强制执行此校验，缺证据直接失败。代码变化须重新冻结验收，不自动批量重跑 Full。提测、打回和重新冻结按[候选版本流程](#候选提测与打回重测)执行。
 
-草稿 PR 的正式 Quality 延后到 Ready；主仓可手动运行 Quick feedback，不再为 Draft 或 Ready PR 重复触发 Quick。转回 Draft 会通过原 concurrency 取消过时 Quality，不额外建立调度器。草稿跳过不构成准入证据：Ready、精确 HEAD/BASE/attempt、双平台成功及独审仍须满足。Merge Queue、push、发布和手动验证不受草稿条件影响。
+草稿 PR 的正式 Quality 延后到 Ready；主仓可手动运行 Quick feedback，不再为 Draft 或 Ready PR 重复触发 Quick。转回 Draft 会通过原 concurrency 取消过时 Quality，不额外建立调度器。草稿跳过不构成准入证据：Ready、精确 HEAD/BASE/attempt、双平台成功及独审仍须满足。push、发布和手动验证不受草稿条件影响。
 
 Required Checks保留check、engineering-posix、presentation、inventory及independent-review。TASK-81.2将额外PR准入改为Actions来源的`pr-quality`：安全PR须双平台Fast、实际不可变checkout/完整选测计划收据及当前独审；高风险仍须PR Full。`full-quality`保留原义，Fast永不发布Full成功。Ruleset切换必须等实现经原门禁合入后读回，源码合入本身不代表远端配置已生效。
 
-原生Merge Queue对真实组合SHA强制原完整Full，同时发布`pr-quality`、`full-quality`和队列准入状态，全部必要检查通过才squash；develop push继续Full。失败、取消、漏片、旧HEAD/BASE/run/attempt、过期artifact及规则指纹漂移均拒绝。Fast不支持借用旧attempt的收据。`merge:auto`仅在原生队列已受保护时接受Fast，仍使用pending独审握手、精确HEAD及暂停读回。schema6授权和schema7 Fast证据与原schema3/4 Full证据分开；合后另外核验schema8真实队列Full、inventory及独立push Full。纯文字白名单也必须经过双平台治理和独审。
+当前 `develop` 采用受保护 PR 直接合入（squash/merge），旧 Merge Queue 路径已停用。PR 须满足全部 Required Checks（含 `pr-quality` 与 `independent-review`）及精确 HEAD/BASE/attempt 校验后方可合入；合入后的 `develop` push 继续执行完整 Full 回归与 inventory 核验。失败、取消、漏片、旧 HEAD/BASE/run/attempt、过期 artifact 及规则指纹漂移均拒绝；Fast 不支持借用旧 attempt 收据，纯文字白名单也必须经过双平台治理和独审。
 
 主仓 Quick feedback 可手动指定比较 SHA，执行完整受影响验证。原本地 advisory CLI 保留裁剪语义，它是 advisory，不进入 Required Checks。`npm run test:fast -- --base <commit>` 与 `--ci-fast` 共用选集：纯 JS 和按测量权重在 90 秒估算内安排的完整 Lua 夹具，优先直接修改的夹具；执行时先跑选中的直接修改 Lua，再跑 JS，最后跑其余 Lua，任一步失败立即停止，不重复夹具。估算不是超时，不更改夹具原断言和期限。`--plan` 的 `feedback` 可查看两入口的实际选集。`test:related` 仍运行完整受影响集合，未知输入回退 `check`。
 
