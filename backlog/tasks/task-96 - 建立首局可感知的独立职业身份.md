@@ -4,17 +4,20 @@ title: 建立首局可感知的独立职业身份
 status: Blocked
 assignee:
   - Furinya
-created_date: '2026-11-03 02:45'
-updated_date: '2026-11-14 06:51'
+created_date: '2026-11-03T02:45:00Z'
+updated_date: '2026-11-30T05:45:52Z'
 labels:
   - design
+  - P1
+  - v2.5.0
 milestone: m-8
 dependencies: []
 references:
   - docs/SCOPE.md
   - docs/ORIGINAL_V4.md
-  - 'https://github.com/CHNISam/Slay-the-Abyss/pull/479'
+  - https://github.com/CHNISam/Slay-the-Abyss/pull/479
   - docs/backlog-details/TASK-96-CHARACTER-IDENTITY-20261103.md
+  - backlog/tasks/task-56 - E1：风元素荧-Silent.md
 priority: medium
 ordinal: 138000
 ---
@@ -33,6 +36,7 @@ ordinal: 138000
 - [ ] #2 提出最小可行的角色差异化方案及首次十分钟可感知的特征，经 Owner 确认后实施；不擅改已冻结平衡数据、不删除历史旅行者版。
 - [ ] #3 复用 TASK-85 或获批的等价角色任务完成实际正式入口、玩法与必要美术/信息呈现；代码、候选与官方 PC/安卓实测分层留证，不重复开发现有 V4 卡牌。
 - [ ] #4 同候选试玩可明确辨认本作的职业机制和角色表现；未完成验收前不得宣称原创职业体验已交付。
+- [ ] #5 M8 近期第二职业验收沿用 TASK-56：岩旅与风旅具备不同构筑体验，同候选均可合法自然通关两幕，正式文案准确标明 STS1 机制复刻。
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -57,4 +61,6 @@ ordinal: 138000
 2026-11-07 看板核对（develop 2c85bc61）：按 config/sprint-intake.json 属 blockedUntilOwnerApproval，当前无在途 PR；状态归 To Do（待 Owner 定方向），不勾 AC。
 
 2026-11-14第二轮状态纠正：已有75映射与独立身份审计，AC1已完成；差异化方案待Owner明确确认，不能标成尚未开始或自行继续。 状态表示整个任务的完成进展，不表示当前有执行者持续占用；保留原未验AC、负责人、依赖及历史证据。更正过去把已开展待验事项退回To Do的处理。
+
+2026-11-30 路线图：M8 近期第二职业优先采用风旅行者/Silent。原 AC2–4 的自研机制交付转后续阶段，保留原验收和状态；AC1 既有证据沿用。TASK-85 保留 V4 并移至 M9 延期，非本版本依赖。
 <!-- SECTION:NOTES:END -->

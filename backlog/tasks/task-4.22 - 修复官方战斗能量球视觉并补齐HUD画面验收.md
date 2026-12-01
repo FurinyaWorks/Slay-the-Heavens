@@ -4,14 +4,16 @@ title: 复验能量球与手机HUD（修复已合入）
 status: In Progress
 assignee:
   - Furinya
-created_date: '2026-11-11 14:56'
-updated_date: '2026-11-21 12:41'
+created_date: '2026-11-11T14:56:00Z'
+updated_date: '2026-11-30T05:45:49Z'
 labels:
   - ui
   - combat
   - visual-regression
   - 待验
   - delivery-verify
+  - P1
+  - v2.4.0
 milestone: m-8
 dependencies: []
 parent_task_id: TASK-4
@@ -32,6 +34,7 @@ ordinal: 172000
 - [x] #2 复用现有测试/截图/验收机制，保留属性和规则断言，增加最终渲染证据及独立画面复审；旧粗糙实现不能只凭配置被判视觉通过。
 - [ ] #3 交付与手机锁敌修复相同身份的可导入GIL及复测步骤，Simulator、官方客户端和实体手机结果分开；缺当前实机视觉验收不发布。
 - [ ] #4 2026-11-15手机实测能量球与抽牌堆之间多一个暗色圆轮廓（IMG_1400），核实真实可见HUD层与原生组件生命周期，最小修复视觉冗余但不改能量和抽牌规则，提供同候选手机画面。
+- [ ] #5 正式战斗首屏可读性通过批准设计及同候选 PC 和实体手机验收，核对 UI 可读、触控和性能容量。
 <!-- AC:END -->
 
 ## Implementation Plan

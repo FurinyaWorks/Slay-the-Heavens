@@ -6,6 +6,9 @@ const sha=value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value);
 const positive=value=>Number.isSafeInteger(value)&&value>0;
 export const qualityPendingStatusJob='status-pending';
 export const isIntegrationPrTarget=ref=>ref==='develop'||/^(?:release|hotfix)\/[\w][\w./-]*$/.test(ref??'');
+const prosePaths=new Set(['docs/HANDOFF.md','docs/CI.md','docs/CI-FAST.md']);
+export const isFastProsePath=(path,baseRef)=>prosePaths.has(path)||
+ baseRef==='develop'&&(path==='docs/AGENT_GUIDANCE.md'||path==='docs/TOOLCHAIN.md');
 
 // Existing receipts predate the separate publisher. When present, the exact
 // publisher name participates in every job identity check, and its newest
@@ -112,7 +115,7 @@ export function prFastErrors(e,{allowRunningAggregate=false,metadataOnly=false}=
   !paths(p.changed,/^[^/].*$/)||!p.changed.length||
   !paths(p.js,/^tests\/[^/]+\.test\.mjs$/)||!paths(p.lua,/^tests\/lua\/[^/]+\.lua$/))
   errors.push('Missing, malformed or mismatched complete Fast impact plan');
- else if(!p.js.length&&!p.lua.length&&!p.changed.every(path=>/^docs\/(?:HANDOFF|CI|CI-FAST)\.md$/.test(path)))
+ else if(!p.js.length&&!p.lua.length&&!p.changed.every(path=>isFastProsePath(path,baseRef)))
   errors.push('Zero tests only qualify for the explicit prose allowlist');
  if(e.receiptError)errors.push('Fast checkout collection failed: '+e.receiptError);
  return errors;

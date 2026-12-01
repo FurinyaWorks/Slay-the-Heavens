@@ -28,18 +28,26 @@ export function queueBypassActorsAllowed(ruleset,{allowAdministratorPullRequest=
 
 // GitHub owns merge authorization. This adapter validates the real independent
 // cloud AI report signed by the existing trusted coordinator and dispatches the existing CI gate; it never posts commit statuses.
-export function mergePolicyErrors({repo,settings,pr,ruleset}){
+export function mergePolicyErrors({repo,settings,pr,ruleset,independentReviewOnly=false}){
  const errors=[];
  if(!projectRepositoryMatches(settings,repo)||!projectRepositoryMatches(pr?.head?.repo,repo)||!projectRepositoryMatches(pr?.base?.repo,repo))errors.push('Unexpected project repository identity');
  if(settings?.allow_auto_merge!==true||settings?.allow_squash_merge!==true)errors.push('Native auto-merge and squash must be enabled');
  if(pr?.state!=='open'||pr.merged||pr.draft||pr.mergeable!==true||pr.base?.ref!=='develop')errors.push('PR must be ready, mergeable and target develop');
  if(hasManualMergeLabel(pr))errors.push('PR has a manual/blocked merge label');
+ return [...errors,...developRulesetErrors(ruleset,{independentReviewOnly})];
+}
+
+export function developRulesetErrors(ruleset,{independentReviewOnly=false}={}){
+ const errors=[];
  const rules=ruleset?.rules??[],checks=rules.find(r=>r.type==='required_status_checks')?.parameters;
  if(ruleset?.id!==25870651||ruleset.target!=='branch'||ruleset.enforcement!=='active'||!isDeepStrictEqual(ruleset.conditions?.ref_name,{include:['refs/heads/develop'],exclude:[]}))errors.push('Active develop ruleset is missing');
  if(checks?.strict_required_status_checks_policy!==true)errors.push('Strict required checks must remain enabled');
  for(const context of requiredContexts)if(!checks?.required_status_checks?.some(c=>c.context===context&&(context===reviewContext||c.integration_id===15368)))errors.push('Required check/source missing: '+context);
  const q=rules.filter(r=>r.type==='merge_queue'),pull=rules.find(r=>r.type==='pull_request')?.parameters;
- if(q.length!==1||q[0].parameters?.merge_method!=='SQUASH'||q[0].parameters?.grouping_strategy!=='ALLGREEN')errors.push('Native SQUASH ALLGREEN queue must remain enabled');
+ if(independentReviewOnly&&q.length===0){
+  const sources=(checks?.required_status_checks??[]).filter(check=>check.context===reviewContext);
+  if(sources.length!==1||sources[0].integration_id!==15368)errors.push('Queue-free independent review requires the GitHub Actions source for independent-review');
+ }else if(q.length!==1||q[0].parameters?.merge_method!=='SQUASH'||q[0].parameters?.grouping_strategy!=='ALLGREEN')errors.push('Native SQUASH ALLGREEN queue must remain enabled');
  if(!isDeepStrictEqual(pull?.allowed_merge_methods,['squash'])||pull.required_review_thread_resolution!==true||!rules.some(r=>r.type==='required_linear_history'))errors.push('Squash, resolved threads and linear history must remain enabled');
  if(!queueBypassActorsAllowed(ruleset,{allowAdministratorPullRequest:true}))errors.push('Unexpected explicit bypass actors');
  return errors;

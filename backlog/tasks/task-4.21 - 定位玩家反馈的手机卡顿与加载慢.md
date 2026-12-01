@@ -5,10 +5,12 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-10-31T23:38:00Z'
-updated_date: '2026-11-25 14:11'
+updated_date: '2026-11-30 05:48'
 labels:
   - 待验
   - delivery-verify
+  - P0
+  - v2.1.2
 milestone: m-8
 dependencies: []
 references:
@@ -18,6 +20,12 @@ references:
   - docs/plans/2026-11-03-m9-engineering-foundation.md
   - docs/plans/2026-11-22-map-room-entry.md
   - docs/adr/0003-keyboard-and-touch-only.md
+  - 'https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1169'
+  - 'https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1178'
+  - >-
+    https://github.com/FurinyaWorks/Slay-the-Heavens/blob/a6fa48ee1d802ba8f06bae21280725a357e34b50/docs/audits/v2.1.2/2026-11-29-convergence-checkpoint/README.md
+  - >-
+    https://github.com/FurinyaDev/Slay-the-Heavens-Fork-A/tree/8779a75761b8131f4e2b9077dc0b9854d93dfe2f/backlog/tasks
 parent_task_id: TASK-4
 priority: medium
 type: bug
@@ -102,4 +110,12 @@ M9第二批复验战斗refresh绘制2→1、五张静止牌300更新几何方法
 2026-11-22 Owner 将当前版本输入范围收口为键鼠与触屏。#899 同步移除全项目手柄注册、导航字段、手柄提示及地图手柄翻页控件。保留牌库 5×2 和键盘左右键，输入盖板和旧触点继续按各自 owner 与绑定世代验证。ADR 0003 记录决定和未来恢复条件。正式设备验收仍待完成。
 
 2026-11-25 v2.1.1 已上线封板。旧版与 Beta 的单名玩家实测反馈见 docs/backlog-details/TASK-4.21.md。AC 3、5、6 所需的同包设备、计时及原神客户端加载定位留待后续版本，当前状态继续待验。
+
+2026-11-30 路线图：保留 hotfix/v2.1.2 既有证据，当前 HEAD 2bdee91d。沿用已获批三档画质、性能与容量。Builder：Codex performance 子代理；WriteScope：src/lua/abyss_game_ui_navigation_view.lua（独立工作树，仅最小静态错误修复）。继续核对同候选 PC、实体手机、容量与负载、重开/退回主页/正常结算；禁止用新包替换已验同一工件。
+
+同一 Builder 的第二项 WriteScope：src/lua/abyss_game_ui_input.lua，仅解决 #1178 引入的输入复杂度门禁，保持行为与现有质量门槛。
+
+隔离源码修复 63411e5814eaae145cee2e7a87161c458b2bd051，基于远端 Hotfix 2bdee91d：消除未声明 minimal 与 Game UI 输入复杂度超限，保留菜单行为。流水线和正式候选仍待验；旧 Full 失败、部分场景层数超过 5,200、丢弃队列及地图重入继续按现有证据核实。
+
+三档画质源任务为 Fork A 的 TASK-116（#1169，8779a757）。主仓在途 #1018 的仓库卫生记录亦使用 TASK-116；保留两条历史身份与固定出处，当前 Hotfix 映射使用已存在的 TASK-4.21，避免将两个 ID 相同的记录合并。
 <!-- SECTION:NOTES:END -->

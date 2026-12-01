@@ -258,7 +258,21 @@
         "before": " const description=`AI review ${review.githubReviewId} [base:${review.base}] [proof:${artifactId}]`;\n const status=getStatusWrite(query,repo,review.head,description,runId);\n if(status.context!=='independent-review'||status.state!=='success'||status.creator?.id!==41898282)throw Error('Required independent-review status source/readback differs');\n return {state:'published',head:review.head,artifactId,reviewId:review.githubReviewId};\n}\nfunction getStatusWrite(query,repo,head,description,runId){return JSON.parse(query('api','--method','POST',`repos/${repo}/statuses/${head}`,'-f','state=success','-f','context=independent-review','-f','description='+description,'-f',`target_url=https://github.com/${repo}/actions/runs/${runId}`));}\nexport function independentReviewProofReady(result){",
         "after": " const description=`AI review ${review.githubReviewId} [base:${review.base}] [proof:${artifactId}]`;\n // Version checks must not borrow develop's HEAD status or the other release\n // channel's status. Publish only for the exact tested merge of this target.\n const context=versionTarget?'independent-review-'+baseRef.split('/')[0]:'independent-review';\n const status=getStatusWrite(query,repo,versionTarget?review.mergeCommitSha:review.head,description,runId,context);\n if(status.context!==context||status.state!=='success'||status.creator?.id!==41898282)throw Error('Required independent-review status source/readback differs');\n return {state:'published',head:review.head,artifactId,reviewId:review.githubReviewId};\n}\nfunction getStatusWrite(query,repo,target,description,runId,context){return JSON.parse(query('api','--method','POST',`repos/${repo}/statuses/${target}`,'-f','state=success','-f','context='+context,'-f','description='+description,'-f',`target_url=https://github.com/${repo}/actions/runs/${runId}`));}\nexport function independentReviewProofReady(result){"
       }
-    ]
+    ],
+    "continuation": {
+      "path": "scripts/publish-pr-quality.mjs",
+      "beforeSha256": "e342f9b34225ed4aceca3060fd0a9e5c37e07906d37e4e6d8112e70e3bb7327b",
+      "beforeBlob": "9261de4dae0f3328b87fc1d5bdfbcf1673c11d10",
+      "afterSha256": "d06604457c43ef7272ebaac5b2fa94d81ab6ecbc10b204b5866dc35b030e079c",
+      "afterBlob": "e7e372876f314df0dc5f699f4d514d6eae6968b7",
+      "hunks": [
+        {
+          "at": 107,
+          "before": "  if(!versionTarget)return autoMergeErrors({repo,settings:hostedMergeSettings(repo,repoSettings,query),pr:candidate,ruleset:policy,nativeReview});",
+          "after": "  if(!versionTarget)return autoMergeErrors({repo,settings:hostedMergeSettings(repo,repoSettings,query),pr:candidate,ruleset:policy,nativeReview,independentReviewOnly:true});"
+        }
+      ]
+    }
   },
   {
     "path": "tests/ci-impact.test.mjs",
@@ -433,7 +447,40 @@
         "before": " const [numberArg,reviewArg,...flags]=args,number=Number(numberArg),repo=currentProjectRepository(query).full_name;\n if(!/^[1-9][0-9]*$/.test(numberArg??''))throw Error('Usage: merge:auto <PR> <GitHub-Review-record-ID|review.json> [--dry-run|--shadow] [--bootstrap-ref=branch]');\n if(reviewArg==='--pause'&&!flags.length){const r=pauseAutoMerge(repo,number,query);console.log(JSON.stringify(r));return r;}\n if(!reviewArg||flags.some(f=>!['--dry-run','--shadow'].includes(f)&&!f.startsWith('--bootstrap-ref='))||flags.filter(f=>f.startsWith('--bootstrap-ref=')).length>1||flags.includes('--dry-run')&&flags.includes('--shadow'))throw Error('Invalid native merge options');\n let review=/^[1-9][0-9]*$/.test(reviewArg)?Number(reviewArg):JSON.parse(readFileSync(reviewArg,'utf8'));\n if(review?.schemaVersion===1&&review.kind==='independent-ai-review'&&!review.githubReviewId)review=signCloudReview(repo,number,review,query,{dryRun:flags.includes('--dry-run')});\n if(!flags.includes('--dry-run'))mkdirSync('build/delivery',{recursive:true});\n const journal=`build/delivery/native-auto-${number}-${Date.now()}-attempt.json`;\n const result=armAutoMerge(repo,number,review,query,{persist:record=>writeFileSync(journal,JSON.stringify(record,null,2)+'\\n'),dryRun:flags.includes('--dry-run'),shadow:flags.includes('--shadow'),bootstrapRef:flags.find(f=>f.startsWith('--bootstrap-ref='))?.slice(16)});\n if(result.proof){mkdirSync('build/delivery',{recursive:true});const file=`build/delivery/auto-merge-${number}-${result.head.slice(0,12)}.json`;writeFileSync(file,JSON.stringify(result.proof,null,2)+'\\n');result.proofFile=file;}",
         "after": " const [numberArg,reviewArg,...flags]=args,number=Number(numberArg),repo=currentProjectRepository(query).full_name;\n if(!/^[1-9][0-9]*$/.test(numberArg??''))throw Error('Usage: merge:auto <PR> <GitHub-Review-record-ID|review.json> [--dry-run|--shadow] [--review-only|--bootstrap-ref=branch]');\n if(reviewArg==='--pause'&&!flags.length){const r=pauseAutoMerge(repo,number,query);console.log(JSON.stringify(r));return r;}\n const reviewOnly=flags.includes('--review-only'),dryRun=flags.includes('--dry-run'),shadow=flags.includes('--shadow');\n const bootstrapRefs=flags.filter(flag=>flag.startsWith('--bootstrap-ref='));\n if(!reviewArg||flags.some(f=>!['--dry-run','--shadow','--review-only'].includes(f)&&!f.startsWith('--bootstrap-ref='))||\n  bootstrapRefs.length>1||reviewOnly&&bootstrapRefs.length||dryRun&&shadow)throw Error('Invalid native merge options');\n let review=/^[1-9][0-9]*$/.test(reviewArg)?Number(reviewArg):JSON.parse(readFileSync(reviewArg,'utf8'));\n if(review?.schemaVersion===1&&review.kind==='independent-ai-review'&&!review.githubReviewId)review=signCloudReview(repo,number,review,query,{dryRun,reviewOnly});\n if(reviewOnly){const result=requestIndependentReview(repo,number,review,query,{dryRun,shadow});console.log(JSON.stringify(result));return result;}\n if(!dryRun)mkdirSync('build/delivery',{recursive:true});\n const journal=`build/delivery/native-auto-${number}-${Date.now()}-attempt.json`;\n const result=armAutoMerge(repo,number,review,query,{persist:record=>writeFileSync(journal,JSON.stringify(record,null,2)+'\\n'),dryRun,shadow,bootstrapRef:bootstrapRefs[0]?.slice(16)});\n if(result.proof){mkdirSync('build/delivery',{recursive:true});const file=`build/delivery/auto-merge-${number}-${result.head.slice(0,12)}.json`;writeFileSync(file,JSON.stringify(result.proof,null,2)+'\\n');result.proofFile=file;}"
       }
-    ]
+    ],
+    "continuation": {
+      "path": "scripts/arm-auto-merge.mjs",
+      "beforeSha256": "0be36b3c4401d49c39927594163bbcf7fa14e66154e25da5f0c71cb2be004239",
+      "beforeBlob": "c56d74ba450126b6bc11bd2ca900ad694d36be50",
+      "afterSha256": "86164eeb56a644ba3bc169914547f6095bca5dc00d0c9f8da95f925ea92d9675",
+      "afterBlob": "8fd337a6d7219171dd4c3500d6c7bac1f0a6281b",
+      "hunks": [
+        {
+          "at": 30,
+          "before": "export function mergePolicyErrors({repo,settings,pr,ruleset}){",
+          "after": "export function mergePolicyErrors({repo,settings,pr,ruleset,independentReviewOnly=false}){"
+        },
+        {
+          "at": 41,
+          "before": " if(q.length!==1||q[0].parameters?.merge_method!=='SQUASH'||q[0].parameters?.grouping_strategy!=='ALLGREEN')errors.push('Native SQUASH ALLGREEN queue must remain enabled');",
+          "after": " if(independentReviewOnly&&q.length===0){\n  const sources=(checks?.required_status_checks??[]).filter(check=>check.context===reviewContext);\n  if(sources.length!==1||sources[0].integration_id!==15368)errors.push('Queue-free independent review requires the GitHub Actions source for independent-review');\n }else if(q.length!==1||q[0].parameters?.merge_method!=='SQUASH'||q[0].parameters?.grouping_strategy!=='ALLGREEN')errors.push('Native SQUASH ALLGREEN queue must remain enabled');"
+        }
+      ],
+      "continuation": {
+        "path": "scripts/arm-auto-merge.mjs",
+        "beforeSha256": "86164eeb56a644ba3bc169914547f6095bca5dc00d0c9f8da95f925ea92d9675",
+        "beforeBlob": "8fd337a6d7219171dd4c3500d6c7bac1f0a6281b",
+        "afterSha256": "830decd07a9c3b5cf12909d4040e09f7e8115838be4f9dbac2b936f391b36c4c",
+        "afterBlob": "b614db595c23b9046771fa3da7427574296fd903",
+        "hunks": [
+          {
+            "at": 35,
+            "before": " if(hasManualMergeLabel(pr))errors.push('PR has a manual/blocked merge label');\n const rules=ruleset?.rules??[],checks=rules.find(r=>r.type==='required_status_checks')?.parameters;",
+            "after": " if(hasManualMergeLabel(pr))errors.push('PR has a manual/blocked merge label');\n return [...errors,...developRulesetErrors(ruleset,{independentReviewOnly})];\n}\n\nexport function developRulesetErrors(ruleset,{independentReviewOnly=false}={}){\n const errors=[];\n const rules=ruleset?.rules??[],checks=rules.find(r=>r.type==='required_status_checks')?.parameters;"
+          }
+        ]
+      }
+    }
   },
   {
     "path": "tests/auto-merge.test.mjs",
@@ -535,7 +582,76 @@
           "before": "      console.log(`Backlog state: ${backlog.state}; ${backlog.taskIds.join(', ')||'no tasks declared'}`);\n      process.exitCode=0;",
           "after": "      console.log(`Backlog state: ${backlog.state}; ${backlog.taskIds.join(', ')||'no tasks declared'}`);\n      const closeoutScript=fileURLToPath(new URL('./branch-closeout.mjs',import.meta.url));\n      const closeout=spawnSync(process.execPath,[closeoutScript,join(dir,'evidence.json'),'--automatic'],\n        {stdio:'ignore',windowsHide:true});\n      if(closeout.status!==0)console.warn('Branch closeout pending');\n      process.exitCode=0;"
         }
-      ]
+      ],
+      "continuation": {
+        "path": "scripts/verify-delivery.mjs",
+        "beforeSha256": "43d2d52113cf4010a7996de6e2bd52115c9e6f30c731c0d17a7c00b7e361de12",
+        "beforeBlob": "e21183b0421461e9fde18a2388081bb0d2817c1b",
+        "afterSha256": "3f4f11290a17b4da7dc5e4da961ac91e9e9b643ca767bf74052d06bd792f46e1",
+        "afterBlob": "b3efbd490c579f844905e4d9ecfdfa69c581f193",
+        "hunks": [
+          {
+            "at": 2,
+            "before": "import { randomUUID, createHash } from 'node:crypto';\nimport {readVerifiedArtifactZip} from './verified-artifact-zip.mjs';",
+            "after": "import { randomUUID, createHash } from 'node:crypto';\nimport {developRulesetErrors} from './arm-auto-merge.mjs';\nimport {readVerifiedArtifactZip} from './verified-artifact-zip.mjs';"
+          },
+          {
+            "at": 232,
+            "before": "}\nexport function verifyMergedDelivery(e) {\n  if(!e||typeof e!=='object')return {state:'merged_pending',errors:['Missing merged evidence']};",
+            "after": "}\n// Only an authenticated published envelope can select the ordinary squash path.\n// Reopen the original artifact to verify a saved result in another process.\nconst resolvedDirectPreflights=new WeakSet();\n\nexport function verifyMergedDelivery(e,{query=gh,loadProof}={}) {\n  if(!e||typeof e!=='object')return {state:'merged_pending',errors:['Missing merged evidence']};"
+          },
+          {
+            "at": 248,
+            "before": "  if(early)errors.push(...verifyHistoricalAutoFull(e.prFull,preflight,e.identityWitness));\n  if(preflight.nativeReview!==undefined){\n    errors.push(...nativeReviewErrors(preflight));\n    errors.push(...verifyNativeQueueFull(e.queueFull,preflight,e.pr?.merge_commit_sha));\n  }else if([6,7].includes(preflight.schemaVersion))errors.push(...verifyFastQueueFull(e.queueFull,preflight,e.pr?.merge_commit_sha));",
+            "after": "  if(early)errors.push(...verifyHistoricalAutoFull(e.prFull,preflight,e.identityWitness));\n  let direct=false;\n  const resolved=resolvedDirectPreflights.has(preflight);\n  if(resolved||preflight.nativeProof?.nativePolicy!==undefined){\n    try{\n      if(!resolved||!preflight.nativeReview||!preflight.nativeProof?.nativePolicy)\n        throw Error('Ordinary squash requires a freshly authenticated review artifact');\n      const locator={repo:preflight.repo,prNumber:preflight.prNumber,head:preflight.head,base:preflight.base,\n        sourceTree:preflight.sourceTree,githubReviewId:preflight.nativeReview.githubReviewId,\n        gateRef:'refs/heads/'+preflight.nativeProof.gateRun?.head_branch};\n      const fresh=resolveReviewProof(locator,query,{loadProof,requireDirect:true});\n      if(!isDeepStrictEqual(fresh,preflight)||e.queueFull!==undefined)\n        throw Error('Saved ordinary squash proof differs from its authenticated delivery');\n      const branch=fresh.nativeReview.observations.prBefore.head.ref;\n      if([e.pr,e.current].some(pr=>pr?.head?.ref!==branch||\n        !projectRepositoryMatches(pr?.head?.repo,e.repo)||!projectRepositoryMatches(pr?.base?.repo,e.repo)))\n        throw Error('Ordinary squash PR repository or branch differs from the reviewed source');\n      direct=true;\n    }catch(error){errors.push(error.message);}\n  }\n  if(preflight.nativeReview!==undefined){\n    errors.push(...nativeReviewErrors(preflight));\n    if(!direct)errors.push(...verifyNativeQueueFull(e.queueFull,preflight,e.pr?.merge_commit_sha));\n  }else if([6,7].includes(preflight.schemaVersion))errors.push(...verifyFastQueueFull(e.queueFull,preflight,e.pr?.merge_commit_sha));"
+          },
+          {
+            "at": 279,
+            "before": "  if(!validSha(e.commit?.sha)||e.commit?.sha!==e.pr?.merge_commit_sha)errors.push('Actual merged commit does not match merge_commit_sha');\n  const native=preflight.nativeReview!==undefined,squashBase=native?e.queueFull?.checkout?.base:preflight.base;\n  const testedTree=native?e.queueFull?.commit?.commit?.tree?.sha:preflight.sourceTree;",
+            "after": "  if(!validSha(e.commit?.sha)||e.commit?.sha!==e.pr?.merge_commit_sha)errors.push('Actual merged commit does not match merge_commit_sha');\n  const native=preflight.nativeReview!==undefined&&!direct,squashBase=native?e.queueFull?.checkout?.base:preflight.base;\n  const testedTree=native?e.queueFull?.commit?.commit?.tree?.sha:preflight.sourceTree;"
+          },
+          {
+            "at": 431,
+            "before": "    throw Error('Invalid native auto-merge intent locator; this is not CI preflight evidence');\n  const repository=JSON.parse(query('api','repositories/'+projectRepositoryId)),repo=intent.repo;",
+            "after": "    throw Error('Invalid native auto-merge intent locator; this is not CI preflight evidence');\n  return resolveReviewProof(intent,query,{loadProof});\n}\n\n// The existing Actions envelope locates a published review for a normal\n// squash without representing it as an auto-merge request.\nfunction resolvePublishedPreflight(saved,query=gh,{loadProof}={}){\n  if(saved?.schemaVersion!==1||saved.kind!=='native-ai-review-proof'||saved.gate?.ref!=='refs/heads/develop'||\n    !positiveId(saved.prNumber)||!positiveId(saved.nativeReview?.githubReviewId)||\n    ![saved.head,saved.base,saved.preflight?.sourceTree].every(validSha))\n    throw Error('Invalid published develop review proof');\n  const locator={repo:saved.repo,prNumber:saved.prNumber,head:saved.head,base:saved.base,\n    sourceTree:saved.preflight.sourceTree,githubReviewId:saved.nativeReview.githubReviewId,gateRef:saved.gate.ref};\n  return resolveReviewProof(locator,query,{loadProof,requireDirect:true,saved});\n}\n\nfunction resolveReviewProof(intent,query,{loadProof,requireDirect=false,saved}){\n  const repository=JSON.parse(query('api','repositories/'+projectRepositoryId)),repo=intent.repo;"
+          },
+          {
+            "at": 471,
+            "before": "  let bytes;\n  if(loadProof)bytes=nativeProofZip(loadProof({repo,intent,artifact,gateRun},query),artifact);\n  else{",
+            "after": "  let bytes;\n  const readZip=()=>nativeProofZip(loadProof?loadProof({repo,intent,artifact,gateRun},query):\n    query('api',`repos/${repo}/actions/artifacts/${artifact.id}/zip`),artifact);\n  if(loadProof||requireDirect)bytes=readZip();\n  else{"
+          },
+          {
+            "at": 496,
+            "before": "    throw Error('Native proof is shadow, unsuccessful or belongs to a different exact preflight');\n  const converted={...preflight,nativeReview:proof.nativeReview};",
+            "after": "    throw Error('Native proof is shadow, unsuccessful or belongs to a different exact preflight');\n  const policy=proof.nativePolicy,rules=policy?.rules;\n  const direct=requireDirect&&intent.gateRef==='refs/heads/develop'&&policy?.id===25870651&&Array.isArray(rules)&&\n    rules.every(rule=>typeof rule?.type==='string'&&rule.type!=='merge_queue')&&\n    developRulesetErrors(policy,{independentReviewOnly:true}).length===0;\n  if((requireDirect&&!direct)||(saved&&!isDeepStrictEqual(saved,proof)))\n    throw Error('Published proof does not match the authenticated Strict ordinary squash policy');\n  const converted={...preflight,nativeReview:proof.nativeReview};"
+          },
+          {
+            "at": 513,
+            "before": "    last.status.id!==first.status.id||!isDeepStrictEqual(last,first))throw Error('Native review artifact, gate attempt or latest status changed during download');\n  return {...converted,nativeProof:{artifact,gateRun,status:first.status,sourceObservations:source.observations}};\n}\nfunction gh(...args) {\n  const result=spawnSync('gh',args,{encoding:'utf8',timeout:60000,maxBuffer:16*1024*1024});\n  if(result.error||result.status!==0)throw new Error(`GitHub query failed: ${result.error?.message||result.stderr}`);return result.stdout;",
+            "after": "    last.status.id!==first.status.id||!isDeepStrictEqual(last,first))throw Error('Native review artifact, gate attempt or latest status changed during download');\n  const result={...converted,nativeProof:{artifact,gateRun,status:first.status,sourceObservations:source.observations,\n    ...(direct?{nativePolicy:policy}:{})}};\n  if(direct)resolvedDirectPreflights.add(result);\n  return result;\n}\nfunction gh(...args) {\n  const zip=args[0]==='api'&&args.at(-1).endsWith('/zip');\n  const result=spawnSync('gh',args,{encoding:zip?'buffer':'utf8',timeout:60000,maxBuffer:(zip?34:16)*1024*1024});\n  if(result.error||result.status!==0)throw new Error(`GitHub query failed: ${result.error?.message||result.stderr}`);return result.stdout;"
+          },
+          {
+            "at": 626,
+            "before": "  let queueFull;\n  if([6,7].includes(preflight.schemaVersion)||preflight.nativeReview!==undefined){\n    const native=preflight.nativeReview!==undefined,queueBase=native?parentShas(commit)[0]:preflight.base;",
+            "after": "  let queueFull;\n  if(!resolvedDirectPreflights.has(preflight)&&([6,7].includes(preflight.schemaVersion)||preflight.nativeReview!==undefined)){\n    const native=preflight.nativeReview!==undefined,queueBase=native?parentShas(commit)[0]:preflight.base;"
+          },
+          {
+            "at": 653,
+            "before": "}\nif(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {\n  try {\n    const [number,evidenceFile,mode,...extra]=process.argv.slice(2);",
+            "after": "}\n// A published review authorizes this observation only. Export only identifiers for display.\nexport function observePublishedDelivery(repo,number,saved,query,loadCheckout){\n  const preflight=resolvePublishedPreflight(saved,query);\n  if(repo!==preflight.repo||number!==preflight.prNumber)throw Error('Published proof belongs to a different PR/repository');\n  const evidence=collectMergedDelivery(repo,number,preflight,query,loadCheckout);\n  const result=verifyMergedDelivery(evidence,{query});\n  if(result.errors.length)throw Error(result.errors.join('\\n'));\n  return {kind:'strict-squash-observation',repo,prNumber:number,head:preflight.head,base:preflight.base,tree:preflight.sourceTree,\n    mergedCommit:evidence.commit.sha,pushRun:evidence.run.id,pushAttempt:evidence.run.run_attempt,\n    proofArtifactId:preflight.nativeProof.artifact.id,proofDigest:preflight.nativeProof.artifact.digest,conclusion:'success'};\n}\nif(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {\n  function main(){\n    const [number,evidenceFile,mode,...extra]=process.argv.slice(2);"
+          },
+          {
+            "at": 672,
+            "before": "    if(mode==='--merged') {\n      const preflightText=readFileSync(evidenceFile,'utf8'),saved=JSON.parse(preflightText),\n        preflight=saved.schemaVersion===9?resolveNativePreflight(saved,gh):saved;\n      const errors=[4,6].includes(preflight.schemaVersion)?verifyAutoMergeArm(preflight):verifyDelivery(preflight);",
+            "after": "    if(mode==='--merged') {\n      const preflightText=readFileSync(evidenceFile,'utf8'),saved=JSON.parse(preflightText);\n      if(saved.kind==='native-ai-review-proof'){\n        const temp=mkdtempSync(join(tmpdir(),'strict-squash-checkout-'));\n        try{\n          const observation=observePublishedDelivery(repo,Number(number),saved,gh,\n            (run,jobs)=>checkoutReceipt(repo,run,jobs,join(temp,String(run.id))));\n          const file=join(dir,'observation.json');\n          writeFileSync(file,JSON.stringify(observation,null,2)+'\\n');\n          console.log(`Verified ordinary squash ${observation.mergedCommit}; observation ${file}`);\n        }finally{rmSync(temp,{recursive:true,force:true});}\n        return;\n      }\n      const preflight=saved.schemaVersion===9?resolveNativePreflight(saved,gh):saved;\n      const errors=[4,6].includes(preflight.schemaVersion)?verifyAutoMergeArm(preflight):verifyDelivery(preflight);"
+          },
+          {
+            "at": 715,
+            "before": "    }\n  }catch(error){console.error(error.message);process.exitCode=1;}\n}",
+            "after": "    }\n  }\n  try{main();}catch(error){console.error(error.message);process.exitCode=1;}\n}"
+          }
+        ]
+      }
     }
   },
   {

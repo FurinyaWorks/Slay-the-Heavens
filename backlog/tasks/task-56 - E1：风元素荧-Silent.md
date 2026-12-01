@@ -4,13 +4,16 @@ title: 验收猎人完整卡池、来源与自然构筑
 status: To Do
 assignee:
   - '@Furinya'
-created_date: '2026-10-23 01:59'
-updated_date: '2026-11-14 06:17'
+created_date: '2026-10-23T01:59:00Z'
+updated_date: '2026-11-30T05:45:50Z'
 labels:
   - sts1
   - builds
   - implementation-gap
   - partially-implemented
+  - P1
+  - v2.5.0
+milestone: m-8
 dependencies: []
 references:
   - data/SOURCES.md
@@ -21,7 +24,10 @@ references:
   - docs/CLASS_CARD_HANDOFF.md
   - docs/M3-STATUS-20261028.md
   - docs/evidence/backlog-reconcile-20261114.md
-priority: low
+  - docs/rules/SILENT_FINAL.md
+  - https://github.com/FurinyaWorks/Slay-the-Heavens/pull/911
+  - https://github.com/FurinyaWorks/Slay-the-Heavens/pull/913
+priority: medium
 type: feature
 ---
 
@@ -80,4 +86,6 @@ type: feature
 2026-10-29整理：当前集中旅行者比赛版本，本任务留待后续版本，既有代码、验收与历史证据保留。
 
 2026-11-14按用户队列清理授权归档：猎人非当前公开角色，已合卡牌保留full-source；旧扩职业执行计划由旅行者单角色决定覆盖，未来批准时恢复原任务。
+
+2026-11-30 路线图：风旅行者复用现有 Silent 运行时（75 张及升级、71 项来源、初始牌组/遗物、毒/飞刀/弃牌），核对固定 STS1 机制和数值；接续 #913 弃牌顺序回归，补正式选角与已授权素材。岩旅与风旅都须凭不同合法构筑自然通关两幕；同候选 PC、实体手机验收。#911 的 TASK-59.4 继续保留现有发布白名单，仅作回归证据。
 <!-- SECTION:NOTES:END -->

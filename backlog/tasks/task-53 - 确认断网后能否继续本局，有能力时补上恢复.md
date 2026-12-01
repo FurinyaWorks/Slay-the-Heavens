@@ -1,24 +1,30 @@
 ---
 id: TASK-53
-title: 查清离开后丢进度并核实恢复能力
-status: Blocked
+title: 优先核验局内持久存档与离开后续玩
+status: In Progress
 assignee:
   - '@Furinya'
-created_date: '2026-10-24 15:48'
-updated_date: '2026-11-14 06:17'
+created_date: '2026-10-24T15:48:00Z'
+updated_date: '2026-11-30T05:47:31Z'
 labels:
   - post-release
   - platform-capability
-  - competition-deferred
   - persistence-dependent
+  - P1
+  - v2.6.0
+milestone: m-9
 dependencies: []
 references:
   - docs/TOOLCHAIN.md
   - src/lua/abyss_ui.lua
   - src/lua/abyss_game_ui.lua
-  - 'https://act.mihoyo.com/ys/ugc/tutorial/detail/mhzcw29qjjma'
+  - https://act.mihoyo.com/ys/ugc/tutorial/detail/mhzcw29qjjma
   - docs/backlog-details/MOBILE-QA-20261028.md
   - docs/evidence/backlog-reconcile-20261114.md
+  - https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1081
+  - https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1083
+  - >-
+    https://github.com/FurinyaWorks/genshin-miliastra-mcp/blob/67772f2dc0150afc0925442c796beea9a9f89b87/knowledge/notes/native-persistence-integration.zh-CN.md
 priority: medium
 type: feature
 ordinal: 91000
@@ -27,7 +33,7 @@ ordinal: 91000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-用户2026-10-28确认当前无奇匠Lv.4能力，本次比赛不做任何依赖持久Save的恢复、跨局进度、解锁、历史资格、Neow上局条件及A Note For Yourself跨局留卡。不升级账号、不增加服务器/存储后端或其他绕过方案；保留未来候选及原问题证据，不设新日期。短暂重连与离开重进分清，同局内存状态/回滚不在削减范围。
+Owner 于 2026-11-25 确认千星奇域创作者已达 Lv.4，解除等待等级的阻塞。优先核对官方规则与当前账号、项目的实际存档读写权限，区分短暂断线重连、同实例切后台、离开后重进和系统回收。权限核实后按既有范围推进本局恢复及同候选实测。跨局留卡、Neow 上局历史、Boss 历史仍需各自授权和验证；本轮已授权正式两幕胜利的 A1–A14 解锁，由 TASK-117.6 实施。沿用官方能力，本项独立于当前发版。
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -37,6 +43,7 @@ ordinal: 91000
 - [ ] #3 不为本项升级账号，不阻塞10月30日首投，不改现有必过里程碑。
 - [ ] #4 未来另行授权后核对Boss已见历史、跨局Boss资格和历史provider；比赛当前策略须明确，不能声称平台已经全解锁或要求持久化后端。
 - [ ] #5 未来能力具备并另获授权后，再评估跨局留卡、Neow上局历史、胜利资格/解锁和恢复；当前不伪造provider、默认历史或存储，不作为比赛必做。
+- [ ] #6 同正式候选通过离关续玩、跨局恢复、真实原生读写、旧存档与失败恢复的 PC 和实体手机验收；提供统一存档契约供 TASK-117.6 消费。
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -55,4 +62,8 @@ PR #304：手机试玩短暂离开后丢进度，是否同实例、重建或断�
 2026-10-31 PR409明确：额外四Boss已有战斗实现；延期项是真实历史provider及正常跨局解锁，非当期M3 Bug。权限具备且另获授权后核验未见/部分已见/全部已见；不硬设全解锁、不引入存储后端。
 
 2026-11-14按用户队列清理授权归档：持久恢复已由SCOPE排除当前范围；同实例中断恢复继续由TASK-76.1与TASK-38承接，不删运行时状态。
+
+2026-11-28 对账：自归档恢复。Lv.4 已确认，AC #1 的官方规则及账号/项目实际读写仍待验；AC #2 的恢复实现及同候选设备验收仍待完成。会话内菜单续局由 TASK-107 承接，同实例中断仍见 TASK-76.1 与 TASK-38。局内恢复优先于跨局历史和成就。
+
+2026-11-30 路线图：Owner 已确认 Lv.4，项目真实原生存档字段、共享读写和续玩仍需核验；可与其他版本并行。既有比赛边界为历史，原生成就走平台原生链路独立推进。
 <!-- SECTION:NOTES:END -->

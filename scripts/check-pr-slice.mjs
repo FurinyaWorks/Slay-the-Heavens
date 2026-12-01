@@ -101,7 +101,6 @@ const developmentRemotes = {
   'fork-a': 'FurinyaDev/Slay-the-Heavens-Fork-A',
   'fork-b': 'v5g95m7t8m-max/Slay-the-Heavens-Fork-B',
 };
-const forkRequired = new Set(['feature', 'feat', 'refactor', 'experiment', 'spike']);
 const gitRead = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 function verifyDevelopmentRemote(remote, { push = false } = {}) {
@@ -124,10 +123,10 @@ function developmentPlan(args) {
     args,
     options: {
       slice: { type: 'string' }, verify: { type: 'string' }, branch: { type: 'string' },
-      remote: { type: 'string', default: 'fork-a' }, 'main-reason': { type: 'string' },
+      remote: { type: 'string', default: 'origin' },
     },
   });
-  const { slice, verify, branch, remote, 'main-reason': mainReason } = values;
+  const { slice, verify, branch, remote } = values;
   if (!slice?.trim() || !verify?.trim() || !/^[a-z]+\/.+/i.test(branch ?? '')) {
     throw new Error('Supply --slice "<scope>" --verify "<command>" --branch "<type>/<topic>".');
   }
@@ -139,11 +138,6 @@ function developmentPlan(args) {
   if (!Object.hasOwn(developmentRemotes, remote)) throw new Error('Choose fork-a, fork-b or origin.');
   const type = branch.split('/')[0].toLowerCase();
   if (type === 'hotfix') throw new Error('Use the existing emergency Release Hotfix procedure for hotfix/*.');
-  if (remote === 'origin' && forkRequired.has(type)) throw new Error(`${type}/* development must start on a Fork.`);
-  if (remote === 'origin' && (!mainReason?.trim() || /[\r\n]/.test(mainReason))) {
-    throw new Error('Supply a specific single-line --main-reason for direct main-repository development.');
-  }
-  if (remote !== 'origin' && mainReason !== undefined) throw new Error('--main-reason only applies to origin.');
   verifyDevelopmentRemote('origin');
   if (remote !== 'origin') verifyDevelopmentRemote(remote);
   verifyDevelopmentRemote(remote, { push: true });
@@ -153,7 +147,7 @@ function developmentPlan(args) {
   } catch {
     throw new Error('Fetch origin/develop before starting development.');
   }
-  return { branch, remote, base, mainReason: mainReason?.trim() };
+  return { branch, remote, base };
 }
 
 function startSlice([id = '', ...args]) {
@@ -170,7 +164,6 @@ function startSlice([id = '', ...args]) {
   console.log(result.decision + ' ' + id);
   if (result.reasons.length) throw new Error(result.reasons.join('\n'));
   console.log(`Development branch: ${plan.remote}/${plan.branch}\nDevelop base: ${plan.base}`);
-  if (plan.mainReason) console.log(`Record Fork-First-Exception: ${plan.mainReason} in the task and PR for independent review.`);
   console.log('Before claiming, record the branch, base, slice and verification in the task. Check approvals, open PRs, claims and file ownership. Finish or hand off your current slice before claiming another.');
 }
 

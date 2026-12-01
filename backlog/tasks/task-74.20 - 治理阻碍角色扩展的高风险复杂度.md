@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06T01:46:00Z'
-updated_date: '2026-11-30 04:33'
+updated_date: '2026-11-30 09:04'
 labels:
   - 待验
   - delivery-verify
@@ -231,4 +231,24 @@ Pack 续接随 #1192 检查点，三个既有归档三仓远端读回 9/9。本�
 Owner PR-only 实际交付：#1192 squash 0a1dd711b39bbda72500b0f307d2465c768aded2，#1183 squash 709d31ccc4b769c6f801ff9fd6480c582ac8154b，#1184 squash 0253ef40ec4915a4ff29ff9ba5796b81c7298e7f。通过本地必要测试、静态与独审。Hosted 统一补验，现行 Rulesets 保持。三仓盘点在原 Fork A 分支预检 46345158974 与定向 122/122 成功，接真实主仓基线。
 
 M4 质量接入准备：18 对真实 Git 对象按同一精确选集离线 A/B，Linux Node 24.19.0，Fast 新增 P50 286ms、P90 562ms、最大 585ms。真实目录读取和摘要输出，回归只核同一派发范围，未冒称 Hosted Fast 的总耗时。Full 两条热门 Lua 夹具采集 2/2，其余全范围覆盖与 CRAP 尚待统一集成。5c8c621b 历史 42 夹具原清单与采集身份未取回，本轮覆盖和 CRAP 趋势 unknown。
+
+2026-11-30 交付对账：#1246 已合 develop cc5a6c6f438bbade2a0626cc092642486cd3b588，既有云端每日巡检已改用三仓只读库存。原可信快照保留主仓/Fork A/Fork B 57/84/15 条 ref、27 条主仓普通活跃分支关联开放 PR。Fork A 精确 Quick 46345158974 与本地 122/122 通过。库存只报告异常和 WIP，无实际清理。 #1246 https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1246
+#1247 已合 develop 9be4fc2af9c500886cab33d642559a09360971fe，独审 6107008875。本地固定 Git 对象 Fast 18 对 A/B 新增开销 P90 562 ms。M4 Full 质量报告源码已合，完整覆盖率、CRAP 与 Hosted 结果仍为 unknown。HpLoss 五项定向行为对照通过，当前归档 327 与历史归档 290 的本地对照通过；整文件矩阵与 Hosted 待验。 https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1247#pullrequestreview-6107008875
+#1248 已合 develop a4275dfe508f1409bab7c99d58a71c99cf9a5b5c，独审 6107022241。两个 R100、七份正式路径收据及行尾漂移负控通过，长测待本轮统一 Hosted。 https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1248#pullrequestreview-6107022241
+
+2026-11-30 M3 Dispatch：#1249 已合 develop 46ce1c61ae0a88a34e6373724c5b4e72cb1a9c23，独审 6107032408。消除一条直接运行时依赖，主 SCC 内部调用位置 496→495、依赖关系 309→308，成员仍 64。固定 seed 42 行为等价，49 项业务回归和原 3 项精确历史回放通过。历史归档 290 个文件逐字保留，当前归档 327 个文件仅两份获审 helper 更新。Hosted 待验。 https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1249#pullrequestreview-6107032408
+
+2026-11-30 #1250 已合 develop 843605e7fe74e92502dd477db8febadcac628f85，独审 6107048583。原生遮罩脚本 R100，adapter 8/8；26 个生成物、390 个部署脚本和正式历史归档 290 个文件逐字一致，Hosted 待验。12:54 UTC+8 实查以 develop 46ce1c61 为基线，#1250 当时仍开放。主仓/Fork A/Fork B 56/84/15 条 ref，原可信快照为 57/84/15；主仓普通活跃 26 条，原 27 条，超过上限 15，暂停新开非紧急工作。两 Fork 自动删分支仍关闭。#1018、#1016、#1014、#1059、#1025、#1029 均开放，保留各自唯一成果和证据；无安全依据的分支继续保留。 https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1250#pullrequestreview-6107048583
+
+2026-11-30 #1251 已合 develop 5ebd0baa201ecae6562ac57deddf6f0431f332cc，独审 6107058538。本地 118/118、两态正式复制器实际执行和原定向 6/6 通过。合后校验仅在精确交付和 Backlog 回执后接续安全收工，先 dry-run 再重验；自动成功静默，PR-only 缺证时保留，至今无真实删除。盘点、HpLoss、RNG 和收工四条原 Fork 接续已合，整文件长测及双平台 Hosted 待统一实跑。 https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1251#pullrequestreview-6107058538
+
+2026-11-30 #1252 已合 develop 1314136c7c131cc7c23f771dce1cd5be6560e5f6，独审 6107078149；规则正反 10 项、原具名 9 项和冻结副本本地复验通过，现行队列保留。统一 Hosted Quality Full 46356574095 和 Licenses 46356573462 均为同一 SHA 的 attempt 1，已发起并读回元数据，两项均为 queued，待真实结果。 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46356574095 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46356573462
+
+2026-11-30 #1254 已合 d7fbcd135c2bb5eb2ad1e59ec9d59f37b059dc2c，独审 6107145405。接续 Fork A 53e46841 最后一笔 WIP 精确 head 匹配，本地 124/124；不同来源 ref 暂无删除授权。#1255 已合 622c393fe4bf43390ff8a299263bb13cd298ff24，独审 6107157736。网络静态先失败后通过，原 Windows 8/18 与 POSIX 4/16 的同一完整校准用例 1/1，两态正式复制器和负控通过。旧 Quality 46356574095 排队，仅一项作业未分配 runner，取消请求已接受。替换 Quality Full 46357956062 attempt 1 已绑定 622c393f，待结果。Licenses 46356573462 attempt 1 保留于 1314136c，审计引擎、工作流、素材和依赖闭包经比较无变化，沿用原回执。 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/46357956062
+
+2026-11-30 收口复核：#1018 的三个来源已核对 Git blob、内容摘要与现有 LFS 对象，3/3 共 2,974,415 B；真实 Windows Hosted pack 待验。#1254、#1255、#1256 的主仓临时 head 均已由 GitHub 原生清理，对应 PR HEAD 仍保留可恢复来源。统一 Hosted Full 46357956062 与 Licenses 46356573462 沿用已有回执。
+
+2026-11-30 旧 PR 对账至 `develop@1e427c1f`：六条仍开放。#1018 `05d65b6f` 保留待验的真实 Windows pack 及其原始证据。#1016 `9e7d2b58` 保留尚未承接的冻结与发布准入校验。#1014 `52359a8f` 保留获批本地正式有声 GIL 的私有传输与审计，固定来源 Fork A `de86edc3`。#1059 `ea8d0f2d` 保留隔离真机提测，等并发与同包复用问题收口。#1029 `d0740693` 已回流三项等价证据，剩余历史读取路径待证明承接。#1025 `07bbb7dc` 独有历史证据见 TASK-115.10，待本条合入后按当前 HEAD 复核再关闭。
+
+现行库存主仓/Fork A/Fork B 为 55/86/15，主仓普通活跃 25/15。已读回 A 的合后自动删分支为 true，B 为 false。可安全删除清单为空。#1244 的 Fork A `4fa9b2c7bd5c59c642f7873393b7ef14de35f522` 与主仓持久 `refs/pull/1244/head` 同 SHA，未见活动或工作树，因跨 Fork 缺 `Closeout-ref` 与成对回执仍保留。#1254 的 Fork A `53e468410dad5abfbc96fb734f93963eddc55664` 与主仓持久 `69b1a78c80795cbfb20ec6c751f5eb566fc8c95b` 不同，继续保留。
 <!-- SECTION:NOTES:END -->

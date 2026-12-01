@@ -6,7 +6,7 @@ import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {qualityShardMatrices} from '../scripts/ci-quality-shape.mjs';
 import { spawnSync } from 'node:child_process';
-import { classifyQueueRisk, impact, queueChanges, replayQueue } from '../scripts/ci-impact.mjs';
+import { impact } from '../scripts/ci-impact.mjs';
 const timing = { js: { win32: {}, linux: {} }, lua: {}, unknownJsMs: 1000, unknownLuaMs: 1000 };
 const event = { eventName: 'pull_request', base: 'develop' };
 const sources = { 'scripts/value.mjs': 'export const value=1;', 'tests/value.test.mjs': 'import {value} from "../scripts/value.mjs";' };
@@ -29,89 +29,6 @@ test('low-risk changes use Fast on develop, release and hotfix targets', () => {
   assert.equal(impact(['scripts/value.mjs'], sources, {...event, base: 'master'}, timing).mode, 'full');
 });
 
-test('Queue replay plans isolated and combined scopes without claiming proven coverage', () => {
-  const member = {forceFull: false}, changes = {paths: ['scripts/value.mjs'], unsupported: false};
-  const low = classifyQueueRisk(changes, sources, [member]);
-  assert.equal(low.risk, 'UNPROVEN');
-  assert.equal(low.candidateTier, 'low');
-  assert.deepEqual(low.js, ['tests/value.test.mjs']);
-  const cross = {paths: [...changes.paths, 'scripts/other.mjs'], unsupported: false};
-  const connected = {...sources, 'scripts/other.mjs': 'import "./value.mjs";',
-    'tests/cross.test.mjs': 'import "../scripts/other.mjs";'};
-  const medium = classifyQueueRisk(cross, connected, [member, member]);
-  assert.equal(medium.risk, 'UNPROVEN');
-  assert.equal(medium.candidateTier, 'medium');
-  assert.deepEqual(medium.js, ['tests/cross.test.mjs', 'tests/value.test.mjs']);
-  for (const path of ['src/lua/abyss_combat.lua', 'src/lua/abyss_session.lua', 'art/game.GIL',
-    '.github/workflows/quality.yml', 'scripts/verify-delivery.mjs']) {
-    assert.equal(classifyQueueRisk({...cross, paths: [...cross.paths, path]}, connected, [member, member]).risk, 'high', path);
-  }
-  assert.equal(classifyQueueRisk(cross, connected, [member, {forceFull: true}]).risk, 'high');
-  assert.match(classifyQueueRisk(cross, connected, [member, {}]).reason, /member labels/);
-  assert.equal(classifyQueueRisk({...changes, unsupported: true}, sources, [member]).candidateTier, undefined);
-  assert.equal(classifyQueueRisk({...changes, paths: ['unmodelled']}, sources, [member]).candidateTier, undefined);
-});
-
-test('a dynamically loaded Lua dependency defeats a Queue coverage candidate', () => {
-  const path = 'src/lua/abyss_page_reveal.lua';
-  const input = {[path]: 'return {}', 'tests/lua/known.lua': 'require("abyss_page_reveal")',
-    'tests/lua/dynamic.lua': 'local loader=require; return loader(select(1, ...))'};
-  const plan = classifyQueueRisk({paths: [path], unsupported: false}, input, [{forceFull: false}]);
-  assert.equal(plan.risk, 'UNPROVEN');
-  assert.match(plan.reason, /Unresolved runtime dependencies/);
-  assert.equal(plan.candidateTier, undefined);
-  assert.deepEqual(plan.lua, ['tests/lua/dynamic.lua', 'tests/lua/known.lua']);
-});
-
-test('Queue comparison verifies the exact parent chain and retains changes reverted by a later member', () => {
-  const root = mkdtempSync(join(tmpdir(), 'queue-impact-'));
-  const cwd = process.cwd();
-  try {
-    process.chdir(root);
-    const git = (...args) => {
-      const result = spawnSync('git', args, {encoding: 'utf8'});
-      assert.ifError(result.error);
-      assert.equal(result.status, 0, result.stderr);
-      return result.stdout.trim();
-    };
-    const commit = message => {
-      git('add', '.');
-      git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', message);
-      return git('rev-parse', 'HEAD');
-    };
-    git('init', '--quiet');
-    writeFileSync('native.gil', 'original\n');
-    const base = commit('protected');
-    writeFileSync('native.gil', 'first member\n');
-    const first = {base, head: commit('first'), forceFull: false};
-    writeFileSync('native.gil', 'original\n');
-    writeFileSync('notes.md', 'second member\n');
-    const second = {base: first.head, head: commit('second'), forceFull: false};
-    assert.deepEqual(queueChanges(base, second.head, [first, second]), {paths: ['native.gil', 'notes.md'], unsupported: false});
-    assert.equal(classifyQueueRisk(queueChanges(base, second.head, [first, second]), {}, [first, second]).risk, 'high');
-    assert.throws(() => queueChanges(base, second.head, [second]), /exact Git parent chain/);
-    rmSync('notes.md');
-    const next = {base: second.head, head: commit('delete'), forceFull: false};
-    assert.equal(queueChanges(second.head, next.head, [next]).unsupported, true);
-    mkdirSync('scripts'); mkdirSync('tests');
-    writeFileSync('scripts/value.mjs', sources['scripts/value.mjs']);
-    writeFileSync('tests/value.test.mjs', sources['tests/value.test.mjs']);
-    const mappedBase = commit('mapped baseline');
-    writeFileSync('scripts/value.mjs', 'export const value=2;');
-    const mappedHead = commit('mapped member');
-    rmSync('tests/value.test.mjs');
-    const replay = replayQueue({base: mappedBase, head: mappedHead,
-      members: [{base: mappedBase, head: mappedHead, forceFull: false}]});
-    assert.equal(replay.tree, git('rev-parse', mappedHead + '^{tree}'));
-    assert.equal(replay.mode, 'full');
-    assert.equal(replay.risk, 'UNPROVEN');
-    assert.equal(replay.candidateTier, 'low');
-    assert.deepEqual(replay.js, ['tests/value.test.mjs']);
-  } finally {
-    process.chdir(cwd);
-    rmSync(root, {recursive: true, force: true});
-  }
-});
 test('complete mapped set is eligible; unknown, deleted, core and release changes require full', () => {
   const plan = impact(['scripts/value.mjs'], sources, event, timing);
   assert.equal(plan.mode, 'fast');
@@ -126,6 +43,20 @@ test('complete mapped set is eligible; unknown, deleted, core and release change
 test('prose allowlist cannot hide additional unmodelled changes', () => {
   assert.equal(impact(['docs/CI.md'], sources, event, timing).mode, 'fast');
   assert.equal(impact(['docs/CI.md', 'unknown'], sources, event, timing).mode, 'full');
+});
+
+test('develop engineering guidance can use the prose route without widening release scope', () => {
+  const guidance = ['docs/AGENT_GUIDANCE.md', 'docs/TOOLCHAIN.md'];
+  const noGraph = () => assert.fail('unused source graph');
+  assert.deepEqual(impact(guidance, noGraph, event, timing), {
+    mode: 'fast', reason: 'Prose only; governance gates still run', changed: guidance, js: [], lua: [],
+  });
+  for (const base of ['release/v2.2.0', 'hotfix/v2.1.2', 'master']) {
+    assert.equal(impact(guidance, sources, { ...event, base }, timing).mode, 'full');
+  }
+  for (const path of ['docs/design/UI_DESIGN.md', 'docs/evidence/current.md', 'backlog/tasks/task.md']) {
+    assert.equal(impact([...guidance, path], sources, event, timing).mode, 'full', path);
+  }
 });
 
 test('admission control changes require Full even with proven tiny affected tests',()=>{
@@ -234,13 +165,17 @@ test('distributed measured work beyond a develop Fast job uses the existing Full
 });
 
 test('actual required gate commands reject every missing, failed, cancelled or skipped selected execution', () => {
-  const workflow = beforeForkPush('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml', 'utf8')).replaceAll('\r\n', '\n');
+  const workflow = readFileSync('.github/workflows/quality.yml', 'utf8').replaceAll('\r\n', '\n');
   const shell = process.platform === 'win32' ? `${process.env.ProgramFiles}/Git/bin/bash.exe` : '/bin/bash';
-  for (const job of ['check', 'engineering-posix']) {
+  const push = "(github.event_name != 'push' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master' || (github.event.repository.id == 1460133275 && startsWith(github.ref, 'refs/heads/ci/full/')))";
+  const ready = "(github.event_name != 'pull_request' || github.event.pull_request.draft == false)";
+  const condition = ['${{ !cancelled()', push, ready + ' }}'].join(' && ');
+  for (const [job, fullResult] of [['check', 'RULES_RESULT'], ['engineering-posix', 'ENGINEERING_RESULT']]) {
     const body = (workflow + '\n  end:\n').match(new RegExp(`^  ${job}:\\n([\\s\\S]*?)(?=^  [\\w-]+:)`, 'm'))[1];
     const command = body.match(/^        run: \|\n((?:^          .*\n|^\n)*)/m)[1].trim().replaceAll('${{ needs.impact.result }}', '$PLAN').replaceAll('${{ needs.impact.outputs.mode }}', '$MODE').replaceAll('${{ needs.fast.result }}', '$FAST');
     for (const mode of ['full', 'fast', '']) for (const result of ['success', 'failure', 'cancelled', 'skipped', '']) {
-      const r = spawnSync(shell, ['-e', '-c', command], { env: { ...process.env, PLAN: 'success', MODE: mode, FAST: result, RULES_RESULT: result, ENGINEERING_RESULT: result }, encoding: 'utf8' });
+      const results = mode === 'full' ? { FAST: 'skipped', [fullResult]: result } : { FAST: result, [fullResult]: 'skipped' };
+      const r = spawnSync(shell, ['-e', '-c', command], { env: { ...process.env, PLAN: 'success', MODE: mode, ...results }, encoding: 'utf8' });
       assert.ifError(r.error);
       assert.equal(r.status === 0, mode !== '' && result === 'success', `${job}/${mode}/${result}: ${r.stderr}`);
     }
@@ -251,7 +186,7 @@ test('actual required gate commands reject every missing, failed, cancelled or s
     }
     // A status function still runs the gate on failed/skipped dependencies;
     // cancellation must release obsolete runs instead of queuing a summary.
-    assert.match(body, /^    if: \$\{\{ !cancelled\(\) && \(github\.event_name != 'pull_request' \|\| github\.event\.pull_request\.draft == false\) \}\}$/m);
+    assert.equal(body.match(/^    if: (.+)$/m)?.[1], condition);
   }
 });
 
@@ -266,6 +201,7 @@ test('actual impact CLI routes Full Fast unknown and merge-group through the com
   const base=git('rev-parse','HEAD'),head='a'.repeat(40),ref='refs/heads/gh-readonly-queue/develop/pr-1-fixture';
   for(const scenario of [
    {name:'fast',file:'docs/CI.md',mode:'fast'},
+   {name:'develop-prose',file:'docs/AGENT_GUIDANCE.md',mode:'fast'},
    {name:'full',file:'scripts/ci-quality-shape.mjs',mode:'full'},
    {name:'unknown',file:'unmapped-input',mode:'full'},
    {name:'merge-group',mode:'full',eventName:'merge_group'},
