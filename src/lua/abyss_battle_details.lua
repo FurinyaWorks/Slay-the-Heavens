@@ -257,6 +257,12 @@ function M.install(owner, ownership, host, dependencies)
         if not run or run.phase ~= "combat" or not run.potions[slot] or slot>Run.potionCapacity(run) then return end
         return {kind="potion",index=0,slot=slot,potionId=run.potions[slot],inventory=run.potions}
     end
+    function owner:orbHelpSpec(slot)
+        local run = self.run
+        local battle = run and run.phase == "combat" and run.combat
+        if not battle or not battle.orbs or slot < 1 or slot > battle.orbs.slots then return end
+        return {kind = "orb", index = 0, slot = slot}
+    end
     return {
         button=button, describeInfo=describeInfo, closeInfo=closeInfo, endTurnFace=endTurnFace
     }

@@ -138,6 +138,7 @@
     "abyss_mantra": "core",
     "abyss_opening_hand": "core",
     "abyss_orb_powers": "core",
+    "abyss_orb_view": "ui",
     "abyss_orbs": "core",
     "abyss_pile_choice": "core",
     "abyss_poison": "core",

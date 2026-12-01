@@ -9,6 +9,7 @@ local PotionView = require("abyss_battle_potion_view")
 local PotionPopup = require("abyss_battle_potion_popup")
 local IntentView = require("abyss_battle_intent_view")
 local UnitView = require("abyss_battle_unit_view")
+local OrbView = require("abyss_orb_view")
 local InfoContent = require("abyss_battle_info_content")
 local InfoView = require("abyss_battle_info_view")
 local Pointer = require('abyss_pointer_input')
@@ -188,6 +189,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
         function(actorSlot,powerSlot,box,pool)services.bindEnemyPowerControl(actorSlot,powerSlot,box,pool)end,
         function(_,box,engineDestroyed)services.unbindEnemyPowerControl(box,engineDestroyed)end)
     host.monsterIntentParticles=require('abyss_monster_intent_particle_view').new(host.platform,services.picture,services.tint)
+    host.orbView=OrbView.new(host.stage,services.tint,services.ink)
     function self.releaseMonsterSurfaces(_)
         if host.cardView then host.cardView.destroy()end
         local ok,why=pcall(host.monsterSurfaces.clear,host.monsterSurfaces)
@@ -198,7 +200,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
         self.active=false
         if host.cardView then host.cardView.destroy()end
         local failure
-        for _,manager in ipairs({host.monsterSurfaces,host.monsterPowers,host.monsterIntentParticles,host.monsterArt})do
+        for _,manager in ipairs({host.monsterSurfaces,host.monsterPowers,host.monsterIntentParticles,host.monsterArt,host.orbView})do
             local ok,why=pcall(manager.onEngineDestroy,manager)
             if not ok then failure=why end
         end
