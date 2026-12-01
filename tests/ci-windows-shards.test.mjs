@@ -25,21 +25,21 @@ test('the real Lua partitioner retains every discovered raw fixture exactly once
 test('current Windows matrix consumes the shared eighteen-shard shape without changing protection or execution gates',()=>{
   const rules=job('rules');
   assert.deepEqual(qualityShardMatrices.windows,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]);
-  assert.ok(rules.includes("shard: ${{ fromJSON(inputs.runner_pool == 'local-special' && '[1]' || needs.impact.outputs.windows_shards) }}"));
-  assert.ok(rules.includes("if: ${{ !cancelled() && needs.impact.result == 'success' && needs.impact.outputs.mode == 'full' && (inputs.runner_pool != 'local-special' || github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master')) }}"));
-  assert.ok(rules.includes("runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.runner_pool == 'local-special' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master') && fromJSON('[\"self-hosted\", \"Windows\", \"X64\", \"slay-the-abyss\"]') || 'windows-2025' }}"));
+  assert.ok(rules.includes('shard: ${{ fromJSON(needs.impact.outputs.windows_shards) }}'));
+  assert.ok(rules.includes("if: ${{ !cancelled() && needs.impact.result == 'success' && needs.impact.outputs.mode == 'full' }}"));
+  assert.match(rules,/^    runs-on: windows-2025$/m);
   assert.match(workflow,/^permissions:\n  contents: read$/m);
   assert.match(rules,/node-version: '24\.18\.0'/);
   assert.ok(rules.includes('Pillow==12.3.0'));
   assert.ok(rules.includes('npm run setup:lua-static'));
   assert.match(rules,/^      fail-fast: false$/m);
   assert.doesNotMatch(rules,/max-parallel:/);
-  assert.ok(rules.includes("timeout-minutes: ${{ inputs.runner_pool == 'local-special' && 75 || 180 }}"));
+  assert.match(rules,/^    timeout-minutes: 180$/m);
   for(const gate of ['check:network','verify:backlog','check:syntax','validate:data','build:theme','check:engineering'])
     assert.ok(rules.includes(`      - run: npm run ${gate}\n        if: matrix.shard == 1\n`),gate);
   for(const command of ['node scripts/ci-shards.mjs --prepare=','node scripts/ci-shards.mjs --shard='])
     assert.ok(rules.includes(command+'${{ matrix.shard }}/${{ strategy.job-total }}'));
-  assert.ok(rules.includes("node scripts/test-lua.mjs --shard ${{ matrix.shard }}/${{ strategy.job-total }} --workers ${{ inputs.runner_pool == 'local-special' && 1 || 2 }}"));
+  assert.ok(rules.includes('node scripts/test-lua.mjs --shard ${{ matrix.shard }}/${{ strategy.job-total }} --workers 2'));
   assert.ok(job('check').includes("    needs: [impact, rules, fast, presentation, engineering-posix]\n    if: ${{ !cancelled() && (github.event_name != 'push' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master') && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}\n"));
   assert.doesNotMatch(rules,/continue-on-error:|--test-name-pattern|--test-skip-pattern/);
 });

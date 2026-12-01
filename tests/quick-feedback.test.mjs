@@ -314,7 +314,7 @@ test('formal Quality retains required jobs without the retired diagnostic push r
  assert.match(impact,/actions: read/);
  assert.doesNotMatch(impact,/continue-on-error:/);
  assert.match(q,/  presentation:\n    needs: \[impact, rules\]\n    if: \$\{\{ !cancelled\(\) && needs\.impact\.result == 'success' \}\}/);
- assert.match(q,/merge_group:/);assert.match(q,/push:\n    branches: \[develop, master\]/);
+ assert.doesNotMatch(q,/merge_group:|local-special|self-hosted/);assert.match(q,/push:\n    branches: \[develop, master\]/);
  assert.doesNotMatch(q,/1460133275|fork_base_sha/);
  const quick=readFileSync('.github/workflows/quick-feedback.yml','utf8').replaceAll('\r\n','\n');
  assert.match(quick,/--preflight --base/); assert.doesNotMatch(quick,/--ci-fast --base/);
@@ -348,27 +348,19 @@ test('license inventory stays independent of Fork dispatch and retries on ready'
  const inventory=licenses.split('  inventory:\n')[1].split('  independent-ai-review:\n')[0];
  assert.doesNotMatch(licenses,/^  admission:|needs: admission/m);
  assert.doesNotMatch(inventory,/draft == false/);
- assert.deepEqual([...licenses.slice(licenses.indexOf('\njobs:\n')).matchAll(/^  ([\w-]+):$/gm)].map(m=>m[1]),['inventory','independent-ai-review','cancel-obsolete-queue']);
+ assert.deepEqual([...licenses.slice(licenses.indexOf('\njobs:\n')).matchAll(/^  ([\w-]+):$/gm)].map(m=>m[1]),['inventory','independent-ai-review']);
  assert.match(licenses,/types: \[opened, synchronize, reopened, ready_for_review\]/);
  assert.match(licenses,/  inventory:[\s\S]*?    permissions:\n      contents: read\n      actions: read/);
  assert.match(licenses,/license-audit-not-requested/);
- assert.match(licenses,/if: github.event_name != 'pull_request_target' && github.event_name != 'workflow_run'/);
+ assert.match(licenses,/if: github.event_name != 'workflow_run' && \(github.event_name != 'workflow_dispatch' \|\| inputs.ai_review_pr == ''\)/);
  assert.doesNotMatch(licenses,/node scripts\/fork-preflight\.mjs/);
  assert(licenses.indexOf('uses: actions/setup-node@')<licenses.indexOf('node scripts/ci-media-lfs.mjs'));
  assert.doesNotMatch(licenses,/continue-on-error:/);
 });
-test('dequeued cleanup uses a separate trusted-base job without executing PR code',()=>{
+test('Licenses retires dead merge queue triggers and cleanup job while keeping independent review',()=>{
  const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\r\n','\n');
- assert.match(licenses,/pull_request_target:\n    branches: \[develop\]\n    types: \[dequeued\]/);
- assert.match(licenses,/format\('queue-cleanup-\{0\}', github.repository_id\)/);
- const cleanup=licenses.slice(licenses.indexOf('\n  cancel-obsolete-queue:\n'));
- assert.match(cleanup,/github.repository_id == '1429751262' && github.event_name == 'pull_request_target'/);
- assert.match(cleanup,/github.event.action == 'dequeued' && github.event.pull_request.base.ref == 'develop' && github.ref == 'refs\/heads\/develop'/);
- assert.match(cleanup,/permissions:\n      contents: read\n      actions: write\n      pull-requests: read/);
- assert.match(cleanup,/ref: \$\{\{ github\.sha \}\}/);
- assert.match(cleanup,/persist-credentials: false/);
- assert.match(cleanup,/run: node scripts\/publish-merge-group\.mjs --cancel-obsolete/);
- assert.doesNotMatch(cleanup,/pull_request\.head|npm ci|persist-credentials: true/);
+ assert.doesNotMatch(licenses,/pull_request_target|merge_group|queue-cleanup|cancel-obsolete-queue|publish-merge-group/);
+ assert.match(licenses,/  independent-ai-review:\n/);
 });
 test('admission implementation always requires Full even with a tiny proven mapping',async()=>{
  const {impact}=await import('../scripts/ci-impact.mjs');
@@ -389,7 +381,7 @@ test('Fast, Windows and POSIX reject incomplete impact even if it emitted a plan
   const js=expression.replace(/^\$\{\{\s*|\s*\}\}$/g,'');
   const invoke=(result,cancelled=false,selected=mode)=>evaluateJobIf(js,{
    cancelled:()=>cancelled,needs:{impact:{result,outputs:{mode:selected}}},
-   inputs:{runner_pool:'hosted'},github:{event_name:'pull_request'}
+   github:{event_name:'pull_request'}
   });
   assert.equal(invoke('success'),true,job+' runs after a successful impact');
   for(const result of ['failure','cancelled','skipped'])assert.equal(invoke(result),false,job+' rejects '+result);

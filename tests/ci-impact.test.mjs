@@ -11,7 +11,7 @@ const event = { eventName: 'pull_request', base: 'develop' };
 const sources = { 'scripts/value.mjs': 'export const value=1;', 'tests/value.test.mjs': 'import {value} from "../scripts/value.mjs";' };
 test('Full and prose routes do not read inputs for an unused test graph', () => {
   const read = () => assert.fail('unused source graph');
-  for (const eventName of ['merge_group', 'push', 'workflow_dispatch'])
+  for (const eventName of ['push', 'workflow_dispatch'])
     assert.equal(impact(['scripts/value.mjs'], read, {...event, eventName}, timing).mode, 'full');
   assert.equal(impact(['scripts/ci-impact.mjs'], read, event, timing).mode, 'full');
   assert.equal(impact(['scripts/value.mjs'], read, {...event, forceFull: true}, timing).mode, 'full');
@@ -60,7 +60,7 @@ test('develop engineering guidance can use the prose route without widening rele
 
 test('admission control changes require Full even with proven tiny affected tests',()=>{
  for(const name of ['independent-ai-review','arm-auto-merge','verify-delivery','pr-quality-evidence','publish-pr-quality',
-  'publish-full-quality','publish-merge-group','merge-queue-admission','merge-queue-policy',
+  'publish-full-quality',
   'ci-impact','ci-fast','ci-timeout-policy','write-ci-receipt','repository-identity']){
   const path=`scripts/${name}.mjs`,input={[path]:'export const value=1;',
    'tests/value.test.mjs':`import {value} from "../${path}";`};
@@ -189,7 +189,7 @@ test('actual required gate commands reject every missing, failed, cancelled or s
   }
 });
 
-test('actual impact CLI routes Full Fast unknown and merge-group through the complete current matrices',()=>{
+test('actual impact CLI routes Full Fast and unknown through the complete current matrices',()=>{
  const root=mkdtempSync(join(tmpdir(),'impact-posix16-')),cli=resolve('scripts/ci-impact.mjs');
  const git=(...args)=>{const result=spawnSync('git',args,{cwd:root,encoding:'utf8'});assert.ifError(result.error);assert.equal(result.status,0,result.stderr);return result.stdout.trim();};
  try{
@@ -197,31 +197,26 @@ test('actual impact CLI routes Full Fast unknown and merge-group through the com
   writeFileSync(join(root,'scripts/ci-test-timings.json'),JSON.stringify(timing));
   writeFileSync(join(root,'docs/CI.md'),'initial\n');
   git('init','--quiet');git('add','.');git('-c','user.name=CI Fixture','-c','user.email=ci@example.invalid','commit','--quiet','-m','initial');
-  const base=git('rev-parse','HEAD'),head='a'.repeat(40),ref='refs/heads/gh-readonly-queue/develop/pr-1-fixture';
+  const base=git('rev-parse','HEAD'),head='a'.repeat(40),ref='refs/heads/develop';
   for(const scenario of [
    {name:'fast',file:'docs/CI.md',mode:'fast'},
    {name:'develop-prose',file:'docs/AGENT_GUIDANCE.md',mode:'fast'},
    {name:'full',file:'scripts/ci-quality-shape.mjs',mode:'full'},
    {name:'unknown',file:'unmapped-input',mode:'full'},
-   {name:'merge-group',mode:'full',eventName:'merge_group'},
   ]){
    git('reset','--hard',base);git('clean','-fd');
    if(scenario.file){writeFileSync(join(root,scenario.file),'changed\n');git('add','.');git('-c','user.name=CI Fixture','-c','user.email=ci@example.invalid','commit','--quiet','-m',scenario.name);}
    // git does not retain empty directories. The real CLI still scans its three source roots.
    for(const dir of ['src/lua','scripts','tests'])mkdirSync(join(root,dir),{recursive:true});
    const eventPath=join(root,'event.json'),output=join(root,'output'),summary=join(root,'summary');
-   const event=scenario.eventName?{action:'checks_requested',merge_group:{head_sha:head,base_sha:base,head_ref:ref,base_ref:'refs/heads/develop'}}:{pull_request:{base:{sha:base,ref:'develop'},head:{sha:head},labels:[]}};
+   const event={pull_request:{base:{sha:base,ref:'develop'},head:{sha:head},labels:[]}};
    writeFileSync(eventPath,JSON.stringify(event));
-   const env={...process.env,GITHUB_EVENT_PATH:eventPath,GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:summary,GITHUB_EVENT_NAME:scenario.eventName??'pull_request',GITHUB_SHA:head,GITHUB_REF:ref,GITHUB_RUN_ID:'7',GITHUB_RUN_ATTEMPT:'1'};
+   const env={...process.env,GITHUB_EVENT_PATH:eventPath,GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:summary,GITHUB_EVENT_NAME:'pull_request',GITHUB_SHA:head,GITHUB_REF:ref,GITHUB_RUN_ID:'7',GITHUB_RUN_ATTEMPT:'1'};
    const actual=spawnSync(process.execPath,[cli],{cwd:root,env,encoding:'utf8'});assert.ifError(actual.error);assert.equal(actual.status,0,scenario.name+': '+actual.stderr);
    const plan=JSON.parse(readFileSync(join(root,'ci-impact.json'),'utf8'));assert.equal(plan.mode,scenario.mode);assert.equal(plan.sha,head);
    const emitted=Object.fromEntries(readFileSync(output,'utf8').trim().split('\n').map(line=>[line.slice(0,line.indexOf('=')),line.slice(line.indexOf('=')+1)]));
    assert.equal(emitted.mode,scenario.mode);assert.deepEqual(JSON.parse(emitted.windows_shards),qualityShardMatrices.windows);assert.deepEqual(JSON.parse(emitted.posix_shards),qualityShardMatrices.posix);
    assert.equal(JSON.parse(emitted.windows_shards).length,18);assert.equal(JSON.parse(emitted.posix_shards).length,16);
-   if(scenario.eventName){
-    writeFileSync(eventPath,JSON.stringify({...event,merge_group:{...event.merge_group,head_sha:'b'.repeat(40)}}));
-    const denied=spawnSync(process.execPath,[cli],{cwd:root,env,encoding:'utf8'});assert.ifError(denied.error);assert.notEqual(denied.status,0);assert.match(denied.stderr,/Invalid native merge group identity/);
-   }
   }
  }finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -59,15 +59,6 @@ function readImpactSources() {
 }
 export function main() {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-  // A merge queue group is a new integration commit, not an ordinary PR.
-  // Require GitHub's exact queue identity and always run the complete suite.
-  if (process.env.GITHUB_EVENT_NAME === 'merge_group') {
-    const group=event.merge_group;
-    if (event.action!=='checks_requested'||group?.base_ref!=='refs/heads/develop'||
-      group?.head_sha!==process.env.GITHUB_SHA||group?.head_ref!==process.env.GITHUB_REF||
-      !/^[0-9a-f]{40}$/.test(group?.base_sha??''))
-      throw Error('Invalid native merge group identity');
-  }
   let changed = [];
   if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
     const base = event.pull_request.base.sha;
@@ -90,7 +81,7 @@ export function main() {
 
 const luaLayer = path => architectureLayers[path.match(/^src\/lua\/([^/]+)\.lua$/)?.[1]];
 const highRisk = (path, release = false) => /^(?:data\/|config\/|\.github\/|package|vendor\/)/.test(path)
-  || /^scripts\/(?:ci-(?:impact|fast|quality-shape|timeout-policy|shards|reviewed-lfs)|publish-(?:full-quality|pr-quality|merge-group)|arm-auto-merge|merge-queue-(?:admission|policy)|pr-quality-evidence|verify-delivery|release-ci|repository-identity|write-ci-receipt|check-pr-history|independent-ai-review)\.mjs$/.test(path)
+  || /^scripts\/(?:ci-(?:impact|fast|quality-shape|timeout-policy|shards|reviewed-lfs)|publish-(?:full-quality|pr-quality)|arm-auto-merge|pr-quality-evidence|verify-delivery|release-ci|repository-identity|write-ci-receipt|check-pr-history|independent-ai-review)\.mjs$/.test(path)
   || !release && path.startsWith('src/lua/') && luaLayer(path) !== 'ui';
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();

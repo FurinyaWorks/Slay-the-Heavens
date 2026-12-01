@@ -14,7 +14,8 @@ test('current control jobs use the existing standard hosted pool after slim acqu
   assert.match(job('check'), /^    needs: \[impact, rules, fast, presentation, engineering-posix\]$/m);
   assert.match(job('engineering-posix'), /^    needs: \[impact, engineering-posix-shards, fast\]$/m);
   const licenses = readFileSync('.github/workflows/licenses.yml', 'utf8').replaceAll('\r\n', '\n');
-  assert.match(job('cancel-obsolete-queue', licenses), /^    runs-on: ubuntu-24\.04$/m);
+  for (const name of ['inventory', 'independent-ai-review'])
+    assert.match(job(name, licenses), /^    runs-on: ubuntu-24\.04$/m);
 });
 
 test('draft Quality is deferred, Ready and integration retain the real gates and deadlines', () => {
@@ -33,13 +34,13 @@ test('draft Quality is deferred, Ready and integration retain the real gates and
       if (['check', 'engineering-posix'].includes(name))
         assert.equal(evaluate(github, () => true), false, name + '/cancelled');
     }
-    for (const event_name of ['merge_group', 'push', 'workflow_dispatch'])
+    for (const event_name of ['push', 'workflow_dispatch'])
       assert.equal(evaluate({event_name, ref: 'refs/heads/develop', event: {}}, () => false), true, name + '/' + event_name);
   }
   assert.match(job('presentation'), /^    if: \$\{\{ !cancelled\(\) && needs\.impact\.result == 'success' \}\}$/m);
   const fast = job('fast');
   assert.match(fast, /^        os: \[ubuntu-24\.04, windows-2025\]$/m);
   assert.match(fast, /^    timeout-minutes: \$\{\{ matrix\.os == 'windows-2025' && 45 \|\| 30 \}\}$/m);
-  assert.match(job('rules'), /timeout-minutes: \$\{\{ inputs\.runner_pool == 'local-special' && 75 \|\| 180 \}\}/);
+  assert.match(job('rules'), /^    timeout-minutes: 180$/m);
   assert.match(job('engineering-posix-shards'), /^    timeout-minutes: 90$/m);
 });

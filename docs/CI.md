@@ -44,7 +44,7 @@ Release Plan 沿用现有[版本规划](versions/GOVERNANCE.md#release-准入)�
 
 Quality 的图片准备与执行共用 `ci-shards.mjs` 计划；独立 LFS 工具仍保留原生 Node 分片诊断接口。只在实际承载 `reviewed-traveler-geo-assets.test.mjs` 的一个 Windows 分片及一个 POSIX 分片准备六图；Licenses 全 inventory 审计另准备一次。新增测试文件会移动分片，选择器不固定分片编号；原生 Node CLI 前后插入探针验证一致。presentation 没有这些图片依赖，不额外拉取。
 
-checkout 默认 skip-smudge，自托管路径也显式禁用自动 smudge。仅显式 `git lfs pull --include=<六精确路径> --exclude=`，不使用 `fetch --all`、目录通配或历史全量拉取；git-lfs 3.6.1 的 pull 只扫描当前引用/index，不读取 fetchRecentAlways 的历史抓取设置。测试同时覆盖被扩大的 recent 配置和缺失的非目标对象。
+checkout 默认 skip-smudge。仅显式 `git lfs pull --include=<六精确路径> --exclude=`，不使用 `fetch --all`、目录通配或历史全量拉取；git-lfs 3.6.1 的 pull 只扫描当前引用/index，不读取 fetchRecentAlways 的历史抓取设置。测试同时覆盖被扩大的 recent 配置和缺失的非目标对象。
 
 使用既有 `github.token` 的只读权限，认证只放 Git 子进程环境，清除原 token 环境项且不回显 Git stderr/headers；不持久保存凭据，不增加工作流写权限。干净runner所需LFS filter仅用本次Git命令的`-c`设置，不修改持久Git配置。沿用本地 `.git/lfs/objects` 缓存及 npm/pip 现有缓存，不新增大型远程 cache。对象已在本地则不重新下载；缺失对象、超预算、OID 变化、错误内容均失败，不静默跳过。
 
@@ -52,9 +52,9 @@ checkout 默认 skip-smudge，自托管路径也显式禁用自动 smudge。仅�
 
 完整执行提速记录、权重来源与实际时长对照见 [TASK-75](backlog-details/TASK-75.md)。权重只改变文件归属，不决定文件是否运行；未测新文件使用正数保守权重，日志输出 `CI_FILE_TIMING` 包含真实文件耗时，后续校准无需选测器。
 
-托管 Windows 的原始 Lua 阶段使用 `--workers 2`，最多同时运行两个独立夹具进程。每个进程仍调用原同步 `runLua`，保留原超时和输出上限，失败后继续其余文件并使汇总失败。输出按完整夹具缓冲后写入，便于核对无重漏。本地默认及 `local-special` 使用 1 个 Lua worker。Lua 分片仍以 JS 分配负载作为初始权重，保留原有 Runner 矩阵和 required checks。
+托管 Windows 的原始 Lua 阶段使用 `--workers 2`，最多同时运行两个独立夹具进程。每个进程仍调用原同步 `runLua`，保留原超时和输出上限，失败后继续其余文件并使汇总失败。输出按完整夹具缓冲后写入，便于核对无重漏。本地默认使用 1 个 Lua worker。Lua 分片仍以 JS 分配负载作为初始权重，保留原有 Runner 矩阵和 required checks。
 
-GitHub 托管 Full 的 JS 分片可将文件划为两组，在隔离的检出内分别逐文件串行，最后合并计时记录。本地和自托管执行沿用单组。原分片清单中的每个文件执行一次，沿用作业时限和测试失败语义。
+GitHub 托管 Full 的 JS 分片可将文件划为两组，在隔离的检出内分别逐文件串行，最后合并计时记录。本地执行沿用单组。原分片清单中的每个文件执行一次，沿用作业时限和测试失败语义。
 
 原始Lua的双进程只用于历史实测不足10秒的短夹具；达到10秒或未测的新夹具独占执行，再启动短夹具池。分片将独占夹具按占用两个潜在槽位计费。
 

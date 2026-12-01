@@ -567,7 +567,7 @@ test('normal delivery includes the current complete hosted Quality matrices',()=
   // Windows checkout can use CRLF; enforce the same complete job contract for both forms.
   for(const newline of ['\n','\r\n']) {
     const workflow=source.replaceAll('\n',newline).replaceAll('\r\n','\n');
-    assert.ok(workflow.includes("shard: ${{ fromJSON(inputs.runner_pool == 'local-special' && '[1]' || needs.impact.outputs.windows_shards) }}"));
+    assert.ok(workflow.includes('shard: ${{ fromJSON(needs.impact.outputs.windows_shards) }}'));
     assert.ok(workflow.includes('shard: ${{ fromJSON(needs.impact.outputs.posix_shards) }}'));
     for(const platform of ['windows','posix'])assert.ok(workflow.includes(`${platform}_shards: \${{ steps.plan.outputs.${platform}_shards }}`));
     const impactSource=readFileSync('scripts/ci-impact.mjs','utf8');

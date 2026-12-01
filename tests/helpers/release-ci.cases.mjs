@@ -128,7 +128,7 @@ test('freeze refuses failed cancelled or foreign runs and never silently restart
 test('freeze dispatches once only when the exact Release candidate has no registered run',async()=>{
  const {f,calls,read}=freezeFixture();f.run=null;
  assert.equal((await freezeReleaseFull(repo,branch,sha,read,proof)).state,'requested');
- assert.deepEqual(posts(calls),[{path:`/repos/${repo}/actions/workflows/quality.yml/dispatches`,body:{ref:branch,inputs:{runner_pool:'hosted'}}}]);
+ assert.deepEqual(posts(calls),[{path:`/repos/${repo}/actions/workflows/quality.yml/dispatches`,body:{ref:branch}}]);
 });
 
 test('freeze rereads pending registration and moving HEAD without duplicate dispatch',async()=>{

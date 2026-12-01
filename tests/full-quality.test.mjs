@@ -8,7 +8,7 @@ import {currentFullQualityJobs,qualityWorkflowPath} from '../scripts/verify-deli
 import {qualityShardJobs} from '../scripts/ci-quality-shape.mjs';
 import {spawnSync} from 'node:child_process';
 test('pre-install CI status publishers load without npm packages',()=>{
- const urls=['publish-full-quality.mjs','publish-pr-quality.mjs','publish-merge-group.mjs'].map(name=>new URL('../scripts/'+name,import.meta.url).href);
+ const urls=['publish-full-quality.mjs','publish-pr-quality.mjs'].map(name=>new URL('../scripts/'+name,import.meta.url).href);
  const program=`import {registerHooks} from 'node:module';
  registerHooks({resolve(specifier,context,next){if(!specifier.startsWith('node:')&&!specifier.startsWith('.')&&!specifier.startsWith('/')&&!specifier.startsWith('file:'))throw Error('pre-install package dependency: '+specifier);return next(specifier,context);}});
  for(const url of ${JSON.stringify(urls)})await import(url);console.log('pre-install-load-ok');`;
