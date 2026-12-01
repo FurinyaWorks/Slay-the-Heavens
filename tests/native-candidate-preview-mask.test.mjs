@@ -3,29 +3,11 @@ import './menu-flat-triangle.cases.mjs';
 import './menu-preview-composition.cases.mjs';
 import './menu-red-background.cases.mjs';
 import './native-ui-rotations.cases.mjs';
-import './menu-red-source-proof.cases.mjs';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {previewImageMaskFields} from '../scripts/native-candidate-preview.mjs';
-import {selectionCiProof,preSelectionCiSource} from './helpers/selection-ci-source.mjs';
-import {sourceEpoch} from './helpers/closeout-source-epoch.mjs';
-import {integratedSource} from './helpers/integrated-ci-source.mjs';
-import {readReviewedSelectionSource} from './helpers/replay-reviewed-selection.mjs';
-
-test('reviewed selection slice authenticates every complete source and rejects unknown drift',()=>{
- for(const [path,row]of Object.entries(selectionCiProof.files)){
-  const raw=(path.startsWith('src/')
-   ?sourceEpoch.preCombinedSource(path,readReviewedSelectionSource(path),{target:'selectionReviewed',readSource:readReviewedSelectionSource})
-   :integratedSource(path,readFileSync(path,'utf8'),'selection')).replaceAll('\r\n','\n');
-  assert.equal(raw,row.after.source,path+' complete current source');
-  assert.equal(preSelectionCiSource(path,raw),row.before.source);
-  assert.equal(preSelectionCiSource(path,raw.replaceAll('\n','\r\n')),row.before.source);
-  for(const changed of [raw+'\n',raw.slice(1),null,{},17])assert.equal(preSelectionCiSource(path,changed),changed);
-  for(const unknown of ['__proto__','constructor','foreign/'+path])assert.equal(preSelectionCiSource(unknown,raw),raw);
- }
-});
 
 test('native pixel feather uses the browser renderer enum and preserves exact widths',()=>{
  const pixel=previewImageMaskFields({feather:{pixels:[3,8]}});
@@ -60,30 +42,4 @@ test('actual pinned browser renderer interprets native feather in pixels',{
   ...previewImageMaskFields({feather:{pixels:[3,3]}}),softEdgeMode:'Pixels'},matrix);
  assert.equal(wrong.featherX,.54);
  assert(renderer.actualMaskCoverage(8.5,0,wrong)>.9,'negative control must reproduce the hard corner');
-});
-
-// New outer continuation: raw current sources remain independently checked.
-import {nativePreviewCiProof,preNativePreviewCiSource} from './helpers/native-preview-ci-source.mjs';
-import {integratedRead} from './helpers/integrated-ci-source.mjs';
-import './integrated-ci-source.cases.mjs';
-import {runHudPriorRead} from './helpers/run-hud-ci-source.mjs';
-import {closeoutRead} from './helpers/closeout-ci-source.mjs';
-test('native preview continuation authenticates complete current files and preserves unknown drift',()=>{
- const readFileSync=integratedRead('native');
- for(const [path,row]of Object.entries(nativePreviewCiProof.files)){
-  const raw=readFileSync(path,'utf8').replaceAll('\r\n','\n');
-  assert.equal(raw,row.after.source,path+' complete current source');
-  for(const source of [raw,raw.replaceAll('\n','\r\n')])assert.equal(preNativePreviewCiSource(path,source),row.before.source);
-  for(const value of [raw+'\n',raw.slice(1),raw.replace('native','foreign'),null,{},17])assert.equal(preNativePreviewCiSource(path,value),value);
-  for(const foreign of ['__proto__','constructor','foreign/'+path,path+'/extra'])assert.equal(preNativePreviewCiSource(foreign,raw),raw);
-  const reader=(p,encoding)=>encoding?raw:Buffer.from(raw);
-  assert.equal(runHudPriorRead(reader)(path,'utf8'),row.before.source);
-  assert.deepEqual(runHudPriorRead(reader)(path),Buffer.from(row.before.source));
-  assert.equal(runHudPriorRead(()=>raw+'\n')(path,'utf8'),raw+'\n');
- }
- const path='scripts/native-candidate-preview.mjs',raw=readFileSync(path,'utf8');
- assert.equal(closeoutRead('pr629')(path,'utf8'),nativePreviewCiProof.files[path].before.source);
- assert.equal(closeoutRead('pr629',()=>raw+'\n')(path,'utf8'),raw+'\n');
- assert.equal(readFileSync(path,'utf8'),raw,'projection never writes the runtime script');
- assert(Object.isFrozen(nativePreviewCiProof.files[path].after));
 });

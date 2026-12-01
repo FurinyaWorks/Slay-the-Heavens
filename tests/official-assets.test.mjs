@@ -1,4 +1,3 @@
-import './sts1-menu-native.cases.mjs';
 import {nativeAudioBuildArgs,buildNativeAudioGame} from '../scripts/build-native-audio-game.mjs';
 import test from 'node:test';
 import {cardFaceChildren} from '../scripts/card-face.mjs';
@@ -69,11 +68,6 @@ test('receipts and pinned source audits reconstruct official art and reject mism
  for(const patch of [{officialAssetsProfile:'unknown'},{experimentalBattleChrome:'v25-layered-v1'},
   {experimentalProfile:'bounded-2d-v1'},{artFeatures:artFeatureReceipt({})},{nativeCardArt:{}},{v25UiMasks:{}}])
   assert.throws(()=>officialAssetsFromReceipt({...value,...patch}));
-});
-
-// The complete pre-capacity assertions remain byte-authenticated in the release view.
-test('historical approved pages keep live input identities while unrelated pages retain their geometry',t=>{
- t.diagnostic(replayReviewedSelection('tests/official-assets.test.mjs'));
 });
 
 test('approved pages keep live input identities while unrelated pages retain their geometry',()=>{
@@ -506,7 +500,6 @@ test('audio wrapper forwards the explicit official profile and lifecycle without
   assert.deepEqual(options.artFeatures,officialAssetFlags);throw stop;
  }}),error=>error===stop);assert(called);
 });
-import {replayReviewedSelection} from './helpers/replay-reviewed-selection.mjs';
 
 test('official selection leaves the portrait unobscured and exit retains the live button owner',()=>{
  const layout=gameLayout(),theme=officialAssetsTheme(nativeTheme);

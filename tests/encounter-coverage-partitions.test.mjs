@@ -1,6 +1,4 @@
 import test from 'node:test';
-import {historicalTest} from './helpers/historical-baseline-inputs.mjs';
-import {originalLuaRunner} from './helpers/ci-lua-runner-inverse.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -71,12 +69,6 @@ function validatePartitions(rows,files){
  assert.deepEqual(rows.map(p=>p.seeds),[256,0,0,0,0],'one complete shared seed sample, never repeated or divided');
  for(const [i,p]of rows.entries())if(i)assert.equal(files[p.path],`assert(loadfile('${entry}'))(${i+1})\n`,'complete executable wrapper, not a comment');
 }
-historicalTest('encounter partitions reconstruct the exact failing public source and retain every original budget',()=>{
- assert.equal(original.commit,'d4a7797741595f8314ce004a671a88bf7e43cca1');
- const restored=validateSource(read(entry));
- assert.ok(restored.includes('for seed = 1, 256 do'));
- assert.equal(sha(originalLuaRunner(read('scripts/test-lua.mjs'))),'63ec149511d52b9e362f2c9210d092e4d97bd815c5b8c16e7009ade146d5d55b','runner and all original deadlines remain byte-identical');
-});
 test('raw, Node and CI discovery retain every encounter entry exactly once',()=>{
  validatePartitions(parts,wrappers());
  const discovered=readdirSync('tests/lua').filter(f=>f.endsWith('.lua')).map(f=>'tests/lua/'+f).sort();

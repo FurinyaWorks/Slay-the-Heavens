@@ -128,6 +128,15 @@ local function bindDeckEntry(platform,self,box,clickEvent,owner,action,visible)
     end)
 end
 
+local function isCommandCovered(platform,self,characterAction,kind)
+    if not Pointer.blocked(platform) then return false end
+    local gate=self.pageReveal
+    return not (characterAction and kind~='character_confirm' and kind~='character_deck'
+        and gate and gate:allowsCharacterEdit())
+end
+
+local function touchId(event) return event and event.touchId end
+
 function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
     local function bind(box, kind, action, enabled, potionSlot)
             local hit = kind=='run_dismiss' and box or box:GetChild("hit")
@@ -192,12 +201,7 @@ function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
                 if mapReturn then return M.mapReturnAvailable(self) end
                 return runMenuAvailable()
             end
-            local function covered()
-                if not Pointer.blocked(platform) then return false end
-                local gate=self.pageReveal
-                return not (characterAction and kind~='character_confirm' and kind~='character_deck'
-                    and gate and gate:allowsCharacterEdit())
-            end
+            local function covered() return isCommandCovered(platform,self,characterAction,kind) end
             local function available()
                 if covered() then return false end
                 if self.prologue and self.prologue:covering() then return false end
@@ -224,7 +228,7 @@ function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
                     and currentReward(token)
                     and (not mapContext or currentMapReturn(token))
             end
-            local function touch(event) return event and event.touchId end
+            local touch = touchId
             if not outsideMenu then bindV25Hover(box,hit,cursor,available,platform.color) end
             local function paintPointer(event,enabledNow)
                 if not outsideMenu then V25View.pointer(box,event,enabledNow,platform.color) end

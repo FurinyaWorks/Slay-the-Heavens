@@ -5,16 +5,12 @@ import {readFileSync,mkdirSync,writeFileSync,appendFileSync,mkdtempSync} from 'n
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {basename} from 'node:path';
-import {actorPresenceBefore} from './epochs/actor/tests/helpers/actor-presence-source-inverse.mjs';
 import {installLuaGraphObserver} from './lua-graph-observer.mjs';
 import {luaString} from '../../scripts/build-lua-data.mjs';
 import {generatedRuntimeModules} from '../../scripts/build-native-candidate.mjs';
 const require=createRequire(import.meta.url);
 const {lua,lauxlib,lualib,to_luastring,to_jsstring}=require('fengari');
 export const presenceHash=value=>createHash('sha256').update(value).digest('hex');
-export function frozenPresenceSources(){return actorPresenceBefore;}
-// Fresh VM and complete independent old graph. Generated data is deliberately
-// the same input on both sides; unknown handwritten imports cannot fall through.
 export function actorPresenceVm(variant,fixture,{prelude='',trace=false,mutation}={}){
  const L=lauxlib.luaL_newstate();lualib.luaL_openlibs(L);
  const graphs=[],logs=[],loaded=[];let bytes=0;
@@ -24,17 +20,11 @@ export function actorPresenceVm(variant,fixture,{prelude='',trace=false,mutation
  lua.lua_pushcfunction(L,L=>{logs.push(to_jsstring(lauxlib.luaL_tolstring(L,1)));return 0;});lua.lua_setglobal(L,to_luastring('print'));
  lua.lua_pushcfunction(L,L=>{loaded.push(to_jsstring(lauxlib.luaL_checkstring(L,1)));return 0;});lua.lua_setglobal(L,to_luastring('PRESENCE_LOADED'));
  let source="package.path='tests/lua/?.lua;src/lua/?.lua;build/lua/?.lua;'..package.path;\n";
- const files=variant==='before'?frozenPresenceSources().files:{};
  const generated={};
  for(const name of Object.keys(generatedRuntimeModules)){
   const value=readFileSync(`build/lua/${name}.lua`,'utf8').replaceAll('\r\n','\n');
   generated[name]=presenceHash(value);
   source+=`package.preload[${luaString(name)}]=assert(load(${luaString(value)},${luaString('@build/lua/'+name+'.lua')}));\n`;
- }
- for(const [name,file]of Object.entries(files))source+=`package.preload[${luaString(name)}]=assert(load(${luaString(file.source)},${luaString('@'+file.path)}));\n`;
- if(variant==='before'){
-  const names=[...Object.keys(files),...Object.keys(generated)];
-  source+=`do local allowed={${names.map(n=>`[${luaString(n)}]=true`).join(',')}};local original=require;require=function(name)if type(name)=='string'and name:match('^abyss_')then assert(allowed[name],'PRESENCE_FROZEN_UNKNOWN '..name)end;local value=original(name);PRESENCE_LOADED(name);return value end end\n`;
  }
  if(mutation)source+=`package.preload[${luaString(mutation.name)}]=assert(load(${luaString(mutation.source)},${luaString('@src/lua/'+mutation.name+'.lua')}));\n`;
  source+=prelude+'\n';

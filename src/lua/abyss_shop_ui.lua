@@ -372,16 +372,16 @@ function M.new(controller, ui)
         if not q or q.category~='cards' then return end
         local face=cardFaces[q.slot]
         local box,definition=face.box,face.definition
-        local function current()
+        local function slotCurrent()
             return bound==binding and self.actions==binding.actions and ui.live(box)
         end
-        if not CardSkin.paintFocus(box,definition,selected,ui.tint,current) and current() then
+        if not CardSkin.paintFocus(box,definition,selected,ui.tint,slotCurrent) and slotCurrent() then
             local border=box:GetChild('border')
-            if current() and ui.live(border) then
+            if slotCurrent() and ui.live(border) then
                 ui.tint(border,selected and C.goldBright or face.dim and C.line or C.rarity[definition.rarity] or C.line)
             end
         end
-        if current() then selectedCards[q.slot]=selected end
+        if slotCurrent() then selectedCards[q.slot]=selected end
     end
 
     local function refreshFocus(previous)

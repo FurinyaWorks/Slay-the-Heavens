@@ -282,7 +282,7 @@ test('short-branch start holds blocked dependencies even with a valid branch pla
   assert.match(allowed.stdout,/^ALLOW TASK-25\n/);
 });
 
-test('short-branch start defaults to origin and verifies explicitly selected Forks',t=>{
+test('short-branch start enforces primary origin remote and rejects fork remotes',t=>{
   const root=fixture(t);
   writeTask(root,'TASK-25','To Do');
   const {base,git,run}=developmentFixture(root);
@@ -295,15 +295,18 @@ test('short-branch start defaults to origin and verifies explicitly selected For
     const branch=type+'/one-caller';
     assert.ok(code(0,'--branch',branch).includes('Development branch: origin/'+branch));
   }
-  assert.ok(code(0,'--branch','fix/one-caller','--remote','fork-b').includes('Develop base: '+base));
+  assert.ok(code(0,'--branch','fix/one-caller').includes('Develop base: '+base));
+  assert.match(code(1,'--branch','fix/one-caller','--remote','fork-a'),/Develop from the primary origin remote\./);
+  assert.match(code(1,'--branch','fix/one-caller','--remote','fork-b'),/Develop from the primary origin remote\./);
   assert.match(code(1,'--branch','hotfix/emergency'),/emergency Release Hotfix procedure/);
   assert.match(code(1,'--branch','feature/bad..name'),/valid Git branch name/);
   assert.match(code(1),/--branch/);
-  git('remote','set-url','--push','fork-a','https://github.com/FurinyaWorks/Slay-the-Heavens.git');
-  assert.match(code(1,'--branch','test/one-caller','--remote','fork-a'),/exactly one push URL/);
-  git('remote','set-url','--push','fork-a','https://github.com/FurinyaDev/Slay-the-Heavens-Fork-A.git');
-  git('remote','set-url','--add','--push','fork-a','https://github.com/FurinyaWorks/Slay-the-Heavens.git');
-  assert.match(code(1,'--branch','docs/one-caller','--remote','fork-a'),/exactly one push URL/);
+  git('remote','set-url','--push','origin','https://github.com/FurinyaDev/Slay-the-Heavens-Fork-A.git');
+  assert.match(code(1,'--branch','test/one-caller'),/exactly one push URL/);
+  git('remote','set-url','--push','origin','https://github.com/FurinyaWorks/Slay-the-Heavens.git');
+  git('remote','set-url','--add','--push','origin','https://github.com/FurinyaDev/Slay-the-Heavens-Fork-A.git');
+  assert.match(code(1,'--branch','docs/one-caller'),/exactly one push URL/);
+  git('config','--unset-all','remote.origin.pushurl');
   git('update-ref','-d','refs/remotes/origin/develop');
-  assert.match(code(1,'--branch','perf/one-caller','--remote','fork-b'),/Fetch origin\/develop/);
+  assert.match(code(1,'--branch','perf/one-caller'),/Fetch origin\/develop/);
 });

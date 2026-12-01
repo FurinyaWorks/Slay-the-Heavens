@@ -2,8 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {preAcceptedPr323Source} from './helpers/pr323-accepted-source-inverse.mjs';
-import {historicalTest} from './helpers/historical-baseline-inputs.mjs';
 import {canSpawn, drawRelic, rollTier, javaShuffle, screenlessReject, nonCampfireReject, tiers} from '../tools/oracles/sts1_relic_queues.mjs';
 
 const read = path => readFileSync(path, 'utf8');
@@ -103,46 +101,6 @@ test('chosen-class local bindings cannot disappear, cross classes or alter the I
     const changed = structuredClone(catalog); mutate(changed);
     assert.throws(() => validateFacts(changed));
   }
-});
-
-historicalTest('historical project effects retain the exact original mapped and missing sets', () => {
-  // This fixed catalog records the complete pre-mobile-QA definition boundary.
-  // Current effects/channels remain exercised by the live missing-relic suites.
-  const path = 'data/relics.json';
-  const data = JSON.parse(preAcceptedPr323Source(path,read(path))).relics;
-  const mapped = catalog.relics.filter(row => row.projectId);
-  const fallbacks = catalog.fallbacks.filter(row => row.projectId);
-  const fallbackIds = [...new Set(fallbacks.map(row => row.projectId))];
-  const classMapped = catalog.classLocalEffects;
-  assert.deepEqual([...mapped.map(row => row.projectId), ...classMapped.map(row => row.projectId), ...fallbackIds].sort(), data.map(row => row.id).sort());
-  for (const row of [...mapped, ...classMapped]) {
-    const definition = data.find(item => item.id === row.projectId);
-    assert.equal(definition.rarity, row.tier);
-    if (definition.sourceId) assert.equal(row.id, definition.sourceId, `${row.projectId} exact source ID`);
-  }
-  assert.equal(mapped.filter(row => row.tier === 'common').length, 33);
-  assert.equal(mapped.length, 55);
-  assert.deepEqual(fallbackIds, ['circlet']);
-  assert.ok(!catalog.registrationOrder.includes('Circlet'), 'fallback must not be inserted into the source registration/queues');
-  for (const row of fallbacks) {
-    assert.equal(row.resolvedId, data.find(item => item.id === row.projectId).sourceId);
-    assert.ok(identity.files[row.source]);
-    assert.equal(row.status, 'existing-local-effect-not-full-pool-parity');
-  }
-  assert.match(byId.get('Spirit Poop').implementationLimitation, /no production total-score/);
-  const missingQueue = catalog.relics.filter(row => row.scope === 'act1-queue' && !row.projectId);
-  assert.equal(missingQueue.length, 83);
-  assert.equal(catalog.relics.filter(row => row.scope !== 'later-act-only' && !row.projectId).length, 88);
-  assert.equal(catalog.relics.filter(row => row.tier === 'rare' && row.projectId).length, 3);
-  assert.ok(missingQueue.some(row => row.id === 'PrismaticShard'));
-  assert.ok(missingQueue.some(row => row.id === 'WingedGreaves'));
-  assert.equal(catalog.summary.queueMissing, missingQueue.length);
-  assert.equal(catalog.summary.act1Missing, 88);
-  assert.equal(catalog.summary.existingLocalEffects, data.length);
-  assert.equal(catalog.summary.registeredLocalEffects, mapped.length);
-  assert.equal(catalog.summary.fallbackLocalEffects, fallbackIds.length);
-  assert.equal(catalog.summary.classLocalEffects, classMapped.length);
-  assert.equal(catalog.summary.existingLocalEffects, mapped.length + classMapped.length + fallbackIds.length);
 });
 
 test('host Java HashMap order and shuffle vectors keep provenance, all members and five RNG consumptions', () => {

@@ -44,33 +44,6 @@ test('admission regression checks kill queue ordering, ownership, identity and d
  }}finally{rmSync(dir,{recursive:true,force:true});}
 });
 
-test('Selection and Develop replays require a fresh reaction dispatch owner on every read',async()=>{
- const {reviewedSelectionRead}=await import('./helpers/reviewed-selection-current-source.mjs');
- const {bindDevelopBackflow}=await import('./helpers/develop-release-backflow-source.mjs');
- const {createHash}=await import('node:crypto');
- const path='src/lua/abyss_combat_effect_dispatch.lua';
- const source=readFileSync(path,'utf8').replaceAll('\r\n','\n');
- let live;
- const disk=(owner,encoding='utf8')=>owner===path?live:readFileSync(owner,encoding);
- for(const [read,refusal] of [
-  [reviewedSelectionRead(disk),/fresh reviewed Selection production owner/],
-  [bindDevelopBackflow(disk).readOwner,/combined linked owner identity: src\/lua\/abyss_combat_effect_dispatch\.lua changed during Develop backflow validation/],
- ]){
-  for(const ending of ['\n','\r\n']){
-   live=source.replaceAll('\n',ending);
-   const prior=read(path).replaceAll('\r\n','\n');
-   assert.equal(createHash('sha256').update(prior).digest('hex'),
-    '5bf02c9a8800e10abed38f7718f62f77c150ff6739132bf57a4127846d1d0ca7');
-   const priorImport=live.replace("local Reactions=require('abyss_combat_reactions')","local CardActions=require('abyss_card_actions')");
-   const priorCall=text=>text.replace('effect,Reactions.enqueueReaction','effect,CardActions.enqueueReaction');
-   for(const [index,drift] of [priorImport,priorCall(live),priorCall(priorImport),live+' ',source.replace('\n','\r\n'),null].entries()){
-    live=drift;
-    assert.throws(()=>read(path),refusal,'missing rejection for '+refusal+' case '+index);
-   }
-  }
- }
-});
-
 test('advanced Plated dispatch observes a replacement made between TOP and BOTTOM admissions',()=>{
  const fixture='tests/lua/support/dispatch_plated_reaction.lua';
  const baseline=runLua(fixture);

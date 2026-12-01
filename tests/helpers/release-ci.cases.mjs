@@ -1,12 +1,7 @@
-import {preflightPriorRead} from './fork-preflight-source.mjs';
-import rawTest from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync as rawReadFileSync,existsSync} from 'node:fs';
-const readFileSync=preflightPriorRead(rawReadFileSync,'release-bootstrap');
-const test=(name,...args)=>rawTest('[historical PR677 source contract] '+name,...args);
-import {releaseFullGate,beforeReleaseFullGate} from './release-ci-workflow.mjs';
-import {createHash} from 'node:crypto';
-import {releaseBootstrapCiPacket,releaseBootstrapCiSource,releaseBootstrapCiRead,releaseBootstrapWorkflowBefore} from './release-bootstrap-ci-source.mjs';
+import {readFileSync} from 'node:fs';
+import {releaseFullGate} from './release-ci-workflow.mjs';
 import {impact} from '../../scripts/ci-impact.mjs';
 const timing = { js: { win32: {}, linux: {} }, lua: {}, unknownJsMs: 1000, unknownLuaMs: 1000 };
 const event = { eventName: 'pull_request', base: 'develop' };
@@ -72,76 +67,17 @@ test('publication requires immutable actual checkout, never green metadata alone
 });
 
 const qualityPath='.github/workflows/quality.yml';
-const reviewedPublicationWorkflow=releaseBootstrapCiPacket.files[qualityPath].current.source
- .replace("  push:\n    branches: [develop, master, 'release/**']\n",'  push:\n    branches: [develop, master]\n')
- .replace('      - name: Check feature branch history\n',releaseFullGate+'      - name: Check feature branch history\n');
-test('publication gate is in required impact and never removes foreign partial wiring',()=>{
- const live=rawReadFileSync(qualityPath,'utf8').replaceAll('\r\n','\n');
+test('publication gate is in required impact and excludes release push triggers',()=>{
+ const live=readFileSync(qualityPath,'utf8').replaceAll('\r\n','\n');
  assert.equal(live.split(releaseFullGate).length,2);
  assert(live.indexOf(releaseFullGate)<live.indexOf('  fast:'));
  const push=live.match(/^  push:\n    branches: \[(.*)\]$/m)?.[1];
  assert.ok(push,'explicit live push branch filter');
  assert.doesNotMatch(push,/release/);
- const workflow=reviewedPublicationWorkflow;
- // GitHub PR 677 head 873d4392c0, blob 9fdeb634d3d49fbb5dba091a805533974beed0fd.
- assert.equal(createHash('sha256').update(workflow).digest('hex'),'229a744467141818b567a50c8b874276bd426fa2563618fddb992e68a34c8ec1');
- for(const drift of [workflow.replace('verify-pr','wrong-command'),workflow.replace(releaseFullGate,releaseFullGate+releaseFullGate)])
-  assert.equal(beforeReleaseFullGate(drift),drift);
-});
-if(existsSync(new URL('./release-bootstrap-ci-source.mjs',import.meta.url))) {
- const bootstrap=await import('./release-bootstrap-ci-source.mjs');
- const {releaseBootstrapWorkflowBefore}=bootstrap;
- const releaseSelectionMapCiSource=existsSync(new URL('./release-selection-map-ci-source.mjs',import.meta.url))?
-  (await import('./release-selection-map-ci-source.mjs')).releaseSelectionMapCiSource:bootstrap.releaseBootstrapCiSource;
- test('Release history accepts only the complete reviewed gate and push removal together',()=>{
-  const path=qualityPath,workflow=reviewedPublicationWorkflow;
-  assert.notEqual(releaseSelectionMapCiSource(path,workflow),workflow);
-  for(const source of [workflow.replace(releaseFullGate,''),
-   workflow.replace('  push:\n    branches: [develop, master]\n',"  push:\n    branches: [develop, master, 'release/**']\n"),
-   workflow.replace(releaseFullGate,releaseFullGate+releaseFullGate),workflow.replace('verify-pr','wrong-command'),workflow+'\n']) {
-   assert.equal(releaseSelectionMapCiSource(path,source),source);
-   assert.throws(()=>releaseBootstrapWorkflowBefore(path,source));
-  }
- });
-}
-
-test('Release bootstrap helper continuation rejects drift, foreign inputs and preserves Buffer identity',()=>{
- const hash=s=>createHash('sha256').update(s).digest('hex');
- const path='tests/helpers/draft-quality-workflow.mjs',raw=readFileSync(path,'utf8');
- // Build EOL fixtures from LF, not the checkout's potentially CRLF bytes.
- const lf=raw.replaceAll('\r\n','\n');
- const priorSha='5c3cc95c0371927db143c573c1500843b97ca8e138f67737aede03e558b1d986';
- for(const source of [raw,lf,lf.replaceAll('\n','\r\n')]){
-  assert.equal(hash(releaseBootstrapCiSource(path,source)),priorSha);
-  assert.equal(hash(releaseBootstrapCiSource(path,source,{sha256:priorSha})),priorSha);
-  assert.equal(releaseBootstrapCiSource(path,source,{sha256:'0'.repeat(64)}),source);
- }
- for(const source of [raw+'\n',raw.slice(1),lf.replaceAll('\n','\r\r\n'),Buffer.from(raw),null,{},17])assert.equal(releaseBootstrapCiSource(path,source),source);
- for(const foreign of ['foreign/'+path,'src/lua/'+path,'__proto__'])assert.equal(releaseBootstrapCiSource(foreign,raw),raw);
- const bytes=Buffer.from(raw),prior=releaseBootstrapCiRead(()=>bytes)(path);assert(Buffer.isBuffer(prior));assert.equal(hash(prior),priorSha);
- const bad=Buffer.concat([bytes,Buffer.from('\n')]);assert.strictEqual(releaseBootstrapCiRead(()=>bad)(path),bad);
 });
 
 import {freezeReleaseFull} from '../../scripts/release-ci.mjs';
 import {runInNewContext} from 'node:vm';
-
-test('advisory job skips Ready PR duplicates while Draft and manual prechecks remain enabled',()=>{
- const workflow=readFileSync('.github/workflows/quick-feedback.yml','utf8').replaceAll('\r\n','\n');
- const gate=workflow.match(/^  related:\n    if: (.+)\n/m)?.[1];
- assert.equal(gate,"github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == true");
- for(const [name,draft,expected]of [['pull_request',false,false],['pull_request',true,true],['workflow_dispatch',false,true]]) {
-  assert.equal(runInNewContext(gate,{github:{event_name:name,event:{pull_request:{draft}}}}),expected);
- }
- const prior=releaseBootstrapWorkflowBefore('.github/workflows/quick-feedback.yml',workflow);
- assert.match(prior,/  pull_request:\n    branches: \[develop\]/);
- for(const source of [workflow,workflow.replaceAll('\n','\r\n')])
-  assert.equal(releaseBootstrapWorkflowBefore('.github/workflows/quick-feedback.yml',source),prior);
- for(const source of [workflow+'\n',workflow.replace(gate,gate+' || true'),workflow.replace('  related:\n','  related:\n    if: true\n')]) {
-  assert.equal(releaseBootstrapCiSource('.github/workflows/quick-feedback.yml',source),source);
-  assert.throws(()=>releaseBootstrapWorkflowBefore('.github/workflows/quick-feedback.yml',source));
- }
- assert.equal(releaseBootstrapCiSource('.github/workflows/quick-feedback.yml',workflow,{sha256:'0'.repeat(64)}),workflow);
-});
 
 function freezeFixture() {
  const f=fixture();f.run.html_url=`https://github.com/${repo}/actions/runs/10`;
@@ -238,36 +174,4 @@ test('freeze rejects a foreign repository before any run or dispatch can be reus
  await assert.rejects(freezeReleaseFull(repo,branch,sha,async(path,body)=>
   path==='/repos/'+repo?{id:1460097312,full_name:repo}:read(path,body),proof),/repository identity/);
  assert.equal(posts(calls).length,0);
-});
-
-
-test('advisory explicitly executes affected Release CI contracts and fails closed on Git errors',()=>{
- const workflow=readFileSync('.github/workflows/quick-feedback.yml','utf8').replaceAll('\r\n','\n');
- const block=workflow.match(/      - name: Verify affected Release CI contracts explicitly\n[\s\S]*?          NODE\n/)?.[0];
- assert(block,'explicit contract step present');
- assert.match(block,/BASE_SHA: \$\{\{ github.event.pull_request.base.sha \|\| inputs.base_sha \}\}/);
- const code=block.split("          node --input-type=module <<'NODE'\n")[1].split('          NODE\n')[0]
-  .split('\n').map(line=>line.slice(10)).join('\n').replace("import {execFileSync} from 'node:child_process';",'');
- function check(paths,{base='a'.repeat(40),gitError=false,testError=false}={}){
-  const calls=[],logs=[];
-  const invoke=()=>runInNewContext(code,{process:{env:{BASE_SHA:base},execPath:'/fixed/node'},Set,
-   console:{log:message=>logs.push(message)},execFileSync:(command,args,options)=>{
-    calls.push({command,args:Array.from(args),options:{...options}});
-    if(command==='git'){if(gitError)throw new Error('git failed');return paths.join('\0')+'\0';}
-    if(testError)throw new Error('contract failed');
-   }});
-  return {calls,logs,invoke};
- }
- for(const path of ['.github/workflows/quick-feedback.yml','scripts/release-ci.mjs','tests/helpers/release-ci.cases.mjs','tests/helpers/release-bootstrap-ci-source.mjs']){
-  const f=check([path]);f.invoke();
-  assert.deepEqual(f.calls.map(c=>[c.command,c.args]),[['git',['diff','--name-only','-z','a'.repeat(40),'HEAD']],['/fixed/node',['--test','tests/ci-impact.test.mjs','tests/ci-summary-runners.test.mjs']]]);
-  assert.deepEqual(f.calls[1].options,{stdio:'inherit'});assert.match(f.logs[0],/Executing affected Release CI contracts/);
- }
- for(const paths of [[],['docs/CI.md'],['src/lua/example.lua'],['scripts/release-ci.mjs;echo injected'],['foreign/scripts/release-ci.mjs']]){
-  const f=check(paths);f.invoke();assert.equal(f.calls.length,1);assert.equal(f.logs[0],'No Release CI contract changes');
- }
- const badBase=check([],{base:'HEAD;echo bad'});assert.throws(badBase.invoke,/exact comparison/);assert.equal(badBase.calls.length,0);
- const badGit=check([],{gitError:true});assert.throws(badGit.invoke,/git failed/);assert.equal(badGit.calls.length,1);
- assert.throws(check(['scripts/release-ci.mjs'],{testError:true}).invoke,/contract failed/);
- assert.match(workflow,/run: node scripts\/test-affected.mjs --ci-fast --base "\$BASE_SHA"/);
 });

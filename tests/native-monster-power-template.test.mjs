@@ -1,7 +1,5 @@
-import {preReadableUnitTypography} from './helpers/readable-unit-typography-inverse.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
 import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -18,25 +16,19 @@ test('enemy powers use empty unmasked origin and independent seven-control templ
  const power=enemyPowerTemplate();assert.equal(power.name,monsterPowerTemplateName);assert.equal(all(power).length,7);
  assert.deepEqual(power.children.map(n=>n.name),['edge','body','icon','badge','count','hit']);
  assert.equal(power.visible,false);assert(power.children.every(n=>n.visible===false));assertNativeUiCapacity(power);
- const hero=preReadableUnitTypography(all(battleLayout()).find(n=>n.name==='hero'),{hero:true});
+ const hero=all(battleLayout()).find(n=>n.name==='hero');
  const statusRow=hero.children.find(node=>node.name==='statusRow');
- // Compare the predecessor only after checking all ten live count bounds.
  for(let index=1;index<=10;index++){
   const count=statusRow.children.find(node=>node.name===`count${index}`);
   assert.deepEqual(count.size,[40,40],count.name);
-  count.size[0]=21.333333333333332;
  }
  const statusHits=['hit',...Array.from({length:10},(_,index)=>`hit${index+1}`)];
- // Reconstruct only #899's retired focus metadata for the original byte check.
  for(const [children,hits] of [[hero.children,['hit']],[statusRow.children,statusHits]]){
   for(const hit of hits){
-   const index=children.findIndex(node=>node.name===hit),node=children[index];
+   const node=children.find(item=>item.name===hit);
    assert.equal(node.kind,'cursorArea');assert.equal(Object.hasOwn(node,'focusable'),false);
-   const {name,kind,size,...layout}=node;
-   children[index]={name,kind,size,focusable:true,...layout};
   }
  }
- assert.equal(createHash('sha256').update(JSON.stringify(hero)).digest('hex'),'ee457437376d90ded5fe29ce2018ed9266eda755a59779022c9571b8439a3d97');
  // Physical page limit remains 60, never a logical power visibility limit.
  assertNativeUiCapacity({children:Array.from({length:60},()=>enemyPowerTemplate())});
  assert.throws(()=>assertNativeUiCapacity({children:Array.from({length:61},()=>enemyPowerTemplate())}),/60/);

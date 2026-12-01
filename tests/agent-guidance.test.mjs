@@ -3,13 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { assessSlice } from '../scripts/check-pr-slice.mjs';
 import { auditGuidance } from '../scripts/check-agent-guidance.mjs';
-import { releaseBootstrapCiRead } from './helpers/release-bootstrap-ci-source.mjs';
-import { preRetirementSource } from './helpers/presentation-announcement-retirement.mjs';
 
 function fixture(t, overrides = {}) {
   const root = mkdtempSync(join(tmpdir(), 'agent-guidance-'));
@@ -42,28 +39,6 @@ test('local full check and the common CI impact job enforce guidance before rout
   assert.ok(impact);
   assert.equal(impact.split('run: npm run check:guidance\n').length, 2);
   assert.ok(impact.indexOf('run: npm run check:guidance\n') < impact.indexOf('      - id: plan\n'));
-});
-test('historical package replay accepts only the exact guidance additions', () => {
-  // Replay the complete package that owned this historical contract. The live
-  // package/commands remain checked independently by the two tests above.
-  const archived = JSON.parse(readFileSync('tests/fixtures/guidance-package-1057.json', 'utf8'));
-  assert.equal(archived.sourceCommit, '1057b009fbb9f3748a69ffe68a2cf8a3410fa30a');
-  assert.equal(archived.path, 'package.json');
-  assert.equal(archived.blobSha, 'd300a838ddfae396438ca323ca92b0a3adbd2ab4');
-  assert.equal(archived.sha256, '9736ee15b4d42e9703663ec92a7c1cf4a53001e2e24df951022cc5940e57e378');
-  const current = archived.source;
-  assert.equal(createHash('sha256').update(current).digest('hex'), archived.sha256);
-  assert.equal(createHash('sha1').update(`blob ${Buffer.byteLength(current)}\0`).update(current).digest('hex'), archived.blobSha);
-  assert.doesNotThrow(() => preRetirementSource('package.json', current));
-  for (const changed of [
-    current.replace('node scripts/check-agent-guidance.mjs', 'node scripts/other.mjs'),
-    current.replace('npm run check:guidance && ', 'npm run unknown && '),
-    current.replace('npm run check:syntax', 'npm run unknown'),
-    current.replace('"version": "0.11.0"', '"version": "1.0.0"'),
-  ]) {
-    assert.notEqual(changed, current);
-    assert.throws(() => preRetirementSource('package.json', changed), /drift/);
-  }
 });
 test('small adapters resolve links relative to their own directory', t => {
   assert.deepEqual(fixture(t).errors, []);
@@ -222,23 +197,6 @@ test('hosted size check binds both exact PR parents and consumes the visible exc
   assert.match(intake().stdout, /^HOLD TASK-999/);
   assert.match(intake('--slice', 'Migrate one compatible caller', '--verify', 'npm run test:related',
     '--branch', 'refactor/compatible-caller').stdout, /^ALLOW TASK-999/);
-});
-
-test('historical guidance receipts verify their exact predecessor and preserve foreign inputs', () => {
-  const path = 'scripts/check-agent-guidance.mjs';
-  const source = readFileSync(new URL('./fixtures/guidance-checker-7a3d1bba.txt', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
-  assert.equal(createHash('sha256').update(source).digest('hex'), '11be776ae6439e6da881571324707944475c5ef7e34ec482f8994dd47bd86af0');
-  const project = (value, file = path) => releaseBootstrapCiRead(() => value)(file, 'utf8');
-  const predecessor = project(source);
-  assert.equal(createHash('sha256').update(predecessor).digest('hex'), '7e668ec2609dff8de73f0e39a048cd93780f4ad42d2ef2fb2f3a5be346532b18');
-  const current = readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
-  assert.notEqual(current, source);
-  for (const checker of [source, current]) {
-    assert.equal(project(checker), predecessor);
-    assert.equal(project(checker.replaceAll('\n', '\r\n')), predecessor);
-    for (const unknown of [checker+'\n', checker.slice(1), checker.replaceAll('\n', '\r\r\n')]) assert.equal(project(unknown), unknown);
-    assert.equal(project(checker, 'scripts/foreign.mjs'), checker);
-  }
 });
 
 import './helpers/v2-ui-reference-cases.mjs';

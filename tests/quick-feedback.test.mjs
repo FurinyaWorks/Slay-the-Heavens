@@ -1,8 +1,6 @@
-import {beforeForkPush} from './helpers/fork-preflight-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import {releaseBootstrapWorkflowBefore} from './helpers/release-bootstrap-ci-source.mjs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -382,7 +380,7 @@ test('admission implementation always requires Full even with a tiny proven mapp
 
 import {runInNewContext as evaluateJobIf} from 'node:vm';
 test('Fast, Windows and POSIX reject incomplete impact even if it emitted a plan',()=>{
- const workflow=beforeForkPush('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml','utf8')).replaceAll('\r\n','\n');
+ const workflow=readFileSync('.github/workflows/quality.yml','utf8').replaceAll('\r\n','\n');
  for(const [job,mode]of [['fast','fast'],['rules','full'],['engineering-posix-shards','full']]){
   const section=workflow.slice(workflow.indexOf('  '+job+':\n')).split(/\n  [a-z][\w-]*:\n/)[0];
   const expression=section.match(/^    if: (.+)$/m)?.[1];
@@ -401,7 +399,7 @@ test('Fast, Windows and POSIX reject incomplete impact even if it emitted a plan
 });
 
 test('drafts and failed impact never start presentation',()=>{
- const quality=beforeForkPush('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml','utf8')).replaceAll('\r\n','\n');
+ const quality=readFileSync('.github/workflows/quality.yml','utf8').replaceAll('\r\n','\n');
  const impact=quality.slice(quality.indexOf('  impact:'),quality.indexOf('  fast:'));
  const impactIf=impact.match(/^    if: (.+)$/m)[1].replace(/^\$\{\{\s*|\s*\}\}$/g,'');
  assert.equal(evaluateJobIf(impactIf,{github:{event_name:'pull_request',event:{pull_request:{draft:true}}}}),false);

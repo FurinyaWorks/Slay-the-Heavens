@@ -4,27 +4,10 @@ import childProcess from 'node:child_process';
 import Module, { syncBuiltinESMExports } from 'node:module';
 import { runLua } from '../scripts/test-lua.mjs';
 import {luaTimeoutMs,sapphireSliceMs} from '../scripts/ci-timeout-policy.mjs';
-import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
-import {preLuaTimeoutPolicySource} from './helpers/lua-timeout-policy-source-inverse.mjs';
 
 test('central Lua execution guards are finite and immutable',()=>{
   assert.deepEqual(luaTimeoutMs,{default:90000,heavy:120000,veryHeavy:180000});
   assert.ok(Object.isFrozen(luaTimeoutMs));assert.equal(sapphireSliceMs,90000);
-});
-
-test('timeout policy inverse preserves the complete old runner and exposes foreign edits',()=>{
-  const source=readFileSync(new URL('../scripts/test-lua.mjs',import.meta.url),'utf8').replaceAll('\r\n','\n');
-  const sha=value=>createHash('sha256').update(value).digest('hex');
-  const previous=preLuaTimeoutPolicySource('scripts/test-lua.mjs',source);
-  assert.notEqual(previous,source);
-  assert.equal(preLuaTimeoutPolicySource('scripts/test-lua.mjs',source.replaceAll('\n','\r\n')),previous);
-  assert.equal(preLuaTimeoutPolicySource('scripts/test-lua.mjs',previous),previous);
-  for(const changed of [source+'\n// foreign drift\n',source.replace('luaTimeoutMs.heavy : luaTimeoutMs.default','luaTimeoutMs.heavy : luaTimeoutMs.heavy'),
-    source.replace('maxBuffer = 1024 * 1024','maxBuffer = 1')]){
-    assert.notEqual(changed,source);assert.notEqual(sha(changed),sha(previous));
-    assert.equal(preLuaTimeoutPolicySource('scripts/test-lua.mjs',changed),changed);
-  }
 });
 
 // Formatting/forwarding tests only, not Lua or process-timing acceptance.

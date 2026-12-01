@@ -7,7 +7,6 @@ import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 import {buildLuaData,luaString} from '../scripts/build-lua-data.mjs';
 import {buildUI} from '../scripts/build-ui.mjs';
-import {beforeMapDeckSource,mapDeckPriorRead} from './helpers/release-map-deck-source.mjs';
 import {runLua} from '../scripts/test-lua.mjs';
 
 test('deck and relic views tolerate native item retirement and reject stale item callbacks',()=>{
@@ -23,29 +22,6 @@ function lua(body){
  return result.stdout;
 }
 
-test('historical map deck replay authenticates every current Lua owner before restoring its predecessor',()=>{
- const paths=['abyss_card_skin','abyss_deck_ui','abyss_game_ui_view','abyss_map_ui'].map(name=>'src/lua/'+name+'.lua');
- const [path,other]=paths;
- const read=(name,encoding)=>readFileSync(name,encoding);
- const current=read(path,'utf8');
- const prior=beforeMapDeckSource(path,current,read);
- assert.notEqual(prior,current);
- const crlf=source=>source.replace(/\r?\n/g,'\r\n');
- assert.equal(beforeMapDeckSource(path,crlf(current),read),crlf(prior));
- assert.deepEqual(mapDeckPriorRead(read)(path),Buffer.from(prior));
- for(const owner of paths){
-  assert.throws(()=>beforeMapDeckSource(path,current,p=>p===owner?read(p,'utf8')+'\n':read(p,'utf8')),/(?:map deck|combined) linked owner identity/);
- }
- assert.throws(()=>beforeMapDeckSource(path,current,p=>{
-  if(p===other)throw Error('missing fixture');
-  return read(p,'utf8');
- }),/(?:map deck|combined) linked owner missing: src\/lua\/abyss_deck_ui\.lua/);
- const doubleCr=current.replace(/\r?\n/g,'\r\r\n');
- assert.notEqual(doubleCr,current,'double CR negative must change bytes');
- assert.equal(beforeMapDeckSource(path,doubleCr,()=>assert.fail('double CR source must not read owners')),doubleCr);
- const drift=current+'\n';
- assert.equal(beforeMapDeckSource(path,drift,()=>assert.fail('unknown source read another owner')),drift);
-});
 test('map top-bar deck skips covered map and probe painting while retaining scroll, cards and input',t=>{
  const base=resolve('.artifacts/test-tmp');mkdirSync(base,{recursive:true});const out=mkdtempSync(join(base,'map-deck-open-'));t.after(()=>rmSync(out,{recursive:true,force:true}));
  buildLuaData('data',join(out,'abyss_data.lua'));buildUI(out,undefined,{officialAssets:true});

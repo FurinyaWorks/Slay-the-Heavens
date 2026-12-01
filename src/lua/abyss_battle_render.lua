@@ -1,5 +1,21 @@
 -- Read state, issue Run commands. No damage/energy/outcome rules live in this view.
 local M = {}
+
+local function renderBattleHand(self, host, run, frame, revision, deckCoversHand)
+    if deckCoversHand and not self.active and self.suspendedBattle and self.suspendedBattle == frame.battle then
+        -- Input and actors still retire through this render. The retained
+        -- hand will be projected from current state when browsing closes.
+        local function current()
+            return self.rewardRender == revision and self.run == run and run.combat == frame.battle
+                and run.phase == 'combat' and not self.active and self.suspendedBattle == frame.battle
+                and not host.monsterSurfaces.engineDestroyed
+        end
+        if not current() or not host.cardView.suspendHand(current) then return false, nil end
+        return true, nil
+    end
+    return true, host.cardView.renderCards(self.data, self.presentation, frame.battle, frame.fighting, frame.active, frame.reward, frame.picking)
+end
+
 -- Explicit ports preserve the approved implementation without a shared constructor closure.
 function M.install(owner, _ownership, host, dependencies)
     -- Detail changes reuse native controls; mutable content is queried on each paint.
@@ -47,19 +63,8 @@ function M.install(owner, _ownership, host, dependencies)
         dependencies.renderPilesAndTurn(frame)
         dependencies.renderResult(frame)
         dependencies.renderEnemies(frame)
-        local playable
-        if deckCoversHand and not self.active and self.suspendedBattle and self.suspendedBattle==frame.battle then
-            -- Input and actors still retire through this render. The retained
-            -- hand will be projected from current state when browsing closes.
-            local function current()
-                return self.rewardRender==revision and self.run==run and run.combat==frame.battle
-                    and run.phase=='combat' and not self.active and self.suspendedBattle==frame.battle
-                    and not host.monsterSurfaces.engineDestroyed
-            end
-            if not current() or not host.cardView.suspendHand(current) then return end
-        else
-            playable=host.cardView.renderCards(self.data,self.presentation,frame.battle,frame.fighting,frame.active,frame.reward,frame.picking)
-        end
+        local keepGoing, playable = renderBattleHand(self, host, run, frame, revision, deckCoversHand)
+        if not keepGoing then return end
         host.cardView.renderDrag()
         dependencies.renderDetails(frame)
         dependencies.button("endTurn", frame.active == true, not playable)

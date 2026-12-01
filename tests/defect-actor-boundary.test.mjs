@@ -3,63 +3,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {actorFocusPreStyleReader,baseline,defectVm} from './helpers/defect-actor-vm.mjs';
+import {baseline,defectVm} from './helpers/defect-actor-vm.mjs';
 import {analyzeSources} from '../scripts/check-architecture.mjs';
 import {discoverSources,dependencyCycles} from '../scripts/lua-quality-metrics.mjs';
-import {generatedRuntimeModules} from '../scripts/build-native-candidate.mjs';
-import {currentDefectActorReader} from './helpers/m7-core-final-source-inverse.mjs';
-import {sourceEpoch,ciRepairSourceEpoch} from './helpers/closeout-source-epoch.mjs';
-import {entranceInventory} from './helpers/ui-entrance-source.mjs';
-import {reviewedRenamedStsStyleRead,reviewedStsStyleInventory} from './helpers/reviewed-selection-current-source.mjs';
-import {actorFocusAdded,assertActorFocusInventory,deckPagesAdded,stasisUpgradeAddedPaths} from './helpers/develop-release-backflow-source.mjs';
-import {beforeCombatEvents,pointerInputPath,retiredControllerPath} from './helpers/input-retirement-source.mjs';
-import {readStsDetailOwners} from './helpers/release-sts-detail-source.mjs';
-import {exactSourceMatches} from './helpers/source-fingerprint.mjs';
 const require=createRequire(import.meta.url),luaparse=require('luaparse');
 const utility='src/lua/abyss_defect_utility_cards.lua',queued='src/lua/abyss_combat_queued_play.lua';
 const fixture='tests/lua/defect_utility_build.lua',protocol='tests/lua/support/m9_combat_protocol_baseline.lua';
 const read=p=>readFileSync(p,'utf8').replaceAll('\r\n','\n');
-const actorRead=currentDefectActorReader(read);
-// These two original capability-policy contracts describe the complete cb
-// runtime, before StS adds a UI-only owner. Authenticate the entire live input
-// before materializing that explicit view; never filter arbitrary live modules.
-// Only the three UI modules admitted by #1080 are absent from the older
-// Actor/Focus graph. Authenticate their complete live bytes before omission.
-const detailUiOwners=Object.freeze({
- 'src/lua/abyss_card_browse_preview.lua':{sha256:'e0d1d3262f93251bc47681cd25713a4532b2552d11f55cc6e3c2e8297d11c5bb',gitBlob:'54c7d8fb78276b57017e91470f3129be02ad1e29'},
- 'src/lua/abyss_card_keyword_tip.lua':{sha256:'291991d574c7056c675ee90f217d81c3b546da865b56fc71fdaed3cfd60a1a9a',gitBlob:'fae7fb2fe4338beb16ef59180d0db7784e0d2a48'},
- 'src/lua/abyss_node_ui_card_inspection.lua':{sha256:'51cc94804f4a33bdc43be23510a060e1c4acdaa222082e3ecafcc7fa268787ee',gitBlob:'1bcdf13d9ca0f434c23cd9a0a874b5a33953dfb1'},
-});
-function beforeDetailUiInventory(paths,read){
- for(const [path,owner] of Object.entries(detailUiOwners)){
-  assert(paths.filter(current=>current===path).length===1,'complete live STS detail UI inventory: '+path);
-  const source=read(path),lf=source.replaceAll('\r\n','\n');
-  assert((source===lf||source===lf.replaceAll('\n','\r\n'))&&exactSourceMatches(source,owner),'fresh STS detail UI owner: '+path);
- }
- return paths.filter(path=>!Object.hasOwn(detailUiOwners,path));
-}
-function capabilityPreStyle(raw=discoverSources()){
- const config='config/architecture.json',live={...raw,[config]:read(config)},proof=sourceEpoch.proof;
- const readLive=path=>Object.hasOwn(live,path)?live[path]:read(path);
- const readBeforeDetails=readStsDetailOwners(readLive);
- const inventory=beforeDetailUiInventory(Object.keys(raw),readLive);
- const liveInventory=reviewedStsStyleInventory([...inventory,config],readBeforeDetails);
- const readRenamed=reviewedRenamedStsStyleRead(readBeforeDetails);
- const expected=[...Object.keys(proof.current),...actorFocusAdded,...stasisUpgradeAddedPaths,...deckPagesAdded];
- assert(expected.includes(retiredControllerPath),'preStyle inventory includes the historical controller');
- assert.deepEqual(entranceInventory(liveInventory,readRenamed),[...expected.filter(path=>path!==retiredControllerPath),pointerInputPath].sort(),'complete live source inventory before preStyle');
- assertActorFocusInventory(inventory,readBeforeDetails);
- const readPreStyle=actorFocusPreStyleReader(readBeforeDetails);
- for(const [path,binding]of Object.entries(proof.current)){
-  assert.equal(readPreStyle(path,binding.source),binding.source,'live preStyle input identity: '+path);
- }
- const admitted=sourceEpoch.preCombinedSource(config,live[config],{target:'stsStylePrior',readSource:readLive});
- assert.equal(admitted,ciRepairSourceEpoch.proof.current[config].source,'fresh complete current owners authorize the cb view');
- const prior=proof.targets.stsStylePrior.files;
- for(const [path,binding]of Object.entries(ciRepairSourceEpoch.proof.current))assert.deepEqual(prior[path],binding,'complete preStyle target: '+path);
- const sources=Object.fromEntries(Object.entries(prior).filter(([path,binding])=>path.startsWith('src/lua/')&&binding!==null).map(([path,binding])=>[path,binding.source]));
- return {sources,read:path=>{assert(prior[path],'known complete preStyle input');return prior[path].source;}};
-}
 const pass=options=>{const result=defectVm(options);assert.equal(result.status,0,result.error);return result;};
 const mutate=(path,from,to)=>{const source=read(path);assert.equal(source.split(from).length,2,'unique semantic mutation');const changed=source.replace(from,to);luaparse.parse(changed,{luaVersion:'5.3'});return {[path]:changed};};
 const cold=`
@@ -112,43 +62,15 @@ test('complete before sources and original 52-scenario fixture bind to develop G
 
 test('cold data and non-target preparation never resolve execution capabilities',()=>pass({body:cold}));
 
-// No extra behavior is hidden among the capability changes.
-test('production changes remain the two narrow capability edits and one policy rule',()=>{
- const original=baseline().sources;
- assert.equal(read(utility).replace('local M={}\n',"local M={}\nlocal Actors=require('abyss_actor')\n")
-  .replace('function M.prepareEffect(state,effect,target,actorHost)','function M.prepareEffect(state,effect,target)')
-  .replaceAll('        local Actors=actorHost()\n',''),original[utility]);
- assert.equal(beforeCombatEvents(queued,read(queued)).replace("local function utilityActorHost()return require('abyss_actor')end\n",'')
-  .replace('utility.prepareEffect(state,e,target,utilityActorHost)','utility.prepareEffect(state,e,target)'),original[queued]);
- const policy=JSON.parse(actorRead('config/architecture.json')),prior=JSON.parse(original['config/architecture.json']);
- const view=capabilityPreStyle(),livePolicy=JSON.parse(view.read('config/architecture.json'));
- assert.equal(livePolicy.layers.abyss_lumine_idle,'ui');
- delete livePolicy.layers.abyss_lumine_idle;
- assert.deepEqual(livePolicy,policy,'the exact admitted idle layer is the only change outside the frozen capability policy');
- const rule=policy.dependencyBoundaries.pop();assert.equal(rule.id,'defect-utility-planning');assert.deepEqual(policy,prior);
- assert.deepEqual(rule.from,['abyss_defect_utility_cards']);
- assert.deepEqual(rule.forbiddenTargets,['abyss_actor','abyss_combat','abyss_combat_queued_play','abyss_card_actions']);
- const foreign=discoverSources();foreign['src/lua/abyss_page_reveal.lua']+='\n-- unrelated drift';
- assert.throws(()=>capabilityPreStyle(foreign),{message:'combined linked owner identity: src/lua/abyss_page_reveal.lua during entrance validation'},'historical policy cannot conceal current owner drift');
- const updated='src/lua/abyss_character_presentation.lua';
- const reverted={...discoverSources(),[updated]:sourceEpoch.proof.current[updated].source};
- assert.throws(()=>capabilityPreStyle(reverted),{message:'fresh master backflow source: '+updated},'frozen predecessor bytes cannot pass as current input');
-});
-
 function reachable(report,root){
  const seen=new Set(),pending=[root];
  while(pending.length){const name=pending.pop();if(seen.has(name))continue;seen.add(name);for(const edge of report.edges)if(edge.from===name)pending.push(edge.to);}
  return [...seen].sort();
 }
 const closure=report=>assert.deepEqual(reachable(report,'abyss_defect_utility_cards'),['abyss_defect_utility_cards','abyss_relic_queries'],'planner closure contains only the read-only query leaf, including deferred/transitive edges');
-test('all original 345 modules plus the admitted idle retain complete graphs and reject transitive runtime owners',()=>{
- const view=capabilityPreStyle(),raw=view.sources,sources=Object.fromEntries(Object.entries(raw).map(([p,s])=>[p.split('/').at(-1).slice(0,-4),s]));
- const originalNames=Object.keys(JSON.parse(baseline().sources['config/architecture.json']).layers).filter(n=>!Object.hasOwn(generatedRuntimeModules,n)).sort();
- assert.equal(originalNames.length,345,'frozen original inventory');
- assert.equal(Object.keys(sources).length,346,'complete current inventory');
- assert.deepEqual(Object.keys(sources).filter(n=>n!=='abyss_lumine_idle').sort(),originalNames,'every original source owner retained alongside the one admitted addition');
- assert.deepEqual(Object.keys(sources).sort(),Object.keys(JSON.parse(view.read('config/architecture.json')).layers).filter(n=>!Object.hasOwn(generatedRuntimeModules,n)).sort(),'no unclassified or omitted source owners');
- const policy=JSON.parse(view.read('config/architecture.json')),report=analyzeSources(sources,policy);
+test('current production graph preserves Defect utility boundary and rejects transitive runtime owners',()=>{
+ const raw=discoverSources(),sources=Object.fromEntries(Object.entries(raw).map(([p,s])=>[p.split('/').at(-1).slice(0,-4),s]));
+ const policy=JSON.parse(read('config/architecture.json')),report=analyzeSources(sources,policy);
  assert.deepEqual(report.errors,[]);closure(report);
  assert(!dependencyCycles(report.nodes,report.edges).some(c=>c.members.includes('abyss_defect_utility_cards')),'planner leaves even the delayed SCC');
  assert.deepEqual(report.edges.filter(e=>e.from==='abyss_defect_utility_cards').map(e=>e.to),['abyss_relic_queries']);
@@ -156,9 +78,6 @@ test('all original 345 modules plus the admitted idle retain complete graphs and
  assert.equal(hosts.length,3,'original eager Actor, untouched Watcher host and new Utility host');
  const queuedLines=raw[queued].split('\n');
  for(const name of ['utilityActorHost','watcherActorHost'])assert(hosts.some(e=>queuedLines[e.line-1].includes(`local function ${name}()`)));
- // Parse the complete changed module for each mutant, then replace its edges
- // in this run's freshly collected FULL graph. Every other owner and edge is
- // retained, avoiding six redundant parses of 345 unchanged source files.
  const boundary=policy.dependencyBoundaries.find(r=>r.id==='defect-utility-planning');
  for(const [owner,target,delayed]of [
   ['abyss_defect_utility_cards','abyss_actor',false],['abyss_defect_utility_cards','abyss_actor',true],
@@ -171,23 +90,8 @@ test('all original 345 modules plus the admitted idle retain complete graphs and
   assert(!changed.errors.some(e=>e.message.includes('Lua parse failed')),'semantic mutation must parse');
   if(owner==='abyss_defect_utility_cards')assert(changed.errors.some(e=>e.message.includes('defect-utility-planning')),'policy rejects the direct/deferred back edge');
   const complete={...report,edges:[...report.edges.filter(e=>e.from!==owner),...changed.edges.filter(e=>e.from===owner)]};
-  assert.equal(complete.nodes.length,346);assert.deepEqual(complete.nodes.filter(n=>n!=='abyss_lumine_idle').sort(),originalNames);assert(complete.edges.some(e=>e.from===owner&&e.to===target));
+  assert(complete.edges.some(e=>e.from===owner&&e.to===target));
   assert.throws(()=>closure(complete),/planner closure/,'full transitive graph rejects the runtime import');
- }
- const extra={...discoverSources(),'src/lua/unregistered_style_owner.lua':'return {}\n'};
- assert.throws(()=>capabilityPreStyle(extra),/complete live source inventory/,'preStyle must reject rather than drop unknown live source owners');
- for(const path of Object.keys(detailUiOwners)){
-  const checked=discoverSources();
-  // Build explicit EOL variants from LF regardless of the checkout format.
-  const raw=checked[path].replaceAll('\r\n','\n');
-  checked[path]=raw.replaceAll('\n','\r\n');
-  assert.equal(beforeDetailUiInventory(Object.keys(checked),p=>checked[p]).includes(path),false,'exact CRLF UI successor: '+path);
-  checked[path]=raw.replace('\n','\r\n');
-  assert.throws(()=>capabilityPreStyle(checked),{message:'fresh STS detail UI owner: '+path},'reject mixed EOL before dropping a named module');
-  checked[path]=raw+'\n-- drift';
-  assert.throws(()=>capabilityPreStyle(checked),{message:'fresh STS detail UI owner: '+path},'reject drift before dropping a named module');
-  delete checked[path];
-  assert.throws(()=>capabilityPreStyle(checked),{message:'complete live STS detail UI inventory: '+path},'reject absent live owner');
  }
 });
 

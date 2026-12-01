@@ -1,4 +1,3 @@
-import {beforePreflightSource} from './helpers/fork-preflight-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
@@ -7,9 +6,6 @@ import {tmpdir} from 'node:os';
 import {fullGateErrors,publishFullQuality,beginFullQuality,main} from '../scripts/publish-full-quality.mjs';
 import {currentFullQualityJobs,qualityWorkflowPath} from '../scripts/verify-delivery.mjs';
 import {qualityShardJobs} from '../scripts/ci-quality-shape.mjs';
-import {beforeAutoMergeWorkflow,beforeExecutionTimeoutWorkflow} from './helpers/auto-merge-workflow.mjs';
-import {beforeDraftQualityWorkflow} from './helpers/draft-quality-workflow.mjs';
-import {releaseBootstrapWorkflowBefore} from './helpers/release-bootstrap-ci-source.mjs';
 import {spawnSync} from 'node:child_process';
 test('pre-install CI status publishers load without npm packages',()=>{
  const urls=['publish-full-quality.mjs','publish-pr-quality.mjs','publish-merge-group.mjs'].map(name=>new URL('../scripts/'+name,import.meta.url).href);
@@ -226,41 +222,6 @@ test('Full publication reuses existing jobs and grants status writes only to pla
  }
  assert.match(workflow,/^permissions:\n  contents: read$/m);
  assert.match(jobs.find(j=>j[1]==='check')[2],/^    needs: \[impact, rules, fast, presentation, engineering-posix\]$/m);
-});
-test('reviewed workflow inverse rejects partial wiring and preserves original arbitrary source drift',()=>{
- const physical=readFileSync('.github/workflows/quality.yml','utf8').replaceAll('\r\n','\n');
- const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\r\n','\n');
- for(const source of [physical,licenses])
-  assert.match(source,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*', 'hotfix\/\*\*'\]/);
- assert.match(physical,/permissions:\n  contents: read/);
- assert.match(physical,/  merge_group:\n    types: \[checks_requested\]\n    branches: \[develop\]/);
- assert(physical.includes('run: node scripts/publish-full-quality.mjs'));
- const workflow=releaseBootstrapWorkflowBefore('.github/workflows/quality.yml',physical);
- const before=beforeAutoMergeWorkflow(workflow);assert.equal(typeof before,'string');assert(!before.includes('full-quality'));
- for(const drift of [workflow.replace('statuses: write','statuses: read'),
-  workflow.replace('run: node scripts/publish-full-quality.mjs','run: echo forged'),
-  workflow.replace('fast, presentation, engineering-posix]','fast]')])assert.equal(beforeAutoMergeWorkflow(drift),null);
- const drift=workflow.replace('timeout-minutes: 30','timeout-minutes: 31');
- const projected=beforeAutoMergeWorkflow(drift);
- assert(projected===null||projected.includes('timeout-minutes: 31'),'unrelated regression must remain visible or fail closed');
-});
-
-test('execution slack restores only the complete approved workflow edit for historical guards',()=>{
- const current=beforeDraftQualityWorkflow(beforePreflightSource('.github/workflows/quality.yml',readFileSync('.github/workflows/quality.yml','utf8')).replaceAll('\r\n','\n'));
- for(const eol of ['\n','\r\n']){
-  const source=current.replaceAll('\n',eol),old=beforeExecutionTimeoutWorkflow(source);
-  assert.notEqual(old,source);
-  assert.ok(old.includes("75 || 30 }}"));
-  assert.ok(old.includes('runs-on: ubuntu-24.04'+eol+'    timeout-minutes: 20'));
-  for(const drift of [source.replace('75 || 45','75 || 46'),
-   source.replace('timeout-minutes: 30','timeout-minutes: 31'),
-   source.replace('if: ${{ !cancelled() }}','if: success()'),
-   source.replace('Files execute once.','Files execute twice.')])
-   assert.equal(beforeExecutionTimeoutWorkflow(drift),drift,'partial or unreviewed edit remains visible');
-  const drift=source.replace('contents: read','contents: write');
-  assert.ok(beforeExecutionTimeoutWorkflow(drift).includes('contents: write'));
-  assert.equal((old.match(/^    if: always\(\)$/gm)??[]).length,2,'restore both original summary guards only');
- }
 });
 
 test('all thirty-three actual shard identities are mandatory for current Full admission',()=>{

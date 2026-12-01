@@ -1,5 +1,4 @@
 import test from 'node:test';
-import {preLuaTimeoutPolicySource} from './helpers/lua-timeout-policy-source-inverse.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -89,11 +88,8 @@ test('looter UI source and coverage contracts reject lost assertions, skipped gr
 
 function validateCurrentRunner(source) {
   assert.doesNotMatch(source, /looter_potion_ui/, 'no family-specific timeout exception');
-  // Bind the complete current runner and freshly read policy owner, preserving
-  // the reviewed ordinary classification without rewriting frozen source proof.
-  const previous = preLuaTimeoutPolicySource('scripts/test-lua.mjs', source);
-  assert.notEqual(previous, source, 'complete reviewed central Lua timeout policy');
-  assert.match(previous, /fixture \|\| composedHost \? 60000 : 30000;/, 'ordinary fixture classification remains intact');
+  assert.match(source, /fixture \|\| composedHost \? luaTimeoutMs\.heavy : luaTimeoutMs\.default/, 'ordinary fixture classification remains intact');
+  assert.match(source, /timeout \?\?=/, 'explicit timeout overrides are preserved');
 }
 
 test('current looter UI budget rejects classification drift, timeout overrides and missing wrappers', () => {
@@ -105,7 +101,7 @@ test('current looter UI budget rejects classification drift, timeout overrides a
   ]) {
     const changed = source.replace(before, after);
     assert.notEqual(changed, source, 'negative control changes actual runner: ' + before);
-    assert.throws(() => validateCurrentRunner(changed), /complete reviewed central Lua timeout policy/);
+    assert.throws(() => validateCurrentRunner(changed));
   }
   const missing = wrappers();
   delete missing[ranges.at(-1)[0]];

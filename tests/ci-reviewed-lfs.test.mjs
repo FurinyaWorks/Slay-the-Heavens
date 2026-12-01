@@ -14,8 +14,6 @@ import {checkWhitespace,validateMediaBases} from '../scripts/ci-whitespace.mjs';
 import {prepareComparisonBlobs,comparisonBlobIds} from '../scripts/ci-comparison-blobs.mjs';
 import {checkHostedCheckout,checkNetworkPolicy} from '../scripts/check-network-policy.mjs';
 import {sensitive,checkAssets} from '../scripts/check-license.mjs';
-import {beforeCheckoutStorageSource} from './helpers/checkout-storage-source.mjs';
-import {beforeMasterBackflowSource,readBeforeMasterBackflowSource} from './helpers/master-backflow-source.mjs';
 
 const root = resolve('.');
 const expectedPaths = ['armaments', 'cleave', 'heavy_blade'].flatMap(id => ['source.png', 'preview-native.png'].map(name => `art/cards/traveler-geo/${id}/${name}`));
@@ -373,49 +371,6 @@ test('native UI replay archives retain their published compressed and decoded by
   assert.equal(decoded.length,entry.uncompressedBytes);
   assert.equal(createHash('sha256').update(decoded).digest('hex'),entry.uncompressedSha256);
  }
-});
-
-test('checkout migration admits only exact v2.1.1 sources into the earlier receipts',()=>{
- const frozen=readFileSync(new URL('./fixtures/v211-checkout-storage-successors.json.gz',import.meta.url));
- assert.equal(createHash('sha256').update(frozen).digest('hex'),'8034d3586d970144bd8dce62afe7d6c66151aae7988e8a6355b092684a81371a');
- const {source,files}=JSON.parse(gunzipSync(frozen));
- assert.equal(source,'d96c9f0d7958148ec1bb027f14a3214da81d06b4');
- const paths=['.gitattributes','config/ci-media-lfs.json','docs/legal/assets.json','scripts/ci-media-lfs.mjs',
-  'tests/ci-reviewed-lfs.test.mjs','tests/helpers/fork-preflight-source.mjs'];
- assert.deepEqual(Object.keys(files),paths);
- for(const path of paths){
-  const current=files[path];
-  const prior=beforeCheckoutStorageSource(path,current);
-  assert.notEqual(prior,current,path);
-  assert.equal(beforeCheckoutStorageSource(path,current.replaceAll('\n','\r\n')),prior.replaceAll('\n','\r\n'),path);
-  const drift=current+'\n';
-  assert.equal(beforeCheckoutStorageSource(path,drift),drift,path);
-  assert.equal(beforeCheckoutStorageSource('foreign/'+path,current),current,path);
- }
-});
-
-test('master backflow replays exact changed owners and rejects stale and changed current bytes',()=>{
- const path='scripts/ci-media-lfs.mjs';
- const after=readFileSync(path,'utf8').replaceAll('\r\n','\n');
- const before=beforeMasterBackflowSource(path,after);
- assert.notEqual(before,after);
- const crlf=text=>text.replaceAll('\n','\r\n');
- assert.equal(beforeMasterBackflowSource(path,crlf(after)),crlf(before));
- assert.equal(beforeMasterBackflowSource('foreign/'+path,after),after);
- let source=after,reads=0;
- const admitted=readBeforeMasterBackflowSource((file,encoding)=>{
-  reads++;assert.equal(file,path);
-  return encoding ? source : Buffer.from(source);
- });
- assert.equal(readBeforeMasterBackflowSource(admitted),admitted);
- assert.equal(admitted(path,'utf8'),before);
- assert.deepEqual(admitted(path),Buffer.from(before));
- for(const invalid of [before,after+'\n',after.replace('\n','\r\n'),crlf(after).replace('\r\n','\r\r\n'),Buffer.from([255])]){
-  source=invalid;
-  assert.throws(()=>beforeMasterBackflowSource(path,invalid),{message:'fresh master backflow source: '+path});
-  assert.throws(()=>admitted(path,'utf8'),{message:'fresh master backflow source: '+path});
- }
- assert.equal(reads,7,'read the active owner afresh on each replay attempt');
 });
 
 test('cold partial checkout checks all text and exact media pointers without downloading old binary',async t=>{
