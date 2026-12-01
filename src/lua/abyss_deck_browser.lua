@@ -291,9 +291,9 @@ local function prepare(pool,job)
     job.next=i+1
 end
 
-function M.new(container,factory,platform,click,startY,modelFn,paint,pick)
+function M.new(container,factory,platform,click,startY,model,paint,pick)
     local pool={container=container,factory=factory,pointerBlocked=platform.pointerBlocked,
-        cursor=platform.cursorEvents or {},click=click,startY=startY,model=modelFn,paint=paint,pick=pick,entries={},retired={},revision=0,changing=0}
+        cursor=platform.cursorEvents or {},click=click,startY=startY,model=model,paint=paint,pick=pick,entries={},retired={},revision=0,changing=0}
     function pool:cancel()
         self.revision=self.revision+1
         local revision=self.revision
@@ -337,8 +337,8 @@ function M.new(container,factory,platform,click,startY,modelFn,paint,pick)
         end
         local priorModels={}
         for _,entry in ipairs(self.entries)do
-            local model=entry.model
-            if model and model.instance.uid~=nil then priorModels[model.instance.uid]=model end
+            local prior=entry.model
+            if prior and prior.instance.uid~=nil then priorModels[prior.instance.uid]=prior end
         end
         self.job={cards=cards,models={},priorModels=priorModels,slots={},next=1,yielded=false,ready=#cards==0}
     end

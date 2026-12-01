@@ -13,15 +13,22 @@ test('GIL builds triggered by push are limited to explicit diagnostic branches',
   assert.deepEqual(branches, ["'test/gil-build/**'"]);
 });
 
-test('verified release GIL artifacts are reused only for matching policy, work-key and source checks', async () => {
-  const inputs = ['scripts/gil-candidate.mjs', 'scripts/gil-candidate-preflight.mjs',
-    'scripts/runtime-baseline/published-baseline.mjs', 'scripts/runtime-baseline/release-performance-artifacts.mjs',
-    'scripts/verified-artifact-zip.mjs', '.github/workflows/gil-build.yml'];
-  const current = inputs.map(path => hash(`policy:${path}`));
+test('diagnostic-only triggers still reuse the verified pre-migration release GIL', async () => {
+  const migratedPolicy = [
+    ['03808ddb78683f4749a496350339f5c2622891475e543867766c470f24a5b3e7', '6189f4e35289d4b8d83112647319cfb243ee17ba7027303ec604e7da4f1bd682'],
+    ['18480ebbad596343e5342c75935d24e165610406220f2e5264e54ad397434a26'],
+    ['d02481b885efb0aa4e86951dab8c86fdc28864c4e463bae9b6dc6d0fcb86f7f2'],
+    ['842f2def14a7d793ee0b714201f096679d1dc5a8ae31c8d5e72bf735979d9588', '121196f3ace161e8dc8e3ab36343a18dbde9ac635a372e9cead173686a7d0411'],
+    ['2ea667ebedb6202c899f0a86ed4a8794a2101f013157a046658038f4a8f6bfd1'],
+    ['c08ad6555b8f3c7914625f96f730076a5a7ce1e03b9edeeaa8729ded00530bb9', '0fc65dc9cbefcd6c0d1887fe0245f83052005778c26d64306345419bb922157c'],
+  ];
+  const previous = migratedPolicy.map(([oldHash]) => oldHash);
+  const current = migratedPolicy.map(([oldHash, currentHash = oldHash]) => currentHash);
   const checks = {quality:10, qualityAttempt:2, qualityCheckoutArtifact:90, licenses:11};
   const target = {branch:'release/v2.2.0', version:'v2.2.0'};
   const head = '1f1349ca0d46531e4c7ce9dc06f1ca615282c6e4';
   const build = (files, workKey = 'confirmed-release', evidence = checks) => releaseBuildRequest(workKey, head, target, evidence, files);
+  const old = build(previous);
   const request = build(current);
   const calls = [];
   const gilSha256 = hash('verified GIL bytes');
@@ -46,17 +53,19 @@ test('verified release GIL artifacts are reused only for matching policy, work-k
     });
   };
 
-  const reused = await locate(request, request);
+  const reused = await locate(request, old);
   assert.equal(reused?.id, 317);
   assert.equal(reused.gilSha256, gilSha256);
+  assert.deepEqual(calls.splice(0), [artifactName(request), artifactName(old)]);
+  assert.equal((await locate(request, request)).id, 317);
   assert.deepEqual(calls.splice(0), [artifactName(request)]);
 
-  const changedPolicy = build([...current.slice(0, -1), hash('policy:.github/workflows/gil-build.yml:modified')]);
-  assert.equal(await locate(changedPolicy, request), undefined);
+  const changedPolicy = build([...current.slice(0, -1), hash('altered-workflow-policy')]);
+  assert.equal(await locate(changedPolicy, old), undefined);
   assert.deepEqual(calls.splice(0), [artifactName(changedPolicy)]);
-  assert.equal(await locate(build(current, 'other-production'), request), undefined);
+  assert.equal(await locate(build(current, 'other-production'), old), undefined);
   const newerFull = {...checks, qualityAttempt:3};
-  assert.equal(await locate(build(current, 'confirmed-release', newerFull), request, {evidence:newerFull}), undefined);
-  await assert.rejects(locate(request, request, {proof:{qualityAttempt:1}}), /current frozen Full/);
-  await assert.rejects(locate(request, request, {licensesRun:12}), /current production request/);
+  assert.equal(await locate(build(current, 'confirmed-release', newerFull), old, {evidence:newerFull}), undefined);
+  await assert.rejects(locate(request, old, {proof:{qualityAttempt:1}}), /current frozen Full/);
+  await assert.rejects(locate(request, old, {licensesRun:12}), /current production request/);
 });
