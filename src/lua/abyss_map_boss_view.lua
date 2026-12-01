@@ -122,12 +122,15 @@ function M.new(panel,viewport,colour,imageSource,roomSeed)
 
     local routeMarks, overflowSlots, overflowUsed = {}, {}, 0
     function view.resetRoutes() routeMarks={} end
-    local function paintBossDash(dash,mark,ax,ay,bx,by,width,ink)
+    local function paintBossDash(dash,mark,ax,ay,bx,by,width,ink,active)
         dash:SetAnchoredPosition((ax+bx)/2,(ay+by)/2)
+        if not alive(active) then return false end
         dash:SetSizeDelta(math.sqrt((bx-ax)^2+(by-ay)^2),width)
+        if not alive(active) then return false end
         dash.localRotationZ=mark.angle
         dash.imageColor=ink
         dash:SetVisible(true)
+        return alive(active)
     end
     function view.finishRoutes(used, active)
         for i=used+1,overflowUsed do
@@ -149,6 +152,14 @@ function M.new(panel,viewport,colour,imageSource,roomSeed)
         control.localRotationZ=0
         return alive(active)
     end
+    local function paintOverflowDash(used, style, mark, ax, ay, bx, by, width, ink, active)
+        used = used + 1
+        assert(used <= style.overflow, "map UI Boss route capacity exceeded")
+        local dash = overflowSlots[used] or child(bossOverflow, 'dash' .. used)
+        overflowSlots[used] = dash
+        if used > overflowUsed then overflowUsed = used end
+        return used, paintBossDash(dash, mark, ax, ay, bx, by, width, ink, active)
+    end
     function view.paintRoute(control,source,target,width,ink,used,scroll,worldPosition,active)
         local style,v=Layout.bossRoute,viewport
         local x1,y1=worldPosition(source)
@@ -169,14 +180,12 @@ function M.new(panel,viewport,colour,imageSource,roomSeed)
                 local dash=child(control,'routeInk'..i)
                 if ax then
                     any=true
-                    paintBossDash(dash,mark,ax,ay,bx,by,width,ink)
+                    if not paintBossDash(dash,mark,ax,ay,bx,by,width,ink,active) then return used end
                 else dash:SetVisible(false) end
             elseif ax then
-                used=used+1
-                assert(used<=style.overflow,"map UI Boss route capacity exceeded")
-                local dash=overflowSlots[used] or child(bossOverflow,'dash'..used)
-                overflowSlots[used]=dash
-                paintBossDash(dash,mark,ax,ay,bx,by,width,ink)
+                local ok
+                used, ok = paintOverflowDash(used,style,mark,ax,ay,bx,by,width,ink,active)
+                if not ok then return used end
             end
         end
         if not alive(active) then return used end

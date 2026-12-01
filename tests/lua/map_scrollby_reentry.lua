@@ -146,14 +146,23 @@ case('scrollBy reentering closeExit from room child or SetSizeDelta emits zero s
         local probe = instrumentMapTree(mapPanel)
         local _, nodeBox = findVisibleEdgeAndNode(mapPanel)
         local reentered = false
+        local ringResizedAfter, colorSentinel
         if kind == 'size' then
             local icon = nodeBox:GetChild('icon')
+            local ring = nodeBox:GetChild('ring')
+            local origRingSize = ring.SetSizeDelta
+            ring.SetSizeDelta = function(self, w, hSize)
+                if reentered then ringResizedAfter = true end
+                return origRingSize(self, w, hSize)
+            end
             local orig = icon.SetSizeDelta
             icon.SetSizeDelta = function(self, w, hSize)
                 orig(self, w, hSize)
                 if not reentered then
                     reentered = true
                     assert(h:closeExit())
+                    colorSentinel = { sentinel = true }
+                    icon.imageColor = colorSentinel
                     probe.arm()
                 end
             end
@@ -176,6 +185,10 @@ case('scrollBy reentering closeExit from room child or SetSizeDelta emits zero s
         assert(reentered, kind .. ' reentry did not fire')
         assert(not h.routeOpen and not h.mapUI.visible and not mapPanel.visible)
         assert(probe.count() == 0, 'stale SetVisible after closeExit from ' .. kind .. ': ' .. probe.count() .. ' (' .. probe.sample() .. ')')
+        if kind == 'size' then
+            assert(not ringResizedAfter, 'M.paintRoom resized ring after closeExit reentry')
+            assert(nodeBox:GetChild('icon').imageColor == colorSentinel, 'M.paintRoom overwrote icon.imageColor after closeExit reentry')
+        end
     end
 end)
 
@@ -293,6 +306,44 @@ case('setVisible(true) reentry into closeExit, retireMap, and engine teardown mi
     probe2.disarm()
     assert(retired and h2.mapUI.map == nil and not h2.mapUI.visible and next(h2.mapUI.slots) == nil)
     assert(probe2.count() == 0, 'retireMap mid-render leaked SetVisible: ' .. probe2.count())
+
+    -- retireMap whose root:SetVisible(false) synchronously rebinds and shows a replacement map
+    local h4, _, mapPanel4 = openBattleRoutePreview()
+    local hOther = F.fixture(nil, nil, nil, cursor)
+    assert(F.start(hOther))
+    local replacementMap = hOther.map
+    local origRoot4 = mapPanel4.SetVisible
+    local rebound = false
+    mapPanel4.SetVisible = function(self, value)
+        origRoot4(self, value)
+        if not value and not rebound then
+            rebound = true
+            h4.mapUI.map = replacementMap
+            h4.mapUI:setVisible(true)
+        end
+    end
+    h4.mapUI:retireMap()
+    assert(rebound, 'retireMap hide callback did not fire')
+    assert(h4.mapUI.map == replacementMap, 'retireMap cleared replacement map rebound during hide')
+    assert(h4.mapUI.visible and mapPanel4.visible, 'retireMap hid replacement map rebound during hide')
+
+    -- return-reveal shade hide callback calling render() during setVisible(false) must still hide root
+    local h5, _, mapPanel5 = openBattleRoutePreview()
+    assert(h5.mapUI:startReturnReveal())
+    local shadeHost = mapPanel5:GetChild('v25MapPaper') or mapPanel5:GetChild('mapGroup1')
+    local shade5 = shadeHost:GetChild('mapReturnShade')
+    local origShade5 = shade5.SetVisible
+    local shadeReentered = false
+    shade5.SetVisible = function(self, value)
+        origShade5(self, value)
+        if not value and not shadeReentered then
+            shadeReentered = true
+            h5.mapUI:render()
+        end
+    end
+    h5.mapUI:setVisible(false)
+    assert(shadeReentered, 'mapReturnShade hide callback did not fire during setVisible(false)')
+    assert(not h5.mapUI.visible and not mapPanel5.visible, 'mapPanel stayed visible after return-reveal shade reentered render() during setVisible(false)')
 
     -- Host onEngineDestroy() mid-render
     local h3, _, mapPanel3 = openBattleRoutePreview()

@@ -43,13 +43,14 @@ local function roomSize(fx,control,size)
     -- Nested setters can complete in either order; retry an overlapping write.
     if result~=false and current then roomSizes[control]={owner=fx.sizeOwner,size=size} end
 end
-function M.paintRoom(fx)
+function M.paintRoom(fx, active)
     local ring = fx.fittedRing or fx.box:GetChild("ring")
     if fx.fittedRing and fx.state~='current' and fx.state~='visited' then return end
     if not fx.fittedRing then
         local icon = fx.box:GetChild("icon")
         local iconSize = fx.size * MapLayout.sts.iconPerScale * M.drawScale(fx)
         roomSize(fx,icon,iconSize)
+        if active and not active() then return end
         -- oscillateColor drives color.a for reachable rooms.
         local ink = fx.ink
         if ink then
@@ -550,7 +551,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         return active()
     end
     local function finishVisibleRoom(i, node, fx, icon, fit, size, active)
-        M.paintRoom(fx); if not active() then return false end
+        M.paintRoom(fx, active); if not active() then return false end
         icon:SetAnchoredPosition(0,node.hasEmeraldKey and Theme.layout.map.emeraldIconY or 0)
         child(fx.box,'emeraldLabel'):SetVisible(node.hasEmeraldKey==true); if not active() then return false end
         local hit = child(fx.box, "hit")
@@ -658,15 +659,15 @@ function M.new(root, map, onChoose, clickEvent, options)
         return sameState(epoch, ownerMap) and self.visible and root.alive ~= false
     end
     local function stepRooms(dt, epoch, ownerMap)
-        local visibilityChanged=false
+        local visibilityChanged, alive = false, function() return updateCurrent(epoch, ownerMap) end
         for _, fx in ipairs(self.activeFx or {}) do
-            if not updateCurrent(epoch, ownerMap) then return false end
+            if not alive() then return false end
             local previousScale=fx.scale
             if fx.state == "available" and not self.reducedMotion then oscillate(fx, dt)
             elseif fx.state == "available" then fx.alpha, fx.scale = 1, .91
             else fx.scale = scaleLerpSnap(fx.scale, Sts.baseScale, dt) end
-            if fx.visible and (fx.state=="available" or fx.scale~=previousScale) then M.paintRoom(fx) end
-            if not updateCurrent(epoch, ownerMap) then return false end
+            if fx.visible and (fx.state=="available" or fx.scale~=previousScale) then M.paintRoom(fx, alive) end
+            if not alive() then return false end
             if roomVisibilityChanged(fx,dt) then visibilityChanged=true end
         end
         return visibilityChanged
@@ -775,17 +776,17 @@ function M.new(root, map, onChoose, clickEvent, options)
         local epoch, ownerMap = renderEpoch, self.map
         self.visible = visible
         if not visible then cancelDrag();self:cancelReturnReveal() end
-        if not sameState(epoch, ownerMap) then return end
+        if self.destroyed or self.map ~= ownerMap or self.visible ~= visible then return end
         -- A modal suspends navigation but retains its already mounted backdrop.
         root:SetVisible(visible or retainPage==true)
         if visible and sameState(epoch, ownerMap) and self.visible and not (retainPosition and atPaintedPosition()) then self:focusCurrent(false, renderByHost) end
     end
     function self.retireMap(_)
-        self:setVisible(false)
         renderEpoch = renderEpoch + 1
         self.map,self.observedMap,self.observedContext=nil,nil,nil
         self.observedNodeId,self.observedFloor,self.entryError=nil,nil,nil
         self.navigationEnabled,self.slots,self.breathing,self.activeFx=false,{},{},{}
+        self:setVisible(false)
     end
     function self.onEngineDestroy(_)
         renderEpoch = renderEpoch + 1

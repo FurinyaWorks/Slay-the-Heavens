@@ -97,6 +97,47 @@ assert(h:openMenu())
 mapBtn.listeners.down({touchId=2});mapBtn.listeners.up({touchId=2});assert(mapBtn.click({touchId=2}))
 assert(h.mapUI:scrollBy(99999))
 assert(bossHost.visible and bossHost:GetChild('ink00').visible,'reopened Boss art failed to paint after aborted render')
+-- Now test fitted Boss route overflow dash SetSizeDelta reentry + cleanup on reopen
+local Layout=require('abyss_map_layout')
+local origShared=Layout.bossRoute.sharedSlots
+Layout.bossRoute.sharedSlots=1
+assert(h.mapUI:setScroll(0))
+assert(h.mapUI:scrollBy(99999))
+local overflow=mapPanel:GetChild('bossRouteOverflow')
+local visDashes={}
+for i=1,60 do
+  local d=overflow:GetChild('dash'..i)
+  if not d then break end
+  if d.visible then visDashes[#visDashes+1]=d end
+end
+assert(#visDashes>=2,'expected at least 2 visible Boss route overflow dashes at Boss scroll, got '..#visDashes)
+local dash1,dash2=visDashes[1],visDashes[2]
+assert(h.mapUI:setScroll(0))
+assert(not dash1.visible and not dash2.visible,'overflow dashes must start hidden at scroll 0')
+local origDash2Size=dash2.SetSizeDelta
+local dashReentered=false
+dash2.SetSizeDelta=function(self,w,hh)
+  origDash2Size(self,w,hh)
+  if not dashReentered then
+    dashReentered=true
+    assert(h:closeExit())
+    tracking=true
+  end
+end
+h.mapUI:scrollBy(99999)
+tracking=false
+dash2.SetSizeDelta=origDash2Size
+assert(dashReentered,'expected dash2 SetSizeDelta reentry to fire')
+assert(not h.routeOpen and not h.mapUI.visible,'closeExit must hide map')
+assert(not dash2.visible,'interrupted overflow dash2 must not be shown after closeExit reentry')
+assert(stale==0,'Boss route overflow dash reentry emitted stale SetVisible: '..stale)
+assert(dash1.visible,'expected dash1 to have been shown before dash2 interrupted')
+-- Reopen at scroll 0 (away from Boss): dash1 must be cleaned up by finishRoutes
+assert(h:openMenu())
+mapBtn.listeners.down({touchId=3});mapBtn.listeners.up({touchId=3});assert(mapBtn.click({touchId=3}))
+assert(h.mapUI:setScroll(0))
+assert(not dash1.visible and not dash2.visible,'aborted overflow dash1 leaked visible on next render')
+Layout.bossRoute.sharedSlots=origShared
 print('MAP_BOSS_REENTRY_PASS')
 `;
   const run = spawnSync(process.execPath, [require.resolve('fengari-node-cli/src/lua-cli.js'), '-e', body], {
