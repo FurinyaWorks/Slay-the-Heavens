@@ -5,6 +5,8 @@ import {readFileSync as rawReadFileSync,existsSync} from 'node:fs';
 const readFileSync=preflightPriorRead(rawReadFileSync,'release-bootstrap');
 const test=(name,...args)=>rawTest('[historical PR677 source contract] '+name,...args);
 import {releaseFullGate,beforeReleaseFullGate} from './release-ci-workflow.mjs';
+import {createHash} from 'node:crypto';
+import {releaseBootstrapCiPacket,releaseBootstrapCiSource,releaseBootstrapCiRead,releaseBootstrapWorkflowBefore} from './release-bootstrap-ci-source.mjs';
 import {impact} from '../../scripts/ci-impact.mjs';
 const timing = { js: { win32: {}, linux: {} }, lua: {}, unknownJsMs: 1000, unknownLuaMs: 1000 };
 const event = { eventName: 'pull_request', base: 'develop' };
@@ -69,11 +71,20 @@ test('publication requires immutable actual checkout, never green metadata alone
  }
 });
 
+const qualityPath='.github/workflows/quality.yml';
+const reviewedPublicationWorkflow=releaseBootstrapCiPacket.files[qualityPath].current.source
+ .replace("  push:\n    branches: [develop, master, 'release/**']\n",'  push:\n    branches: [develop, master]\n')
+ .replace('      - name: Check feature branch history\n',releaseFullGate+'      - name: Check feature branch history\n');
 test('publication gate is in required impact and never removes foreign partial wiring',()=>{
- const workflow=readFileSync('.github/workflows/quality.yml','utf8').replaceAll('\r\n','\n');
- assert.equal(workflow.split(releaseFullGate).length,2);
- assert(workflow.indexOf(releaseFullGate)<workflow.indexOf('  fast:'));
- assert.match(workflow,/  push:\n    branches: \[develop, master\]\n/);
+ const live=rawReadFileSync(qualityPath,'utf8').replaceAll('\r\n','\n');
+ assert.equal(live.split(releaseFullGate).length,2);
+ assert(live.indexOf(releaseFullGate)<live.indexOf('  fast:'));
+ const push=live.match(/^  push:\n    branches: \[(.*)\]$/m)?.[1];
+ assert.ok(push,'explicit live push branch filter');
+ assert.doesNotMatch(push,/release/);
+ const workflow=reviewedPublicationWorkflow;
+ // GitHub PR 677 head 873d4392c0, blob 9fdeb634d3d49fbb5dba091a805533974beed0fd.
+ assert.equal(createHash('sha256').update(workflow).digest('hex'),'229a744467141818b567a50c8b874276bd426fa2563618fddb992e68a34c8ec1');
  for(const drift of [workflow.replace('verify-pr','wrong-command'),workflow.replace(releaseFullGate,releaseFullGate+releaseFullGate)])
   assert.equal(beforeReleaseFullGate(drift),drift);
 });
@@ -83,7 +94,7 @@ if(existsSync(new URL('./release-bootstrap-ci-source.mjs',import.meta.url))) {
  const releaseSelectionMapCiSource=existsSync(new URL('./release-selection-map-ci-source.mjs',import.meta.url))?
   (await import('./release-selection-map-ci-source.mjs')).releaseSelectionMapCiSource:bootstrap.releaseBootstrapCiSource;
  test('Release history accepts only the complete reviewed gate and push removal together',()=>{
-  const path='.github/workflows/quality.yml',workflow=readFileSync(path,'utf8').replaceAll('\r\n','\n');
+  const path=qualityPath,workflow=reviewedPublicationWorkflow;
   assert.notEqual(releaseSelectionMapCiSource(path,workflow),workflow);
   for(const source of [workflow.replace(releaseFullGate,''),
    workflow.replace('  push:\n    branches: [develop, master]\n',"  push:\n    branches: [develop, master, 'release/**']\n"),
@@ -94,8 +105,6 @@ if(existsSync(new URL('./release-bootstrap-ci-source.mjs',import.meta.url))) {
  });
 }
 
-import {createHash} from 'node:crypto';
-import {releaseBootstrapCiSource,releaseBootstrapCiRead,releaseBootstrapWorkflowBefore} from './release-bootstrap-ci-source.mjs';
 test('Release bootstrap helper continuation rejects drift, foreign inputs and preserves Buffer identity',()=>{
  const hash=s=>createHash('sha256').update(s).digest('hex');
  const path='tests/helpers/draft-quality-workflow.mjs',raw=readFileSync(path,'utf8');
