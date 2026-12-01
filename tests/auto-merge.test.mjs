@@ -660,3 +660,27 @@ test('Licenses gates every proof consumer on verifier output and retains upload 
  assert(!/continue-on-error|hashFiles\(/.test(gate));
  assert.match(gate,/statuses: write/);assert.match(gate,/actions: read/);
 });
+
+test('direct squash auto-merge confirms waiting state without merge queue and rejects non-squash requests',()=>{
+ const runWith=nodePatch=>{
+  const dir=mkdtempSync(join(tmpdir(),'direct-squash-')),proof=join(dir,'proof.json');
+  try{
+   const f=nativeFixture(),baseQuery=f.query;
+   const query=(...args)=>{
+    if(args[0]==='pr'&&args[1]==='merge'&&args.includes('--disable-auto')){f.pr.auto_merge=null;return '';}
+    if(args[1]==='graphql'&&!args.some(a=>a.includes('enablePullRequestAutoMerge')||a.includes('autoMergeAllowed'))){
+     return JSON.stringify({data:{node:{id:'PR_712',number:712,state:'OPEN',baseRefName:'develop',headRefOid:sha('a'),
+      repository:{databaseId:projectRepositoryId,nameWithOwner:aiRepo},isInMergeQueue:false,mergeQueueEntry:null,
+      isMergeQueueEnabled:false,autoMergeRequest:{mergeMethod:'SQUASH'},mergeQueue:null,...nodePatch}}});
+    }
+    return baseQuery(...args);
+   };
+   return armAutoMerge(aiRepo,712,100,query,{proofPath:proof,loadCheckout:f.loadCheckout});
+  }finally{rmSync(dir,{recursive:true,force:true});}
+ };
+ const waiting=runWith({});
+ assert.equal(waiting.state,'auto-merge-requested');
+ assert.deepEqual(waiting.proof.nativeAuto,{confirmed:true,state:'waiting',queueId:null,entryId:null});
+ assert.throws(()=>runWith({autoMergeRequest:{mergeMethod:'MERGE'}}),/direct squash auto-merge/);
+ assert.throws(()=>runWith({autoMergeRequest:null}),/direct squash auto-merge/);
+});

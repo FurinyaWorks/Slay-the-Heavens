@@ -182,7 +182,7 @@ export function armAutoMerge(repo,number,review,query=gh,{dryRun=false,shadow=fa
   if(after.base.sha!==current.baseSha||after.merge_commit_sha!==current.tested)throw Error('PR proposal changed after native enable');
   const node=readNativeQueueState(repo,number,after,query,true);
   if(!node.isInMergeQueue&&!node.autoMergeRequest)throw enableError??Error('Native auto-merge/queue request was not confirmed');
-  native={confirmed:true,state:node.isInMergeQueue?'queued':'waiting',queueId:node.mergeQueue.id,entryId:node.mergeQueueEntry?.id??null};
+  native={confirmed:true,state:node.isInMergeQueue?'queued':'waiting',queueId:node.mergeQueue?.id??null,entryId:node.mergeQueueEntry?.id??null};
  }
 
  proof.nativeAuto=native;
@@ -211,11 +211,18 @@ function readNativeQueueState(repo,number,pr,query,requirePolicy=false){
       throw Error('Native queue identity/capability could not be confirmed');
     if(requirePolicy){
       const queue=node.mergeQueue,entry=node.mergeQueueEntry,p=entry?.pullRequest;
-      if(node.isMergeQueueEnabled!==true||typeof queue?.id!=='string'||!queue.id||
-        queue.configuration?.mergeMethod!=='SQUASH'||queue.configuration?.mergingStrategy!=='ALLGREEN'||
-        node.isInMergeQueue&&(!['QUEUED','AWAITING_CHECKS','MERGEABLE','LOCKED'].includes(entry.state)||
-          entry.mergeQueue?.id!==queue.id||p?.id!==pr.node_id||p.number!==number||p.headRefOid!==pr.head.sha||p.baseRefName!=='develop'))
+      if(node.isMergeQueueEnabled===true){
+        if(typeof queue?.id!=='string'||!queue.id||
+          queue.configuration?.mergeMethod!=='SQUASH'||queue.configuration?.mergingStrategy!=='ALLGREEN'||
+          node.isInMergeQueue&&(!['QUEUED','AWAITING_CHECKS','MERGEABLE','LOCKED'].includes(entry.state)||
+            entry.mergeQueue?.id!==queue.id||p?.id!==pr.node_id||p.number!==number||p.headRefOid!==pr.head.sha||p.baseRefName!=='develop'))
+          throw Error('Native queue policy or entry identity could not be confirmed');
+      }else if(node.isMergeQueueEnabled===false){
+        if(node.isInMergeQueue||node.mergeQueueEntry!==null||node.autoMergeRequest?.mergeMethod!=='SQUASH')
+          throw Error('Native direct squash auto-merge request could not be confirmed');
+      }else{
         throw Error('Native queue policy or entry identity could not be confirmed');
+      }
     }
     return node;
 }
