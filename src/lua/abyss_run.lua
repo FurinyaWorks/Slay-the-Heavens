@@ -652,7 +652,7 @@ end
 -- Inventory slots are physical positions, not a packed list. Acquiring a bottle
 -- fills the leftmost vacancy; reward/shop adapters still own eligibility/payment.
 require('abyss_run_potions').install(M,{find=find,applyPermanentChanges=applyPermanentChanges,
-    combatEndHealing=settlement.combatEndHealing})
+    combatEndHealing=settlement.combatEndHealing,settleCombat=settlement.settleCombat})
 
 -- Permanent upgrades reuse the existing card definition/upgrade owner. They
 -- never obtain a new card, replace its UID, or filter out bottled instances.

@@ -145,7 +145,7 @@ function M.install(Run, shared)
             -- Reward preparation commits the continuous potion stream. Do not let
             -- an exception mutate a table still owned by the live run.
             candidate.shopRng = run.shopRng and Combat.copy(run.shopRng)
-            local called, ok = pcall(Run.finishCombat, candidate)
+            local called, ok = pcall(shared.settleCombat, candidate)
             if not called or not ok then return false, "potion_effect_failed" end
         end
         applyPermanentChanges(candidate)
@@ -156,6 +156,9 @@ function M.install(Run, shared)
         run.eventCombat,run.rewards,run.pendingCombatRewards=candidate.eventCombat,candidate.rewards,candidate.pendingCombatRewards
         run.emeraldCombat=candidate.emeraldCombat
         for key, value in pairs(candidate) do run[key] = value end
+        if battle.phase ~= 'player' then
+            require('abyss_achievements').finishCombat(run,battle,run.lastResult.outcome)
+        end
         return true
     end
 

@@ -126,6 +126,7 @@ function M.beginRun(platform,data,self,newSeed,presentation,endingHistory,neowHi
             local seed = explicitSeed and self.seed or newSeed()
             local rawSeed=RunSeed.normalize(seed)
             local run = Run.new(data,rawSeed,selection)
+            require('abyss_achievements').attach(run,platform,explicitSeed)
             self.openingPrepared=2 -- Run/data constructed.
             local runPresentation = (selection and selection.character or run.data.colorlessCards) and require("abyss_character_presentation").prepare(presentation,run.data) or presentation
             local ending=EndingHistory.begin(endingHistory,run,{seedSet=explicitSeed,

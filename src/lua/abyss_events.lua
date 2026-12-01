@@ -1,5 +1,6 @@
 -- Detached, bounded-size presentation frames. No callbacks, RNG or rule writes.
 local M = {}
+local Achievements = require('abyss_achievements')
 local function detached(value)
     if type(value)~='table'then return value end
     local result={}
@@ -57,6 +58,7 @@ end
 function M.emit(state, kind, detail)
     local entry = { kind = kind, detail = detail, frame = M.frame(state) }
     state.events[#state.events + 1] = entry
+    Achievements.observe(state, entry)
     return entry
 end
 -- Explicit AbstractDungeon.onModifyPower provenance. Existing action events

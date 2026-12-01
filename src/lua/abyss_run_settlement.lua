@@ -229,12 +229,18 @@ function M.install(Run, shared)
         return true
     end
 
-    function Run.finishCombat(run)
+    local function settleCombat(run)
         if run.phase~='combat'then return false,'not_in_combat'end
         local restore=require('abyss_snapshot').capture(run)
         local called,ok,reason=pcall(finishCombatTransaction,run)
         if not called then restore();error(ok,0)end
         if not ok then restore()end
+        return ok,reason
+    end
+
+    function Run.finishCombat(run)
+        local ok,reason=settleCombat(run)
+        if ok then require('abyss_achievements').finishCombat(run,run.combat,run.lastResult.outcome) end
         return ok,reason
     end
 
@@ -262,7 +268,7 @@ function M.install(Run, shared)
         end)
     end
 
-    return {applyPermanentChanges=applyPermanentChanges, combatEndHealing=combatEndHealing}
+    return {applyPermanentChanges=applyPermanentChanges, combatEndHealing=combatEndHealing, settleCombat=settleCombat}
 
 end
 

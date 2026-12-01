@@ -1,5 +1,5 @@
 import { buildOriginalV4, loadOriginalV4 } from './build-original-v4.mjs';
-import { mkdirSync, realpathSync, statSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, resolve, join, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { contentFiles, loadContent, validateContent } from './validate-data.mjs';
@@ -15,6 +15,7 @@ function rejectInputOutputAlias(inputDirectory, output) {
     if (error.code !== 'ENOENT') throw error;
   }
   const inputs = [...contentFiles];
+  if (existsSync(resolve(inputDirectory, 'achievements.json'))) inputs.push('achievements');
   if (existsSync(resolve(inputDirectory,'original_v4'))) inputs.push('original_v4/cards_v4','original_v4/rules_v4');
   if (existsSync(resolve(inputDirectory, 'catalogs/sts1-relic-queues.json'))) inputs.push('catalogs/sts1-relic-queues');
   if (existsSync(resolve(inputDirectory, 'catalogs/sts1-class-relic-queues.json'))) inputs.push('catalogs/sts1-class-relic-queues');
@@ -52,6 +53,8 @@ export function buildLuaData(inputDirectory = 'data', output = 'build/lua/abyss_
   const errors = validateContent(data);
   if (errors.length) throw new Error(errors.join('\n'));
   rejectInputOutputAlias(inputDirectory, output);
+  const achievements = resolve(inputDirectory, 'achievements.json');
+  if (existsSync(achievements)) data.achievements = JSON.parse(readFileSync(achievements, 'utf8'));
   const originalDirectory=resolve(inputDirectory,'original_v4');
   const original=existsSync(originalDirectory);
   if (original) {
