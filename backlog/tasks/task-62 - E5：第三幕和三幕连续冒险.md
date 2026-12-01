@@ -1,11 +1,11 @@
 ---
 id: TASK-62
 title: 接齐第三幕敌人、事件和结局流程
-status: Blocked
+status: In Progress
 assignee:
   - '@Furinya'
 created_date: '2026-10-24 02:02'
-updated_date: '2026-11-14 06:51'
+updated_date: '2026-12-01 14:02'
 labels:
   - sts1
   - acts
@@ -80,4 +80,6 @@ type: feature
 2026-11-03 赛后排期：none → M8 内容建设与扩充；状态与未验 AC 保留，不设新截止日。
 
 2026-11-14第二轮状态纠正：第三幕已有实现与历史验收记录；已退出当前旅行者两幕范围，待Owner另行批准接续。 状态表示整个任务的完成进展，不表示当前有执行者持续占用；保留原未验AC、负责人、依赖及历史证据。更正过去把已开展待验事项退回To Do的处理。
+
+2026-12-01 产品授权解除审批阻塞：Owner 于 docs/specs/product/sth-wish-canvas-2026-12-01.md 正式授权补齐并分批开放第三幕（Act 3）与双五星职业（岩系旅行者 + 伊涅芙），config/task-intake.json 已移除 TASK-62 审批限制。本任务由 Blocked 转为 In Progress 承接后续分批集成与实机验收；既有未勾 AC 与实机证据要求保持不变。
 <!-- SECTION:NOTES:END -->

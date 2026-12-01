@@ -6,7 +6,7 @@
 
 1. 运行 `backlog instructions overview`，读根 `AGENTS.md`、[范围](SCOPE.md)、[交接](HANDOFF.md)；再查目标 Backlog 任务及附件。任务记录必须区分已实现、待集成、待正式 CI、待实机，不把 In Progress 当作可重复领取。
 2. 核对主仓远端分支、相关开放 PR 和验证运行。
-3. 按下文核对认领、审批、依赖和文件范围，再核对短分支与验证范围。发版修复从最新 develop 基线接续，按 [2.0 重建交接](versions/V2-RELEASE-HANDOFF.md) 核对旧来源并逐项接回。
+3. 按下文核对认领、审批、依赖和文件范围，再核对短分支与验证范围。日常开发与修复从最新 `origin/develop` 基线切出短分支推进，按 [Hotfix 对账基线](audits/2026-12-01-hotfix-reconciliation.md) 与 [范围](SCOPE.md) 核对当前有效范围；历史 2.0 重建记录见 [2.0 重建交接](versions/V2-RELEASE-HANDOFF.md)。
 4. 首次 `npm ci --ignore-scripts`，工具及生成物按 [TOOLCHAIN](TOOLCHAIN.md)、验证按 [ENGINEERING](ENGINEERING.md)；日常先看 `npm run test:related -- --plan --base <准确目标SHA>`，需要时分配现有 hosted Fast/Full。源码、构建、官方导入、ready、设备体验是不同证据，不用一项代替其余。
 5. 按 [CI](CI.md) 完成独立复审及精确 HEAD/BASE 准入，读回原生授权后异步交接。离开前经 Backlog CLI 记录任务、目标分支、准确提交、PR/run 链接、已验证范围、具体阻塞和下一动作；代码及必要证据推到对应远端，不能仅留本机文件或聊天摘要。未合入不写 Done，不守候队列。
 
@@ -33,7 +33,7 @@
 1. 处理 Backlog 时查看适用 CLI 指引。核对最新 `origin/develop`、任务正文/依赖/验收、已认领工作、开放 PR 和文件写入范围；已有切片继续交给原执行者，不因移除 Sprint 重新领取。
 2. 新的自主领取前运行下文的切片检查。该只读检查核对第一片范围、验证命令、开发分支和实际远端，也核对任务身份、`To Do` 状态、`config/task-intake.json` 的审批限制和传递依赖。缺失、歧义、循环、非 Done 或有未勾验收项的依赖均会显示阻塞链。`ALLOW` 后按现有流程确认审批、任务和开放 PR，用 Backlog CLI 认领。
 3. `In Progress`、`Blocked`、`Done` 及身份不明的任务不新领。需要协助、收尾或复审时协调原执行者和已有 PR，保留其工作树、任务状态与成果。缺少 Backlog CLI 时记录认领/状态同步限制，不手改任务或里程碑文件，也不伪称已认领；用户明确授权的独立工作按已批准边界执行。
-4. 按 [认领配置](../config/task-intake.json) 和任务正文核对各自明确的 Owner 批准。已合 PR #491 的离线成果不等于正式职业方向或后续实施获批。其他任务中的具体批准、设计/范围/设备授权和依赖要求也不因移除 Sprint 失效。
+4. 按 [认领配置](../config/task-intake.json) 和任务正文核对各自明确的 Owner 批准（`TASK-62` 第三幕已于 2026-12-01 获批解除审批阻塞；`TASK-85/96/97/64` 仍保留待批限制）。已合 PR #491 的离线成果不等于正式职业方向或后续实施获批。其他任务中的具体批准、设计/范围/设备授权和依赖要求也不因移除 Sprint 失效。
 5. 从最新基线建立独立工作树，遵守 Backlog、独立评审、精确 HEAD 的 Required CI、分支保护和正常合并流程。`npm run verify:backlog` 继续检查负责人、优先级、任务/里程碑身份和范围；源码通过不代替同候选官方导入、ready、设备或发布验收。
 
 ## 开发分支

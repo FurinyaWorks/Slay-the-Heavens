@@ -1,12 +1,13 @@
-# 当前比赛美术接入
+# 卡牌与角色美术接入
 
-## 当前候选约束（2026-10-31 Owner纠正）
+## 当前候选约束（2026-12-01 Owner 授权恢复集成）
 
-卡牌插画暂时废弃，留待后续。源资产及实验能力保留，Alpha和Production交付候选均不得启用。
-当前可执行决定以 `data/release/candidate-art-policy.json` 为准；下文历史接入能力和“显式开启”示例不构成本轮许可。
-正式工具链入口在读取SDK或写存档前检查最终解析后的开关，旧registry/count/host参数也不能绕过；构建返回及正式负载验证再检查收据。
-策略文件包含在候选源码摘要中，缺失或格式错误会失败。重新启用必须先明确改变并审查该产品策略，不能仅传 `--art-cards=true` 或在UI分支改变默认值。
-实验 `build-ui` 仍可验证保留资产；实验成功不是交付许可。候选 CLI 默认 `cards=false`；`menuBackground`、`selectionAvatar`、`battlePortrait` 各自保持默认开启，仍可分别显式关闭。`--art-cards=false --no-ready-card-art` 可显式固定卡图关闭配置。
+Owner 已于 2026-12-01 正式授权恢复已有卡牌插画的上线集成与分批验证（见 [全局许愿规约](../specs/product/sth-wish-canvas-2026-12-01.md) 与 [产品范围](../SCOPE.md)），取代 2026-10-31 暂缓启用的旧限制。
+当前可执行策略以 `data/release/candidate-art-policy.json` 为准（已解除 `cards` 禁用，`disabledFeatures` 为空）；`scripts/art-features.mjs` 中候选默认配置仍保持 `cards: false`，确保默认/正式 RC 构建在完成容量、读回与真机验收前保持安全回退，同时允许显式 `--art-cards=true` 构建与验收卡图候选。
+正式工具链入口在读取 SDK 或写存档前仍校验 `candidate-art-policy.json` 及收据一致性，策略文件继续纳入候选源码摘要，缺失或格式错误一律失败；任何重新禁用均须通过策略文件显式评审生效。
+`menuBackground`、`selectionAvatar`、`battlePortrait` 保持独立开关；`--art-cards=false --no-ready-card-art` 继续提供显式关闭卡图的对照路径。
+
+> 注：下文 2026-10-30 / 10-31 历史小节保留资产来源、接线结构与当时实测边界供追溯；其中旧“正式候选禁止启用卡图”表述已由本节 2026-12-01 授权更新。
 
 2026-10-30 Owner明确要求将仅有源图的卡也全部接入，覆盖此前00:59只接三张原生卡的临时范围。构图重做与新增生图后置，不改规则、数值或批准布局。
 
