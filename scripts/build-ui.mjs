@@ -163,7 +163,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   const releaseNotes = loadReleaseNotes({ releaseCandidate: options.releaseCandidate, workKey: options.workKey,
     sourceIdentity: options.sourceIdentity });
   const sourceTheme = JSON.parse(readFileSync('data/presentation/ui_theme.json', 'utf8').replace(/^\uFEFF/, ''));
-  const theme=officialAssets?officialAssetsTheme(sourceTheme):v25BattleChrome?v25Theme(sourceTheme):sourceTheme;
+  const theme=officialAssets?officialAssetsTheme(sourceTheme,{includeEnemyLowCostArt:!refined}):v25BattleChrome?v25Theme(sourceTheme):sourceTheme;
   if(eventArt)theme.lowCostArt.event=eventArt;
   const battle = battleLayout(), layout = withViewport(gameLayout(undefined, options), theme);
   const templates = [deckCardTemplate()];
@@ -202,7 +202,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   }
   const chapterScenes = refined ? chapterBattleScenes(theme) : undefined;
   if(officialAssets){
-    applyOfficialAssets([battle,layout,...templates],theme,{chapterScenes});
+    applyOfficialAssets([battle,layout,...templates],theme,{chapterScenes,includeEnemyLowCostArt:!refined});
     templates.push(battlePileCardTemplate(layout,templates[0]));
   }else if(!v25BattleChrome){
     applyV25RewardLayout(battle,theme);

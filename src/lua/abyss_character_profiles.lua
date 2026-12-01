@@ -101,6 +101,13 @@ local function finishProfile(prepared,id,spec,deck)
     require('abyss_class_card_pools').apply(prepared,id)
     return prepared,profile
 end
+function M.available(id)
+    if id=="ironclad" then return true end
+    if id=="silent" then return require("abyss_silent").launchUnavailable~=true end
+    if id=="defect" then return require("abyss_defect_cards").launchUnavailable~=true end
+    if id=="watcher" then return require("abyss_watcher_cards").launchUnavailable~=true end
+    return false
+end
 function M.prepare(data,id)
     local spec=specs[id]
     assert(id=="ironclad" or spec,"unknown experimental character")

@@ -227,7 +227,7 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
       }
       const actorTemplates=templates.filter(template=>template.name.startsWith(monsterActorTemplateName));
       const expectedActors=(refinedTiers?.templates??[monsterActorTemplate(monster)]).map(actor=>{
-        if(officialAssets)attachLowCostArt(actor);
+        if(officialAssets&&!refinedReleaseMonsterArt)attachLowCostArt(actor);
         return componentWidgets?prepareComponentControlLayout({controls:[{name:'stage',kind:'container',children:[]}]},[actor],componentWidgets).templates[0]:actor;
       });
       if(JSON.stringify(actorTemplates)!==JSON.stringify(expectedActors))throw Error('Monster actor template differs from candidate features or source');

@@ -1,9 +1,10 @@
 import {readFileSync} from 'node:fs';
 export const eventArtRegistry = 'data/presentation/event-native-controls.json';
 const child=(n,key)=>(n?.controls??n?.children??[]).find(c=>c.name===key);
-export function loadLowCostArt(){
+export function loadLowCostArt({includeEnemy=true}={}){
  const result={};
- for(const [kind,capacity]of [['relic',16],['enemy',32]]){
+ const kinds=includeEnemy?[['relic',16],['enemy',32]]:[['relic',16]];
+ for(const [kind,capacity]of kinds){
   const source=JSON.parse(readFileSync(new URL(`../data/presentation/lowcost-${kind}-art.json`,import.meta.url),'utf8'));
   if(source.schemaVersion!==1||source.canvas!==100||source.capacity!==capacity||!Object.keys(source.assets??{}).length)throw Error('Invalid low-cost artwork registry: '+kind);
   for(const [id,asset]of Object.entries(source.assets)){
@@ -61,12 +62,12 @@ export function loadEventArt(path, eventIds) {
 }
 function pool(icon,capacity,canvas=100,shape={image:100001}){return {name:icon.name+'Art',kind:'container',position:[...(icon.position??[0,0])],size:[canvas,canvas],visible:false,raycastTarget:false,
  children:Array.from({length:capacity},(_,i)=>({name:'shape'+i,kind:'image',size:[1,1],colour:'#FFFFFF',visible:false,raycastTarget:false,...shape}))};}
-export function attachLowCostArt(tree,eventArt){
+export function attachLowCostArt(tree,eventArt,{includeEnemy=true}={}){
  function walk(node,path=''){
   path+='/'+node.name;const children=node.controls??node.children??[];
   for(const c of [...children])walk(c,path);
   const portrait=child(node,'portrait');
-  if(portrait&&node.name==='AbyssMonsterActor'&&!child(node,'portraitArt'))children.splice(children.indexOf(portrait)+1,0,pool(portrait,32));
+  if(includeEnemy&&portrait&&node.name==='AbyssMonsterActor'&&!child(node,'portraitArt'))children.splice(children.indexOf(portrait)+1,0,pool(portrait,32));
   const icon=child(node,'icon');
   const relic= /\/relicBar\/slot\d+$/.test(path)||/\/relicPanel\/(row\d+\/slot|single)$/.test(path)||
    /\/shopView\/relic\d+$/.test(path)||/\/treasureView\/(reward|rewardItem\d+)$/.test(path);
