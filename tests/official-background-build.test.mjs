@@ -48,6 +48,10 @@ function beforeEventPreviewHosts(controls) {
  remove(prior,'cardKeywordTip','choicePanel','prologuePanel',keyword);
  remove(nodes,'cardKeywordTip','merchant','back',keyword);
  remove(events,'previewRelic','previewCard',undefined,'4c256a26ad409b9f112e05573ea0ca3f85e1e69ce5078cf1b9a8eed87593df74');
+ const previewCard=one(events,'previewCard');
+ const blockedPill=one(previewCard.children,'blockedPill');
+ assert.equal(blockedPill.active,false,'blockedPill defaults inactive when hidden');
+ delete blockedPill.active;
  remove(events,'previewCard','option4',undefined,'e8480e65c46d1cdde618ace6ba585df7541bee649814c5cc9336094bbb418e13');
  return prior;
 }
