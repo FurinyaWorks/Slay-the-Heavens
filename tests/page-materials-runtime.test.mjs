@@ -15,6 +15,7 @@ const cases = {
   title: 'title publication, page switching and engine teardown dispatch',
   scenery: 'room scenery retires the departing page before mounting the next',
   cards: 'node cards reuse, replace and recycle the correct native roots',
+  nodeTeardown: 'node teardown isolates failed live roots while regular page retirement stays strict',
   power: 'power tips trim the displayed prefix and recover an attached allocation failure',
   rewards: 'reward states and relic shapes mount, recycle and retire together',
   disabled: 'disabled binding preserves authored art without allocating native controls',

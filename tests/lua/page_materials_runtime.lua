@@ -150,6 +150,117 @@ function cases.rewards()
     for _,icon in ipairs(icons) do assert(#icon.children==0 and not icon.visible) end
 end
 
+function cases.nodeTeardown()
+    local lifecycle=require('abyss_node_ui_lifecycle')
+    local function noop()end
+    local function exercise(label,rejectLayer,dead,strict,extraScenery)
+        local panel=add(nil,'nodePanel')
+        local roots,attempts,released={},0,0
+        local retireCalls=0
+        local failed
+        local function mountRoot(mount,name,layer)
+            local root=add(mount,name)
+            root.layer,root.attempts=layer,0
+            function root:Remove()
+                attempts=attempts+1
+                self.attempts=self.attempts+1
+                assert(self.alive and panel.alive,'Remove called on an already-dead tree')
+                -- The scenery owner already retries within one release. Reject
+                -- both attempts on that root to exercise the next scenery slot.
+                if rejectLayer==layer and (not failed or layer=='scenery' and failed==self) then
+                    failed=self
+                    return false
+                end
+                return destroy(self)
+            end
+            roots[#roots+1]=root
+            return root
+        end
+        local function remove(root)return root:Remove()end
+        local materials=cards.new({
+            readOnlyParts=function()return 'history',{{role='chrome'},{role='background'}}end,
+            createReadOnlyPart=function(mount,spec)return mountRoot(mount,spec.role,'card')end,
+            destroy=remove,
+        },function()released=released+1 end)
+        for _,name in ipairs({'slotA','slotB'})do
+            local slot=add(panel,name)
+            add(slot,'chrome')
+            add(slot,'background')
+            materials:ensure(slot,false)
+        end
+        add(add(panel,'shopRoom'),'roomMaterial')
+        local templates={AbyssNodeShopRoom=part}
+        if extraScenery then
+            add(add(add(panel,'shopView'),'v25ShopCloth'),'roomMaterial')
+            templates.AbyssNodeShopCloth=part
+        end
+        local room=scenery.new(panel,{
+            templates=templates,instantiate=function(_,mount,name)return mountRoot(mount,name,'scenery')end,
+            destroy=remove,
+        })
+        room:sync()
+        assert(#roots==(extraScenery and 6 or 5) and attempts==0)
+        for _,root in ipairs(roots)do
+            assert(root.alive and root.parent.children[1]==root)
+            if dead then root.alive=false;root.parent.children={} end
+        end
+        if dead then
+            panel.alive=false
+            panel:GetChild('slotA').alive=false
+            panel:GetChild('slotB').alive=false
+        end
+        local ctx={self={visible=true},root=panel,materials=materials,scenery=room,roomMotion={},
+            retireActions=function()retireCalls=retireCalls+1 end,
+            retireFeedback=noop,retireMatch=noop,retireShop=noop,
+            campUI={onEngineDestroy=noop,hide=noop},resetButtons=function()return true end,
+            shopSelection={clear=noop},cancelShop=noop,invalidateShopVisuals=noop,artFaces={},
+            nativeAlive=function()return true end}
+        ctx.roomMotion.cancel=noop
+        lifecycle.install(ctx)
+        if strict then
+            local ok,reason=pcall(ctx.self.setVisible,ctx.self,false)
+            local expected=rejectLayer=='card' and 'native room card material retirement incomplete'
+                or 'room scenery retirement failed'
+            assert(not ok and tostring(reason):find(expected,1,true),tostring(reason))
+        else
+            ctx.self:onEngineDestroy()
+            assert(ctx.self.destroyed and not ctx.self.visible)
+            assert(ctx.materials==nil and ctx.scenery==nil)
+            local before=attempts
+            ctx.self:onEngineDestroy()
+            assert(retireCalls==1 and attempts==before,'repeated teardown performed cleanup again')
+        end
+
+        local retired,incorrect=0,0
+        for _,root in ipairs(roots)do
+            print(label,root.parent.parent.name..'/'..root.parent.name,root.layer,
+                'attempts='..root.attempts,'alive='..tostring(root.alive),
+                'attached='..tostring(root.parent.children[1]==root))
+            if not root.alive then retired=retired+1 end
+            local skipped=strict==true and root.attempts==0
+            local remains=root==failed or skipped
+            if root.alive~=remains or (root.parent.children[1]==root)~=remains then
+                incorrect=incorrect+1
+            end
+        end
+        print(label,'dead roots='..retired..'/'..#roots,'Remove calls='..attempts,'released card slots='..released)
+        assert(incorrect==0,label..': incorrect layer retirement')
+        local expectedAttempts=#roots
+        if dead then expectedAttempts=0
+        elseif strict then expectedAttempts=rejectLayer=='card' and 2 or 6
+        elseif rejectLayer=='scenery' then expectedAttempts=expectedAttempts+1 end
+        local expectedReleased=rejectLayer=='card' and (strict and 0 or 1) or 2
+        assert(attempts==expectedAttempts and released==expectedReleased,label..': incomplete retirement')
+        assert((failed~=nil)==(rejectLayer~=nil))
+    end
+    exercise('baseline')
+    exercise('first-card-rejected','card')
+    exercise('already-dead',nil,true)
+    exercise('first-scenery-rejected','scenery',false,false,true)
+    exercise('strict-card-rejected','card',false,true)
+    exercise('strict-scenery-rejected','scenery',false,true,true)
+end
+
 function cases.disabled()
     local binding=require('abyss_page_material_binding')
     assert(binding.enabled==false and binding.groups==false)

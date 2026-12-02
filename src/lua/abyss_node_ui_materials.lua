@@ -69,7 +69,11 @@ function M.new(port,onRelease)
     function owner.finishRender(_)
         for _,slot in pairs(slots)do if not slot.grid and slot.generation~=generation then release(slot) end end
     end
-    function owner.clear(_) for _,slot in pairs(slots)do release(slot) end end
+    function owner.clear(_,bestEffort)
+        for _,slot in pairs(slots)do
+            if bestEffort then pcall(release,slot) else release(slot) end
+        end
+    end
     return owner
 end
 return M
