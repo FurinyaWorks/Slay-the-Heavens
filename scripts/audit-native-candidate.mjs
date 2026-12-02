@@ -187,7 +187,9 @@ export async function auditNativeCandidate(options) {
     const { candidateScriptFiles } = await import(pathToFileURL(join(snapshot, 'scripts/native-candidate-scripts.mjs')));
     // Reproduce the actual producer's module recipe at the pinned source epoch.
     const {generatedRuntimeModules}=await import(pathToFileURL(join(snapshot,'scripts/build-native-candidate.mjs')));
-    const deployment = candidateScriptFiles(join(snapshot, 'src/lua'), join(snapshot, 'build/lua'),Object.keys(generatedRuntimeModules));
+    const releaseCandidate = Boolean(buildReceipt?.release?.notesSha256);
+    const deployment = candidateScriptFiles(join(snapshot, 'src/lua'), join(snapshot, 'build/lua'),
+      Object.keys(generatedRuntimeModules), {releaseCandidate});
     const uiBgmParameter = deployment.find(script => script.name === 'abyss_ui')?.variables?.find(variable => variable.name === 'nativeBgmEnabled');
     if(flags.menuBackground) {
       if(buildReceipt?.sourceCommit!==sourceSha || buildReceipt?.candidate?.sha256!==before
