@@ -1,3 +1,4 @@
+local QualityRoots=require('abyss_card_quality_roots')
 local AimArrow=require("abyss_battle_aim_arrow")
 local CardGlow=require('abyss_battle_card_glow')
 -- Card faces, placement and drag trajectory only. The host owns input validity
@@ -312,13 +313,15 @@ local function releaseCoveredHand(child,current)
         if not current() then return false end
         local glow=CardGlow.clear(box,current)
         if not current() then return false end
-        local rim=box:GetChild('nativePlayableRim')
+        local rim=QualityRoots.get(box,'nativePlayableRim')
         if not current() then return false end
         local hidden=rim:SetVisible(false)~=false
         if not current() then return false end
         local _,released=CardDisplay.clearNativeArt(box,nil,current)
         if not current() then return false end
-        cleared=glow~=false and hidden and released and cleared
+        local retired=QualityRoots.release(box)
+        if not current() then return false end
+        cleared=glow~=false and hidden and released and retired and cleared
     end
     return cleared
 end
@@ -537,7 +540,7 @@ local function updateSlotFocus(view, controls, handPoses, handGeometryOwner, bat
     end
     if not current() then return end
     if Theme.presentationProfile == 'official-assets-first' and entry.selected ~= selected then
-        local rim = entry.box:GetChild('nativePlayableRim')
+        local rim = QualityRoots.get(entry.box,'nativePlayableRim')
         if not current() then return end
         CardGlow.bind(entry.box, rim, rim.visible, controls.platform, selected, instance.uid)
         if not current() then return end
@@ -676,7 +679,9 @@ function M.new(view, controls)
             local rim=assert(box:GetChild('nativePlayableRim'),'official playable rim is required')
             local ready=context.active and canAimCard(card,context.battle)
             rim:SetVisible(ready)
-            CardGlow.bind(box,rim,ready,controls.platform,card.selected,card.instance and card.instance.uid or 'preview')
+            local material=assert(QualityRoots.get(box,'nativePlayableRim'))
+            if material~=rim then material:SetVisible(ready) end
+            CardGlow.bind(box,material,ready,controls.platform,card.selected,card.instance and card.instance.uid or 'preview')
         end
     end
 
@@ -684,18 +689,29 @@ function M.new(view, controls)
         return view.hover == slot and (context.reward or context.active and controls.handHoverReady())
     end
 
+    local function clearSlot(box,paint)
+        local function current() return handPaint==paint end
+        CardGlow.clear(box,current)
+        if not current() then return end
+        CardDisplay.clearNativeArt(box,nil,current)
+        if current() then QualityRoots.release(box) end
+    end
+
     local function renderSlot(context, i, aimUid, aimTarget)
         local paint=handPaint
         local box = child("card" .. i)
         if Theme.presentationProfile=='official-assets-first' then
-            if glowBoxes[i] and glowBoxes[i]~=box then CardGlow.clear(glowBoxes[i])end
-            glowBoxes[i]=box
+            local key=QualityRoots.cacheKey(box)
+            if glowBoxes[i] and glowBoxes[i]~=key then CardGlow.clear(glowBoxes[i])end
+            glowBoxes[i]=key
         end
         local instance = context.fighting and context.battle.hand[i]
         local id = instance and instance.cardId or context.rewards[i]
         box:SetVisible(id ~= nil and id ~= false)
         if handPaint~=paint then return end
-        if not id then CardGlow.clear(box);CardDisplay.clearNativeArt(box);return end
+        if not id then clearSlot(box,paint);return end
+        QualityRoots.ensure(box)
+        if handPaint~=paint then return end
         local card = slotCard(context, instance, id, i)
         writeName(box, card)
         writeDetails(box, card, context.battle, aimUid, aimTarget)
@@ -871,12 +887,14 @@ function M.new(view, controls)
             end
         end
     end
-    local function destroy()
+    local function destroy(engineDestroyed)
         handPaint=handPaint+1
         selectionFace=nil
-        for _,box in pairs(glowBoxes)do CardGlow.clear(box)end
+        local retire=engineDestroyed and CardGlow.abandon or CardGlow.clear
+        for _,box in pairs(glowBoxes)do retire(box)end
         glowBoxes={}
     end
+    function view.abandonCardView() destroy(true) end
     return { renderCards = renderCards, suspendHand = suspendHand, renderDrag = dragAndAim.renderDrag, refreshHover=refreshHover,
         refreshSelection=refreshSelection, cardReadCurrent=cardReadCurrent, refreshReward=refreshReward,
         refreshAim=dragAndAim.refreshAim, refreshRetiredDrag=dragAndAim.refreshRetiredDrag, update=update, destroy=destroy }

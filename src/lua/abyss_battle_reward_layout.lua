@@ -52,6 +52,7 @@ end
 -- Last successful size writer per native handle; owner tokens hold no view references.
 local sizes=setmetatable({},{__mode='k'})
 local function size(control,width,height,owner)
+ if not control then return end
  local painted=sizes[control]
  if owner and painted and painted.owner==owner and painted.width==width
   and painted.height==height and control.alive~=false then return end

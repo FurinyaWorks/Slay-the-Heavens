@@ -87,6 +87,7 @@ function M.new(root, data, presentation, clickEvent, platform)
     -- Read-only Production data service; no navigation or eager catalogue build.
     self.productionCompendium = Overlays.productionCompendium(data,presentation)
     installPageReveal(self,platform,owner,clickEvent,root)
+    local visualQuality=require('abyss_visual_quality').install(self,platform)
     local newSeed = platform.newSeed or function() return require("abyss_new_run_seed").next() end
     local bgm = Bgm.new(platform.music)
     local function child(name) return assert(root:GetChild(name), "missing game panel " .. name) end
@@ -185,7 +186,12 @@ function M.new(root, data, presentation, clickEvent, platform)
             self.easterEggOpen=value;owner.exitGeneration=owner.exitGeneration+1;owner.menuGeneration=owner.menuGeneration+1;self:refresh()
         end})
     end
-    self.onEngineDestroy = Lifecycle.onEngineDestroy(self)
+    local onEngineDestroy=Lifecycle.onEngineDestroy(self)
+    self.onEngineDestroy=function()
+        self.battleUI:abandonCardView()
+        if self.visualQuality then self.visualQuality:abandon() end
+        return onEngineDestroy()
+    end
     local start,settlement=menuView.start,menuView.settlement
     local present = View.present(menuView)
     self.animate = View.animate(menuView)
@@ -194,6 +200,7 @@ function M.new(root, data, presentation, clickEvent, platform)
     local finishRunFlow = View.finishRunFlow(neowHistory,RunFlow.observe(platform,endingHistory,self),self)
     local selectMode = View.selectMode(self)
     local syncMenuContext = View.syncMenuContext(self,owner)
+    if visualQuality then syncMenuContext=visualQuality:syncPageWith(syncMenuContext,self) end
     local syncCardChoice = View.syncCardChoice(self)
     local closeStaleDeck = View.closeStaleDeck(self)
     local openCardChoice = View.openCardChoice(self,platform)
@@ -217,6 +224,7 @@ function M.new(root, data, presentation, clickEvent, platform)
     local openingForeground = View.openingForeground(self,child,prologuePanel,runMenu,exitPanel)
     local syncOfficialBattleScene = View.syncOfficialBattleScene(root,self,platform)
     self.refresh = View.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleScene,syncMenuContext,platform,syncCardChoice,closeStaleDeck,openCardChoice,canManagePotions,overlaysBlocked,syncRewardReturn,refreshUtilities,refreshPageVisibility,renderCurrentPage,bgm,present,refreshForeground,syncPortraits,openingForeground)
+    if visualQuality then self.refresh=visualQuality:guardRefresh(self.refresh) end
     local selectionChanged = RunFlow.selectionChanged(self,owner,View.refreshSelection(self,platform,syncPortraits))
     self.closeCharacters = RunFlow.closeCharacters(self,selectionChanged)
     self.selectCharacter = RunFlow.selectCharacter(self,selectionChanged)
