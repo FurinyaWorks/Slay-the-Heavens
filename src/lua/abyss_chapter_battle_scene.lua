@@ -43,6 +43,20 @@ local function sceneData()
     return require('abyss_chapter_battle_scene_data')
 end
 
+local function resolveRows(data, key)
+    if key == 'act2_collector' then
+        return data.rows and (data.rows.act2_collector or data.rows[3]), 'act2_collector'
+    end
+    if type(key) == 'number' and key >= 3 then
+        local rows = data.actRows and data.actRows[key] or data.rows and data.rows['act' .. key]
+        if rows then return rows, key end
+        -- Fall back safely to Act 2 until a dedicated Act 3+ scene asset is loaded.
+        -- Never misread the legacy rows[3] Collector throne slot as Act 3.
+        return data.rows and data.rows[2], 2
+    end
+    return data.rows and data.rows[key], key
+end
+
 function M.bind(host, platform, loadData)
     if not host then return nil end
     local data
@@ -59,10 +73,13 @@ function M.bind(host, platform, loadData)
             return true
         end
         if failedChapter == nextChapter then return false end
-        local started
+        local started, resolved
         local ok, reason = pcall(function()
             if not data then data = (loadData or sceneData)() end
-            local rows = assert(data.rows[nextChapter])
+            local rows
+            rows, resolved = resolveRows(data, nextChapter)
+            assert(rows)
+            if chapter == resolved then return end
             started = true
             publish(rows)
         end)
@@ -70,7 +87,8 @@ function M.bind(host, platform, loadData)
             -- Restore the previous art in place only if every slot can be
             -- repainted. Until the act changes, retain the neutral backing or
             -- recovered scene without retrying from every UI refresh.
-            if started and not (chapter and pcall(publish, data.rows[chapter])) then
+            local previous = chapter and data and resolveRows(data, chapter)
+            if started and not (previous and pcall(publish, previous)) then
                 chapter = nil
                 pcall(function() host:SetVisible(false) end)
             end
@@ -78,7 +96,7 @@ function M.bind(host, platform, loadData)
             print('chapter_battle_scene_paint_failed ' .. tostring(reason))
             return false
         end
-        chapter, failedChapter = nextChapter, nil
+        chapter, failedChapter = resolved, nil
         return true
     end
 end

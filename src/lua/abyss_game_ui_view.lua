@@ -668,6 +668,20 @@ function M.openingForeground(self,child,prologuePanel,runMenu,exitPanel)
         end
 end
 
+local function battleSceneKey(run)
+    local floor=math.max(1,run and run.floor or 1)
+    local act=Acts.forFloor(floor)
+    if act==2 and run and run.encounterId=='act2_collector' then return 'act2_collector' end
+    return act
+end
+local function officialBackdropKey(scenes,floor)
+    local act,row=Acts.forFloor(floor)
+    local boss=floor==Acts.get(act).boss
+    local key=boss and ('boss'..act) or ('act'..act..'_'..((row-1)%3+1))
+    if scenes:GetChild(key) then return key end
+    local fallback=math.min(2,act)
+    return boss and ('boss'..fallback) or ('act'..fallback..'_'..((row-1)%3+1))
+end
 function M.syncOfficialBattleScene(root,self,platform)
     local lastBackdropVisible,lastBackdrop
     local battle=root:GetChild('battlePanel')
@@ -675,24 +689,18 @@ function M.syncOfficialBattleScene(root,self,platform)
     return function(run)
             local visible=self.mode=='battle'
             if chapterScene then
-                if visible then
-                    local floor=math.max(1,run and run.floor or 1)
-                    local act=Acts.forFloor(floor)
-                    local scene=math.min(2,act)
-                    if scene==2 and run.encounterId=='act2_collector' then scene=3 end
-                    chapterScene(scene)
-                end
+                if visible then chapterScene(battleSceneKey(run)) end
                 return
             end
             local scenes=root:GetChild('officialBattleBackdrop')
             if not scenes then return end
             if visible~=lastBackdropVisible then scenes:SetVisible(visible);lastBackdropVisible=visible end
             local floor=math.max(1,run and run.floor or 1)
-            local act,row=Acts.forFloor(floor);local chapter=math.min(2,act)
-            local key=floor==Acts.get(act).boss and 'boss'..chapter or 'act'..chapter..'_'..((row-1)%3+1)
+            local key=officialBackdropKey(scenes,floor)
             if key==lastBackdrop then return end
-            for _,name in ipairs({'act1_1','act1_2','act1_3','act2_1','act2_2','act2_3','boss1','boss2'})do
-                scenes:GetChild(name):SetVisible(name==key)
+            for _,name in ipairs({'act1_1','act1_2','act1_3','act2_1','act2_2','act2_3','act3_1','act3_2','act3_3','boss1','boss2','boss3'})do
+                local slot=scenes:GetChild(name)
+                if slot then slot:SetVisible(name==key) end
             end
             lastBackdrop=key
         end
