@@ -47,7 +47,7 @@ function M.install(ctx)
         ctx.campUI:onEngineDestroy()
         ctx.roomMotion.active,self.presentationBusy=nil,nil
         ctx.retireShop()
-        if ctx.root.alive~=false then clearMaterials() end
+        if ctx.materials or ctx.scenery then pcall(clearMaterials) end
         ctx.materials,ctx.scenery,ctx.materialFaces=nil,nil,{}
     end
 

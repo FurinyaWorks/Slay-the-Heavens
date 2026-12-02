@@ -236,4 +236,13 @@ test('offline store is session local and failing host stays fail closed',functio
     assert(broken.saveRunResume(fixtureRun,fixtureMap).reason=='write_failed')
     assert(broken.clearRunResume().reason=='delete_failed')
 end)
+test('release-three-act profile round-trips cleanly through save/resume v1',function()
+    local saved={}
+    local run=Run.new(Data,'5151',{experimental=true,campaign=true,campaignProfile='release-three-act',character='defect',ascension=14})
+    local map=Map.generate(run.data,run.runSeed,run.act,assert(Run.freezeMapContext(run)))
+    local store=Store.new(host(saved))
+    assert(store.saveRunResume(run,map).ok)
+    local restored=Store.new(host(saved)).restoreRunResume(Data)
+    assert(restored.ok and restored.run.campaignProfile=='release-three-act' and restored.run.character=='defect' and restored.run.ascension==14)
+end)
 print('NATIVE_SAVE_V1 '..count..' passed')
