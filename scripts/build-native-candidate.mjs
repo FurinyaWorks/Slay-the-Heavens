@@ -193,7 +193,7 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
     assertV25CardPreparation(v25Cards,inputs,templates);
     assertV25UiMaskPreparation(v25Masks,inputs,templates);
     layout.controls.forEach(checkTree);templates.forEach(checkTree);
-    const modules=new Map(candidateScriptFiles(join(root,'src/lua'),generated,Object.keys(generatedModules))
+    const modules=new Map(candidateScriptFiles(join(root,'src/lua'),generated,Object.keys(generatedModules),{includePageMaterials:qualityMaterials})
       .map(({name,sourceFile})=>[name,sourceFile]));
     if(!modules.has('abyss_ui'))throw new Error('Missing entry module abyss_ui');
     const dynamicCards=flags.cards&&!art,portraits=flags.selectionAvatar||flags.battlePortrait;

@@ -24,9 +24,10 @@ export function nativeUiVariables() {
   ];
 }
 
-export function candidateScriptFiles(sourceDirectory = 'src/lua', generatedDirectory = 'build/lua', generated = generatedModules) {
+export function candidateScriptFiles(sourceDirectory = 'src/lua', generatedDirectory = 'build/lua', generated = generatedModules, { includePageMaterials = false } = {}) {
+  const excluded = [...excludedProductionModules, ...(includePageMaterials ? [] : stagedPageMaterialModules), ...stagedSaveModules];
   const files = readdirSync(sourceDirectory, { withFileTypes: true })
-    .filter(entry => entry.isFile() && entry.name.endsWith('.lua') && ![...excludedProductionModules, ...stagedPageMaterialModules, ...stagedSaveModules].includes(basename(entry.name, '.lua')))
+    .filter(entry => entry.isFile() && entry.name.endsWith('.lua') && !excluded.includes(basename(entry.name, '.lua')))
     .map(entry => resolve(sourceDirectory, entry.name));
   for (const name of generated) {
     if (files.some(file => basename(file, '.lua') === name)) throw Error(`Duplicate game module: ${name}`);

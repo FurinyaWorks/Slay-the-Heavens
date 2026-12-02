@@ -47,7 +47,7 @@ function runScript(script, args, root) {
 }
 
 export async function buildNativeAudioGame({ baseMap, output, root = process.cwd(),
-  releaseCandidate = false, workKey = 'alpha-test', nativeCardArt, readyCardArt, artFeatures, officialAssets=false, refinedReleaseMonsterArt=false, nativePageLifecycle=false, buildFull = buildNativeCandidateFromToolchain, run = runScript } = {}) {
+  releaseCandidate = false, workKey = 'alpha-test', nativeCardArt, readyCardArt, artFeatures, officialAssets=false, refinedReleaseMonsterArt=false, nativePageLifecycle=false, qualityMaterials=false, buildFull = buildNativeCandidateFromToolchain, run = runScript } = {}) {
   if (!baseMap) throw new Error('A base .gil is required');
   validateOfficialAssets({officialAssets,refinedReleaseMonsterArt,releaseCandidate,artFeatures,readyCardArt,nativeCardArt});
   const refinedOptions=refinedReleaseMonsterArt?{refinedReleaseMonsterArt:true}:{};
@@ -66,7 +66,7 @@ export async function buildNativeAudioGame({ baseMap, output, root = process.cwd
   let full;
   try {
     // Consume the exact returned full candidate receipt from its UUID workspace.
-    full = await buildFull({ baseMap: resolve(root, baseMap), output: join(directory, 'full'), root, releaseCandidate, workKey, officialAssets, ...refinedOptions, nativePageLifecycle, artFeatures:flags, ...(readyCardArt===false?{readyCardArt:false}:{}), ...(nativeCardArt ? {nativeCardArt} : {}) });
+    full = await buildFull({ baseMap: resolve(root, baseMap), output: join(directory, 'full'), root, releaseCandidate, workKey, officialAssets, ...refinedOptions, nativePageLifecycle, ...(qualityMaterials?{qualityMaterials:true}:{}), artFeatures:flags, ...(readyCardArt===false?{readyCardArt:false}:{}), ...(nativeCardArt ? {nativeCardArt} : {}) });
     const fullFlags=verifyArtFeatureReceipt(full.artFeatures);
     artBuildOptionsFromReceipt(full);
     if(officialAssetsFromReceipt(full)!==officialAssets||refinedReleaseMonsterArtFromReceipt(full)!==refinedReleaseMonsterArt||uiProfileFromReceipt(full)!==nativePageLifecycle)throw Error('Full candidate UI profile differs from request');
