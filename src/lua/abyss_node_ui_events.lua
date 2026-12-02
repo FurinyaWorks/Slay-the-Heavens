@@ -599,7 +599,7 @@ function M.install(ctx)
                                 or ("支付 " .. info.healCost .. " 金币；生命已满，不会回复")) }
                         local purifyOk = gold >= info.removeCost and deckOk
                         rows[2] = { title = "［净化］", enabled = purifyOk, handler = purify(info.removeCost),
-                            description = gold < info.removeCost and need(info.removeCost) or
+                            description = gold < info.removeCost and ("移除一张卡牌（还差 " .. (info.removeCost - gold) .. " 金币）") or
                             (deckOk and ("支付 " .. info.removeCost .. " 金币，从牌组移除一张卡牌") or "没有可移除的卡牌") }
                     end
                     buildClericOptions()
