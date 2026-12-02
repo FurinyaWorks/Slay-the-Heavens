@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url);
 test('map scrollBy / post-closeExit reentry guards stop stale SetVisible storms across all paths', () => {
   const result = runLua('tests/lua/map_scrollby_reentry.lua');
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /MAP_SCROLLBY_REENTRY_PASS 7/);
+  assert.match(result.stdout, /MAP_SCROLLBY_REENTRY_PASS 8/);
 });
 
 test('negative control: unguarded map render reproduces hundreds of stale SetVisible calls after closeExit', () => {

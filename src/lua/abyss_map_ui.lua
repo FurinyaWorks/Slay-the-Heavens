@@ -473,6 +473,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         control:SetVisible(true)
         if not active() then return end
         control:SetAnchoredPosition(x,y)
+        if not active() then return end
         -- TASK-4.13: walked routes are heavier than reachable ones (STS taken edges read first).
         control:SetSizeDelta(math.sqrt(dx * dx + dy * dy), width)
         control.localRotationZ = math.atan(dy, dx) * 180 / math.pi

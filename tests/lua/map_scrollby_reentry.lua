@@ -396,4 +396,27 @@ case('normal visible scrolling, modal backdrop retention, and reopen after close
     assert(Map.view(h2.map).floor == 1)
 end)
 
+case('closeExit from route positioning prevents the stale route size write', function()
+    local h, _, mapPanel = openBattleRoutePreview()
+    local closed, stale = false, 0
+    for i = 1, Layout.maxEdges do
+        local edge = F.mapControl(mapPanel, 'edge' .. i)
+        local position, size = edge.SetAnchoredPosition, edge.SetSizeDelta
+        edge.SetAnchoredPosition = function(self, x, y)
+            position(self, x, y)
+            if not closed and h.routeOpen then
+                assert(h:closeExit())
+                closed = true
+            end
+        end
+        edge.SetSizeDelta = function(self, width, height)
+            if closed then stale = stale + 1 end
+            size(self, width, height)
+        end
+    end
+    h.mapUI:scrollBy(120)
+    assert(closed and not h.routeOpen and not h.mapUI.visible and not mapPanel.visible)
+    assert(stale == 0, 'stale route size writes after closeExit: ' .. stale)
+end)
+
 print('MAP_SCROLLBY_REENTRY_PASS ' .. cases)
