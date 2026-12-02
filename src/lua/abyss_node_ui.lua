@@ -68,6 +68,24 @@ local function refreshMerchant(ctx, node, active)
     ctx.merchant:setVisible(merchantVisible(ctx, node, active))
 end
 
+local function installMaterials(ctx)
+    function ctx.syncScenery()
+        if not ctx.scenery or not ctx.nativeAlive() then return end
+        if not pcall(ctx.scenery.sync,ctx.scenery) and ctx.nativeAlive() then
+            ctx.scenery:clear()
+            ctx.scenery=nil
+        end
+    end
+    -- The opt-in host supplies factories for its imported template bindings.
+    function ctx.self.bindMaterials(_,ports)
+        if ports.nodeCardMaterials and not ctx.materials then ctx.bindCardMaterials(ports.nodeCardMaterials) end
+        if ports.nodeRoomScenery and not ctx.scenery then
+            local ok,scenery=pcall(ports.nodeRoomScenery,ctx.root)
+            if ok then ctx.scenery=scenery end
+        end
+    end
+end
+
 function M.new(root, run, map, presentation, clickEvent, onChange, options)
     local ctx = {root=root,clickEvent=clickEvent,onChange=onChange,options=options}
     ctx.options = ctx.options or {}
@@ -113,9 +131,11 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         RelicView.paint(control,id,size,ctx.options,ctx.self.run,fallback)
     end
 
+    installMaterials(ctx)
     require("abyss_node_ui_feedback").install(ctx)
 
     require("abyss_node_ui_faces").install(ctx)
+    ctx.self:bindMaterials(ctx.options)
 
     function ctx.action(key, enabled, handler, reason, poor, observe)
         ctx.self.actions[key] = { enabled = enabled == true, handler = handler, reason = reason, poor = poor == true, observe = observe }
@@ -219,6 +239,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         local screen,hint=ctx.nodeScreen(view,node,result,active)
         local recallSource,treasureSource
         local matchBoard = active and MatchUI.isBoard(node.event)
+        if ctx.materials then ctx.materials:switch(matchBoard and 'matchBoard' or screen) end
         prepareNodePage(screen,node,active,matchBoard)
         if matchBoard then hint=ctx.renderMatch(view,node)
         elseif screen == "shopView" then hint = ctx.renderShop(view, node)
@@ -320,6 +341,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
 
     function ctx.clearUnusedNativeArt(previous)
         for box in pairs(previous)do if not ctx.artFaces[box]then CardDisplay.clearNativeArt(box)end end
+        if ctx.materials then ctx.materials:finishRender() end
     end
 
     local function reuseShopRender(self)
@@ -348,9 +370,18 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         local sourceRun,sourceMap=self.run,self.map
         if not ctx.resetButtons() then return false,'panel_hidden' end
         if self.run~=sourceRun or self.map~=sourceMap then return false,'stale_action' end
+        if ctx.materials then ctx.materials:beginRender() end
         local previousArt=ctx.artFaces
         ctx.artFaces,ctx.inspectCards={},{}
         return previousArt
+    end
+
+    local function showPendingRelic(previousArt)
+        if not ctx.renderRelicPending() then return false end
+        ctx.campUI:hide()
+        ctx.clearUnusedNativeArt(previousArt)
+        ctx.syncScenery()
+        return true
     end
 
     function ctx.self:render()
@@ -359,7 +390,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         if reuseShopRender(self) then return end
         local previousArt,why=beginNodeRender(self)
         if not previousArt then return false,why end
-        if ctx.renderRelicPending()then ctx.campUI:hide();ctx.clearUnusedNativeArt(previousArt);return true end
+        if showPendingRelic(previousArt) then return true end
         local view = projectNode(self)
         local node = view.node
         ctx.syncNodeIdentity(node)

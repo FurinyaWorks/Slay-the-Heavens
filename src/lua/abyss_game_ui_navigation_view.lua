@@ -79,7 +79,38 @@ local function showRunOptions(menu,show)
     if help then help:SetVisible(show)end
     menu:GetChild('catch').raycastTarget=show
 end
-function M.runMenu(self,menu,routeEnabled)
+local function showQuality(menu,minimal,quality)
+    local button=menu:GetChild('qualityPreference')
+    if not button then return end
+    local status=menu:GetChild('qualityStatus')
+    button:SetVisible(not not quality)
+    if not quality or not menu.visible then
+        if status then status:SetVisible(false) end
+        return
+    end
+    local layout=Theme.layout.runMenu
+    local x=layout.panel[1]
+    local y=minimal and layout.title[2]-84 or menu:GetChild('dismissHint').anchoredPositionY-56
+    button:SetAnchoredPosition(x,y)
+    local label=quality:label()
+    for _,state in ipairs({'normal','hover','pressed','disabled'})do
+        button:GetChild('hit'):GetChild(state):GetChild('label').text=label
+    end
+    local message=quality:message()
+    if status then
+        status.text=message
+        status:SetVisible(message~='')
+        status:SetAnchoredPosition(x,y-44)
+    end
+    if minimal then return end
+    local height=message~='' and 100 or 64
+    for _,name in ipairs({'border','face','catch'})do
+        local part=menu:GetChild(name)
+        part:SetAnchoredPosition(x,part.anchoredPositionY-height/2)
+        part:SetSizeDelta(part.sizeDeltaX,part.sizeDeltaY+height)
+    end
+end
+function M.runMenu(self,menu,routeEnabled,quality)
     local minimal=Navigation.minimalRunMenu(self)
     showRunOptions(menu,not minimal)
     if minimal then routeEnabled=false end
@@ -103,5 +134,6 @@ function M.runMenu(self,menu,routeEnabled)
     else
         compact(menu,routeEnabled,mainEnabled)
     end
+    showQuality(menu,minimal,quality)
 end
 return M

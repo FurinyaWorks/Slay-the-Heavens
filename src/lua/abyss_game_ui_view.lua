@@ -39,6 +39,7 @@ end
 function M.paintArtLoading(platform,menu,self,characterPanel)
     local menuLoading,characterLoading,originalCharacterHint
     return function(_)
+            if platform.titleMaterial then platform.titleMaterial:step() end
             if Theme.presentationProfile=='official-assets-first' then return end
             local bg=platform.background and platform.background:status()
             local portraits=platform.portraits and platform.portraits:status()
@@ -620,7 +621,7 @@ function M.refreshForeground(characterPanel,self,platform,exitEntry,exitEntryVis
             if menuKeyListener and runMenu.disableKeyEventPassthrough ~= runMenu.visible then
                 runMenu.disableKeyEventPassthrough = runMenu.visible
             end
-            require('abyss_game_ui_navigation_view').runMenu(self,runMenu,canViewRoute())
+            require('abyss_game_ui_navigation_view').runMenu(self,runMenu,canViewRoute(),platform.visualQuality)
             if runMenu.visible then runMenu:SetAsLastSibling() end
             paintRouteBack()
             showRoute(self,child)
@@ -815,6 +816,9 @@ local function refreshOpenPotions(potions, canManagePotions)
 end
 
 local function beginRefresh(self,platform,refreshForeground)
+    if platform.titleMaterial then
+        platform.titleMaterial:request(self.mode=='menu' and not self.characterOpen and not self.easterEggOpen)
+    end
     local entry=self.nodeEntry
     if entry and entry.committedGeneration and (self.run~=entry.run or self.map~=entry.map or self.sessionPaused)then
         self.nodeEntry=nil
@@ -828,9 +832,36 @@ local function beginRefresh(self,platform,refreshForeground)
     paintReveal(self);return false
 end
 
+local function bindPageMaterials(self,platform)
+    if platform.nodeCardMaterials or platform.nodeRoomScenery then self.nodeUI:bindMaterials(platform) end
+    if not platform.titleMaterial and not platform.relicShapes then return end
+    local disable,engineDestroy=self.disable,self.onEngineDestroy
+    local function release()
+        if self.root.alive==false then return end
+        if platform.titleMaterial then platform.titleMaterial:release() end
+        if platform.relicShapes then platform.relicShapes:release() end
+    end
+    function self.disable(_)
+        local result=disable(self)
+        release()
+        return result
+    end
+    function self.onEngineDestroy(_)
+        engineDestroy(self)
+        release()
+    end
+end
+
 function M.refresh(self,finishRunFlow,syncOpening,selectMode,syncOfficialBattleScene,syncMenuContext,platform,syncCardChoice,closeStaleDeck,openCardChoice,canManagePotions,overlaysBlocked,syncRewardReturn,refreshUtilities,refreshPageVisibility,renderCurrentPage,bgm,present,refreshForeground,syncPortraits,openingForeground)
+    local materialsBound=false
+    local function bindMaterials()
+        if materialsBound then return end
+        materialsBound=true
+        bindPageMaterials(self,platform)
+    end
     return function(_)
             if self.disabled then return false,"ui_disabled" end
+            bindMaterials()
             local run = self.run
             self.deckUI:syncRun(run)
             finishRunFlow(run)
