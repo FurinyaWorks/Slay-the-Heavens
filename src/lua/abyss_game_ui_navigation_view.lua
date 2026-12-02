@@ -99,6 +99,14 @@ local function officialSettings(self,menu)
     menu:GetChild('quit'):SetVisible(not self.routeOpen)
     paintQuality(self,menu)
 end
+local function showRunOptions(menu,show)
+    for _,name in ipairs({'border','face','catch','title','resume','rule','abandon','dismissHint'}) do
+        menu:GetChild(name):SetVisible(show)
+    end
+    local help=menu:GetChild('help')
+    if help then help:SetVisible(show) end
+    menu:GetChild('catch').raycastTarget=show
+end
 local function showQuality(menu,minimal,quality)
     local button=menu:GetChild('qualityPreference')
     if not button then return end
