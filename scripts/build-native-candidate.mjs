@@ -1,3 +1,4 @@
+import {cardQualityBindingModule,qualityNames,bindCardQuality} from './card-quality-templates.mjs';
 import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './refined-release-monsters.mjs';
 import {validateOfficialAssets,candidateAssetsArgs,matchesOfficialAssetFlags,officialAssetsProfile,refinedReleaseOfficialAssetsProfile,officialAssetFlagsFor} from './official-assets-profile.mjs';
 import {deckBrowserTemplateName,deckBrowserBindingModule,deckBrowserBindingSource,deckBrowserParts} from './deck-ui-layout.mjs';
@@ -36,6 +37,7 @@ import {prepareComponentControlLayout,assertComponentControlOutput,componentBind
 
 export const generatedRuntimeModules = {
   [deckBrowserBindingModule]:'scripts/build-ui.mjs',
+  [cardQualityBindingModule]:'scripts/build-ui.mjs',
   abyss_component_binding:'scripts/build-ui.mjs',
   abyss_chapter_battle_scene_data:'scripts/build-ui.mjs',
   [v25CardModule]:'scripts/build-ui.mjs',
@@ -76,9 +78,15 @@ export function sourceInputs(root,{artFeatures,nativeCardArt,readyCardArt,lightw
   return [...files.sort().map(path=>{const {sha256,bytes}=fileRecord(join(root,path),root);return {path,sha256,bytes};}),...encoderInputs,...(v25UiMasks?v25UiMaskInputs(v25UiMasks,root):[]),...(v25CardAssets?v25PrivateInputs(v25CardAssets,root):[])];
 }
 export const payloadDigest = inputs => sha256(JSON.stringify(inputs));
-function prepareBuild(root, directory, {releaseCandidate,workKey,nativeCardArt,readyCardArt,artFeatures,lightweight2d,legacyCardFrames,nativePageLifecycle,v25BattleChrome,v25CardAssets,v25UiMasks,officialAssets,refinedReleaseMonsterArt}) {
+function qualityBuildArgs(directory,options) {
+  const source="import {buildUI} from './scripts/build-ui.mjs'; buildUI(process.argv[1], undefined, JSON.parse(process.argv[2]));";
+  return ['--input-type=module','-e',source,directory,JSON.stringify(options)];
+}
+function prepareBuild(root, directory, {qualityMaterials,releaseCandidate,workKey,nativeCardArt,readyCardArt,artFeatures,lightweight2d,legacyCardFrames,nativePageLifecycle,v25BattleChrome,v25CardAssets,v25UiMasks,officialAssets,refinedReleaseMonsterArt}) {
   for(const args of [['scripts/build-lua-data.mjs','data',join(directory,'abyss_data.lua')],
-    ['scripts/build-ui.mjs',directory,...artFeatureBuildArgs(artFeatures),`--work-key=${workKey}`,...(officialAssets?['--official-assets']:[]),...(refinedReleaseMonsterArt?['--refined-release-monsters']:[]),...(v25BattleChrome?['--v25-battle-chrome']:[]),...(nativePageLifecycle?['--native-page-lifecycle']:[]),...(lightweight2d?['--lightweight-2d']:[]),...(legacyCardFrames?['--legacy-card-frames']:[]),...(readyCardArt===false?['--no-ready-card-art']:[]),...(releaseCandidate?['--release-candidate']:[]),
+    qualityMaterials?qualityBuildArgs(directory,{qualityMaterials,releaseCandidate,workKey,nativeCardArt,readyCardArt,
+      artFeatures,lightweight2d,legacyCardFrames,nativePageLifecycle,v25BattleChrome,v25CardAssets,v25UiMasks,
+      officialAssets,refinedReleaseMonsterArt}):['scripts/build-ui.mjs',directory,...artFeatureBuildArgs(artFeatures),`--work-key=${workKey}`,...(officialAssets?['--official-assets']:[]),...(refinedReleaseMonsterArt?['--refined-release-monsters']:[]),...(v25BattleChrome?['--v25-battle-chrome']:[]),...(nativePageLifecycle?['--native-page-lifecycle']:[]),...(lightweight2d?['--lightweight-2d']:[]),...(legacyCardFrames?['--legacy-card-frames']:[]),...(readyCardArt===false?['--no-ready-card-art']:[]),...(releaseCandidate?['--release-candidate']:[]),
       ...(nativeCardArt?[`--native-card-art-registry=${nativeCardArt.registry}`,
         ...nativeCardArt.hosts.map(host=>`--native-card-art-host=${host}`)]:[])]]) {
     if(args[0]==='scripts/build-ui.mjs'&&v25CardAssets)args.push(`--v25-card-assets=${v25CardAssets}`);
@@ -93,7 +101,7 @@ function checkTree(control) {
 }
 export async function buildNativeCandidate({baseMap,output='build/candidates',root=process.cwd(),client,createClient,
   prepare,writeScripts,generatedModules=generatedRuntimeModules,sourceCommit,mcpVersion='injected-test-client',playtest=false,decodeLog,
-  releaseCandidate=false,workKey='alpha-test',nativeCardArt,readyCardArt,artFeatures,lightweight2d=false,legacyCardFrames=false,nativePageLifecycle=false,v25BattleChrome=false,v25CardAssets,v25UiMasks,toolchainIdentity,componentWidgets,officialAssets=false,refinedReleaseMonsterArt=false}={}) {
+  releaseCandidate=false,workKey='alpha-test',nativeCardArt,readyCardArt,artFeatures,lightweight2d=false,legacyCardFrames=false,nativePageLifecycle=false,v25BattleChrome=false,v25CardAssets,v25UiMasks,toolchainIdentity,componentWidgets,officialAssets=false,refinedReleaseMonsterArt=false,qualityMaterials=false}={}) {
   validateOfficialAssets({officialAssets,releaseCandidate,lightweight2d,v25BattleChrome,v25CardAssets,v25UiMasks,nativeCardArt,readyCardArt,artFeatures,componentWidgets,prepare,refinedReleaseMonsterArt});
   if(officialAssets)artFeatures={...officialAssetFlagsFor({refinedReleaseMonsterArt})};
   validateV25Chrome({v25BattleChrome,lightweight2d,releaseCandidate,v25CardAssets,v25UiMasks});
@@ -165,7 +173,7 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
     return data;
   }
   try {
-    if(prepare)await prepare(generated);else prepareBuild(root,generated,{releaseCandidate,workKey,nativeCardArt,readyCardArt,artFeatures:flags,lightweight2d,legacyCardFrames,nativePageLifecycle,v25BattleChrome,v25CardAssets,v25UiMasks,officialAssets,refinedReleaseMonsterArt});
+    if(prepare)await prepare(generated);else prepareBuild(root,generated,{qualityMaterials,releaseCandidate,workKey,nativeCardArt,readyCardArt,artFeatures:flags,lightweight2d,legacyCardFrames,nativePageLifecycle,v25BattleChrome,v25CardAssets,v25UiMasks,officialAssets,refinedReleaseMonsterArt});
     if(Object.hasOwn(generatedModules,uiProfileModule)&&readFileSync(join(generated,uiProfileModule+'.lua'),'utf8')!==uiProfileSource(nativePageLifecycle))throw Error('Generated UI profile differs from candidate');
     if(Object.hasOwn(generatedModules,artFeatureModule)&&readFileSync(join(generated,artFeatureModule+'.lua'),'utf8')!==artFeaturesSource(flags))throw Error('Generated art feature configuration differs from candidate');
     if(art) {
@@ -257,10 +265,14 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
           deckBrowserParts.some(part=>templates.some(t=>t.name===part.name)&&!cachedUi.templateResults[part.name]))))cachedUi=null;
       else {cachedUi.templateResults[monsterActorTemplateName]={templateIndex:actors.templateIndex};cachedUi.templateResults[monsterPowerTemplateName]={templateIndex:actors.powerTemplateIndex};}
     }
+    const qualityIndices={};
+    const qualityEnabled=templates.some(template=>qualityNames.includes(template.name));
+    if(qualityEnabled&&cachedUi&&qualityNames.some(name=>!cachedUi.templateResults[name]?.templateIndex))cachedUi=null;
     if(cachedUi)receipt.reusedUi=cachedUi.receipt;
     for(const template of templates) {
       const result=cachedUi?(cachedUi.templateResults[template.name]??{reused:true}):await call('scene_add_client_template',{template,mapPath,replace:true,outputName:'abyss-full-game-test'});
       allTemplateIds.push(result.templateIndex);
+      if(qualityNames.includes(template.name))qualityIndices[template.name]=result.templateIndex;
       if(v25Masks&&template.name===v25UiMaskTemplate)maskTemplateIndices[template.name]=result.templateIndex;
       if(v25Cards?.templates.some(row=>row.name===template.name))v25TemplateIndices[template.name]=result.templateIndex;
       if(template.name===deckBrowserTemplateName)deckTemplate=result;
@@ -275,6 +287,12 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
         if(!modules.has(backgroundModule))throw Error('Official background template has no runtime module');
         readyTemplates.background=result;
       }
+    }
+    if(qualityEnabled||modules.has(cardQualityBindingModule)){
+      if(!modules.has(cardQualityBindingModule))throw Error('Card quality binding missing from candidate');
+      const tiers=qualityEnabled?bindCardQuality(qualityIndices,allTemplateIds,templates):false;
+      writeFileSync(join(generated,cardQualityBindingModule+'.lua'),'return '+toLua({enabled:qualityEnabled,tiers})+'\n');
+      if(qualityEnabled)receipt.cardQuality={templateIndices:qualityIndices};
     }
     if(modules.has(deckBrowserBindingModule)){
       const index=deckTemplate?.templateIndex;

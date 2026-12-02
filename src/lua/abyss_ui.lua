@@ -1,4 +1,5 @@
 local view, Viewport, background, cardArt, portraits, v25Textures, nativeStage, componentBridge
+local qualityFactory,qualityCleanupElapsed
 local artFailures={}
 local canvasWidth, canvasHeight
 local function mobileCanvas()
@@ -8,6 +9,13 @@ local function mobileCanvas()
 end
 local attempted = false
 local fatalMusic
+local function retireQuality()
+    if not qualityFactory then return true end
+    if not (qualityFactory.stop() and qualityFactory.release()) then return false end
+    qualityFactory.abandon()
+    qualityFactory=nil
+    return true
+end
 local function failed(phase, reason)
     -- The independent server music graph survives a disabled Lua UI. Retire
     -- this live signal port before cleanup; failure must never retry it.
@@ -23,7 +31,8 @@ local function failed(phase, reason)
         local cleaned,why=pcall(function()view:disable()end)
         if cleaned then view=nil else print('ABYSS_UI cleanup_failed '..tostring(why))end
     end
-    script:EnableUpdate(false)
+    if not retireQuality() then qualityCleanupElapsed=0 end
+    script:EnableUpdate(qualityCleanupElapsed~=nil)
     pcall(function()
         local stage = script.object:GetChild("stage")
         for _, name in ipairs({"battlePanel", "mapPanel", "nodePanel", "deckEntry", "deckPanel",
@@ -156,6 +165,14 @@ local function traceEntry(phase,requestId,detail)
     print(string.format('ABYSS_ROOM_ENTRY phase=%s request=%s lua_clock_ms=%.3f detail=%s',
         phase,tostring(requestId),os.clock()*1000,tostring(detail or '')))
 end
+local function mountCardQuality(stage,destroy)
+    local binding=require('abyss_card_quality_binding')
+    if binding.enabled==false or not binding.tiers then return end
+    local instantiate=componentBridge and componentBridge.instantiateBusiness or game.InstantiateClientUIControl
+    return require('abyss_card_quality_factory').new(stage,instantiate,destroy,binding,function(owner)
+        qualityFactory=owner
+    end)
+end
 function OnStart()
     if attempted then return end
     attempted = true
@@ -266,8 +283,10 @@ function OnStart()
             end
             actorDestroy=function(control)return game.DestroyClientUIControl(componentBridge.unwrap(control))end
         end
+        qualityFactory=mountCardQuality(stage,actorDestroy)
         view = GameUI.new(stage, Data, Presentation, Enum.CursorEventType.CursorClick,
             { background = background, portraits = portraits, cardArt = cardArt, music = music, prologue = true, campaign = true, campaignProfile = "competition-two-act",
+              visualQualityFactory=qualityFactory,
               nativePageLifecycle = nativePageLifecycle,presentationReady=presentationReady,presentationPage=presentationPage,
               entryTrace=isTest and testPlay==true and traceEntry or nil,
               -- Native OnUpdate timing has not been verified across mobile
@@ -346,7 +365,17 @@ local function prewarmSelection(gate,dt,frameStarted)
     local eligible=frameStarted and gate and not gate:covered() and titleAllowsSelectionWarmup()
     portraits:warmSelection(eligible==true,dt,frameStarted)
 end
+local function serviceQualityCleanup(dt)
+    if qualityCleanupElapsed==nil then return false end
+    qualityCleanupElapsed=qualityCleanupElapsed+(tonumber(dt) or 0)
+    if qualityCleanupElapsed>=.25 then
+        qualityCleanupElapsed=0
+        if retireQuality() then qualityCleanupElapsed=nil;script:EnableUpdate(false) end
+    end
+    return true
+end
 function OnUpdate(dt)
+    if serviceQualityCleanup(dt) then return end
     if not view or view.disabled then return end
     local ok, reason = pcall(function()
         local frameStarted=portraits and view.mode=='menu' and os.clock()
@@ -397,6 +426,8 @@ function OnDestroy()
     if cardArt then cardArt.onEngineDestroy() end
     if portraits then portraits:onEngineDestroy() end
     if background then background:onEngineDestroy() end
+    if qualityFactory then qualityFactory.abandon();qualityFactory=nil end
+    qualityCleanupElapsed=nil
     if componentBridge then componentBridge:onEngineDestroy()end
     background, portraits, cardArt, view = nil, nil, nil, nil
     v25Textures,nativeStage=nil,nil

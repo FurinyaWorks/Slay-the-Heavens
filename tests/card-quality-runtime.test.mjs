@@ -10,9 +10,10 @@ import {gameLayout} from '../scripts/game-ui-layout.mjs';
 import {nativeTheme} from '../scripts/native-ui-theme.mjs';
 import {officialAssetsTheme,applyOfficialAssets} from '../scripts/official-assets-layout.mjs';
 import {buildUiTheme} from '../scripts/build-ui-theme.mjs';
-import {toLua} from '../scripts/build-lua-data.mjs';
+import {buildLuaData,toLua} from '../scripts/build-lua-data.mjs';
 import {deckCardTemplate,battlePileCardTemplate,splitDeckBrowserCard} from '../scripts/deck-ui-layout.mjs';
 import {buildUI, assertNativeUiCapacity} from '../scripts/build-ui.mjs';
+import {bindCardQuality,cardQualityBindingSource,qualityNames} from '../scripts/card-quality-templates.mjs';
 const all=n=>[n,...(n.children??n.controls??[]).flatMap(all)];
 const child=(n,name)=>n.children.find(c=>c.name===name);
 const data={A:[234,82,44,37,22],B:[141,16,24,33,19],C:[93,11,9,18,6]};
@@ -58,4 +59,141 @@ test('default build emits a disabled binding and no tier geometry',t=>{
   const binding=readFileSync(join(dir,'abyss_card_quality_binding.lua'),'utf8');
   assert.match(binding,/\["tiers"\]=false/);
   assert.doesNotMatch(readFileSync(join(dir,'official-assets-theme.json'),'utf8'),/"geometryByTier"/);
+});
+test('quality-material battle renders and switches A → B → C → A without retaining retired controls',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'card-quality-battle-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  buildLuaData('data',join(dir,'abyss_data.lua'));
+  buildUI(dir,undefined,{officialAssets:true,nativePageLifecycle:true,refinedReleaseMonsterArt:true,qualityMaterials:true});
+  const templates=JSON.parse(readFileSync(join(dir,'game-ui-templates.json'),'utf8'));
+  const indices=Object.fromEntries(qualityNames.map((name,i)=>[name,i+1]));
+  writeFileSync(join(dir,'abyss_card_quality_binding.lua'),
+    cardQualityBindingSource(bindCardQuality(indices,Object.values(indices),templates)));
+
+  const script=`
+package.path=${toLua(dir.replaceAll('\\','/')+'/?.lua;src/lua/?.lua;')}..package.path
+local F=dofile('tests/lua/support/game_ui_fixture.lua')
+local Run=require('abyss_run')
+local Roots=require('abyss_card_quality_roots')
+local GameUI=require('abyss_game_ui')
+local Factory=require('abyss_card_quality_factory')
+local binding=require('abyss_card_quality_binding')
+local create=GameUI.new
+local dead,calls,live=false,0,{}
+local function native()
+    calls=calls+1
+    assert(not dead,'native call after engine teardown')
+end
+local function addImageMethods(control)
+    if control.kind=='image' then
+        control.SetFillUnused=function()native()end
+        control.SetFillHorizontal=function(_,direction,amount)
+            native()
+            assert(direction=='right' and amount==.5)
+        end
+    end
+    for _,child in ipairs(control:GetChildren())do addImageMethods(child) end
+end
+local function instantiate(index,parent,name)
+    native()
+    local part
+    for _,parts in pairs(binding.tiers)do
+        for _,candidate in ipairs(parts)do
+            if candidate.templateIndex==index then part=candidate end
+        end
+    end
+    assert(part and part.name==name and parent.name==part.role)
+    assert(next(parent.children)==nil)
+    local root=F.control(F.Templates[name],parent)
+    addImageMethods(root)
+    parent.children[name]=root
+    live[root]=parent
+    return root
+end
+local function destroy(root)
+    native()
+    local parent=assert(live[root])
+    parent.children[root.name],live[root]=nil,nil
+    return true
+end
+local factory
+GameUI.new=function(root,data,presentation,event,platform)
+    factory=Factory.new(root,instantiate,destroy)
+    platform.visualQualityFactory=factory
+    platform.imageFillRight='right'
+    return create(root,data,presentation,event,platform)
+end
+local host,stage=F.fixture()
+assert(F.start(host))
+assert(Run.startCombat(host.run,'raven_adept_solo'))
+host.run.combat=F.Combat.new(F.Data,{deck={'defend','defend'},enemies={'raven_adept'}})
+host:resize(1280,720)
+host:refresh()
+local battle=stage:GetChild('battlePanel')
+local card=battle:GetChild('card1')
+local hit=card:GetChild('hit')
+local quality=assert(host.visualQuality)
+local function check(tier)
+    for _,part in ipairs(binding.tiers[tier])do
+        local mount=card:GetChild(part.role)
+        local root=Roots.get(card,part.role)
+        assert(root.name==part.name and live[root]==mount and #mount:GetChildren()==1)
+    end
+    assert(card.visible and card:GetChild('hit')==hit)
+    assert(next(hit.listeners))
+end
+check('history')
+assert(not quality:applyTier('A') and quality.pending=='A')
+host.exitOpen=true
+local prior={}
+for _,tier in ipairs({'A','B','C','A'})do
+    for root in pairs(live)do prior[root]=true end
+    assert(quality:applyTier(tier) and quality.current==tier)
+    check(tier)
+    for root in pairs(prior)do assert(not live[root],'tier retained a retired material') end
+end
+host.exitOpen=false
+host:refresh()
+check('A')
+assert(Roots.get(card,'nativePlayableRim').visible,'playable tier rim did not render')
+assert(quality:setPendingTier('C'))
+host:refresh()
+check('A')
+host.run.phase='map'
+host:refresh()
+assert(quality.current=='C' and quality.pending==nil)
+host.run.phase='combat'
+host:refresh()
+check('C')
+
+-- Trap reads and writes on staged controls as well as explicit native ports.
+local guards={}
+local function guard(control)
+    local fields={}
+    for key,value in pairs(control)do fields[key]=value end
+    guards[#guards+1]={control,fields,getmetatable(control)}
+    for key in pairs(fields)do rawset(control,key,nil) end
+    setmetatable(control,{
+        __index=function()native()end,
+        __newindex=function()native()end,
+    })
+    for _,child in pairs(fields.children or {})do guard(child) end
+end
+guard(stage)
+local before=calls
+dead=true
+host:onEngineDestroy()
+assert(calls==before,'engine teardown touched native controls')
+for _,entry in ipairs(guards)do
+    setmetatable(entry[1],entry[3])
+    for key,value in pairs(entry[2])do rawset(entry[1],key,value) end
+end
+assert(not Roots.managed(card) and not factory.resume())
+assert(not quality:applyTier('B'))
+print('LIVE_CARD_QUALITY_OK')
+`;
+  const result=spawnSync(process.execPath,[require.resolve('fengari-node-cli/src/lua-cli.js'),'-e',script],
+    {encoding:'utf8',timeout:30000});
+  assert.equal(result.status,0,result.stdout+result.stderr+String(result.error??''));
+  assert.match(result.stdout,/LIVE_CARD_QUALITY_OK/);
 });

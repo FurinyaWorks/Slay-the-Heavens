@@ -378,6 +378,8 @@
     "abyss_card_quality_glow": "ui",
     "abyss_card_quality_material": "ui",
     "abyss_card_quality_roots": "ui",
+    "abyss_card_quality_factory": "ui",
+    "abyss_visual_quality": "ui",
     "abyss_page_material_binding": "ui",
     "abyss_material_mount": "ui",
     "abyss_node_ui_materials": "ui",

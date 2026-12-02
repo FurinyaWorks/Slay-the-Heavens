@@ -140,6 +140,7 @@ test('every production entry parameter is registered by both native package rout
   const {candidateScriptFiles}=await import('../scripts/native-candidate-scripts.mjs');
   const generated=join(f.root,'generated');mkdirSync(generated);
   writeFileSync(join(generated,'abyss_deck_browser_binding.lua'),deckBrowserBindingSource());
+  writeFileSync(join(generated,'abyss_card_quality_binding.lua'),'return {enabled=false,tiers=false}');
   writeFileSync(join(generated,'abyss_component_binding.lua'),'return {schemaVersion=1,enabled=false}');
   writeFileSync(join(generated,'abyss_v25_card_assets.lua'),'return {enabled=false}');
   writeFileSync(join(generated,'abyss_chapter_battle_scene_data.lua'),'return {enabled=false}');

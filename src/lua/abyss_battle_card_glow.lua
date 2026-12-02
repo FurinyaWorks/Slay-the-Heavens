@@ -39,6 +39,10 @@ local function clearQuality(box,state,current)
     states[box]=nil
     return true
 end
+-- The caller supplies the key captured while the native control was live.
+function M.abandon(box)
+    states[box]=nil
+end
 function M.clear(box,current)
     if not clearCurrent(current) then return false end
     box=Roots.cacheKey(box)
