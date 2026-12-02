@@ -288,4 +288,55 @@ assert(not deck.prepareError and deck.pageIndex==1)
 local beforeDestroy=destroyed
 host:onEngineDestroy()
 assert(destroyed==beforeDestroy,'engine teardown owns destruction')
+
+-- Use a fresh Host so the battle deck really allocates its first page here.
+do
+    local Lifecycle=require('abyss_node_ui_lifecycle')
+    local install,nodeContext=Lifecycle.install,nil
+    Lifecycle.install=function(ctx)
+        nodeContext=ctx
+        return install(ctx)
+    end
+    local battleRoot=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
+    host=F.GameUI.new(battleRoot,F.Data,F.Presentation,'click',{seed=1,imageSource='static',
+        cursorEvents=cursor,deckBrowser=F.deckBrowser(),presentationReady=readReady,
+        color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end})
+    Lifecycle.install=install
+    settle();assert(host:start());settle();assert(F.confirmStart(host));settle()
+    local node=battleRoot:GetChild('nodePanel')
+    local footer=node:GetChild('back')
+    -- Leave a rendered button look on a sibling page, as after departing a room.
+    nodeContext.state(footer,true,false,false)
+    assert(Run.startCombat(host.run,'raven_adept_solo'))
+    host:refresh();settle()
+
+    local writes,clears=0,0
+    local scale,clear=footer.SetLocalScale,nodeContext.shopSelection.clear
+    function footer:SetLocalScale(...)
+        writes=writes+1
+        return scale(self,...)
+    end
+    function nodeContext.shopSelection:clear()
+        clears=clears+1
+        return clear(self)
+    end
+    local function open(repaint)
+        assert(host.mode=='battle' and not host.nodeUI.visible and node.visible==repaint)
+        local priorWrites,priorClears,generation=writes,clears,host.nodeUI.pendingGeneration
+        assert(host:openDeck());settle()
+        assert(not node.visible and host.deckUI.visible,'battle deck did not fully hide the node page')
+        assert(clears>priorClears and host.nodeUI.pendingGeneration>generation,'hidden node cleanup did not run')
+        if repaint then
+            assert(writes>priorWrites,'a still-visible native node skipped button repaint')
+        else
+            assert(writes==priorWrites,'battle deck repainted an already-hidden node button')
+        end
+        assert(host:closeDeck());settle()
+    end
+    open(false)
+    open(false)
+    node:SetVisible(true)
+    open(true)
+end
+
 print('DECK_PAGES_PASS')
