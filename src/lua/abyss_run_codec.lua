@@ -19,7 +19,6 @@ end
 local function natural(value)
     return integer(value,0,2147483647)
 end
-
 local function validateContinuation(state)
     assert(natural(state.nextDeckUid) and natural(state.roomGeneration) and natural(state.seed) and natural(state.victories))
     assert(integer(state.cardRarityOffset,-40,5))
@@ -35,7 +34,6 @@ local function validateContinuation(state)
     assert(state.mapBirthAct==nil or integer(state.mapBirthAct,1,3))
     assert(state.potionChanceModifier==nil or integer(state.potionChanceModifier,-2147483648,2147483647))
 end
-
 local function validIdentity(p)
     local limit = profiles[p.campaignProfile]
     return classes[p.character] and limit and integer(p.act,1,limit)
@@ -49,7 +47,6 @@ local function items(list, predicate, bound)
     end
     return true
 end
-
 local function id(value)
     return type(value)=='string' and value~=''
 end
@@ -57,18 +54,15 @@ local function card(value)
     return type(value)=='table' and id(value.cardId) and natural(value.uid)
         and type(value.upgraded)=='boolean' and (value.upgrades==nil or natural(value.upgrades))
 end
-
 local function validInventory(p)
     return integer(p.potionSlots,0,99) and items(p.potions,id,p.potionSlots)
         and items(p.relics,id,#p.relics) and items(p.deck,card,#p.deck) and type(p.relicCounters)=='table'
 end
-
 local function validMap(p)
     local map = p.mapState
     return type(map)=='table' and map.seed==p.seed and items(map.path,id,#map.path)
         and type(map.visited)=='table' and map.currentNodeId==(map.path[#map.path] or false)
 end
-
 function M.valid(p)
     if not validIdentity(p) or not validMap(p) or not validInventory(p) then return false end
     for _, key in ipairs({'floor','hp','maxHp','gold'}) do
@@ -78,7 +72,6 @@ function M.valid(p)
     return type(elapsed)=='number' and elapsed>=0 and elapsed<math.huge and p.hp>0 and p.hp<=p.maxHp
         and type(p.rngCounters)=='table' and type(p.continuation)=='table'
 end
-
 local function snapshotStreams(run)
     local state = {}
     for _, name in ipairs(streams) do state[name] = Random.snapshot(run[name]) end
@@ -86,7 +79,6 @@ local function snapshotStreams(run)
     for name, rng in pairs(run.shopRng or {}) do state.shopRng[name] = Random.snapshot(rng) end
     return state
 end
-
 local function safeBoundary(run,map)
     return run.phase=='map' and not run.combat and not run.rewards and not Pending.owner(run)
         and (not run.nodeFlow or run.nodeFlow.complete) and map.runSeed==run.runSeed and (map.act or 1)==run.act
