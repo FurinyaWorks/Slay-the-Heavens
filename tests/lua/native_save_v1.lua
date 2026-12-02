@@ -153,6 +153,12 @@ test('corruption and unsupported inputs fail closed',function()
         rejected(function(p) p.character=class end,'invalid_fields',true)
     end
     rejected(function(p) p.ascension=15 end,'invalid_fields',true)
+    rejected(function(p) p.playerSeed='AB12' end,'invalid_fields',true) -- generated source
+    for _,code in ipairs({12,'','A-B',' ab12 ','AB12'}) do
+        rejected(function(p)
+            p.seedSource,p.playerSeed='player',code
+        end,'invalid_fields',true) -- invalid/noncanonical text or incompatible run seed
+    end
     slots[resume]=original:sub(1,-2)
     assert(writer.restoreRunResume(Data).reason=='invalid_payload')
     slots[resume]='{"schemaVersion":1}'

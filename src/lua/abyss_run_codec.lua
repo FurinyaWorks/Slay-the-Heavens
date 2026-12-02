@@ -1,4 +1,5 @@
 local Run = require('abyss_run')
+local Seed = require('abyss_run_seed')
 local Map = require('abyss_map')
 local Random = require('abyss_sts_random')
 local Encounters = require('abyss_encounter_queue')
@@ -43,11 +44,18 @@ local function savedCharacter(p)
         return Admission.defaultCharacter({},p.campaignProfile)
     end
 end
+local function validPlayerSeed(p)
+    -- V1 also used seedSource='player' for platform-injected seeds.
+    if p.playerSeed==nil then return true end
+    if p.seedSource~='player' then return false end
+    local ok, seed, code = pcall(Seed.player,p.playerSeed)
+    return ok and code==p.playerSeed and seed==p.seed
+end
 local function validIdentity(p)
     local limit = profiles[p.campaignProfile]
     return classes[savedCharacter(p)] and limit and integer(p.act,1,limit)
         and integer(p.ascension,0,14) and type(p.seed)=='string'
-        and (p.seedSource=='player' or p.seedSource=='generated')
+        and (p.seedSource=='player' or p.seedSource=='generated') and validPlayerSeed(p)
 end
 local function items(list, predicate, bound)
     if type(list)~='table' then return false end
@@ -100,7 +108,7 @@ function M.capture(run,map)
     local p = {schemaVersion=1, campaignProfile=run.campaignProfile,
         character=run.character, defaultGeo=defaultGeo or nil,
         ascension=run.ascension or 0, seed=run.runSeed, seedSource=run.seedSource or 'generated',
-        potionSlots=run.potionSlots or run.data.rules.player.potionSlots, continuation={}}
+        playerSeed=run.playerSeed, potionSlots=run.potionSlots or run.data.rules.player.potionSlots, continuation={}}
     for _, key in ipairs(fields) do p[key] = run[key] end
     for _, key in ipairs(continuation) do p.continuation[key] = run[key] end
     p.relicCounters = p.relicCounters or {}
@@ -135,7 +143,7 @@ function M.restore(data,p)
         assert(p.character==nil and Admission.defaultCharacter(data,p.campaignProfile))
     end
     local run = Run.new(data,p.seed,{experimental=true,campaign=true,
-        campaignProfile=p.campaignProfile,character=p.character,ascension=p.ascension})
+        campaignProfile=p.campaignProfile,character=p.character,ascension=p.ascension,playerSeed=p.playerSeed})
     run.seedSource,run.potionSlots = p.seedSource,p.potionSlots
     for _, key in ipairs(fields) do run[key] = p[key] end
     local state = p.continuation

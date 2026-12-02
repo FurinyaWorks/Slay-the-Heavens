@@ -8,6 +8,7 @@ test('title checks save admission, restores host bindings, and keeps a single di
   assert.match(result.stdout, /^TITLE_SAVE_RESUME_STORE_OBSERVER_PASS$/m);
   assert.match(result.stdout, /^TITLE_SAVE_RESUME_ADMISSION_PASS$/m);
   assert.match(result.stdout, /^TITLE_SAVE_RESUME_HISTORY_PASS$/m);
+  assert.match(result.stdout, /^TITLE_SAVE_RESUME_SEED_PASS$/m);
 });
 
 test('discard keeps foreign, rejected and unowned bytes and clears an owned checkpoint once', () => {

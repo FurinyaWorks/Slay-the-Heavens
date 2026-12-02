@@ -250,4 +250,41 @@ local seeded,seededSent=restoredForEnding()
 assert(seeded.seedSource=='player' and not seeded.endingHistoryResult and seededSent.write==0)
 assert(next(seededSent.queried)==nil and next(seededSent.awarded)==nil)
 print('TITLE_SAVE_RESUME_HISTORY_PASS')
+
+-- Use the same run seed for all launch paths so the saved source alone cannot
+-- identify a hand-entered code. A fresh title host gets only the V1 bytes.
+local sharedSeed=require('abyss_run_seed').player('AB12')
+local function seedRoundTrip(label,source,playerSeed,options,history)
+    bytes=nil
+    local opening=host(options)
+    assert(opening:start('defect'))
+    if playerSeed then assert(opening.characterSelection:setPlayerSeed('  ab12  ')) end
+    assert(opening:confirmCharacter() and opening.mode=='map')
+    assert(opening.run.runSeed==sharedSeed and opening.run.seedSource==source)
+    assert(opening.run.playerSeed==playerSeed,label..': launch playerSeed')
+    local saved=Wire.decode(assert(bytes))
+    assert(saved.schemaVersion==1 and saved.seedSource==source and saved.seed==sharedSeed)
+    assert(saved.playerSeed==playerSeed,label..': stored playerSeed')
+    opening:onEngineDestroy()
+
+    local fresh=false
+    local continued,root=host({newSeed=function()
+        assert(fresh,'resume must not generate a seed')
+        return 1
+    end})
+    assert(F.click(root,'menuPanel','continueRun') and continued.mode=='map')
+    assert(continued.run.runSeed==sharedSeed and continued.run.seedSource==source)
+    assert(continued.run.playerSeed==playerSeed,label..': restored playerSeed')
+    assert(continued:openMenu() and F.click(root,'runMenu','abandon'))
+    assert(F.click(root,'exitPanel','confirm') and bytes==nil)
+    fresh=true
+    assert(F.start(continued,'defect'))
+    assert(continued.run.neowHistorySource==history,label..': Neow history after abandon')
+    assert(continued.mode==(history and 'node' or 'map'))
+    print('PASS title seed '..label)
+end
+seedRoundTrip('manual','player','AB12',{newSeed=unexpectedSeed},nil)
+seedRoundTrip('platform V1','player',nil,{seed=sharedSeed,newSeed=unexpectedSeed},'session-completed-run')
+seedRoundTrip('random','generated',nil,{newSeed=function()return sharedSeed end},'session-completed-run')
+print('TITLE_SAVE_RESUME_SEED_PASS')
 print('TITLE_SAVE_RESUME_PASS')
