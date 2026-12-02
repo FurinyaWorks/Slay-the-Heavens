@@ -138,6 +138,46 @@ test("own card and drag layer keep normal target-sensitive preview isolated by U
     event("dragLayer","up",7,enemy.x,enemy.y)
     assert(b.enemies[2].hp==hp-9 and b.energy==2 and #b.hand==2)
 end)
+for _, releaseEvent in ipairs({"up","endDrag"}) do
+    for _, touchScreen in ipairs({false,true}) do
+        local device = touchScreen and "touch" or "desktop"
+        test(device.." "..releaseEvent.." on blank ground ignores the last aimed enemy",function()
+            local host,ui,panel,event=sourceSetup({"strike","strike"},{"raven_adept","jaw_worm"},
+                {touchScreen=function() return touchScreen end})
+            local battle=host.run.combat
+            local hp1,hp2=battle.enemies[1].hp,battle.enemies[2].hp
+            local energy,hand=battle.energy,battle.hand
+            local firstCard,secondCard=hand[1],hand[2]
+            local enemy=actorBox(panel,battle,1)
+            local blankX,blankY=-285,0
+            assert(require('abyss_battle_enemy_view').targetAt(battle,blankX,blankY)==nil,
+                "release point must miss both enemy hitboxes")
+
+            event("card1","down",7)
+            event("card1","drag",7,enemy.x,enemy.y)
+            local gesture=ui.gesture
+            assert(gesture and gesture.drawnValid and gesture.drawnTarget==1 and gesture.uid==firstCard.uid,
+                "the last Drag must aim the selected card at enemy A")
+            -- The release callback is the first event at the blank point.
+            event("dragLayer",releaseEvent,7,blankX,blankY)
+
+            assert(battle.enemies[1].hp==hp1 and battle.enemies[2].hp==hp2,"blank release damaged an enemy")
+            assert(battle.energy==energy,"blank release spent energy")
+            assert(battle.hand==hand and #hand==2 and hand[1]==firstCard and hand[2]==secondCard,
+                "blank release changed the hand")
+            assert(ui.gesture==nil,"blank release left the pointer held")
+            local layer=panel:GetChild("dragLayer")
+            if touchScreen then
+                assert(ui.carry==nil and ui.selected==nil and not layer.visible,
+                    "touch release must cancel aiming")
+            else
+                assert(ui.carry==gesture and ui.selected==firstCard.uid and gesture.aiming and layer.visible,
+                    "desktop release must keep aiming with the same card")
+                assert(gesture.drawnTarget==nil and not gesture.drawnValid,"desktop aim kept the previous enemy")
+            end
+        end)
+    end
+end
 test("hand reorder rejects stale UID before moving or rendering another card",function()
     local host,ui,panel,event,tap=setup({"strike","bash"})
     local b=host.run.combat
