@@ -74,7 +74,7 @@ local function resultValues(ctx)
     result:GetChild('stat_health'):GetChild('value').text=number(hp)..' / '..number(run.maxHp)
     local hud=result:GetChild('v25ResultChrome'):GetChild('hud')
     local info=ctx.owner.characterSelection.info
-    hud:GetChild('name').text=info and info.name or ''
+    hud:GetChild('name').text=run.character=='defect' and Theme.v25Nodes.referenceIdentity.defect or info and info.name or ''
     hud:GetChild('hp').text='♥ '..number(hp)..' / '..number(run.maxHp)
     hud:GetChild('gold').text='● '..number(run.gold)
     hud:GetChild('floor').text=number(ctx.owner.map.floor)

@@ -1182,7 +1182,7 @@
             "playable": false
           },
           "defect": {
-            "slot": "dot-a.select.large.traveler.electro",
+            "slot": "dot-a.select.large.ineffa",
             "id": 105303,
             "status": "placeholder",
             "owner": "dot-a",
@@ -1241,7 +1241,7 @@
             "playable": false
           },
           "defect": {
-            "slot": "dot-a.select.bust.traveler.electro",
+            "slot": "dot-a.select.bust.ineffa",
             "id": 105317,
             "status": "placeholder",
             "owner": "dot-a",
@@ -3313,9 +3313,10 @@
         "raiden": "#A77BE0",
         "ironclad": "#F0B850",
         "silent": "#5FD3B6",
-        "defect": "#B48CF0",
+        "defect": "#56C8FF",
         "watcher": "#8FD14F"
       },
+      "ineffaNameColor": "#DCEBFF",
       "choiceBust": {
         "size": 72,
         "well": 80,
@@ -3725,7 +3726,7 @@
       "flag": {"hover": "#A0524C", "pressed": "#5C2828"},
       "choice": {"hover": "#427D81", "pressed": "#183B40"}
     },
-    "referenceIdentity": {"ironclad": "旅行者", "silent": "旅行者", "defect": "旅行者", "watcher": "旅行者", "hutao": "胡桃", "arlecchino": "阿蕾奇诺", "furina": "芙宁娜", "raiden": "雷电将军"},
+    "referenceIdentity": {"ironclad": "旅行者", "silent": "旅行者", "defect": "伊涅芙", "watcher": "旅行者", "hutao": "胡桃", "arlecchino": "阿蕾奇诺", "furina": "芙宁娜", "raiden": "雷电将军"},
     "shop": {"referenceRemovalName": "卡牌移除\n服务！", "referenceRemovalInk": "#EED689", "referenceRemovalBorder": "#7D7C81"},
     "camp": {"reference": {"restEdge": "#85AA68", "forgeEdge": "#96646A", "restHover": "#619E58", "forgeHover": "#B77980"}},
     "cardReference": {
