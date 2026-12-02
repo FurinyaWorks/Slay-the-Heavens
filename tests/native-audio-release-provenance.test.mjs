@@ -14,6 +14,7 @@ import {monsterActorInventory,monsterActorTemplate,monsterActorTiers} from '../s
 import { fileRecord } from '../scripts/evidence-files.mjs';
 import {deckBrowserParts} from '../scripts/deck-ui-layout.mjs';
 import { gitSourceIdentity } from '../scripts/release-notes.mjs';
+import { buildUI } from '../scripts/build-ui.mjs';
 import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from '../scripts/refined-release-monsters.mjs';
 
 const qualityTemplateIndices = {
@@ -280,8 +281,9 @@ for (const [name, mutateFull] of [
   ['saved receipt differs', full => ({...full, cardQuality: {templateIndices: {}}})],
 ]) {
   test(`malformed card quality stops audio before packaging: ${name}`, async t => {
-    const f = fixture(t, undefined, {mutateFull});
-    await assert.rejects(f.run({qualityMaterials: true}), /card quality/);
+    const f = fixture(t, undefined, {refined:true, mutateFull});
+    const {options} = nativeAudioBuildArgs(['base.gil', '--refined-release-monsters', '--quality-materials']);
+    await assert.rejects(f.run(options), /card quality/);
     assert.equal(f.audioCalls, 0);
   });
 }
@@ -292,8 +294,44 @@ test('direct full candidate APIs reject quality materials on a release build', a
   for (const build of [buildNativeCandidate, buildNativeCandidateFromToolchain]) {
     await assert.rejects(build({...input, releaseCandidate: true, qualityMaterials: true}), /non-release candidate/);
   }
-  await assert.rejects(buildNativeCandidate({...input, qualityMaterials: true}), {code: 'ENOENT'});
+  const {options} = nativeCandidateBuildArgs(['base.gil', '--refined-release-monsters', '--quality-materials']);
+  await assert.rejects(buildNativeCandidate({...input, ...options}), {code: 'ENOENT'});
   await assert.rejects(buildNativeCandidate({...input, releaseCandidate: true}), {code: 'ENOENT'});
+});
+
+test('audio CLI preserves an explicit lifecycle off and rejects quality with that profile', () => {
+  const args = ['base.gil', '--refined-release-monsters', '--feature=native-page-lifecycle=false'];
+  for (const parse of [nativeCandidateBuildArgs, nativeAudioBuildArgs]) {
+    assert.equal(parse(args).options.nativePageLifecycle, false);
+    assert.throws(() => parse([...args, '--quality-materials']), /require official assets, native page lifecycle/);
+  }
+});
+
+test('direct quality APIs enforce profile and release policy before build work', async t => {
+  const {root} = fixture(t);
+  const output = join(root, 'no-output');
+  const quality = {qualityMaterials:true, officialAssets:true, nativePageLifecycle:true, refinedReleaseMonsterArt:true};
+  const release = {...quality, releaseCandidate:true};
+  assert.throws(() => buildUI(output, undefined, release), /non-release candidate/);
+  assert.throws(() => buildUI(output, undefined, {...quality, nativePageLifecycle:false}), /require official assets, native page lifecycle/);
+  for (const build of [buildNativeCandidate, buildNativeCandidateFromToolchain, buildNativeAudioGame]) {
+    const input = {...quality, root, baseMap:'missing.gil', output};
+    await assert.rejects(build({...input, nativePageLifecycle:false}), /require official assets, native page lifecycle/);
+    await assert.rejects(build({...input, qualityMaterials:'false'}), /explicit boolean/);
+  }
+  assert.equal(existsSync(output), false);
+});
+
+test('ordinary audio rejects extra card quality before invoking BGM', async t => {
+  const cardQuality = {templateIndices:qualityTemplateIndices};
+  for (const mutateFull of [
+    full => { full.cardQuality = cardQuality; },
+    full => ({...full, cardQuality}),
+  ]) {
+    const f = fixture(t, undefined, {mutateFull});
+    await assert.rejects(f.run(), /unrequested card quality materials/);
+    assert.equal(f.audioCalls, 0);
+  }
 });
 
 test('ordinary audio retains actor bindings even when monster artwork is disabled', async t => {

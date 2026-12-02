@@ -3,7 +3,7 @@ import {validateOfficialAssets,candidateAssetsArgs,officialAssetFlagsFor} from '
 import {applyOfficialAssets,officialAssetsTheme} from './official-assets-layout.mjs';
 import {prepareNodeCardMaterials,prepareNodeRoomScenery} from './node-ui-layout.mjs';
 import {pageMaterialBindingModule,prepareTitleMaterials,prepareRewardMaterials,prepareRelicShapes,pageMaterialBindingSource} from './page-material-templates.mjs';
-import {cardQualityBindingModule,prepareCardQuality,cardQualityBindingSource,browserQualityManifest} from './card-quality-templates.mjs';
+import {cardQualityBindingModule,prepareCardQuality,cardQualityBindingSource,browserQualityManifest,validateQualityMaterials} from './card-quality-templates.mjs';
 import {qualityBrowserTemplates} from './deck-ui-layout.mjs';
 import {chapterBattleScenes} from './v220-chapter-battle-scenes.mjs';
 import {assertOfficialRunContracts} from './official-run-layout.mjs';
@@ -136,6 +136,7 @@ function rejectInputOutputAliases(outputDirectory, extraInputs = []) {
 
 export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYSS_PYTHON || 'python', options = {}) {
   // Preflight the entire batch before any generated file can be changed.
+  const qualityMaterials=validateQualityMaterials(options);
   const officialAssets=validateOfficialAssets(options);
   const eventArt=officialAssets?loadEventArt(eventArtRegistry,
     JSON.parse(readFileSync('data/release/launch-content.json','utf8')).events.map(event=>event.id)):null;
@@ -160,10 +161,6 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   rejectInputOutputAliases(outputDirectory, [...(v25Cards?.inputs.map(row=>row.path)??[]),...(v25Masks?.inputs.map(row=>row.path)??[]),...(flags.menuBackground?backgroundInputs:[]),...portraitRuntimeInputs(flags), ...(readyArt?readyArtSourceInputs():[]), ...(art?.inputPaths??[]),...(eventArt?[eventArtRegistry]:[])].map(path=>resolve(path)));
   // The optional-art identity scan above also protects grass sources before decoding.
   const refined=options.refinedReleaseMonsterArt===true;
-  const qualityMaterials=options.qualityMaterials===true;
-  if(qualityMaterials&&!(officialAssets&&nativePageLifecycle&&refined)){
-    throw Error('Quality materials require official assets, native page lifecycle and refined release monster art');
-  }
   const refinedSource=refined?prepareRefinedReleaseMonsterArt(JSON.parse(readFileSync(refinedReleaseMonsterRegistry,'utf8'))):null;
   if(refinedSource)refinedSource.hostOrigin=[0,0];
   const tiers=refined?monsterActorTiers(refinedSource):null;
