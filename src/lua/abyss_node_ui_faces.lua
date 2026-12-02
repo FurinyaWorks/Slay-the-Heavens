@@ -200,8 +200,10 @@ function M.install(ctx)
             ctx.tint(box:GetChild("nameBand"), C.rarityBand[definition.rarity] or C.rarityBand.basic)
             ctx.tint(box:GetChild("nameRule"), C.rarity[definition.rarity] or C.line)
             ctx.ink(box:GetChild("cost"), look.dim and C.textMuted or look.changed and C.positive or C.energy)
-            CardSkin.apply(face,definition,ctx.options,{dim=look.dim,selected=look.selected,cost=cost,baseCost=look.changed and printedCost or definition.cost,
-                reason=reason,overlayCovered=covered,surfaceScope='node',templateKind=look.templateKind})
+            if face:GetChild('stsReferenceChrome') or face:GetChild('roundFrame') then
+                CardSkin.apply(face,definition,ctx.options,{dim=look.dim,selected=look.selected,cost=cost,baseCost=look.changed and printedCost or definition.cost,
+                    reason=reason,overlayCovered=covered,surfaceScope='node',templateKind=look.templateKind})
+            end
         end
         writeCardFrame()
         referenceCard(ctx, box, definition, look)

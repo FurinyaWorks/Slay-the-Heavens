@@ -49,5 +49,6 @@ test('opt-in caller ports mount and retire the generated node, shop, camp, relic
     `local cards=${toLua(bindCardQuality(indices, occupied, templates).history.slice(0, 2))}`,
     "assert(loadfile('tests/lua/support/page_material_callers.lua'))(materials,cards)",
   ].join('\n'));
-  runLua(launcher, {timeout: 30000});
+  const result = runLua(launcher, {timeout: 30000});
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });
