@@ -6,7 +6,7 @@ import { runLua } from '../scripts/test-lua.mjs';
 test('release-three-act profile completes 3-act ironclad + defect runs, gates Act 4 off, and passes Act 3 battle scenes', () => {
   const result = runLua('tests/lua/release_three_act_profile.lua');
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /RELEASE_THREE_ACT_PROFILE_PASS 5/);
+  assert.match(result.stdout, /RELEASE_THREE_ACT_PROFILE_PASS 7/);
 });
 
 test('all three Act 3 bosses complete via real card plays and settle once', () => {
