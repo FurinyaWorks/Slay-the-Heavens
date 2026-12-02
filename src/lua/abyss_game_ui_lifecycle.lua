@@ -1,5 +1,31 @@
 local M = {}
 local PageReveal=require('abyss_page_reveal')
+function M.pageMaterialsReady(platform,page)
+    local owner=page=='menuPanel' and platform.titleMaterial or page=='battlePanel' and platform.rewardMaterial
+    if not owner then return true end
+    local ready,reason,cursor=owner:ready()
+    return ready,reason,page..':'..tostring(cursor)
+end
+function M.syncTitleMaterial(self,platform,sync)
+    if not platform.titleMaterial then return sync end
+    return function(run,inMenu)
+        sync(run,inMenu)
+        platform.titleMaterial:request(inMenu and not self.characterOpen and not self.easterEggOpen)
+    end
+end
+function M.releasePageMaterials(platform)
+    local failure
+    local function retire(owner,method,...)
+        if not owner then return end
+        local ok,result=pcall(owner[method],owner,...)
+        if not ok or not result then failure=failure or (ok and method..' rejected' or result) end
+    end
+    retire(platform.titleMaterial,'release')
+    retire(platform.rewardMaterial,'release')
+    retire(platform.powerTipMaterial,'setPage',false)
+    retire(platform.relicShapes,'release')
+    return failure==nil,failure
+end
 local function validDelta(dt)
     return type(dt) == 'number' and dt == dt and dt >= 0 and dt ~= math.huge
 end
@@ -111,6 +137,7 @@ function M.update(self,platform,openingCovered,bgm)
             if not validDelta(dt) then
                 return false, "invalid_delta"
             end
+            if platform.titleMaterial then platform.titleMaterial:step() end
             if self.easterEggOpen then
                 self.easterEgg:tick();return true
             end
@@ -137,11 +164,13 @@ function M.disable(self,platform,characterPanel,owner)
             local wasDisabled=self.disabled
             self.disabled=true
             abandonReveal(self)
+            local materialsReleased,materialError=M.releasePageMaterials(platform)
             local eggReleased,eggReason=true,nil
             if self.easterEgg then eggReleased,eggReason=pcall(self.easterEgg.release,self.easterEgg)end
             if wasDisabled then
                 if self.monsterCleanupPending then self.battleUI:releaseMonsterSurfaces();self.monsterCleanupPending=nil end
                 assert(eggReleased,eggReason)
+                assert(materialsReleased,materialError)
                 return false
             end
             if platform.background then platform.background:release() end
@@ -164,6 +193,7 @@ function M.disable(self,platform,characterPanel,owner)
             self.monsterCleanupPending=not released or nil
             assert(released,reason)
             assert(eggReleased,eggReason)
+            assert(materialsReleased,materialError)
             return true
         end
 end

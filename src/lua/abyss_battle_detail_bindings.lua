@@ -118,8 +118,7 @@ function M.install(owner, _ownership, host, dependencies)
     local function closeTransientHelp(control)
         local info=owner.info
         if info and info.source==control and info.transient then
-            dependencies.closeInfo(true)
-            return true
+            return dependencies.closeInfo(true)
         end
     end
     local function forgetHelp(control,hoverSlot,input)
@@ -177,7 +176,9 @@ function M.install(owner, _ownership, host, dependencies)
             if input.engineDestroyed then forgetHelp(control,hoverSlot,input);return end
             input.held,input.released,input.consumed=nil,nil,nil
             if cancelCardRead(event) then return end
+            local before=owner.info
             local closed=closeTransientHelp(control)
+            if owner.info and owner.info~=before then return end
             if hoverSlot and owner.hover==hoverSlot then owner:setHover(nil) end
             if owner.help and owner.help.source==control then owner.help=nil end
             if closed and not silent then owner:renderDetailsOnly() end

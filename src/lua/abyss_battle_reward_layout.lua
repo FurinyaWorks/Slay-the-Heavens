@@ -3,6 +3,11 @@ local Theme=require('abyss_theme')
 local RelicView=require('abyss_relic_view_ui')
 local M={}
 local rowFaces=setmetatable({},{__mode='k'})
+local materials=setmetatable({},{__mode='k'})
+local materialRows={'goldReward','stolenGold','relicReward1','relicReward2'}
+function M.bindMaterial(panel,battle,material)
+ if material then materials[panel:GetChild('rewardList')]={battle=battle,material=material} end
+end
 local names={'goldReward','stolenGold','relicReward1','relicReward2','emeraldKeyReward','claimPotion','cardReward'}
 local rowNames={};for _,name in ipairs(names)do rowNames[name]=true end
 local relicRows={relicReward1=1,relicReward2=2}
@@ -112,6 +117,40 @@ local function positionHost(box,layout)
   panel:SetLocalScale(1,height/token.panelSize[2],1)
  end
 end
+local function paintMaterials(binding,visible,listing,revision)
+ local material=binding.material
+ if binding.battle.rewardRender~=revision then return end
+ local show=listing and binding.battle.active or false
+ if show~=binding.show then
+  if not show and not binding.show then return end
+  binding.show=show
+  material:setPage(show)
+ end
+ if not show then return end
+ for _,name in ipairs(materialRows)do
+  if binding.battle.rewardRender~=revision or not binding.battle.active then return end
+  material:setRow(name,not not visible[name])
+ end
+end
+local function syncMaterials(binding,visible,listing,revision)
+ if not binding then return end
+ local request={visible,listing,revision}
+ if binding.busy then binding.pending=request;return end
+ binding.busy=true
+ local ok,reason
+ repeat
+  binding.pending=nil
+  ok,reason=pcall(paintMaterials,binding,table.unpack(request,1,3))
+  request=binding.pending
+ until not ok or not request
+ binding.busy,binding.pending=false,nil
+ if not ok then error(reason,0) end
+end
+local function sizeFrame(box,stage,owner)
+ local border,plate=box:GetChild('border'),box:GetChild('plate')
+ if border then size(border,stage[3],stage[4],owner) end
+ if plate then size(plate,stage[3]-Theme.space.border*2,stage[4]-Theme.space.border*2,owner) end
+end
 function M.render(frame,child,sizeOwner,mobileLayouts)
  local visible=visibleRewards(frame)
  local count=0;for _,name in ipairs(names)do if visible[name]then count=count+1 end end
@@ -119,10 +158,11 @@ function M.render(frame,child,sizeOwner,mobileLayouts)
  local layout=count>4 and base.expanded or base
  if mobileLayouts then layout=mobileLayouts[count>4 and 2 or 1] end
  local box=child('rewardList');local stage=layout.stage
+ local binding=materials[box]
+ local revision=binding and binding.battle.rewardRender
  box:SetAnchoredPosition(stage[1],stage[2]);size(box,stage[3],stage[4],sizeOwner)
  positionHost(box,layout)
- size(box:GetChild('border'),stage[3],stage[4],sizeOwner)
- size(box:GetChild('plate'),stage[3]-Theme.space.border*2,stage[4]-Theme.space.border*2,sizeOwner)
+ sizeFrame(box,stage,sizeOwner)
  local paper=box:GetChild('v25RewardPaper')
  for _,name in ipairs({'title','subtitle'})do
   local pos=layout[name]
@@ -146,6 +186,7 @@ function M.render(frame,child,sizeOwner,mobileLayouts)
  caption:SetAnchoredPosition(position[1],position[2]);size(caption,position[3],position[4],sizeOwner)
  frame.rewardRows=count
  frame.rewardLayout=layout
+ syncMaterials(binding,visible,frame.listing,revision)
 end
 
 function M.banner(dependencies,mobile)

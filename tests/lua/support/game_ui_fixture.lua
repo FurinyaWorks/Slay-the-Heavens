@@ -58,6 +58,7 @@ local controlMethods = {
     __index = function(control,key)
         nativeField(control,key)
         if key=='alive' then return engineAlive[control]~=false end
+        if key=='active' then return engineActive[control]~=false end
         if key=='activeInHierarchy' then return activeInHierarchy(control) end
         return Control[key]
     end,
@@ -73,6 +74,10 @@ function Control:GetChild(name)
     return self.children[name]
 end
 function Control:SetVisible(value) assert(type(value) == "boolean"); self.visible = value end
+function Control:SetActive(value)
+    assert(engineAlive[self]~=false,'SetActive on invalid object')
+    setEngineActive(self,value)
+end
 function Control:SetSizeDelta(width, height) NativeContract.sizeDelta(width,height); self.size = {width, height}; self.sizeDeltaX, self.sizeDeltaY = width, height end
 function Control:SetLocalScale(x, y, z) self.scale = {x, y, z}; self.localScaleX, self.localScaleY = x, y end
 function Control:SetAnchoredPosition(x, y)

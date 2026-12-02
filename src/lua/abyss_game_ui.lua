@@ -50,6 +50,8 @@ local function installPageReveal(self,platform,owner,clickEvent,root)
             local painted,reason,count=self.choiceUI:presentationReady()
             if not painted then return false,reason,'choice:'..tostring(count) end
         end
+        local painted,reason,progress=Lifecycle.pageMaterialsReady(platform,intent.page)
+        if not painted then return false,reason,progress end
         return platform.presentationReady(intent)
     end
     self.pageReveal=PageReveal.new(cover,ready,function()
@@ -188,18 +190,15 @@ function M.new(root, data, presentation, clickEvent, platform)
     end
     local onEngineDestroy=Lifecycle.onEngineDestroy(self)
     self.onEngineDestroy=function()
-        self.battleUI:abandonCardView()
-        if self.visualQuality then self.visualQuality:abandon() end
-        return onEngineDestroy()
+        self.battleUI:abandonCardView();if self.visualQuality then self.visualQuality:abandon() end;return onEngineDestroy()
     end
     local start,settlement=menuView.start,menuView.settlement
     local present = View.present(menuView)
     self.animate = View.animate(menuView)
     self.paintArtLoading = View.paintArtLoading(platform,menu,self,characterPanel)
-
     local finishRunFlow = View.finishRunFlow(neowHistory,RunFlow.observe(platform,endingHistory,self),self)
     local selectMode = View.selectMode(self)
-    local syncMenuContext = View.syncMenuContext(self,owner)
+    local syncMenuContext = Lifecycle.syncTitleMaterial(self,platform,View.syncMenuContext(self,owner))
     if visualQuality then syncMenuContext=visualQuality:syncPageWith(syncMenuContext,self) end
     local syncCardChoice = View.syncCardChoice(self)
     local closeStaleDeck = View.closeStaleDeck(self)

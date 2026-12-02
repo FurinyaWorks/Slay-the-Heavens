@@ -1,5 +1,6 @@
 local view, Viewport, background, cardArt, portraits, v25Textures, nativeStage, componentBridge
 local qualityFactory,qualityCleanupElapsed
+local materials, materialCleanupElapsed
 local artFailures={}
 local canvasWidth, canvasHeight
 local function mobileCanvas()
@@ -32,7 +33,10 @@ local function failed(phase, reason)
         if cleaned then view=nil else print('ABYSS_UI cleanup_failed '..tostring(why))end
     end
     if not retireQuality() then qualityCleanupElapsed=0 end
-    script:EnableUpdate(qualityCleanupElapsed~=nil)
+    if materials and not require('abyss_game_ui_lifecycle').releasePageMaterials(materials) then
+        materialCleanupElapsed=0
+    end
+    script:EnableUpdate(qualityCleanupElapsed~=nil or materialCleanupElapsed~=nil)
     pcall(function()
         local stage = script.object:GetChild("stage")
         for _, name in ipairs({"battlePanel", "mapPanel", "nodePanel", "deckEntry", "deckPanel",
@@ -126,6 +130,15 @@ local function portraitReady(intent)
     if not portraits or intent.page=='characterPanel' then return true end
     return portraits:readyForPage(intent.mode,intent.characterOpen,intent.character,intent.page)
 end
+local function backgroundReady(page)
+    if not background or page~='menuPanel' then return true end
+    local state=background:status()
+    if state.phase=='failed' then return false,state.reason end
+    if state.phase~='ready' and state.phase~='disabled' then
+        return false,nil,'background:'..state.phase..':'..tostring(state.owned or 0)
+    end
+    return true
+end
 local function presentationReady(intent)
     local prepared,why,progress=preparedArtOwners(intent.page)
     if not prepared then return false,why,'component:'..tostring(progress) end
@@ -135,13 +148,8 @@ local function presentationReady(intent)
     if intent.page=='deckPanel' and view and view.deckUI.prepareError then
         return false,view.deckUI.prepareError
     end
-    if background and intent.page=='menuPanel' then
-        local state=background:status()
-        if state.phase=='failed' then return false,state.reason end
-        if state.phase~='ready' and state.phase~='disabled' then
-            return false,nil,'background:'..state.phase..':'..tostring(state.owned or 0)
-        end
-    end
+    local backgroundPainted,backgroundReason,backgroundProgress=backgroundReady(intent.page)
+    if not backgroundPainted then return false,backgroundReason,backgroundProgress end
     if v25Textures then
         local ready,reason,cursor=v25Textures:presentationReady(intent.page)
         if not ready then return false,reason,'texture:'..tostring(cursor) end
@@ -173,6 +181,67 @@ local function mountCardQuality(stage,destroy)
         qualityFactory=owner
     end)
 end
+local function mountPageMaterials(stage,theme,instantiate,destroy)
+    if not theme.qualityMaterials then return end
+    -- The candidate supplies native template indices with the generated theme.
+    local binding=theme.pageMaterialBinding
+    if not binding or not binding.enabled then return end
+    local create=componentBridge and componentBridge.instantiateBusiness or instantiate
+    materials={}
+    materials.titleMaterial=require('abyss_title_material').new(stage,binding,create,destroy)
+    materials.powerTipMaterial=require('abyss_power_tip_material').new(stage,binding.powerTip,create,destroy)
+    materials.relicShapes=require('abyss_relic_shapes').new(binding.relicShape,create,destroy)
+    materials.rewardMaterial=require('abyss_reward_material').new(stage,binding.rewardBag,create,destroy,materials.relicShapes)
+end
+local function staticPresentation(presentation,cards)
+    -- Suppress legacy native art without changing the cached presentation.
+    if cards then return presentation end
+    local official={}
+    for id,entry in pairs(presentation)do
+        if type(entry)=='table' and entry.nativeArt~=nil then
+            local copy={}
+            for key,value in pairs(entry)do if key~='nativeArt' then copy[key]=value end end
+            official[id]=copy
+        else official[id]=entry end
+    end
+    return official
+end
+local function wantsPortraits(flags)
+    return flags.selectionAvatar or flags.battlePortrait or flags.cards or flags.menuBackground
+end
+local function nativeMusic()
+    -- Only candidates containing the independent ABYSS_BGM graph opt in.
+    local ok,enabled=pcall(function()return script:GetParam("nativeBgmEnabled")end)
+    if not ok or enabled~=true then return end
+    return function(signal)
+        game.ServerSignal(signal):SendSignal()
+        print("ABYSS_BGM_REQUEST " .. signal)
+    end
+end
+local function admissionProfile()
+    local ok,value=pcall(function()return game.IsTestPlay()end)
+    local testPlay=ok and value==true
+    local lifecycle=readNativePageLifecycle()
+    local build=require('abyss_narrative').build
+    local alpha=type(build)=='table' and build.workKey=='alpha-test'
+    return (alpha or testPlay) and 'competition-candidate' or 'production',testPlay and traceEntry or nil,lifecycle
+end
+local function deckBrowser(binding,instantiate,destroy)
+    local index=binding.templateIndex
+    if index<=0 then return end
+    return {parts=binding.parts,destroy=destroy,
+        create=function(parent,part)return instantiate(part and part.templateIndex or index,parent)end}
+end
+local function deckTemplateNames(binding)
+    local index=binding.templateIndex
+    local names={[index]='AbyssBattlePileCard'}
+    if index>0 then
+        for _,part in ipairs(binding.parts)do
+            names[assert(part.templateIndex,'unbound deck browser chunk')]=part.name
+        end
+    end
+    return names
+end
 function OnStart()
     if attempted then return end
     attempted = true
@@ -190,19 +259,7 @@ function OnStart()
         local flags = artFeatures()
         stage=attachComponents(stage,flags)
         local createEasterEggArt
-        if not flags.cards then
-            -- Legacy static candidates embed nativeArt in presentation. Suppress
-            -- that route too, without mutating the cached source for another world.
-            local official = {}
-            for id, entry in pairs(Presentation) do
-                if type(entry)=='table' and entry.nativeArt~=nil then
-                    local copy = {}
-                    for key, value in pairs(entry) do if key~='nativeArt' then copy[key]=value end end
-                    official[id]=copy
-                else official[id]=entry end
-            end
-            Presentation = official
-        end
+        Presentation=staticPresentation(Presentation,flags.cards)
         -- CardDisplay already loads this small shared lifecycle module. Reset
         -- prior ownership even when off; nil cannot create or load asset data.
         -- Use native require, not the desktop-only package.loaded assumption.
@@ -223,7 +280,7 @@ function OnStart()
                 return require('abyss_menu_background').new(stage,print,factory,Color,{standalone=true})
             end
         end
-        if flags.selectionAvatar or flags.battlePortrait or flags.cards or flags.menuBackground then
+        if wantsPortraits(flags) then
             -- menuBackground owns low-poly select/combat scenes; cards also owns the low-poly select fan (premium frames + illustrations); off = untouched official path.
             portraits = optionalArt('portraits', function()
                 local templates
@@ -248,33 +305,16 @@ function OnStart()
                 return runtime
             end)
         end
-        -- Opt in only on a candidate containing the ABYSS_BGM graph/signals.
-        local hasBgm, enableBgm = pcall(function() return script:GetParam("nativeBgmEnabled") end)
-        local music
-        if hasBgm and enableBgm == true then
-            music = function(signal)
-                game.ServerSignal(signal):SendSignal()
-                print("ABYSS_BGM_REQUEST " .. signal)
-            end
-            fatalMusic=music
-        end
-        local isTest, testPlay = pcall(function()return game.IsTestPlay()end)
-        local nativePageLifecycle=readNativePageLifecycle()
-        local build = require('abyss_narrative').build
-        local alpha = type(build)=='table' and build.workKey=='alpha-test'
+        local music=nativeMusic()
+        fatalMusic=music
+        local characterProfile,entryTrace,nativePageLifecycle=admissionProfile()
         local deckBinding=require('abyss_deck_browser_binding')
-        local deckTemplateIndex=deckBinding.templateIndex
-        local deckTemplateNames={[deckTemplateIndex]='AbyssBattlePileCard'}
-        if deckTemplateIndex>0 then
-            for _,part in ipairs(deckBinding.parts)do
-                deckTemplateNames[assert(part.templateIndex,'unbound deck browser chunk')]=part.name
-            end
-        end
+        local deckNames=deckTemplateNames(deckBinding)
         local actorBinding=require('abyss_monster_actor_binding')
         local actorInstantiate,actorDestroy=game.InstantiateClientUIControl,game.DestroyClientUIControl
         if componentBridge then
             actorInstantiate=function(index,parent)
-                local name=deckTemplateNames[index]
+                local name=deckNames[index]
                     or index==actorBinding.templateIndex and 'AbyssMonsterActor'
                     or index==actorBinding.powerTemplateIndex and 'AbyssMonsterPower'
                     or index==actorBinding.containerTemplateIndex and 'AbyssReadyCardGroup'
@@ -284,22 +324,19 @@ function OnStart()
             actorDestroy=function(control)return game.DestroyClientUIControl(componentBridge.unwrap(control))end
         end
         qualityFactory=mountCardQuality(stage,actorDestroy)
-        view = GameUI.new(stage, Data, Presentation, Enum.CursorEventType.CursorClick,
+        mountPageMaterials(stage,Theme,actorInstantiate,actorDestroy)
+        local platform =
             { background = background, portraits = portraits, cardArt = cardArt, music = music, prologue = true, campaign = true, campaignProfile = "competition-two-act",
               visualQualityFactory=qualityFactory,
               nativePageLifecycle = nativePageLifecycle,presentationReady=presentationReady,presentationPage=presentationPage,
-              entryTrace=isTest and testPlay==true and traceEntry or nil,
+              entryTrace=entryTrace,
               -- Native OnUpdate timing has not been verified across mobile
               -- foreground/background transitions. Do not publish it as accurate
               -- elapsed time; retain the internal Host counter unchanged.
               runTimeUnavailable = true,
               createEasterEggArt=createEasterEggArt,
-              characterProfile = (alpha or isTest and testPlay == true) and "competition-candidate" or "production",
-              deckBrowser=deckTemplateIndex>0 and {
-                  parts=deckBinding.parts,
-                  create=function(parent,part)return actorInstantiate(part and part.templateIndex or deckTemplateIndex,parent)end,
-                  destroy=actorDestroy,
-              } or nil,
+              characterProfile=characterProfile,
+              deckBrowser=deckBrowser(deckBinding,actorInstantiate,actorDestroy),
               monsterActors=setmetatable({instantiate=actorInstantiate,destroy=actorDestroy},{__index=actorBinding}),
               nativeMonsterArtEnabled=flags.monsters,
               color = Color, imageSource = Enum.ImageSource.StaticReference, cursorEvents = Enum.CursorEventType, keyEvents = Enum.KeyEventType,
@@ -324,7 +361,8 @@ function OnStart()
                 else game.ServerSignal("ABYSS_LOSE"):SendSignal() end
                 print("ABYSS_UI settlement_requested " .. (victory and "victory" or "defeat"))
                 return true
-            end })
+            end }
+        view = GameUI.new(stage, Data, Presentation, Enum.CursorEventType.CursorClick, setmetatable(platform,{__index=materials}))
         view:resize(width, height, viewport)
         canvasWidth, canvasHeight = width, height
         script:EnableUpdate(true)
@@ -370,12 +408,25 @@ local function serviceQualityCleanup(dt)
     qualityCleanupElapsed=qualityCleanupElapsed+(tonumber(dt) or 0)
     if qualityCleanupElapsed>=.25 then
         qualityCleanupElapsed=0
-        if retireQuality() then qualityCleanupElapsed=nil;script:EnableUpdate(false) end
+        if retireQuality() then qualityCleanupElapsed=nil;if materialCleanupElapsed==nil then script:EnableUpdate(false) end end
+    end
+    return true
+end
+local function serviceMaterialCleanup(dt)
+    if materialCleanupElapsed==nil then return false end
+    materialCleanupElapsed=materialCleanupElapsed+(tonumber(dt) or 0)
+    if materialCleanupElapsed>=.25 then
+        materialCleanupElapsed=0
+        if require('abyss_game_ui_lifecycle').releasePageMaterials(materials) then
+            materialCleanupElapsed=nil
+            if qualityCleanupElapsed==nil then script:EnableUpdate(false) end
+        end
     end
     return true
 end
 function OnUpdate(dt)
-    if serviceQualityCleanup(dt) then return end
+    local cleaning=serviceQualityCleanup(dt)
+    if serviceMaterialCleanup(dt) or cleaning then return end
     if not view or view.disabled then return end
     local ok, reason = pcall(function()
         local frameStarted=portraits and view.mode=='menu' and os.clock()
@@ -419,6 +470,7 @@ function OnUpdate(dt)
 end
 
 function OnDestroy()
+    materials,materialCleanupElapsed=nil,nil
     fatalMusic=nil -- Engine teardown only forgets ownership; no native signals.
     pcall(function()require('abyss_card_skin').destroySurface()end)
     if v25Textures then pcall(function()v25Textures:onDestroy()end)end
