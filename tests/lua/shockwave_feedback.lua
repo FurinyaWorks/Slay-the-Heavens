@@ -33,15 +33,13 @@ for _,upgraded in ipairs({false,true}) do
         assert(not info.visible,'card hover closes on exit')
         local first=s.enemies[1]
         eq(first.definitionId,'raven_adept','controlled front actor')
-        sourceGeometry(assert(monsterControl(p,'enemy1')),first)
+        local front=assert(monsterControl(p,'enemy1'))
+        sourceGeometry(front,first)
         tap('card1',8);tap('playArea',8);assert(u.busy)
         -- Area x remains the source zone center; y follows its first front-row actor.
         local sourceX=(1010+1850)/2/1.5-640
-        -- Independent sts@319009d5 Raven Adept constructor facts, also checked on
-        -- the real native box above: drawY=-10, hitbox230x240, source anchor340.
-        local sourceY=(require('abyss_battle_enemy_view').floorY-10+math.max(230,240)/2)*(720/1080)-720/2
         eq(math.abs(u.feedback.flight.tx-sourceX)<1e-8,true,'area flight center')
-        eq(math.abs(u.feedback.flight.ty-sourceY)<1e-8,true,'enemy row')
+        eq(math.abs(u.feedback.flight.ty-front.y)<1e-8,true,'enemy row')
         eq(s.energy,1);eq(#s.exhaust,1);eq(#s.discard,0)
         -- Captured UI playback must see each target's complete pair before the next target.
         local observed={}

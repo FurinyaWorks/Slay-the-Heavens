@@ -79,8 +79,11 @@ local function setup(deck, enemies, drag)
     end
     -- One physical tap: Down/Up where the control listens for them, then Click.
     local function tap(path, touch)
-        if drag then event(path, "down", 0, 0, touch) event(path, "up", 0, 0, touch, true) end
-        event(path, "click", 0, 0, touch)
+        local enemy=type(path)=="string" and path:match("^enemy(%d+)$")
+        local x,y=0,0
+        if enemy then x,y=enemyPoint(panel,enemy) end
+        if drag then event(path, "down", x, y, touch) event(path, "up", x, y, touch, true) end
+        event(path, "click", x, y, touch)
     end
     return ui, panel, event, tap
 end

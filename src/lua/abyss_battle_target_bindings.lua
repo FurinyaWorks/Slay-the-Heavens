@@ -114,12 +114,14 @@ function M.install(owner, ownership, host, dependencies)
                 local entry=entryAt()
                 if not entry then return false end
                 local battle=owner.run and owner.run.combat
-                if not battle or battle.enemies[entry.index]~=entry.actor or not Actors.isPresent(entry.actor) then return false end
+                local current=battle and battle.enemies[entry.index]
+                -- Transactions can replace actor tables before native surfaces repaint.
+                if not Actors.isPresent(current) or current.id~=entry.id then return false end
                 if owner.potionAim or owner.active and not owner.busy and owner.run.phase=="combat" then
                     local selected=selectedCard()
                     local potion=owner.potionAim
                     if not potion and not (selected and needsTarget(battle,selected)) then
-                        return inspectEnemy(entry.index,entry.actor)
+                        return inspectEnemy(entry.index,current)
                     end
                     return commitEnemy(event,battle,entry,released,potion)
                 end
