@@ -47,6 +47,7 @@ end
 local function award(host, achievement)
     if not host or completed(host, achievement) then return end
     local hasSetter = type(host.setAchievementProgressTally) == 'function'
+    if not hasSetter and cacheFor(offlineAwards, host)[achievement.serial] then return end
     local ok, result
     if hasSetter then
         ok, result = pcall(host.setAchievementProgressTally, achievement.serial, 1)
@@ -85,7 +86,16 @@ local function queuedCards(battle)
     return count
 end
 
+local function hasLiveEnemy(battle)
+    for _, enemy in ipairs(battle.enemies or {}) do
+        if (enemy.hp or 0) > 0 and not enemy.escaped then return true end
+    end
+    return false
+end
+
 local function purity(frame, battle)
+    if battle.phase and battle.phase ~= 'player' then return false end
+    if battle.enemies and #battle.enemies > 0 and not hasLiveEnemy(battle) then return false end
     local card = battle.cardInUse
     local definition = card and battle.catalog and battle.catalog.cards[card.cardId]
     -- An exhaust stays in flight until it actually leaves the active piles.
