@@ -137,6 +137,17 @@ end
 
 local function touchId(event) return event and event.touchId end
 
+local function runCommandAvailable(self,kind,enabled)
+    if kind=='run_mainMenu' then return Navigation.canReturnToMainMenu(self) end
+    if not self.exitOpen or not self.menuOpen then return false end
+    if kind=='run_dismiss' or kind=='run_resume' then return true end
+    if Theme.presentationProfile=='official-assets-first' then
+        if kind=='run_quality' then return self.visualQuality~=nil end
+        return kind=='run_quit' and not self.routeOpen
+    end
+    return not self.routeOpen and (not enabled or enabled())
+end
+
 function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
     local function bind(box, kind, action, enabled, potionSlot)
             local hit = kind=='run_dismiss' and box or box:GetChild("hit")
@@ -184,10 +195,7 @@ function M.bindCommand(platform,self,canManagePotions,clickEvent,owner)
             end
             local function runMenuAvailable()
                 if runMenuAction then
-                    if outsideMenu then return self.exitOpen and self.menuOpen==true end
-                    if kind=='run_mainMenu' then return Navigation.canReturnToMainMenu(self) end
-                    if Navigation.minimalRunMenu(self) then return false end
-                    return self.exitOpen and self.menuOpen == true and not self.routeOpen and (not enabled or enabled())
+                    return runCommandAvailable(self,kind,enabled)
                 end
                 if self.menuOpen or self.routeOpen then return false end
                 return characterAvailable()
@@ -351,6 +359,14 @@ function M.installMenu(self,child,clickEvent,resourceHint,bindCommand,start,sett
     bindCommand(exitPanel:GetChild("confirm"), "confirm", function() return self:confirmExit() end)
 end
 
+local function bindQuality(self,bindCommand,runMenu)
+    local picker=runMenu:GetChild('qualityPreference')
+    if not picker or not self.visualQuality or Theme.presentationProfile~='official-assets-first' then return end
+    for _,tier in ipairs({'A','B','C'})do
+        bindCommand(picker:GetChild(tier),'run_quality',function()return self.visualQuality:select(tier)end)
+    end
+end
+
 function M.installRunMenu(self,bindCommand,runMenu,canViewRoute,child,owner)
     local bar=Theme.presentationProfile=='official-assets-first' and child('battlePanel'):GetChild('topBar')
     local function openRoute()
@@ -366,6 +382,7 @@ function M.installRunMenu(self,bindCommand,runMenu,canViewRoute,child,owner)
     if mapShortcut then bindCommand(mapShortcut,'mapHudReturn',function()return self:closeExit()end)end
     local nodeShortcut=Theme.presentationProfile=='official-assets-first' and child('nodePanel'):GetChild('runRoute')
     if nodeShortcut then bindCommand(nodeShortcut,'runRoute',openRoute,canViewRoute)end
+    bindQuality(self,bindCommand,runMenu)
     bindCommand(runMenu:GetChild('blocker'),'run_dismiss',function()return self:closeExit()end)
     bindCommand(runMenu:GetChild('resume'), 'run_resume', function() return self:closeExit() end)
     bindCommand(runMenu:GetChild('mainMenu'),'run_mainMenu',function()return self:returnToMainMenu()end,

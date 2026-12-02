@@ -1,4 +1,4 @@
-import {cardQualityBindingModule,qualityNames,bindCardQuality} from './card-quality-templates.mjs';
+import {cardQualityBindingModule,qualityNames,bindCardQuality,bindBrowserQuality,browserQualityManifest} from './card-quality-templates.mjs';
 import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './refined-release-monsters.mjs';
 import {validateOfficialAssets,candidateAssetsArgs,matchesOfficialAssetFlags,officialAssetsProfile,refinedReleaseOfficialAssetsProfile,officialAssetFlagsFor} from './official-assets-profile.mjs';
 import {deckBrowserTemplateName,deckBrowserBindingModule,deckBrowserBindingSource,deckBrowserParts} from './deck-ui-layout.mjs';
@@ -266,13 +266,16 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
       else {cachedUi.templateResults[monsterActorTemplateName]={templateIndex:actors.templateIndex};cachedUi.templateResults[monsterPowerTemplateName]={templateIndex:actors.powerTemplateIndex};}
     }
     const qualityIndices={};
+    const manifestPath=join(generated,browserQualityManifest);
+    const browserQuality=existsSync(manifestPath)?JSON.parse(readFileSync(manifestPath,'utf8')):undefined;
+    const qualityTemplates=new Set([...qualityNames,...Object.values(browserQuality??{}).flat().map(part=>part.name)]);
     const qualityEnabled=templates.some(template=>qualityNames.includes(template.name));
-    if(qualityEnabled&&cachedUi&&qualityNames.some(name=>!cachedUi.templateResults[name]?.templateIndex))cachedUi=null;
+    if(qualityEnabled&&cachedUi&&[...qualityTemplates].some(name=>!cachedUi.templateResults[name]?.templateIndex))cachedUi=null;
     if(cachedUi)receipt.reusedUi=cachedUi.receipt;
     for(const template of templates) {
       const result=cachedUi?(cachedUi.templateResults[template.name]??{reused:true}):await call('scene_add_client_template',{template,mapPath,replace:true,outputName:'abyss-full-game-test'});
       allTemplateIds.push(result.templateIndex);
-      if(qualityNames.includes(template.name))qualityIndices[template.name]=result.templateIndex;
+      if(qualityTemplates.has(template.name))qualityIndices[template.name]=result.templateIndex;
       if(v25Masks&&template.name===v25UiMaskTemplate)maskTemplateIndices[template.name]=result.templateIndex;
       if(v25Cards?.templates.some(row=>row.name===template.name))v25TemplateIndices[template.name]=result.templateIndex;
       if(template.name===deckBrowserTemplateName)deckTemplate=result;
@@ -291,7 +294,8 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
     if(qualityEnabled||modules.has(cardQualityBindingModule)){
       if(!modules.has(cardQualityBindingModule))throw Error('Card quality binding missing from candidate');
       const tiers=qualityEnabled?bindCardQuality(qualityIndices,allTemplateIds,templates):false;
-      writeFileSync(join(generated,cardQualityBindingModule+'.lua'),'return '+toLua({enabled:qualityEnabled,tiers})+'\n');
+      const browser=qualityEnabled?bindBrowserQuality(browserQuality,qualityIndices,allTemplateIds,templates):undefined;
+      writeFileSync(join(generated,cardQualityBindingModule+'.lua'),'return '+toLua({enabled:qualityEnabled,tiers,...(browser&&{browser})})+'\n');
       if(qualityEnabled)receipt.cardQuality={templateIndices:qualityIndices};
     }
     if(modules.has(deckBrowserBindingModule)){

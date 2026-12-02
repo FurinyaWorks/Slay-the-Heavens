@@ -35,7 +35,10 @@ for _,action in ipairs({'abandon','new'})do
   local runMenu=root:GetChild('runMenu')
   assert(runMenu.visible and runMenu:GetChild('mainMenu').visible)
   assert(runMenu:GetChild('help')==nil,'retired controls guide must be absent from the generated run menu')
-  for _,name in ipairs({'title','resume','map','abandon','quit','dismissHint','catch'})do
+  for _,name in ipairs({'title','resume','quit','catch'})do
+   assert(runMenu:GetChild(name).visible,name..' is visible in Settings')
+  end
+  for _,name in ipairs({'map','abandon','dismissHint','qualityPreference'})do
    assert(not runMenu:GetChild(name).visible,name..' is hidden')
   end
   assert(not tap(hit(root,'runMenu','abandon'),10) and host.run==oldRun and host.menuOpen)
