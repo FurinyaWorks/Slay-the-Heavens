@@ -7,6 +7,13 @@ local M = {}
 local C, L, S = Theme.color, Theme.layout, Theme.space
 local shadowSlots = {'plate','border'}
 
+function M.paintHealth(box, actor)
+    local fill = box:GetChild("hpFill")
+    fill.fillAmount = math.max(0, math.min(1, actor.hp / actor.maxHp))
+    box:GetChild("hpGhost").fillAmount = fill.fillAmount
+    box:GetChild("hp").text = number(actor.hp) .. "/" .. number(actor.maxHp)
+end
+
 local function paintShadow(owner,x,sx,alpha)
     alpha=math.floor(alpha*owner.opacity+.5)
     for i,center in ipairs(owner.centers) do
@@ -190,9 +197,7 @@ function M.new(picture, tint, ink, statusKind)
         end
         tint(box:GetChild("hpBorder"), blocked and C.block or C.line)
         tint(box:GetChild("hpFill"), blocked and C.hpShielded or C.hp)
-        box:GetChild("hpFill").fillAmount = math.max(0, math.min(1, actor.hp / actor.maxHp))
-        box:GetChild("hpGhost").fillAmount = box:GetChild("hpFill").fillAmount
-        box:GetChild("hp").text = number(actor.hp) .. "/" .. number(actor.maxHp)
+        M.paintHealth(box, actor)
     end
 
     local function blockPartGeometry(name,barWidth,barX,y,chip,source)
