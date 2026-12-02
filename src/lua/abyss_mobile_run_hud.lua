@@ -4,17 +4,36 @@ local Theme=require('abyss_theme')
 local M={}
 local states={'normal','hover','pressed','disabled'}
 
+local function barHighlight(bar,width,height,scale)
+    local light=bar:GetChild('topLight')
+    if light then return light:SetLocalScale(1,scale,1) end
+    local band=height/8
+    for index=0,7 do
+        local shade=bar:GetChild('shade'..index)
+        shade:SetAnchoredPosition(0,(height/2-(index+.5)*band)*scale)
+        shade:SetSizeDelta(width,(band+.05)*scale)
+    end
+end
+
+local function barSteps(bar,x,y)
+    local stairs=bar:GetChild('officialStairs')
+    if stairs then return stairs:SetAnchoredPosition(x,y) end
+    for index=1,3 do
+        bar:GetChild('officialStep'..index):SetAnchoredPosition(x+(index-2)*7,y-(index-1)*3)
+    end
+end
+
 local function barGeometry(bar,desk,mobile)
     local y=Theme.canvas.base[2]/2-mobile.height/2
     local width=Theme.canvas.base[1]
     bar:SetAnchoredPosition(0,y)
     bar:SetSizeDelta(width,mobile.height)
     bar:GetChild('steel'):SetSizeDelta(width,mobile.height)
-    bar:GetChild('topLight'):SetLocalScale(1,mobile.height/desk.height,1)
+    barHighlight(bar,width,desk.height,mobile.height/desk.height)
     bar:GetChild('barShadow'):SetAnchoredPosition(0,-mobile.height/2-1.5)
     bar:GetChild('officialHeroHeading'):SetAnchoredPosition(desk.heading[1],mobile.headingY-y)
     local floorX=mobile.potionX+(Theme.layout.battlePotions.count-1)*mobile.potionStep+mobile.floorGap
-    bar:GetChild('officialStairs'):SetAnchoredPosition(floorX,mobile.y-y)
+    barSteps(bar,floorX,mobile.y-y)
     return floorX+33,y
 end
 
