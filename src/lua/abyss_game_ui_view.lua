@@ -393,7 +393,8 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
     local function refreshSiblingVisibility(run,deckOpen,potionOpen,blocked)
         child("battlePanel"):SetVisible(self.mode == "battle")
         refreshMapVisibility(run,deckOpen,potionOpen or blocked)
-        self.nodeUI:setVisible(self.mode == "node" and not deckOpen and not potionOpen and not blocked,self.mode == "node",true)
+        self.nodeUI:setVisible(self.mode == "node" and not deckOpen and not potionOpen and not blocked,
+            self.mode == "node",true,self.mode == "battle" and deckOpen)
         child("nodePanel"):SetVisible(self.mode == "node")
     end
     return function(run,inMenu,deckOpen,potionOpen,blocked)

@@ -117,8 +117,8 @@ function M.install(ctx)
         if ctx.options.enhancedRooms or remount or stagedVisibleEvent(node) or node.type == 'shop' then self:render() end
     end
 
-    local function hidePage(retainPage)
-        if not ctx.resetButtons() then return false end
+    local function hidePage(retainPage,onlyActive)
+        if not ctx.resetButtons(onlyActive) then return false end
         ctx.shopSelection:clear();ctx.roomMotion:cancel();ctx.cancelShop(false)
         if not retainPage then
             ctx.invalidateShopVisuals()
@@ -129,11 +129,14 @@ function M.install(ctx)
         return ctx.nativeAlive()
     end
 
-    function ctx.self:setVisible(value,retainPage,renderByHost)
+    function ctx.self:setVisible(value,retainPage,renderByHost,skipHiddenButtonPaint)
         assert(type(value) == "boolean", "node visibility must be boolean")
         if not ctx.nativeAlive() then self:onEngineDestroy();return false,'panel_hidden' end
         if value and not self.run then return false, "node_unbound" end
-        if not value and not hidePage(retainPage) then return false,'panel_hidden' end
+        if not value then
+            local onlyActive = skipHiddenButtonPaint and not retainPage and self.visible == false and ctx.root.visible == false
+            if not hidePage(retainPage,onlyActive) then return false,'panel_hidden' end
+        end
         local wasVisible = self.visible
         if not value then self.pendingGeneration=(self.pendingGeneration or 0)+1 end
         -- Retaining the covered page must never keep its input controller live.
