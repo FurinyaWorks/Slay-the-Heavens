@@ -27,11 +27,15 @@ for (const [caseName, description] of Object.entries(cases)) {
   });
 }
 
-test('staged page materials stay outside the native package until callers are wired', () => {
+test('the default native package keeps opt-in page material owners staged', () => {
   const staged = new Set(stagedPageMaterialModules);
   const {edges, nodes} = checkArchitecture();
   for (const name of staged) assert.ok(nodes.includes(name), name);
-  assert.deepEqual(edges.filter(({from, to}) => staged.has(to) && !staged.has(from)), []);
+  assert.deepEqual(edges.filter(({from, to}) => staged.has(to) && !staged.has(from))
+    .map(({from,to}) => [from,to]).sort(), [
+    ['abyss_ui', 'abyss_power_tip_material'], ['abyss_ui', 'abyss_relic_shapes'],
+    ['abyss_ui', 'abyss_reward_material'], ['abyss_ui', 'abyss_title_material'],
+  ]);
   assert.deepEqual(candidateScriptFiles('src/lua', 'build/lua', []).filter(({name}) => staged.has(name)), []);
 });
 

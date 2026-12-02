@@ -548,6 +548,7 @@ function M.new(stage,report,flags,cardTemplates)
     if not anyPortrait(selecting,fighting,carding,landing) then return nil end
     local avatar,battle,selection,details,rows=nil,nil,nil,nil,{}
     local selections,selectionRow,activeSelection={},nil,nil
+    local residentSelection,retireSelectionAfter
     local result,resultHost,resultRow,resultOutcome
     local templates=portraitTemplates(Asset,cardTemplates)
     local function prepareLanding()
@@ -759,6 +760,14 @@ function M.new(stage,report,flags,cardTemplates)
             battle=battle and battle:status() or {phase='disabled',owned=0},selection=adapter and adapter:status(),
             result=result and result:status(),batchSize=SELECTION_BUILD_LIMIT}
     end
+    local function resultCurrent(token)
+        return epoch==token and not destroyed
+    end
+    local function transitionResult(wanted)
+        if wanted and not resultRow.active then resultRow.active=true;return result:begin() end
+        if not wanted and resultRow.active then resultRow.active=false;return result:pause() end
+        return true
+    end
     function self.syncResult(_,mode,stopped)
         if not result or busy or destroyed then return false end
         busy=true;local token=epoch
@@ -766,17 +775,15 @@ function M.new(stage,report,flags,cardTemplates)
         if wanted and resultOutcome~=mode then
             resultRow.active=false
             local released=result:release()
-            if epoch~=token or destroyed then busy=false;return false end
+            if not resultCurrent(token) then busy=false;return false end
             if not released then paint();busy=false;return false end
             result=resultController(mode);resultRow.adapter=result;resultOutcome=mode;resultRow.lastPhase=nil
         end
-        local accepted=true
-        if wanted and not resultRow.active then resultRow.active=true;accepted=result:begin()
-        elseif not wanted and resultRow.active then resultRow.active=false;accepted=result:pause()end
-        if epoch~=token or destroyed then busy=false;return false end
+        local accepted=transitionResult(wanted)
+        if not resultCurrent(token) then busy=false;return false end
         local phase=result:status().phase
         local valid=phase~='failed' and phase~='release_failed' and phase~='destroyed'
-        paint();finishSync();return accepted~=false and valid and epoch==token and not destroyed
+        paint();finishSync();return accepted~=false and valid and resultCurrent(token)
     end
     local function transitionRow(row,wanted,mode,stopped)
         local accepted=true
@@ -825,8 +832,32 @@ function M.new(stage,report,flags,cardTemplates)
             previous.adapter:pause()
         end
         if not wanted or epoch~=token or pendingSync then return end
+        if theme.qualityMaterials and residentSelection and residentSelection~=wanted then
+            if not residentSelection.adapter:release() or epoch~=token or pendingSync then return end
+        end
+        residentSelection=wanted
         activeSelection=wanted
         showSelected(wanted,token)
+    end
+    local function retireSelection(token)
+        local clean=true
+        for _,row in ipairs(rows)do
+            if epoch~=token or destroyed or pendingSync then return end
+            if row.name=='selection' or row.name=='avatar' or row.name=='cardFan' or row.name=='selectScene' then
+                if row.adapter:status().owned>0 then clean=row.adapter:release() and clean end
+            end
+        end
+        if epoch~=token or destroyed or pendingSync then return end
+        if clean then residentSelection,retireSelectionAfter=nil,false
+        else retireSelectionAfter=.25 end
+    end
+    local function syncSelectionRetirement(mode,characterOpen,retainedCharacter,token)
+        if not theme.qualityMaterials then return end
+        if mode=='menu' or characterOpen or retainedCharacter then
+            retireSelectionAfter=nil
+        elseif retireSelectionAfter==nil then
+            retireSelection(token)
+        end
     end
     local function syncRows(wanted,mode,stopped,token)
         for _,row in ipairs(rows)do
@@ -857,6 +888,7 @@ function M.new(stage,report,flags,cardTemplates)
         if characterOpen and not stopped and retainedCharacter=='ironclad' then wanted.selection=true end
         syncSelected(selectedRow(characterOpen,stopped,character,retainedCharacter),token)
         local accepted=epoch==token and syncRows(wanted,mode,stopped,token)
+        syncSelectionRetirement(mode,characterOpen,retainedCharacter,token)
         if not pendingSync then paint()end
         finishSync()
         return accepted and (not profile or epoch==token and not destroyed)
@@ -899,10 +931,14 @@ function M.new(stage,report,flags,cardTemplates)
             if timeBudget and i%8==0 and os.clock()-start>=.008 then break end
         end
     end
-    function self.tick(_,_dt,foregroundAllowed)
+    function self.tick(_,dt,foregroundAllowed)
         if busy or destroyed then return end
         busy=true
-        buildForeground(foregroundAllowed)
+        if retireSelectionAfter and type(dt)=='number' and dt>0 then
+            retireSelectionAfter=retireSelectionAfter-dt
+            if retireSelectionAfter<=0 then retireSelection(epoch) end
+        end
+        if not pendingSync and not destroyed then buildForeground(foregroundAllowed) end
         if not pendingSync then paint()end
         finishSync()
     end
@@ -917,6 +953,7 @@ function M.new(stage,report,flags,cardTemplates)
     end
     function self.warmSelection(_,eligible,dt,frameStarted)
         if not selectionRow or destroyed then return end
+        if theme.qualityMaterials and residentSelection and residentSelection~=selectionRow then return end
         local admitted=warmAdmission
         warmAdmission=eligible
         -- Only the default portrait can build offscreen before it is selected.
@@ -927,6 +964,7 @@ function M.new(stage,report,flags,cardTemplates)
         local start=os.clock()
         if start-frameStarted>=SELECTION_BUILD_SECONDS then return end
         busy=true
+        residentSelection=selectionRow
         buildWarm(adapter,start)
         finishSync()
     end
@@ -937,12 +975,14 @@ function M.new(stage,report,flags,cardTemplates)
     function self.release(_)
         if destroyed then return true end
         warmAdmission=false;activeSelection=nil
+        retireSelectionAfter=nil
         pendingSync=nil;epoch=epoch+1;local old=busy;busy=true;local ok=true
         for _,row in ipairs(rows)do row.active=false;if not row.adapter:release()then ok=false end end
+        if ok then residentSelection=nil end
         paint();pendingSync=nil;busy=old;return ok
     end
     function self.onEngineDestroy(_)
-        pendingSync=nil;epoch=epoch+1;destroyed=true;for _,row in ipairs(rows)do row.active=false;row.adapter:destroy()end
+        pendingSync=nil;residentSelection=nil;epoch=epoch+1;destroyed=true;for _,row in ipairs(rows)do row.active=false;row.adapter:destroy()end
         -- Keep owners[stage] as a weak-key tombstone even before engine alive=false.
     end
     owners[stage]=self;return self

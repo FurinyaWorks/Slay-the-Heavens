@@ -50,6 +50,8 @@ local function installPageReveal(self,platform,owner,clickEvent,root)
             local painted,reason,count=self.choiceUI:presentationReady()
             if not painted then return false,reason,'choice:'..tostring(count) end
         end
+        local painted,reason,progress=Lifecycle.pageMaterialsReady(platform,intent.page)
+        if not painted then return false,reason,progress end
         return platform.presentationReady(intent)
     end
     self.pageReveal=PageReveal.new(cover,ready,function()
@@ -199,7 +201,7 @@ function M.new(root, data, presentation, clickEvent, platform)
 
     local finishRunFlow = View.finishRunFlow(neowHistory,RunFlow.observe(platform,endingHistory,self),self)
     local selectMode = View.selectMode(self)
-    local syncMenuContext = View.syncMenuContext(self,owner)
+    local syncMenuContext = Lifecycle.syncTitleMaterial(self,platform,View.syncMenuContext(self,owner))
     if visualQuality then syncMenuContext=visualQuality:syncPageWith(syncMenuContext,self) end
     local syncCardChoice = View.syncCardChoice(self)
     local closeStaleDeck = View.closeStaleDeck(self)

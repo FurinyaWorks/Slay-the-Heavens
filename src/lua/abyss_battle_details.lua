@@ -21,6 +21,8 @@ end
 -- Explicit ports preserve the approved implementation without a shared constructor closure.
 function M.install(owner, ownership, host, dependencies)
     local closeInfo
+    owner.powerTipMaterial=host.platform.powerTipMaterial
+    RewardLayout.bindMaterial(host.root,owner,host.platform.rewardMaterial)
     local function isCard(spec)
         return spec and (spec.kind=="card" or spec.kind=="rewardCard")
     end
@@ -92,6 +94,8 @@ function M.install(owner, ownership, host, dependencies)
     local function retireClosedInfo(info,actorDetail,run,battle)
         if isCard(info) and owner.help and owner.help.source==info.source then owner.help=nil end
         if not hideClosedInfo('statusInfo',run,battle) then return false end
+        if owner.retirePowerTips and not owner.retirePowerTips() then return false end
+        if not closeCurrent(run,battle) then return false end
         if actorDetail or info.powerTips then return hideClosedInfo('statusDismiss',run,battle) end
         return true
     end
