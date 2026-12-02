@@ -22,17 +22,20 @@ local function eligible(run)
         and run.act and run.act >= 1 and run.act <= 3
 end
 
-local function awardCache(host)
-    local native = type(host.queryIfAchievementIsCompleted) == 'function'
+local function cacheFor(store, host)
+    if not store[host] then store[host] = {} end
+    return store[host]
+end
+
+local function hasNativeApi(host)
+    return type(host.queryIfAchievementIsCompleted) == 'function'
         or type(host.setAchievementProgressTally) == 'function'
-    local cache = native and nativeAwards or offlineAwards
-    if not cache[host] then cache[host] = {} end
-    return cache[host]
 end
 
 local function completed(host, achievement)
     if not host then return false end
-    local awarded = awardCache(host)
+    local native = hasNativeApi(host)
+    local awarded = cacheFor(native and nativeAwards or offlineAwards, host)
     if awarded[achievement.serial] then return true end
     local query = host.queryIfAchievementIsCompleted
     if type(query) ~= 'function' then return false end
@@ -43,13 +46,16 @@ end
 
 local function award(host, achievement)
     if not host or completed(host, achievement) then return end
+    local hasSetter = type(host.setAchievementProgressTally) == 'function'
     local ok, result
-    if type(host.setAchievementProgressTally) == 'function' then
+    if hasSetter then
         ok, result = pcall(host.setAchievementProgressTally, achievement.serial, 1)
     elseif type(host.awardAchievement) == 'function' then
         ok, result = pcall(host.awardAchievement, achievement.serial)
     end
-    if ok and result ~= false then awardCache(host)[achievement.serial] = true end
+    if ok and result ~= false then
+        cacheFor(hasSetter and nativeAwards or offlineAwards, host)[achievement.serial] = true
+    end
 end
 
 local function publish(run, facts, scope)
@@ -71,12 +77,21 @@ end
 
 local damageEvents = {damage=true, status_damage=true, hp_loss=true}
 
+local function queuedCards(battle)
+    local count = 0
+    for _, item in ipairs(battle.queuedCards or {}) do
+        if item.card and not item.purge then count = count + 1 end
+    end
+    return count
+end
+
 local function purity(frame, battle)
     local card = battle.cardInUse
     local definition = card and battle.catalog and battle.catalog.cards[card.cardId]
     -- An exhaust stays in flight until it actually leaves the active piles.
     local inFlight = card and (not definition or definition.type ~= 'power')
-    return frame.turn >= 1 and #frame.hand + #frame.draw + #frame.discard + (inFlight and 1 or 0) <= 3
+    local active = #frame.hand + #frame.draw + #frame.discard + (inFlight and 1 or 0) + queuedCards(battle)
+    return frame.turn >= 1 and active <= 3
 end
 
 function M.observe(battle, event)
