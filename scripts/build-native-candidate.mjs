@@ -1,4 +1,4 @@
-import {cardQualityBindingModule,qualityNames,bindCardQuality,bindBrowserQuality,browserQualityManifest} from './card-quality-templates.mjs';
+import {cardQualityBindingModule,qualityNames,bindCardQuality,bindBrowserQuality,browserQualityManifest,validateQualityMaterials} from './card-quality-templates.mjs';
 import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './refined-release-monsters.mjs';
 import {validateOfficialAssets,candidateAssetsArgs,matchesOfficialAssetFlags,officialAssetsProfile,refinedReleaseOfficialAssetsProfile,officialAssetFlagsFor} from './official-assets-profile.mjs';
 import {deckBrowserTemplateName,deckBrowserBindingModule,deckBrowserBindingSource,deckBrowserParts} from './deck-ui-layout.mjs';
@@ -99,14 +99,10 @@ function checkTree(control) {
   if((control.children??[]).length>60)throw new Error(`MCP child limit: ${control.name}`);
   for(const child of control.children??[])checkTree(child);
 }
-function assertQualityMaterialsAllowed({ qualityMaterials, releaseCandidate } = {}) {
-  if (qualityMaterials && releaseCandidate) throw new Error('Quality materials require a non-release candidate');
-}
-
 export async function buildNativeCandidate({baseMap,output='build/candidates',root=process.cwd(),client,createClient,
   prepare,writeScripts,generatedModules=generatedRuntimeModules,sourceCommit,mcpVersion='injected-test-client',playtest=false,decodeLog,
   releaseCandidate=false,workKey='alpha-test',nativeCardArt,readyCardArt,artFeatures,lightweight2d=false,legacyCardFrames=false,nativePageLifecycle=false,v25BattleChrome=false,v25CardAssets,v25UiMasks,toolchainIdentity,componentWidgets,officialAssets=false,refinedReleaseMonsterArt=false,qualityMaterials=false}={}) {
-  assertQualityMaterialsAllowed({ qualityMaterials, releaseCandidate });
+  validateQualityMaterials({qualityMaterials, releaseCandidate, officialAssets, nativePageLifecycle, refinedReleaseMonsterArt});
   validateOfficialAssets({officialAssets,releaseCandidate,lightweight2d,v25BattleChrome,v25CardAssets,v25UiMasks,nativeCardArt,readyCardArt,artFeatures,componentWidgets,prepare,refinedReleaseMonsterArt});
   if(officialAssets)artFeatures={...officialAssetFlagsFor({refinedReleaseMonsterArt})};
   validateV25Chrome({v25BattleChrome,lightweight2d,releaseCandidate,v25CardAssets,v25UiMasks});
@@ -462,7 +458,7 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
 }
 
 export async function buildNativeCandidateFromToolchain(options) {
-    assertQualityMaterialsAllowed(options);
+    validateQualityMaterials(options);
     const root=options?.root??process.cwd();
     assertCandidateArtPolicy(resolveArtFeatures(options),{root});
     // The zero-art layout CLI imports this module without npm dependencies.
@@ -508,7 +504,6 @@ export function qualityMaterialsArgs(argv) {
   const flag='--quality-materials';
   const count=argv.filter(arg=>arg===flag).length;
   if(count>1)throw Error('Duplicate quality materials option');
-  assertQualityMaterialsAllowed({ qualityMaterials: count > 0, releaseCandidate: argv.includes('--release-candidate') });
   return {args:argv.filter(arg=>arg!==flag),options:count?{qualityMaterials:true}:{}};
 }
 
@@ -529,6 +524,7 @@ export function nativeCandidateBuildArgs(argv) {
   const officialAssets=official.officialAssets||!official.legacy&&!custom;
   const refinedReleaseMonsterArt=official.refinedReleaseMonsterArt===true||officialAssets&&!official.officialAssets&&features.artFeatures.monsters!==false;
   const nativePageLifecycle=explicitLifecycle?profile.nativePageLifecycle:officialAssets;
+  validateQualityMaterials({...quality.options, ...options, officialAssets, nativePageLifecycle, refinedReleaseMonsterArt});
   const artFeatures=officialAssets?features.artFeatures:withCandidateArtDefaults(features.artFeatures,
     {cardsDecided:native.nativeCardArt!==undefined||native.readyCardArt!==undefined});
   return {baseMap,output,paths,options:{...options,...quality.options,officialAssets,refinedReleaseMonsterArt,nativePageLifecycle,playtest,lightweight2d,

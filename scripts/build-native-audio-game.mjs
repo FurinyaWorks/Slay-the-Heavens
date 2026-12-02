@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmdirSync, writeFileSync } from '
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { qualityNames } from './card-quality-templates.mjs';
+import { qualityNames, validateQualityMaterials } from './card-quality-templates.mjs';
 import { buildNativeCandidateFromToolchain, sourceInputs, payloadDigest, qualityMaterialsArgs } from './build-native-candidate.mjs';
 import { fileRecord, prepareOutputDirectory } from './evidence-files.mjs';
 import { releaseBuildArgs, gitSourceIdentity } from './release-notes.mjs';
@@ -30,14 +30,17 @@ export function nativeAudioBuildArgs(argv) {
   const art = nativeCardArtArgs(features.args);
   const quality = qualityMaterialsArgs(art.args);
   const parsed = releaseBuildArgs(quality.args);
-  const custom=!matchesOfficialAssetFlags(features.artFeatures,official)||art.nativeCardArt!==undefined||profile.args.length!==official.args.length;
+  const explicitLifecycle=profile.args.length!==official.args.length;
+  const custom=!matchesOfficialAssetFlags(features.artFeatures,official)||art.nativeCardArt!==undefined||explicitLifecycle;
   const officialAssets=official.officialAssets||!official.legacy&&!custom;
   const refinedReleaseMonsterArt=official.refinedReleaseMonsterArt===true||officialAssets&&!official.officialAssets&&features.artFeatures.monsters!==false;
+  const nativePageLifecycle=explicitLifecycle?profile.nativePageLifecycle:officialAssets;
   const refinedOptions=refinedReleaseMonsterArt?{refinedReleaseMonsterArt:true}:{};
+  validateQualityMaterials({...quality.options, ...parsed.options, officialAssets, nativePageLifecycle, refinedReleaseMonsterArt});
   if(officialAssets)validateOfficialAssets({...parsed.options,officialAssets,...refinedOptions,artFeatures:features.artFeatures,nativeCardArt:art.nativeCardArt,readyCardArt:art.readyCardArt});
   return { ...parsed, options: { ...parsed.options, ...quality.options,
     ...(officialAssets?{officialAssets:true}:{}),...refinedOptions,
-    ...(profile.nativePageLifecycle||officialAssets?{nativePageLifecycle:true}:{}),
+    ...(nativePageLifecycle||explicitLifecycle?{nativePageLifecycle}:{}),
     artFeatures:resolveArtFeatures({artFeatures:officialAssets?officialAssetFlagsFor(refinedOptions):withCandidateArtDefaults(features.artFeatures,{cardsDecided:art.nativeCardArt!==undefined||art.readyCardArt!==undefined}),nativeCardArt:art.nativeCardArt,readyCardArt:art.readyCardArt}),
     ...(explicit&&!officialAssets ? {nativeCardArt:art.nativeCardArt ?? {count:0}} : {}),
     ...(art.readyCardArt===false ? {readyCardArt:false} : {}) } };
@@ -51,8 +54,8 @@ function runScript(script, args, root) {
 
 export async function buildNativeAudioGame({ baseMap, output, root = process.cwd(),
   releaseCandidate = false, workKey = 'alpha-test', nativeCardArt, readyCardArt, artFeatures, officialAssets=false, refinedReleaseMonsterArt=false, nativePageLifecycle=false, qualityMaterials=false, buildFull = buildNativeCandidateFromToolchain, run = runScript } = {}) {
+  validateQualityMaterials({qualityMaterials, releaseCandidate, officialAssets, nativePageLifecycle, refinedReleaseMonsterArt});
   if (!baseMap) throw new Error('A base .gil is required');
-  if (qualityMaterials && releaseCandidate) throw new Error('Quality materials require a non-release candidate');
   validateOfficialAssets({officialAssets,refinedReleaseMonsterArt,releaseCandidate,artFeatures,readyCardArt,nativeCardArt});
   const refinedOptions=refinedReleaseMonsterArt?{refinedReleaseMonsterArt:true}:{};
   validateUiProfileOptions({officialAssets,nativePageLifecycle,releaseCandidate});
@@ -76,6 +79,10 @@ export async function buildNativeAudioGame({ baseMap, output, root = process.cwd
     if(officialAssetsFromReceipt(full)!==officialAssets||refinedReleaseMonsterArtFromReceipt(full)!==refinedReleaseMonsterArt||uiProfileFromReceipt(full)!==nativePageLifecycle)throw Error('Full candidate UI profile differs from request');
     if(JSON.stringify(fullFlags)!==JSON.stringify(flags))throw Error('Full candidate art feature configuration differs from request');
     if (fileRecord(full.mapPath).sha256 !== full.candidate.sha256) throw new Error('Full candidate changed before audio packaging');
+    const storedFull = JSON.parse(readFileSync(full.receiptPath, 'utf8'));
+    if (!qualityMaterials && (Object.hasOwn(full, 'cardQuality') || Object.hasOwn(storedFull, 'cardQuality'))) {
+      throw new Error('Full candidate packaged unrequested card quality materials');
+    }
     if (qualityMaterials) {
       const indices = full.cardQuality?.templateIndices;
       if (!indices || typeof indices !== 'object' || Array.isArray(indices)
@@ -86,8 +93,7 @@ export async function buildNativeAudioGame({ baseMap, output, root = process.cwd
       if (values.some(index => !Number.isSafeInteger(index) || index <= 0) || new Set(values).size !== values.length) {
         throw new Error('Full candidate has invalid or aliased card quality template indices');
       }
-      const storedQuality = JSON.parse(readFileSync(full.receiptPath, 'utf8')).cardQuality;
-      if (!isDeepStrictEqual(storedQuality, full.cardQuality)) {
+      if (!isDeepStrictEqual(storedFull.cardQuality, full.cardQuality)) {
         throw new Error('Saved full candidate card quality differs from the build receipt');
       }
     }
