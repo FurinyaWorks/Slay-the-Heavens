@@ -39,7 +39,7 @@ function cases.title()
     owner:step()
     assert(#mount.children==3 and owner:ready() and mount.visible)
     -- Exercise the real game teardown dispatcher with a material-owning child.
-    local view={nodeUI={onEngineDestroy=function() assert(owner:release()) end},
+    local view={mapUI={onEngineDestroy=function() end},nodeUI={onEngineDestroy=function() assert(owner:release()) end},
         deckUI={onEngineDestroy=function() end},battleUI={onEngineDestroy=function() end}}
     local onEngineDestroy=require('abyss_game_ui_lifecycle').onEngineDestroy(view)
     onEngineDestroy()
