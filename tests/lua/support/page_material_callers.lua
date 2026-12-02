@@ -97,7 +97,7 @@ do
     if not grid.items[0] then grid=picker:GetChild('forgeScroll') end
     local cell=assert(grid.items[0])
     local chrome=rootAt(cell,'stsReferenceChrome')
-    assert(ui:press('pickerView/'..grid.name..'/card1'))
+    assert(ui:press('pickerView/forgeScroll/card1'))
     assert(not chrome.alive,'retired forge list kept its chrome')
     local preview=rootAt(picker:GetChild('before'),'stsReferenceChrome')
     assert(ui:press('back'))
