@@ -13,6 +13,8 @@ export const excludedProductionModules = ['abyss_random'];
 export const stagedPageMaterialModules = ['abyss_material_mount', 'abyss_node_ui_materials', 'abyss_node_ui_scenery',
   'abyss_power_tip_material', 'abyss_relic_shapes', 'abyss_reward_material', 'abyss_title_material'];
 
+const developmentSaveModules = ['abyss_run_codec', 'abyss_save_store', 'abyss_save_wire'];
+
 export function nativeUiVariables() {
   return [
     {name:'nativeMonsterArtEnabled',type:'boolean',value:true},
@@ -22,11 +24,16 @@ export function nativeUiVariables() {
   ];
 }
 
-export function candidateScriptFiles(sourceDirectory = 'src/lua', generatedDirectory = 'build/lua', generated = generatedModules) {
+export function candidateScriptFiles(sourceDirectory = 'src/lua', generatedDirectory = 'build/lua', generated = generatedModules,
+  {releaseCandidate = false} = {}) {
+  const excluded = [...excludedProductionModules, ...stagedPageMaterialModules];
+  if (releaseCandidate) excluded.push(...developmentSaveModules);
   const files = readdirSync(sourceDirectory, { withFileTypes: true })
-    .filter(entry => entry.isFile() && entry.name.endsWith('.lua') && ![...excludedProductionModules, ...stagedPageMaterialModules].includes(basename(entry.name, '.lua')))
+    .filter(entry => entry.isFile() && entry.name.endsWith('.lua') && !excluded.includes(basename(entry.name, '.lua')))
     .map(entry => resolve(sourceDirectory, entry.name));
   for (const name of generated) {
+    if (releaseCandidate && developmentSaveModules.includes(name))
+      throw Error(`Development save module cannot be generated for release: ${name}`);
     if (files.some(file => basename(file, '.lua') === name)) throw Error(`Duplicate game module: ${name}`);
     const file = resolve(generatedDirectory, `${name}.lua`);
     if (!statSync(file).isFile()) throw Error(`Missing generated game module: ${name}`);
