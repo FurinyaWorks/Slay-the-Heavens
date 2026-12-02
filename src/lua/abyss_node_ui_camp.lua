@@ -144,6 +144,20 @@ local function warmWindowReady(source, bindings)
     return true
 end
 
+local function preview(ctx,picker,selected)
+    local before, after = picker:GetChild('before'), picker:GetChild('after')
+    local upgraded = copy(selected)
+    upgraded.upgrades = (selected.upgrades or (selected.upgraded and 1 or 0)) + 1
+    upgraded.upgraded = true
+    ctx.fillCard(before, selected.cardId, selected.upgraded, { instance = selected, inspectOnly = true })
+    ctx.fillCard(after, selected.cardId, true, { instance = upgraded, inspectOnly = true })
+    before:SetAnchoredPosition(L.previewBefore[1], L.previewBefore[2])
+    after:SetAnchoredPosition(L.previewAfter[1], L.previewAfter[2])
+    before:SetLocalScale(L.previewScale, L.previewScale, 1)
+    after:SetLocalScale(L.previewScale, L.previewScale, 1)
+    picker:GetChild('arrow'):SetAnchoredPosition(L.arrow[1], L.arrow[2])
+end
+
 function M.new(ctx)
     local owner, state = ctx.self, {}
     local picker = ctx.child('pickerView')
@@ -162,6 +176,7 @@ function M.new(ctx)
     end
 
     local function forget(box, binding)
+        if ctx.materials then ctx.materials:drop(box) end
         if binding.art then CardDisplay.clearNativeArt(box) end
         ctx.skinFaces[box], bindings[box] = nil, nil
     end
@@ -184,6 +199,11 @@ function M.new(ctx)
         showList(nil)
         for box, binding in pairs(bindings) do
             binding.press = nil
+            if ctx.materials then
+                ctx.materials:drop(box)
+                binding.face=nil
+            end
+            if not ctx.nativeAlive() then return end
             if box.alive ~= false then pose(box, binding, false) end
             -- Release optional artwork so it can use its native pools in the preview.
             if binding.art then
@@ -209,7 +229,10 @@ function M.new(ctx)
             if list then list.resetScroll = true end
         else
             session, list, queuedNode = nil, nil, nil
-            for _, binding in pairs(bindings) do binding.list, binding.face = nil, nil end
+            for box, binding in pairs(bindings) do
+                if ctx.materials then ctx.materials:drop(box) end
+                binding.list, binding.face = nil, nil
+            end
         end
     end
 
@@ -259,7 +282,7 @@ function M.new(ctx)
         end
         if changed then
             binding.definition,binding.inspection = ctx.fillCard(box, card.cardId, card.upgraded, {
-                instance = card, templateKind = 'attack', templateMaterials = true, deferNativeArt = true,
+                instance = card, forgeCell = true, templateKind = 'attack', templateMaterials = true, deferNativeArt = true,
             })
             binding.face, binding.display, binding.data = card, display, owner.run.data
         end
@@ -324,7 +347,10 @@ function M.new(ctx)
     local function retireCells(previous, source)
         for box, binding in pairs(bindings) do
             if list ~= source then return end
-            if binding.list == previous and box.alive ~= false then show(box, false) end
+            if binding.list == previous then
+                if ctx.materials then ctx.materials:drop(box);binding.face=nil end
+                if ctx.nativeAlive(box) then show(box, false) end
+            end
         end
     end
 
@@ -447,20 +473,6 @@ function M.new(ctx)
         if list == source then paintWarmFaces(source) end
     end
 
-    local function preview(selected)
-        local before, after = picker:GetChild('before'), picker:GetChild('after')
-        local upgraded = copy(selected)
-        upgraded.upgrades = (selected.upgrades or (selected.upgraded and 1 or 0)) + 1
-        upgraded.upgraded = true
-        ctx.fillCard(before, selected.cardId, selected.upgraded, { instance = selected, inspectOnly = true })
-        ctx.fillCard(after, selected.cardId, true, { instance = upgraded, inspectOnly = true })
-        before:SetAnchoredPosition(L.previewBefore[1], L.previewBefore[2])
-        after:SetAnchoredPosition(L.previewAfter[1], L.previewAfter[2])
-        before:SetLocalScale(L.previewScale, L.previewScale, 1)
-        after:SetLocalScale(L.previewScale, L.previewScale, 1)
-        picker:GetChild('arrow'):SetAnchoredPosition(L.arrow[1], L.arrow[2])
-    end
-
     function state.render(_, node)
         ensureSession()
         if list and list.grid == scroll and scroll.visible then list.progress = scroll.scrollProgress or 0 end
@@ -477,7 +489,7 @@ function M.new(ctx)
         show(shade, true)
         if selected then
             suspendList()
-            preview(selected)
+            preview(ctx,picker,selected)
         else
             renderList(owner.upgradeRows)
         end

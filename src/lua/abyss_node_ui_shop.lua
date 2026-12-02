@@ -50,6 +50,8 @@ function M.install(ctx)
     end
 
     local panel, back, room = ctx.child('shopView'), ctx.child('back'), ctx.child('shopRoom')
+    local roomMaterial = room:GetChild('roomMaterial')
+    local fixedPrompt = room:GetChild('shopPrompt')
     local shade, goods = ctx.root:GetChild('shopShade'), panel:GetChild('goods')
     local layout = Theme.layout.nativeNode
     local shelfBack = { math.min(layout.back[1], -510), layout.back[2] }
@@ -197,6 +199,13 @@ function M.install(ctx)
         visible(talk, clickable)
     end
 
+    local function paintMaterialPrompt()
+        if not room.visible or not roomMaterial or fixedPrompt then return end
+        local figure = roomMaterial:GetChildren()[1]
+        local prompt = figure and figure:GetChild('shopPrompt')
+        if prompt then prompt.text = elapsed == 0 and '正在展开' or '查看商品' end
+    end
+
     function ctx.paintShop()
         local active = inShop() == true
         local main = active and ctx.self.mode == 'main'
@@ -206,6 +215,8 @@ function M.install(ctx)
         visible(panel, main and ctx.self.shopOpen == true)
         if ctx.self.shopOpen then setProductsVisible(ctx.shopGoodsVisible()) end
         paintShade()
+        ctx.syncScenery()
+        if ctx.nativeAlive() then paintMaterialPrompt() end
     end
 
     local function sample(time)
@@ -225,6 +236,7 @@ function M.install(ctx)
         end
         rug = nextRug
         if previous == 0 then elapsed = nil end
+        if first then paintMaterialPrompt() end
     end
     local function advanceButton(dt)
         local target = ctx.self.shopOpen and 0 or -buttonTravel

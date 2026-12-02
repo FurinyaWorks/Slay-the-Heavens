@@ -353,6 +353,7 @@ return {
     Theme = Theme,
     preview = preview,
     control = control,
+    destroyControl = destroyControl,
     monsterActors = monsterActors,
     deckBrowser = deckBrowser,
     legacyPileGrid = legacyPileGrid,

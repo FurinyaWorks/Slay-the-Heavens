@@ -26,6 +26,11 @@ local M = {}
 
 -- Installs the lifecycle responsibility on one node UI instance.
 function M.install(ctx)
+    local function clearMaterials()
+        if ctx.materials then ctx.materials:clear() end
+        if ctx.scenery and ctx.root.alive~=false then ctx.scenery:clear() end
+    end
+
     function ctx.self:onEngineDestroy()
         if self.destroyed then return end
         self.destroyed,self.visible=true,false
@@ -42,6 +47,8 @@ function M.install(ctx)
         ctx.campUI:onEngineDestroy()
         ctx.roomMotion.active,self.presentationBusy=nil,nil
         ctx.retireShop()
+        if ctx.root.alive~=false then clearMaterials() end
+        ctx.materials,ctx.scenery,ctx.materialFaces=nil,nil,{}
     end
 
     local function stagedVisibleEvent(node)
@@ -56,7 +63,8 @@ function M.install(ctx)
         self.canvasWidth, self.canvasHeight = width, height
         ctx.cancelShop(false)
         local node = self.view and self.view.node
-        if self.pendingOwner or node and (node.type=='shop' or ctx.options.enhancedRooms or stagedVisibleEvent(node)) then
+        local remount = ctx.materials or ctx.scenery
+        if self.pendingOwner or node and (node.type=='shop' or ctx.options.enhancedRooms or remount or stagedVisibleEvent(node)) then
             self:render()
         end
     end
@@ -105,7 +113,8 @@ function M.install(ctx)
         if require('abyss_relic_pending').owner(self.run) then self:render();return end
         local node = self.view and self.view.node
         if not node then return end
-        if ctx.options.enhancedRooms or stagedVisibleEvent(node) or node.type == 'shop' then self:render() end
+        local remount = ctx.materials or ctx.scenery
+        if ctx.options.enhancedRooms or remount or stagedVisibleEvent(node) or node.type == 'shop' then self:render() end
     end
 
     local function hidePage(retainPage)
@@ -115,6 +124,7 @@ function M.install(ctx)
             ctx.invalidateShopVisuals()
             ctx.campUI:hide()
             for box in pairs(ctx.artFaces)do CardDisplay.clearNativeArt(box)end;ctx.artFaces={}
+            clearMaterials()
         end
         return ctx.nativeAlive()
     end

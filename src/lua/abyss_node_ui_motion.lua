@@ -7,7 +7,7 @@ local RewardList=require('abyss_node_ui_treasure_list')
 local integer=require('abyss_numbers').integer
 local function clamp(n)return math.max(0,math.min(1,n))end
 local durations={openTreasure=T.shakeDuration+T.burstDuration+T.revealDuration+3*T.rowStagger,rest=T.restDuration,upgrade=T.forgeDuration}
-function M.new(owner,child,options)
+function M.new(owner,child,options,syncScenery)
  local state={}
  local panel,effect=child('treasureView'),child('roomEffect')
  local function sound(cue)if options.sound then pcall(options.sound,cue)end end
@@ -84,7 +84,10 @@ function M.new(owner,child,options)
  function state:paint()
   local a=self.active;if not a then return end
   if owner.run~=a.run or owner.map~=a.map or owner.run.nodeFlow~=a.flow then self:cancel();return end
-  if a.kind=='openTreasure' then chestPose(a);chestRewards(a)else campPose(a)end
+  if a.kind=='openTreasure' then
+   chestPose(a);chestRewards(a)
+   if syncScenery then syncScenery() end
+  else campPose(a)end
  end
  function state:start(command,before)
   if not options.enhancedRooms or not durations[command] then return end

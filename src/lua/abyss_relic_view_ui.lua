@@ -34,13 +34,102 @@ end
 function M.icon(id,battle)
     return atlasIcon(id,iconKey(id),battle)
 end
+
+local materialArt=setmetatable({},{__mode='k'})
+local function setShapeRegion(owner,region,shown)
+    if not owner then return end
+    owner:setRegion(region,shown)
+    if shown then return end
+    for icon,state in pairs(materialArt)do
+        if state.owner==owner and state.region==region then materialArt[icon]=nil end
+    end
+end
+local function releaseArt(icon)
+    local state=materialArt[icon]
+    materialArt[icon]=nil
+    if state then state.owner:releasePool(state.pool) end
+    Art.hide(icon)
+end
+local function drawMaterial(icon,platform,state,asset,region)
+    local function current()
+        assert(materialArt[icon]==state and state.owner:revision(region)==state.revision)
+    end
+    local function write(control,method,...)
+        current()
+        assert(control[method](control,...)~=false)
+        current()
+    end
+    local pool=state.pool
+    state.roots=state.owner:prepare(pool,region,#asset.shapes)
+    write(pool,'SetLocalScale',state.scale,state.scale,1)
+    for i,shape in ipairs(asset.shapes)do
+        local root=state.roots[i]
+        write(root,'SetImage',platform.imageSource,shape.image)
+        write(root,'SetAnchoredPosition',shape.x,shape.y)
+        write(root,'SetSizeDelta',shape.w,shape.h)
+        write(root,'SetLocalRotation',0,0,shape.rotation or 0)
+        local c=shape.colour
+        local color=platform.color(c.r,c.g,c.b,c.a or 255)
+        current()
+        root.imageColor=color
+        write(root,'SetVisible',true)
+    end
+    write(pool,'SetVisible',true)
+    write(icon,'SetVisible',false)
+end
+local function sameMaterial(old,owner,revision,key,size)
+    return old and old.owner==owner and old.revision==revision and old.key==key and old.size==size
+        and old.roots and old.roots[1].alive~=false
+end
+local function paintMaterial(icon,key,size,platform,owner,region)
+    local pool=icon.parent:GetChild(icon.name..'Art')
+    local registry=Theme.lowCostArt and Theme.lowCostArt.relic
+    local asset=registry and registry.assets[key]
+    if not pool or not asset or not platform.imageSource or not platform.color then return false end
+    local revision=owner:revision(region)
+    local old=materialArt[icon]
+    if sameMaterial(old,owner,revision,key,size) then
+        icon:SetVisible(false)
+        return true
+    end
+    if #pool:GetChildren()>0 and not old then return false end
+    local state={owner=owner,pool=pool,revision=revision,region=region,key=key,size=size,scale=size/registry.canvas}
+    materialArt[icon]=state
+    if pcall(drawMaterial,icon,platform,state,asset,region) then return true end
+    if materialArt[icon]~=state then return true end
+    releaseArt(icon)
+    return false
+end
+
 -- The same stable ID selects both the native artwork and its atlas fallback.
-function M.paint(control,id,size,platform,run,fallback)
+function M.paint(control,id,size,platform,run,fallback,region)
     local key=iconKey(id,run)
     local image=key and atlasIcon(id,key,true) or iconId(fallback)
     if platform.imageSource and image then control:SetImage(platform.imageSource,image) end
+    local owner=region and platform.relicShapes
+    if owner and owner:allowed(region) and paintMaterial(control,key,size,platform,owner,region) then return end
+    if materialArt[control] then releaseArt(control) end
     if key then Art.paint(control,'relic',key,size,platform)
     else Art.hide(control) end
+end
+
+local function scaleArt(icon,scale)
+    local state=materialArt[icon]
+    if state and state.roots and state.roots[1].alive~=false then
+        local value=state.scale*scale
+        state.pool:SetLocalScale(value,value,1)
+    else Art.scale(icon,scale) end
+end
+
+local function tintArt(icon,ink,platform)
+    local state=materialArt[icon]
+    if not state or not state.roots or state.roots[1].alive==false then Art.tint(icon,ink);return end
+    if state.ink==ink then return end
+    for i,shape in ipairs(Theme.lowCostArt.relic.assets[state.key].shapes)do
+        local c=shape.colour
+        state.roots[i].imageColor=platform.color(math.floor(c.r*ink/255),math.floor(c.g*ink/255),math.floor(c.b*ink/255),c.a or 255)
+    end
+    state.ink=ink
 end
 local function counterValue(run,id)
     local local_=Hooks.localId(id)
@@ -102,7 +191,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
     setActive(tooltip,false)
     local function child(name)return assert(root:GetChild(name),'missing relic control '..name)end
     function self.resetBarHover(_)
-        if self.hoverIndex then local icon=bar:GetChild('slot'..self.hoverIndex):GetChild('icon');icon:SetLocalScale(1,1,1);Art.scale(icon,1)end
+        if self.hoverIndex then local icon=bar:GetChild('slot'..self.hoverIndex):GetChild('icon');icon:SetLocalScale(1,1,1);scaleArt(icon,1)end
         self.hoverIndex=nil
         if tooltip then
             if tooltip.visible then tooltip:SetVisible(false) end
@@ -144,7 +233,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         if official and platform.color then
             local ink=battle and spentCounter(key,value) and 110 or 255
             slot:GetChild('icon').imageColor=platform.color(ink,ink,ink,255)
-            Art.tint(slot:GetChild('icon'),ink)
+            tintArt(slot:GetChild('icon'),ink,platform)
         end
     end
     function self.entry(_,run,i)
@@ -179,7 +268,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
     local function renderSingle(run,layout)
         local e=self:entry(run,self.selectedIndex);self.selected=e
         local view=child('single')
-        M.paint(view:GetChild('icon'),e.id,layout.icon[3],platform,run,e.icon)
+        M.paint(view:GetChild('icon'),e.id,layout.icon[3],platform,run,e.icon,'single')
         for _,name in ipairs({'name','rarity','description'})do view:GetChild(name).text=e[name]end
         view:GetChild('status').text=e.status or ''
     end
@@ -190,13 +279,16 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
             local i=(self.page-1)*n+slot
             if not single and i<=#run.relics then
                 local e=self:entry(run,i);self.rows[slot]=e
-                M.paint(row:GetChild('slot'):GetChild('icon'),e.id,Theme.layout.relicView.icon,platform,run)
+                M.paint(row:GetChild('slot'):GetChild('icon'),e.id,Theme.layout.relicView.icon,platform,run,nil,'rows')
                 row:GetChild('name').text=e.name
                 row:GetChild('description').text=e.description
                 row:GetChild('chip'):SetVisible(e.status~=nil)
                 row:GetChild('chip'):GetChild('label').text=e.status or ''
                 row:SetVisible(true)
-            else row:SetVisible(false) end
+            else
+                if platform.relicShapes then releaseArt(row:GetChild('slot'):GetChild('icon')) end
+                row:SetVisible(false)
+            end
         end
     end
     local function renderPageControls(run,single,layout)
@@ -224,6 +316,8 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
     function self.render(_)
         local run=self.run
         local single=self.selectedIndex~=nil
+        setShapeRegion(platform.relicShapes,'rows',not single)
+        setShapeRegion(platform.relicShapes,'single',single)
         local layout=single and Theme.layout.relicView.detail or Theme.layout.relicView
         renderFrame(run,single,layout)
         if single then renderSingle(run,layout)end
@@ -246,6 +340,8 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         self:resetBarHover()
         self.detailGeneration=self.detailGeneration+1
         self.visible,self.run,self.rows,self.selectedIndex,self.selected=false,nil,nil,nil,nil
+        setShapeRegion(platform.relicShapes,'single',false)
+        setShapeRegion(platform.relicShapes,'rows',false)
         root:SetVisible(false);return true
     end
     function self.turn(_,step)
@@ -270,7 +366,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         for _,name in ipairs({'rim','face'})do slot:GetChild(name):SetVisible(not official)end
         slot:GetChild('more'):SetVisible(false)
         icon:SetVisible(index~=false)
-        if index then M.paint(icon,relics[index],style.icon,platform,run)else Art.hide(icon)end
+        if index then M.paint(icon,relics[index],style.icon,platform,run,nil,'bar')else releaseArt(icon)end
         paintCounter(slot,run,index and relics[index] or nil,official,width)
     end
     local function hoveredRelicChanged(relics)
@@ -331,6 +427,10 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         self.barRun=run
         refreshSelectedRelic(run)
         bar:SetVisible(visible and run~=nil)
+        if platform.relicShapes then
+            setShapeRegion(platform.relicShapes,'bar',visible and run~=nil)
+            if not visible or not run then return end
+        end
         if deferHiddenPaint and not visible then return end
         bar:GetChild('tray'):SetVisible(false)
         renderBar(run)
@@ -417,7 +517,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
                 if slot.visible==false or not barCells[i] then return false end
                 self:resetBarHover();self.hoverIndex=i
                 slot:GetChild('icon'):SetLocalScale(1.25,1.25,1)
-                Art.scale(slot:GetChild('icon'),1.25)
+                scaleArt(slot:GetChild('icon'),1.25)
                 if tooltip and self.barRun and self.barRun.relics[barCells[i]] then
                     local entry=self:entry(self.barRun,barCells[i])
                     self.hoverId=entry.id
