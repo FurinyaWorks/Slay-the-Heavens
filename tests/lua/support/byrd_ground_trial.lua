@@ -170,7 +170,7 @@ for _,sampleGroup in pairs(fallbackPool and fallbackPool.children or {})do
 end
 assert(near(fallbackBox.y,flightY),'native-off fallback must retain its original center')
 matching(lead,fallbackBox)
-local fallbackY=fallbackDrawing.y
+local fallbackY=fallbackDrawing.y or 0
 for _=1,12 do ui:update(.016)end
 assert(not near(fallbackDrawing.y,fallbackY),'native-off fallback must retain its idle motion')
 platform.nativeMonsterArtEnabled=true

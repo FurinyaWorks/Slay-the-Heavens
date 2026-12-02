@@ -45,10 +45,17 @@ test('official competition storage omits unpublished V4 data and legacy storage 
   const packed=packNativeScript(name,source,profile);
   assert.match(run(t,`local data=(function()${packed}end)();assert(data.cards[1].id=='unpublished');print('V4_DATA_PASS')`),/V4_DATA_PASS/);
  }
+ const competitionV3=packNativeScript(name,source,'competition-lua-v3');
+ assert.doesNotMatch(competitionV3,/unpublished|cards/);
+ assert.match(run(t,`package.preload.${name}=function()${competitionV3}end
+ local ok,message=pcall(require,'${name}');assert(not ok and message:find('unavailable in the competition campaign',1,true))
+ print('V4_V3_UNAVAILABLE_PASS')`),/V4_V3_UNAVAILABLE_PASS/);
  const competition=packNativeScript(name,source,nativeScriptStorageProfile);
  assert.doesNotMatch(competition,/unpublished|cards/);
  assert.match(run(t,`package.preload.${name}=function()${competition}end
- local ok,message=pcall(require,'${name}');assert(not ok and message:find('unavailable in the competition campaign',1,true))
+ local mod=require('${name}')
+ local ok,message=pcall(function() return mod.cards end)
+ assert(not ok and tostring(message):find('unavailable',1,true), tostring(message))
  print('V4_UNAVAILABLE_PASS')`),/V4_UNAVAILABLE_PASS/);
 });
 test('Lua token boundaries, byte patterns, comments and source line numbers survive compact code storage',t=>{

@@ -21,7 +21,7 @@ local function component(id)
 end
 local function components()
  local compiled={}
- for _,id in ipairs({'silent','defect','watcher'})do compiled[id]=component(id)end
+ for _,id in ipairs({'silent','defect','watcher'})do if not Profiles.available or Profiles.available(id)then compiled[id]=component(id)end end
  return compiled
 end
 local function carrier(data)
@@ -71,13 +71,13 @@ local words={id=true,sourceId=true,sts_name=true,name=true,color=true,text=true,
 local function authoredCards()
  if not foreignCards then
   foreignCards,foreignMetadata,ruleKeys={},{},{target=true,runNativeABI=true}
-  for _,id in ipairs({'silent','defect','watcher'})do
+  for _,id in ipairs({'silent','defect','watcher'})do if not Profiles.available or Profiles.available(id)then
    local provider=components()[id];local facts=metadata(provider)
    for _,c in ipairs(provider.cards.cards)do if regular(c)then
     foreignCards[c.id]=c;foreignMetadata[c.id]=facts[c.id]
     for k in pairs(c)do if not words[k]then ruleKeys[k]=true end end
    end end
-  end
+  end end
  end
  return foreignCards,foreignMetadata
 end
@@ -316,7 +316,8 @@ function M.prepare(source,selected,character,owned)
  local overrides=validateCallerCards(source,character,authored)
  local providers={ironclad=red(source)}
  local constants=components()
- for _,id in ipairs({'silent','defect','watcher'})do
+ local activeExtra=Profiles.extraClasses()
+ for _,id in ipairs(activeExtra)do
   providers[id]=character==id and out or constants[id]
  end
  local sourceMeta=verifiedSourceMetadata(source,facts)
@@ -324,7 +325,9 @@ function M.prepare(source,selected,character,owned)
  out.cards.sourcePools=out.cards.sourcePools or {}
  local allMeta=out.cards.sourcePools.cardSourceMetadata or {}
  out.cards.sourcePools.cardSourceMetadata=allMeta
- for _,id in ipairs({'ironclad','silent','defect','watcher'})do
+ local allClasses={'ironclad'}
+ for _,id in ipairs(activeExtra)do allClasses[#allClasses+1]=id end
+ for _,id in ipairs(allClasses)do
   local provider=providers[id];local meta=id=='ironclad'and sourceMeta or metadata(provider)
   mergeProviderCards(provider,id,authored,overrides,facts,meta,allMeta,cards,positions)
   mergeProviderStatuses(provider,statuses)

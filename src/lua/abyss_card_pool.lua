@@ -4,11 +4,19 @@
 local R=require('abyss_sts_random')
 local Acts=require('abyss_acts')
 local Queries=require('abyss_relic_queries')
+local Profiles=require('abyss_character_profiles')
 local M={}
 function M.rewardCount(run,base)
     local n=(base or run.data.rules.rewards.cardChoices)
     if Queries.hooks.owns(run,'question_card')then n=n+1 end
     return Queries.boss.cardRewardCount(run,n)
+end
+local function prismaticPoolSizes()
+    -- Fixed CardLibrary counts include colorless. Subtract only the classes
+    -- that launch packaging excludes from the Run catalogue.
+    local silent=Profiles.available('silent') and 0 or 1
+    local watcher=Profiles.available('watcher') and 0 or 1
+    return {common=76-19*silent-19*watcher,uncommon=160-33*silent-35*watcher,rare=84-19*silent-17*watcher}
 end
 function M.prismaticPools(run)
     local pools={common={},uncommon={},rare={}}
@@ -25,9 +33,7 @@ function M.prismaticPools(run)
             seen[source]=true;pools[rarity][#pools[rarity]+1]={id=card.id,source=source}
         end
     end
-    -- Fixed CardLibrary registration has 76/160/84 cards, including colorless.
-    -- Refuse an incomplete catalogue instead of silently reducing the draw pool.
-    local expected={common=76,uncommon=160,rare=84}
+    local expected=prismaticPoolSizes()
     for rarity,pool in pairs(pools)do
         assert(#pool==expected[rarity],'incomplete Prismatic '..rarity..' pool: '..#pool)
         table.sort(pool,function(a,b)return a.source<b.source end)

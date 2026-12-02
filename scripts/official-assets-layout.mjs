@@ -24,7 +24,7 @@ const setImage=(control,id,colour)=>{
 
 // Only candidate-local presentation values. The game rules, geometry and IDs of
 // dynamic semantic icons remain those of the original controllers.
-export function officialAssetsTheme(source){
+export function officialAssetsTheme(source,{includeEnemyLowCostArt=true}={}){
   const theme=structuredClone(source);
   const approved=v25Theme(source);
   // Map geometry already uses the approved paper; its live ink writers must
@@ -49,7 +49,7 @@ export function officialAssetsTheme(source){
  theme.officialAssets.stsCardReference={...geoCardReferenceTokens(theme),geometry:structuredClone(stsReferenceRuntimeGeometry)};
  theme.presentationProfile='official-assets-first';
  theme.officialAssets.pileReturnPalette=structuredClone(battlePileReturnPalette);
- theme.lowCostArt=loadLowCostArt();
+ theme.lowCostArt=loadLowCostArt({includeEnemy:includeEnemyLowCostArt});
  theme.cardSkin.text.body=theme.officialAssets.cardInk;
   theme.cardSkin.costText=theme.officialAssets.battleCostInk;
   theme.cardSkin.text.title=theme.officialAssets.battleCardTitleInk;
@@ -232,7 +232,7 @@ function pageBackgrounds(node,theme){
  // The map has grouped mapField/mapLight surfaces, not a backdrop child. Its
  // quiet low-control background and semantic official node icons stay intact.
 }
-export function applyOfficialAssets(trees,theme,{chapterScenes}={}){
+export function applyOfficialAssets(trees,theme,{chapterScenes,includeEnemyLowCostArt=true}={}){
  if(!Array.isArray(trees)||!trees.length)throw Error('Official assets require layout trees');
  const images=theme.officialAssets?.images;
  if(!images||Object.values(images).some(id=>!Number.isSafeInteger(id)||id<=0))throw Error('Invalid official image manifest');
@@ -298,7 +298,7 @@ export function applyOfficialAssets(trees,theme,{chapterScenes}={}){
   composeOfficialRun(tree,theme);
  }
  finishOfficialComposition(trees);
- for(const tree of trees)attachLowCostArt(tree,theme.lowCostArt?.event);
+ for(const tree of trees)attachLowCostArt(tree,theme.lowCostArt?.event,{includeEnemy:includeEnemyLowCostArt});
  // Camp and Match still hide all six semantic parents. Only configured slots
  // have input bindings or receive card data, so retire the other face payloads.
  const count=node=>1+children(node).reduce((sum,c)=>sum+count(c),0);

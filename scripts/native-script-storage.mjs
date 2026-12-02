@@ -1,11 +1,13 @@
 import {isDeepStrictEqual} from 'node:util';
 import {isUtf8} from 'node:buffer';
 import {createRequire} from 'node:module';
+import {launchStubSource,pruneLaunchLiteral} from './launch-slimming-stubs.mjs';
 
 const require=createRequire(import.meta.url);
 const legacyProfile='lossless-lua-v1';
 const losslessProfile='lossless-lua-v2';
-export const nativeScriptStorageProfile='competition-lua-v3';
+const competitionV3Profile='competition-lua-v3';
+export const nativeScriptStorageProfile='competition-lua-v4';
 const options={luaVersion:'5.3',encodingMode:'pseudo-latin1',comments:false};
 const dataModules=new Set(['abyss_data','abyss_original_v4_data','abyss_theme','abyss_presentation','abyss_narrative']);
 const latin=source=>Buffer.from(source,'utf8').toString('latin1');
@@ -105,22 +107,30 @@ function compactLiteral(root,extended){
 }
 export function packNativeScript(name,source,profile){
  if(profile===undefined)return source;
- const competition=profile===nativeScriptStorageProfile;
+ const launchSlim=profile===nativeScriptStorageProfile;
+ const competition=launchSlim||profile===competitionV3Profile;
  const extended=competition||profile===losslessProfile;
  if(!extended&&profile!==legacyProfile)throw Error('Unknown native script storage profile');
  if(name==='abyss_ui')return source; // Exact first-line build marker and bootstrap provenance.
- // The native competition entry rejects all Original V4 identities before
- // preparing their data. Keep a fail-closed loader at the same module name.
- if(competition&&name==='abyss_original_v4_data')return 'error("Original V4 is unavailable in the competition campaign")\n';
  const lua=require('luaparse');
+ // The launch dual-class 3-act campaign stubs strictly deferred modules while
+ // keeping source files and un-stubbed test builds untouched.
+ if(launchSlim){
+  const stub=launchStubSource(name);
+  if(stub!==null){lua.parse(latin(stub),options);return stub;}
+ }else if(profile===competitionV3Profile&&name==='abyss_original_v4_data'){
+  return 'error("Original V4 is unavailable in the competition campaign")\n';
+ }
  const generated=dataModules.has(name)||extended&&name==='abyss_traveler_portrait_assets';
  const ast=lua.parse(latin(source),options),compact=compactCode(source,extended&&generated,lua);
- let result=compact;
+ let result=compact,pruned=false;
  const statement=ast.body.length===1&&ast.body[0];
  if(generated&&statement?.type==='ReturnStatement'&&statement.arguments.length===1&&literal(statement.arguments[0],extended)){
-  const candidate=compactLiteral(statement.arguments[0],extended);
-  if(Buffer.byteLength(candidate)<Buffer.byteLength(result))result=candidate;
+  const prepared=launchSlim?pruneLaunchLiteral(name,statement.arguments[0]):{root:statement.arguments[0],pruned:false};
+  pruned=prepared.pruned;
+  const candidate=compactLiteral(prepared.root,extended);
+  if(pruned||Buffer.byteLength(candidate)<Buffer.byteLength(result))result=candidate;
  }
  lua.parse(latin(result),options);
- return Buffer.byteLength(result)<Buffer.byteLength(source)?result:source;
+ return pruned||Buffer.byteLength(result)<Buffer.byteLength(source)?result:source;
 }
