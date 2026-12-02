@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { buildNativeAudioGame, defaultNativeCardArt, nativeAudioBuildArgs } from '../scripts/build-native-audio-game.mjs';
-import { sourceInputs, payloadDigest } from '../scripts/build-native-candidate.mjs';
+import { sourceInputs, payloadDigest, nativeCandidateBuildArgs } from '../scripts/build-native-candidate.mjs';
 import {monsterActorInventory,monsterActorTemplate,monsterActorTiers} from '../scripts/monster-art.mjs';
 import { fileRecord } from '../scripts/evidence-files.mjs';
 import {deckBrowserParts} from '../scripts/deck-ui-layout.mjs';
@@ -46,6 +46,9 @@ function fixture(t, mutate = () => {}, {refined=false}={}) {
       payloadDigest: payloadDigest(sourceInputs(root,{artFeatures:options.artFeatures,nativeCardArt:options.nativeCardArt,readyCardArt:options.readyCardArt,refinedReleaseMonsterArt:options.refinedReleaseMonsterArt})),
       ...(options.officialAssets?{officialAssetsProfile:monster?refinedReleaseOfficialAssetsProfile:officialAssetsProfile,uiProfile:uiProfileReceipt(options.nativePageLifecycle)}:{}),
       ...(monster?{refinedReleaseMonsterArt:true,nativeMonsterArt:monsterReceipt}:{}),
+      ...(options.qualityMaterials?{cardQuality:{templateIndices:{
+        AbyssCardQualityAFrame:1470123480,AbyssCardQualityBFrame:1470123481,AbyssCardQualityCFrame:1470123482,
+      }}}:{}),
       deckBrowser:{templateIndex:1470123470,maxFaces:10,parts:deckBrowserParts.map((part,i)=>({...part,templateIndex:1470123471+i}))},
       monsterActors:{...monsterActorInventory(monsterActorTemplate(null)),templateIndex:1470123460,containerTemplateIndex:1470123458,powerTemplateIndex:1470123461,...(actors?{tiers,templateIndexByDefinition}:{})},
       ...(options.artFeatures.menuBackground?{officialBackground: {templateIndex:1470123456,peakDynamicControls:13201,inputs:[{sha256:'c'.repeat(64)}]}}:{}),
@@ -232,6 +235,27 @@ for (const [name, mutate] of [
   await assert.rejects(f.run({ output: 'build/native-audio-game', releaseCandidate: true }), /artifact|Source changed|provenance changed|art feature configuration/);
   const receipt = JSON.parse(readFileSync(join(f.root, 'build/native-audio-game/audio/candidate.json')));
   assert.equal('sourceReceipt' in receipt, false, 'failed packaging must not claim full-source provenance');
+});
+
+test('explicit non-release card quality reaches the full build and survives the audio receipt', async t => {
+  const args=['base.gil','--refined-release-monsters'];
+  for(const parse of [nativeAudioBuildArgs,nativeCandidateBuildArgs]){
+    assert.equal(parse(args).options.qualityMaterials,undefined);
+    assert.equal(parse([...args,'--quality-materials']).options.qualityMaterials,true);
+    assert.throws(()=>parse([...args,'--quality-materials','--release-candidate']),/non-release candidate/);
+  }
+  const baseline=fixture(t,undefined,{refined:true});
+  const ordinary=await baseline.run(nativeAudioBuildArgs(args).options);
+  assert.equal(baseline.observed.qualityMaterials,undefined);
+  assert.equal(ordinary.cardQuality,undefined);
+
+  const enabled=fixture(t,undefined,{refined:true});
+  const result=await enabled.run(nativeAudioBuildArgs([...args,'--quality-materials']).options);
+  assert.equal(enabled.observed.qualityMaterials,true);
+  assert.deepEqual(JSON.parse(readFileSync(result.receiptPath)).cardQuality,enabled.full.cardQuality);
+  assert.deepEqual(result.sourceReceipt,fileRecord(enabled.full.receiptPath));
+  assert.equal(result.candidate.sha256,fileRecord(result.mapPath).sha256);
+  assert.notEqual(result.candidate.sha256,enabled.full.candidate.sha256);
 });
 
 test('ordinary audio retains actor bindings even when monster artwork is disabled', async t => {
