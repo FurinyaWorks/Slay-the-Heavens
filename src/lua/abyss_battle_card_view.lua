@@ -616,7 +616,9 @@ function M.new(view, controls)
         ink(box:GetChild("label"), Theme.cardSkin.text.body or C.text)
         box:GetChild("cost").text = card.missing and '—' or costText(definition)
         ink(box:GetChild("cost"), enabled and C.energy or C.danger)
-        tint(box:GetChild("costDisc"), enabled and C.energy or C.energyEmpty)
+        if not CardSkin.referenceGeometry(box) then
+            tint(box:GetChild("costDisc"), enabled and C.energy or C.energyEmpty)
+        end
     end
 
     local function writeFrame(box, card, hovered)
@@ -624,8 +626,10 @@ function M.new(view, controls)
         writeBorder(box,definition,enabled,card.selected or hovered,tint)
         -- The title banner and its rule carry rarity, as on the original cards.
         M.paintBanner(box,definition,tint)
-        tint(box:GetChild("nameRule"), C.rarity[definition.rarity] or C.line)
-        tint(box:GetChild("artPlate"), enabled and (C.cardType[definition.type] or C.panelRaised) or C.panelSunken)
+        if not CardSkin.referenceGeometry(box) then
+            tint(box:GetChild("nameRule"), C.rarity[definition.rarity] or C.line)
+            tint(box:GetChild("artPlate"), enabled and (C.cardType[definition.type] or C.panelRaised) or C.panelSunken)
+        end
         CardDisplay.writeArt(box:GetChild("art"), definition, picture,box)
         if view.active==false then CardDisplay.clearNativeArt(box)
         else CardDisplay.writeNativeArt(box,definition,card.display.nativeArt,controls.platform,box:GetChild('art'),
@@ -873,17 +877,32 @@ function M.new(view, controls)
         refreshHandFocus = refreshHandFocus,
         renderSlot = renderSlot,
     })
+    local cardBoxes={}
+    local function handCardBox(i)
+        local box=cardBoxes[i]
+        if not box or box.alive==false then box=child('card'..i);cardBoxes[i]=box end
+        return box
+    end
+    local function poseSettled(entry)
+        local pose,target=entry.current,entry.target
+        if pose.x~=target.x or pose.y~=target.y or pose.scale~=target.scale or pose.angle~=target.angle then return false end
+        local painted=handGeometry[entry.box]
+        return painted and painted.owner==handGeometryOwner and entry.box.alive~=false
+            and painted.hit[1] and painted.hit[1].alive~=false
+    end
     local function update(dt)
         if handSuspended then return end
-        for i=1,10 do local box=child('card'..i);CardSkin.tick(box,dt);CardGlow.tick(box,dt)end
+        for i=1,10 do local box=handCardBox(i);CardSkin.tick(box,dt);CardGlow.tick(box,dt)end
         if not handBattle or dt<=0 then return end
         local held=view.gesture or view.carry
         dragAndAim.advanceAim(held,dt)
         for uid,entry in pairs(handPoses) do
-            if not (held and held.moving and held.uid==uid) then
+            if not (held and held.moving and held.uid==uid) and not poseSettled(entry) then
                 advancePose(entry,dt,view.fastMode==true)
                 applyHandPose(entry,handGeometryOwner)
-                view.cardPositions[uid]={entry.current.x,entry.current.y}
+                local pos=view.cardPositions[uid]
+                if pos then pos[1],pos[2]=entry.current.x,entry.current.y
+                else view.cardPositions[uid]={entry.current.x,entry.current.y} end
             end
         end
     end

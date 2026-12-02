@@ -3,28 +3,25 @@ local F=dofile('tests/lua/support/game_ui_fixture.lua')
 local Native=dofile('tests/lua/support/native_art_controls.lua')
 local Runtime=require('abyss_card_art_runtime')
 if ABYSS_RUNTIME_REQUIRE_READY then
- for id,count in pairs({armaments=1834,cleave=2657,heavy_blade=2043})do
+ for id,count in pairs({strike=35,cleave=59,defend=49,flame_barrier=54,shrug_it_off=48,barricade=51})do
   local art=assert(F.Presentation[id].nativeArt,'actual builder omitted ready artwork: '..id)
-  assert(art.runtime==true and #art.slots==count,'actual builder must use the complete frozen ready source')
+  assert(art.runtime==true and art.renderProfile=='geo-icon-v1' and #art.rows==count,'actual builder must use the approved Geo icon source: '..id)
  end
- local total,compact=0,0
+ local total,maskedTotal=0,0
  for id,display in pairs(F.Presentation)do
   local art=display.nativeArt
   if art then
-   total=total+1;assert(art.cardId==id and art.runtime==true,'bound artwork identity changed')
-   if art.rectangles then
-    compact=compact+1
-    assert(art.rectangleEncoding=='xywh-rgb24-hex14' and #art.rectangles==art.rectangleCount*14,
-     'actual builder must retain complete compact artwork')
-   end
+   total=total+1;assert(art.cardId==id and art.runtime==true and art.renderProfile=='geo-icon-v1','bound artwork identity changed')
+   assert(type(art.rows)=='table' and #art.rows>=22 and #art.rows<=59,'approved Geo icon row count out of bounds: '..id)
+   for _,row in ipairs(art.rows)do if row[21]==1 then maskedTotal=maskedTotal+1 end end
   end
  end
- assert(total==75 and compact==72,'actual builder must bind all75 approved card assets')
+ assert(total==75 and maskedTotal==924,'actual builder must bind all 75 approved Geo card icons')
 end
 dofile('tests/lua/support/native_runtime_controls.lua').install(F,Runtime)
 local Run,Map,Nodes=require('abyss_run'),require('abyss_map'),require('abyss_nodes')
 local DeckUI,NodeUI=require('abyss_deck_ui'),require('abyss_node_ui')
-local platform=F.withMonsterActors({imageSource='static',imageTypes={basic=17,stretch=23},color=function(...)return {...}end})
+local platform=F.withMonsterActors({imageSource='static',imageTypes={basic=17,stretch=23},imageFillRight='right',color=function(...)return {...}end})
 local r=Native.decorate(F.Viewport.apply(F.control({children=F.Layout}),1280,720))
 local function drain()for _=1,450 do Runtime.update()end end
 local function check(face,enabled,node)

@@ -11,7 +11,7 @@ function fixture(t,templateIndex=1470123456,templateOverrides={}){
  t.after(()=>rmSync(directory,{recursive:true,force:true}));
  const baseMap=join(directory,'base.gil');writeFileSync(baseMap,'offline test boundary, not a native GIL');
  const sources=new Map(),calls=[];
- const templateOffsets={AbyssOfficialBackgroundImage:0,AbyssReadyCardImage:1,AbyssReadyCardGroup:2,AbyssMonsterActor:3,AbyssMonsterPower:4,AbyssDeckCard:5,AbyssForgeCard:6,AbyssBattlePileCard:7};
+ const templateOffsets={AbyssOfficialBackgroundImage:0,AbyssReadyCardImage:1,AbyssReadyCardGroup:2,AbyssMonsterActor:3,AbyssMonsterPower:4,AbyssDeckCard:5,AbyssForgeCard:6,AbyssBattlePileCard:7,AbyssReadyCardHalfImage:8};
  const client={async readResource(){return {contents:[]}},async close(){},async callTool({name,arguments:args}){
   calls.push({name,args});let data={mapPath:args.mapPath};
   if(name==='scene_add_client_template'){
@@ -127,7 +127,9 @@ for(const [name,artFeatures]of [['default',{}],['cards',{cards:true}],['avatar',
  const templates=f.calls.filter(c=>c.name==='scene_add_client_template').map(c=>c.args.template.name);
  assert.equal(templates.includes('AbyssOfficialBackgroundImage'),false);
  assert.equal(templates.includes('AbyssReadyCardImage'),name!=='default');
+ assert.equal(templates.includes('AbyssReadyCardHalfImage'),Boolean(artFeatures.cards));
  assert.equal(Boolean(receipt.readyCardArt),Boolean(artFeatures.cards));
+ if(artFeatures.cards)assert.equal(receipt.readyCardArt.halfImageTemplateIndex,1470123464);
  assert.equal(Boolean(receipt.officialPortraits),Boolean(artFeatures.selectionAvatar||artFeatures.battlePortrait||artFeatures.cards||artFeatures.menuBackground));
  if(receipt.officialPortraits){
   assert.equal(receipt.officialPortraits.assets.some(a=>a.asset.endsWith('avatar96')),Boolean(artFeatures.selectionAvatar));

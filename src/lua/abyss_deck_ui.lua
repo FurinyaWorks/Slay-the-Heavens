@@ -438,6 +438,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if #pages>1 then details.text=details.text..'\n\n下一页 · '..page..'/'..#pages end
         details:SetVisible(#pages>0);detailHit:SetVisible(#pages>1)
     end
+    local function detailSupportsNativeArt(nativeArt)return nativeArt and (not nativeArt.runtime or nativeArt.renderProfile=='geo-icon-v1')end
     local function paintCardDetail(context,version)
         local definition=version.definition
         local label=detailFace:GetChild('label')
@@ -452,9 +453,8 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         local art=detailFace:GetChild('art')
         if not last or last.type~=definition.type then CardDisplay.writeArt(art,definition,picture,detailFace) end
         local nativeArt=context.display.nativeArt
-        -- The hidden grid retains its artwork pools for the immediate return.
-        -- The inspector uses the normal fallback for incrementally built art.
-        if not last and nativeArt and not nativeArt.runtime then
+        -- Hidden grid keeps pools for return; inspector uses static or geo-icon-v1 art.
+        if not last and detailSupportsNativeArt(nativeArt) then
             CardDisplay.writeNativeArt(detailFace,definition,nativeArt,platform,art,context.instance.uid)
         end
         if not last or last.type~=definition.type or last.rarity~=definition.rarity or last.cost~=definition.cost then

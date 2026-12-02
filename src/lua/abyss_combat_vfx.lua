@@ -6,6 +6,8 @@ local styles = {
     lightning = {0.22, 0xE6FAFF, 0x4FD8FF, nil, 36, 148},
     frost = {0.26, 0xE8F8FF, nil, nil, nil, nil, 6, 0x7CCBFF},
     dark = {0.28, 0xF2D6FF, nil, 0x9B5DE5},
+    block_gain = {0.22, 0xD9F2FF, nil, 0x6FD0FF},
+    heal = {0.26, 0xE2FFE8, nil, 0x6BE675, nil, nil, 4, 0x6BE675},
 }
 local numberInk = {hp_damage=0xFF5247, block_absorbed=0x6FD0FF, block_broken=0xFFD166,
     heal=0x6BE675, block_gain=0x7CCBFF}

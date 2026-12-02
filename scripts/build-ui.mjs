@@ -10,7 +10,7 @@ import {assertOfficialRunContracts} from './official-run-layout.mjs';
 import {resolveArtFeatures,artFeatureArgs,writeArtFeatures,artFeatureModule} from './art-features.mjs';
 import {portraitRuntimeInputs,portraitSources,attachOfficialPortraits,attachLowpolyScenes,writePortraitModule} from './official-portraits.mjs';
 import {selectionHalfImage} from './lumine-selection-background.mjs';
-import {attachReadyCardHosts,readyArtTemplates,writeReadyCardAssets,prepareReadyCardAssets,readyArtGroupTemplate,readyArtImageTemplate,writeReadyArtBinding,readyArtSourceInputs} from './art/ready-card-runtime.mjs';
+import {attachReadyCardHosts,readyArtTemplates,readyArtHalfTemplate,writeReadyCardAssets,prepareReadyCardAssets,readyArtGroupTemplate,readyArtImageTemplate,writeReadyArtBinding,readyArtSourceInputs} from './art/ready-card-runtime.mjs';
 import { backgroundInputs, backgroundSources, backgroundModule, attachOfficialBackground, writeBackgroundModule } from './official-background.mjs';
 import {prepareMonsterArt,attachMonsterArt,monsterActorTemplate,monsterActorTiers,writeMonsterActorBinding,monsterArtPayloadSource} from './monster-art.mjs';
 import { spawnSync } from 'node:child_process';
@@ -94,6 +94,7 @@ function rejectInputOutputAliases(outputDirectory, extraInputs = []) {
     }
   }
   optionalSources('art');
+  optionalSources('data/art');
   const inputs = [...extraInputs,...optionalInputs, ...contentFiles.map(file => resolve('data', `${file}.json`)),
     resolve('data/presentation/ui_theme.json'), ...(existsSync('data/presentation/native-monster-art.json')?[resolve('data/presentation/native-monster-art.json')]:[]), resolve('data/presentation/traveler.zh-CN.json'),
     resolve('data/presentation/narrative.zh-CN.json'),
@@ -106,6 +107,8 @@ function rejectInputOutputAliases(outputDirectory, extraInputs = []) {
     fileURLToPath(new URL('./official-assets-layout.mjs', import.meta.url)),
     fileURLToPath(new URL('./v220-chapter-battle-scenes.mjs', import.meta.url)),
     fileURLToPath(new URL('./v220-battle-scene-geometry.mjs', import.meta.url)),
+    fileURLToPath(new URL('../data/art/chapter-battle-scenes-golden.json', import.meta.url)),
+    resolve('data/art/chapter-battle-scenes-golden.json'),
     fileURLToPath(new URL('./art/lightweight-2d-assets.mjs', import.meta.url)), ...releaseInputPaths()];
   const identities = inputs.map(input => ({ input, realPath: realpathSync.native(input),
     stat: statSync(input, { bigint: true }) }));
@@ -191,7 +194,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   templates.push(...(flags.cards||flags.menuBackground||flags.selectionAvatar||flags.battlePortrait?genericTemplates:genericTemplates.filter(t=>t.name===readyArtGroupTemplate)),
     ...(tiers?tiers.templates:[monsterActorTemplate(monsterArt)]),enemyPowerTemplate());
   if((v25Cards||v25Masks)&&!templates.some(t=>t.name===readyArtImageTemplate))templates.push(genericTemplates.find(t=>t.name===readyArtImageTemplate));
-  if(readyArt){attachReadyCardHosts(battle);attachReadyCardHosts(layout);attachReadyCardHosts(templates[0]);}
+  if(readyArt){templates.push(readyArtHalfTemplate());attachReadyCardHosts(battle);attachReadyCardHosts(layout);attachReadyCardHosts(templates[0]);}
   if (art) { attachNativeCardArt(battle,art,{battleOnly:true}); attachNativeCardArt(layout,art); }
   attachMonsterArt(battle,monsterArt);attachMonsterArt(layout,monsterArt);
   if(v25BattleChrome){

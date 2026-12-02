@@ -283,6 +283,27 @@ local function sampleEffect(ctx, effect, dt)
         after=math.max(0,effect.age-effect.stop),frozen=effect.age<effect.stop,
         lost=hurts(effect.kind) and (effect.detail.amount or 0)>0,heavy=effect.style.weight=='heavy'}
 end
+local portraitCache=setmetatable({},{__mode='k'})
+local function writePortrait(ctx,portrait,x,y,sx,sy,tone,alpha)
+    local a=math.floor((tone.a or 255)*(alpha or 1))
+    local cached=portraitCache[portrait]
+    local alive=portrait.alive~=false
+    if not (cached and alive and cached.x==x and cached.y==y
+        and (portrait.anchoredPositionX==nil or portrait.anchoredPositionX==x)
+        and (portrait.anchoredPositionY==nil or portrait.anchoredPositionY==y)) then
+        portrait:SetAnchoredPosition(x, y)
+    end
+    if not (cached and alive and cached.sx==sx and cached.sy==sy
+        and (portrait.localScaleX==nil or portrait.localScaleX==sx)
+        and (portrait.localScaleY==nil or portrait.localScaleY==sy)) then
+        portrait:SetLocalScale(sx, sy, 1)
+    end
+    if not (cached and alive and cached.r==tone.r and cached.g==tone.g and cached.b==tone.b and cached.a==a
+        and (portrait.imageColor==nil or portrait.imageColor==cached.raw)) then
+        tint(ctx,portrait,tone,alpha)
+    end
+    portraitCache[portrait]={x=x,y=y,sx=sx,sy=sy,r=tone.r,g=tone.g,b=tone.b,a=a,raw=portrait.imageColor}
+end
 function M.paint(ctx,id, dt, shakes)
     local unit, box = ctx.actor(id)
     if not box then retireUnboundFeedback(ctx,id);return end
@@ -311,11 +332,9 @@ function M.paint(ctx,id, dt, shakes)
     if escaping then x,sx=Escape.pose(escaping,x,sx)end
     y=ctx.poseGroundShadow(id,box,x,y,sx,sy,alpha,motionState)
     local portrait = box:GetChild("portrait")
-    portrait:SetAnchoredPosition(x, y)
-    portrait:SetLocalScale(sx, sy, 1)
-    if id == "player" and ctx.platform.portraits then ctx.platform.portraits:battlePose(x,y,sx,sy,dt,motionState) end
     local tone=portraitTone(ctx,id,base,ink,flash)
-    tint(ctx,portrait,tone,alpha*MonsterArt.aimOpacity(box))
+    writePortrait(ctx,portrait,x,y,sx,sy,tone,alpha*MonsterArt.aimOpacity(box))
+    if id == "player" and ctx.platform.portraits then ctx.platform.portraits:battlePose(x,y,sx,sy,dt,motionState) end
     MonsterArt.pose(box,x,y,sx,sy,tone,alpha)
     LowCostArt.pose(box,x,y,sx,sy,tone,alpha,ctx.platform)
 end

@@ -17,6 +17,9 @@ function M.new(owner,child,options,syncScenery)
  function state:cancel()
   if not self.active and not owner.presentationBusy then return end
   self.active=nil;owner.presentationBusy=nil;effect:SetVisible(false)
+  effect:SetAnchoredPosition(0,0)
+  local icon=effect:GetChild('icon')
+  if icon then icon:SetAnchoredPosition(0,40);icon:SetLocalScale(1,1,1);icon.localRotationZ=0 end
   panel:GetChild('burst'):SetVisible(false)
   for _,key in ipairs({'closed','open','glow'})do panel:GetChild(key):SetLocalScale(1,1,1)end
  end
@@ -54,13 +57,53 @@ function M.new(owner,child,options,syncScenery)
   RewardList.showHeading(panel,a.time>=T.shakeDuration+T.burstDuration)
  end
  local function sparks(a,p)
-  local burst=clamp((p-.2)/.4)
+  local burst=clamp((p-.30)/.45)
   for i=1,T.sparkCount do
    local box=effect:GetChild('spark'..i)
-   local angle=i/T.sparkCount*math.pi*2
-   box:SetVisible(a.kind=='upgrade' and burst>0 and burst<1)
-   box:SetAnchoredPosition(math.cos(angle)*burst*T.sparkRadius,40+math.sin(angle)*burst*T.sparkRadius)
-   tint(box,Theme.color.goldBright,1-burst)
+   local angle=(i-1)/T.sparkCount*math.pi*2 + 0.35
+   local speed=(i%2==0 and 1.12 or 0.84)*T.sparkRadius
+   local show=a.kind=='upgrade' and burst>0 and burst<1
+   box:SetVisible(show)
+   if show then
+    local sx=math.cos(angle)*burst*speed
+    local sy=40+math.sin(angle)*burst*speed+38*burst-185*burst*burst
+    box:SetAnchoredPosition(sx,sy)
+    box.localRotationZ=angle*57.3+burst*240
+    local sc=1.15*(1-burst*0.55)
+    box:SetLocalScale(sc,sc,1)
+    tint(box,burst<0.35 and Theme.color.goldBright or Theme.color.geo,1-burst)
+   end
+  end
+ end
+ local function forgePose(a,p)
+  local icon,glow=effect:GetChild('icon'),effect:GetChild('glow')
+  if p<0.30 then
+   -- Beat 1: Hammer wind-up (0.00 - 0.18s)
+   local w=p/0.30; local e=1-(1-w)*(1-w)
+   effect:SetAnchoredPosition(0,0)
+   icon:SetAnchoredPosition(0,40+26*e)
+   icon.localRotationZ=32*e
+   icon:SetLocalScale(1+0.12*e,1+0.12*e,1)
+   glow:SetLocalScale(0.75+0.35*e,0.75+0.35*e,1)
+  elseif p<0.55 then
+   -- Beat 2: Strike impact + damped micro-shake + sparks (0.18 - 0.33s)
+   local b=(p-0.30)/0.25; local damp=1-b
+   local sx=math.sin(b*math.pi*6)*8*damp
+   local sy=math.cos(b*math.pi*5)*4*damp
+   effect:SetAnchoredPosition(sx,sy)
+   icon:SetAnchoredPosition(0,40-8*damp)
+   icon.localRotationZ=-16*damp
+   icon:SetLocalScale(1+0.24*damp,1-0.18*damp,1)
+   glow:SetLocalScale(1.15+0.45*math.sin(b*math.pi),1.15+0.45*math.sin(b*math.pi),1)
+  else
+   -- Beat 3: Golden result reveal (0.33 - 0.60s)
+   local r=(p-0.55)/0.45
+   effect:SetAnchoredPosition(0,0)
+   icon:SetAnchoredPosition(0,40)
+   icon.localRotationZ=0
+   local pulse=1+0.08*math.sin(r*math.pi)
+   icon:SetLocalScale(pulse,pulse,1)
+   glow:SetLocalScale(1.15+0.3*r,1.15+0.3*r,1)
   end
  end
  local function campPose(a)
@@ -68,10 +111,20 @@ function M.new(owner,child,options,syncScenery)
   local fade=math.min(1,p*5,(1-p)*5)
   effect:SetVisible(true)
   tint(effect:GetChild('shade'),Theme.color.backdrop,fade*.92)
-  effect:GetChild('icon'):SetLocalScale(.9+.15*math.sin(p*math.pi),.9+.15*math.sin(p*math.pi),1)
-  effect:GetChild('glow'):SetLocalScale(.8+.4*p,.8+.4*p,1)
-  effect:GetChild('title'):SetVisible(p>.2)
-  effect:GetChild('description'):SetVisible(p>.35)
+  if a.kind=='upgrade' then
+   forgePose(a,p)
+   effect:GetChild('title'):SetVisible(p>=0.32)
+   effect:GetChild('description'):SetVisible(p>=0.42)
+  else
+   effect:SetAnchoredPosition(0,0)
+   local icon=effect:GetChild('icon')
+   icon:SetAnchoredPosition(0,40);icon.localRotationZ=0
+   local breath=.96+.12*math.sin(p*math.pi)
+   icon:SetLocalScale(breath,breath,1)
+   effect:GetChild('glow'):SetLocalScale(.85+.45*math.sin(p*math.pi),.85+.45*math.sin(p*math.pi),1)
+   effect:GetChild('title'):SetVisible(p>.2)
+   effect:GetChild('description'):SetVisible(p>.35)
+  end
   sparks(a,p)
  end
  local function configureEffect(command,before)
@@ -98,7 +151,6 @@ function M.new(owner,child,options,syncScenery)
   self.active=a;owner.presentationBusy=true
   configureEffect(command,before)
   self:paint()
-  if command=='upgrade' then a.sounded=true;sound('forge') end
  end
  function state:update(dt)
   local a=self.active;if not a then return end
@@ -106,7 +158,7 @@ function M.new(owner,child,options,syncScenery)
   a.time=a.time+math.max(0,dt)
   local cueTime=a.kind=='openTreasure' and T.shakeDuration or a.duration*.3
   if not a.sounded and a.time>=cueTime then
-   a.sounded=true;sound(a.kind=='openTreasure' and 'treasure_open' or 'rest')
+   a.sounded=true;sound(a.kind=='openTreasure' and 'treasure_open' or a.kind=='upgrade' and 'forge' or 'rest')
   end
   if a.time>=a.duration then
    self:cancel()

@@ -9,6 +9,7 @@ local Acts = require("abyss_acts")
 local IntentView = require("abyss_battle_intent_view")
 local RewardOwner = require("abyss_battle_reward_owner")
 local LowCostArt=require('abyss_lowcost_art')
+local BossRelics=require('abyss_boss_relics')
 local M = {}
 local C, L, S = Theme.color, Theme.layout, Theme.space
 local number = require("abyss_numbers").integer
@@ -156,7 +157,28 @@ function M.install(owner, ownership, host, dependencies)
     local intentGeometryOwner={}
     local intentImages=setmetatable({},{__mode='k'})
     local intentTexts=setmetatable({},{__mode='k'})
+    local intentTints=setmetatable({},{__mode='k'})
+    local intentInks=setmetatable({},{__mode='k'})
+    local intentPainted=setmetatable({},{__mode='k'})
     local potionCaptions=setmetatable({},{__mode='k'})
+    local function intentTint(control,tone)
+        local r,g,b,a=tone.r,tone.g,tone.b,math.floor(tone.a or 255)
+        local saved=intentTints[control]
+        if saved and saved.r==r and saved.g==g and saved.b==b and saved.a==a
+            and control.alive~=false and (control.imageColor==nil or control.imageColor==saved.raw) then return end
+        intentTints[control]=nil
+        dependencies.tint(control,tone)
+        intentTints[control]={r=r,g=g,b=b,a=a,raw=control.imageColor}
+    end
+    local function intentInk(control,tone)
+        local r,g,b,a=tone.r,tone.g,tone.b,math.floor(tone.a or 255)
+        local saved=intentInks[control]
+        if saved and saved.r==r and saved.g==g and saved.b==b and saved.a==a
+            and control.alive~=false and (control.fontColor==nil or control.fontColor==saved.raw) then return end
+        intentInks[control]=nil
+        dependencies.ink(control,tone)
+        intentInks[control]={r=r,g=g,b=b,a=a,raw=control.fontColor}
+    end
     local function enemyGeometry(actor)
         return EnemyView.geometry(actor,host.platform.nativeMonsterArtEnabled)
     end
@@ -204,7 +226,7 @@ function M.install(owner, ownership, host, dependencies)
             view:rememberPreview(enemy.id,face)
         end
         -- Dome changes visibility, never the source selected/displayed state.
-        if require('abyss_boss_relics').hidesIntents(owner.run)then face.hidden=true;face.value=''end
+        if BossRelics.hidesIntents(owner.run)then face.hidden=true;face.value=''end
         return face
     end
     local function intentGeometry(portrait,geometry)
@@ -221,7 +243,7 @@ function M.install(owner, ownership, host, dependencies)
         intentSize(icon,glyph,glyph,intentGeometryOwner);intentPosition(icon,x,y,intentGeometryOwner)
         if visible then
             intentPicture(icon,Theme.icon.intent[kind] or Theme.icon.intent.unknown)
-            dependencies.tint(icon,intentTone(alpha,kind))
+            intentTint(icon,intentTone(alpha,kind))
         end
     end
     local function renderIntentValue(box,face,x,y,allowed,alpha)
@@ -238,20 +260,31 @@ function M.install(owner, ownership, host, dependencies)
         local width=math.max(L.intent.valueWidth,utf8.len(text)*L.intent.numberSize)
         intentSize(value,width,L.nativeText.lineHeight,intentGeometryOwner)
         intentPosition(value,x+L.intent.size/2+S.xs+width/2,y,intentGeometryOwner)
-        dependencies.ink(value,intentTone(alpha))
+        intentInk(value,intentTone(alpha))
     end
-    local function renderEnemyIntent(box,face,portrait,geometry,allowed,alpha)
-        local x,y,size=intentGeometry(portrait,geometry)
-        renderIntentIcon(box,face,x,y,size,allowed,alpha)
-        renderIntentBadge(box,face,x,y,size,allowed,alpha,intentGeometryOwner,intentPicture,dependencies.tint)
+    local function sameIntentRender(saved,face,portrait,geometry,allowed,alpha)
+        if not saved then return false end
+        local ix,iy,iw=intentGeometry(portrait,geometry)
+        return saved.kind==face.kind and saved.worldKind==face.worldKind and saved.sourceEnum==face.sourceEnum
+            and saved.worldVisible==face.worldVisible and saved.badge==face.badge and saved.value==face.value
+            and saved.allowed==allowed and saved.alpha==alpha and saved.ix==ix and saved.iy==iy and saved.iw==iw
+    end
+    local function renderEnemyIntent(box,face,portrait,geometry,allowed,alpha,skipIfUnchanged)
+        local ix,iy,iw=intentGeometry(portrait,geometry)
+        if skipIfUnchanged and box.alive~=false and sameIntentRender(intentPainted[box],face,portrait,geometry,allowed,alpha) then return end
+        intentPainted[box]=nil
+        renderIntentIcon(box,face,ix,iy,iw,allowed,alpha)
+        renderIntentBadge(box,face,ix,iy,iw,allowed,alpha,intentGeometryOwner,intentPicture,intentTint)
         for _,name in ipairs({'intentExtra','intentLabel'})do intentVisible(box:GetChild(name),false,intentGeometryOwner)end
-        renderIntentValue(box,face,x,y,allowed,alpha)
+        renderIntentValue(box,face,ix,iy,allowed,alpha)
         local sx,sy=Theme.canvas.base[1]/1920,Theme.canvas.base[2]/1080
         local hit=box:GetChild('intentHit');intentVisible(hit,allowed~=false,intentGeometryOwner)
-        intentPosition(hit,x,y,intentGeometryOwner);intentSize(hit,64*sx,64*sy,intentGeometryOwner)
+        intentPosition(hit,ix,iy,intentGeometryOwner);intentSize(hit,64*sx,64*sy,intentGeometryOwner)
+        intentPainted[box]={kind=face.kind,worldKind=face.worldKind,sourceEnum=face.sourceEnum,
+            worldVisible=face.worldVisible,badge=face.badge,value=face.value,allowed=allowed,alpha=alpha,ix=ix,iy=iy,iw=iw}
     end
     local function enemyIntentAllowed(actor,battle)
-        return not require('abyss_boss_relics').hidesIntents(owner.run) and Actors.isPresent(actor) and not owner.feedback.dying[actor.id]
+        return not BossRelics.hidesIntents(owner.run) and Actors.isPresent(actor) and not owner.feedback.dying[actor.id]
             and not owner.feedback.escaping[actor.id] and battle.player.hp>0
     end
     local function enemyAimProjection(frame)
@@ -313,9 +346,10 @@ function M.install(owner, ownership, host, dependencies)
             local g=enemyGeometry(actor)
             local dying,escaping=owner.feedback.dying[entry.id],owner.feedback.escaping[entry.id]
             host.monsterIntentParticles:update(entry.id,dt,face,g,dying,escaping)
-            renderEnemyIntent(box,face,g.portrait,g,enemyIntentAllowed(actor,battle),
-                host.monsterIntentParticles:alpha(entry.id))
-            host.monsterIntentParticles:paint(box,entry.id,g,enemyIntentAllowed(actor,battle) and face.sourceEnum~='NONE')
+            local allowed=enemyIntentAllowed(actor,battle)
+            renderEnemyIntent(box,face,g.portrait,g,allowed,
+                host.monsterIntentParticles:alpha(entry.id),true)
+            host.monsterIntentParticles:paint(box,entry.id,g,allowed and face.sourceEnum~='NONE')
             else
                 assert(not Actors.isPresent(actor),'active monster intent surface missing: '..entry.id)
             end
@@ -344,10 +378,19 @@ function M.install(owner, ownership, host, dependencies)
             local hovered=x and y and EnemyView.contains(g,x,y)
             local offset
             state.timer,state.alpha,offset=EnemyView.nameStep(state.timer,state.alpha,dt,hovered,nameBlocked(actor),1)
-            local name=box:GetChild('name');showEnemyName(name,owner.active and offset~=nil and state.alpha>0)
-            if offset then
-                name:SetAnchoredPosition(g.nameX-(box:GetChild('portrait').x or 0),g.nameY+offset*g.sourceScale)
-                dependencies.ink(name,{r=C.gold.r,g=C.gold.g,b=C.gold.b,a=math.floor(255*state.alpha)})
+            local name=box:GetChild('name');local nameVisible=owner.active and offset~=nil and state.alpha>0
+            showEnemyName(name,nameVisible)
+            if nameVisible then
+                local nx,ny=g.nameX-(box:GetChild('portrait').x or 0),g.nameY+offset*g.sourceScale
+                local na=math.floor(255*state.alpha)
+                if state.lastX~=nx or state.lastY~=ny or name.alive==false then
+                    name:SetAnchoredPosition(nx,ny)
+                    state.lastX,state.lastY=nx,ny
+                end
+                if state.lastA~=na or name.alive==false then
+                    dependencies.ink(name,{r=C.gold.r,g=C.gold.g,b=C.gold.b,a=na})
+                    state.lastA=na
+                end
             end
         end)
         for id in pairs(ownership.nameStates)do if not wanted[id]then ownership.nameStates[id]=nil end end

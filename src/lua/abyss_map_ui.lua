@@ -138,6 +138,9 @@ local function returnReveal(panel,colour)
     return start,update,cancel
 end
 local function child(control, name) return assert(control:GetChild(name), "missing map UI control " .. name) end
+local function showIf(control, value)
+    if control.visible ~= value then control:SetVisible(value) end
+end
 -- Chapter metadata is presentation context, not permission to enter new content.
 -- Legacy Act 1 intentionally has no act/firstFloor/terminalFloor fields.
 local function chapterFor(map)
@@ -436,7 +439,7 @@ function M.new(root, map, onChoose, clickEvent, options)
             if not active() then return false end
             local dash=i==1 and firstDash or child(control,'routeInk'..i)
             local first,last=math.max(route.a,(i-1)/intervals),math.min(route.b,(i-.32)/intervals)
-            dash:SetVisible(last>first)
+            showIf(dash,last>first)
             if last>first and active() then
                 local sx,sy=M.routePoint(route.x1,route.y1,route.x2,route.y2,first,seed)
                 local ex,ey=M.routePoint(route.x1,route.y1,route.x2,route.y2,last,seed)
@@ -454,23 +457,23 @@ function M.new(root, map, onChoose, clickEvent, options)
         local x1, y1 = position(source)
         local x2, y2 = position(target)
         local padding = math.abs(Theme.layout.map.emeraldIconY)
-        if y2 + padding < Layout.viewport.bottom or y1 - padding > Layout.viewport.top then control:SetVisible(false) return end
+        if y2 + padding < Layout.viewport.bottom or y1 - padding > Layout.viewport.top then showIf(control,false) return end
         local firstDash = control:GetChild('routeInk1')
         local fullLength
         fullLength, x1, y1, x2, y2 = trimRoute(source,target,currentNodeId,firstDash,x1,y1,x2,y2)
-        if not fullLength then control:SetVisible(false) return end
+        if not fullLength then showIf(control,false) return end
         -- Clip real graph segments to viewport, with half-stroke padding.
         -- TASK-4.13: walked > reachable > unreachable stroke weights (STS taken/available/disabled).
         local width = M.pathWidth(taken, reachable)
         local low, high = Layout.viewport.bottom + width / 2, Layout.viewport.top - width / 2
-        if y2 < low or y1 > high then control:SetVisible(false) return end
+        if y2 < low or y1 > high then showIf(control,false) return end
         local a, b = clamp((low - y1) / (y2 - y1), 0, 1), clamp((high - y1) / (y2 - y1), 0, 1)
         local ax, ay = x1 + (x2 - x1) * a, y1 + (y2 - y1) * a
         local bx, by = x1 + (x2 - x1) * b, y1 + (y2 - y1) * b
         local dx, dy = bx - ax, by - ay
-        if dy <= 0 then control:SetVisible(false) return end
+        if dy <= 0 then showIf(control,false) return end
         local x,y=(ax+bx)/2,(ay+by)/2
-        control:SetVisible(true)
+        showIf(control,true)
         if not active() then return end
         control:SetAnchoredPosition(x,y)
         -- TASK-4.13: walked routes are heavier than reachable ones (STS taken edges read first).
@@ -537,7 +540,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         end end
         if not active() then return false end
         boss.finishRoutes(used, active)
-        for i = edge + 1, Layout.maxEdges do if not active() then return false end; at("edge" .. i):SetVisible(false) end
+        for i = edge + 1, Layout.maxEdges do if not active() then return false end; showIf(at("edge" .. i),false) end
         return active()
     end
     local function paintRoomRing(box,state,fx,fit,active)
@@ -553,12 +556,12 @@ function M.new(root, map, onChoose, clickEvent, options)
     local function finishVisibleRoom(i, node, fx, icon, fit, size, active)
         M.paintRoom(fx, active); if not active() then return false end
         icon:SetAnchoredPosition(0,node.hasEmeraldKey and Theme.layout.map.emeraldIconY or 0)
-        child(fx.box,'emeraldLabel'):SetVisible(node.hasEmeraldKey==true); if not active() then return false end
+        showIf(child(fx.box,'emeraldLabel'),node.hasEmeraldKey==true); if not active() then return false end
         local hit = child(fx.box, "hit")
         local hitVisible=boss.placeHit(hit,fx,fit,size); if not active() then return false end
         local clickable = hitVisible and fx.state == "available" and self.navigationEnabled
             and not self.choosing and not scrollAnimation
-        hit:SetVisible(clickable); if not active() then return false end
+        showIf(hit,clickable); if not active() then return false end
         if hitVisible then self.slots[i] = node.id end
         if clickable then self.breathing[#self.breathing + 1] = fx.box end
         return true
@@ -570,7 +573,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         if state ~= "available" then fx.alpha = 1 end
         if not active() or not paintRoomRing(box,state,fx,fit,active) then return false end
         local iconId = fx.boss and Theme.icon.mapBoss[bossName] or Theme.icon.node[node.type]
-        icon:SetVisible(not fit); if not active() then return false end
+        showIf(icon,not fit); if not active() then return false end
         if fit then boss.paint(fit, fx, active) else icon:SetImage(imageSource, iconId) end
         if not active() then return false end
         fx.colour, fx.ink = colour, M.roomInk(node, state, floor)
@@ -596,7 +599,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         else visible=roomVisible(fx,Layout.viewport) end
         fx.visible=visible; self.activeFx[#self.activeFx+1]=fx
         if visible then paintVisibleRoom(i,node,fx,current.floor,bossName,fit,active)
-        elseif fit then child(box,"icon"):SetVisible(false) end
+        elseif fit then showIf(child(box,"icon"),false) end
         return visible
     end
     local function paintMapRoom(i, current, bossName, bossArt, active)
@@ -609,9 +612,9 @@ function M.new(root, map, onChoose, clickEvent, options)
         if not active() then return false end
         if not visible then
             local hit = child(box, 'hit')
-            if node or hit.visible then hit:SetVisible(false); if not active() then return false end end
+            if node or hit.visible then showIf(hit,false); if not active() then return false end end
         end
-        box:SetVisible(visible); return active()
+        showIf(box,visible); return active()
     end
     local function paintMapRooms(current, name, fit, active)
         assert(#current.nodes <= Layout.maxNodes, "map UI node capacity exceeded")

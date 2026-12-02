@@ -1,0 +1,3938 @@
+{
+  "schemaVersion": 1,
+  "coordinateFrame": {
+    "gameplayWidth": 1280,
+    "gameplayHeight": 720,
+    "bleedX": [
+      -400,
+      1680
+    ],
+    "paintWidth": 2080,
+    "simulatorScale": 1.25
+  },
+  "allowedNativeImageIds": [
+    100001,
+    100002,
+    100003,
+    106095,
+    106057,
+    106059
+  ],
+  "scenes": {
+    "act1": {
+      "id": "act1",
+      "act": 1,
+      "titleZh": "暮色风龙废墟",
+      "titleEn": "Twilight Stormterror Ruins",
+      "name": "Golden Act 1 - Twilight Stormterror Ruins (46 primitives)",
+      "canvasId": "pc-16-9",
+      "coordMode": "center",
+      "backgroundColor": "#0c1022",
+      "groundY": 474,
+      "bleedX": [
+        -400,
+        1680
+      ],
+      "primitiveCount": 46,
+      "layers": [
+        {
+          "kind": "image",
+          "name": "SkyBase",
+          "coordMode": "center",
+          "x": 0,
+          "y": 150,
+          "w": 2600,
+          "h": 600,
+          "color": "#272947",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            0,
+            2080,
+            480
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SkyZenithFade",
+          "coordMode": "center",
+          "x": 0,
+          "y": 243.75,
+          "w": 2600,
+          "h": 412.5,
+          "color": "#0a0f24",
+          "opacity": 0.96,
+          "imageId": 106095,
+          "rotation": 180,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            0,
+            2080,
+            330
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SkyHorizonAmber",
+          "coordMode": "center",
+          "x": 0,
+          "y": 28.13,
+          "w": 2600,
+          "h": 356.25,
+          "color": "#c47558",
+          "opacity": 0.8,
+          "imageId": 106095,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            195,
+            2080,
+            285
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SkyHorizonGoldWash",
+          "coordMode": "center",
+          "x": 0,
+          "y": -40.62,
+          "w": 2600,
+          "h": 218.75,
+          "color": "#f0b278",
+          "opacity": 0.52,
+          "imageId": 106095,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            305,
+            2080,
+            175
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "DuskCloudStrataL",
+          "coordMode": "center",
+          "x": -612.5,
+          "y": 263.75,
+          "w": 975,
+          "h": 52.5,
+          "color": "#b9787d",
+          "opacity": 0.2,
+          "imageId": 106057,
+          "rotation": -2,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -240,
+            128,
+            780,
+            42
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "DuskCloudStrataR",
+          "coordMode": "center",
+          "x": 600,
+          "y": 291.25,
+          "w": 900,
+          "h": 47.5,
+          "color": "#a66e7b",
+          "opacity": 0.18,
+          "imageId": 106057,
+          "rotation": 2,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            760,
+            108,
+            720,
+            38
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "WindRiftSoftHalo",
+          "coordMode": "center",
+          "x": 0,
+          "y": 150,
+          "w": 575,
+          "h": 562.5,
+          "color": "#49bfb9",
+          "opacity": 0.11,
+          "imageId": 100002,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            410,
+            15,
+            460,
+            450
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "WindRiftInnerDome",
+          "coordMode": "center",
+          "x": 0,
+          "y": 150,
+          "w": 405,
+          "h": 420,
+          "color": "#6adcd5",
+          "opacity": 0.1,
+          "imageId": 100002,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            478,
+            72,
+            324,
+            336
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "WindRiftBeam",
+          "coordMode": "center",
+          "x": 0,
+          "y": 193.75,
+          "w": 110,
+          "h": 487.5,
+          "color": "#78ece0",
+          "opacity": 0.28,
+          "imageId": 106057,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            596,
+            10,
+            88,
+            390
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "FarRidgeWest",
+          "coordMode": "center",
+          "x": -700,
+          "y": -37.5,
+          "w": 1150,
+          "h": 237.5,
+          "color": "#2a2d45",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -380,
+            295,
+            920,
+            190
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "FarRidgeEast",
+          "coordMode": "center",
+          "x": 737.5,
+          "y": -31.25,
+          "w": 1175,
+          "h": 250,
+          "color": "#262940",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            760,
+            285,
+            940,
+            200
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "FarValleySlope",
+          "coordMode": "center",
+          "x": 0,
+          "y": -62.5,
+          "w": 1150,
+          "h": 187.5,
+          "color": "#363650",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            180,
+            335,
+            920,
+            150
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SpireLowerTier",
+          "coordMode": "center",
+          "x": 0,
+          "y": -65,
+          "w": 410,
+          "h": 115,
+          "color": "#2c2f47",
+          "opacity": 0.96,
+          "imageId": 100002,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            476,
+            366,
+            328,
+            92
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SpireUpperRing",
+          "coordMode": "center",
+          "x": 0,
+          "y": 3.75,
+          "w": 250,
+          "h": 72.5,
+          "color": "#353852",
+          "opacity": 0.96,
+          "imageId": 100002,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            540,
+            328,
+            200,
+            58
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SpireMainTower",
+          "coordMode": "center",
+          "x": 0,
+          "y": 78.75,
+          "w": 75,
+          "h": 262.5,
+          "color": "#23273e",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            610,
+            192,
+            60,
+            210
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SpireTaperCrown",
+          "coordMode": "center",
+          "x": 0,
+          "y": 233.75,
+          "w": 85,
+          "h": 97.5,
+          "color": "#282c45",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": -4,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            606,
+            134,
+            68,
+            78
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SpireBrokenWingL",
+          "coordMode": "center",
+          "x": -63.75,
+          "y": 106.88,
+          "w": 32.5,
+          "h": 181.25,
+          "color": "#2b3048",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 6,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            576,
+            202,
+            26,
+            145
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SpireBrokenWingR",
+          "coordMode": "center",
+          "x": 56.25,
+          "y": 91.88,
+          "w": 27.5,
+          "h": 156.25,
+          "color": "#21253b",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": -8,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            674,
+            224,
+            22,
+            125
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SpireAnemoCore",
+          "coordMode": "center",
+          "x": 0,
+          "y": 159.38,
+          "w": 35,
+          "h": 168.75,
+          "color": "#9bf8ee",
+          "opacity": 0.5,
+          "imageId": 106057,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            626,
+            165,
+            28,
+            135
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftBleedPier",
+          "coordMode": "center",
+          "x": -1160,
+          "y": 75,
+          "w": 105,
+          "h": 450,
+          "color": "#1b1f32",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -330,
+            120,
+            84,
+            360
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftOuterPier",
+          "coordMode": "center",
+          "x": -867.5,
+          "y": 63.75,
+          "w": 95,
+          "h": 427.5,
+          "color": "#22263b",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -92,
+            138,
+            76,
+            342
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftInnerPier",
+          "coordMode": "center",
+          "x": -598.75,
+          "y": 42.5,
+          "w": 72.5,
+          "h": 385,
+          "color": "#282d43",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            132,
+            172,
+            58,
+            308
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftAqueductSpan",
+          "coordMode": "center",
+          "x": -900,
+          "y": 261.25,
+          "w": 700,
+          "h": 47.5,
+          "color": "#202438",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": -1.5,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -360,
+            132,
+            560,
+            38
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftArchHaunchA",
+          "coordMode": "center",
+          "x": -791.25,
+          "y": 221.25,
+          "w": 92.5,
+          "h": 77.5,
+          "color": "#22263b",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 180,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -30,
+            152,
+            74,
+            62
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftArchHaunchB",
+          "coordMode": "center",
+          "x": -637.5,
+          "y": 207.5,
+          "w": 85,
+          "h": 70,
+          "color": "#282d43",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 180,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            96,
+            166,
+            68,
+            56
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftPierWarmRim",
+          "coordMode": "center",
+          "x": -563.75,
+          "y": 46.25,
+          "w": 5,
+          "h": 367.5,
+          "color": "#e9b07e",
+          "opacity": 0.68,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            187,
+            176,
+            4,
+            294
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightInnerPier",
+          "coordMode": "center",
+          "x": 598.75,
+          "y": 45,
+          "w": 72.5,
+          "h": 390,
+          "color": "#262b40",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1090,
+            168,
+            58,
+            312
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightOuterPier",
+          "coordMode": "center",
+          "x": 868.75,
+          "y": 65,
+          "w": 97.5,
+          "h": 430,
+          "color": "#202438",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1296,
+            136,
+            78,
+            344
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightBleedPier",
+          "coordMode": "center",
+          "x": 1165,
+          "y": 76.25,
+          "w": 110,
+          "h": 452.5,
+          "color": "#191d2f",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1528,
+            118,
+            88,
+            362
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightAqueductSpan",
+          "coordMode": "center",
+          "x": 912.5,
+          "y": 261.25,
+          "w": 725,
+          "h": 47.5,
+          "color": "#1e2235",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 1.5,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1080,
+            132,
+            580,
+            38
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightArchHaunchA",
+          "coordMode": "center",
+          "x": 642.5,
+          "y": 210,
+          "w": 85,
+          "h": 70,
+          "color": "#262b40",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 180,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1120,
+            164,
+            68,
+            56
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightArchHaunchB",
+          "coordMode": "center",
+          "x": 801.25,
+          "y": 223.75,
+          "w": 92.5,
+          "h": 77.5,
+          "color": "#202438",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 180,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1244,
+            150,
+            74,
+            62
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightPierWarmRim",
+          "coordMode": "center",
+          "x": 562.5,
+          "y": 48.75,
+          "w": 5,
+          "h": 372.5,
+          "color": "#e9b07e",
+          "opacity": 0.65,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1088,
+            172,
+            4,
+            298
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "HorizonMistVeil",
+          "coordMode": "center",
+          "x": 0,
+          "y": -75,
+          "w": 2600,
+          "h": 145,
+          "color": "#584c63",
+          "opacity": 0.5,
+          "imageId": 106095,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            362,
+            2080,
+            116
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "TerraceStoneBase",
+          "coordMode": "center",
+          "x": 0,
+          "y": -302.5,
+          "w": 2600,
+          "h": 320,
+          "color": "#44414e",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            474,
+            2080,
+            256
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "TerraceAmberBounce",
+          "coordMode": "center",
+          "x": 0,
+          "y": -226.25,
+          "w": 1225,
+          "h": 187.5,
+          "color": "#dc9b6a",
+          "opacity": 0.24,
+          "imageId": 106057,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            150,
+            466,
+            980,
+            150
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamCourse1",
+          "coordMode": "center",
+          "x": 0,
+          "y": -193.75,
+          "w": 2600,
+          "h": 2.5,
+          "color": "#282734",
+          "opacity": 0.5,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            514,
+            2080,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamCourse2",
+          "coordMode": "center",
+          "x": 0,
+          "y": -261.25,
+          "w": 2600,
+          "h": 2.5,
+          "color": "#22222f",
+          "opacity": 0.46,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            568,
+            2080,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamRadL1",
+          "coordMode": "center",
+          "x": -437.5,
+          "y": -298.75,
+          "w": 425,
+          "h": 2.5,
+          "color": "#262633",
+          "opacity": 0.42,
+          "imageId": 100001,
+          "rotation": 38,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            120,
+            598,
+            340,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamRadL2",
+          "coordMode": "center",
+          "x": -135,
+          "y": -298.75,
+          "w": 350,
+          "h": 2.5,
+          "color": "#262633",
+          "opacity": 0.38,
+          "imageId": 100001,
+          "rotation": 66,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            392,
+            598,
+            280,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamRadR1",
+          "coordMode": "center",
+          "x": 135,
+          "y": -298.75,
+          "w": 350,
+          "h": 2.5,
+          "color": "#262633",
+          "opacity": 0.38,
+          "imageId": 100001,
+          "rotation": -66,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            608,
+            598,
+            280,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamRadR2",
+          "coordMode": "center",
+          "x": 437.5,
+          "y": -298.75,
+          "w": 425,
+          "h": 2.5,
+          "color": "#262633",
+          "opacity": 0.42,
+          "imageId": 100001,
+          "rotation": -38,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            820,
+            598,
+            340,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "TerraceRearParapet",
+          "coordMode": "center",
+          "x": 0,
+          "y": -132.5,
+          "w": 2600,
+          "h": 25,
+          "color": "#27293a",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            456,
+            2080,
+            20
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "TerraceWarmRim",
+          "coordMode": "center",
+          "x": 0,
+          "y": -144.37,
+          "w": 2600,
+          "h": 6.25,
+          "color": "#e2ac7c",
+          "opacity": 0.82,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            473,
+            2080,
+            5
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "ForegroundTrayFade",
+          "coordMode": "center",
+          "x": 0,
+          "y": -353.75,
+          "w": 2600,
+          "h": 217.5,
+          "color": "#0e101c",
+          "opacity": 0.88,
+          "imageId": 106095,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            556,
+            2080,
+            174
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "TopHudContrastFade",
+          "coordMode": "center",
+          "x": 0,
+          "y": 392.5,
+          "w": 2600,
+          "h": 115,
+          "color": "#080b18",
+          "opacity": 0.68,
+          "imageId": 106095,
+          "rotation": 180,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            0,
+            2080,
+            92
+          ]
+        }
+      ]
+    },
+    "act2": {
+      "id": "act2",
+      "act": 2,
+      "titleZh": "琥珀暮色璃月露台",
+      "titleEn": "Amber Dusk Liyue Karst Terrace",
+      "name": "Golden Act 2 - Amber Dusk Liyue Karst Terrace (49 primitives)",
+      "canvasId": "pc-16-9",
+      "coordMode": "center",
+      "backgroundColor": "#1a101d",
+      "groundY": 474,
+      "bleedX": [
+        -400,
+        1680
+      ],
+      "primitiveCount": 49,
+      "layers": [
+        {
+          "kind": "image",
+          "name": "SkyBase",
+          "coordMode": "center",
+          "x": 0,
+          "y": 150,
+          "w": 2600,
+          "h": 600,
+          "color": "#4a2632",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            0,
+            2080,
+            480
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SkyZenithPlum",
+          "coordMode": "center",
+          "x": 0,
+          "y": 262.5,
+          "w": 2600,
+          "h": 375,
+          "color": "#1a1122",
+          "opacity": 0.94,
+          "imageId": 106095,
+          "rotation": 180,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            0,
+            2080,
+            300
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SkyCrimsonBand",
+          "coordMode": "center",
+          "x": 0,
+          "y": 106.25,
+          "w": 2600,
+          "h": 325,
+          "color": "#a84438",
+          "opacity": 0.78,
+          "imageId": 106095,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            145,
+            2080,
+            260
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SkyAmberHorizon",
+          "coordMode": "center",
+          "x": 0,
+          "y": -9.37,
+          "w": 2600,
+          "h": 281.25,
+          "color": "#ec984c",
+          "opacity": 0.82,
+          "imageId": 106095,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            255,
+            2080,
+            225
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SunOuterHalo",
+          "coordMode": "center",
+          "x": 0,
+          "y": 115,
+          "w": 625,
+          "h": 600,
+          "color": "#f5a64d",
+          "opacity": 0.13,
+          "imageId": 100002,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            390,
+            28,
+            500,
+            480
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SunMidHalo",
+          "coordMode": "center",
+          "x": 0,
+          "y": 112.5,
+          "w": 412.5,
+          "h": 400,
+          "color": "#fcc46e",
+          "opacity": 0.16,
+          "imageId": 100002,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            475,
+            110,
+            330,
+            320
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SunDisc",
+          "coordMode": "center",
+          "x": 0,
+          "y": 107.5,
+          "w": 240,
+          "h": 240,
+          "color": "#ffe5a8",
+          "opacity": 0.28,
+          "imageId": 100002,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            544,
+            178,
+            192,
+            192
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SunsetCloudL",
+          "coordMode": "center",
+          "x": -562.5,
+          "y": 277.5,
+          "w": 925,
+          "h": 45,
+          "color": "#e89668",
+          "opacity": 0.22,
+          "imageId": 106057,
+          "rotation": -3,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -180,
+            120,
+            740,
+            36
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "SunsetCloudR",
+          "coordMode": "center",
+          "x": 600,
+          "y": 298.75,
+          "w": 950,
+          "h": 47.5,
+          "color": "#e2885c",
+          "opacity": 0.2,
+          "imageId": 106057,
+          "rotation": 2.5,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            740,
+            102,
+            760,
+            38
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "FarKarstW1",
+          "coordMode": "center",
+          "x": -962.5,
+          "y": 32.5,
+          "w": 325,
+          "h": 340,
+          "color": "#6a3d3f",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -260,
+            198,
+            260,
+            272
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "FarKarstW2",
+          "coordMode": "center",
+          "x": -484.37,
+          "y": 23.75,
+          "w": 206.25,
+          "h": 322.5,
+          "color": "#764644",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            170,
+            212,
+            165,
+            258
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "FarKarstE1",
+          "coordMode": "center",
+          "x": 467.5,
+          "y": 32.5,
+          "w": 222.5,
+          "h": 345,
+          "color": "#714242",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            925,
+            196,
+            178,
+            276
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "FarKarstE2",
+          "coordMode": "center",
+          "x": 956.25,
+          "y": 40,
+          "w": 337.5,
+          "h": 355,
+          "color": "#62383c",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1270,
+            186,
+            270,
+            284
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "FarMistBand",
+          "coordMode": "center",
+          "x": 0,
+          "y": -36.25,
+          "w": 2600,
+          "h": 222.5,
+          "color": "#e8a466",
+          "opacity": 0.42,
+          "imageId": 106095,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            300,
+            2080,
+            178
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "MidKarstLeft",
+          "coordMode": "center",
+          "x": -900,
+          "y": -3.75,
+          "w": 700,
+          "h": 292.5,
+          "color": "#3d252b",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -360,
+            246,
+            560,
+            234
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "MidKarstRight",
+          "coordMode": "center",
+          "x": 912.5,
+          "y": 0,
+          "w": 775,
+          "h": 300,
+          "color": "#3a2329",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1060,
+            240,
+            620,
+            240
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "CenterKarstBase",
+          "coordMode": "center",
+          "x": 0,
+          "y": -28.75,
+          "w": 525,
+          "h": 242.5,
+          "color": "#442a2e",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            430,
+            286,
+            420,
+            194
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "PagodaBody",
+          "coordMode": "center",
+          "x": 0,
+          "y": 93.75,
+          "w": 75,
+          "h": 92.5,
+          "color": "#351f24",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            610,
+            248,
+            60,
+            74
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "PagodaEaveLower",
+          "coordMode": "center",
+          "x": 0,
+          "y": 93.75,
+          "w": 170,
+          "h": 27.5,
+          "color": "#2d1a20",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            572,
+            274,
+            136,
+            22
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "PagodaEaveUpper",
+          "coordMode": "center",
+          "x": 0,
+          "y": 136.25,
+          "w": 135,
+          "h": 27.5,
+          "color": "#2b181e",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            586,
+            240,
+            108,
+            22
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "PagodaRoofCrown",
+          "coordMode": "center",
+          "x": 0,
+          "y": 168.75,
+          "w": 100,
+          "h": 47.5,
+          "color": "#28161c",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            600,
+            206,
+            80,
+            38
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "PagodaFinial",
+          "coordMode": "center",
+          "x": 0,
+          "y": 202.5,
+          "w": 7.5,
+          "h": 35,
+          "color": "#f0b868",
+          "opacity": 0.88,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            637,
+            184,
+            6,
+            28
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "PagodaWarmWindow",
+          "coordMode": "center",
+          "x": 0,
+          "y": 103.75,
+          "w": 35,
+          "h": 52.5,
+          "color": "#ffcf74",
+          "opacity": 0.65,
+          "imageId": 106057,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            626,
+            256,
+            28,
+            42
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "MidMistVeil",
+          "coordMode": "center",
+          "x": 0,
+          "y": -71.25,
+          "w": 2600,
+          "h": 152.5,
+          "color": "#7d4a3f",
+          "opacity": 0.48,
+          "imageId": 106095,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            356,
+            2080,
+            122
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftBleedPillar",
+          "coordMode": "center",
+          "x": -1163.75,
+          "y": 35,
+          "w": 97.5,
+          "h": 355,
+          "color": "#24181e",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -330,
+            190,
+            78,
+            284
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftPillarShaft",
+          "coordMode": "center",
+          "x": -635,
+          "y": -28.75,
+          "w": 65,
+          "h": 222.5,
+          "color": "#332328",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            106,
+            294,
+            52,
+            178
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftPillarCap",
+          "coordMode": "center",
+          "x": -635,
+          "y": 87.5,
+          "w": 95,
+          "h": 20,
+          "color": "#483033",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            94,
+            282,
+            76,
+            16
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftLanternRoof",
+          "coordMode": "center",
+          "x": -635,
+          "y": 131.25,
+          "w": 80,
+          "h": 27.5,
+          "color": "#2d1c22",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            100,
+            244,
+            64,
+            22
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftLanternCore",
+          "coordMode": "center",
+          "x": -635,
+          "y": 108.75,
+          "w": 35,
+          "h": 27.5,
+          "color": "#ffd47e",
+          "opacity": 0.92,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            118,
+            262,
+            28,
+            22
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftLanternGlow",
+          "coordMode": "center",
+          "x": -635,
+          "y": 106.25,
+          "w": 175,
+          "h": 162.5,
+          "color": "#ffaa44",
+          "opacity": 0.42,
+          "imageId": 106057,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            62,
+            210,
+            140,
+            130
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightBleedPillar",
+          "coordMode": "center",
+          "x": 1163.75,
+          "y": 35,
+          "w": 97.5,
+          "h": 355,
+          "color": "#22161c",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1532,
+            190,
+            78,
+            284
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightPillarShaft",
+          "coordMode": "center",
+          "x": 635,
+          "y": -28.75,
+          "w": 65,
+          "h": 222.5,
+          "color": "#312126",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1122,
+            294,
+            52,
+            178
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightPillarCap",
+          "coordMode": "center",
+          "x": 635,
+          "y": 87.5,
+          "w": 95,
+          "h": 20,
+          "color": "#462e31",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1110,
+            282,
+            76,
+            16
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightLanternRoof",
+          "coordMode": "center",
+          "x": 635,
+          "y": 131.25,
+          "w": 80,
+          "h": 27.5,
+          "color": "#2b1a20",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1116,
+            244,
+            64,
+            22
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightLanternCore",
+          "coordMode": "center",
+          "x": 635,
+          "y": 108.75,
+          "w": 35,
+          "h": 27.5,
+          "color": "#ffd47e",
+          "opacity": 0.92,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1134,
+            262,
+            28,
+            22
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightLanternGlow",
+          "coordMode": "center",
+          "x": 635,
+          "y": 106.25,
+          "w": 175,
+          "h": 162.5,
+          "color": "#ffaa44",
+          "opacity": 0.42,
+          "imageId": 106057,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1078,
+            210,
+            140,
+            130
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "BalustradeRailTop",
+          "coordMode": "center",
+          "x": 0,
+          "y": -72.5,
+          "w": 2600,
+          "h": 15,
+          "color": "#493334",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            412,
+            2080,
+            12
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "TerraceStoneBase",
+          "coordMode": "center",
+          "x": 0,
+          "y": -302.5,
+          "w": 2600,
+          "h": 320,
+          "color": "#4a3d3b",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            474,
+            2080,
+            256
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "TerraceSunsetBounce",
+          "coordMode": "center",
+          "x": 0,
+          "y": -223.75,
+          "w": 1200,
+          "h": 192.5,
+          "color": "#f0a65c",
+          "opacity": 0.25,
+          "imageId": 106057,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            160,
+            462,
+            960,
+            154
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamCourse1",
+          "coordMode": "center",
+          "x": 0,
+          "y": -196.25,
+          "w": 2600,
+          "h": 2.5,
+          "color": "#2c2324",
+          "opacity": 0.5,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            516,
+            2080,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamCourse2",
+          "coordMode": "center",
+          "x": 0,
+          "y": -263.75,
+          "w": 2600,
+          "h": 2.5,
+          "color": "#251d1f",
+          "opacity": 0.46,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            570,
+            2080,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamRadL1",
+          "coordMode": "center",
+          "x": -437.5,
+          "y": -298.75,
+          "w": 425,
+          "h": 2.5,
+          "color": "#2a2123",
+          "opacity": 0.42,
+          "imageId": 100001,
+          "rotation": 38,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            120,
+            598,
+            340,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamRadL2",
+          "coordMode": "center",
+          "x": -135,
+          "y": -298.75,
+          "w": 350,
+          "h": 2.5,
+          "color": "#2a2123",
+          "opacity": 0.38,
+          "imageId": 100001,
+          "rotation": 66,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            392,
+            598,
+            280,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamRadR1",
+          "coordMode": "center",
+          "x": 135,
+          "y": -298.75,
+          "w": 350,
+          "h": 2.5,
+          "color": "#2a2123",
+          "opacity": 0.38,
+          "imageId": 100001,
+          "rotation": -66,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            608,
+            598,
+            280,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamRadR2",
+          "coordMode": "center",
+          "x": 437.5,
+          "y": -298.75,
+          "w": 425,
+          "h": 2.5,
+          "color": "#2a2123",
+          "opacity": 0.42,
+          "imageId": 100001,
+          "rotation": -38,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            820,
+            598,
+            340,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "TerraceRearParapet",
+          "coordMode": "center",
+          "x": 0,
+          "y": -130,
+          "w": 2600,
+          "h": 30,
+          "color": "#2d2024",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            452,
+            2080,
+            24
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "TerraceGoldRim",
+          "coordMode": "center",
+          "x": 0,
+          "y": -144.37,
+          "w": 2600,
+          "h": 6.25,
+          "color": "#f2b86d",
+          "opacity": 0.86,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            473,
+            2080,
+            5
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "ForegroundTrayFade",
+          "coordMode": "center",
+          "x": 0,
+          "y": -353.75,
+          "w": 2600,
+          "h": 217.5,
+          "color": "#140e12",
+          "opacity": 0.88,
+          "imageId": 106095,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            556,
+            2080,
+            174
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "TopHudContrastFade",
+          "coordMode": "center",
+          "x": 0,
+          "y": 392.5,
+          "w": 2600,
+          "h": 115,
+          "color": "#100a14",
+          "opacity": 0.72,
+          "imageId": 106095,
+          "rotation": 180,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            0,
+            2080,
+            92
+          ]
+        }
+      ]
+    },
+    "act3": {
+      "id": "act3",
+      "act": 3,
+      "titleZh": "渊下黑曜地脉殿",
+      "titleEn": "Abyssal Obsidian Ley-Line Cavern",
+      "name": "Golden Act 3 - Abyssal Obsidian Ley-Line Cavern (48 primitives)",
+      "canvasId": "pc-16-9",
+      "coordMode": "center",
+      "backgroundColor": "#090a18",
+      "groundY": 474,
+      "bleedX": [
+        -400,
+        1680
+      ],
+      "primitiveCount": 48,
+      "layers": [
+        {
+          "kind": "image",
+          "name": "CavernBase",
+          "coordMode": "center",
+          "x": 0,
+          "y": 150,
+          "w": 2600,
+          "h": 600,
+          "color": "#161430",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            0,
+            2080,
+            480
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "CavernZenithVoid",
+          "coordMode": "center",
+          "x": 0,
+          "y": 256.25,
+          "w": 2600,
+          "h": 387.5,
+          "color": "#070816",
+          "opacity": 0.96,
+          "imageId": 106095,
+          "rotation": 180,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            0,
+            2080,
+            310
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "CavernHorizonViolet",
+          "coordMode": "center",
+          "x": 0,
+          "y": 12.5,
+          "w": 2600,
+          "h": 325,
+          "color": "#3a2564",
+          "opacity": 0.68,
+          "imageId": 106095,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            220,
+            2080,
+            260
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeyOuterHalo",
+          "coordMode": "center",
+          "x": 0,
+          "y": 112.5,
+          "w": 725,
+          "h": 700,
+          "color": "#6a46d4",
+          "opacity": 0.13,
+          "imageId": 100002,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            350,
+            -10,
+            580,
+            560
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeyMidHalo",
+          "coordMode": "center",
+          "x": 0,
+          "y": 132.5,
+          "w": 525,
+          "h": 500,
+          "color": "#3ca0d8",
+          "opacity": 0.14,
+          "imageId": 100002,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            430,
+            54,
+            420,
+            400
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeyInnerHalo",
+          "coordMode": "center",
+          "x": 0,
+          "y": 135,
+          "w": 340,
+          "h": 335,
+          "color": "#4be4f6",
+          "opacity": 0.14,
+          "imageId": 100002,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            504,
+            118,
+            272,
+            268
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "CavernVaultArchL",
+          "coordMode": "center",
+          "x": -837.5,
+          "y": 318.75,
+          "w": 925,
+          "h": 287.5,
+          "color": "#0c0d1f",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 180,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            -10,
+            740,
+            230
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "CavernVaultArchR",
+          "coordMode": "center",
+          "x": 837.5,
+          "y": 318.75,
+          "w": 925,
+          "h": 287.5,
+          "color": "#0c0d1f",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 180,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            940,
+            -10,
+            740,
+            230
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "CavernDeepVignette",
+          "coordMode": "center",
+          "x": 0,
+          "y": 153.75,
+          "w": 2600,
+          "h": 592.5,
+          "color": "#080918",
+          "opacity": 0.28,
+          "imageId": 106059,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            0,
+            2080,
+            474
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeyDistantCragL",
+          "coordMode": "center",
+          "x": -600,
+          "y": -31.25,
+          "w": 950,
+          "h": 237.5,
+          "color": "#191834",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -220,
+            290,
+            760,
+            190
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeyDistantCragR",
+          "coordMode": "center",
+          "x": 600,
+          "y": -28.75,
+          "w": 950,
+          "h": 242.5,
+          "color": "#181732",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            740,
+            286,
+            760,
+            194
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeyAltarBase",
+          "coordMode": "center",
+          "x": 0,
+          "y": -96.25,
+          "w": 425,
+          "h": 102.5,
+          "color": "#1d1b3b",
+          "opacity": 1,
+          "imageId": 100002,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            470,
+            396,
+            340,
+            82
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "ArcaneRingOuter",
+          "coordMode": "center",
+          "x": 0,
+          "y": 165,
+          "w": 475,
+          "h": 135,
+          "color": "#4be4f5",
+          "opacity": 0.28,
+          "imageId": 100002,
+          "rotation": -8,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            450,
+            174,
+            380,
+            108
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "ArcaneRingOuterCut",
+          "coordMode": "center",
+          "x": 0,
+          "y": 165,
+          "w": 435,
+          "h": 120,
+          "color": "#1a183c",
+          "opacity": 0.42,
+          "imageId": 100002,
+          "rotation": -8,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            466,
+            180,
+            348,
+            96
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "ArcaneRingInner",
+          "coordMode": "center",
+          "x": 0,
+          "y": 137.5,
+          "w": 315,
+          "h": 90,
+          "color": "#9e6cff",
+          "opacity": 0.38,
+          "imageId": 100002,
+          "rotation": 11,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            514,
+            214,
+            252,
+            72
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "ArcaneRingInnerCut",
+          "coordMode": "center",
+          "x": 0,
+          "y": 137.5,
+          "w": 285,
+          "h": 77.5,
+          "color": "#1c1942",
+          "opacity": 0.36,
+          "imageId": 100002,
+          "rotation": 11,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            526,
+            219,
+            228,
+            62
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeyBeamHalo",
+          "coordMode": "center",
+          "x": 0,
+          "y": 153.75,
+          "w": 135,
+          "h": 567.5,
+          "color": "#3ae4f6",
+          "opacity": 0.42,
+          "imageId": 106057,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            586,
+            10,
+            108,
+            454
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeyBeamCore",
+          "coordMode": "center",
+          "x": 0,
+          "y": 153.75,
+          "w": 35,
+          "h": 552.5,
+          "color": "#cdfbff",
+          "opacity": 0.8,
+          "imageId": 106057,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            626,
+            16,
+            28,
+            442
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "FloatingShardL",
+          "coordMode": "center",
+          "x": -218.75,
+          "y": 260,
+          "w": 27.5,
+          "h": 60,
+          "color": "#2b2858",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": 16,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            454,
+            128,
+            22,
+            48
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "FloatingShardR",
+          "coordMode": "center",
+          "x": 217.5,
+          "y": 250,
+          "w": 25,
+          "h": 55,
+          "color": "#292652",
+          "opacity": 1,
+          "imageId": 100003,
+          "rotation": -18,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            804,
+            138,
+            20,
+            44
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftBleedMonolith",
+          "coordMode": "center",
+          "x": -1171.25,
+          "y": 91.25,
+          "w": 157.5,
+          "h": 477.5,
+          "color": "#0f1022",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 4,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -360,
+            96,
+            126,
+            382
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftOuterMonolith",
+          "coordMode": "center",
+          "x": -862.5,
+          "y": 70,
+          "w": 120,
+          "h": 440,
+          "color": "#14152b",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 6,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -98,
+            128,
+            96,
+            352
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftInnerMonolith",
+          "coordMode": "center",
+          "x": -600,
+          "y": 42.5,
+          "w": 90,
+          "h": 385,
+          "color": "#1b1d38",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 8,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            124,
+            172,
+            72,
+            308
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftInnerBevel",
+          "coordMode": "center",
+          "x": -597.5,
+          "y": 241.25,
+          "w": 87.5,
+          "h": 32.5,
+          "color": "#232648",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 8,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            127,
+            154,
+            70,
+            26
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftOuterRimCyan",
+          "coordMode": "center",
+          "x": -800,
+          "y": 72.5,
+          "w": 5,
+          "h": 415,
+          "color": "#4ae8f8",
+          "opacity": 0.48,
+          "imageId": 100001,
+          "rotation": 6,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -2,
+            136,
+            4,
+            332
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftInnerRimCyan",
+          "coordMode": "center",
+          "x": -555,
+          "y": 46.25,
+          "w": 5,
+          "h": 367.5,
+          "color": "#5cf2ff",
+          "opacity": 0.82,
+          "imageId": 100001,
+          "rotation": 8,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            194,
+            176,
+            4,
+            294
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "LeftRuneNode",
+          "coordMode": "center",
+          "x": -605,
+          "y": 101.25,
+          "w": 20,
+          "h": 57.5,
+          "color": "#4be8fa",
+          "opacity": 0.56,
+          "imageId": 106057,
+          "rotation": 8,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            148,
+            256,
+            16,
+            46
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightInnerMonolith",
+          "coordMode": "center",
+          "x": 600,
+          "y": 42.5,
+          "w": 90,
+          "h": 385,
+          "color": "#1a1c36",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": -8,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1084,
+            172,
+            72,
+            308
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightInnerBevel",
+          "coordMode": "center",
+          "x": 597.5,
+          "y": 241.25,
+          "w": 87.5,
+          "h": 32.5,
+          "color": "#222546",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": -8,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1083,
+            154,
+            70,
+            26
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightOuterMonolith",
+          "coordMode": "center",
+          "x": 862.5,
+          "y": 70,
+          "w": 120,
+          "h": 440,
+          "color": "#131429",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": -6,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1282,
+            128,
+            96,
+            352
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightBleedMonolith",
+          "coordMode": "center",
+          "x": 1171.25,
+          "y": 91.25,
+          "w": 157.5,
+          "h": 477.5,
+          "color": "#0e0f20",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": -4,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1514,
+            96,
+            126,
+            382
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightInnerRimCyan",
+          "coordMode": "center",
+          "x": 555,
+          "y": 46.25,
+          "w": 5,
+          "h": 367.5,
+          "color": "#5cf2ff",
+          "opacity": 0.82,
+          "imageId": 100001,
+          "rotation": -8,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1082,
+            176,
+            4,
+            294
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightOuterRimCyan",
+          "coordMode": "center",
+          "x": 802.5,
+          "y": 72.5,
+          "w": 5,
+          "h": 415,
+          "color": "#4ae8f8",
+          "opacity": 0.48,
+          "imageId": 100001,
+          "rotation": -6,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1280,
+            136,
+            4,
+            332
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "RightRuneNode",
+          "coordMode": "center",
+          "x": 605,
+          "y": 101.25,
+          "w": 20,
+          "h": 57.5,
+          "color": "#4be8fa",
+          "opacity": 0.56,
+          "imageId": 106057,
+          "rotation": -8,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            1116,
+            256,
+            16,
+            46
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "AbyssalMistVeil",
+          "coordMode": "center",
+          "x": 0,
+          "y": -81.25,
+          "w": 2600,
+          "h": 132.5,
+          "color": "#392868",
+          "opacity": 0.52,
+          "imageId": 106095,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            372,
+            2080,
+            106
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "ObsidianFloorBase",
+          "coordMode": "center",
+          "x": 0,
+          "y": -302.5,
+          "w": 2600,
+          "h": 320,
+          "color": "#23243b",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            474,
+            2080,
+            256
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "ObsidianCyanReflection",
+          "coordMode": "center",
+          "x": 0,
+          "y": -238.75,
+          "w": 825,
+          "h": 207.5,
+          "color": "#32cde8",
+          "opacity": 0.24,
+          "imageId": 106057,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            310,
+            468,
+            660,
+            166
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "ObsidianVioletSheen",
+          "coordMode": "center",
+          "x": 0,
+          "y": -250,
+          "w": 1400,
+          "h": 180,
+          "color": "#6b48c8",
+          "opacity": 0.16,
+          "imageId": 106057,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            80,
+            488,
+            1120,
+            144
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamCourse1",
+          "coordMode": "center",
+          "x": 0,
+          "y": -193.75,
+          "w": 2600,
+          "h": 2.5,
+          "color": "#131426",
+          "opacity": 0.58,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            514,
+            2080,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamCourse2",
+          "coordMode": "center",
+          "x": 0,
+          "y": -261.25,
+          "w": 2600,
+          "h": 2.5,
+          "color": "#101122",
+          "opacity": 0.54,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            568,
+            2080,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamRadL1",
+          "coordMode": "center",
+          "x": -437.5,
+          "y": -298.75,
+          "w": 425,
+          "h": 2.5,
+          "color": "#14162a",
+          "opacity": 0.5,
+          "imageId": 100001,
+          "rotation": 38,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            120,
+            598,
+            340,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamRadL2",
+          "coordMode": "center",
+          "x": -135,
+          "y": -298.75,
+          "w": 350,
+          "h": 2.5,
+          "color": "#14162a",
+          "opacity": 0.45,
+          "imageId": 100001,
+          "rotation": 66,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            392,
+            598,
+            280,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamRadR1",
+          "coordMode": "center",
+          "x": 135,
+          "y": -298.75,
+          "w": 350,
+          "h": 2.5,
+          "color": "#14162a",
+          "opacity": 0.45,
+          "imageId": 100001,
+          "rotation": -66,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            608,
+            598,
+            280,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "StoneSeamRadR2",
+          "coordMode": "center",
+          "x": 437.5,
+          "y": -298.75,
+          "w": 425,
+          "h": 2.5,
+          "color": "#14162a",
+          "opacity": 0.5,
+          "imageId": 100001,
+          "rotation": -38,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            820,
+            598,
+            340,
+            2
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "ObsidianRearParapet",
+          "coordMode": "center",
+          "x": 0,
+          "y": -132.5,
+          "w": 2600,
+          "h": 25,
+          "color": "#14152c",
+          "opacity": 1,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            456,
+            2080,
+            20
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "ObsidianCyanRim",
+          "coordMode": "center",
+          "x": 0,
+          "y": -143.75,
+          "w": 2600,
+          "h": 5,
+          "color": "#5ceeff",
+          "opacity": 0.76,
+          "imageId": 100001,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            473,
+            2080,
+            4
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "ForegroundTrayFade",
+          "coordMode": "center",
+          "x": 0,
+          "y": -353.75,
+          "w": 2600,
+          "h": 217.5,
+          "color": "#080914",
+          "opacity": 0.9,
+          "imageId": 106095,
+          "rotation": 0,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            556,
+            2080,
+            174
+          ]
+        },
+        {
+          "kind": "image",
+          "name": "TopHudContrastFade",
+          "coordMode": "center",
+          "x": 0,
+          "y": 392.5,
+          "w": 2600,
+          "h": 115,
+          "color": "#050610",
+          "opacity": 0.72,
+          "imageId": 106095,
+          "rotation": 180,
+          "scale": [
+            1,
+            1
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "gameplayBox": [
+            -400,
+            0,
+            2080,
+            92
+          ]
+        }
+      ]
+    }
+  }
+}

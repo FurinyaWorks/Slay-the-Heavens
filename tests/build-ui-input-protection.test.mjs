@@ -170,7 +170,7 @@ test('UI CLI protects the imported module-relative theme when working in a diffe
   assert.deepEqual(readdirSync(join(cwd, 'out')), ['abyss_ui_templates.lua']);
 }));
 
-for(const input of [...backgroundInputs,...readyArtInputs,...portraitInputs])test(`UI background output cannot overwrite frozen runtime input ${input}`,()=>fixture(root=>{
+for(const input of [...backgroundInputs,...readyArtSourceInputs(),...portraitInputs])test(`UI background output cannot overwrite frozen runtime input ${input}`,()=>fixture(root=>{
  const source=join(root,input),before=readFileSync(source);linkSync(source,join(root,'out/abyss_menu_background_asset.lua'));
  assert.throws(()=>build(root),/Output must not overwrite an input file/);assert.deepEqual(readFileSync(source),before);
  assert.deepEqual(readdirSync(join(root,'out')),['abyss_menu_background_asset.lua']);

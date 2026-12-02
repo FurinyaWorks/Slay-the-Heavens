@@ -1,6 +1,7 @@
 -- Native selection presentation. All numbers and deck entries come from loadouts.
 local Theme=require('abyss_theme')
 local Select=require('abyss_character_select')
+local Viewport=require('abyss_viewport')
 local number=require('abyss_numbers').integer
 local Motion=require('abyss_character_entrance')
 local M={}
@@ -166,6 +167,19 @@ local function paintPublished(panel,details,state,platform,motion,info,originalS
     local enabled=info~=nil and state:canConfirm()
     if confirm.interactable~=enabled then confirm.interactable=enabled end
     if confirm.raycastTarget~=enabled then confirm.raycastTarget=enabled end
+end
+function M.applyAspect(panel,width,height)
+    if not panel or panel.alive==false then return end
+    local framing=Viewport.characterSelectFraming(width,height)
+    local details=panel:GetChild('details')
+    local portraits=details and details:GetChild('portraits')
+    if portraits and portraits.alive~=false then
+        portraits:SetLocalScale(framing.portraitScale,framing.portraitScale,1)
+        portraits:SetAnchoredPosition(framing.portraitOffsetX,framing.portraitOffsetY)
+    end
+    local edge=panel:GetChild('edgePeriphery')
+    if edge and edge.alive~=false then visible(edge,framing.showEdgePeriphery) end
+    return framing
 end
 function M.render(panel,state,platform,published,motion)
     local info=state.info

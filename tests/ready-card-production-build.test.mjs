@@ -12,10 +12,11 @@ test('explicit cards opt-in production UI contains empty runtime artwork holders
   const lua=readFileSync(join(dir,'abyss_presentation.lua'),'utf8');assert.equal((lua.match(/\["runtime"\]=true/g)??[]).length,0,'ordinary rule/text presentation must not eagerly load artwork');
   const assets=readFileSync(join(dir,'abyss_ready_card_assets.lua'),'utf8');
   assert.equal((assets.match(/\["runtime"\]=true/g)??[]).length,75);
-  assert.equal((assets.match(/\["rectangleEncoding"\]=/g)??[]).length,72);
-  assert.equal((assets.match(/\["path"\]=/g)??[]).length,6534);
+  assert.equal((assets.match(/\["renderProfile"\]="geo-icon-v1"/g)??[]).length,75);
+  assert.equal((assets.match(/\["usesMask"\]=true/g)??[]).length,75);
   assert(templates.some(t=>t.name==='AbyssReadyCardImage'));assert(templates.some(t=>t.name==='AbyssReadyCardGroup'));
-  assert.match(readFileSync(join(dir,'abyss_ready_card_binding.lua'),'utf8'),/imageTemplateIndex=0/);
+  assert(templates.some(t=>t.name==='AbyssReadyCardHalfImage'));
+  assert.match(readFileSync(join(dir,'abyss_ready_card_binding.lua'),'utf8'),/imageTemplateIndex=0.*halfImageTemplateIndex=0/);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test('native production manifest maps the ready-art binding module',async()=>{

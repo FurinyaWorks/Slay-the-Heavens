@@ -152,6 +152,16 @@ local function writeImageType(control,kind,platform)
     control.imageType=imageType
     assert(control.imageType==imageType,'native image type rejected')
 end
+local function writeNativeMask(control,slot,platform)
+    if slot.halfMask==nil then return end
+    control.enableMask=slot.halfMask
+    if slot.halfMask then
+        assert(platform.imageFillRight~=nil,'horizontal mask direction unavailable')
+        assert(control:SetFillHorizontal(platform.imageFillRight,.5)~=false,'native horizontal fill rejected')
+    else
+        assert(control:SetFillUnused()~=false,'native fill clear rejected')
+    end
+end
 local function writeNativeSlot(control,slot,platform)
     if platform.compactRectangles then
         if slot.image~=100001 then writeImageType(control,'stretch',platform)end
@@ -171,6 +181,7 @@ local function writeNativeSlot(control,slot,platform)
     assert(control:SetLocalRotation(slot.rotation[1],slot.rotation[2],slot.rotation[3])~=false,'native XYZ rotation rejected')
     control:SetAnchoredPosition(slot.position[1],slot.position[2])
     control.imageColor=platform.color(slot.colour[1],slot.colour[2],slot.colour[3],slot.colour[4])
+    writeNativeMask(control,slot,platform)
     control:SetVisible(true)
 end
 local function writeStaticNativeArt(box,pool,definition,metadata,platform,fallback)

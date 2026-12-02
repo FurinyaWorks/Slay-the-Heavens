@@ -50,6 +50,7 @@ for(let mask=0;mask<32;mask++)test(`independent category build ${mask.toString(2
  assert.equal(actorNodes.filter(node=>node.name==='monsterArt').length,artFeatures.monsters?1:0);
  assert.equal(templates.some(t=>t.name==='AbyssOfficialBackgroundImage'),artFeatures.menuBackground);
  assert.equal(templates.some(t=>t.name==='AbyssReadyCardImage'),artFeatures.cards||artFeatures.menuBackground||artFeatures.selectionAvatar||artFeatures.battlePortrait);
+ assert.equal(templates.some(t=>t.name==='AbyssReadyCardHalfImage'),artFeatures.cards);
  const cards=readFileSync(join(dir,'abyss_ready_card_assets.lua'),'utf8'),portraits=readFileSync(join(dir,'abyss_traveler_portrait_assets.lua'),'utf8');
  assert.equal((cards.match(/\["runtime"\]=true/g)??[]).length,artFeatures.cards?75:0);
  assert.equal(/\bavatar96=/.test(portraits),artFeatures.selectionAvatar);
@@ -59,7 +60,7 @@ for(let mask=0;mask<32;mask++)test(`independent category build ${mask.toString(2
  if(!artFeatures.monsters)assert(monsterData.length<256,'disabled monster payload must be a stub');
  const inputs=sourceInputs(process.cwd(),{artFeatures}).map(r=>r.path);
  assert.equal(inputs.includes('data/presentation/native-monster-art.json'),artFeatures.monsters,'monster registry is a gated payload input');
- assert.equal(inputs.some(p=>p.includes('runtime-candidate/rectangles.json')),artFeatures.cards);
+ assert.equal(inputs.includes('data/art/traveler-geo-card-icons.json'),artFeatures.cards);
  assert.equal(inputs.some(p=>p.endsWith('background_data.lua')),artFeatures.menuBackground);
  assert.equal(inputs.some(p=>p.endsWith('avatar96/runtime-no-snapshot.lua')),artFeatures.selectionAvatar);
  assert.equal(inputs.some(p=>p.endsWith('battle133/runtime-no-snapshot.lua')),artFeatures.battlePortrait);

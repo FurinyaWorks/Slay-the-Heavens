@@ -1,4 +1,37 @@
+import {readFileSync} from 'node:fs';
 import {nativeShape} from './v25-battle-scene.mjs';
+
+const goldenScenesPath = new URL('../data/art/chapter-battle-scenes-golden.json', import.meta.url);
+let goldenScenesCache;
+function loadGoldenScenes() {
+  if (!goldenScenesCache) {
+    goldenScenesCache = JSON.parse(readFileSync(goldenScenesPath, 'utf8'));
+  }
+  return goldenScenesCache;
+}
+
+function goldenLayerImage(layer, scale) {
+  const s = scale || 1.25;
+  const colour = String(layer.color || '#FFFFFF').toUpperCase();
+  const [px, py] = layer.pivot ?? [.5, .5];
+  const [sx, sy] = layer.scale ?? [1, 1];
+  const image = {
+    name: layer.name,
+    kind: 'image',
+    image: layer.imageId,
+    // Keep CandidateBattleScene at position [0, 22] for Collector Throne alignment;
+    // offset golden 1280x720 centered Y by -22 so world screen Y stays exact.
+    position: [Math.round((layer.x / s) * 1000) / 1000, Math.round((layer.y / s - 22) * 1000) / 1000],
+    size: [Math.round((layer.w / s) * 1000) / 1000, Math.round((layer.h / s) * 1000) / 1000],
+    pivot: [px, py],
+    scale: [sx, sy],
+    rotation: layer.rotation ?? 0,
+    colour,
+    opacity: layer.opacity ?? 1,
+  };
+  if (layer.fill) image.fill = structuredClone(layer.fill);
+  return image;
+}
 
 // Coordinates share the 1280×720 gameplay frame. Paint extends to x=-400…1680
 // so visual-only mobile bleed can be filled without widening touch targets.
@@ -198,20 +231,20 @@ export function collectorThrone(theme) {
 const group = (name, children) =>
   ({name, kind: 'container', position: [0, 0], size: [paintWidth, sceneHeight], children});
 
-// nativeShape uses a 676-unit design frame. Align its top with the top of
-// the 720-unit gameplay frame, including the area behind the HUD.
+// Golden 3-act battle scenes (46–49 native primitives per act) with full 21:9 bleed.
+// Keeps CandidateBattleScene at position [0, 22] so Collector Throne stays aligned.
 export function candidateBattleScene(act, theme, {contactTrial = false} = {}) {
-  const authored = act === 1 ? basaltSealApproach() : act === 2 ? jadeAqueductGallery() : null;
-  if (!authored) throw Error('Expected act 1 or 2');
-  if (contactTrial) authored.at(-1)[1].push(light('MeasuredHeroContact',
-    [277, groundY - 4, 86, 10], '#18151A', .2));
-  const layers = authored.map(([name, shapes]) => {
-    const images = shapes.flatMap(shape => nativeShape(shape, theme, {earSelection: 'balanced'}));
-    const children = images.length <= 60 ? images : Array.from({length: Math.ceil(images.length / 60)},
-      (_, index) => group('Batch' + index, images.slice(index * 60, (index + 1) * 60)));
-    return group(name, children);
-  });
-  return {...group('CandidateBattleScene', layers), position: [0, 22]};
+  const golden = loadGoldenScenes();
+  const entry = golden.scenes?.['act' + act];
+  if (!entry) throw Error('Expected act 1, 2 or 3');
+  const scale = golden.coordinateFrame?.simulatorScale ?? 1.25;
+  const images = entry.layers.map(layer => goldenLayerImage(layer, scale));
+  if (contactTrial) {
+    images.push(...nativeShape(light('MeasuredHeroContact', [277, groundY - 4, 86, 10], '#18151A', .2), theme, {earSelection: 'balanced'}));
+  }
+  const children = images.length <= 60 ? images : Array.from({length: Math.ceil(images.length / 60)},
+    (_, index) => group('Batch' + index, images.slice(index * 60, (index + 1) * 60)));
+  return {...group('CandidateBattleScene', [group('GoldenAct' + act, children)]), position: [0, 22]};
 }
 
 export function controlCount(node) {

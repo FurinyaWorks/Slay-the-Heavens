@@ -227,15 +227,23 @@ function M.onEngineDestroy()
     end
     order={};createdLastUpdate=0
 end
+local function validTemplateIndex(index)
+    return type(index)=='number' and index>0 and index%1==0
+end
+local function validateConfigureTemplates(value)
+    assert(type(value.instantiate)=='function' and type(value.destroy)=='function','native art creation API missing')
+    for _,key in ipairs({'imageTemplateIndex','containerTemplateIndex'})do
+        assert(validTemplateIndex(value[key]),'native art templateIndex missing')
+    end
+    local half=value.halfImageTemplateIndex
+    if half~=nil then
+        assert(validTemplateIndex(half) and half~=value.imageTemplateIndex and half~=value.containerTemplateIndex,
+            'native art halfImageTemplateIndex invalid')
+    end
+end
 function M.configure(value)
     presentationPage=nil;leasePage=nil
-    if value then
-        assert(type(value.instantiate)=='function' and type(value.destroy)=='function','native art creation API missing')
-        for _,key in ipairs({'imageTemplateIndex','containerTemplateIndex'})do
-            local index=value[key]
-            assert(type(index)=='number' and index>0 and index%1==0,'native art templateIndex missing')
-        end
-    end
+    if value then validateConfigureTemplates(value) end
     -- Set first: a newer configure invoked by cleanup must not be overwritten.
     api=value;M.clear()
 end
@@ -261,6 +269,37 @@ local function rectangleBounds(data,count)
     end
     return true
 end
+local function finiteNumber(v)
+    return type(v)=='number' and v==v and math.abs(v)<math.huge
+end
+local function iconRowNumbersValid(r)
+    if type(r)~='table' or #r~=21 then return false end
+    for i=1,21 do if not finiteNumber(r[i]) then return false end end
+    return true
+end
+local function iconRowValid(r)
+    if not iconRowNumbersValid(r) then return false end
+    local img=r[1]
+    if img~=100001 and img~=100002 and img~=100003 then return false end
+    if r[4]<=0 or r[5]<=0 or r[4]>200 or r[5]>160 then return false end
+    if r[21]~=0 and not (r[21]==1 and img==100003) then return false end
+    return math.abs(r[19])<=78 and math.abs(r[20])<=78 and r[19]*r[20]==0
+end
+local function iconDrawing(rows)
+    if type(rows)~='table' or #rows<1 or #rows>MAX_SLOTS then return false end
+    local masked=false
+    for i=1,#rows do
+        if not iconRowValid(rows[i]) then return false end
+        if rows[i][21]==1 then masked=true end
+    end
+    return {rows=rows,count=#rows,usesMask=masked}
+end
+local function decodeIconRow(r)
+    return {image=r[1],imageType='basic',position={r[2],r[3]},size={r[4],r[5]},
+        pivot={r[6],r[7]},anchorMin={r[8],r[9]},anchorMax={r[10],r[11]},
+        scale={r[12],r[13]},rotation={r[19],r[20],r[14]},
+        colour={r[15],r[16],r[17],r[18]},halfMask=r[21]==1}
+end
 local function drawing(metadata)
     if drawings[metadata]~=nil then return drawings[metadata]end
     local result=false
@@ -268,6 +307,8 @@ local function drawing(metadata)
         if rectangleHeader(metadata) and rectangleBounds(metadata.rectangles,metadata.rectangleCount)then
             result={rectangles=metadata.rectangles,count=metadata.rectangleCount}
         end
+    elseif metadata.rows~=nil then
+        result=iconDrawing(metadata.rows)
     elseif type(metadata.slots)=='table' and #metadata.slots>=1 and #metadata.slots<=MAX_SLOTS then
         result={slots=metadata.slots,count=#metadata.slots}
     end
@@ -275,12 +316,19 @@ local function drawing(metadata)
 end
 local function drawingSlot(data,index)
     if data.slots then return data.slots[index]end
+    if data.rows then return decodeIconRow(data.rows[index])end
     local x,y,w,h=rectangleGeometry(data.rectangles,index)
     local offset=(index-1)*14
     local function channel(first)return tonumber(data.rectangles:sub(offset+first,offset+first+1),16)end
     return {image=100001,imageType='stretch',position={x+w/2-72,32-y-h/2},size={w,h},
         anchorMin=center,anchorMax=center,pivot=center,scale=unit,rotation=zero,
         colour={channel(9),channel(11),channel(13),255}}
+end
+local function resolveDrawing(metadata)
+    local data=drawing(metadata)
+    if not data then return nil,'native art drawing rejected' end
+    if data.usesMask and not api.halfImageTemplateIndex then return nil,'native art half-mask template missing' end
+    return data
 end
 function M.request(box,pool,metadata,platform,fallback,identity,writeSlot)
     if clearing or not api then return false,'native art runtime not configured' end
@@ -292,13 +340,14 @@ function M.request(box,pool,metadata,platform,fallback,identity,writeSlot)
         if not previous.failed and operationDepth==0 then work(previous,function()visibility(previous,previous.ready==true)end)end
         return current(previous) and previous.ready==true,previous.reason
     end
-    local data=drawing(metadata)
-    if not data then M.release(box,fallback,pool);return false,'native art drawing rejected' end
+    local data,rejectReason=resolveDrawing(metadata)
+    if not data then M.release(box,fallback,pool);return false,rejectReason end
     if previous then cancel(previous)end
     local record={box=box,pool=pool,metadata=metadata,platform=platform,fallback=fallback,identity=identity,page=presentationPage,
         generation=generation,groups={},controls={},drawing=data,writeSlot=writeSlot,destroy=api.destroy,
         intent=claim(box,pool,fallback),
-        instantiate=api.instantiate,imageTemplateIndex=api.imageTemplateIndex,containerTemplateIndex=api.containerTemplateIndex}
+        instantiate=api.instantiate,imageTemplateIndex=api.imageTemplateIndex,
+        halfImageTemplateIndex=api.halfImageTemplateIndex,containerTemplateIndex=api.containerTemplateIndex}
     records[box]=record;order[#order+1]=record
     -- Register the replacement before cleanup callbacks can issue a newer request.
     if previous then cleanup(previous)end
@@ -314,17 +363,22 @@ local function makeGroup(record)
     call(record,control,'SetSizeDelta',144,64);call(record,control,'SetLocalScale',1,1,1);call(record,control,'SetLocalRotation',0,0,0)
     call(record,control,'SetAnchoredPosition',0,0);call(record,control,'SetVisible',true)
 end
+local function slotTemplateIndex(record,slot)
+    if slot.halfMask then return assert(record.halfImageTemplateIndex,'native half-mask template missing')end
+    return record.imageTemplateIndex
+end
 local function advance(record)
     check(record)
     local index=#record.controls+1
     if index%60==1 and #record.groups<math.ceil(index/60)then makeGroup(record);return end
     local group=record.groups[#record.groups]
-    local control=assert(record.instantiate(record.imageTemplateIndex,group.control),'native image creation failed')
+    local slot=drawingSlot(record.drawing,index)
+    local control=assert(record.instantiate(slotTemplateIndex(record,slot),group.control),'native image creation failed')
     group.count=group.count+1;record.controls[index]=control
     check(record)
     -- Image controls do not expose CursorArea.raycastTarget on the native client.
     local guarded=guardedControl(record,control)
-    local result=record.writeSlot(guarded,drawingSlot(record.drawing,index),guardedPlatform(record))
+    local result=record.writeSlot(guarded,slot,guardedPlatform(record))
     check(record);assert(result~=false,'native slot writer rejected')
     if index==record.drawing.count then
         visibility(record,true);check(record);record.ready=true

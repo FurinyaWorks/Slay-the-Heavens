@@ -175,7 +175,16 @@ local function setActive(control, active)
     end
 end
 local contactStyle = {heavy='slash_heavy', melee='slash_light', projectile='lightning', poison='dark', dot='dark'}
-local cardImpact = {bash='blunt', bludgeon='blunt', cold_snap='frost', ball_lightning='lightning', doom_and_gloom='dark'}
+local cardImpact = {
+    bash='blunt', bludgeon='blunt', heavy_blade='blunt', uppercut='blunt', body_slam='blunt',
+    iron_wave='blunt', dropkick='blunt', pummel='blunt', clothesline='blunt',
+    cleave='slash_heavy', whirlwind='slash_heavy', immolate='slash_heavy', carnage='slash_heavy',
+    fiend_fire='slash_heavy', reaper='slash_heavy', feed='slash_heavy', sever_soul='slash_heavy',
+    cold_snap='frost', blizzard='frost', glacier='frost', chill='frost', coolheaded='frost',
+    ball_lightning='lightning', zap='lightning', tempest='lightning', thunder_strike='lightning',
+    electrodynamics='lightning', beam_cell='lightning', sunder='lightning', hyperbeam='lightning',
+    doom_and_gloom='dark', darkness='dark', meteor_strike='dark', rip_and_tear='slash_heavy',
+}
 local function pooledContact(vfx, d, style, x, y, broken)
     local damage, blocked = d.amount or 0, d.blocked or 0
     local cardId = style.context and style.context.cardId
@@ -209,7 +218,9 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
             return pooledContact(vfx, d, style, x, y, broken), true
         end
         if kind == 'heal' or kind == 'block' then
-            vfx:spawnNumber(x, y, '+' .. n(d.amount), kind == 'heal' and 'heal' or 'block_gain')
+            local styleKey = kind == 'heal' and 'heal' or 'block_gain'
+            vfx:spawnImpact(x, y, styleKey)
+            vfx:spawnNumber(x, y, '+' .. n(d.amount), styleKey)
             return 0, true
         end
         return 0, false

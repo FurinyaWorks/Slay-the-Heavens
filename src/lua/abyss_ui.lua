@@ -297,11 +297,18 @@ function OnStart()
                 if type(binding)~='table' or binding.enabled~=true
                     or not boundIndex(binding.imageTemplateIndex) or not boundIndex(binding.containerTemplateIndex) then return nil end
                 local assets = require("abyss_ready_card_assets")
+                local half = binding.halfImageTemplateIndex
+                if type(assets)=='table' then
+                    for _,asset in pairs(assets)do
+                        if type(asset)=='table' and asset.usesMask==true and not boundIndex(half) then return nil end
+                    end
+                end
                 local runtime = require("abyss_card_art_runtime")
                 -- Validate/bind first, so missing payload cannot enable creation.
                 require("abyss_card_display").bindNativeAssets(Presentation, assets)
                 runtime.configure({instantiate=game.InstantiateClientUIControl,destroy=game.DestroyClientUIControl,
-                    imageTemplateIndex=binding.imageTemplateIndex,containerTemplateIndex=binding.containerTemplateIndex})
+                    imageTemplateIndex=binding.imageTemplateIndex,containerTemplateIndex=binding.containerTemplateIndex,
+                    halfImageTemplateIndex=boundIndex(half) and half or nil})
                 return runtime
             end)
         end

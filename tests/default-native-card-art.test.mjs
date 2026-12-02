@@ -39,7 +39,8 @@ test('explicit cards opt-in UI build keeps all75 assets lazy and all card contex
   assert.equal(result.status,0,result.stderr);
   const assets=readFileSync(join(directory,'abyss_ready_card_assets.lua'),'utf8');
   assert.equal((assets.match(/\["runtime"\]=true/g)??[]).length,75);
-  assert.equal((assets.match(/\["rectangleEncoding"\]=/g)??[]).length,72);
+  assert.equal((assets.match(/\["renderProfile"\]="geo-icon-v1"/g)??[]).length,75);
+  assert.equal((assets.match(/\["usesMask"\]=true/g)??[]).length,75);
   const holders=[];
   function visit(node){if(node.name==='artSamples')holders.push(node);for(const child of node.children??node.controls??[])visit(child);}
   const game=JSON.parse(readFileSync(join(directory,'game-ui.json'))),templates=JSON.parse(readFileSync(join(directory,'game-ui-templates.json')));

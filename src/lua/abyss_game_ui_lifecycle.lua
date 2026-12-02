@@ -1,5 +1,6 @@
 local M = {}
 local PageReveal=require('abyss_page_reveal')
+local CharacterSelectView=require('abyss_character_select_view')
 function M.pageMaterialsReady(platform,page)
     local owner=page=='menuPanel' and platform.titleMaterial or page=='battlePanel' and platform.rewardMaterial
     if not owner then return true end
@@ -69,6 +70,8 @@ function M.resize(self,owner)
             self.battleUI:resize(width, height)
             self.mapUI:resize(width, height)
             self.nodeUI:resize(width, height)
+            local charPanel=self.root and self.root:GetChild('characterPanel')
+            if charPanel then CharacterSelectView.applyAspect(charPanel, width, height) end
             if closed then self:refresh()end
         end
 end

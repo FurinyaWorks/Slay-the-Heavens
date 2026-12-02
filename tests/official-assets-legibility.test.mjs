@@ -230,16 +230,18 @@ test('chapter artwork publishes a single bounded pool for the official stage',()
  assert(Object.values(contact.footprints).every(footprints=>footprints.length<=2));
  assert(!child(battle,'v25BattleScene')&&!child(battle,'lowpolyScene'));
  assert.equal(children(battle)[0],scene,'scene paints behind battle interaction');
- assert.equal(children(scene).length,5);
+ assert.equal(children(scene).length,2);
  assert(children(scene).every(batch=>children(batch).length<=60));
- assert.equal(all(scene).length,256);
- assert.deepEqual(plan.rows.slice(0,2).map(rows=>rows.filter(Boolean).length),[229,249]);
+ assert.equal(all(scene).length,78);
+ assert.deepEqual(plan.rows.slice(0,2).map(rows=>rows.filter(Boolean).length),[46,49]);
+ assert.deepEqual(plan.actRows.map(rows=>rows.filter(Boolean).length),[46,49,48]);
  const slots=all(scene).filter(node=>node.kind==='image');
- assert.equal(slots.length,250);
- assert.equal(slots.filter(node=>node.visible===false).length,21);
+ assert.equal(slots.length,75);
+ assert.equal(slots.filter(node=>node.visible===false).length,29);
  assert.equal(plan.rows.length,3);
  assert(plan.rows.every(rows=>rows.length===slots.length));
- for(const rows of plan.rows)for(const [i,row]of rows.entries()){
+ assert(plan.actRows.every(rows=>rows.length===slots.length));
+ for(const rows of [...plan.rows, ...plan.actRows])for(const [i,row]of rows.entries()){
   if(row)assert.equal(row[0]>100006,slots[i].image>100006,'one renderer family per native slot');
  }
  const changed=plan.rows[2].filter((row,i)=>JSON.stringify(row)!==JSON.stringify(plan.rows[1][i]));

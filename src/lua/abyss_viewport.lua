@@ -102,6 +102,31 @@ function M.pileLayout(panel)
     return { extraWidth = extraWidth, point = point }
 end
 
+-- Aspect-aware framing for character selection, decoupled from quality tier.
+-- Guarantees uniform portrait scale (no stretching), uncropped face/head,
+-- unobstructed controls, and periphery culling on narrower viewports.
+function M.characterSelectFraming(width, height)
+    local frame = M.measure(width or baseWidth, height or baseHeight, false)
+    local logicalW, logicalH = frame.input[3], frame.input[4]
+    local ratio = logicalW / logicalH
+    local extraW = math.max(0, logicalW - baseWidth)
+    local mode = ratio >= 1.95 and 'ultrawide' or ratio < 1.60 and 'compact' or 'standard'
+    local portraitOffsetX = mode == 'ultrawide' and math.min(90, extraW * 0.18)
+        or mode == 'compact' and -24 or 0
+    local portraitScale = mode == 'compact' and 0.94 or 1.0
+    return {
+        mode = mode,
+        ratio = ratio,
+        logicalWidth = logicalW,
+        logicalHeight = logicalH,
+        portraitScale = portraitScale,
+        portraitOffsetX = portraitOffsetX,
+        portraitOffsetY = 0,
+        showEdgePeriphery = mode ~= 'compact',
+        backdropWidth = math.max(baseWidth, logicalW),
+    }
+end
+
 function M.apply(root, width, height, mobile)
     local frame = M.measure(width, height, mobile)
     local stage = assert(root:GetChild("stage"), "missing stage")

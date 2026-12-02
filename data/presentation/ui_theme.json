@@ -2807,7 +2807,7 @@
         "popScale": 1.25,
         "rowStagger": 0.07,
         "restDuration": 1.2,
-        "forgeDuration": 0.24,
+        "forgeDuration": 0.6,
         "sparkCount": 8,
         "sparkRadius": 160,
         "sparkSize": 8

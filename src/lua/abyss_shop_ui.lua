@@ -5,6 +5,7 @@ local Shop = require('abyss_shop')
 local Purge = require('abyss_purge_candidates')
 local Theme = require("abyss_theme")
 local CardSkin = require('abyss_card_skin')
+local PotionText = require('abyss_potion_text')
 local number = require("abyss_numbers").integer
 local C = Theme.color
 local removalInk = Theme.layout.nativeNode.shop.referenceRemovalInk or C.text
@@ -85,7 +86,7 @@ function M.new(controller, ui)
         return shortfall(offer.price)
     end
 
-    local function potionText(id) return require('abyss_potion_text').describe(self.run,id) end
+    local function potionText(id) return PotionText.describe(self.run,id) end
 
     local function writeMissingCard(box, offer)
         box:GetChild('name').text=(offer.color=='colorless' and '无色' or '')..(rarityNames[offer.rarity] or '')..'牌 · 缺口'

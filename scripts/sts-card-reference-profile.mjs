@@ -151,20 +151,8 @@ const powerLandmarks=[
 export function cardTierGeometry(tier) {
  if(!['A','B','C'].includes(tier))throw Error('Unsupported native card face tier '+tier);
  const geometry=structuredClone(stsReferenceRuntimeGeometry);
- if(tier==='A'){
-  const loops=powerLandmarks.map((ids,k)=>ids.map(i=>stsTypeFrameReference.power[k?'inner':'points'][i]));
-  const ring=loops.flatMap(points=>[...points,points[0]]);
-  const root=referenceGeometry('frame',ring,'#FFFFFF',stsAngerReference.contours.frame.offset);
-  const rows=[];
-  function collect(node){
-   if(node.kind==='image')rows.push({position:node.position,size:node.size,rotation:node.rotation,scale:node.scale});
-   else node.children.forEach(collect);
-  }
-  collect(root);geometry.frameProfiles.power=rows;
- }else {
-  Object.assign(geometry,compactFrameProfiles(tier));
-  geometry.wellCapacity=peakProfiles(geometry.wellProfiles);
- }
+ Object.assign(geometry,compactFrameProfiles(tier));
+ geometry.wellCapacity=peakProfiles(geometry.wellProfiles);
  geometry.frameCapacity=peakProfiles(geometry.frameProfiles);geometry.cardFaceTier=tier;
  return geometry;
 }
@@ -212,13 +200,13 @@ export function buildStsSharedCardChrome(theme){
    body.children=body.children.filter(n=>n!==inner);
    body.children[0]=sourceRect('bodyFit',[300,420],[592,828],m.outer);
   }
-  if(tier!=='B')body.children=body.children.flatMap(part=>part.children?flattenMaterial(part):[part]);
+  body.children=body.children.flatMap(part=>part.children?flattenMaterial(part):[part]);
  }
  const centre=g.costEllipse.centre.map((n,i)=>n+c.cost.offset[i]);
  const cost={name:'costMaterial',kind:'container',position:[0,0],size:[150,210],children:[
   sourceRect('rim',centre,g.costEllipse.radii.map(n=>n*2),tokens.cost.rim,100002),
   sourceRect('field',centre,[116,116],tokens.cost.face,100002),sourceRect('light',centre,[88,88],tokens.cost.light,100002)]};
- const banner=tier==='C'?compactBanner(r):buildReferenceBannerStrips(r,tier==='A'?{front:6,left:7,right:7}:tier==='B'?{front:12,left:16,right:16}:undefined);banner.name='banner';
+ const banner=tier?compactBanner(r,tier):buildReferenceBannerStrips(r);banner.name='banner';
  if(tier==='C')banner.children=banner.children.flatMap(part=>part.children?flattenMaterial(part):[part]);
  const profiles=geometry.frameProfiles;
  const capacity=Math.max(...Object.values(profiles).map(items=>items.length));

@@ -118,42 +118,62 @@ function sharedPaintSlots(first, second) {
   return slots;
 }
 
-function collectorPaintSlots(gallery, theme) {
-  const throne = collectorThrone(theme);
-  let next = 0;
-  const slots = gallery.map(image => {
-    if (next === throne.length || !image || !/^(WestBreak|EastBreak|WestNearDebris|EastNearDebris)/.test(image.name)) return image;
-    const piece = throne[next++];
-    if (isBasicShape(piece) !== isBasicShape(image)) throw Error('Collector throne renderer family differs');
-    return piece;
-  });
-  if (next !== throne.length) throw Error('Collector throne exceeds the gallery decoration slots');
+// Align N scene image lists by renderer family (basic shape vs stretch sprite)
+// while preserving exact back-to-front paint order in every act.
+function alignPaintSlots(lists) {
+  const cursors = lists.map(() => 0);
+  const slots = [];
+  const familyOf = img => isBasicShape(img) ? 'basic' : 'stretch';
+  while (cursors.some((cursor, i) => cursor < lists[i].length)) {
+    const counts = {basic: 0, stretch: 0};
+    for (let i = 0; i < lists.length; i++) {
+      if (cursors[i] < lists[i].length) counts[familyOf(lists[i][cursors[i]])]++;
+    }
+    const chosen = counts.basic >= counts.stretch ? 'basic' : 'stretch';
+    const row = lists.map((list, i) => {
+      if (cursors[i] < list.length && familyOf(list[cursors[i]]) === chosen) {
+        return list[cursors[i]++];
+      }
+      return undefined;
+    });
+    slots.push(row);
+  }
   return slots;
 }
 
 export function chapterBattleScenes(theme) {
-  const scenes = [candidateBattleScene(1, theme), candidateBattleScene(2, theme)];
-  const paintSlots = sharedPaintSlots(images(scenes[0]), images(scenes[1]));
+  const act1Images = images(candidateBattleScene(1, theme));
+  const act2Images = images(candidateBattleScene(2, theme));
+  const act3Images = images(candidateBattleScene(3, theme));
+  const act2CollectorImages = [...act2Images, ...collectorThrone(theme)];
+  const paintSlots = alignPaintSlots([act1Images, act2Images, act2CollectorImages, act3Images]);
   const slotCount = paintSlots.length;
   const batchCount = Math.ceil(slotCount / batchSize);
   if (slotCount + batchCount + 1 > backgroundCapacity)
     throw Error('Chapter scene exceeds existing background control budget');
 
   // Act I is authored at build time and requires no runtime setter burst at
-  // startup. All slots are pre-sized once; the other act reuses those slots.
+  // startup. All slots are pre-sized once; Acts II/III and Collector reuse them.
   const batches = Array.from({length: batchCount}, (_, batch) => ({
     name: 'paintBatch' + (batch + 1), kind: 'container', position: [0, 0], size: [paintWidth, sceneHeight],
     children: Array.from({length: Math.min(batchSize, slotCount - batch * batchSize)}, (_, offset) => {
       const index = batch * batchSize + offset;
-      const [first, second] = paintSlots[index];
-      const image = first ?? second;
+      const group = paintSlots[index];
+      const first = group[0];
+      const image = group.find(Boolean);
       return {...image, ...(!isBasicShape(image) ? {imageType: 'stretch'} : {}),
         name: 'paintSlot' + (index + 1), visible: !!first};
     }),
   }));
-  const scene = {...scenes[0], name: chapterBattleSceneHost, children: batches};
-  const [actOne, gallery] = [0, 1].map(act => paintSlots.map(pair => pair[act]));
-  return {scene, rows: [actOne, gallery, collectorPaintSlots(gallery, theme)].map(paintRows), slotCount, batchSize};
+  const scene = {...candidateBattleScene(1, theme), name: chapterBattleSceneHost, children: batches};
+  const [actOne, actTwo, actTwoCollector, actThree] = [0, 1, 2, 3].map(idx => paintRows(paintSlots.map(row => row[idx])));
+  return {
+    scene,
+    rows: [actOne, actTwo, actTwoCollector],
+    actRows: [actOne, actTwo, actThree],
+    slotCount,
+    batchSize,
+  };
 }
 
 export function applyChapterBattleScene(layout, chapterScenes, theme) {

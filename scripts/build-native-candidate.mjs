@@ -7,7 +7,8 @@ import {attachLowCostArt} from './lowcost-art.mjs';
 import {monsterSourceInputs,prepareMonsterArt,monsterActorTemplate,monsterActorTiers,monsterPowerTemplateName,monsterActorTemplateName,monsterActorBindingModule,bindMonsterActorTemplates,monsterActorInventory,monsterArtPayloadSource} from './monster-art.mjs';
 import {resolveArtFeatures,artFeatureArgs,artFeatureBuildArgs,artFeatureReceipt,artFeaturesSource,artFeatureModule,withCandidateArtDefaults} from './art-features.mjs';
 import {portraitSourceInputs,portraitRuntimeInputs,lowpolySelectPath,portraitModule,bindPortraitTemplates,portraitRuntimeInventory} from './official-portraits.mjs';
-import {readyArtSourceInputs,readyArtImageTemplate,readyArtGroupTemplate,bindReadyArtTemplates,readyArtRuntimeInventory} from './art/ready-card-runtime.mjs';
+import {readyArtSourceInputs,readyArtImageTemplate,readyArtGroupTemplate,readyArtHalfImageTemplate,bindReadyArtTemplates,readyArtRuntimeInventory} from './art/ready-card-runtime.mjs';
+import {travelerGeoCardIconsPath} from './art/traveler-geo-card-icons.mjs';
 import { backgroundInputs, backgroundModule, backgroundTemplate, bindBackgroundTemplate, backgroundRuntimeInventory } from './official-background.mjs';
 import { readFileSync, readdirSync, mkdirSync, writeFileSync, copyFileSync, constants, existsSync } from 'node:fs';
 import { resolve, join, relative } from 'node:path';
@@ -54,7 +55,7 @@ export function sourceInputs(root,{artFeatures,nativeCardArt,readyCardArt,lightw
   function walk(dir) {
     for(const entry of readdirSync(join(root,dir),{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))) {
       const name=`${dir}/${entry.name}`;
-      if(name==='data/presentation/native-monster-art.json'&&(!flags.monsters||refinedReleaseMonsterArt)||name===refinedReleaseMonsterRegistry&&!refinedReleaseMonsterArt)continue;
+      if(name==='data/presentation/native-monster-art.json'&&(!flags.monsters||refinedReleaseMonsterArt)||name===refinedReleaseMonsterRegistry&&!refinedReleaseMonsterArt||name===travelerGeoCardIconsPath)continue;
       if(entry.isDirectory())walk(name);
       else if(/\.(lua|json|mjs|py)$/.test(name))files.push(name);
     }
@@ -197,7 +198,7 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
     if(!modules.has('abyss_ui'))throw new Error('Missing entry module abyss_ui');
     const dynamicCards=flags.cards&&!art,portraits=flags.selectionAvatar||flags.battlePortrait;
     const sharedTemplates=flags.cards||portraits||flags.menuBackground||!!v25Cards||!!v25Masks;
-    const blockedTemplates=[...(!flags.menuBackground?[backgroundTemplate]:[]),...(!sharedTemplates?[readyArtImageTemplate]:[])];
+    const blockedTemplates=[...(!flags.menuBackground?[backgroundTemplate]:[]),...(!sharedTemplates?[readyArtImageTemplate]:[]),...(!dynamicCards?[readyArtHalfImageTemplate]:[])];
     if(templates.some(template=>blockedTemplates.includes(template.name)))throw Error('Disabled artwork must not register templates');
     const blockedHosts=[...(!flags.monsters?['monsterArt','monsterSamples']:[]),...(!flags.cards?['artSamples']:[]),...(!flags.menuBackground?['officialBackground','lowpolyScene']:[]),...(!flags.selectionAvatar?['officialAvatar']:[]),...(!flags.battlePortrait?['officialFigure']:[])];
     function rejectDisabledHosts(node){
@@ -245,6 +246,8 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
 
     if(sharedTemplates)for(const name of [readyArtImageTemplate,readyArtGroupTemplate])
       if(templates.filter(t=>t.name===name).length!==1)throw Error('Ready artwork requires exactly one '+name+' template');
+    if(dynamicCards&&templates.filter(t=>t.name===readyArtHalfImageTemplate).length!==1)
+      throw Error('Ready card artwork requires exactly one '+readyArtHalfImageTemplate+' template');
     for(const name of [monsterActorTemplateName,monsterPowerTemplateName,readyArtGroupTemplate])
       if(templates.filter(t=>t.name===name).length!==1)throw Error('Monster actors require exactly one '+name+' template');
     if(flags.menuBackground&&templates.filter(template=>template.name===backgroundTemplate).length!==1)
@@ -285,6 +288,7 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
       if(template.name===monsterPowerTemplateName)monsterPowerTemplate=result;
       if(template.name===readyArtImageTemplate)readyTemplates.image=result;
       if(template.name===readyArtGroupTemplate)readyTemplates.group=result;
+      if(template.name===readyArtHalfImageTemplate)readyTemplates.halfCard=result;
       if(template.name===selectionHalfTemplate)readyTemplates.half=result;
       if(template.name===backgroundTemplate) {
         if(!modules.has(backgroundModule))throw Error('Official background template has no runtime module');
@@ -337,8 +341,9 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
     if(readyTemplates.image||readyTemplates.group){
       if(dynamicCards){
         if(!modules.has('abyss_ready_card_binding'))throw Error('Ready card art templates lack binding module');
-        bindReadyArtTemplates(generated,readyTemplates,{enabled:true});
+        bindReadyArtTemplates(generated,{image:readyTemplates.image,group:readyTemplates.group,half:readyTemplates.halfCard},{enabled:true});
         receipt.readyCardArt={...readyArtRuntimeInventory(generated),imageTemplateIndex:readyTemplates.image.templateIndex,containerTemplateIndex:readyTemplates.group.templateIndex,
+          halfImageTemplateIndex:readyTemplates.halfCard.templateIndex,
           enabled:true,inputs:readyArtSourceInputs(root).map(path=>fileRecord(join(root,path),root))};
       }
       if(portraits||flags.cards||flags.menuBackground){

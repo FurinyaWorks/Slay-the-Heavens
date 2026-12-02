@@ -28,9 +28,9 @@ const child = (node, name) => (node.children ?? node.controls ?? []).find(c => c
 const count = node => all(node).length;
 
 const tierCounts = {
-  A: [234, 82, 44, 37, 22],
-  B: [141, 16, 24, 33, 19],
-  C: [93, 11, 9, 18, 6],
+  A: [132, 18, 12, 31, 22],
+  B: [118, 13, 11, 26, 19],
+  C: [85, 9, 9, 12, 6],
 };
 
 for (const [tier, expected] of Object.entries(tierCounts)) {

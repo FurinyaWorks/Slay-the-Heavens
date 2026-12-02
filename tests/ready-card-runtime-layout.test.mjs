@@ -45,11 +45,11 @@ test('candidate binding needs two real positive template indices and records the
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ready-art-binding-'));
  try{
   assert.throws(()=>m.bindReadyArtTemplates(dir,{image:100001}),/template/);
-  m.bindReadyArtTemplates(dir,{image:{templateIndex:1101},group:{templateIndex:1102}});
+  m.bindReadyArtTemplates(dir,{image:{templateIndex:1101},group:{templateIndex:1102},half:{templateIndex:1103}});
   const source=fs.readFileSync(path.join(dir,m.readyArtModule),'utf8');
-  assert.match(source,/imageTemplateIndex=1101/);assert.match(source,/containerTemplateIndex=1102/);
+  assert.match(source,/imageTemplateIndex=1101/);assert.match(source,/containerTemplateIndex=1102/);assert.match(source,/halfImageTemplateIndex=1103/);
   assert.equal(m.readyArtRuntimeInventory().maxLivePools,10);
-  assert.equal(m.readyArtRuntimeInventory().peakDynamicControls,27020);
+  assert.equal(m.readyArtRuntimeInventory().peakDynamicControls,600);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 
