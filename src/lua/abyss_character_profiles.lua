@@ -108,6 +108,11 @@ function M.available(id)
     if id=="watcher" then return require("abyss_watcher_cards").launchUnavailable~=true end
     return false
 end
+function M.extraClasses()
+    local out={}
+    for _,id in ipairs({"silent","defect","watcher"}) do if M.available(id) then out[#out+1]=id end end
+    return out
+end
 function M.prepare(data,id)
     local spec=specs[id]
     assert(id=="ironclad" or spec,"unknown experimental character")

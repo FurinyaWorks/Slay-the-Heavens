@@ -19,14 +19,9 @@ local function component(id)
  end
  return loaded.data,loaded.profile
 end
-local function extraClasses()
- local out={}
- for _,id in ipairs({'silent','defect','watcher'})do if Profiles.available(id)then out[#out+1]=id end end
- return out
-end
 local function components()
  local compiled={}
- for _,id in ipairs(extraClasses())do compiled[id]=component(id)end
+ for _,id in ipairs({'silent','defect','watcher'})do if not Profiles.available or Profiles.available(id)then compiled[id]=component(id)end end
  return compiled
 end
 local function carrier(data)
@@ -76,13 +71,13 @@ local words={id=true,sourceId=true,sts_name=true,name=true,color=true,text=true,
 local function authoredCards()
  if not foreignCards then
   foreignCards,foreignMetadata,ruleKeys={},{},{target=true,runNativeABI=true}
-  for _,id in ipairs(extraClasses())do
+  for _,id in ipairs({'silent','defect','watcher'})do if not Profiles.available or Profiles.available(id)then
    local provider=components()[id];local facts=metadata(provider)
    for _,c in ipairs(provider.cards.cards)do if regular(c)then
     foreignCards[c.id]=c;foreignMetadata[c.id]=facts[c.id]
     for k in pairs(c)do if not words[k]then ruleKeys[k]=true end end
    end end
-  end
+  end end
  end
  return foreignCards,foreignMetadata
 end
@@ -321,7 +316,7 @@ function M.prepare(source,selected,character,owned)
  local overrides=validateCallerCards(source,character,authored)
  local providers={ironclad=red(source)}
  local constants=components()
- local activeExtra=extraClasses()
+ local activeExtra=Profiles.extraClasses()
  for _,id in ipairs(activeExtra)do
   providers[id]=character==id and out or constants[id]
  end
