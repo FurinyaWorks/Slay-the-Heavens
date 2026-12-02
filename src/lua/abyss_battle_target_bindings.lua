@@ -94,12 +94,18 @@ function M.install(owner, ownership, host, dependencies)
                 if not x then return fallback end
                 return dependencies.enemyTargetAt(battle,x,y)
             end
+            local function clearCardAim(token)
+                if token and owner.cardAim == token then owner.cardAim = nil; owner:render() end
+            end
             local function commitEnemy(event,battle,entry,released,potion)
                 local fallback=entry.index
                 if released then fallback=released.aimSlot end
                 local target=targetAt(event,battle,fallback)
                 local current=target and battle.enemies[target]
-                if not Actors.isActive(current) or released and released.aimActor~=current then return false end
+                if not Actors.isActive(current) or released and released.aimActor~=current then
+                    clearCardAim(released)
+                    return false
+                end
                 owner.target=target
                 if potion then return owner:commitPotion(potion.slot,target) end
                 return owner:playSelected(target)
@@ -134,9 +140,10 @@ function M.install(owner, ownership, host, dependencies)
                     released = input.released or input.held
                     if not released or released.touch ~= (event and event.touchId) then return end
                     input.held, input.released = nil, nil
-                    if not dependencies.enemyReady(released) then return end
+                    if not dependencies.enemyReady(released) then clearCardAim(released); return end
                 end
                 if not dependencies.consumeReleasedDragClick(event) and not owner.suppressClick and not owner.gesture then return chooseEnemy(event,released) end
+                clearCardAim(released)
             end)
             if not entryAt() then return end
             local function bindPointer()
