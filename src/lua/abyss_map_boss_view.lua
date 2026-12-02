@@ -87,7 +87,8 @@ function M.new(panel,viewport,colour,imageSource,roomSeed)
     end
     local inkSlots, inkColours, paintedBossInk
     local shown=false
-    function view.paint(art, fx)
+    local function alive(active) return not active or active() end
+    function view.paint(art, fx, active)
         if art ~= paintedBossInk then
             if not inkSlots then
                 inkSlots, inkColours = {}, {}
@@ -97,6 +98,7 @@ function M.new(panel,viewport,colour,imageSource,roomSeed)
                 for i, c in ipairs(Layout.bossInk.palette) do inkColours[i] = colour(c[1],c[2],c[3],255) end
             end
             for i, image in ipairs(inkSlots) do
+                if not alive(active) then return false end
                 local shape = art[i]
                 if shape then
                     image:SetImage(imageSource,shape[1])
@@ -107,27 +109,58 @@ function M.new(panel,viewport,colour,imageSource,roomSeed)
                 end
                 image:SetVisible(shape ~= nil)
             end
+            if not alive(active) then return false end
             paintedBossInk = art
         end
+        if not alive(active) then return false end
         bossHost:SetAnchoredPosition(fx.x-bossOriginX,fx.y-bossOriginY)
         bossHost:SetVisible(true)
+        if not alive(active) then return false end
         shown=true
+        return true
     end
 
     local routeMarks, overflowSlots, overflowUsed = {}, {}, 0
     function view.resetRoutes() routeMarks={} end
-    local function paintBossDash(dash,mark,ax,ay,bx,by,width,ink)
+    local function paintBossDash(dash,mark,ax,ay,bx,by,width,ink,active)
         dash:SetAnchoredPosition((ax+bx)/2,(ay+by)/2)
+        if not alive(active) then return false end
         dash:SetSizeDelta(math.sqrt((bx-ax)^2+(by-ay)^2),width)
+        if not alive(active) then return false end
         dash.localRotationZ=mark.angle
         dash.imageColor=ink
         dash:SetVisible(true)
+        return alive(active)
     end
-    function view.finishRoutes(used)
-        for i=used+1,overflowUsed do overflowSlots[i]:SetVisible(false) end
+    function view.finishRoutes(used, active)
+        for i=used+1,overflowUsed do
+            if not alive(active) then return false end
+            overflowSlots[i]:SetVisible(false)
+        end
+        if not alive(active) then return false end
         overflowUsed=used
+        return true
     end
-    function view.paintRoute(control,source,target,width,ink,used,scroll,worldPosition)
+    local function finishBossEdge(control, count, slots, width, active)
+        for i=count+1,slots do
+            if not alive(active) then return false end
+            child(control,'routeInk'..i):SetVisible(false)
+        end
+        if not alive(active) then return false end
+        control:SetAnchoredPosition(0,0)
+        control:SetSizeDelta(1,width)
+        control.localRotationZ=0
+        return alive(active)
+    end
+    local function paintOverflowDash(used, style, mark, ax, ay, bx, by, width, ink, active)
+        used = used + 1
+        assert(used <= style.overflow, "map UI Boss route capacity exceeded")
+        local dash = overflowSlots[used] or child(bossOverflow, 'dash' .. used)
+        overflowSlots[used] = dash
+        if used > overflowUsed then overflowUsed = used end
+        return used, paintBossDash(dash, mark, ax, ay, bx, by, width, ink, active)
+    end
+    function view.paintRoute(control,source,target,width,ink,used,scroll,worldPosition,active)
         local style,v=Layout.bossRoute,viewport
         local x1,y1=worldPosition(source)
         local x2,y2=worldPosition(target,style.lift)
@@ -141,37 +174,34 @@ function M.new(panel,viewport,colour,imageSource,roomSeed)
         local slots=style.sharedSlots
         local any=false
         for i,mark in ipairs(marks) do
+            if not alive(active) then return used end
             local ax,ay,bx,by=visibleBossDash(mark,scroll,v,width/2)
             if i<=slots then
                 local dash=child(control,'routeInk'..i)
                 if ax then
                     any=true
-                    paintBossDash(dash,mark,ax,ay,bx,by,width,ink)
+                    if not paintBossDash(dash,mark,ax,ay,bx,by,width,ink,active) then return used end
                 else dash:SetVisible(false) end
             elseif ax then
-                used=used+1
-                assert(used<=style.overflow,"map UI Boss route capacity exceeded")
-                local dash=overflowSlots[used] or child(bossOverflow,'dash'..used)
-                overflowSlots[used]=dash
-                paintBossDash(dash,mark,ax,ay,bx,by,width,ink)
+                local ok
+                used, ok = paintOverflowDash(used,style,mark,ax,ay,bx,by,width,ink,active)
+                if not ok then return used end
             end
         end
-        if any then
-            for i=#marks+1,slots do child(control,'routeInk'..i):SetVisible(false) end
-            control:SetAnchoredPosition(0,0)
-            control:SetSizeDelta(1,width)
-            control.localRotationZ=0
-        end
+        if not alive(active) then return used end
+        if any and not finishBossEdge(control,#marks,slots,width,active) then return used end
         control:SetVisible(any)
         return used
     end
 
-    function view.ring(ring, fx, fit, circled)
+    function view.ring(ring, fx, fit, circled, active)
         if fit then
             ring:SetVisible(false)
+            if not alive(active) then return nil end
             ring=bossRing
         end
         ring:SetVisible(circled)
+        if not alive(active) then return nil end
         ring.localRotationZ = fx.angle
         if circled and fit then ring:SetAnchoredPosition(fx.x-bossOriginX,fx.y-bossOriginY) end
         return ring
@@ -195,14 +225,18 @@ function M.new(panel,viewport,colour,imageSource,roomSeed)
         return true
     end
     function view.beginRooms() shown=false end
-    function view.finishRooms()
-        if bossHost and not shown then bossHost:SetVisible(false);bossRing:SetVisible(false) end
+    function view.finishRooms(active)
+        if bossHost and not shown and alive(active) then
+            bossHost:SetVisible(false)
+            if alive(active) then bossRing:SetVisible(false) end
+        end
     end
-    function view.hide()
-        if not bossHost then return end
+    function view.hide(active)
+        if not bossHost or not alive(active) then return end
         bossHost:SetVisible(false)
+        if not alive(active) then return end
         bossRing:SetVisible(false)
-        view.finishRoutes(0)
+        if alive(active) then view.finishRoutes(0, active) end
     end
     return view
 end
