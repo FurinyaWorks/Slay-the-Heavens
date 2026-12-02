@@ -3,8 +3,15 @@ local integer = require('abyss_numbers').integer
 local Theme = require('abyss_theme')
 local NativeArtRuntime = require('abyss_card_art_runtime')
 local CardSkin = require('abyss_card_skin')
+local CardRoots = require('abyss_card_quality_roots')
 local M = {}
 local bodyFrames=setmetatable({},{__mode='k'})
+local resetFrames=setmetatable({},{__mode='k'})
+function M.resetReference(box)
+    box=CardRoots.cacheKey(box)
+    bodyFrames[box]=nil
+    resetFrames[box]=true
+end
 -- Install presentation-only art metadata atomically after real native binding.
 function M.bindNativeAssets(presentation, assets)
     assert(type(presentation)=='table' and type(assets)=='table','native artwork registry required')
@@ -51,6 +58,7 @@ local function referencePortraitTransform(reference,rise)
     return scale,top*(1-scale)
 end
 local function placePortrait(control,definition,face,reference)
+    if face then face=CardRoots.cacheKey(face) end
     local content=Theme.layout.card.v25Content
     if reference or content and face and not bodyFrames[face] then
         local position=reference and reference.portrait.position or content.icons[definition.type] or content.icons.attack
@@ -127,6 +135,10 @@ function M.clearNativeArt(box,fallback,current)
     if box.alive==false or intent and not NativeArtRuntime.owns(intent) then return intent,false end
     if pool and not clearAppliedArt(box,pool,intent,current) then return intent,false end
     return intent,true
+end
+function M.clearFocusedFace(box)
+    local intent,cleared=M.clearNativeArt(box)
+    return intent,CardRoots.releaseFocus(box) and cleared
 end
 local function nativeSlot(pool,index)
     local group=assert(pool:GetChild(string.format('group%03d',math.floor((index-1)/60))),'missing native art group')
@@ -461,18 +473,19 @@ local function referenceBodyArt(box,reference,scale,y,owns)
     return true
 end
 local function referenceBodyFrame(box,reference,rise,parts,owns)
-    if (bodyFrames[box] or 0)==rise then return end
+    local key=CardRoots.cacheKey(box)
+    if not resetFrames[key] and (bodyFrames[key] or 0)==rise then return end
     local scale,y=referencePortraitTransform(reference,rise)
-    local chrome=box:GetChild('stsReferenceChrome')
-    local back=parts and parts.AbyssDeckBrowserBack or box:GetChild('stsReferenceBack')
+    local chrome=CardRoots.get(box,'stsReferenceChrome')
+    local back=parts and parts.AbyssDeckBrowserBack or CardRoots.get(box,'stsReferenceBack')
     local portraits=back:GetChild('portraits')
     for _,part in ipairs({portraits,(chrome:GetChild('frame'))})do
         if not placeReferencePart(part,0,y,1,scale,owns) then return end
     end
     local x,base=table.unpack(reference.type.position)
-    if not bodyWrite(owns,chrome:GetChild('plaqueFace'),'SetAnchoredPosition',x,base+rise) then return end
+    if not bodyWrite(owns,CardSkin.referencePlaque(box,chrome,reference),'SetAnchoredPosition',x,base+rise) then return end
     if not bodyWrite(owns,box:GetChild('type'),'SetAnchoredPosition',x,base+rise) then return end
-    if referenceBodyArt(box,reference,scale,y,owns) then bodyFrames[box]=rise end
+    if referenceBodyArt(box,reference,scale,y,owns) then bodyFrames[key]=rise;resetFrames[key]=nil end
 end
 local function bodyPosition(box,reference,compact)
     if reference then
@@ -537,7 +550,11 @@ function M.writeBody(control,text,face,fitText,referenceParts,owns)
     return publishBody(control,text,face,fitText,referenceParts,false,owns)
 end
 function M.writeFocusedBody(control,text,face,fitText)
-    return publishBody(control,text,face,fitText,nil,true)
+    local ready,created=CardRoots.prepareFocus(face)
+    if not ready then return false,false end
+    local fits,placed=publishBody(control,text,face,fitText,nil,true)
+    if created and not (fits and placed) then CardRoots.releaseFocus(face)end
+    return fits,placed
 end
 function M.bodyOverflows(control)
     local state=bodyStates[control]
