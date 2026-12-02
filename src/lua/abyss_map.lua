@@ -105,23 +105,25 @@ local function sourceSignature(signature,chapter,eliteRatio)
     return signature
 end
 
+local function endingMap(runSeed,signature)
+    local map={version=4,act=4,firstFloor=52,terminalFloor=55,seed=runSeed,runSeed=runSeed,
+        mapSeed=Acts.mapSeed(runSeed,4),sourceSignature='map-v4:sts-a0-319009d5:TheEnding:fixed-52-55:'..signature,
+        floor=51,path={},nodes={}}
+    for row,kind in ipairs({'camp','shop','elite','boss'}) do
+        local floor=51+row
+        map.nodes[row]={id=id(floor,4),floor=floor,localFloor=row,lane=4,type=kind,
+            nextIds=row<4 and {id(floor+1,4)} or {}}
+    end
+    return map
+end
+
 function M.generate(data, seed, act, trustedContext)
     emeraldContext(trustedContext)
     if act==nil then act=1 end
     local chapter=Acts.get(act)
     local _, signature = configuration(data)
     local runSeed=Seed.normalize(seed)
-    if act==4 then
-        local map={version=4,act=4,firstFloor=52,terminalFloor=55,seed=runSeed,runSeed=runSeed,
-            mapSeed=Acts.mapSeed(runSeed,4),sourceSignature='map-v4:sts-a0-319009d5:TheEnding:fixed-52-55:'..signature,
-            floor=51,path={},nodes={}}
-        for row,kind in ipairs({'camp','shop','elite','boss'}) do
-            local floor=51+row
-            map.nodes[row]={id=id(floor,4),floor=floor,localFloor=row,lane=4,type=kind,
-                nextIds=row<4 and {id(floor+1,4)} or {}}
-        end
-        return map
-    end
+    if act==4 then return endingMap(runSeed,signature) end
     local eliteRatio=Acts.eliteRatio(data.rules.ascension)
     local generated=roomSource(runSeed,act,eliteRatio)
     local offset=chapter.first-1

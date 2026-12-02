@@ -81,6 +81,7 @@ local function tuneIntent(enemy,level,row)
  for _,intent in ipairs(enemy.intents)do
   for index,value in pairs(changes[intent.id] or {})do intent.effects[index].value=value end
   if enemy.id=='byrd' and level>=2 and intent.id=='peck'then intent.effects[1].times=6 end
+  if level>=7 and intent.id=='shield_gremlin_1' then intent.effects[1].value=8 end
   if level>=9 then tuneBossDefense(enemy,intent) end
  end
 end

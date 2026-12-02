@@ -91,9 +91,10 @@ local function terminalIdentity(run,entry)
  return run.campaign==true and run.act==3 and run.floor==51 and run.runSeed==entry.seed
   and run.character==entry.character and identity(run)==entry.role and entry.role
 end
-local function terminalFlow(flow)
+local function terminalFlow(flow,phase)
+ local expected=phase=='act_transition' and 'ending_door' or 'normal_victory'
  return plain(flow)and flow.type=='event'and flow.roomKind=='ending'and flow.complete==true
-  and flow.result=='normal_victory'and flow.floor==51 and type(flow.id)=='string'
+  and flow.result==expected and flow.floor==51 and type(flow.id)=='string'
 end
 local function terminalResult(run,result)
  return run.encounterTier=='boss'and type(run.encounterId)=='string'and plain(result)
@@ -108,7 +109,7 @@ end
 local function terminal(run,map,entry)
  local flow,result=run.nodeFlow,run.lastResult
  if not terminalIdentity(run,entry)then return false end
- if not terminalFlow(flow)then return false end
+ if not terminalFlow(flow,run.phase)then return false end
  if not terminalResult(run,result)then return false end
  if not terminalMap(map,flow,entry)then return false end
  local matches=0
@@ -136,7 +137,7 @@ end
 function M.finish(owner,run,map)
  local entry=type(run)=='table'and owner.runs[run]
  if not entry or entry.finished then return false,'unregistered_or_finished_run'end
- if run.phase~='victory'then
+ if run.phase~='victory' and run.phase~='act_transition'then
   if run.phase=='defeat'then entry.finished=true end
   return false,'not_victory'
  end
@@ -146,6 +147,7 @@ function M.finish(owner,run,map)
  if not terminal(run,map,entry)then return false,'ineligible_ending_win'end
  entry.finished=true
  advanceAscension(owner,entry)
+ if run.phase=='act_transition'then return true,'act3_cleared'end
  if owner.wins[entry.role]==true then return true,'already_won'end
  owner.wins[entry.role],owner.sessionWon=true,true
  persist(owner,entry.role)
