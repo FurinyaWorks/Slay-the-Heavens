@@ -26,4 +26,60 @@ s=new('jax',true);assert(C.play(s,1));eq(s.player.hp,77);eq(s.player.statuses.st
 s=new('panic_button');A.addStatus(s.player,'artifact',1);assert(C.play(s,1));eq(s.player.statuses.artifact,0);eq(s.player.statuses.no_block or 0,0)
 s=new('bandage_up');s.player.hp=40;s.relics={'magic_flower'};assert(C.play(s,1));eq(s.player.hp,46)
 s=new('bandage_up');s.player.hp=40;s.relics={'mark_of_bloom'};assert(C.play(s,1));eq(s.player.hp,40)
+
+do
+ local Run=require('abyss_run')
+ local run=Run.new(data,'42')
+ run.deck={{uid=1,cardId='the_bomb',upgraded=false}}
+ run.nextDeckUid=2
+ run.originalCommands={}
+ assert(Run.startCombat(run,'raven_adept_solo'))
+ local battle=run.combat
+ local catalog,player,enemy=battle.catalog,battle.player,battle.enemies[1]
+ local definitions,statuses=catalog.statuses,player.statuses
+ local hand,discard,events=battle.hand,battle.discard,battle.events
+ local card=assert(hand[1])
+ local bombId,commandId='colorless_bomb_1','bomb-late-refusal'
+ -- Panache's on-use tail wins after the Bomb has created its Power.
+ A.applyPower(battle,player,'panache',1,player)
+ battle.colorlessPanacheDamage,player.panacheDamage=10,10
+ enemy.hp=1
+ local energy,eventCount,discardCount=battle.energy,#events,#discard
+ assert(not definitions[bombId] and not statuses[bombId] and not battle.colorlessBombs)
+ local function checkBomb()
+  assert(rawequal(battle.catalog,catalog) and rawequal(catalog.statuses,definitions))
+  assert(rawequal(player.statusDefinitions,definitions))
+  eq(definitions[bombId].id,bombId);eq(statuses[bombId],3)
+  assert(rawequal(battle.colorlessBombs,player.colorlessBombs))
+  eq(#battle.colorlessBombs,1)
+  local bomb=battle.colorlessBombs[1]
+  eq(bomb.id,bombId);eq(bomb.turns,3);eq(bomb.damage,40)
+ end
+ local finish,refusals=Run.finishCombat,0
+ Run.finishCombat=function(staged)
+  assert(rawequal(staged,run) and rawequal(staged.combat,battle))
+  eq(C.outcome(battle),'victory');checkBomb()
+  assert(finish(staged));eq(staged.phase,'reward')
+  refusals=refusals+1
+  return false,'bomb_late_refusal'
+ end
+ local called,accepted,reason=pcall(Run.play,run,card.uid,nil,commandId)
+ Run.finishCombat=finish
+ eq(called,true);eq(accepted,false);eq(reason,'bomb_late_refusal');eq(refusals,1)
+ assert(rawequal(run.combat,battle) and rawequal(battle.catalog,catalog))
+ assert(rawequal(catalog.statuses,definitions) and rawequal(player.statusDefinitions,definitions))
+ assert(rawequal(player.statuses,statuses))
+ eq(definitions[bombId],nil);eq(statuses[bombId],nil)
+ eq(battle.colorlessBombs,nil);eq(player.colorlessBombs,nil)
+ eq(run.phase,'combat');eq(enemy.hp,1);eq(statuses.panache,1)
+ assert(rawequal(battle.hand,hand) and rawequal(hand[1],card))
+ assert(rawequal(battle.discard,discard) and rawequal(battle.events,events))
+ eq(#hand,1);eq(#discard,discardCount);eq(#events,eventCount);eq(battle.energy,energy)
+ eq(run.originalCommands[commandId],nil)
+ assert(Run.play(run,card.uid,nil,commandId))
+ eq(run.phase,'reward');eq(enemy.hp,0);checkBomb()
+ eq(run.originalCommands[commandId].uid,card.uid)
+ assert(not definitions.colorless_bomb_2)
+end
+
 print('ok colorless persistent Powers, kill rewards, dynamic damage and special effects')
