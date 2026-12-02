@@ -50,7 +50,7 @@ function orbArc() {
       picture('ring', 0, 0, 46, 46, im.ring, c.line),
       { ...picture('core', 0, 0, 34, 34, im.disc, c.panelSunken), visible: false },
       { ...text('value', 0, -2, 56, l.nativeText.lineHeight, '', f.minimum, c.text), visible: false },
-      { ...hit(44, 44), visible: false },
+      { ...hit(36, 36), visible: false },
     ],
   });
   return {
