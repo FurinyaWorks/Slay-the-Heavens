@@ -299,8 +299,8 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         self.busy, self.queue, self.current = false, nil, nil
         -- Cleanup errors are isolated so input always releases, even if an effect control failed.
         if failure then pcall(self.reset, self) end
-        hideOverlay(false, true)
-        syncOverlayActive()
+        pcall(hideOverlay, false, true)
+        pcall(syncOverlayActive)
         if failure then print("ABYSS_FEEDBACK recovered " .. tostring(failure)) end
         if wasBusy then complete(failure) end
     end
@@ -837,8 +837,11 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
     function self.begin(_owner,...)
         -- Own completion before reset/queue preparation can fail or find no events.
         self.busy = true
-        setActive(overlay,true)
-        local ok, failure = pcall(self.start, self, ...)
+        local argCount, args = select('#', ...), {...}
+        local ok, failure = pcall(function()
+            setActive(overlay, true)
+            self:start(table.unpack(args, 1, argCount))
+        end)
         if not ok then finish(failure) end
     end
     syncOverlayActive()
