@@ -2,13 +2,14 @@ local testStart=dofile('tests/lua/support/game_ui_fixture.lua').start
 package.path = "src/lua/?.lua;build/lua/?.lua;" .. package.path
 local F = dofile("tests/lua/support/game_ui_fixture.lua")
 local Run = require("abyss_run")
-local function setup(deck, enemies, pointer)
+local function setup(deck, enemies, pointer, useConstructorPositions)
     local host, root = F.fixture(nil,nil,nil,{CursorDown="down",CursorDrag="drag",CursorUp="up",
         CursorEndDrag="endDrag",CursorEnter="enter",CursorExit="exit"},nil,nil,pointer)
     assert(testStart(host))
     assert(Run.startCombat(host.run,"raven_adept_solo"))
     host.run.combat=F.Combat.new(F.Data,{deck=deck or {"defend","defend"},enemies=enemies or {"raven_adept"}})
-    if #host.run.combat.enemies>1 then
+    -- Disjoint synthetic positions let gesture scenarios address each actor.
+    if not useConstructorPositions and #host.run.combat.enemies>1 then
         local step=math.min(320,900/(#host.run.combat.enemies-1))
         local first=220-step*(#host.run.combat.enemies-1)
         for i,actor in ipairs(host.run.combat.enemies) do
@@ -48,4 +49,8 @@ local function setup(deck, enemies, pointer)
     return host,ui,panel,event,tap,drain,openCloseDeck,root
 end
 
-return {F=F,Run=Run,setup=setup}
+local function setupAtConstructorPositions(deck, enemies, pointer)
+    return setup(deck, enemies, pointer, true)
+end
+
+return {F=F,Run=Run,setup=setup,setupAtConstructorPositions=setupAtConstructorPositions}

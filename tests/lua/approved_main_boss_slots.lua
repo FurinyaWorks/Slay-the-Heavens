@@ -1,6 +1,6 @@
 local H=dofile('tests/lua/support/battle_gesture_fixture.lua')
 local EnemyView=require('abyss_battle_enemy_view')
-local host,ui,panel,event,tap,drain=H.setup({'strike'},{'automaton','bronze_orb','bronze_orb'})
+local host,ui,panel,event,tap,drain=H.setupAtConstructorPositions({'strike'},{'automaton','bronze_orb','bronze_orb'})
 local battle=host.run.combat
 local surfaces=assert(require('abyss_monster_surfaces').get(panel))
 -- This synthetic group uses the original Automaton summon constructor positions.

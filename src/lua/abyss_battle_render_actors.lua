@@ -255,9 +255,10 @@ function M.install(owner, ownership, host, dependencies)
             and not owner.feedback.escaping[actor.id] and battle.player.hp>0
     end
     local function enemyAimProjection(frame)
-        local aimed = owner.gesture or owner.carry
-        local projection = { pendingTarget = pendingCardTarget(frame), cardMoving = aimed and aimed.moving }
-        if projection.cardMoving then projection.valid, projection.target = dependencies.dragTarget(aimed) end
+        local held = owner.gesture
+        local aimed = held or owner.carry
+        local projection = { pendingTarget = pendingCardTarget(frame), cardMoving = held and held.moving }
+        if aimed and aimed.moving then projection.valid, projection.target = dependencies.dragTarget(aimed) end
         -- Original targeting updates card damage, not future enemy HP. Keep the
         -- legacy preview outside this profile; cloning and playing a detached
         -- battle on pointer input is both unnecessary and expensive here.
