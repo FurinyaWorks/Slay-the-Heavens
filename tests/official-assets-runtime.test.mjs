@@ -515,13 +515,14 @@ local function slotFor(id)
 end
 local function targetCorners(expected)
  for _,box in ipairs(boxes)do
-  local half=box:GetChild('portrait').sizeDeltaX/2
+  local hit=box:GetChild('hit')
+  local halfX,halfY=hit.sizeDeltaX/2,hit.sizeDeltaY/2
   for _,x in ipairs({-1,1})do for _,y in ipairs({-1,1})do
    local horizontal=box:GetChild('targetH'..x..'_'..y)
    local vertical=box:GetChild('targetV'..x..'_'..y)
    assert(horizontal.visible==expected and vertical.visible==expected,'AoE/self target corner')
-   assert(horizontal.x==x*(half-horizontal.sizeDeltaX/2) and horizontal.y==y*half,'horizontal marker must extend inward')
-   assert(vertical.x==x*half and vertical.y==y*(half-vertical.sizeDeltaY/2),'vertical marker must extend inward')
+   assert(math.abs(horizontal.x-(hit.x+x*(halfX-horizontal.sizeDeltaX/2)))<1e-7 and math.abs(horizontal.y-(hit.y+y*halfY))<1e-7,'horizontal marker must extend inward')
+   assert(math.abs(vertical.x-(hit.x+x*halfX))<1e-7 and math.abs(vertical.y-(hit.y+y*(halfY-vertical.sizeDeltaY/2)))<1e-7,'vertical marker must extend inward')
   end end
   assert(not box:GetChild('damagePreview').visible,'future HP label must stay absent')
  end

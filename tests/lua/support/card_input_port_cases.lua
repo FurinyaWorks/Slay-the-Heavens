@@ -1,4 +1,4 @@
-local monsterControl=dofile('tests/lua/support/monster_control_fixture.lua')
+local EnemyView=require('abyss_battle_enemy_view')
 return function(first,last)
 first,last=assert(first),assert(last)
 local registered=0
@@ -76,11 +76,15 @@ test('released pointer moves the aim and pulling below the source floor cancels'
     local host, ui, panel, event = H.setup({'strike'}, nil, {position=function() return x,y end})
     event('card1', 'down', 7); event('card1', 'drag', 7, -285, 0)
     event('dragLayer', 'up', 7, -285, 0)
-    local enemy = monsterControl(panel,'enemy1')
-    x, y = enemy.x + 640, enemy.y + 360
+    local g = EnemyView.geometry(host.run.combat.enemies[1])
+    x, y = g.hitX + 640, g.hitY + 360
     host:update(0.01)
-    assert(panel:GetChild('dragLayer').visible and panel:GetChild('dragLayer'):GetChild('reticle').x == enemy.x)
-    assert(not panel:GetChild('dragLayer'):GetChild('hit').visible, 'released aim must not block enemy clicks')
+    local layer = panel:GetChild('dragLayer')
+    local reticle = layer:GetChild('reticle')
+    assert(layer.visible and ui.carry.drawnTarget == 1, 'released pointer must still lock the enemy')
+    assert(math.abs(reticle.x - g.hitX) < 1e-7 and math.abs(reticle.y - g.hitY) < 1e-7,
+        'released aim reticle must center on the enemy hitbox')
+    assert(not layer:GetChild('hit').visible, 'released aim must not block enemy clicks')
     x,y = 640, 10; host:update(0.01)
     assert(ui.carry == nil and ui.selected == nil and host.run.combat.energy == 3)
 end)

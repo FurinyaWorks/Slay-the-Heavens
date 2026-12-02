@@ -28,7 +28,9 @@ for _,touch in ipairs({false,true})do
  assert(last.imageColor.r==T.color.danger.r,'locked tail turns red')
  -- Native source positions may put this target below the carried card. The
  -- exact tangent and mirrored barb checks above cover either approach direction.
- assert(r.visible and r.kind=='image');near(r.x,enemy.x);near(r.y,enemy.y)
+ assert(r.visible and r.kind=='image')
+ local g=require('abyss_battle_enemy_view').geometry(h.run.combat.enemies[1])
+ near(r.x,g.hitX);near(r.y,g.hitY)
  e('dragLayer','drag',7,-285,0)
  assert(r.visible,'previous visual keeps a dim ring at an untargeted pointer')
  near(r.x,-285);near(r.y,0);near(r.sizeDeltaX,T.layout.cardDrag.aimDot[2]*2)

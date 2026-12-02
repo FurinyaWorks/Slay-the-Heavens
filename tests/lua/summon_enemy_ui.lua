@@ -89,7 +89,8 @@ test('Collector replacement drag reticle and landing use original fixed coordina
  local target=indexOf(s,victim);local hp=victim.hp
  event('card1','down',5);event('card1','drag',5,box.x,box.y)
  local ring=p:GetChild('dragLayer'):GetChild('reticle')
- assert(ring.visible and ring.x==box.x,'reticle follows corpse-count coordinates')
+ local g=require('abyss_battle_enemy_view').geometry(victim)
+ assert(ring.visible and math.abs(ring.x-g.hitX)<1e-8 and math.abs(ring.y-g.hitY)<1e-8,'reticle follows corpse-count hitbox coordinates')
  event('card1','up',5,box.x,box.y)
  assert(u.target==target and victim.hp==hp-6,'drag committed the display slot')
  assert(u.feedback.flight and u.feedback.flight.tx==box.x,'card landed at raw array coordinates')

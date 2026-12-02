@@ -23,7 +23,7 @@ assert(not card:GetChild('glow').visible,'empty ground must not guess the neares
 local enemy=monsterControl(p,'enemy2')
 local entry=require('abyss_battle_enemy_view').slots(h.run.combat)[2]
 local actor=entry.actor;local hp=actor.hp
-local rx,_,_,_,ry=targeting.enemyPosition(h.run.combat,entry.index)
+local _,_,_,_,_,rx,ry=targeting.enemyPosition(h.run.combat,entry.index)
 e('dragLayer','drag',7,enemy.x,enemy.y)
 assert(card:GetChild('glow').visible and reticle.x==rx and reticle.y==ry and g.drawnTarget==entry.index,'preview must use the pointer hit target')
 px,py=targeting.dragPose(g)

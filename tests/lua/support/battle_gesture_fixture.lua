@@ -2,12 +2,20 @@ local testStart=dofile('tests/lua/support/game_ui_fixture.lua').start
 package.path = "src/lua/?.lua;build/lua/?.lua;" .. package.path
 local F = dofile("tests/lua/support/game_ui_fixture.lua")
 local Run = require("abyss_run")
-local function setup(deck, enemies, pointer)
+local function setup(deck, enemies, pointer, useConstructorPositions)
     local host, root = F.fixture(nil,nil,nil,{CursorDown="down",CursorDrag="drag",CursorUp="up",
         CursorEndDrag="endDrag",CursorEnter="enter",CursorExit="exit"},nil,nil,pointer)
     assert(testStart(host))
     assert(Run.startCombat(host.run,"raven_adept_solo"))
     host.run.combat=F.Combat.new(F.Data,{deck=deck or {"defend","defend"},enemies=enemies or {"raven_adept"}})
+    -- Disjoint synthetic positions let gesture scenarios address each actor.
+    if not useConstructorPositions and #host.run.combat.enemies>1 then
+        local step=math.min(320,900/(#host.run.combat.enemies-1))
+        local first=220-step*(#host.run.combat.enemies-1)
+        for i,actor in ipairs(host.run.combat.enemies) do
+            if not actor.sourcePosition then actor.sourcePosition={x=first+(i-1)*step,y=0} end
+        end
+    end
     host:resize(1280,720); host:refresh()
     local ui, panel = host.battleUI, root:GetChild("battlePanel")
     local function event(name, kind, touch, x, y)
@@ -15,7 +23,9 @@ local function setup(deck, enemies, pointer)
         local hit=box.listeners and box or box:GetChild("hit")
         local callback=assert(hit.listeners and hit.listeners[kind], name.."/"..kind)
         local k=math.min(ui.canvasWidth/1280,ui.canvasHeight/720)
-        x,y=x or box.x or 0,y or box.y or 0
+        local dx,dy=0,0
+        if hit~=box and type(name)=="string" and name:match("^enemy%d+$") then dx,dy=hit.x or 0,hit.y or 0 end
+        x,y=x or (box.x or 0)+dx,y or (box.y or 0)+dy
         return callback({touchId=touch,GetUIPos=function() return ui.canvasWidth/2+x*k,ui.canvasHeight/2+y*k end})
     end
     local function tap(name,touch)
@@ -39,4 +49,8 @@ local function setup(deck, enemies, pointer)
     return host,ui,panel,event,tap,drain,openCloseDeck,root
 end
 
-return {F=F,Run=Run,setup=setup}
+local function setupAtConstructorPositions(deck, enemies, pointer)
+    return setup(deck, enemies, pointer, true)
+end
+
+return {F=F,Run=Run,setup=setup,setupAtConstructorPositions=setupAtConstructorPositions}

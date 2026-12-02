@@ -1,7 +1,7 @@
 -- Current generated official layout/theme, real Host callbacks; not a physical phone test.
 local H=assert(...,'official Host fixture is required')
 local T=require('abyss_theme')
-local monsterControl=dofile('tests/lua/support/monster_control_fixture.lua')
+local EnemyView=require('abyss_battle_enemy_view')
 assert(T.presentationProfile=='official-assets-first','official branch must actually execute')
 assert(T.layout.cardDrag.aimDots==T.officialAssets.battleAim.segments)
 local function near(a,b,label)assert(math.abs(a-b)<.001,(label or '')..': '..tostring(a)..' ~= '..tostring(b))end
@@ -38,10 +38,11 @@ for _,touch in ipairs({false,true})do
   local layer=p:GetChild('dragLayer');local n=T.layout.cardDrag.aimDots
   local head=layer:GetChild('aim'..n)
   assert(n==20 and head.kind=='container' and head:GetChild('tip') and head:GetChild('stem'),'test must use the official compound head')
-  local first=monsterControl(p,'enemy1');local second=monsterControl(p,'enemy2')
-  e('card1','down',17);e('card1','drag',17,first.x,first.y)
+  local first=EnemyView.geometry(h.run.combat.enemies[1])
+  local second=EnemyView.geometry(h.run.combat.enemies[2])
+  e('card1','down',17);e('card1','drag',17,first.hitX,first.hitY)
   assert(u.gesture and u.gesture.touchScreen==touch and u.gesture.drawnTarget==1,'pointer must lock the first live enemy touch='..tostring(touch)..' fast='..tostring(fast)..' canvas='..canvas[1]..' target='..tostring(u.gesture and u.gesture.drawnTarget)..' moving='..tostring(u.gesture and u.gesture.moving)..' aiming='..tostring(u.gesture and u.gesture.aiming)..' sx='..tostring(u.gesture and u.gesture.sx)..' sy='..tostring(u.gesture and u.gesture.sy))
-  at(head,first.x,first.y,'first target tip')
+  at(head,first.hitX,first.hitY,'first target tip')
   local tail=layer:GetChild('aim1')
   assert(head.x-tail.x>(touch and 100 or 20),'right-side enemy arrow collapsed into a vertical line: '..tostring(head.x-tail.x))
   local angle=(head.localRotationZ or 0)*math.pi/180
@@ -50,10 +51,10 @@ for _,touch in ipairs({false,true})do
   local vx,vy=tx-previous.x,ty-previous.y
   assert((-math.sin(angle)*vx+math.cos(angle)*vy)/math.sqrt(vx*vx+vy*vy)>.95,'head must align with the actual drawn chain')
   assert(head:GetChild('tip').imageColor.g==T.officialAssets.battleAim.locked.g,'locked head colour')
-  e('dragLayer','drag',17,second.x,second.y)
+  e('dragLayer','drag',17,second.hitX,second.hitY)
   if not(fast and touch)then for _=1,8 do h:update(.05)end end
-  assert(u.gesture.drawnTarget==2,'second enemy target identity: '..tostring(u.gesture.drawnTarget)..' at '..tostring(second.x)..','..tostring(second.y)..' first='..tostring(first.x)..','..tostring(first.y)..' pointer='..tostring(u.gesture.x)..','..tostring(u.gesture.y))
-  at(head,second.x,second.y,'second target tip')
+  assert(u.gesture.drawnTarget==2,'second enemy target identity: '..tostring(u.gesture.drawnTarget)..' at '..second.hitX..','..second.hitY..' first='..first.hitX..','..first.hitY..' pointer='..tostring(u.gesture.x)..','..tostring(u.gesture.y))
+  at(head,second.hitX,second.hitY,'second target tip')
   e('dragLayer','drag',17,80,120)
   assert(u.gesture.drawnTarget==nil,'empty space must remain free aim, not nearest-enemy targeting')
   at(head,80,120,'free tip')

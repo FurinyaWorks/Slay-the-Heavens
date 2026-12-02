@@ -75,7 +75,7 @@ for count=1,5 do
   assert(ui.gesture.drawnTarget==i,'target identity must switch before decorative interpolation')
   for _=1,20 do host:update(1/60) end -- settle approved endpoint transition before geometric comparison
   local layer=panel:GetChild('dragLayer')
-  assert(layer.visible and math.abs(layer:GetChild('reticle').x-x)<1e-8,'actual target hitbox differs from visual slot count='..count..' slot='..i..' expected='..x..' actual='..tostring(layer:GetChild('reticle').x)..' moving='..tostring(ui.gesture and ui.gesture.moving))
+  assert(layer.visible and math.abs(layer:GetChild('reticle').x-hitX)<1e-8,'actual target hitbox differs from visual slot count='..count..' slot='..i..' expected='..hitX..' actual='..tostring(layer:GetChild('reticle').x)..' moving='..tostring(ui.gesture and ui.gesture.moving))
   assert(ui.gesture.drawnTarget==i,'target identity was replaced by presentation position')
   carry(panel:GetChild('card1'),origin)
   assert(ui.gesture.uid==battle.hand[1].uid and math.abs(ui.gesture.x-hitX)<1e-6 and math.abs(ui.gesture.y-hitY)<1e-6,'display translation changed pointer/UID')
