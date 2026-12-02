@@ -6,7 +6,7 @@ local Relics = require('abyss_relic_pool')
 local Pending = require('abyss_relic_pending')
 local M = {}
 local classes = {ironclad=true, defect=true}
-local profiles = {['full-source']=3, ['competition-two-act']=2}
+local profiles = {['full-source']=3, ['release-three-act']=3, ['competition-two-act']=2}
 local streams = {'eventRng','miscRng','treasureRng','cardRng'}
 local fields = {'act','floor','hp','maxHp','gold','potions','relics','relicCounters','deck','elapsedSeconds'}
 local continuation = {'nextDeckUid','roomGeneration','combatGeneration','seed','scoreStats','victories',
