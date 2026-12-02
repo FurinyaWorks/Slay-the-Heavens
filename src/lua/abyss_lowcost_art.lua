@@ -63,12 +63,19 @@ local function matches(state,asset,size,platform)
  return state.asset==asset and state.size==size and state.source==platform.imageSource
   and state.color==platform.color and state.fillRight==platform.imageFillRight
 end
-local function reveal(pool,icon,old)
+local function hideOwnedAtlas(pool,icon,state)
+ if icon.visible==false then return end
+ local accepted=visible(icon,false);check(pool,icon,state);assert(accepted)
+end
+local function presentCachedArt(pool,icon,old)
   local ok=pcall(function()
-   local accepted=visible(pool,true);check(pool,icon,old);assert(accepted)
-   accepted=visible(icon,false);check(pool,icon,old);assert(accepted)
+   hideOwnedAtlas(pool,icon,old)
+   -- A cached paint preserves a hidden pose until a positive pose arrives.
+   if not old.poseHidden then
+    local accepted=visible(pool,true);check(pool,icon,old);assert(accepted)
+   end
   end)
-  if ok and current(pool,icon,old)then old.poseHidden=nil;return true end
+  if ok and current(pool,icon,old)then return true end
   if not ok and current(pool,icon,old)then old.ready=false;old.shapes=nil;fallback(pool,icon,old)end
   return false
 end
@@ -138,7 +145,11 @@ local function repaintCachedArt(pool,icon,old)
   if old.hideAtlas and icon.visible~=false and current(pool,icon,old)then fallback(pool,icon,old)end
   return false
  end
- if old.ready then return reveal(pool,icon,old)end
+ if old.ready then return presentCachedArt(pool,icon,old)end
+end
+function M.ownsPortrait(icon)
+ local pool=poolFor(icon);local state=pool and painted[pool]
+ return state~=nil and state.ready==true and current(pool,icon,state)
 end
 function M.paint(icon,kind,id,size,platform)
  local hideAtlas=hideRelicAtlas(kind,id)
@@ -215,10 +226,13 @@ function M.pose(box,x,y,sx,sy,tone,alpha)
   local accepted=pool:SetAnchoredPosition(x,y);check(pool,icon,state);assert(accepted~=false)
   accepted=pool:SetLocalScale(state.size/100*sx,state.size/100*sy,1);check(pool,icon,state);assert(accepted~=false)
   state.pose={x=x,y=y,sx=sx,sy=sy,tone=tone,alpha=alpha}
-  local hidden=alpha<=0
-  applyPoseVisibility(pool,icon,state,hidden)
-  if hidden then return end
-  applyPoseTint(pool,icon,state,tone,rawOpacity,opacity,alpha>=1)
+  hideOwnedAtlas(pool,icon,state)
+  if alpha<=0 then
+   applyPoseVisibility(pool,icon,state,true)
+   return
+  end
+  applyPoseTint(pool,icon,state,tone,rawOpacity,opacity,state.poseHidden or alpha>=1)
+  applyPoseVisibility(pool,icon,state,false)
  end)
  if not ok and current(pool,icon,state)then state.ready=false;state.shapes=nil;visible(pool,false);visible(icon,true)end
 end

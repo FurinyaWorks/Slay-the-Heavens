@@ -102,6 +102,73 @@ Art.pose(box,11,8,1.3,.7,{r=255,g=255,b=255,a=255},.5)
 local poseScale=figure.localScaleX;ui:render()
 assert(figure.x==11 and figure.y==8 and figure.localScaleX==poseScale,'ordinary render must preserve the latest feedback pose even with a cached tint')
 assert(figure:GetChild('shape0').imageColor.a==127,'ordinary render must preserve death fade alpha')
+-- Full renders must keep the atlas and authored art in sync with the cached pose.
+do
+ local atlas=box:GetChild('portrait')
+ local shape=figure:GetChild('shape0')
+ local asset=assert(Theme.lowCostArt.enemy.assets[host.run.combat.enemies[1].definitionId])
+ local white={r=255,g=255,b=255,a=255}
+ local restored={r=216,g=192,b=180,a=255}
+ local phase,trace,atlasReveals,poolReveals='',{},0,{}
+ local function record(moment)
+  trace[#trace+1]=string.format('%s %s atlas=%s pool=%s alpha=%d',
+   phase,moment,tostring(atlas.visible),tostring(figure.visible),shape.imageColor.a)
+ end
+ local setAtlas,setPool=atlas.SetVisible,figure.SetVisible
+ function atlas:SetVisible(value)
+  local wasVisible=self.visible
+  local accepted=setAtlas(self,value)
+  if self.visible and not wasVisible then atlasReveals=atlasReveals+1;record('atlas reveal')end
+  return accepted
+ end
+ function figure:SetVisible(value)
+  local wasVisible=self.visible
+  local accepted=setPool(self,value)
+  if self.visible and not wasVisible then
+   record('pool reveal')
+   local colors={}
+   for i=1,#asset.shapes do colors[i]=self:GetChild('shape'..(i-1)).imageColor end
+   poolReveals[#poolReveals+1]={phase=phase,atlasVisible=atlas.visible,colors=colors}
+  end
+  return accepted
+ end
+ local function pose(tone,alpha)Art.pose(box,11,8,1.3,.7,tone,alpha)end
+ phase='pose(0)';pose(white,0);record('returned')
+ local hiddenAtZero=not atlas.visible and not figure.visible
+ phase='render(0)';ui:render();record('returned')
+ local hiddenAfterZero=not atlas.visible and not figure.visible
+ -- The previous visible alpha was .5, within the ordinary tint cache step.
+ phase='pose(.55)';pose(white,.55);record('returned')
+ local poolOnlyAfterPartialPose=figure.visible and not atlas.visible
+ phase='render(.55)';ui:render();record('returned')
+ local poolOnlyAfterPartialRender=figure.visible and not atlas.visible
+ phase='pose(-.25)';pose(white,-.25);record('returned')
+ phase='render(-.25)';ui:render();record('returned')
+ local hiddenAfterNegative=not atlas.visible and not figure.visible
+ phase='pose(1)';pose(restored,1);record('returned')
+ local poolOnlyAfterPose=figure.visible and not atlas.visible
+ phase='render(1)';ui:render();record('returned')
+ atlas.SetVisible,figure.SetVisible=setAtlas,setPool
+ print('LOWCOST_ART_RENDER_VISIBILITY '..table.concat(trace,' | '))
+ assert(hiddenAtZero and hiddenAfterZero and hiddenAfterNegative,
+  'full render must keep both portrait layers hidden at nonpositive alpha')
+ assert(poolOnlyAfterPartialPose and poolOnlyAfterPartialRender and poolOnlyAfterPose
+  and figure.visible and not atlas.visible and atlasReveals==0,
+  'full render must never reveal the atlas while cached art owns the portrait')
+ assert(#poolReveals==2, 'only the two positive poses may reveal the pool')
+ local function assertReveal(reveal,expectedPhase,tone,alpha)
+  assert(reveal.phase==expectedPhase and not reveal.atlasVisible,
+   'pool must reveal in '..expectedPhase..' with the atlas already hidden')
+  for i,sample in ipairs(asset.shapes)do
+   local a,c=reveal.colors[i],sample.colour
+   assert(a.r==math.floor(c.r*tone.r/255) and a.g==math.floor(c.g*tone.g/255)
+    and a.b==math.floor(c.b*tone.b/255) and a.a==math.floor((c.a or 255)*alpha),
+    'exact RGBA before '..expectedPhase..' pool reveal for shape '..i)
+  end
+ end
+ assertReveal(poolReveals[1],'pose(.55)',white,.55)
+ assertReveal(poolReveals[2],'pose(1)',restored,1)
+end
 print('LOWCOST_ART_PASS '..relics..' '..enemies)
 
 local eventRegistry=assert(Theme.lowCostArt.event)
