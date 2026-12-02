@@ -3,6 +3,7 @@
 local Run=require('abyss_run')
 local R=require('abyss_sts_random')
 local M={}
+local MIN_GOLD=50
 local function find(list,id,key)for _,value in ipairs(list)do if value[key or 'id']==id then return value end end end
 local function row(choice,title,description,enabled)return {choice=choice,title=title,description=description,enabled=enabled~=false}end
 function M.prepare(run,event,rng)
@@ -17,7 +18,7 @@ function M.prepare(run,event,rng)
         R.shuffle(rng,slots)
         event.tradePotionSlot,event.tradePotionId=slots[1],run.potions[slots[1]]
     end
-    event.tradeGold=run.gold>=50 and R.randomIntBetween(rng,50,math.min(150,run.gold)) or 0
+    event.tradeGold=run.gold>=MIN_GOLD and R.randomIntBetween(rng,MIN_GOLD,math.min(150,run.gold)) or 0
     local cards={}
     for _,card in ipairs(run.deck)do
         local definition=assert(find(run.data.cards.cards,card.cardId),'unknown trade card')
@@ -38,7 +39,9 @@ function M.options(run,event)
     local card=row('trade_card','卡牌换遗物','交出所示卡牌，获得随机遗物。',
         event.tradeCardUid~=nil and find(run.deck,event.tradeCardUid,'uid')~=nil)
     card.cardId,card.upgraded,card.upgrades=event.tradeCardId,event.tradeCardUpgraded,event.tradeCardUpgrades
-    return {potion,row('trade_gold','金币换遗物','支付'..event.tradeGold..'金币，获得随机遗物。',event.tradeGold>0 and run.gold>=event.tradeGold),
+    local goldDescription=event.tradeGold>0 and '支付'..event.tradeGold..'金币，获得随机遗物。'
+        or '至少需要'..MIN_GOLD..'金币，才能换取随机遗物。'
+    return {potion,row('trade_gold','金币换遗物',goldDescription,event.tradeGold>0 and run.gold>=event.tradeGold),
         card,row('leave','拒绝','拒绝交易，不支付任何物品。')}
 end
 function M.choose(run,flow,choice,uid)
