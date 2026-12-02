@@ -553,7 +553,7 @@ function M.new(root, map, onChoose, clickEvent, options)
     end
     local function finishVisibleRoom(i, node, fx, icon, fit, size, active)
         M.paintRoom(fx, active); if not active() then return false end
-        icon:SetAnchoredPosition(0,node.hasEmeraldKey and Theme.layout.map.emeraldIconY or 0)
+        icon:SetAnchoredPosition(0,node.hasEmeraldKey and Theme.layout.map.emeraldIconY or 0); if not active() then return false end
         child(fx.box,'emeraldLabel'):SetVisible(node.hasEmeraldKey==true); if not active() then return false end
         local hit = child(fx.box, "hit")
         local hitVisible=boss.placeHit(hit,fx,fit,size); if not active() then return false end

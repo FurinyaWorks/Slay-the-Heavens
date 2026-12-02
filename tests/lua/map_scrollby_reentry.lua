@@ -449,6 +449,19 @@ case('first room setters stop stale geometry after closeExit and reopen', functi
     end
 
     local function observeGeometry(box)
+        local icon, label = box:GetChild('icon'), box:GetChild('emeraldLabel')
+        local anchor, visible = icon.SetAnchoredPosition, label.SetVisible
+        icon.SetAnchoredPosition = function(self, ...)
+            local result = anchor(self, ...)
+            record('iconAnchor')
+            return result
+        end
+        label.SetVisible = function(self, ...)
+            local result = visible(self, ...)
+            record('label')
+            return result
+        end
+
         local size = box.SetSizeDelta
         box.SetSizeDelta = function(self, ...)
             local result = size(self, ...)
@@ -498,20 +511,25 @@ case('first room setters stop stale geometry after closeExit and reopen', functi
     end
 
     local failures = {}
-    for index, kind in ipairs({'normal', 'position', 'size', 'localScaleY', 'localScaleX'}) do
+    for index, kind in ipairs({'normal', 'position', 'size', 'localScaleY', 'localScaleX', 'iconAnchor'}) do
         before = nil
         assert(mapUI:setScroll(0) and mapUI.scroll == 0)
         trigger, touchId, first, reopened = kind, index + 2, nil, false
-        before = {size=0, localScaleX=0, localScaleY=0}
-        stale = {size=0, localScaleX=0, localScaleY=0}
+        before = {size=0, localScaleX=0, localScaleY=0, label=0}
+        stale = {size=0, localScaleX=0, localScaleY=0, label=0}
         assert(mapUI:scrollBy(120))
         local reentry = kind ~= 'normal'
         assert(first and h.routeOpen and mapUI.visible and mapPanel.visible and reopened == reentry)
         assert(mapUI.scroll == (reentry and 480 or 120))
         local writes, staleWrites = geometry(before), geometry(stale)
         print(('MAP_ROOM_SETTERS %s before=%s stale=%s scroll=%d'):format(kind, writes, staleWrites, mapUI.scroll))
+        print(('MAP_ROOM_LABEL %s before=%d stale=%d'):format(kind, before.label, stale.label))
+        if stale.label ~= 0 then failures[#failures+1] = kind .. ' label=' .. stale.label end
         if kind == 'normal' then
+            assert(before.label == 1, 'normal first room must write the label once')
             assert(writes == '1/1/1', 'normal first room geometry writes: ' .. writes)
+        elseif kind == 'iconAnchor' then
+            assert(writes == '1/1/1' and before.label == 0, 'icon must anchor after room geometry and before label')
         elseif kind == 'localScaleY' then
             assert(before.localScaleY == 1 and before.localScaleX == 0, 'scale X must follow scale Y')
         elseif kind == 'localScaleX' then
