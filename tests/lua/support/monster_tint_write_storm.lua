@@ -49,7 +49,9 @@ local function makeControl(name, parent, metrics)
  end
  function c:SetVisible(v)
   if metrics then assert(not metrics.forbidNative, 'native SetVisible after teardown on ' .. name) end
+  local wasVisible = self.visible
   self.visible = v
+  if v and not wasVisible and self.onReveal then self.onReveal() end
   return true
  end
  function c:SetAnchoredPosition(x, y)
@@ -395,6 +397,52 @@ do
  assert(firstShape.imageColor.a == math.floor((c0.a or 255) * 0.4),
   'dimmed LowCostArt alpha == 1 must restore exact endpoint 102, got ' .. tostring(firstShape.imageColor.a))
  LowCost.dim(portrait, 1)
+
+ LowCost.pose(actor, 0, 0, 1, 1, restTone, 1)
+
+ -- Sample each reveal inside SetVisible, before any subsequent tint write can mask it.
+ local phase, trace, reveals = '', {}, {}
+ local function record(moment)
+  local alpha = firstShape.imageColor.a
+  trace[#trace + 1] = string.format('%s %s %s=%d', phase, moment,
+   portraitArt.visible and 'visible' or 'hidden(stored)', alpha)
+ end
+ portraitArt.onReveal = function()
+  record('reveal')
+  local alphas = {}
+  for i = 1, SHAPE_COUNT do alphas[i] = portraitArt.children['shape' .. (i - 1)].imageColor.a end
+  reveals[#reveals + 1] = { phase = phase, alphas = alphas }
+ end
+ phase = 'pose(.5)'
+ LowCost.pose(actor, 0, 0, 1, 1, restTone, 0.5)
+ record('returned')
+ assert(portraitArt.visible and firstShape.imageColor.a == math.floor((c0.a or 255) * 0.5))
+ phase = 'pose(0)'
+ LowCost.pose(actor, 0, 0, 1, 1, restTone, 0)
+ record('returned')
+ assert(not portraitArt.visible, 'zero pose must hide the portrait art')
+ metrics.imageColorWrites = 0
+ phase = 'same-material paint'
+ assert(LowCost.paint(portrait, 'enemy', enemyId, 160, platform), 'cached LowCostArt paint must succeed')
+ record('returned')
+ local hiddenAfterPaint = not portraitArt.visible and not portrait.visible
+ phase = 'refresh'
+ LowCost.refresh(actor, restTone)
+ record('returned')
+ local hiddenAfterRefresh = not portraitArt.visible and not portrait.visible
+ local hiddenTintWrites = metrics.imageColorWrites
+ phase = 'pose(1)'
+ LowCost.pose(actor, 0, 0, 1, 1, restTone, 1)
+ record('returned')
+ portraitArt.onReveal = nil
+ print('LOWCOST_ART_VISIBILITY ' .. table.concat(trace, ' | '))
+ assert(hiddenAfterPaint and hiddenAfterRefresh, 'cached paint and refresh must keep both art and atlas hidden')
+ assert(hiddenTintWrites == 0, 'cached paint and refresh at zero opacity must not write imageColor')
+ assert(#reveals == 1 and reveals[1].phase == 'pose(1)', 'only the positive pose may reveal the pool')
+ assert(portraitArt.visible and not portrait.visible, 'positive pose must restore the art alone')
+ for i, shape in ipairs(enemyAsset.shapes) do
+  assert(reveals[1].alphas[i] == (shape.colour.a or 255), 'exact alpha on reveal for shape ' .. i)
+ end
 
  -- Verify hide() releases cached token cleanly and subsequent pose is a no-op.
  LowCost.hide(portrait)

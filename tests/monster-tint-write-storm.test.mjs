@@ -27,7 +27,7 @@ test('MonsterArt.tint and LowCostArt.pose eliminate 108-frame fade write storms 
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /MONSTER_ART_STORM_PASS/);
   assert.match(result.stdout, /LOWCOST_ART_STORM_PASS/);
-  for (const line of result.stdout.split(/\r?\n/).filter(l => l.includes('_STORM_PASS'))) {
+  for (const line of result.stdout.split(/\r?\n/).filter(l => /_STORM_PASS|^LOWCOST_ART_VISIBILITY /.test(l))) {
     console.log(line);
   }
 });

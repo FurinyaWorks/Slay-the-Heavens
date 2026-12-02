@@ -30,4 +30,7 @@ test('real imported pools switch all illustrations, retain fallback on failure, 
  assert.deepEqual(readFileSync('build/lua/abyss_ui_layout.lua'),before,'art fixture must not alter the default layout');
  assert.equal(r.status,0,r.stdout+r.stderr+String(r.error??''));assert.match(r.stdout,/LOWCOST_ART_PASS 89 42/);
  assert(r.stdout.split(/\r?\n/).includes(`EVENT_ART_POOL_PASS 49 ${maskCount}`),r.stdout);
+ const visibility=r.stdout.split(/\r?\n/).find(line=>line.startsWith('LOWCOST_ART_RENDER_VISIBILITY '));
+ assert(visibility,r.stdout);
+ console.log(visibility);
 });

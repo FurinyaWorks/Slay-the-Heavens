@@ -1,6 +1,7 @@
 -- Unit presentation only; status entries and all combat values come from the core.
 local Combat = require("abyss_combat")
 local Theme = require("abyss_theme")
+local LowCostArt = require("abyss_lowcost_art")
 local number = require("abyss_numbers").integer
 local M = {}
 local C, L, S = Theme.color, Theme.layout, Theme.space
@@ -124,8 +125,10 @@ function M.noticeLift(actor,portrait,baseY,player)
     return math.max(0,top-baseY-lower),lower,top
 end
 
-local function portraitVisible(box, icon)
-    return not (box.name=="hero" and type(icon)=='table' and icon.status=="placeholder")
+local function portraitVisible(box, icon, control)
+    if box.name=="hero" then return type(icon)~='table' or icon.status~="placeholder" end
+    -- The art pool owns both layers, including when its pose is hidden.
+    return not LowCostArt.ownsPortrait(control)
 end
 local function targetCornerPosition(corner,axis,x,y,portrait,source)
     -- Each bar extends inward from the portrait corner to form an L.
@@ -149,7 +152,8 @@ end
 function M.new(picture, tint, ink, statusKind)
     local owners={enemies=setmetatable({}, {__mode='k'})}
     local function portraitParts(box, actor, portrait, icon, width, selected, targetWidth, source)
-        box:GetChild('portrait'):SetSizeDelta(portrait,portrait)
+        local control=box:GetChild('portrait')
+        control:SetSizeDelta(portrait,portrait)
         local hit=box:GetChild("hit")
         if source then
             hit:SetSizeDelta(source.hitWidth,source.hitHeight)
@@ -160,12 +164,12 @@ function M.new(picture, tint, ink, statusKind)
         box:GetChild("impact"):SetSizeDelta(portrait, portrait)
         box:GetChild("shield"):SetSizeDelta(portrait, portrait)
         box:GetChild("floating"):SetSizeDelta(width + S.xl, L.nativeText.lineHeight * 2)
-        picture(box:GetChild("portrait"), type(icon)=='table' and icon.id or icon)
+        picture(control, type(icon)=='table' and icon.id or icon)
         -- The traveler bust must stay readable; dyeing it with the Geo swatch made every portrait the element icon.
-        tint(box:GetChild("portrait"), box.name == "hero" and C.buttonPressedText or C.text)
+        tint(control, box.name == "hero" and C.buttonPressedText or C.text)
         -- STS shows the player as the character art plus powers/stance UI; never a glyph on the body.
         -- The 105292 placeholder read as a stray stance arrow, so hide it (real art comes from battlePose).
-        box:GetChild("portrait"):SetVisible(portraitVisible(box,icon))
+        control:SetVisible(portraitVisible(box,icon,control))
         M.paintTargets(box,selected,portrait,source)
         box:GetChild("name").text = actor.name or "旅行者"
         box:GetChild("name"):SetAnchoredPosition(0,M.geometry(portrait,box.name=='hero').nameY)
