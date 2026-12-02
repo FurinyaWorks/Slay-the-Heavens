@@ -270,6 +270,7 @@ function M.install(Run, shared)
         local act=run.act or 1
         if Acts.isCompetition(run) and act~=1 and act~=2 then return false,'competition_act_limit' end
         if act~=1 and act~=2 and act~=3 and act~=4 then return false,'act_content_unavailable' end
+        if act>Acts.maxAct(run) then return false,'ending_unavailable' end
         local valid,why=validateRoomBoundary(run,act)
         if not valid then return false,why end
         return true,act

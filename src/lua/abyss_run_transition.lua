@@ -40,6 +40,7 @@ function M.install(Run)
         local act=staged.act
         if Acts.isCompetition(staged) and act~=1 then return false,'competition_act_limit' end
         if act~=1 and act~=2 and act~=3 then return false,'invalid_act_transition' end
+        if act>=Acts.maxAct(staged) then return false,'ending_unavailable' end
         if type(staged.encounters)~='table' or (staged.encounters.act or 1)~=act
             or staged.encounters.rawSeed~=staged.runSeed then return false,'encounter_act_mismatch' end
         local valid,why=validateTransitionBoundary(staged,act)

@@ -292,6 +292,62 @@ check('release-three-act defeat displays / 51 denominator and keeps Act 4 locked
     assert(historyCalls() == 0)
 end)
 
+check('seed 28 enters the Act 3 event route at 800 seconds', function()
+    local run = Run.new(Data, '28', { experimental = true, campaign = true, campaignProfile = 'release-three-act', character = 'ironclad' })
+    run.act, run.elapsedSeconds = 3, 800
+    run.encounters = Encounters.new(run.runSeed, 3)
+    EventPool.nextAct(run.unknown.pools, 3)
+    local map = Map.generate(run.data, run.runSeed, 3)
+    assert(Map.choose(map, 'f35_l2'))
+    run.floor = 35
+    run.nodeFlow = {
+        id = map.currentNodeId, floor = 35, type = 'combat', complete = true, result = 'victory',
+        mapSeed = map.seed, mapSignature = map.sourceSignature,
+    }
+    local counter = run.eventRng.counter
+    assert(Nodes.enter(run, map, 'f36_l2'))
+    assert(run.floor == 36 and map.currentNodeId == 'f36_l2' and run.eventRng.counter == counter + 1)
+    local event = assert(run.nodeFlow.event)
+    assert(event.id and EventPool.contentId[event.originalId] == event.id)
+end)
+
+check('the Act 4 transition and Shield and Spear combat enforce the release profile cap', function()
+    for _, profile in ipairs({ 'release-three-act', 'full-source' }) do
+        local run = Run.new(Data, '42', { experimental = true, campaign = true, campaignProfile = profile, character = 'ironclad' })
+        run.act, run.floor, run.endingUnlocked = 3, 51, true
+        run.keys = { ruby = true, emerald = true, sapphire = true }
+        run.encounters = Encounters.new(run.runSeed, 3)
+        run.phase, run.pendingAct = 'act_transition', 4
+        local map = Map.generate(run.data, run.runSeed, 3)
+        while map.floor < 51 do assert(Map.choose(map, Map.available(map)[1].id)) end
+        run.nodeFlow = {
+            id = map.currentNodeId, floor = 51, type = 'event', roomKind = 'ending', complete = true,
+            result = 'ending_door', mapSeed = map.seed, mapSignature = map.sourceSignature,
+        }
+        local advanced, reason = Nodes.advanceAct(run, map)
+        if profile == 'release-three-act' then
+            assert(not advanced and reason == 'ending_unavailable', 'release transition admitted Act 4')
+            assert(run.act == 3 and run.floor == 51 and map.act == 3 and map.floor == 51)
+            run.act, run.phase = 4, 'map'
+            run.bossInitialization, run.encounters = Encounters.initializeBoss(Encounters.new(run.runSeed, 4), {})
+        else
+            assert(advanced, reason)
+            assert(run.act == 4 and map.act == 4 and run.phase == 'map')
+        end
+
+        run.floor = 54
+        local queue, generation = run.encounters, run.roomGeneration
+        local started, why = Run.startRoomCombat(run, 'elite')
+        if profile == 'release-three-act' then
+            assert(not started and why == 'ending_unavailable', 'release combat admitted Shield and Spear')
+            assert(run.phase == 'map' and not run.combat and run.encounters == queue and run.roomGeneration == generation)
+        else
+            assert(started, why)
+            assert(run.phase == 'combat' and run.encounterSource == 'Shield and Spear')
+        end
+    end
+end)
+
 check('Act 3 bosses, elites, and all 7 Act 3 events resolve cleanly under release-three-act for ironclad and defect', function()
     local act3Events = { 'Falling', 'MindBloom', 'The Moai Head', 'Mysterious Sphere', 'SensoryStone', 'Tomb of Lord Red Mask', 'Winding Halls' }
     for _, name in ipairs(act3Events) do

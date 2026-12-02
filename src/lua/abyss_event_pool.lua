@@ -93,11 +93,11 @@ function M.isEligible(id,c)
     if id=='SecretPortal' then return c.act==3 and c.elapsedSeconds>=800 end
     return true
 end
-function M.eligible(p,c)
+function M.eligible(p,c,requireContent)
     local result={act={},rare={}}
     for _,kind in ipairs({'act','shrine','once'}) do
         for _,id in ipairs(p[kind]) do
-            if M.isEligible(id,c) then
+            if (not requireContent or M.contentId[id]) and M.isEligible(id,c) then
                 local list=kind=='act' and result.act or result.rare
                 list[#list+1]=id
             end
@@ -106,7 +106,8 @@ function M.eligible(p,c)
     return result
 end
 function M.draw(p,c,rng,roll)
-    local e=M.eligible(p,c)
+    -- Source eligibility includes events that gameplay cannot enter.
+    local e=M.eligible(p,c,true)
     if #e.act==0 and #e.rare==0 then return nil,'event_pool_exhausted' end
     if roll==nil then roll=R.randomFloatRange(rng,1.0) end
     assert(type(roll)=='number' and roll>=0 and roll<1,'invalid pool roll')
