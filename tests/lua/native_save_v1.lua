@@ -23,7 +23,9 @@ local function host(slots)
     }
 end
 local function checkpoint(class,act)
-    local run = Run.new(Data,'-812345678912345678',{experimental=true,campaign=true,character=class})
+    local run = Run.new(Data,'-812345678912345678',{
+        experimental=true,campaign=true,character=class,ascension=act==2 and 7 or 14,
+    })
     for chapter=1,act-1 do
         local floor=Acts.get(chapter).last
         run.phase,run.pendingAct,run.floor='act_transition',chapter+1,floor
@@ -35,7 +37,7 @@ local function checkpoint(class,act)
     run.floor,run.hp,run.gold,run.elapsedSeconds,run.roomGeneration=map.floor,43,287,1462.375,29
     run.cardRarityOffset,run.combatGeneration=-9,7
     run.maxHp=run.maxHp+7
-    run.seedSource,run.ascension=class=='ironclad' and 'player' or 'generated',act==2 and 7 or 14
+    run.seedSource=class=='ironclad' and 'player' or 'generated'
     run.potionSlots,run.potions=3,{[1]='fire_potion',[3]='energy_potion'}
     run.relics[#run.relics+1]='pen_nib'
     if class=='defect' then run.relics[#run.relics+1]='inserter' end

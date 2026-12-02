@@ -71,22 +71,43 @@ local function standardSeed(run,context)
  return run.seedSource~='player' and not context.seedSet
 end
 local disabledSources={['competition-two-act']='competition-disabled',['release-three-act']='release-three-act-disabled'}
-function M.begin(owner,run,context)
- if not plain(run)then return nil,'invalid_ending_run'end
- local disabled=disabledSources[run.campaignProfile]
- if disabled then
-  return {known=false,unlocked=false,wins={},source=disabled,
+local function disabledState(run)
+ local source=disabledSources[run.campaignProfile]
+ if source then
+  return {known=false,unlocked=false,wins={},source=source,
    readStatus='disabled',persistence='disabled'}
  end
+end
+local function register(owner,run,standard)
+ owner.runs[run]={role=identity(run),character=run.character,seed=run.runSeed,
+  ascension=run.ascension or 0,standard=standard}
+end
+function M.begin(owner,run,context)
+ if not plain(run)then return nil,'invalid_ending_run'end
+ local disabled=disabledState(run)
+ if disabled then return disabled end
  if owner.runs[run]then return nil,'ending_run_already_registered'end
  local state=M.read(owner)
  local valid=flags(context)
- owner.runs[run]={role=identity(run),character=run.character,seed=run.runSeed,ascension=run.ascension or 0,
-  standard=valid and standardSeed(run,context) and not context.isDailyRun and not context.isTrial
-   and run.campaign==true and run.act==1 and run.phase=='map'and run.floor==1}
+ local standard=valid and standardSeed(run,context) and not context.isDailyRun and not context.isTrial
+  and run.campaign==true and run.act==1 and run.phase=='map'and run.floor==1
+ register(owner,run,standard)
+ run.endingWinEligible=standard
  -- Existing _WIN permits seeded final-act access; only recording that win is
  -- forbidden. Daily/trial (or unknown mode flags) cannot enable the ending.
  if not valid or context.isDailyRun or context.isTrial then state.unlocked=false end
+ return state
+end
+function M.resume(owner,run)
+ if not plain(run)or run.campaign~=true or run.phase~='map'then return nil,'invalid_ending_run'end
+ local disabled=disabledState(run)
+ if disabled then return disabled end
+ if owner.runs[run]then return nil,'ending_run_already_registered'end
+ local state=M.read(owner)
+ -- Older V1 saves carry no launch eligibility. Keep the run's frozen ending
+ -- access while requiring recorded eligibility for a new permanent win.
+ register(owner,run,run.endingWinEligible==true and run.seedSource~='player')
+ state.unlocked=run.endingUnlocked==true
  return state
 end
 local function terminalIdentity(run,entry)

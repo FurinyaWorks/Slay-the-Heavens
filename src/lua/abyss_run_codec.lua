@@ -4,13 +4,14 @@ local Random = require('abyss_sts_random')
 local Encounters = require('abyss_encounter_queue')
 local Relics = require('abyss_relic_pool')
 local Pending = require('abyss_relic_pending')
+local Admission = require('abyss_run_admission')
 local M = {}
 local classes = {ironclad=true, defect=true}
 local profiles = {['full-source']=3, ['release-three-act']=3, ['competition-two-act']=2}
 local streams = {'eventRng','miscRng','treasureRng','cardRng'}
 local fields = {'act','floor','hp','maxHp','gold','potions','relics','relicCounters','deck','elapsedSeconds'}
 local continuation = {'nextDeckUid','roomGeneration','combatGeneration','seed','scoreStats','victories',
-    'cardRarityOffset','unknown','bossInitialization','bossHistory','keys','endingUnlocked',
+    'cardRarityOffset','unknown','bossInitialization','bossHistory','keys','endingUnlocked','endingWinEligible',
     'mapBirthAct','mapBirthContext','potionChanceModifier','shopPurgeCount','nodeFlow',
     'shopRemoveCount','shopRelicRewardSerial','masterMaxOrbs','neowStatus','neowHistorySource'}
 local function integer(value, minimum, maximum)
@@ -30,13 +31,21 @@ local function validateContinuation(state)
         assert(state.scoreStats[key]==nil or natural(state.scoreStats[key]))
     end
     for key, kind in pairs({bossHistory='table',mapBirthContext='table',nodeFlow='table',endingUnlocked='boolean',
-        neowStatus='string',neowHistorySource='string'}) do assert(state[key]==nil or type(state[key])==kind) end
+        endingWinEligible='boolean',neowStatus='string',neowHistorySource='string'}) do
+        assert(state[key]==nil or type(state[key])==kind)
+    end
     assert(state.mapBirthAct==nil or integer(state.mapBirthAct,1,3))
     assert(state.potionChanceModifier==nil or integer(state.potionChanceModifier,-2147483648,2147483647))
 end
+local function savedCharacter(p)
+    if p.defaultGeo==nil then return p.character end
+    if p.defaultGeo==true and p.character==nil then
+        return Admission.defaultCharacter({},p.campaignProfile)
+    end
+end
 local function validIdentity(p)
     local limit = profiles[p.campaignProfile]
-    return classes[p.character] and limit and integer(p.act,1,limit)
+    return classes[savedCharacter(p)] and limit and integer(p.act,1,limit)
         and integer(p.ascension,0,14) and type(p.seed)=='string'
         and (p.seedSource=='player' or p.seedSource=='generated')
 end
@@ -86,7 +95,10 @@ end
 function M.capture(run,map)
     if next(run.pendingCombatRewards or {}) then return nil,'pending_rewards' end
     if not safeBoundary(run,map) then return nil end
-    local p = {schemaVersion=1, campaignProfile=run.campaignProfile, character=run.character,
+    local defaultGeo = run.character==nil and Admission.defaultCharacter(run.data,run.campaignProfile)~=nil
+    -- A Geo record has no explicit character, so readers without this variant reject it.
+    local p = {schemaVersion=1, campaignProfile=run.campaignProfile,
+        character=run.character, defaultGeo=defaultGeo or nil,
         ascension=run.ascension or 0, seed=run.runSeed, seedSource=run.seedSource or 'generated',
         potionSlots=run.potionSlots or run.data.rules.player.potionSlots, continuation={}}
     for _, key in ipairs(fields) do p[key] = run[key] end
@@ -119,9 +131,12 @@ local function restoreMap(run,state)
 end
 
 function M.restore(data,p)
+    if p.defaultGeo then
+        assert(p.character==nil and Admission.defaultCharacter(data,p.campaignProfile))
+    end
     local run = Run.new(data,p.seed,{experimental=true,campaign=true,
-        campaignProfile=p.campaignProfile,character=p.character})
-    run.ascension,run.seedSource,run.potionSlots = p.ascension,p.seedSource,p.potionSlots
+        campaignProfile=p.campaignProfile,character=p.character,ascension=p.ascension})
+    run.seedSource,run.potionSlots = p.seedSource,p.potionSlots
     for _, key in ipairs(fields) do run[key] = p[key] end
     local state = p.continuation
     validateContinuation(state)

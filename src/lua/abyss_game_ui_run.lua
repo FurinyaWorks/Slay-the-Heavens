@@ -24,43 +24,108 @@ local function reportClear(platform,history,run)
     })
 end
 
+local function terminal(phase)
+    return phase=='victory' or phase=='defeat'
+end
+
 local function checkpointReason(run,previous,phase,act,floor)
-    if run.phase=='victory' or run.phase=='defeat' then
+    if terminal(run.phase) then
         if run~=previous or run.phase~=phase then return run.phase end
-    elseif run~=previous then return 'started'
-    elseif run.phase=='map' and (run.phase~=phase or run.act~=act or run.floor~=floor) then
-        return 'map'
+    elseif run.phase=='map' then
+        if run~=previous then return 'started' end
+        if run.phase~=phase or run.act~=act or run.floor~=floor then return 'map' end
     end
 end
 
+local function clearsResume(item)
+    return item.reason=='abandoned' or terminal(item.reason)
+end
+
+local function retainCheckpoint(item,run,map)
+    if clearsResume(item) then return true end
+    return item.run==run and item.map==map and item.phase==run.phase
+        and item.act==run.act and item.floor==run.floor
+end
+
+local checkpointRetrySeconds=0.5
 local function checkpoints(self,callback)
-    if type(callback)~='function' then return function() end end
+    if type(callback)~='function' then
+        local function ignore() end
+        return ignore,ignore,ignore
+    end
     local previous,map,phase,act,floor
-    return function(run)
-        if not run or self.settlementRequested then
-            local retired,retiredMap=previous,map
-            previous,map=nil,nil
-            if retired and phase~='victory' and phase~='defeat' then
-                notify(callback,'abandoned',retired,retiredMap)
+    local pending,retryIn
+    local inCallback=false
+    local function acknowledged(item)
+        -- Run and map are borrowed for a synchronous host snapshot.
+        inCallback=true
+        local called,result=pcall(callback,item.reason,item.run,item.map)
+        inCallback=false
+        -- Legacy observers may return nil. SaveStore reports explicit failures.
+        return called and result~=false and (type(result)~='table' or rawget(result,'ok')~=false)
+    end
+    local function attempt(item)
+        if not acknowledged(item) then
+            pending,retryIn=item,checkpointRetrySeconds
+            return
+        end
+        pending=nil
+        if item.reason=='abandoned' then previous,map=nil,nil
+        else previous,map,phase,act,floor=item.run,item.map,item.phase,item.act,item.floor end
+    end
+    local function observe(run)
+        if inCallback or self.disabled then return end
+        -- Keep unacknowledged clears ahead of any newer snapshot in this host.
+        if pending and retainCheckpoint(pending,run,self.map) then return end
+        pending=nil
+        if not run then
+            if not self.settlementRequested and previous and not terminal(previous.phase) then
+                attempt({reason='abandoned',run=previous,map=map})
+            else
+                previous,map=nil,nil
             end
             return
         end
+        -- Platform exit leaves the run in place. Explicit abandon retires it.
+        if self.settlementRequested and not terminal(run.phase) then return end
         local reason=checkpointReason(run,previous,phase,act,floor)
-        previous,map,phase,act,floor=run,self.map,run.phase,run.act,run.floor
-        -- Run and map are borrowed for a synchronous host snapshot.
-        if reason then notify(callback,reason,run,map) end
+        if reason then
+            attempt({reason=reason,run=run,map=self.map,phase=run.phase,act=run.act,floor=run.floor})
+        elseif run==previous then
+            map,phase,act,floor=self.map,run.phase,run.act,run.floor
+        end
     end
+    local function retry(dt)
+        if not pending or inCallback or self.settlementBusy then return end
+        retryIn=retryIn-dt
+        if retryIn>0 then return end
+        if retainCheckpoint(pending,self.run,self.map) then attempt(pending) end
+        observe(self.run)
+    end
+    local function beforeSettlement()
+        local run=self.run
+        if inCallback or not run or not terminal(run.phase) then return end
+        -- Sending the platform signal can end this host. Try a pending clear once
+        -- before sending it and keep any refusal pending while updates are live.
+        if pending and clearsResume(pending) and not pending.beforeSettlement then
+            pending.beforeSettlement=true
+            attempt(pending)
+        end
+        observe(run)
+        if pending and pending.run==run then pending.beforeSettlement=true end
+    end
+    return observe,retry,beforeSettlement
 end
 
 function M.observe(platform,endingHistory,self)
-    local checkpoint=checkpoints(self,platform.onRunCheckpoint)
+    local checkpoint,retry,beforeSettlement=checkpoints(self,platform.onRunCheckpoint)
     return function(run)
         if run and EndingHistory.finish(endingHistory,run,self.map) then
             run.endingHistoryResult=EndingHistory.read(endingHistory)
             reportClear(platform,endingHistory,run)
         end
         checkpoint(run)
-    end
+    end,retry,beforeSettlement
 end
 
 local function startBlocked(self)
@@ -156,23 +221,64 @@ local function chooseSeed(self,newSeed,selection)
     return RunSeed.normalize(seed),explicitSeed,explicitSeed~=nil and 'explicit' or 'clock'
 end
 
+local function bindRun(self,run,map,rawSeed,runPresentation)
+    self.battleUI:setData(run.data,runPresentation)
+    self.nodeUI.presentation=runPresentation
+    self.deckUI:setPresentation(runPresentation)
+    if self.choiceUI then self.choiceUI:close();self.choiceUI:setPresentation(runPresentation) end
+    self.run,self.map,self.runSeed=run,map,rawSeed
+    self.battleUI.run,self.battleUI.target=run,1
+    self.mapUI.map=map
+    self.nodeUI.run,self.nodeUI.map=run,map
+end
+
+function M.checkpointForResumeStore(self,callback)
+    if not self.runResumeStore or type(callback)~='function' then return callback end
+    return function(reason,run,map)
+        -- The legacy observer also reports abandonment on settlement. Only
+        -- confirmed navigation owns deletion when a resume store is injected.
+        if reason=='abandoned' then return true end
+        if reason=='started' and self.runRestored then return true end
+        return callback(reason,run,map)
+    end
+end
+
+local function acceptsResume(platform,data,run)
+    local profile=platform.campaignProfile or 'full-source'
+    local role=run.character or run.data.characterId or 'ironclad'
+    return run.campaign==true and run.phase=='map' and run.campaignProfile==profile
+        and CharacterSelect.allowed(platform.campaignProfile or platform.characterProfile or profile,role)
+        and require('abyss_run_admission').accepts(data,{campaignProfile=profile,character=role})
+end
+
+function M.restoreFromStore(self,data,presentation,platform,endingHistory)
+    local store=self.runResumeStore
+    if not store then return end
+    local admit
+    if platform.campaign==true and not platform.isDailyRun and not platform.isTrial then
+        admit=function(run)return acceptsResume(platform,data,run)end
+    end
+    local saved=store.openRunResume(data,admit)
+    if not saved.ok then return end
+    local run=saved.run
+    local runPresentation=require('abyss_character_presentation').prepare(presentation,run.data)
+    require('abyss_achievements').attach(run,platform)
+    run.endingHistory=EndingHistory.resume(endingHistory,run)
+    self.runRestored,self.sessionPaused=true,true
+    bindRun(self,run,saved.map,run.runSeed,runPresentation)
+end
+
 function M.beginRun(platform,data,self,newSeed,presentation,endingHistory,neowHistory,prologuePanel,owner)
     local function publishRun(run,map,rawSeed,runPresentation,explicitSeed,seedSource)
             self.characterOpen=false;owner.exitGeneration=owner.exitGeneration+1;owner.menuGeneration=owner.menuGeneration+1
             require('abyss_game_ui_navigation').retireRun(self)
-            self.battleUI:setData(run.data,runPresentation)
-            self.nodeUI.presentation=runPresentation
-            self.deckUI:setPresentation(runPresentation)
-            if self.choiceUI then self.choiceUI:close();self.choiceUI:setPresentation(runPresentation) end
-            self.run, self.map, self.runSeed = run, map, rawSeed
+            self.runRestored=false
+            bindRun(self,run,map,rawSeed,runPresentation)
             self.settlementRequested, self.settlementBusy, self.settlementError = false, false, nil
             if explicitSeed~=nil then
                 self.seed = type(explicitSeed)=='number' and (explicitSeed + 1) % 65536 or RunSeed.increment(rawSeed)
             end
             print("ABYSS_RUN seed=" .. rawSeed .. " source=" .. seedSource)
-            self.battleUI.run, self.battleUI.target = self.run, 1
-            self.mapUI.map = self.map
-            self.nodeUI.run, self.nodeUI.map = self.run, self.map
             if prologuePanel and not self.prologue then prologuePanel:SetVisible(false) end
             self:refresh()
             self.openingPrepared=6 -- Run published, destination rendered and native page policy applied.
@@ -273,7 +379,7 @@ function M.settle(self,owner)
         end
 end
 
-function M.requestSettlement(self,platform,neowHistory,owner)
+function M.requestSettlement(self,platform,neowHistory,owner,beforeSettlement)
     return function(victory)
             if self.disabled then return false,"ui_disabled" end
             if self.motion.deathReveal or self.run and self.run.phase == "defeat" and self.battleUI.busy then return false,"result_revealing" end
@@ -284,6 +390,8 @@ function M.requestSettlement(self,platform,neowHistory,owner)
                 return false, "settlement_unavailable"
             end
             self.settlementBusy = true
+            beforeSettlement()
+            if self.disabled then self.settlementBusy=false;return false,'ui_disabled' end
             local called, accepted = pcall(platform.settle, victory)
             self.settlementBusy = false
             if not called or accepted == false then

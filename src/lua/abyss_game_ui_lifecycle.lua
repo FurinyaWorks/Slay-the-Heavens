@@ -26,8 +26,11 @@ function M.releasePageMaterials(platform)
     retire(platform.relicShapes,'release')
     return failure==nil,failure
 end
-local function validDelta(dt)
-    return type(dt) == 'number' and dt == dt and dt >= 0 and dt ~= math.huge
+local function prepareUpdate(self,dt,retryCheckpoint)
+    if self.disabled then return 'ui_disabled' end
+    if type(dt)~='number' or dt~=dt or dt<0 or dt==math.huge then return 'invalid_delta' end
+    retryCheckpoint(dt)
+    return self.disabled and 'ui_disabled'
 end
 local function countRunTime(self,dt,openingCovered)
     local run=self.run
@@ -124,7 +127,7 @@ local function updateSelection(self,platform,dt)
     end
     motion:update(dt)
 end
-function M.update(self,platform,openingCovered,bgm)
+function M.update(self,platform,openingCovered,bgm,retryCheckpoint)
     local function advancePages(dt)
             PageReveal.registerSource(platform,'battlePanel')
             self.battleUI:update(dt)
@@ -133,10 +136,8 @@ function M.update(self,platform,openingCovered,bgm)
             return updated
     end
     return function(_, dt)
-            if self.disabled then return false,"ui_disabled" end
-            if not validDelta(dt) then
-                return false, "invalid_delta"
-            end
+            local blocker=prepareUpdate(self,dt,retryCheckpoint)
+            if blocker then return false,blocker end
             if platform.titleMaterial then platform.titleMaterial:step() end
             if self.easterEggOpen then
                 self.easterEgg:tick();return true

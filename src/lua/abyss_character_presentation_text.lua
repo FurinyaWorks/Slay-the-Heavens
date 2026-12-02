@@ -33,6 +33,9 @@ local function nativeText(card,dynamic)
 end
 local function emptyText(card)
     if card.id=='dazed' then return '不能打出。虚无。'
+    elseif card.id=='ascenders_bane' then
+        assert(type(card.text)=='string' and card.text~='','missing Ascender\'s Bane text')
+        return card.text
     elseif card.id=='slimed' then return '消耗。'
     elseif card.id=='regret' then return '不能打出。回合结束时，失去与手牌张数相同的生命。'
     elseif card.id=='tactician' then return '不能打出。被主动弃掉时，获得 '..(card._upgraded and '2' or '1')..' 点能量。'

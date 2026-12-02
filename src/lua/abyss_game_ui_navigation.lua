@@ -1,4 +1,4 @@
--- Session navigation keeps the live Run in memory; it is never a save file.
+-- Session navigation keeps the live Run in memory. Explicit discard also clears an injected resume store.
 local NeowHistory=require('abyss_neow_history')
 local Narrative=require('abyss_narrative')
 local Theme=require('abyss_theme')
@@ -182,6 +182,15 @@ function M.retireRun(self)
     self.mapUI:retireMap()
 end
 
+local function clearResume(self)
+    local store=self.runResumeStore
+    if not store then return true end
+    self.settlementBusy=true
+    local called,result=pcall(store.clearRunResume,self.run)
+    self.settlementBusy=false
+    return called and result and result.ok
+end
+
 function M.install(self,owner,neowHistory)
     self.returnToMainMenu=function(_)
         if not M.canReturnToMainMenu(self) then return false end
@@ -205,6 +214,11 @@ function M.install(self,owner,neowHistory)
     end
     self.confirmNavigation=function(_)
         if blocked(self) or not self.exitOpen or not self.navigationAction or not M.hasRun(self) then return false end
+        if not clearResume(self) then
+            self.exitError=true
+            self:refresh()
+            return false,'resume_delete_failed'
+        end
         local action=self.navigationAction
         dismiss(self,owner) -- Consume confirmation before native cleanup can reenter.
         NeowHistory.finish(neowHistory,self.run,'abandon')

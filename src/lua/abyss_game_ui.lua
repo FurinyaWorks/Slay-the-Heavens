@@ -82,7 +82,10 @@ end
 function M.new(root, data, presentation, clickEvent, platform)
     local self = { root = root, data = data, seed = platform.seed, mode = "menu" }
     local owner = {exitGeneration=0, menuGeneration=0, ready=false}
+    -- Hosts may inject a SaveStore instance for the title resume entry.
+    self.runResumeStore = platform.runResumeStore
     platform=setmetatable({},{__index=platform})
+    platform.onRunCheckpoint=RunFlow.checkpointForResumeStore(self,platform.onRunCheckpoint)
     self.selectionMotion=CharacterView.motion(assert(root:GetChild('characterPanel'),'missing game panel characterPanel'),platform)
     local neowHistory=NeowHistory.new(platform.readNeowHistory)
     local endingHistory=EndingHistory.new({read=platform.readEndingHistory,write=platform.writeEndingHistory})
@@ -195,7 +198,8 @@ function M.new(root, data, presentation, clickEvent, platform)
     local present = View.present(menuView)
     self.animate = View.animate(menuView)
     self.paintArtLoading = View.paintArtLoading(platform,menu,self,characterPanel)
-    local finishRunFlow = View.finishRunFlow(neowHistory,RunFlow.observe(platform,endingHistory,self),self)
+    local observeRun,retryCheckpoint,beforeSettlement = RunFlow.observe(platform,endingHistory,self)
+    local finishRunFlow = View.finishRunFlow(neowHistory,observeRun,self)
     local selectMode = View.selectMode(self)
     local syncMenuContext = Lifecycle.syncTitleMaterial(self,platform,View.syncMenuContext(self,owner))
     if visualQuality then syncMenuContext=visualQuality:syncPageWith(syncMenuContext,self) end
@@ -232,9 +236,9 @@ function M.new(root, data, presentation, clickEvent, platform)
     self.confirmCharacter = RunFlow.confirmCharacter(self,beginRun)
     self.advanceAct = RunFlow.advanceAct(self)
     self.settle = RunFlow.settle(self,owner)
-    owner.requestSettlement = RunFlow.requestSettlement(self,platform,neowHistory,owner)
+    owner.requestSettlement = RunFlow.requestSettlement(self,platform,neowHistory,owner,beforeSettlement)
     self.resize = Lifecycle.resize(self,owner)
-    self.update = Lifecycle.update(self,platform,openingCovered,bgm)
+    self.update = Lifecycle.update(self,platform,openingCovered,bgm,retryCheckpoint)
     if visualQuality then self.update=visualQuality:afterUpdate(self.update) end
     self.disable = Lifecycle.disable(self,platform,characterPanel,owner)
     Input.installUtilities(self,child,clickEvent,inCombat,exitPanel,runMenu)
@@ -242,6 +246,7 @@ function M.new(root, data, presentation, clickEvent, platform)
     Input.installMenu(self,child,clickEvent,resourceHint,bindCommand,start,settlement,exitEntry,exitPanel)
     Input.installRunMenu(self,bindCommand,runMenu,canViewRoute,child,owner)
     Input.installCharacters(self,characterPanel,clickEvent,bindCommand)
+    RunFlow.restoreFromStore(self,data,presentation,platform,endingHistory)
     owner.ready = true
     self:refresh()
     return self
