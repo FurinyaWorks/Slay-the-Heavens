@@ -45,6 +45,7 @@ function M.upgradeRandomHand(combat,state)
 end
 
 function M.onVictory(state)
+ if state.relicCombat then state.relicCombat.emotionChipPulse=nil end
  require('abyss_relic_family_combat').uncommon.onVictory(state)
  require('abyss_relic_family_combat').rare.onVictory(state)
 end
@@ -126,6 +127,7 @@ function M.wasHpLost(state,actor,amount)
  for _,effect in ipairs(require('abyss_relic_family_combat').uncommon.wasHpLost(state,actor,amount))do
   require('abyss_combat_reactions').enqueueReaction(state,effect,true)
  end
+ if M.owns(state,'emotion_chip') then c.emotionChipPulse=true end
  if M.owns(state,'centennial_puzzle') and not c.centennialUsed then
   c.centennialUsed=true
   -- wasHPLost queues a TOP DrawCardAction; it must not draw while the HP
@@ -162,6 +164,26 @@ function M.atTurnStart(state)
  if state.relicCombat then state.relicCombat.attackPlayed=false end
 end
 
+local function inserterTurnStart(state,actions)
+ local c=state.relicCounters or {};state.relicCounters=c
+ local old=c.inserter or 0
+ assert(old==-1 or (integer(old) and old<=1),'invalid Inserter counter')
+ local nextCount=old==-1 and 1 or old+1
+ c.inserter=nextCount==2 and 0 or nextCount
+ if nextCount==2 and state.orbs then actions[#actions+1]={kind='effect',effect={op='gainOrbSlots',value=1}} end
+end
+
+local function defectTurnStart(state,id,actions)
+ local localId=M.localId(id)
+ if localId=='runic_capacitor' and state.turn==1 and state.orbs then
+  actions[#actions+1]={kind='effect',effect={op='gainOrbSlots',value=3}}
+ elseif localId=='inserter' then inserterTurnStart(state,actions)
+ elseif localId=='emotion_chip' and state.relicCombat and state.relicCombat.emotionChipPulse then
+  state.relicCombat.emotionChipPulse=nil
+  if state.orbs then actions[#actions+1]={kind='effect',effect={op='orbImpulse',value=1}} end
+ end
+end
+
 function M.prepareTurnStart(state)
  local actions={}
  require('abyss_relic_family_combat').boss.atTurnStart(state)
@@ -180,7 +202,7 @@ function M.prepareTurnStart(state)
    local effect=require('abyss_mantra').prepareGain(state,1)
    effect.nullSource=true
    actions[#actions+1]={kind='effect',effect=effect}
-  end
+  else defectTurnStart(state,id,actions) end
  end
  return actions
 end

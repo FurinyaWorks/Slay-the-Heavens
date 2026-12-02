@@ -3,7 +3,10 @@ local Actors = require('abyss_actor')
 local Random = require('abyss_sts_random')
 local Events = require('abyss_events')
 local Focus = require('abyss_focus')
+local UncommonQueries = require('abyss_relic_queries').uncommon
 local M = {}
+local function hasCables(state) return UncommonQueries.owns(state,'gold_plated_cables') end
+M.hasCables = hasCables
 local kinds = {lightning=true, frost=true, dark=true, plasma=true}
 local function integer(n) return type(n)=='number' and n==math.floor(n) and math.abs(n)<=2147483647 end
 local function living(a)
@@ -180,34 +183,72 @@ function M.startTurn(state,api)
     local o=container(state)
     local actions={}
     for _,b in ipairs(o.balls) do if b.kind=='plasma' then actions[#actions+1]=action(state,b,false) end end
+    if hasCables(state) and o.balls[1] and o.balls[1].kind=='plasma' then actions[#actions+1]=action(state,o.balls[1],false) end
     for _,a in ipairs(actions) do M.resolve(state,a,api) end
+end
+local function checkEndTurnOrbs(state,o,api,extra)
+    for _,b in ipairs(o.balls) do
+        if b.kind=='lightning' and (state.player.statuses.electrodynamics or 0)<=0 then apiReady(state,api,true) end
+        if b.kind=='dark' then
+            local mult=(b==extra) and 2 or 1
+            assert(integer(b.stored+0.0+amount(state,b,false)*mult),'dark stored damage overflow')
+        end
+    end
 end
 function M.endTurn(state,api)
     local o=container(state)
     if not running(state) then return end
     apiReady(state,api,false)
-    for _,b in ipairs(o.balls) do
-        if b.kind=='lightning' and (state.player.statuses.electrodynamics or 0)<=0 then apiReady(state,api,true) end
-        if b.kind=='dark' then assert(integer(b.stored+0.0+amount(state,b,false)),'dark stored damage overflow') end
-    end
+    local extra=hasCables(state) and o.balls[1] or nil
+    checkEndTurnOrbs(state,o,api,extra)
     local actions={}
     for _,b in ipairs(o.balls) do
         if b.kind=='dark' then b.stored=b.stored+0.0+amount(state,b,false)
         elseif b.kind~='plasma' then actions[#actions+1]=action(state,b,false) end
     end
+    if extra then
+        if extra.kind=='dark' then extra.stored=extra.stored+0.0+amount(state,extra,false)
+        elseif extra.kind~='plasma' then actions[#actions+1]=action(state,extra,false) end
+    end
     for _,a in ipairs(actions) do M.resolve(state,a,api) end
     emit(state,'orb_end_turn')
+end
+-- Emotion Chip (ImpulseAction): trigger every orb's start and end passives,
+-- plus the rightmost orb once more when Gold-Plated Cables is held. Dark
+-- grows here; the caller queues the returned actions behind the turn draw.
+function M.impulse(state,api)
+    local o=container(state)
+    local actions={}
+    if not running(state) or #o.balls==0 then return actions end
+    apiReady(state,api,false)
+    local extra=hasCables(state) and o.balls[1] or nil
+    checkEndTurnOrbs(state,o,api,extra)
+    local function trigger(index)
+        local startA=M.preparePassive(state,index,'start')
+        if startA then actions[#actions+1]=startA end
+        local endA=M.preparePassive(state,index,'end')
+        if endA then actions[#actions+1]=endA end
+    end
+    for i=1,#o.balls do trigger(i) end
+    if extra then trigger(1) end
+    emit(state,'orb_impulse')
+    return actions
 end
 -- Darkness+ triggers each existing Dark orb's passive immediately.
 function M.darkImpulse(state)
     local o=container(state)
     if not running(state) then return false end
+    local extra=hasCables(state) and o.balls[1] and o.balls[1].kind=='dark' and o.balls[1] or nil
     for _,b in ipairs(o.balls) do
-        if b.kind=='dark' then assert(integer(b.stored+0.0+amount(state,b,false)),'dark stored damage overflow') end
+        if b.kind=='dark' then
+            local mult=(b==extra) and 2 or 1
+            assert(integer(b.stored+0.0+amount(state,b,false)*mult),'dark stored damage overflow')
+        end
     end
     for _,b in ipairs(o.balls) do
         if b.kind=='dark' then b.stored=b.stored+0.0+amount(state,b,false) end
     end
+    if extra then extra.stored=extra.stored+0.0+amount(state,extra,false) end
     emit(state,'orb_dark_impulse')
     return true
 end

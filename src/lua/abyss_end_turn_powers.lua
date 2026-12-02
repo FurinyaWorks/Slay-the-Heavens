@@ -2,6 +2,7 @@
 -- existing queue, continuation and whole-command rollback.
 local Schedule=require('abyss_power_schedule')
 local Events=require('abyss_events')
+local HookQueries=require('abyss_relic_queries').hooks
 local M={}
 local ids={combust=true,rage=true,study=true,omega=true,establishment=true,regen=true,ritual=true,
  wraith_form=true,lose_strength=true,lose_dexterity=true,no_draw=true,entangled=true,double_tap=true,
@@ -9,12 +10,17 @@ local ids={combust=true,rage=true,study=true,omega=true,establishment=true,regen
 local preCards={metallicize=true,plated_armor=true,like_water=true}
 M.ops={ownerEndRegen=true,ownerEndClearLoss=true,ownerEndClearNoDraw=true,ownerEndBombReduce=true,
  ownerEndDamageAll=true,ownerEndThorns=true,ownerEndRemoveDefect=true,
- ownerPreCardBlock=true,ownerEndOrbTrigger=true,ownerEndOrbEffect=true,ownerEndNative=true}
+ ownerPreCardBlock=true,ownerEndFrozenCore=true,ownerEndOrbTrigger=true,ownerEndOrbEffect=true,
+ orbImpulse=true,ownerEndNative=true}
 local function add(out,effect)
  out[#out+1]=effect.kind=='effect'and effect or {kind='effect',effect=effect}
 end
+local function hasFrozenCoreSlot(state)
+ return state.orbs and #state.orbs.balls<state.orbs.slots and HookQueries.owns(state,'frozen_core')
+end
 local function hasTemporaryEndHooks(state,p)
- return p.noDraw or (p.temporaryStrength or 0)>0 or (p.temporaryDexterity or 0)>0 or state.orbs and #state.orbs.balls>0
+ return p.noDraw or (p.temporaryStrength or 0)>0 or (p.temporaryDexterity or 0)>0
+  or state.orbs and #state.orbs.balls>0 or hasFrozenCoreSlot(state)
 end
 function M.needed(state,extension)
  local p=state.player
@@ -31,7 +37,10 @@ function M.preparePreCards(state)
  for _,entry in ipairs(Schedule.ownerEnd(state,preCards))do
   if entry.id~='like_water'or state.player.stance=='Calm'then add(out,{op='ownerPreCardBlock',value=entry.amount})end
  end
- if state.orbs then add(out,{op='ownerEndOrbTrigger'})end
+ if state.orbs then
+  if hasFrozenCoreSlot(state) then add(out,{op='ownerEndFrozenCore'}) end
+  add(out,{op='ownerEndOrbTrigger'})
+ end
  return out
 end
 -- These existing native callbacks are all source addToBottom DAMAGE actions.
@@ -172,7 +181,25 @@ local function triggerOrbs(state,queue)
    local action=orbs.preparePassive(state,i,'end')
    if action then queue.pushBottom(state,{kind='effect',effect={op='ownerEndOrbEffect',action=action}})end
   end
+  if orbs.hasCables(state) and #state.orbs.balls>0 then
+   local action=orbs.preparePassive(state,1,'end')
+   if action then queue.pushBottom(state,{kind='effect',effect={op='ownerEndOrbEffect',action=action}})end
+  end
   Events.emit(state,'orb_end_turn')
+end
+local function applyOrbAction(combat,state,effect,queue)
+  if effect.op=='ownerEndFrozenCore' then
+   if state.orbs and #state.orbs.balls<state.orbs.slots then require('abyss_orbs').channel(state,'frost',combat) end
+   return true
+  elseif effect.op=='ownerEndOrbTrigger' then triggerOrbs(state,queue);return true
+  elseif effect.op=='ownerEndOrbEffect' then require('abyss_orbs').resolve(state,effect.action,combat);return true
+  elseif effect.op=='orbImpulse' then
+   for _,action in ipairs(require('abyss_orbs').impulse(state,combat)) do
+    queue.pushBottom(state,{kind='effect',effect={op='ownerEndOrbEffect',action=action}})
+   end
+   return true
+  end
+  return false
 end
 local function applyNative(combat,state,effect)
   assert(nativeDamage(state,effect.item),'unsupported owner-end native callback')
@@ -206,9 +233,7 @@ end
 function M.apply(combat,state,effect,queue)
  local p=state.player
  if effect.op=='ownerPreCardBlock'then combat.block(state,p,effect.value,true)
- elseif effect.op=='ownerEndOrbTrigger'then
-  triggerOrbs(state,queue)
- elseif effect.op=='ownerEndOrbEffect'then require('abyss_orbs').resolve(state,effect.action,combat)
+ elseif applyOrbAction(combat,state,effect,queue)then return true
  elseif effect.op=='ownerEndNative'then
   applyNative(combat,state,effect)
  elseif effect.op=='ownerEndRegen'then

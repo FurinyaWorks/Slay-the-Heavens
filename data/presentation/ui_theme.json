@@ -822,6 +822,13 @@
       "necronomicon": {"id": 102028, "placeholder": true, "note": "第二幕事件遗物暂沿用批准主题现有宝箱图标；专属美术与设备验收待完成。"},
       "enchiridion": {"id": 102028, "placeholder": true, "note": "第二幕事件遗物暂沿用批准主题现有宝箱图标；专属美术与设备验收待完成。"},
       "nilrys_codex": {"id": 102028, "placeholder": true, "note": "第二幕事件遗物暂沿用批准主题现有宝箱图标；专属美术与设备验收待完成。"},
+      "symbiotic_virus": {"id": 102028, "placeholder": true, "note": "共生病毒暂沿用批准主题现有护符图标；专属美术与设备验收待完成。"},
+      "gold_plated_cables": {"id": 102028, "placeholder": true, "note": "镀金线缆暂沿用批准主题现有护符图标；专属美术与设备验收待完成。"},
+      "emotion_chip": {"id": 102028, "placeholder": true, "note": "情感芯片暂沿用批准主题现有护符图标；专属美术与设备验收待完成。"},
+      "runic_capacitor": {"id": 102028, "placeholder": true, "note": "符文电容器暂沿用批准主题现有护符图标；专属美术与设备验收待完成。"},
+      "inserter": {"id": 102028, "placeholder": true, "note": "机械臂暂沿用批准主题现有护符图标；专属美术与设备验收待完成。"},
+      "frozen_core": {"id": 102028, "placeholder": true, "note": "冻结核心暂沿用批准主题现有护符图标；专属美术与设备验收待完成。"},
+      "nuclear_battery": {"id": 102028, "placeholder": true, "note": "核能电池暂沿用批准主题现有护符图标；专属美术与设备验收待完成。"},
 
       "nloths_gift": {"id": 102028, "placeholder": true, "note": "事件面孔遗物临时沿用批准主题现有图标；专属美术与实机显示待验。"},
       "raven_mask": {"id": 102028, "placeholder": true, "note": "事件面孔遗物临时沿用批准主题现有图标；专属美术与实机显示待验。"},
