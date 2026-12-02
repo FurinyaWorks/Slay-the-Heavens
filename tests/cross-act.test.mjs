@@ -13,6 +13,12 @@ test('real chapter maps, source RNG boundaries, resource migration and ending ga
   assert.match(result.stdout,/CROSS_ACT_PASS 12/);
 });
 
+test('first generated event after each chapter switch uses the current candidate pools for both roles', () => {
+  const result = runLua('tests/lua/support/cross_act_event_pools.lua');
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /^CROSS_ACT_EVENT_POOLS_PASS 4$/m);
+});
+
 test('chapter queues and boss shuffle retain independent pinned-source input and generator hashes', () => {
   const vectors=JSON.parse(readFileSync('tests/fixtures/sts1-chapter-queues.json','utf8'));
   const source=JSON.parse(readFileSync('tests/fixtures/cross-act-source-lock.json','utf8'));
