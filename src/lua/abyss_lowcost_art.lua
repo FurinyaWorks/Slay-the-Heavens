@@ -4,11 +4,11 @@ local M={}
 local painted=setmetatable({},{__mode='k'})
 local suppressedAtlas=setmetatable({},{__mode='k'})
 local OPACITY_STEP,OPACITY_TAIL=0.1,0.02
-local function sameTint(state,r,g,b,opacity)
+local function sameTint(state,r,g,b,opacity,exact)
  local prev=state.tintOpacity
  if prev==nil or state.tintR~=r or state.tintG~=g or state.tintB~=b then return false end
  if prev==opacity then return true end
- if opacity<=0 or opacity>=1 then return false end
+ if exact or opacity<=0 or opacity>=1 then return false end
  if opacity<OPACITY_TAIL and prev>=OPACITY_TAIL then return false end
  return math.abs(opacity-prev)<OPACITY_STEP
 end
@@ -194,9 +194,9 @@ local function applyPoseVisibility(pool,icon,state,hidden)
  local accepted=visible(pool,not hidden);check(pool,icon,state);assert(accepted)
  state.poseHidden=hidden
 end
-local function applyPoseTint(pool,icon,state,tone,rawOpacity,opacity)
+local function applyPoseTint(pool,icon,state,tone,rawOpacity,opacity,exact)
  local r,g,b=tone.r,tone.g,tone.b
- if sameTint(state,r,g,b,opacity) then return end
+ if sameTint(state,r,g,b,opacity,exact) then return end
  local shapes=state.shapes
  for i,shape in ipairs(state.asset.shapes)do
   local c=shape.colour
@@ -218,7 +218,7 @@ function M.pose(box,x,y,sx,sy,tone,alpha)
   local hidden=alpha<=0
   applyPoseVisibility(pool,icon,state,hidden)
   if hidden then return end
-  applyPoseTint(pool,icon,state,tone,rawOpacity,opacity)
+  applyPoseTint(pool,icon,state,tone,rawOpacity,opacity,alpha>=1)
  end)
  if not ok and current(pool,icon,state)then state.ready=false;state.shapes=nil;visible(pool,false);visible(icon,true)end
 end

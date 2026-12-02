@@ -198,10 +198,36 @@ do
  assert(metrics.imageColorWrites == 0, 'hidden MonsterArt must not write imageColor, got ' .. metrics.imageColorWrites)
  assert(metrics.shapeGetChild == 0, 'hidden MonsterArt must not call GetChild, got ' .. metrics.shapeGetChild)
 
- -- Verify exact rest restoration on alpha == 1.
+ -- Verify exact rest restoration on alpha == 1, including dimmed aimOpacity = 0.4.
  Art.pose(box, 0, 0, 1, 1, restTone, 1)
  assert(monsterArt.visible, 'alpha == 1 must restore visibility')
  assert(firstShape.imageColor.a == 255, 'alpha == 1 must restore exact full alpha')
+ local poolDim = assert(view.pools[box])
+ poolDim.aimOpacity = 0.4
+ Art.pose(box, 0, 0, 1, 1, restTone, 0.8)
+ assert(firstShape.imageColor.a == math.floor(255 * 0.32), 'dimmed 0.8 pose alpha expected 81')
+ Art.pose(box, 0, 0, 1, 1, restTone, 1)
+ assert(firstShape.imageColor.a == math.floor(255 * 0.4),
+  'dimmed alpha == 1 must restore exact endpoint 102, got ' .. tostring(firstShape.imageColor.a))
+ poolDim.aimOpacity = 1
+ Art.pose(box, 0, 0, 1, 1, restTone, 1)
+
+ -- Verify tint failure invalidates cached shapes and tint state cleanly and recovers on retry.
+ local origColor = platform.color
+ local colorCalls = 0
+ platform.color = function(r, g, b, a)
+  colorCalls = colorCalls + 1
+  if colorCalls == 3 then error('simulated native color write fault') end
+  return origColor(r, g, b, a)
+ end
+ local okFault = pcall(Art.pose, box, 0, 0, 1, 1, { r = 200, g = 180, b = 160, a = 255 }, 0.7)
+ platform.color = origColor
+ assert(not okFault, 'simulated tint fault must propagate')
+ assert(poolDim.shapes == nil and poolDim.shapesAsset == nil and poolDim.tintOpacity == nil,
+  'tint failure must invalidate cached shapes and tint state')
+ Art.pose(box, 0, 0, 1, 1, restTone, 1)
+ assert(poolDim.shapes ~= nil and firstShape.imageColor.a == 255,
+  'subsequent pose after tint fault must re-resolve shapes and restore exact color')
 
  -- Verify clear() drops cached shape handles completely.
  local poolRef = assert(view.pools[box], 'active pool entry expected')
@@ -357,10 +383,18 @@ do
  assert(metrics.imageColorWrites == 0, 'hidden LowCostArt must not write imageColor, got ' .. metrics.imageColorWrites)
  assert(metrics.shapeGetChild == 0, 'hidden LowCostArt must not call shape GetChild, got ' .. metrics.shapeGetChild)
 
- -- Verify exact rest restoration on alpha == 1.
+ -- Verify exact rest restoration on alpha == 1, including dimmed multiplier 0.4.
  LowCost.pose(actor, 0, 0, 1, 1, restTone, 1)
  assert(portraitArt.visible, 'alpha == 1 must show LowCostArt pool')
  assert(firstShape.imageColor.a == (c0.a or 255), 'alpha == 1 must restore exact LowCostArt alpha')
+ LowCost.dim(portrait, 0.4)
+ LowCost.pose(actor, 0, 0, 1, 1, restTone, 0.8)
+ assert(firstShape.imageColor.a == math.floor((c0.a or 255) * 0.32),
+  'dimmed LowCostArt 0.8 pose expected 81, got ' .. tostring(firstShape.imageColor.a))
+ LowCost.pose(actor, 0, 0, 1, 1, restTone, 1)
+ assert(firstShape.imageColor.a == math.floor((c0.a or 255) * 0.4),
+  'dimmed LowCostArt alpha == 1 must restore exact endpoint 102, got ' .. tostring(firstShape.imageColor.a))
+ LowCost.dim(portrait, 1)
 
  -- Verify hide() releases cached token cleanly and subsequent pose is a no-op.
  LowCost.hide(portrait)

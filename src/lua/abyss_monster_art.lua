@@ -10,11 +10,11 @@ local function optionalChild(box,name)
  local ok,control=pcall(box.GetChild,box,name)
  return ok and control or nil
 end
-local function sameTint(state,r,g,b,opacity)
+local function sameTint(state,r,g,b,opacity,exact)
  local prev=state.tintOpacity
  if prev==nil or state.tintR~=r or state.tintG~=g or state.tintB~=b then return false end
  if prev==opacity then return true end
- if opacity<=0 or opacity>=1 then return false end
+ if exact or opacity<=0 or opacity>=1 then return false end
  if opacity<OPACITY_TAIL and prev>=OPACITY_TAIL then return false end
  return math.abs(opacity-prev)<OPACITY_STEP
 end
@@ -33,16 +33,19 @@ local function clearTintCache(state)
  state.tintR,state.tintG,state.tintB,state.tintOpacity=nil,nil,nil,nil
  state.shapes,state.shapesAsset=nil,nil
 end
-local function tint(state,colour,alpha)
+local function tint(state,colour,alpha,exact)
  local r,g,b=colour.r,colour.g,colour.b
  local opacity=(colour.a or 255)/255*alpha
- if sameTint(state,r,g,b,opacity) then return end
- local shapes,color,slots=resolveShapes(state),state.platform.color,state.asset.slots
- for index=1,#slots do
-  local c=slots[index].colour
-  shapes[index].imageColor=color(math.floor(c[1]*r/255),math.floor(c[2]*g/255),
-   math.floor(c[3]*b/255),math.floor(c[4]*opacity))
- end
+ if sameTint(state,r,g,b,opacity,exact) then return end
+ local ok,err=pcall(function()
+  local shapes,color,slots=resolveShapes(state),state.platform.color,state.asset.slots
+  for index=1,#slots do
+   local c=slots[index].colour
+   shapes[index].imageColor=color(math.floor(c[1]*r/255),math.floor(c[2]*g/255),
+    math.floor(c[3]*b/255),math.floor(c[4]*opacity))
+  end
+ end)
+ if not ok then clearTintCache(state);error(err,0) end
  state.tintR,state.tintG,state.tintB,state.tintOpacity=r,g,b,opacity
 end
 function M.aimOpacity(box)
@@ -67,7 +70,7 @@ function M.pose(box,x,y,sx,sy,colour,alpha)
   state.root:SetVisible(alpha>0)
  end
  if alpha<=0 then return end
- tint(state,colour,alpha*state.aimOpacity)
+ tint(state,colour,alpha*state.aimOpacity,alpha>=1)
 end
 local function useFallback(state,box,base)
  local pose=state.poseState
