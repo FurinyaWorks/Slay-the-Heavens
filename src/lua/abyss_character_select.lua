@@ -1,6 +1,8 @@
 -- Read-only loadout preview. Selection never owns a Run, map or RNG stream.
 local M={}
 local Admission=require('abyss_run_admission')
+local Acts=require('abyss_acts')
+local RunSeed=require('abyss_run_seed')
 local Copy=require('abyss_copy').copy
 local Theme=require('abyss_theme')
 local RelicNames=require('abyss_relic_names')
@@ -76,9 +78,11 @@ function M.preview(source,presentation,id)
         maxHp=rules.maxHp,gold=rules.startingGold,relics=relics,deck=deck,
         deckSize=#data.cards.starter_deck.cards,profile=profile}
 end
-function M.new(source,presentation,profile)
+function M.new(source,presentation,profile,unlocked)
     profile=admissionProfile(profile)
-    local state={profile=profile}
+    local state={profile=profile,ascension=0}
+    local levels={}
+    unlocked=unlocked or {}
     -- The source catalogue is fixed for the host. The starter browser detaches
     -- the few cards it consumes, and Run preparation owns separate copies.
     local previews={}
@@ -101,8 +105,46 @@ function M.new(source,presentation,profile)
         return self.info~=nil and self.info.id==id and self:allowsCharacter(self.character)
             and (self.character~='traveler' or self:allowsElement(self.element)) and accepts(id)
     end
+    function state:setAscension(level)
+        local id=self.info and self.info.id
+        self.ascension=math.min(Acts.ascensionLevel(level),unlocked[id] or 0)
+        if id then levels[id]=self.ascension end
+        return self.ascension
+    end
+    function state:stepAscension(delta)
+        return self:setAscension(self.ascension+delta)
+    end
+    function state:setUnlockedAscension(id,level)
+        if id~='ironclad' and id~='defect' then return false,'unsupported_ascension_character' end
+        unlocked[id]=Acts.ascensionLevel(level)
+        levels[id]=math.min(levels[id] or 0,unlocked[id])
+        if self.info and self.info.id==id then self:setAscension(levels[id]) end
+        return unlocked[id]
+    end
+    function state:clearPlayerSeed()
+        self.playerSeed=nil
+        return true
+    end
+    function state:setPlayerSeed(raw)
+        if raw==nil then return self:clearPlayerSeed() end
+        local ok,_,code=pcall(RunSeed.player,raw)
+        if not ok then return false,'invalid_player_seed' end
+        self.playerSeed=code
+        return true
+    end
+    function state:confirm()
+        if not self.info then return nil,'character_required' end
+        if not self:canConfirm() then return nil,'competition_character_unavailable' end
+        local selection=M.options(self.info.id) or {experimental=true}
+        selection.ascension=self.ascension
+        selection.playerSeed=self.playerSeed
+        selection.seedSource=self.playerSeed and 'player' or 'random'
+        return selection
+    end
     function state:clear()
         self.character,self.element,self.info,self.deckOpen=nil,nil,nil,false
+        self.ascension=0
+        self:clearPlayerSeed()
     end
     function state:select(id)
         if not contains(M.characters,id)then return false,'unknown_character' end
@@ -115,6 +157,7 @@ function M.new(source,presentation,profile)
         local changed=self.character~=id or self.info~=info
         self.character,self.info=id,info
         if id=='traveler' then self.element=element end
+        self:setAscension(levels[info.id])
         return true,nil,changed
     end
     function state:selectElement(id)
@@ -124,6 +167,7 @@ function M.new(source,presentation,profile)
         local info=preview(id)
         local changed=self.element~=id or self.info~=info
         self.element,self.info=id,info
+        self:setAscension(levels[info.id])
         return true,nil,changed
     end
     return state

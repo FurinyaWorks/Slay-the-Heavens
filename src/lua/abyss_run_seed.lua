@@ -10,6 +10,19 @@ function M.normalize(seed)
     Random.fromSeed(seed) -- Existing canonical signed64 validator, no RNG draws.
     return seed
 end
+function M.player(raw)
+    assert(type(raw)=='string','player seed must be text')
+    local code=raw:match('^%s*(.-)%s*$'):upper()
+    assert(#code>0 and #code<=32 and code:match('^[A-Z0-9]+$'),'invalid player seed')
+    -- Two 24-bit residues preserve exact arithmetic on the Lua hosts.
+    local left,right=0,1
+    for i=1,#code do
+        local byte=code:byte(i)
+        left=(left*131+byte)%16777213
+        right=(right*137+byte)%16777199
+    end
+    return string.format('%.0f',left*16777216.0+right),code
+end
 function M.legacy(seed)
     seed=M.normalize(seed)
     local negative=seed:sub(1,1)=='-'

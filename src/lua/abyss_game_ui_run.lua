@@ -8,6 +8,61 @@ local EndingHistory=require('abyss_ending_history')
 local Acts=require('abyss_acts')
 local PendingRelic=require('abyss_relic_pending')
 local M = {}
+
+local function notify(callback,...)
+    if type(callback)=='function' then pcall(callback,...) end
+end
+
+local function reportClear(platform,history,run)
+    local role=run.character or run.data.characterId or 'ironclad'
+    notify(platform.onProgressUpdate,{
+        character=role,ascension=run.ascension,unlockedAscension=EndingHistory.unlockedAscension(history,role),
+        runSeed=run.runSeed,
+    })
+    notify(platform.onAchievementEvent,{
+        type='run_clear',character=role,ascension=run.ascension,runSeed=run.runSeed,
+    })
+end
+
+local function checkpointReason(run,previous,phase,act,floor)
+    if run.phase=='victory' or run.phase=='defeat' then
+        if run~=previous or run.phase~=phase then return run.phase end
+    elseif run~=previous then return 'started'
+    elseif run.phase=='map' and (run.phase~=phase or run.act~=act or run.floor~=floor) then
+        return 'map'
+    end
+end
+
+local function checkpoints(self,callback)
+    if type(callback)~='function' then return function() end end
+    local previous,map,phase,act,floor
+    return function(run)
+        if not run or self.settlementRequested then
+            local retired,retiredMap=previous,map
+            previous,map=nil,nil
+            if retired and phase~='victory' and phase~='defeat' then
+                notify(callback,'abandoned',retired,retiredMap)
+            end
+            return
+        end
+        local reason=checkpointReason(run,previous,phase,act,floor)
+        previous,map,phase,act,floor=run,self.map,run.phase,run.act,run.floor
+        -- Run and map are borrowed for a synchronous host snapshot.
+        if reason then notify(callback,reason,run,map) end
+    end
+end
+
+function M.observe(platform,endingHistory,self)
+    local checkpoint=checkpoints(self,platform.onRunCheckpoint)
+    return function(run)
+        if run and EndingHistory.finish(endingHistory,run,self.map) then
+            run.endingHistoryResult=EndingHistory.read(endingHistory)
+            reportClear(platform,endingHistory,run)
+        end
+        checkpoint(run)
+    end
+end
+
 local function startBlocked(self)
     return self.exitOpen or self.deckUI.visible or self.settlementRequested or self.settlementBusy
 end
@@ -90,8 +145,18 @@ function M.start(self,selectionChanged)
         end
 end
 
+local function chooseSeed(self,newSeed,selection)
+    if selection.seedSource=='player' then
+        local rawSeed=RunSeed.player(selection.playerSeed)
+        return rawSeed,nil,'player'
+    end
+    local explicitSeed=self.seed
+    local seed=explicitSeed or newSeed()
+    return RunSeed.normalize(seed),explicitSeed,explicitSeed~=nil and 'explicit' or 'clock'
+end
+
 function M.beginRun(platform,data,self,newSeed,presentation,endingHistory,neowHistory,prologuePanel,owner)
-    local function publishRun(run,map,rawSeed,runPresentation,explicitSeed,seed)
+    local function publishRun(run,map,rawSeed,runPresentation,explicitSeed,seedSource)
             self.characterOpen=false;owner.exitGeneration=owner.exitGeneration+1;owner.menuGeneration=owner.menuGeneration+1
             require('abyss_game_ui_navigation').retireRun(self)
             self.battleUI:setData(run.data,runPresentation)
@@ -100,9 +165,10 @@ function M.beginRun(platform,data,self,newSeed,presentation,endingHistory,neowHi
             if self.choiceUI then self.choiceUI:close();self.choiceUI:setPresentation(runPresentation) end
             self.run, self.map, self.runSeed = run, map, rawSeed
             self.settlementRequested, self.settlementBusy, self.settlementError = false, false, nil
-            if explicitSeed then self.seed = type(seed)=='number' and (seed + 1) % 65536 or RunSeed.increment(rawSeed) end
-            print("ABYSS_RUN seed=" .. rawSeed
-                .. " source=" .. (explicitSeed and "explicit" or "clock"))
+            if explicitSeed~=nil then
+                self.seed = type(explicitSeed)=='number' and (explicitSeed + 1) % 65536 or RunSeed.increment(rawSeed)
+            end
+            print("ABYSS_RUN seed=" .. rawSeed .. " source=" .. seedSource)
             self.battleUI.run, self.battleUI.target = self.run, 1
             self.mapUI.map = self.map
             self.nodeUI.run, self.nodeUI.map = self.run, self.map
@@ -111,25 +177,21 @@ function M.beginRun(platform,data,self,newSeed,presentation,endingHistory,neowHi
             self.openingPrepared=6 -- Run published, destination rendered and native page policy applied.
             return true
     end
-    return function(character)
-            local selection=CharacterSelect.options(character)
+    return function(selection)
             -- Native entry selects the competition profile; explicit full-source
             -- hosts retain future chapters without changing same-run ownership.
             if platform.campaign == true then
-                selection = selection or {}
                 selection.experimental, selection.campaign = true, true
                 selection.campaignProfile=platform.campaignProfile
             end
             if not require('abyss_run_admission').accepts(data,selection)then return false,'competition_character_unavailable'end
             self.openingPrepared=1 -- Selection admitted.
-            local explicitSeed = self.seed ~= nil
-            local seed = explicitSeed and self.seed or newSeed()
-            local rawSeed=RunSeed.normalize(seed)
+            local rawSeed,explicitSeed,seedSource=chooseSeed(self,newSeed,selection)
             local run = Run.new(data,rawSeed,selection)
             require('abyss_achievements').attach(run,platform,explicitSeed)
             self.openingPrepared=2 -- Run/data constructed.
-            local runPresentation = (selection and selection.character or run.data.colorlessCards) and require("abyss_character_presentation").prepare(presentation,run.data) or presentation
-            local ending=EndingHistory.begin(endingHistory,run,{seedSet=explicitSeed,
+            local runPresentation = (selection.character or run.data.colorlessCards) and require("abyss_character_presentation").prepare(presentation,run.data) or presentation
+            local ending=EndingHistory.begin(endingHistory,run,{seedSet=seedSource~='clock',
                 isDailyRun=platform.isDailyRun or false,isTrial=platform.isTrial or false})
             run.endingUnlocked,run.endingHistory=ending.unlocked,ending
             self.openingPrepared=3 -- Presentation/history prepared.
@@ -140,7 +202,7 @@ function M.beginRun(platform,data,self,newSeed,presentation,endingHistory,neowHi
             local started,why=beginNeow(run,map,neowHistory)
             if not started then return false,why end
             self.openingPrepared=5 -- Opening event prepared.
-            return publishRun(run,map,rawSeed,runPresentation,explicitSeed,seed)
+            return publishRun(run,map,rawSeed,runPresentation,explicitSeed,seedSource)
         end
 end
 
@@ -152,16 +214,15 @@ function M.confirmCharacter(self,beginRun)
             if not self.characterOpen or self.starting or self.disabled or self.exitOpen or self.characterSelection.deckOpen
                 or openingBlocked(self)
                 or self.settlementRequested or self.settlementBusy then return false,'character_choice_unavailable' end
-            local info=self.characterSelection.info
-            if not info then return false,'character_required' end
-            if not self.characterSelection:canConfirm()then return false,'competition_character_unavailable'end
+            local selection,reason=self.characterSelection:confirm()
+            if not selection then return false,reason end
             self.starting=true
             -- Latch before the fade and seed generation; one confirmation creates one Run.
             local function commit()
-                local ok,accepted,reason=pcall(beginRun,info.id)
+                local ok,accepted,why=pcall(beginRun,selection)
                 self.starting=false
                 if not ok then error(accepted)end
-                return accepted,reason
+                return accepted,why
             end
             if self.pageReveal and self.pageReveal:usesFade()then
                 local accepted=self.pageReveal:depart(commit,function()self.starting=false end)
