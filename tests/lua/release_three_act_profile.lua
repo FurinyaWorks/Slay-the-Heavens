@@ -239,7 +239,8 @@ check('end-to-end 3-act continuous adventure reaches 51/51 normal_victory for BO
         assert(run.nodeFlow.result == 'normal_victory' and not run.pendingAct)
         assert(F.statValue(root, 'floor') == '51 / 51', role .. ' victory floor must be 51 / 51')
         assert(root:GetChild('menuPanel'):GetChild('title').text == '三幕冒险完成')
-        assert(F.resultText(root, 'subtitle') == '三幕冒险已完成。本局挑战到此结束。')
+        local expectedSubtitle = role == 'defect' and '伊涅芙 · 三幕冒险已完成。本局挑战到此结束。' or '三幕冒险已完成。本局挑战到此结束。'
+        assert(F.resultText(root, 'subtitle') == expectedSubtitle)
         assert(not host:advanceAct(), role .. ' cannot advance to Act 4')
         assert(host:settle() and signals[#signals] == 'ABYSS_WIN')
         assert(not host:settle() and historyCalls() == 0)
