@@ -221,6 +221,31 @@ export function handPose(count, index, selected = false) {
     rotation: selected ? 0 : angle, scale: [scale, scale] };
 }
 
+function combatVfx(size) {
+  const group = (name, children) => ({name, kind: 'container', size, children, raycastTarget: false});
+  const dormant = node => ({...node, active: false, visible: false, raycastTarget: false});
+  const sprite = (name, image, w, h, extra = {}) => ({
+    name, kind: 'image', image, size: [w, h], colour: '#FFFFFF', raycastTarget: false, ...extra,
+  });
+  const slots = (count, make) => Array.from({length: count}, (_, index) => dormant(make(index + 1)));
+  return dormant(group('vfxLayer', [
+    group('vfxImpacts', slots(4, i => group('impact' + i, [
+      sprite('slash', 100001, 1, 8, {rotation: -25}),
+      sprite('core', 106057, 52, 52, {imageType: 'basic'}),
+      sprite('ring', 106057, 90, 90, {imageType: 'basic'}),
+    ]))),
+    group('vfxAoe', slots(1, () => group('sweep', [
+      sprite('band', 100001, 240, 12),
+      sprite('glow', 106095, 280, 52, {imageType: 'basic'}),
+    ]))),
+    group('vfxShards', slots(12, i => sprite('shard' + i, 100003, 13, 19))),
+    group('vfxNumbers', slots(8, i => ({
+      name: 'num' + i, kind: 'text', size: [120, 44],
+      text: {content: '', fontSize: 32, colour: '#FFFFFF', outline: true, outlineColour: '#221820'},
+    }))),
+  ]));
+}
+
 export function battleLayout() {
   const [width, height] = theme.canvas.base;
   const bar = l.topBar, y = bar.y, iconId = entry => (typeof entry === 'object' ? entry.id : entry);
@@ -433,7 +458,8 @@ export function battleLayout() {
   controls.push(statusInfo());
   // Area attacks: one Geo shard band across the enemy row, scaled out from the landing point.
   const row = (l.enemyRow.xFrom + l.enemyRow.xTo) / 2;
-  controls.push({ name: 'feedback', kind: 'container', size: [width, height], children: [
+  const feedback = { name: 'feedback', kind: 'container', size: [width, height], children: [
+    combatVfx([width, height]),
     { ...picture('sweep', row, l.enemyRow.y, l.enemyRow.xTo - l.enemyRow.xFrom + l.enemyRow.bossPortrait, s.xl, im.diamond, c.geo), visible: false },
     { name: 'playedCard', kind: 'container', size: l.card.size, visible: false, children: [
       panel('border', 0, 0, ...l.card.size, c.gold),
@@ -451,7 +477,8 @@ export function battleLayout() {
     { ...panel('deathShade', 0, 0, width, height, c.backdrop), visible: false },
     { ...panel('bannerPlate', 0, s.xxl, width / 2, l.nativeText.lineHeight * 2, c.panelSunken), visible: false },
     { ...text('banner', 0, s.xxl, width / 2, l.nativeText.lineHeight * 2, '', f.title, c.goldBright), visible: false },
-  ] });
+  ] };
+  controls.splice(controls.findIndex(node => node.name === 'card1'), 0, feedback);
   return { name: 'AbyssBattle', script: 'abyss_ui', showCursor: true, blockKeys: true, blockCursor: true, controls: [
     { ...panel('backdrop', 0, 0, width, height, c.backdrop), anchor: {min: [0.5, 0.5], max: [0.5, 0.5]} },
     { name: 'stage', kind: 'container', size: [width, height], children: controls },

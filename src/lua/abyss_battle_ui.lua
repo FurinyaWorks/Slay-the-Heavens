@@ -198,6 +198,7 @@ function M.new(root, data, presentation, clickEvent, platform, options)
     end
     function self.onEngineDestroy(_)
         self.active=false
+        self.feedback.vfx:onEngineDestroy()
         if host.cardView then host.cardView.destroy()end
         local failure
         for _,manager in ipairs({host.monsterSurfaces,host.monsterPowers,host.monsterIntentParticles,host.monsterArt,host.orbView})do

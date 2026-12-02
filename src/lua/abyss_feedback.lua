@@ -10,6 +10,7 @@ local ActorPainter=require("abyss_feedback_actor_painter")
 local MonsterArt=require('abyss_monster_art')
 local Escape=require('abyss_monster_escape')
 local CardFlow=require('abyss_card_flow')
+local CombatVfx=require('abyss_combat_vfx')
 local M = {}
 local T, C, L, S = Theme.motion, Theme.color, Theme.layout, Theme.space
 local ROW = (L.enemyRow.xFrom + L.enemyRow.xTo) / 2
@@ -173,16 +174,53 @@ local function setActive(control, active)
         control:SetActive(active)
     end
 end
+local contactStyle = {heavy='slash_heavy', melee='slash_light', projectile='lightning', poison='dark', dot='dark'}
+local cardImpact = {bash='blunt', bludgeon='blunt', cold_snap='frost', ball_lightning='lightning', doom_and_gloom='dark'}
+local function pooledContact(vfx, d, style, x, y, broken)
+    local damage, blocked = d.amount or 0, d.blocked or 0
+    local cardId = style.context and style.context.cardId
+    local impact = contactStyle[d.effectType] or d.effectType or cardImpact[cardId] or contactStyle[style.family] or 'slash_light'
+    if damage + blocked > 0 then
+        vfx:spawnImpact(x, y, impact)
+        vfx:shake(damage + blocked, broken)
+    end
+    if broken then vfx:spawnBlockBreak(x, y) end
+    if style.form == 'area' and style.hit == 1 then vfx:spawnAoe(impact) end
+    if damage > 0 then vfx:spawnNumber(x, y, '-' .. n(damage), 'hp_damage') end
+    if broken then vfx:spawnNumber(x, y + S.l, '破防!', 'block_broken')
+    elseif blocked > 0 then vfx:spawnNumber(x, y + S.l, '格挡', 'block_absorbed') end
+    return CombatVfx.hitstop(damage + blocked, broken)
+end
 function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
     local self = { busy = false, fastMode = false, effects = {}, deaths = {}, dying = {}, poses = {}, escaping = {}, escaped = {}, slotOwners = {}, tints = {} }
     local overlay = stage:GetChild("feedback")
+    local vfx = CombatVfx.new(platform, L.enemyRow.y)
+    self.vfx = vfx
+    local function bindVfx()
+        if vfx.root then return true end
+        local ok, layer = pcall(overlay.GetChild, overlay, 'vfxLayer')
+        if ok and layer and layer.SetActive then vfx.root = layer end
+        return vfx.root ~= nil
+    end
+    local function pooledTarget(a, d, kind, style, x, y)
+        if hurts(kind) then
+            -- Absorption records that block was present, even if a preceding reaction frame shows zero.
+            local broken = (d.blocked or 0) > 0 and a.block == 0
+            return pooledContact(vfx, d, style, x, y, broken), true
+        end
+        if kind == 'heal' or kind == 'block' then
+            vfx:spawnNumber(x, y, '+' .. n(d.amount), kind == 'heal' and 'heal' or 'block_gain')
+            return 0, true
+        end
+        return 0, false
+    end
     local v25Notice=require('abyss_v25_turn_notice').new(overlay,platform)
     local turnNotice=v25Notice and overlay:GetChild('v25TurnNotice')
     local surfaces=require('abyss_monster_surfaces').get(stage)
     self.cardFlow=CardFlow.new(stage,platform,pileLayout)
     local function overlayActive()
         return self.busy or self.sweep ~= nil or self.dissolve ~= nil or self.cast ~= nil
-            or self.cardFlow:busy() or (turnNotice ~= nil and turnNotice.visible == true)
+            or self.cardFlow:busy() or vfx.live or (turnNotice ~= nil and turnNotice.visible == true)
     end
     local function syncOverlayActive()
         setActive(overlay, overlayActive())
@@ -265,6 +303,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         if self.slotOwners[slot]~=id then resetUnit('enemy'..slot) self.slotOwners[slot]=id end
     end
     function self.reset(_owner,retainHistory,preserveTurnNotice)
+        vfx:reset()
         if v25Notice and not preserveTurnNotice then v25Notice:reset()end
         -- Hiding/rewards retire visuals, but terminal death evidence still belongs
         -- to this battle. Cancellation and the next battle clear that history.
@@ -274,7 +313,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         self.rewardTransition = nil
         self.cardFlow:reset()
         stage:SetAnchoredPosition(0, 0)
-        self.stageShake = 0
+        self.stageShake, self.stageShakeY = 0, 0
         hideOverlay(false, true)
         for _, name in ipairs({"banner", "bannerPlate"}) do
             pcall(function() local part = overlay:GetChild(name) part:SetAnchoredPosition(0, S.xxl) part:SetLocalScale(1, 1, 1) end)
@@ -310,7 +349,8 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
     -- Attacker body language: pull back, strike, recover. Enemies face the traveler (−x).
     local function strike(id, stop)
         local reach = id == "player" and S.l or -S.l
-        self.poses[id] = {age = 0, keys = {{0, reach, 1}, {stop, reach, 1}, {stop + T.slow, 0, 1}}}
+        self.poses[id] = {age = 0, start = vfx.root and vfx.time,
+            keys = {{0, reach, 1}, {stop, reach, 1}, {stop + T.slow, 0, 1}}}
     end
     local function cardShape(definition)
         local targetsEnemy, area, attack = false, false, false
@@ -376,7 +416,9 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         if Theme.presentationProfile=='official-assets-first' then
             tint(card:GetChild('border'),Theme.officialAssets.cardPlayFeedback.flight.colour)
         end
-        card:SetVisible(true) overlay:SetAsLastSibling() sound("player_action")
+        card:SetVisible(true)
+        if not bindVfx() then overlay:SetAsLastSibling() end
+        sound("player_action")
         -- The traveler draws back while the card lifts, then leans in as it lands.
         local lift = T.base * T.anticipation
         self.poses.player = {age = 0, keys = attack
@@ -464,11 +506,10 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         if d.target == "player" and not d.quiet then sound("defeat")end
         if d.target == "player" then self.poses.player = nil overlay:SetAsLastSibling() end
     end
-    local function damageText(d,kind,style)
+    local function damageText(d,style)
         local text,ink=damageLabel(d)
         contactSound(d,style)
-        if kind == "damage" and d.source and d.source ~= d.target then strike(d.source, style.stop or 0) end
-        if style.form == "area" and style.hit == 1 then self.sweep = {age = 0} end
+        if not vfx.root and style.form == "area" and style.hit == 1 then self.sweep = {age = 0} end
 
         return text,ink
     end
@@ -488,7 +529,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
     local function targetText(d,kind,style)
         local text, ink = "", C.goldBright
         if hurts(kind) then
-            text, ink = damageText(d,kind,style)
+            text, ink = damageText(d,style)
         elseif kind == "block" then text, ink = "格挡 ＋" .. n(d.amount), C.block sound("block_gain")
         elseif kind == "status" then
             text, ink = statusText(d)
@@ -498,21 +539,28 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         elseif kind == "gold_stolen" then text, ink = "失金 −" .. n(d.amount), C.goldBright end
         return text,ink
     end
+    local function targetIcon(kind, status)
+        if kind ~= 'status' and kind ~= 'status_damage' then return false end
+        return Theme.icon.status[status] or Theme.icon.status[type(status)=='string'
+            and status:match('^colorless_bomb_') and 'colorless_bomb' or false]
+    end
     local function targetStep(d, kind, style, old)
-        local a, box = actor(d.target)
-        if box then
-            local previous=previousActor(old,d)
-            local text,ink=targetText(d,kind,style)
-            if text ~= "" then
-                local floating = box:GetChild("floating")
-                floating.text, floating.fontColor = text, colour(ink)
-                local icon = (kind == "status" or kind == "status_damage") and (Theme.icon.status[d.status] or Theme.icon.status[type(d.status)=='string' and d.status:match('^colorless_bomb_') and 'colorless_bomb' or false])
-                box:GetChild("impact"):SetImage(platform.imageSource, icon or Theme.image.diamond)
-                self.effects[d.target] = {kind = kind, age = 0, detail = d, ink = ink, style = style,
-                    icon = icon and true or false, stop = style.stop or 0, dir = d.target == "player" and -1 or 1,
-                    oldHp = previous.hp / previous.maxHp, hp = a.hp / a.maxHp}
-            end
-        end
+        local a, box, x, y = actor(d.target)
+        if not box then return end
+        local previous=previousActor(old,d)
+        local stop, pooled = style.stop or 0, false
+        if bindVfx() then stop, pooled = pooledTarget(a, d, kind, style, x, y) end
+        if kind == 'damage' and d.source and d.source ~= d.target then strike(d.source, stop) end
+        local text,ink=targetText(d,kind,style)
+        if text == "" then return end
+        local floating = box:GetChild("floating")
+        floating.text, floating.fontColor = text, colour(ink)
+        local icon = targetIcon(kind, d.status)
+        box:GetChild("impact"):SetImage(platform.imageSource, icon or Theme.image.diamond)
+        self.effects[d.target] = {kind = kind, age = 0, detail = d, ink = ink, style = style,
+            icon = not not icon, stop = stop, dir = d.target == "player" and -1 or 1,
+            pooled = pooled, start = pooled and vfx.time,
+            oldHp = previous.hp / previous.maxHp, hp = a.hp / a.maxHp}
     end
     local castFamilies={projectile=true,poison=true,bind=true}
     local function startCast(d,kind,style)
@@ -718,6 +766,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
     end
     local function advancePlayback(dt)
         assert(type(dt) == "number" and dt == dt and dt >= 0 and dt < math.huge, "invalid frame delta")
+        vfx:update(dt)
         if v25Notice then v25Notice:update(dt)end
         self.idleClock=ActorMotion.advance(self.idleClock or 0,dt,T.actorIdle)
         self.elapsed = (self.elapsed or 0) + dt
@@ -807,15 +856,17 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         -- A newly entered player death starts now, not at the beginning of a stalled frame.
         local effectDt = self.current and self.current.kind == "player_death" and math.min(dt, self.elapsed) or dt
         for id in pairs(ids) do ActorPainter.paint(painter,id,effectDt,shakes) end
-        local shake = 0
-        for _, value in ipairs(shakes) do if math.abs(value) > math.abs(shake) then shake = value end end
-        if self.stageShake ~= shake then
-            stage:SetAnchoredPosition(shake, 0)
-            self.stageShake = shake
+        local shakeX, shakeY = vfx:offset(self.reducedMotion or platform.reducedMotion)
+        if not vfx.root and not (self.reducedMotion or platform.reducedMotion) then
+            for _, value in ipairs(shakes) do if math.abs(value) > math.abs(shakeX) then shakeX = value end end
+        end
+        if self.stageShake ~= shakeX or self.stageShakeY ~= shakeY then
+            stage:SetAnchoredPosition(shakeX, shakeY)
+            self.stageShake, self.stageShakeY = shakeX, shakeY
         end
     end
     function self.update(_owner,dt)
-        if not self.idleBattle and not self.busy and next(self.effects) == nil and next(self.poses) == nil and next(self.dying) == nil and next(self.escaping)==nil and not self.sweep and not self.dissolve and not self.cardFlow:busy() then return end
+        if not vfx.live and not self.idleBattle and not self.busy and next(self.effects) == nil and next(self.poses) == nil and next(self.dying) == nil and next(self.escaping)==nil and not self.sweep and not self.dissolve and not self.cardFlow:busy() then return end
         local ok,failure=pcall(function()
             advancePlayback(dt)
             paintFlight()
