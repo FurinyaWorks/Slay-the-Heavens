@@ -553,7 +553,7 @@ function M.new(root, map, onChoose, clickEvent, options)
     end
     local function finishVisibleRoom(i, node, fx, icon, fit, size, active)
         M.paintRoom(fx, active); if not active() then return false end
-        icon:SetAnchoredPosition(0,node.hasEmeraldKey and Theme.layout.map.emeraldIconY or 0)
+        icon:SetAnchoredPosition(0,node.hasEmeraldKey and Theme.layout.map.emeraldIconY or 0); if not active() then return false end
         child(fx.box,'emeraldLabel'):SetVisible(node.hasEmeraldKey==true); if not active() then return false end
         local hit = child(fx.box, "hit")
         local hitVisible=boss.placeHit(hit,fx,fit,size); if not active() then return false end
@@ -565,8 +565,8 @@ function M.new(root, map, onChoose, clickEvent, options)
         return true
     end
     local function paintVisibleRoom(i, node, fx, floor, bossName, fit, active)
-        local box, state, size = fx.box, fx.state, fx.size
-        box:SetAnchoredPosition(fx.x, fx.y); box:SetSizeDelta(size, size); box.localScaleX, box.localScaleY = 1, 1
+        local box, state, size = fx.box, fx.state, fx.size; box:SetAnchoredPosition(fx.x, fx.y); if not active() then return false end
+        box:SetSizeDelta(size, size); if not active() then return false end; box.localScaleY = 1; if not active() then return false end; box.localScaleX = 1
         local icon = child(box, "icon")
         if state ~= "available" then fx.alpha = 1 end
         if not active() or not paintRoomRing(box,state,fx,fit,active) then return false end
