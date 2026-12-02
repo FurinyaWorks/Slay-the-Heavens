@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { buildLuaData } from '../scripts/build-lua-data.mjs';
+import { buildLuaData, luaString, toLua } from '../scripts/build-lua-data.mjs';
 import { buildUI } from '../scripts/build-ui.mjs';
 import { candidateScriptFiles } from '../scripts/native-candidate-scripts.mjs';
 import { packNativeScript, nativeScriptStorageProfile } from '../scripts/native-script-storage.mjs';
@@ -103,7 +103,7 @@ test('launch dual-class 3-act slimming reduces packed Lua and refined monster te
   }
 });
 
-test('slimmed competition-lua-v4 bundle boots and executes Act 1-3 Ironclad and Defect gameplay without src/lua fallback', t => {
+test('slimmed competition-lua-v4 bundle boots and executes Act 1-3 Ironclad and Defect gameplay without src/lua fallback', async t => {
   const generatedDir = buildIsolated(t, { officialAssets: true, refinedReleaseMonsterArt: true, nativePageLifecycle: true });
   const { packed } = packBundle(generatedDir, nativeScriptStorageProfile);
 
@@ -113,8 +113,23 @@ test('slimmed competition-lua-v4 bundle boots and executes Act 1-3 Ironclad and 
     writeFileSync(join(slimRuntimeDir, `${name}.lua`), source, 'utf8');
   }
 
-  const probePath = join(slimRuntimeDir, '_probe.lua');
-  writeFileSync(probePath, `
+  const luaCli = require.resolve('fengari-node-cli/src/lua-cli.js');
+  const searchPath = `${slimRuntimeDir.replaceAll('\\', '/')}/?.lua`;
+  const probe = (name, body) => {
+    const path = join(slimRuntimeDir, `${name}.lua`);
+    writeFileSync(path, body + '\nprint("SLIM_PROBE_PASS")\n', 'utf8');
+    const result = spawnSync(process.execPath, [luaCli, path], {
+      env: { ...process.env, LUA_PATH: searchPath, LUA_PATH_5_3: searchPath, LUA_INIT: '', LUA_INIT_5_3: '' },
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /SLIM_PROBE_PASS/, result.stdout + result.stderr);
+    return result.stdout;
+  };
+
+  probe('gameplay', `
 local Data = require('abyss_data')
 local Theme = require('abyss_theme')
 local Portraits = require('abyss_traveler_portrait_assets')
@@ -244,27 +259,108 @@ for _, deferred in ipairs({ 'watcher', 'silent' }) do
   local okPrep = pcall(Profiles.prepare, Data, deferred)
   assert(not okPrep, deferred .. ' must fail closed in slimmed launch bundle')
 end
-assert(not pcall(require, 'abyss_original_v4_data'))
-assert(not pcall(require, 'abyss_component_bridge'))
-assert(not pcall(require, 'abyss_lumine_idle'))
 local act4Enc, act4Why = Act4.resolve('The Heart', 'boss')
 assert(act4Enc == nil and act4Why == 'act4_unavailable')
+`);
 
-print('SLIM_DUAL_CLASS_3ACT_PASS')
-`, 'utf8');
+  for (const character of ['ironclad', 'defect']) {
+    await t.test(`Prismatic Shard generates three valid combat rewards for ${character}`, () => {
+      probe('prismatic', `
+local Run = require('abyss_run')
+local run = Run.new(require('abyss_data'), 42, {
+  campaign = true, campaignProfile = 'full-source', experimental = true, character = '${character}',
+})
+assert(Run.obtainRelic(run, 'PrismaticShard'))
+assert(Run.startCombat(run, 'raven_adept_solo'))
+for _, enemy in ipairs(run.combat.enemies) do enemy.hp = 0 end
+assert(Run.finishCombat(run))
+assert(#run.rewards.cards == 3)
+local cards, seen, colors = {}, {}, { red = true, blue = true, colorless = true }
+local rarities = { common = true, uncommon = true, rare = true }
+for _, card in ipairs(run.data.cards.cards) do cards[card.id] = card end
+for _, id in ipairs(run.rewards.cards) do
+  local card = assert(cards[id], 'unknown reward: ' .. id)
+  assert(colors[card.color] and rarities[card.rarity], 'invalid Prismatic reward: ' .. id)
+  assert(not seen[id], 'duplicate Prismatic reward: ' .. id)
+  seen[id] = true
+end
+`);
+    });
+  }
 
-  const luaCli = require.resolve('fengari-node-cli/src/lua-cli.js');
-  // ONLY slimRuntimeDir on LUA_PATH — zero fallback to src/lua!
-  const posixDir = slimRuntimeDir.replaceAll('\\', '/');
-  const searchPath = `${posixDir}/?.lua`;
-  const result = spawnSync(process.execPath, [luaCli, '-e', `dofile('${posixDir}/_probe.lua')`], {
-    env: { ...process.env, LUA_PATH: searchPath, LUA_PATH_5_3: searchPath, LUA_INIT: '', LUA_INIT_5_3: '' },
-    encoding: 'utf8',
-    timeout: 60_000,
+  await t.test('every launch stub can be required and excluded entry points fail closed', () => {
+    probe('stubs', `
+local failures = {}
+for _, name in ipairs(${toLua(launchStubbedModules)}) do
+  local ok, module = pcall(require, name)
+  if not ok or type(module) ~= 'table' then failures[#failures + 1] = name .. ': ' .. tostring(module) end
+end
+assert(#failures == 0, table.concat(failures, '\\n'))
+for _, entry in ipairs({
+  { 'abyss_watcher_cards', 'withFoundationCards' },
+  { 'abyss_silent_potions', 'register' },
+  { 'abyss_component_bridge', 'new' },
+}) do
+  local method = require(entry[1])[entry[2]]
+  assert(type(method) == 'function')
+  local ok, reason = pcall(method)
+  assert(not ok and tostring(reason):find('unavailable', 1, true))
+end
+`);
   });
-  assert.ifError(result.error);
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /SLIM_DUAL_CLASS_3ACT_PASS/);
+
+  await t.test('packed native entry starts the competition-two-act host', () => {
+    const uiPath = luaString(join(slimRuntimeDir, 'abyss_ui.lua').replaceAll('\\', '/'));
+    const fixtureModules = ['abyss_ui_layout', 'abyss_ui_templates'].map(name =>
+      `package.preload.${name} = assert(loadfile(${luaString(join(generatedDir, `${name}.lua`).replaceAll('\\', '/'))}))`);
+    const output = probe('native', `
+${fixtureModules.join('\n')}
+local F = dofile('tests/lua/support/game_ui_fixture.lua')
+local actors = F.monsterActors()
+package.loaded.abyss_monster_actor_binding = {
+  enabled = true, templateIndex = actors.templateIndex,
+  containerTemplateIndex = actors.containerTemplateIndex, powerTemplateIndex = actors.powerTemplateIndex,
+}
+local GameUI = require('abyss_game_ui')
+local new = GameUI.new
+local host
+GameUI.new = function(root, data, presentation, click, platform)
+  assert(platform.campaign and platform.campaignProfile == 'competition-two-act')
+  host = new(root, data, presentation, click, platform)
+  return host
+end
+local canvas = F.control({ children = F.Layout })
+local stage = canvas:GetChild('stage')
+for _, name in ipairs({ 'nodePanel', 'choicePanel' }) do
+  local page = stage:GetChild(name)
+  page.active = true
+  function page:SetActive(active)
+    F.setEngineActive(self, active)
+    self.active = active
+  end
+end
+script = {
+  object = canvas,
+  GetParam = function() return false end,
+  EnableUpdate = function(self, enabled) self.updating = enabled end,
+}
+Enum = { CursorEventType = { CursorClick = 'click' }, ImageSource = { StaticReference = 'static' } }
+Color = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
+game = {
+  GetUICanvasSize = function() return 1280, 720 end,
+  GetCursorUIPos = function() return 0, 0 end,
+  InstantiateClientUIControl = actors.instantiate,
+  DestroyClientUIControl = actors.destroy,
+}
+require('abyss_component_bridge')
+dofile(${uiPath})
+OnStart()
+assert(script.updating and host and host.mode == 'menu', 'native entry must boot to the menu')
+assert(not stage:GetChild('nodePanel').active and not stage:GetChild('choicePanel').active)
+`);
+    assert.match(output, /ABYSS_UI ready/);
+    assert.doesNotMatch(output, /ABYSS_UI failed/);
+  });
 });
 
 test('buildNativeCandidate packages refined dual-class slimmed candidate cleanly with MILIASTRA_ALLOW_LIVE_WRITE=0', async t => {

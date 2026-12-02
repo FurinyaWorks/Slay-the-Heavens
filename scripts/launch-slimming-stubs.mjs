@@ -4,11 +4,15 @@
 
 export const launchAllowedClassRelicSources = Object.freeze(['defect']);
 
-const fail = label => `error("${label} is unavailable in the launch build")\n`;
+// Excluded functions fail on invocation. Excluded data fails on field access.
+const fail = (label, ...methods) =>
+  `local function U()error("${label} is unavailable in the launch build")end\n`
+  + (methods.length ? `return {${methods.map(name => `${name}=U`).join(',')}}\n`
+    : 'return setmetatable({},{__index=U})\n');
 
 export const launchStubs = Object.freeze({
   // Original V4 data + runtime (5 modules)
-  abyss_original_v4_data: 'error("Original V4 is unavailable in the competition campaign")\n',
+  abyss_original_v4_data: fail('Original V4'),
   abyss_original_v4:
     'local function F()return false end\n'
     + 'local function Z()return 0 end\n'
@@ -73,7 +77,7 @@ export const launchStubs = Object.freeze({
   abyss_silent:
     'local function U()error("Silent is unavailable in the launch build")end\n'
     + 'return {launchUnavailable=true,withFoundationCards=U,generateShivs=U}\n',
-  abyss_silent_potions: fail('Silent'),
+  abyss_silent_potions: fail('Silent', 'register', 'shivs'),
   abyss_silent_attack_cards:
     'local function N()end\n'
     + 'local function U()error("Silent is unavailable in the launch build")end\n'
@@ -130,9 +134,9 @@ export const launchStubs = Object.freeze({
     'return {retained=function()return false end,plan=function()end,resolve=function()error("Act 4 is unavailable in the launch build")end}\n',
 
   // Disabled opt-in features / dead code in official launch builds (5 modules)
-  abyss_component_bridge: fail('Component bridge'),
-  abyss_component_pages: fail('Component pages'),
-  abyss_lumine_idle: fail('Approved idle animation'),
+  abyss_component_bridge: fail('Component bridge', 'new'),
+  abyss_component_pages: fail('Component pages', 'new'),
+  abyss_lumine_idle: fail('Approved idle animation', 'enabled', 'validate', 'sample', 'paint'),
   abyss_v25_texture_runtime:
     'local function alive(c)if type(c)~="table" and type(c)~="userdata" then return false end '
     + 'local ok,v=pcall(function()if c.alive==false then return false end return c.alive end);return ok and v~=false end\n'
