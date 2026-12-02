@@ -99,9 +99,14 @@ function checkTree(control) {
   if((control.children??[]).length>60)throw new Error(`MCP child limit: ${control.name}`);
   for(const child of control.children??[])checkTree(child);
 }
+function assertQualityMaterialsAllowed({ qualityMaterials, releaseCandidate } = {}) {
+  if (qualityMaterials && releaseCandidate) throw new Error('Quality materials require a non-release candidate');
+}
+
 export async function buildNativeCandidate({baseMap,output='build/candidates',root=process.cwd(),client,createClient,
   prepare,writeScripts,generatedModules=generatedRuntimeModules,sourceCommit,mcpVersion='injected-test-client',playtest=false,decodeLog,
   releaseCandidate=false,workKey='alpha-test',nativeCardArt,readyCardArt,artFeatures,lightweight2d=false,legacyCardFrames=false,nativePageLifecycle=false,v25BattleChrome=false,v25CardAssets,v25UiMasks,toolchainIdentity,componentWidgets,officialAssets=false,refinedReleaseMonsterArt=false,qualityMaterials=false}={}) {
+  assertQualityMaterialsAllowed({ qualityMaterials, releaseCandidate });
   validateOfficialAssets({officialAssets,releaseCandidate,lightweight2d,v25BattleChrome,v25CardAssets,v25UiMasks,nativeCardArt,readyCardArt,artFeatures,componentWidgets,prepare,refinedReleaseMonsterArt});
   if(officialAssets)artFeatures={...officialAssetFlagsFor({refinedReleaseMonsterArt})};
   validateV25Chrome({v25BattleChrome,lightweight2d,releaseCandidate,v25CardAssets,v25UiMasks});
@@ -457,6 +462,7 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
 }
 
 export async function buildNativeCandidateFromToolchain(options) {
+    assertQualityMaterialsAllowed(options);
     const root=options?.root??process.cwd();
     assertCandidateArtPolicy(resolveArtFeatures(options),{root});
     // The zero-art layout CLI imports this module without npm dependencies.
@@ -502,7 +508,7 @@ export function qualityMaterialsArgs(argv) {
   const flag='--quality-materials';
   const count=argv.filter(arg=>arg===flag).length;
   if(count>1)throw Error('Duplicate quality materials option');
-  if(count && argv.includes('--release-candidate'))throw Error('Quality materials require a non-release candidate');
+  assertQualityMaterialsAllowed({ qualityMaterials: count > 0, releaseCandidate: argv.includes('--release-candidate') });
   return {args:argv.filter(arg=>arg!==flag),options:count?{qualityMaterials:true}:{}};
 }
 

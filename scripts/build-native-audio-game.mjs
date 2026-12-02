@@ -6,6 +6,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmdirSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
+import { qualityNames } from './card-quality-templates.mjs';
 import { buildNativeCandidateFromToolchain, sourceInputs, payloadDigest, qualityMaterialsArgs } from './build-native-candidate.mjs';
 import { fileRecord, prepareOutputDirectory } from './evidence-files.mjs';
 import { releaseBuildArgs, gitSourceIdentity } from './release-notes.mjs';
@@ -74,7 +76,21 @@ export async function buildNativeAudioGame({ baseMap, output, root = process.cwd
     if(officialAssetsFromReceipt(full)!==officialAssets||refinedReleaseMonsterArtFromReceipt(full)!==refinedReleaseMonsterArt||uiProfileFromReceipt(full)!==nativePageLifecycle)throw Error('Full candidate UI profile differs from request');
     if(JSON.stringify(fullFlags)!==JSON.stringify(flags))throw Error('Full candidate art feature configuration differs from request');
     if (fileRecord(full.mapPath).sha256 !== full.candidate.sha256) throw new Error('Full candidate changed before audio packaging');
-    if(qualityMaterials && !full.cardQuality)throw Error('Full candidate did not package the requested card quality materials');
+    if (qualityMaterials) {
+      const indices = full.cardQuality?.templateIndices;
+      if (!indices || typeof indices !== 'object' || Array.isArray(indices)
+        || qualityNames.some(name => !Object.hasOwn(indices, name))) {
+        throw new Error('Full candidate is missing card quality template indices');
+      }
+      const values = Object.values(indices);
+      if (values.some(index => !Number.isSafeInteger(index) || index <= 0) || new Set(values).size !== values.length) {
+        throw new Error('Full candidate has invalid or aliased card quality template indices');
+      }
+      const storedQuality = JSON.parse(readFileSync(full.receiptPath, 'utf8')).cardQuality;
+      if (!isDeepStrictEqual(storedQuality, full.cardQuality)) {
+        throw new Error('Saved full candidate card quality differs from the build receipt');
+      }
+    }
     verifyNativeCardArtReceipt(full.nativeCardArt,{root});
     run('scripts/build-native-bgm-candidate.mjs', [full.mapPath, audioDirectory, full.receiptPath], root);
   } catch (error) {

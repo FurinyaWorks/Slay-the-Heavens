@@ -9,14 +9,21 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { buildNativeAudioGame, defaultNativeCardArt, nativeAudioBuildArgs } from '../scripts/build-native-audio-game.mjs';
-import { sourceInputs, payloadDigest, nativeCandidateBuildArgs } from '../scripts/build-native-candidate.mjs';
+import { sourceInputs, payloadDigest, nativeCandidateBuildArgs, buildNativeCandidate, buildNativeCandidateFromToolchain } from '../scripts/build-native-candidate.mjs';
 import {monsterActorInventory,monsterActorTemplate,monsterActorTiers} from '../scripts/monster-art.mjs';
 import { fileRecord } from '../scripts/evidence-files.mjs';
 import {deckBrowserParts} from '../scripts/deck-ui-layout.mjs';
 import { gitSourceIdentity } from '../scripts/release-notes.mjs';
 import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from '../scripts/refined-release-monsters.mjs';
 
-function fixture(t, mutate = () => {}, {refined=false}={}) {
+const qualityTemplateIndices = {
+  AbyssCardQualityhistoryBack: 1470123480, AbyssCardQualityhistoryChrome: 1470123481, AbyssCardQualityhistoryRim: 1470123482,
+  AbyssCardQualityABack: 1470123483, AbyssCardQualityAChrome: 1470123484, AbyssCardQualityARim: 1470123485,
+  AbyssCardQualityBBack: 1470123486, AbyssCardQualityBChrome: 1470123487, AbyssCardQualityBRim: 1470123488,
+  AbyssCardQualityCBack: 1470123489, AbyssCardQualityCChrome: 1470123490, AbyssCardQualityCRim: 1470123491,
+};
+
+function fixture(t, mutate = () => {}, {refined=false, mutateFull=()=>{}}={}) {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'abyss-audio-release-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'data')); writeFileSync(join(root, 'data/input.json'), '{}');
@@ -29,7 +36,7 @@ function fixture(t, mutate = () => {}, {refined=false}={}) {
   for (const args of [['init', '-q'], ['add', '.'], ['-c', 'user.name=Release Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'fixture']]) {
     const git = spawnSync('git', args, { cwd: root, encoding: 'utf8' }); assert.equal(git.status, 0, git.stderr);
   }
-  let full, observed;
+  let full, observed, audioCalls = 0;
   const buildFull = async options => {
     observed = options;
     const directory = join(options.output, '7cf6f22e-2f12-44bb-9f01-aad514071a5f');
@@ -46,9 +53,7 @@ function fixture(t, mutate = () => {}, {refined=false}={}) {
       payloadDigest: payloadDigest(sourceInputs(root,{artFeatures:options.artFeatures,nativeCardArt:options.nativeCardArt,readyCardArt:options.readyCardArt,refinedReleaseMonsterArt:options.refinedReleaseMonsterArt})),
       ...(options.officialAssets?{officialAssetsProfile:monster?refinedReleaseOfficialAssetsProfile:officialAssetsProfile,uiProfile:uiProfileReceipt(options.nativePageLifecycle)}:{}),
       ...(monster?{refinedReleaseMonsterArt:true,nativeMonsterArt:monsterReceipt}:{}),
-      ...(options.qualityMaterials?{cardQuality:{templateIndices:{
-        AbyssCardQualityAFrame:1470123480,AbyssCardQualityBFrame:1470123481,AbyssCardQualityCFrame:1470123482,
-      }}}:{}),
+      ...(options.qualityMaterials ? {cardQuality: {templateIndices: {...qualityTemplateIndices}}} : {}),
       deckBrowser:{templateIndex:1470123470,maxFaces:10,parts:deckBrowserParts.map((part,i)=>({...part,templateIndex:1470123471+i}))},
       monsterActors:{...monsterActorInventory(monsterActorTemplate(null)),templateIndex:1470123460,containerTemplateIndex:1470123458,powerTemplateIndex:1470123461,...(actors?{tiers,templateIndexByDefinition}:{})},
       ...(options.artFeatures.menuBackground?{officialBackground: {templateIndex:1470123456,peakDynamicControls:13201,inputs:[{sha256:'c'.repeat(64)}]}}:{}),
@@ -57,9 +62,11 @@ function fixture(t, mutate = () => {}, {refined=false}={}) {
       ...(options.artFeatures.cards?{readyCardArt: {enabled:true,assetCount:75,imageTemplateIndex:1470123457,containerTemplateIndex:1470123458}}:{}),
       release: { version: 'v0.1.1', workKey: options.workKey,
         ...(options.releaseCandidate ? { notesSha256: 'b'.repeat(64) } : {}) } };
-    writeFileSync(receiptPath, JSON.stringify(full)); return full;
+    const savedReceipt = mutateFull(full) ?? full;
+    writeFileSync(receiptPath, JSON.stringify(savedReceipt)); return full;
   };
   const run = (script, [baseMap, directory, sourceReceipt]) => {
+    audioCalls++;
     assert.equal(script, 'scripts/build-native-bgm-candidate.mjs');
     assert.equal(baseMap, full.mapPath, 'must consume exact returned UUID candidate, not shared stale path');
     assert.equal(sourceReceipt, full.receiptPath, 'BGM stage must preserve this exact packaged build and startup marker');
@@ -75,7 +82,7 @@ function fixture(t, mutate = () => {}, {refined=false}={}) {
     mutate({ audio, full, root, mapPath });
     writeFileSync(join(directory, 'candidate.json'), JSON.stringify(audio));
   };
-  return { root, run: options => buildNativeAudioGame({ root, baseMap: 'base.gil', buildFull, run, ...options }), get full() { return full; }, get observed() { return observed; } };
+  return { root, run: options => buildNativeAudioGame({ root, baseMap: 'base.gil', buildFull, run, ...options }), get full() { return full; }, get observed() { return observed; }, get audioCalls() { return audioCalls; } };
 }
 
 test('actual audio entrypoint follows UUID full receipt and binds FINAL audio hash/version/source/notes', async t => {
@@ -248,14 +255,45 @@ test('explicit non-release card quality reaches the full build and survives the 
   const ordinary=await baseline.run(nativeAudioBuildArgs(args).options);
   assert.equal(baseline.observed.qualityMaterials,undefined);
   assert.equal(ordinary.cardQuality,undefined);
+  assert.equal(baseline.audioCalls, 1);
 
   const enabled=fixture(t,undefined,{refined:true});
   const result=await enabled.run(nativeAudioBuildArgs([...args,'--quality-materials']).options);
   assert.equal(enabled.observed.qualityMaterials,true);
+  assert.equal(enabled.audioCalls, 1);
   assert.deepEqual(JSON.parse(readFileSync(result.receiptPath)).cardQuality,enabled.full.cardQuality);
   assert.deepEqual(result.sourceReceipt,fileRecord(enabled.full.receiptPath));
   assert.equal(result.candidate.sha256,fileRecord(result.mapPath).sha256);
   assert.notEqual(result.candidate.sha256,enabled.full.candidate.sha256);
+});
+
+for (const [name, mutateFull] of [
+  ['missing receipt', full => { delete full.cardQuality; }],
+  ['missing indices', full => { delete full.cardQuality.templateIndices; }],
+  ['negative index', full => { full.cardQuality.templateIndices.AbyssCardQualityAChrome = -1; }],
+  ['fractional index', full => { full.cardQuality.templateIndices.AbyssCardQualityBRim = 1.5; }],
+  ['duplicate indices', full => {
+    const indices = full.cardQuality.templateIndices;
+    indices.AbyssCardQualityBBack = indices.AbyssCardQualityABack;
+  }],
+  ['missing tier C material', full => { delete full.cardQuality.templateIndices.AbyssCardQualityCChrome; }],
+  ['saved receipt differs', full => ({...full, cardQuality: {templateIndices: {}}})],
+]) {
+  test(`malformed card quality stops audio before packaging: ${name}`, async t => {
+    const f = fixture(t, undefined, {mutateFull});
+    await assert.rejects(f.run({qualityMaterials: true}), /card quality/);
+    assert.equal(f.audioCalls, 0);
+  });
+}
+
+test('direct full candidate APIs reject quality materials on a release build', async t => {
+  const {root} = fixture(t);
+  const input = {root, baseMap: 'missing.gil'};
+  for (const build of [buildNativeCandidate, buildNativeCandidateFromToolchain]) {
+    await assert.rejects(build({...input, releaseCandidate: true, qualityMaterials: true}), /non-release candidate/);
+  }
+  await assert.rejects(buildNativeCandidate({...input, qualityMaterials: true}), {code: 'ENOENT'});
+  await assert.rejects(buildNativeCandidate({...input, releaseCandidate: true}), {code: 'ENOENT'});
 });
 
 test('ordinary audio retains actor bindings even when monster artwork is disabled', async t => {
