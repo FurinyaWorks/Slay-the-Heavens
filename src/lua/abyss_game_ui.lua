@@ -190,15 +190,12 @@ function M.new(root, data, presentation, clickEvent, platform)
     end
     local onEngineDestroy=Lifecycle.onEngineDestroy(self)
     self.onEngineDestroy=function()
-        self.battleUI:abandonCardView()
-        if self.visualQuality then self.visualQuality:abandon() end
-        return onEngineDestroy()
+        self.battleUI:abandonCardView();if self.visualQuality then self.visualQuality:abandon() end;return onEngineDestroy()
     end
     local start,settlement=menuView.start,menuView.settlement
     local present = View.present(menuView)
     self.animate = View.animate(menuView)
     self.paintArtLoading = View.paintArtLoading(platform,menu,self,characterPanel)
-
     local finishRunFlow = View.finishRunFlow(neowHistory,RunFlow.observe(platform,endingHistory,self),self)
     local selectMode = View.selectMode(self)
     local syncMenuContext = Lifecycle.syncTitleMaterial(self,platform,View.syncMenuContext(self,owner))
