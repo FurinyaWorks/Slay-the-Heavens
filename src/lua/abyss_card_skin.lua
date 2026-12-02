@@ -114,15 +114,19 @@ local function collectReferenceLeaves(node,list)
     else for _,child in ipairs(children)do collectReferenceLeaves(child,list)end end
 end
 local function discoverReferencePortraits(state,portraits)
+    if not portraits then return end
     for _,kind in ipairs({'attack','skill','power'})do
-        local group=portraits:GetChild(kind);state.groups[kind]=group
-        for _,part in ipairs(group:GetChildren())do
-            local key=referenceMaterials[part.name]or'frame'
-            if key=='portrait'then
-                state.wells[kind]={};collectReferenceLeaves(part,state.wells[kind])
-            else
-                state.materials[key]=state.materials[key]or{}
-                collectReferenceLeaves(part,state.materials[key])
+        local group=portraits:GetChild(kind)
+        if group then
+            state.groups[kind]=group
+            for _,part in ipairs(group:GetChildren())do
+                local key=referenceMaterials[part.name]or'frame'
+                if key=='portrait'then
+                    state.wells[kind]={};collectReferenceLeaves(part,state.wells[kind])
+                else
+                    state.materials[key]=state.materials[key]or{}
+                    collectReferenceLeaves(part,state.materials[key])
+                end
             end
         end
     end
