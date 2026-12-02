@@ -32,7 +32,7 @@ function M.new(port,onRelease)
     function owner.ensure(_,box,grid)
         local id=Mount.key(box)
         local tier,parts=port.readOnlyParts()
-        assert(tier and parts and #parts==2,'unbound room card materials')
+        if not tier or not parts or #parts~=2 then return box end
         local slot=slots[id]
         if slot and slot.box.alive~=false and slot.ready and slot.tier==tier then slot.generation=generation;return slot.box,slot.roots end
         assert(not slot or not (slot.attaching or slot.retiring),'reentrant room card allocation')

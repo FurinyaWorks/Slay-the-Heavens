@@ -14,7 +14,10 @@ const cases = {
 };
 
 for (const [caseName, description] of Object.entries(cases)) {
-  test(description, () => runLua('tests/lua/page_materials_runtime.lua', {caseName}));
+  test(description, () => {
+    const result = runLua('tests/lua/page_materials_runtime.lua', {caseName});
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
 }
 
 test('staged page materials stay outside the native package until callers are wired', () => {

@@ -10,12 +10,16 @@ local specs={
     {'AbyssNodeTreasurePaper','treasureView','v25RewardPaper'},
 }
 function M.new(root,port)
+    if not port or not port.templates then return {sync=function()end,clear=function()end} end
     local scenery,slots={},{}
     for _,spec in ipairs(specs)do
-        local page=assert(root:GetChild(spec[2]))
-        local host=spec[3] and assert(page:GetChild(spec[3])) or page
-        local binding={groups={{path={'roomMaterial'},parts={assert(port.templates[spec[1]])}}}}
-        slots[#slots+1]={page=page,host=host,owner=Materials.new(host,binding,port.instantiate,port.destroy)}
+        local tpl=port.templates[spec[1]]
+        if tpl then
+            local page=assert(root:GetChild(spec[2]))
+            local host=spec[3] and assert(page:GetChild(spec[3])) or page
+            local binding={groups={{path={'roomMaterial'},parts={tpl}}}}
+            slots[#slots+1]={page=page,host=host,owner=Materials.new(host,binding,port.instantiate,port.destroy)}
+        end
     end
     function scenery.sync(_)
         for _,slot in ipairs(slots)do

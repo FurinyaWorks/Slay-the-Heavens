@@ -35,6 +35,7 @@ function M.new(stage,part,instantiate,destroy,relicShapes)
     end
     function material.release(_)
         page=false
+        if relicShapes then for i=1,2 do relicShapes:setRegion('relicReward'..i,false)end end
         local clean=true
         for _,owner in pairs(owners)do clean=owner:release() and clean end
         return clean

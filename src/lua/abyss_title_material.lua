@@ -9,7 +9,7 @@ local function visible(node,value)
     assert(node:SetVisible(value)~=false and node.visible==value,'title mount visibility rejected')
 end
 function M.new(stage,binding,instantiate,destroy)
-    if binding.enabled==false or not binding.groups then return end
+    if not binding or binding.enabled==false or not binding.groups then return end
     local groups,jobs={},{}
     for _,group in ipairs(binding.groups)do
         local mount=stage
@@ -48,10 +48,10 @@ function M.new(stage,binding,instantiate,destroy)
     local function attach(job)
         local slot,part=job.slot,job.part
         local root=assert(instantiate(part.templateIndex,slot.mount,part.name),'title batch creation rejected')
+        slot.roots[#slot.roots+1]=root
         assert(root.alive~=false and count(root)==part.nodes,'incomplete title batch')
         local children=slot.mount:GetChildren()
-        assert(#children==#slot.roots+1 and Mount.contains(children,root),'title batch parent mismatch')
-        slot.roots[#slot.roots+1]=root
+        assert(#children==#slot.roots and Mount.contains(children,root),'title batch parent mismatch')
     end
     local function prepare(ticket)
         for _=1,2 do
