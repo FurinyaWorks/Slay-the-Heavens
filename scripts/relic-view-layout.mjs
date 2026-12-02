@@ -21,7 +21,7 @@ export function relicTooltip(theme) {
     Object.assign(node.text,{align:'left',valign});
     return {...node,raycastTarget:false};
   };
-  return {name:'tooltip',kind:'container',size:[360,156],visible:false,raycastTarget:false,children:[
+  return {name:'tooltip',kind:'container',size:[360,156],active:false,visible:false,raycastTarget:false,children:[
     ...compactPopupSurface(theme,[360,156],{face:'face',readOnly:true}),
     line('name',[0,48,324,36],f.label,c.goldBright,'middle'),
     line('effect',[0,-19,324,94],f.small,c.text,'top'),

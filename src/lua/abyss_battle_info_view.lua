@@ -10,6 +10,18 @@ local I, A, P = L.statusInfo, L.actorDetail, L.powerTips
 local wrappedLines = require("abyss_battle_info_content").lines
 local powerTitle = string.format("<color=#%02X%02X%02X>", P.title.r, P.title.g, P.title.b)
 
+local function setActive(control, active)
+    if control and control.alive ~= false and type(control.SetActive) == "function" and control.active ~= active then
+        control:SetActive(active)
+    end
+end
+
+local function setPanelVisible(panel, visible)
+    if visible then setActive(panel, true) end
+    panel:SetVisible(visible)
+    if not visible then setActive(panel, false) end
+end
+
 local function rowHeight(row, pitch)
     return I.name + (row.textLines + row.noteLines) * pitch + I.entryGap
 end
@@ -423,7 +435,7 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
         more:SetAnchoredPosition(geometry.x, geometry.y - geometry.height / 2 + I.pad + I.footer / 2)
         more.text = footer or ""
         more:SetSizeDelta(geometry.inner,geometry.line)
-        panel:SetVisible(true)
+        setPanelVisible(panel, true)
         local modal = not info.transient and not actorDetail
         child("statusDismiss"):SetVisible(not info.transient and actorDetail == true)
         panel:GetChild("hit"):SetVisible(modal)
@@ -448,7 +460,7 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
         compact, shown = true, index
         layer:SetVisible(true)
         panel.disableCursorEventPassthrough = false
-        panel:SetVisible(true)
+        setPanelVisible(panel, true)
         panel:SetAsLastSibling()
         child("statusDismiss"):SetVisible(dismiss)
     end
@@ -527,7 +539,7 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
         else
             clearPowers(panel)
             child("statusDismiss"):SetVisible(false)
-            panel:SetVisible(false)
+            setPanelVisible(panel, false)
             if info.transient and not self:hasOverflowCard(info) then self.info=nil end
         end
     end
@@ -562,7 +574,7 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
             self.powerTip = nil
             if updateEnemyPowers(panel, battle, info) then return true end
             clearPowers(panel)
-            panel:SetVisible(false)
+            setPanelVisible(panel, false)
             return true
         end
         local rows = not info and self.powerTip and currentPowerRows(battle, self.powerTip)
@@ -584,7 +596,7 @@ function M.new(self, child, enemyPosition, describeInfo, paginate, tint, ink, pi
         if not card then
             self.info = nil
             child("statusDismiss"):SetVisible(false)
-            panel:SetVisible(false)
+            setPanelVisible(panel, false)
             return
         end
         local width, font=card.actorDetail and A.width or I.width, card.actorDetail and A.font or nil

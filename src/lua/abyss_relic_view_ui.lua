@@ -9,6 +9,11 @@ local M={}
 local Art=require('abyss_lowcost_art')
 local rarityNames={starter='初始遗物',common='普通遗物',uncommon='罕见遗物',rare='稀有遗物',
     boss='首领遗物',shop='商店遗物',special='特殊遗物'}
+local function setActive(control,active)
+    if control and control.alive~=false and type(control.SetActive)=='function' and control.active~=active then
+        control:SetActive(active)
+    end
+end
 local function iconId(value)if type(value)=='table'then value=value.id end return type(value)=='number' and value or nil end
 local function iconKey(id,run)
     local key=Hooks.localId(id)
@@ -94,11 +99,15 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         return true
     end
     local tooltip=bar:GetChild('tooltip')
+    setActive(tooltip,false)
     local function child(name)return assert(root:GetChild(name),'missing relic control '..name)end
     function self.resetBarHover(_)
         if self.hoverIndex then local icon=bar:GetChild('slot'..self.hoverIndex):GetChild('icon');icon:SetLocalScale(1,1,1);Art.scale(icon,1)end
         self.hoverIndex=nil
-        if tooltip and tooltip.visible then tooltip:SetVisible(false)end
+        if tooltip then
+            if tooltip.visible then tooltip:SetVisible(false) end
+            setActive(tooltip,false)
+        end
     end
     local function counterWidth(value)
         if type(value)~='number' or value<0 then return 40 end
@@ -412,6 +421,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
                 if tooltip and self.barRun and self.barRun.relics[barCells[i]] then
                     local entry=self:entry(self.barRun,barCells[i])
                     self.hoverId=entry.id
+                    setActive(tooltip,true)
                     tooltip:GetChild('name').text=entry.name
                     tooltip:GetChild('effect').text=entry.description..(entry.status and '\n'..entry.status or '')
                     local x=style.origin[1]+style.step*(i-1)

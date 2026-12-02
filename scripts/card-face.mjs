@@ -51,7 +51,7 @@ export function cardFaceChildren(theme, context, interactive = true) {
   const bandBottom = top - b - card.nameBand;
   const picture = (name, values, id, colour = c.text) => ({...plate(name,values,colour),image:id});
   const flowingText=(...args)=>{const control=text(...args);if(reference)control.text.valign='top';return control;};
-  const hidden = control => ({...control, visible:false});
+  const hidden = control => control.name === 'blockedPill' ? {...control, visible:false, active:false} : {...control, visible:false};
   const orb = (name, values, colour, id = image.disc) => ({...plate(name, values, colour), image:id});
   const cost=text('cost',frame(disc,[d,l.nativeText.lineHeight]),'',f.cost,c.energy);
   if(theme.cardSkin.costOutline)Object.assign(cost.text,{outline:true,

@@ -278,9 +278,25 @@ end
 local function skinCurrent(look,control)
     return not look or not look.owns or look.owns() and control.alive~=false
 end
+local function setActive(control,active)
+    if control and control.alive~=false and type(control.SetActive)=='function' and control.active~=active then
+        control:SetActive(active)
+    end
+end
 local function showPart(look,control,visible)
     if not skinCurrent(look,control) then return false end
     control:SetVisible(visible)
+    return skinCurrent(look,control)
+end
+local function showActivePart(look,control,visible)
+    if not skinCurrent(look,control) then return false end
+    if visible then
+        setActive(control,true)
+        if not skinCurrent(look,control) then return false end
+    end
+    control:SetVisible(visible)
+    if not skinCurrent(look,control) then return false end
+    if not visible then setActive(control,false) end
     return skinCurrent(look,control)
 end
 local function windowWell(shape,neutral,accent)
@@ -410,9 +426,11 @@ end
 local function blockedState(box,look)
     local shown=look.dim==true and not look.overlayCovered
     local original=Theme.presentationProfile=='official-assets-first' and look.surfaceScope=='battle'
+    local pillShown=shown and not original
     if not showPart(look,box:GetChild('blockedVeil'),shown) then return end
-    for _,name in ipairs({'blockedPill','blockedLock','blockedReason'})do
-        if not showPart(look,box:GetChild(name),shown and not original) then return end
+    if not showActivePart(look,box:GetChild('blockedPill'),pillShown) then return end
+    for _,name in ipairs({'blockedLock','blockedReason'})do
+        if not showPart(look,box:GetChild(name),pillShown) then return end
     end
     if original then return end
     local reason=box:GetChild('blockedReason')
@@ -470,6 +488,14 @@ local function moveReferencePart(part,shape,previous)
     end
     if shape.rotation~=previous.rotation then part:SetLocalRotation(0,0,shape.rotation) end
 end
+local function syncPortraitGroups(groups,kind,visibility)
+    for name,group in pairs(groups)do
+        local active=name==kind
+        if active then setActive(group,true) end
+        if visibility then group:SetVisible(active) end
+        if not active then setActive(group,false) end
+    end
+end
 local function referenceKind(state,definition,templateKind,templateMaterials)
     local kind=state.groups[definition.type]and definition.type or'skill'
     local previous=state.kind
@@ -477,9 +503,12 @@ local function referenceKind(state,definition,templateKind,templateMaterials)
         -- The generated official pile template starts with the attack contour.
         previous=templateKind;state.kindPainted=true
     end
-    if previous==kind then state.kind=kind;return end
+    if previous==kind then
+        syncPortraitGroups(state.groups,kind,false)
+        state.kind=kind;return
+    end
     state.kind=nil
-    for name,group in pairs(state.groups)do group:SetVisible(name==kind)end
+    syncPortraitGroups(state.groups,kind,true)
     local profiles=Theme.officialAssets.stsCardReference.geometry.frameProfiles
     local geometry=profiles[kind]
     local count=previous and math.max(#profiles[previous],#geometry) or #state.frameParts
