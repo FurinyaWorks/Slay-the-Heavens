@@ -1,4 +1,4 @@
-import {readFileSync,mkdirSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {resolve,join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -116,7 +116,7 @@ function dispatchGate(repo,number,current,query,{shadow=false,bootstrapRef}={}){
  if(!ref||ref.startsWith('refs/')||bootstrapRef&&bootstrapRef!==current.pr.head.ref)throw Error('Gate must use the trusted default branch or the exact explicitly approved bootstrap branch');
  const dir=mkdtempSync(join(tmpdir(),'native-review-dispatch-'));
  try{
-  const file=join(dir,'request.json');writeFileSync(file,JSON.stringify({ref,inputs:{ai_review_pr:String(number),ai_review_head:current.headSha,ai_review_mode:shadow?'shadow':'publish',ai_review_bootstrap:!!bootstrapRef}}));
+  const file=join(dir,'request.json');writeFileSync(file,JSON.stringify({ref,inputs:{ai_review_pr:String(number),ai_review_head:current.headSha,ai_review_mode:shadow?'shadow':'publish',...(bootstrapRef ? {ai_review_bootstrap:true} : {})}}));
   query('api','--method','POST',`repos/${repo}/actions/workflows/licenses.yml/dispatches`,'--input',file);
  }finally{rmSync(dir,{recursive:true,force:true});}
  return 'refs/heads/'+ref;
@@ -255,19 +255,17 @@ export function pauseAutoMerge(repo,number,query=gh){
 }
 export function main(args=process.argv.slice(2),query=gh){
  const [numberArg,reviewArg,...flags]=args,number=Number(numberArg),repo=currentProjectRepository(query).full_name;
- if(!/^[1-9][0-9]*$/.test(numberArg??''))throw Error('Usage: merge:auto <PR> <GitHub-Review-record-ID|review.json> [--dry-run|--shadow] [--review-only|--bootstrap-ref=branch]');
- if(reviewArg==='--pause'&&!flags.length){const r=pauseAutoMerge(repo,number,query);console.log(JSON.stringify(r));return r;}
  const reviewOnly=flags.includes('--review-only'),dryRun=flags.includes('--dry-run'),shadow=flags.includes('--shadow');
- const bootstrapRefs=flags.filter(flag=>flag.startsWith('--bootstrap-ref='));
- if(!reviewArg||flags.some(f=>!['--dry-run','--shadow','--review-only'].includes(f)&&!f.startsWith('--bootstrap-ref='))||
-  bootstrapRefs.length>1||reviewOnly&&bootstrapRefs.length||dryRun&&shadow)throw Error('Invalid native merge options');
+ if(!/^[1-9][0-9]*$/.test(numberArg??'')||!reviewArg||!reviewOnly||
+  flags.some(flag=>!['--review-only','--dry-run','--shadow'].includes(flag))||dryRun&&shadow)
+  throw Error('Usage: node scripts/arm-auto-merge.mjs <release PR> <GitHub Review ID or review.json> --review-only [--dry-run|--shadow]');
+ const pr=json(query,'api','repos/'+repo+'/pulls/'+number);
+ if(!isVersionPrTarget(pr?.base?.ref))throw Error('The optional hosted review is limited to release and hotfix targets.');
  let review=/^[1-9][0-9]*$/.test(reviewArg)?Number(reviewArg):JSON.parse(readFileSync(reviewArg,'utf8'));
- if(review?.schemaVersion===1&&review.kind==='independent-ai-review'&&!review.githubReviewId)review=signCloudReview(repo,number,review,query,{dryRun,reviewOnly});
- if(reviewOnly){const result=requestIndependentReview(repo,number,review,query,{dryRun,shadow});console.log(JSON.stringify(result));return result;}
- if(!dryRun)mkdirSync('build/delivery',{recursive:true});
- const journal=`build/delivery/native-auto-${number}-${Date.now()}-attempt.json`;
- const result=armAutoMerge(repo,number,review,query,{persist:record=>writeFileSync(journal,JSON.stringify(record,null,2)+'\n'),dryRun,shadow,bootstrapRef:bootstrapRefs[0]?.slice(16)});
- if(result.proof){mkdirSync('build/delivery',{recursive:true});const file=`build/delivery/auto-merge-${number}-${result.head.slice(0,12)}.json`;writeFileSync(file,JSON.stringify(result.proof,null,2)+'\n');result.proofFile=file;}
- console.log(JSON.stringify(result,null,2));return result;
+ if(review?.schemaVersion===1&&review.kind==='independent-ai-review'&&!review.githubReviewId)
+  review=signCloudReview(repo,number,review,query,{dryRun,reviewOnly:true});
+ const result=requestIndependentReview(repo,number,review,query,{dryRun,shadow});
+ console.log(JSON.stringify(result));
+ return result;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){try{main();}catch(error){console.error(error.message);process.exitCode=1;}}

@@ -10,7 +10,7 @@ Target version: v2.0.0 / post-v2.0.0 / experiment (select one)
 Branch closeout owner (Agent / takeover coordinator): [name or session]
 Supersedes / inherits: none
 Expected exit: DELIVERED_VERIFIED / SUPERSEDED / FROZEN / DISCARDED (select one; pending is not Done)
-<!-- On actual closeout, post a single CLOSEOUT receipt in this PR or existing Backlog task (fixed HEAD SHA, evidence, successor, remote deletion/retention). Do not mark delivery complete just because auto-merge was enabled. -->
+<!-- On actual closeout, post a single CLOSEOUT receipt in this PR or existing Backlog task (fixed HEAD SHA, evidence, successor, remote deletion/retention). Record delivery after the candidate is merged and the applicable acceptance is complete. -->
 - [ ] v2.0.0 recovery, defect or stabilization → `develop` (source based on latest develop)
 - [ ] future feature or non-release docs → `develop` (source based on develop)
 - [ ] release cut or production hotfix → `master` (then sync back to develop)
@@ -19,15 +19,7 @@ Expected exit: DELIVERED_VERIFIED / SUPERSEDED / FROZEN / DISCARDED (select one;
 
 ## PR dependencies
 Depends-on: none
-<!-- External prerequisites that must merge first: replace none with #123, #456.
-Work fully included in a coordinated integration is recorded below, not falsely
-claimed to have merged independently. Required by merge:auto. -->
-
-<!-- Coordinated integration only: record source PR/branch, frozen full HEAD SHA,
-included scope and conflict-resolution decisions in this PR body. Ordinary PRs
-need no extra table. See docs/CI.md: 多 Agent 协调集成. One coordinator owns the
-integration branch; pause source PR auto-merge and confirm dequeue before takeover.
-Review/test the complete combined candidate; source green checks are not inherited. -->
+<!-- List external prerequisites that must merge first. For coordinated integration, record each source PR, fixed SHA and conflict resolution, then verify and review the combined candidate. -->
 
 ## Backlog closeout
 Backlog: none
@@ -35,7 +27,7 @@ Backlog: none
 TASK-4=superseded:TASK-3. done requires all AC already evidenced and checked;
 verify keeps started work In Progress with open acceptance; superseded preserves history and its successor.
 Use recorded for cleanup/status updates already committed; it validates without mutating the task again.
-verify:delivery --merged applies this line via CLI after exact merged verification.
+Apply associated Backlog updates via CLI after verifying the actual merge.
 Use none only when this PR has no task updates. -->
 
 ## Integration slice
@@ -62,7 +54,4 @@ evidence. Confirm that spec, decision, tests and Backlog reflect the same change
 
 ## Screenshots / logs
 
-<!-- Source/base/head, fresh command results and evidence paths. For candidate/UI
-claims: current receipt/run and actual human review scope. For integration:
-check + presentation + engineering-posix, actual checkout identity, traceable
-independent review (or GitHub-verified --low-risk-docs waiver). Offline PASS does not imply official import or gameplay PASS. -->
+<!-- Record full PR HEAD, target BASE, candidate tree, sandbox, commands and results, and independent review findings. Record missing required verification as BLOCKED and inapplicable checks as N/A. For platform claims, link the exact candidate receipt, official-client evidence, and actual review scope. -->

@@ -182,5 +182,5 @@ test('quality reports are collected by the existing gate and uploaded on failed 
   assert.ok(workflow.includes('build/engineering-quality.json'));
   assert.ok(workflow.includes('build/engineering-quality.md'));
   assert.ok(workflow.includes('        if: always() && matrix.shard == 1\n        with:\n          name: engineering-'));
-  assert.match(workflow,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*', 'hotfix\/\*\*'\]/);
+  assert.match(workflow,/  pull_request:\n    branches: \[master, 'release\/\*\*', 'hotfix\/\*\*'\]/);
 });

@@ -56,13 +56,20 @@ npm run verify:actor-alpha -- <capture.json> <mask-locators.json> <new-report.js
 
 ### Release 与 Hotfix 回流结项
 
-Release 或 Hotfix 合入 `master` 后，由该 PR 的发布负责人固定实际合入 SHA，并从最新 `develop` 开回流分支。执行 `git merge --no-ff origin/master`，逐项解决冲突，核对线上修复和开发线功能，再向 `develop` 提 PR。PR 中保存生产 SHA、开发基线和候选树，以及独立 Review、Hosted Full、Licenses 和按改动范围要求的性能证据。
+Release 或 Hotfix 合入 `master` 后，由该 PR 的发布负责人固定实际合入 SHA，并从最新 `develop` 开回流分支。执行 `git merge --no-ff origin/master`，逐项解决冲突，核对线上修复和开发线功能，再向 `develop` 提 PR。合并前在隔离环境验证候选及其祖先关系，在 PR 中记录生产 SHA、开发基线、候选树、实际验证结果及独立审查。
 
-按 [CI 回流合并规程](CI.md#生产历史回流与祖先门禁)使用保留父提交的 Merge Commit。合入后从正式远端重新读取两条分支，在实际 `develop` 合入 SHA 的 Hosted Quality Full 与 Licenses 全绿后运行 `Release backflow` 的结项核验。
+使用保留父提交的 Merge Commit。合入后从正式远端读取两条分支，确认 `develop` 仍指向实际合入 SHA，且该提交包含最新 `master`。复用同一 SHA 已有的有效 Quality Full 和 Licenses 证据。需要补齐时，仅手动运行缺少的工作流，Quality 的比较基线用实际合入提交的第一父提交。
 
 ```sh
 git fetch origin master develop
 git merge-base --is-ancestor origin/master origin/develop
+gh workflow run quality.yml --ref develop -f base_sha="$(git rev-parse origin/develop^1)"
+gh workflow run licenses.yml --ref develop
+```
+
+核对两个工作流均通过且 SHA 与实际合入提交一致，再运行结项核验。
+
+```sh
 gh workflow run release-backflow.yml --ref develop -f master_sha="$(git rev-parse origin/master)"
 ```
 

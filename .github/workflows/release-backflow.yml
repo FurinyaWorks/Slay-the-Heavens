@@ -2,13 +2,10 @@ name: Release backflow
 
 on:
   push:
-    branches: [master, develop]
+    branches: [master]
   pull_request:
-    branches: [master, develop]
+    branches: [master]
     types: [opened, synchronize, reopened, ready_for_review]
-  schedule:
-    # The default branch also checks master updates that use a frozen workflow.
-    - cron: '23,53 * * * *'
   workflow_dispatch:
     inputs:
       master_sha:
@@ -55,7 +52,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24.18.0'
-      - name: Verify exact develop push Full and inventory
+      - name: Verify exact develop Full and inventory
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/verify-release-backflow-closeout.mjs

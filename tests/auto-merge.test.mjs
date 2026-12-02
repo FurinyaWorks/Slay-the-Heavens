@@ -358,7 +358,7 @@ test('independent review dispatches the protected control workflow without nativ
  f.calls.length=0;
  const result=requestIndependentReview(aiRepo,712,100,f.query,{shadow:true});
  assert.equal(result.baseRef,'hotfix/v2.3.1');assert.equal(result.gateRef,'refs/heads/develop');
- assert.equal(f.dispatched.ref,'develop');assert.equal(f.dispatched.inputs.ai_review_mode,'shadow');
+ assert.equal(f.dispatched.ref,'develop');assert.equal(f.dispatched.inputs.ai_review_mode,'shadow');assert(!('ai_review_bootstrap' in f.dispatched.inputs));
  assert(f.calls.every(args=>args[1]!=='graphql'&&(!args.includes('POST')||args.some(arg=>arg.endsWith('/dispatches')))));
  const other=versionFixture(),query=other.query;
  assert.throws(()=>requestIndependentReview(aiRepo,712,100,(...args)=>args.at(-1)==='user'?JSON.stringify({id:2}):query(...args)),/signing coordinator/);
@@ -452,40 +452,28 @@ test('gate-only workflow keeps Required inventory distinct and uses a separate c
  assert(text.indexOf('--independent-review')<text.indexOf('id: proof'));assert(text.indexOf('id: proof')<text.indexOf('--release-independent-review'));
 });
 
-test('only the trusted develop controller or authenticated develop bootstrap can run the write-capable review job',()=>{
+test('the formal review job runs only by explicit dispatch on the trusted control branch',()=>{
  const workflow=readFileSync(new URL('../.github/workflows/licenses.yml',import.meta.url),'utf8').replaceAll('\r\n','\n');
  const job=workflow.split('  independent-ai-review:\n')[1];
  const condition=job.match(/^    if: >-\n([\s\S]*?)^    permissions:/m)[1];
  const group=workflow.match(/^  group: >-\n([\s\S]*?)^  cancel-in-progress:/m)[1];
  const evaluate=(expression,github,inputs)=>runInNewContext(expression.trim().slice(3,-2).trim(),{
-  github,inputs,startsWith:(value,prefix)=>value.startsWith(prefix),format:(template,value)=>template.replace('{0}',value),
+  github,inputs,format:(template,...values)=>template.replace(/\{(\d+)\}/g,(_,index)=>values[index]),
  });
- const main={repository_id:String(projectRepositoryId),ref:'refs/heads/develop',event_name:'workflow_dispatch',
-  sha:sha('a'),actor_id:String(aiRoleId),actor:'FurinyaDev',triggering_actor:'FurinyaDev',run_id:41,event:{}};
- const inputs={ai_review_pr:'712',ai_review_head:main.sha,ai_review_bootstrap:false};
- const bootstrap={...inputs,ai_review_bootstrap:true};
+ const main={repository_id:String(projectRepositoryId),ref:'refs/heads/develop',event_name:'workflow_dispatch'};
+ const inputs={ai_review_pr:'712'};
  assert(evaluate(condition,main,inputs));
- assert.equal(evaluate(group,main,inputs),'ai-review-712');
+ assert.equal(evaluate(group,main,inputs),'ai-review-refs/heads/develop-712');
+ assert(!evaluate(condition,main,{ai_review_pr:''}));
+ assert.equal(evaluate(group,main,{ai_review_pr:''}),'licenses-refs/heads/develop');
  for(const ref of ['refs/heads/release/v2.3.0','refs/heads/hotfix/v2.3.1','refs/heads/master','refs/tags/rc','refs/heads/feature/installer']){
   const candidate={...main,ref};
   assert(!evaluate(condition,candidate,inputs),ref);
-  assert.notEqual(evaluate(group,candidate,inputs),'ai-review-712');
-  assert.equal(evaluate(condition,candidate,bootstrap),ref==='refs/heads/feature/installer');
+  assert.notEqual(evaluate(group,candidate,inputs),'ai-review-refs/heads/develop-712');
  }
- const installer={...main,ref:'refs/heads/feature/installer'};
- for(const mutation of [{actor_id:'999'},{triggering_actor:'Other'},{sha:sha('b')},{repository_id:'999'}])
-  assert(!evaluate(condition,{...installer,...mutation},bootstrap));
- assert(!evaluate(condition,main,bootstrap));
- for(const base of ['develop','release/v2.3.0','hotfix/v2.3.1','']){
-  const github={...main,event_name:'workflow_run',run_id:42,event:{workflow_run:{
-   event:'pull_request',conclusion:'success',pull_requests:[{number:712,base:{ref:base}}],
-  }}};
-  assert.equal(evaluate(condition,github,{ai_review_pr:''}),base==='develop');
-  assert.equal(evaluate(group,github,{ai_review_pr:''}),base==='develop'?'ai-review-712':'ai-review-ignored-42');
- }
- assert(job.indexOf('Verify the native develop installation PR before checkout')<job.indexOf('uses: actions/checkout'));
- assert.match(job,/\.base\.ref == "develop" and \.base\.repo\.id == \$repo/);
- assert.match(job,/\.head\.ref == \$branch and \.head\.sha == \$head and \.head\.repo\.id == \$repo/);
+ for(const event_name of ['workflow_run','pull_request','push'])
+  assert(!evaluate(condition,{...main,event_name},inputs),event_name);
+ assert(!evaluate(condition,{...main,repository_id:'999'},inputs));
  assert.match(job,/ref: \$\{\{ github\.sha \}\}/);
 });
 
