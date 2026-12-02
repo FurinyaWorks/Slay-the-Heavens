@@ -165,6 +165,7 @@ end
 
 local function nativePowerBox(material, layer, index, geometry, entry)
     local box = material and material:box(index) or layer:GetChild("tip" .. index)
+    if not box then return end
     box:SetAnchoredPosition(geometry.x, geometry.y)
     box:SetSizeDelta(geometry.width, entry.height)
     place(box, "edge", 0, 0, geometry.width, entry.height)
