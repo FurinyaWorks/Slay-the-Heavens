@@ -1,17 +1,15 @@
 name: Licenses
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.ai_review_pr != '' && 'Independent AI review' || 'License inventory' }}
 on:
   pull_request:
-    branches: [develop, master, 'release/**', 'hotfix/**']
+    branches: [master, 'release/**', 'hotfix/**']
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [develop, master, 'release/**']
-  workflow_run:
-    workflows: [Quality]
-    types: [completed]
+    branches: [master, 'release/**']
   workflow_dispatch:
     inputs:
       ai_review_pr:
-        description: 'Existing develop, release, or hotfix PR number; blank runs the normal license audit'
+        description: 'Existing release or hotfix PR number; blank runs the normal license audit'
         type: string
       ai_review_head:
         description: 'Exact reviewed PR HEAD'
@@ -21,24 +19,18 @@ on:
         type: choice
         options: [shadow, publish]
         default: shadow
-      ai_review_bootstrap:
-        description: 'One-time independently audited cloud gate installation'
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency:
   group: >-
-    ${{ github.event_name == 'workflow_run' && (github.event.workflow_run.pull_requests[0].base.ref != 'develop' || github.event.workflow_run.event != 'pull_request' || github.event.workflow_run.conclusion != 'success') && format('ai-review-ignored-{0}', github.run_id)
-    || github.event_name == 'workflow_dispatch' && inputs.ai_review_pr != '' && github.ref != 'refs/heads/develop' && format('ai-review-isolated-{0}', github.run_id)
-    || (github.event_name == 'workflow_run' || inputs.ai_review_pr != '') && format('ai-review-{0}', inputs.ai_review_pr || github.event.workflow_run.pull_requests[0].number || github.run_id)
-    || format('licenses-{0}', github.ref) }}
+    ${{ github.event_name == 'workflow_dispatch' && inputs.ai_review_pr != '' &&
+      format('ai-review-{0}-{1}', github.ref, inputs.ai_review_pr) || format('licenses-{0}', github.ref) }}
   cancel-in-progress: true
 jobs:
   inventory:
     # Gate-only events must not publish a skipped Required inventory check.
-    name: ${{ (github.event_name == 'workflow_run' || inputs.ai_review_pr != '') && 'license-audit-not-requested' || 'inventory' }}
-    if: github.event_name != 'workflow_run' && (github.event_name != 'workflow_dispatch' || inputs.ai_review_pr == '')
+    name: ${{ (inputs.ai_review_pr != '') && 'license-audit-not-requested' || 'inventory' }}
+    if: github.event_name != 'workflow_dispatch' || inputs.ai_review_pr == ''
     permissions:
       contents: read
       actions: read
@@ -65,15 +57,8 @@ jobs:
       - run: node scripts/check-license.mjs
   independent-ai-review:
     if: >-
-      ${{ github.repository_id == '1429751262' && (
-      (github.ref == 'refs/heads/develop' && (
-      (github.event_name == 'workflow_dispatch' && inputs.ai_review_pr != '' && !inputs.ai_review_bootstrap)
-      || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.pull_requests[0].base.ref == 'develop')))
-      || (github.event_name == 'workflow_dispatch' && inputs.ai_review_pr != '' && inputs.ai_review_bootstrap
-      && startsWith(github.ref, 'refs/heads/') && github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/master'
-      && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/heads/hotfix/')
-      && (github.actor_id == '111138384' || github.actor_id == '337201427') && github.actor == github.triggering_actor
-      && github.sha == inputs.ai_review_head)) }}
+      ${{ github.repository_id == '1429751262' && github.ref == 'refs/heads/develop' &&
+        github.event_name == 'workflow_dispatch' && inputs.ai_review_pr != '' }}
     permissions:
       contents: read
       actions: read
@@ -83,21 +68,10 @@ jobs:
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
-      AI_REVIEW_PR: ${{ inputs.ai_review_pr || github.event.workflow_run.pull_requests[0].number }}
-      AI_REVIEW_HEAD: ${{ inputs.ai_review_head || github.event.workflow_run.head_sha }}
-      AI_REVIEW_MODE: ${{ inputs.ai_review_mode || 'publish' }}
-      AI_REVIEW_BOOTSTRAP: ${{ inputs.ai_review_bootstrap || 'false' }}
+      AI_REVIEW_PR: ${{ inputs.ai_review_pr }}
+      AI_REVIEW_HEAD: ${{ inputs.ai_review_head }}
+      AI_REVIEW_MODE: ${{ inputs.ai_review_mode }}
     steps:
-      - name: Verify the native develop installation PR before checkout
-        if: inputs.ai_review_bootstrap
-        run: |
-          set -euo pipefail
-          [[ "$AI_REVIEW_PR" =~ ^[1-9][0-9]*$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$AI_REVIEW_PR" | jq -e \
-            --arg branch "$GITHUB_REF_NAME" --arg head "$GITHUB_SHA" --argjson repo "$GITHUB_REPOSITORY_ID" '
-            .state == "open" and .draft == false and .merged == false and
-            .base.ref == "develop" and .base.repo.id == $repo and
-            .head.ref == $branch and .head.sha == $head and .head.repo.id == $repo'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}

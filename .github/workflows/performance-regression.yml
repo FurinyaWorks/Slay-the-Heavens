@@ -1,49 +1,13 @@
 name: Performance regression
 run-name: ${{ inputs.mode == 'formal' && format('Formal resource release / {0} / {1}', github.ref_name, github.sha) || github.workflow }}
 on:
-  pull_request:
-    branches: [develop]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - '.github/workflows/performance-regression.yml'
-      - 'scripts/runtime-baseline/**'
-      - 'scripts/build-native-candidate.mjs'
-      - 'scripts/build-ui.mjs'
-      - 'scripts/monster-art.mjs'
-      - 'scripts/native-candidate-scripts.mjs'
-      - 'scripts/official-assets-layout.mjs'
-      - 'scripts/refined-release-monsters.mjs'
-      - 'scripts/v220-battle-scene-geometry.mjs'
-      - 'scripts/v220-chapter-battle-scenes.mjs'
-      - 'scripts/viewport-layout.mjs'
-      - 'data/presentation/native-monster-art.json'
-      - 'data/presentation/ui_theme.json'
-      - 'data/release/refined-monster-art.json'
-      - 'src/lua/abyss_map_ui.lua'
-      - 'src/lua/abyss_ui.lua'
-      - 'src/lua/abyss_battle*.lua'
-      - 'src/lua/abyss_actor_motion.lua'
-      - 'src/lua/abyss_byrd_ground_trial.lua'
-      - 'src/lua/abyss_card_flow.lua'
-      - 'src/lua/abyss_chapter_battle_scene.lua'
-      - 'src/lua/abyss_feedback.lua'
-      - 'src/lua/abyss_feedback_actor_painter.lua'
-      - 'src/lua/abyss_game_ui.lua'
-      - 'src/lua/abyss_game_ui_view.lua'
-      - 'src/lua/abyss_monster_art.lua'
-      - 'src/lua/abyss_node_ui_input.lua'
-      - 'src/lua/abyss_viewport.lua'
-      - 'src/lua/abyss_deck*.lua'
-      - 'src/lua/abyss_page_reveal.lua'
-      - 'tests/benchmarks/resource-suite.test.mjs'
-      - 'tests/release-performance*.test.mjs'
   workflow_dispatch:
     inputs:
       mode:
         description: Resource matrix depth, or formal for a frozen release or hotfix
         type: choice
         options: [fast, full, formal]
-        default: full
+        default: fast
       base_sha:
         description: Optional exact comparison commit for Fast or Full diagnostics.
         type: string
@@ -59,7 +23,6 @@ concurrency:
 jobs:
   performance:
     name: Offline Host resource diagnostics
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.mode == 'formal' && 60 || 30 }}
     steps:
@@ -84,16 +47,15 @@ jobs:
           persist-credentials: false
       - name: Build and measure the exact checkout
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           MANUAL_BASE_SHA: ${{ inputs.base_sha }}
-          RESOURCE_MODE: ${{ github.event_name == 'pull_request' && 'fast' || inputs.mode }}
+          RESOURCE_MODE: ${{ inputs.mode }}
           GIL_ARTIFACT_ID: ${{ inputs.gil_artifact_id }}
           GH_TOKEN: ${{ github.token }}
           GIT_LFS_SKIP_SMUDGE: '1'
           GIT_TERMINAL_PROMPT: '0'
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          mode=${RESOURCE_MODE:-full}
+          mode=${RESOURCE_MODE:-fast}
           if [ "$mode" = formal ]; then
             test "$GITHUB_EVENT_NAME" = workflow_dispatch
             test "$GITHUB_REPOSITORY_ID" = 1429751262
@@ -104,7 +66,7 @@ jobs:
           npm_flags=(--ignore-scripts --prefer-offline --no-audit --no-fund --fetch-retries=0 --fetch-timeout=30000)
           npm ci "${npm_flags[@]}"
           node --test tests/release-performance*.test.mjs
-          BASE_SHA=${MANUAL_BASE_SHA:-${PR_BASE_SHA:-$(git rev-parse --verify HEAD^ 2>/dev/null || true)}}
+          BASE_SHA=${MANUAL_BASE_SHA:-$(git rev-parse --verify HEAD^ 2>/dev/null || true)}
           if [ "$mode" = formal ]; then
             git lfs install --local --skip-smudge
             native_reader="$PWD/build/formal-native-reader"

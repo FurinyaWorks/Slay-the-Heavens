@@ -23,28 +23,19 @@ GameUI入口及全部`abyss_game_ui_*`模块另受绝对门禁约束：入口文
 
 前次架构减负以 develop `d8a26227` 为基线：实际扫描116个Lua源码模块，静态基线113条、延迟导入例外19项。战斗手牌子视图与商店四类商品/服务渲染已有独立边界；完整Windows回归使用隔离VM分片，片内保持串行。具体指标、原回归和交付状态见[TASK-74](backlog-details/TASK-74.md)；机器结果以 `config/architecture.json`、`config/luacheck-baseline.json`及生成报告为准。[TASK-68](backlog-details/task-68.md)和下文的早期计数均为当时冻结切片，不作为当前数值。
 
-日常小改动使用 `npm run test:fast -- --base origin/develop` 或 `npm run test:related -- --base origin/develop`；先加 `--plan`查看选择。也可用 `--files scripts/deck-ui-layout.mjs` 指定待验证的改动集合。本地 fast 与自动 PR advisory 共用有界的 JS、Lua 选集，直接改动的 Lua 夹具优先；相关层执行完整受影响回归。未知、删除、数据/配置/构建基础设施改动仍要求完整 `npm run check`，fast 只报告可映射部分及延期原因。零测试、部分成功均不能代替完整 Quality，覆盖层次与选择理由见 [CI-FAST](CI-FAST.md)。
-
-**多代理认领协调：** 自主接单前按[任务执行](TASK_EXECUTION.md)核查 Backlog、依赖、明确审批和所有开放 PR/工作树，再运行 `npm run task:pick -- TASK-编号`。不按 Sprint 日期或 M7/M8/M9 顺序限制领取；HOLD 处理身份、状态或具体审批原因，ALLOW 后仍核对认领和文件所有权。TASK-56/85/96/97/64 的独立批准要求保留（TASK-62 第三幕已于 2026-12-01 获 Owner 授权解除审批阻塞），已合 #491 的离线成果不授权新实施。任务状态变更只能经 Backlog CLI，独立深审/精确 HEAD CI 后才能合并。
-
-多代理先划分源码写入范围；同一工作树的生成目录与工程报告由一个执行者写入，独立树的产物不互借。按可用内存、CPU和已有作业安排昂贵验证，复用现有分片与 worker；每个代理不各跑一轮完整检查。主控按小批验证、复审并集成，本批收口后再领下一批，避免未合切片累积；独立只读评审可与 CI 并行。保留失败、取消及重跑耗时，不恢复全局任务锁。
-
-日常CI全部使用GitHub-hosted Windows和Ubuntu，具体调度以[Quality工作流](../.github/workflows/quality.yml)为准。旧self-hosted常规调度、`local-special`入口与Remote Task Claim强制锁均已停用。保留Backlog、独立工作树、PR审查、精确head与全部完整质量门禁。GitHub原生每分支concurrency取消过时运行，不再把不同PR排在本机串行队列。Windows与Ubuntu覆盖不同文件系统语义；PR merge SHA和squash后的develop SHA也分别核对，不复用旧SHA的绿灯。
+日常用[按影响选测](CI-FAST.md)确定验证范围。在隔离工作树复用构建与测试入口。同一工作树的生成目录和工程报告由一位执行者写入；独立只读会话审查候选和证据。Backlog 认领、审批、依赖及文件范围按[任务执行](TASK_EXECUTION.md)核对。Windows、POSIX 或官方客户端专属的风险，在相应环境补充证据。
 
 本轮参照 `Slay_the_Abyss_Engineering_Upgrade_2026-10-23.zip`，在 `origin/develop@cd8ceae` 上实施。保留现有玩法、PR19视觉基线、Fengari执行入口、Backlog和Quality。TASK-33/34/35维护执行状态；真实玩家关口仍在原任务。
 
 | 改动 | 读取与执行 | 可证明的范围 |
 |---|---|---|
-| 日常代码 | `npm ci --ignore-scripts`；首次 `npm run setup:lua-static`；`npm run check` | 当前Node/Lua/Python回归及工程门禁 |
+| 完整源码验证 | `npm ci --ignore-scripts`、`npm run setup:lua-static`、`npm run check` | 当前 Node/Lua/Python 回归及工程检查 |
 | Lua模块依赖 | `config/architecture.json`；`npm run check:architecture` | 作用域AST、函数内require、禁止层次、循环、未知/动态加载；`build/architecture.json` |
 | Lua基础静态检查 | `.luacheckrc`；`npm run check:lua-static` | 固定Luacheck 1.2.0和二进制hash；新增诊断失败；声明范围内复杂度执行硬门槛，其余保留报告 |
 | 关键测试敏感性 | `config/critical-mutations.json`；`npm run check:test-strength` | 四类指定语义退化，临时副本，指定断言来源；不是全库mutation score |
 | 副本候选 | `node scripts/build-native-candidate.mjs <base.gil> [build/candidates]` | 重新生成数据/UI、当前源码及`generatedRuntimeModules`声明的生成运行时模块完整检查、输入与最终GIL真实摘要 |
 | 启动取证 | 本地构建副本加 `--playtest`。正式 GIL 在获准占用输入的 Windows 客户端，从正式 Artifact 下载原包及回执，核对归档 SHA-256 后执行 `node scripts/record-native-startup.mjs <下载目录/candidate.gil> <已核验的GIL SHA-256>` | 原下载目录保留 GIL、收据、同一 run 的 request 和原始日志，供独审原位复核 build/ready。离线模拟另记。 |
 | UI实机验收 | `node scripts/verify-ui-acceptance.mjs [--source-root <冻结源码目录>] [review.json] <候选目录/candidate.gil>` | 核对同一候选、启动和截图，以及冻结版本的批准稿、完整关键项与人审范围。 |
-| 合并证据 | `npm run verify:delivery -- <PR> <独立审查.json>`；纯说明文档 `--low-risk-docs` | 当前head/base、测试merge parents、当前attempt全部必需作业；不自动合并 |
-| 合入后复核 | `npm run verify:delivery -- <PR> <预审evidence.json> --merged` | 实际squash SHA、单父提交、源码树及该提交在目标分支的完整push Quality；不借PR绿灯 |
-
 需要 Python 3 和 Pillow 12.3.0，可用 `ABYSS_PYTHON` 指定已有解释器。工具缺失、下载/hash错误、解析失败、超时或空报告一律非零，不静默跳过。Luacheck安装只写仓库 `build/tools/`，不改全局工具链；来源与两个平台hash在 `config/lua-tools.json`。
 
 ## 关键架构变更
@@ -65,7 +56,7 @@ GameUI入口及全部`abyss_game_ui_*`模块另受绝对门禁约束：入口文
 
 ## 候选 Feature Flag
 
-`--feature=<登记名称>=true|false` 复用 Node 构建选项、生成的 `abyss_ui_profile.lua` 和候选收据。临时功能在 [候选开关表](../scripts/ui-profile.mjs)登记负责人、移除条件、构建和收据的适用范围。新开关默认关闭，禁止在正式 RC 启用。开关决定候选内的策略，运行中不读远程配置。历史选项和已经冻结的收据沿用原身份。
+`--feature=<登记名称>=true|false` 复用 Node 构建选项、生成的 `abyss_ui_profile.lua` 和候选收据。临时功能在 [候选开关表](../scripts/ui-profile.mjs)登记负责人、移除条件、构建和收据的适用范围。新开关默认关闭，禁止在正式 RC 启用。正式包检查产物清单及实际生成物，确认未完成功能的代码和专属资源已剔除；运行时关闭本身不足以通过。开关决定候选内的策略，运行中不读远程配置。历史选项和已经冻结的收据沿用原身份。
 
 渐进重构先让新旧实现共享调用契约，在现有工厂处选实现。原生页面生命周期使用现有 `refreshPageVisibility`。`--feature=native-page-lifecycle=true` 只在显式限定的实验配置启用原生页可见性。关闭时沿用旧策略。`build-ui.mjs` 和 `build-native-candidate.mjs` 支持显式 `false`，可用于配对对照。音频入口的 `--official-assets` 沿用既有生命周期策略。
 
@@ -89,9 +80,7 @@ CLI从候选旁收据和启动证据取得预期身份，重验原始日志与�
 
 ## CI与交付
 
-正式检查、独立评审与合并证据按 [CI](CI.md#日常-pr-合入) 核对。关键重构、游戏逻辑与跨模块组合需审查状态边界、契约和验证覆盖。
-
-`pr_passed` 表示已验 PR 组合。合后用 `verify:delivery --merged` 在实际 squash、源码树、当前合入提交的 push Quality 及 Backlog 核实后才取得 `merged_passed`。历史证据使用原收据合同，完整版本记录见[历史工程说明](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/2ec45b9e52c870badc4d4888f6243a30556eecb4/docs/ENGINEERING.md#ci与交付)。
+日常合并证据用实际 HEAD、BASE、候选树和独立评审绑定。合后按[集成流程](CI.md#日常-pr-合入)核对实际父提交和源码树。关键重构、游戏逻辑及跨模块组合审查状态边界、契约和验证覆盖。历史 CI 证据沿用原[收据合同](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/2ec45b9e52c870badc4d4888f6243a30556eecb4/docs/ENGINEERING.md#ci与交付)。
 
 ## 尚未取得的证据
 

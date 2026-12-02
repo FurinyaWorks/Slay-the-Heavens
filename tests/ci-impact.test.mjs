@@ -166,9 +166,8 @@ test('distributed measured work beyond a develop Fast job uses the existing Full
 test('actual required gate commands reject every missing, failed, cancelled or skipped selected execution', () => {
   const workflow = readFileSync('.github/workflows/quality.yml', 'utf8').replaceAll('\r\n', '\n');
   const shell = process.platform === 'win32' ? `${process.env.ProgramFiles}/Git/bin/bash.exe` : '/bin/bash';
-  const push = "(github.event_name != 'push' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master')";
   const ready = "(github.event_name != 'pull_request' || github.event.pull_request.draft == false)";
-  const condition = ['${{ !cancelled()', push, ready + ' }}'].join(' && ');
+  const condition = ['${{ !cancelled()', ready + ' }}'].join(' && ');
   for (const [job, fullResult] of [['check', 'RULES_RESULT'], ['engineering-posix', 'ENGINEERING_RESULT']]) {
     const body = (workflow + '\n  end:\n').match(new RegExp(`^  ${job}:\\n([\\s\\S]*?)(?=^  [\\w-]+:)`, 'm'))[1];
     const command = body.match(/^        run: \|\n((?:^          .*\n|^\n)*)/m)[1].trim().replaceAll('${{ needs.impact.result }}', '$PLAN').replaceAll('${{ needs.impact.outputs.mode }}', '$MODE').replaceAll('${{ needs.fast.result }}', '$FAST');

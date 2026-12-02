@@ -34,8 +34,8 @@ test('draft Quality is deferred, Ready and integration retain the real gates and
       if (['check', 'engineering-posix'].includes(name))
         assert.equal(evaluate(github, () => true), false, name + '/cancelled');
     }
-    for (const event_name of ['push', 'workflow_dispatch'])
-      assert.equal(evaluate({event_name, ref: 'refs/heads/develop', event: {}}, () => false), true, name + '/' + event_name);
+    for (const [event_name, ref] of [['push', 'refs/heads/master'], ['workflow_dispatch', 'refs/heads/develop']])
+      assert.equal(evaluate({event_name, ref, event: {}}, () => false), true, name + '/' + event_name);
   }
   assert.match(job('presentation'), /^    if: \$\{\{ !cancelled\(\) && needs\.impact\.result == 'success' \}\}$/m);
   const fast = job('fast');

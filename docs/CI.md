@@ -1,12 +1,19 @@
-# 自动化检查
+# 工程验证与集成
 
 ## 日常验证
 
-默认在主仓短分支开发并向 `develop` 提 PR。定向验证按[按影响选测](CI-FAST.md)执行。按需在主仓手动运行 Quick feedback 或 Quality，并填写比较 SHA。
+从最新主仓 `develop` 切隔离短分支，在 Codex Cloud、Dot VM 等环境按[影响范围](CI-FAST.md)完成必要验证。文档与治理配置按需做静态、工作流接线或相关合同测试。产品改动验证实际构建、关联回归和必要的离线模拟。跨模块、高风险和正式发布按实际风险扩大范围。Quick feedback、Quality、Licenses 和性能诊断保留手动入口，已有等价证据可直接引用。
 
 ## 核心分支原生保护
 
-线上保护以 [develop Ruleset](https://github.com/FurinyaWorks/Slay-the-Heavens/rules/25870651) 及各发布分支生效规则为准。多个切片必须一起交付时，集成 PR 记录来源和固定 SHA，用 `ci:full` 验证并独立评审最终组合。
+以[有效 Rulesets](https://github.com/FurinyaWorks/Slay-the-Heavens/rules/25870651)为准。`develop` 保留 PR 集成、解决评审线程、禁止强推和删除。常规 PR 的必需批准数为 0，GitHub 对无法归属的变更仍可要求额外批准。日常不要求 GitHub Actions 状态、签名或 Merge Queue。发布分支沿用各自生效的保护和正式验收。
+
+## 日常 PR 合入
+
+1. 从 GitHub 读取 PR HEAD 和目标分支当前 BASE，在隔离工作树检出实际候选，确认合并树和改动范围。已有证据须覆盖同一源码、相关输入、平台与风险。
+2. 在 PR 或原任务记录完整 HEAD、BASE、候选树、执行命令、结果和未验项。独立会话审查实际组合及证据，记录发现与处理结果。组合内有实质变化时，补充受影响的验证及复审。
+3. 合并前再读取 HEAD 和 BASE，确认身份、依赖和评审线程。日常使用 GitHub 正常 Squash Merge，例如 `gh pr merge <PR> --squash --match-head-commit <HEAD>`。合后读取实际提交、父提交与源码树，确认受验内容已进入目标分支。核对源分支仍是已合 HEAD，再清理短分支。
+4. 缺必要验证标记 BLOCKED，不适用标记 N/A。发布分支、生产历史回流和官方/实机的取证按各自流程完成。
 
 ## 手动版本提案与 Release 元数据
 
@@ -16,27 +23,11 @@ Release Plan 沿用现有[版本规划](versions/GOVERNANCE.md#release-准入)�
 
 **Build Once Promote Everywhere** 指同一 RC 在提测、官方发布和 GitHub 归档中复用同一份正式有声 GIL。按[候选提测流程](CI-FAST.md#候选提测与打回重测)核对冻结源码、配置、构建收据、工件 ID 与实际 GIL SHA-256。源码、发布配置、构建身份或工件改变时开新 RC 并重验。晋级仍走现有 Full、Licenses、正式性能、官方与设备验收及 Owner 人工发布流程。
 
-## 日常 PR 合入
-
-可信协调者确认独立会话，通过 GitHub Review 签署精确 HEAD、实际 BASE 和合并树。Quality 通过后运行 `npm run merge:auto -- <PR> <Review-ID> --review-only`，由受保护的 Licenses 工作流发布 `independent-review`。
-
-以 [Ruleset 25870651](https://github.com/FurinyaWorks/Slay-the-Heavens/rules/25870651) 为准。常规 PR 在评审线程全部解决且 `check`、`presentation`、`engineering-posix`、`inventory`、`independent-review` 和 `pr-quality` 均通过后，用 GitHub 原生 Squash 合入。合并前核对受审 HEAD、BASE 和树。
-
-### 异步交接与失败对账
-
-在任务或 PR 记录当前 HEAD、run ID 和 attempt，沿用已有通知。只对当前候选的实际失败报告运行、影响和接续情况。
-
-## Owner 授权的 PR-only 应急合并
-
-执行前核对管理员权限和未解决评审，重读目标分支与候选 HEAD，比较实际合并树与受审记录。合并树有变化时先完成新的独立评审与必要验证。对获准的 develop 候选执行 `gh pr merge <PR> --admin --squash --match-head-commit <受审SHA>`。合入后读回实际提交、目标分支和 CI。发布及生产历史回流沿用其完整验收要求。
-
 ## 生产历史回流与祖先门禁
 
-每次 Release 或 Hotfix 合入 `master` 后，从最新 `develop` 创建短分支，以实际生产 SHA 为第二父提交做 `git merge --no-ff`。回流 PR 保存源发布 PR、固定 HEAD/BASE/合并树、差异处置、独立 Review 和该组合的 Hosted Full 证据。已通过零散回流的变更也按实际行为核对。
+Release 或 Hotfix 合入 `master` 后，从最新 `develop` 创建短分支，以实际生产 SHA 合并，回流 PR 使用保留父提交的 Merge Commit。固定生产 SHA、PR HEAD、开发 BASE、合并树、冲突处理、独立评审和发布回流验证，合并前确认候选包含生产历史。
 
-依照上述复核步骤及发布验收要求，对获准的生产回流 PR 使用 `gh pr merge <PR> --admin --merge --match-head-commit <受审SHA>`。合后核对生产 SHA 是 develop 的祖先，并比较实际合并树与受审记录。
-
-[Release backflow](../.github/workflows/release-backflow.yml) 检查候选包含生产提交。维护者在默认分支提交本次 `master_sha` 后，`release-closeout` 验证精确 develop 推送的 Full、checkout 回执和 Licenses，再读取两条远端分支。
+合后执行 `git merge-base --is-ancestor origin/master origin/develop` 并比较实际合并树。[发布结项](PUBLISHING.md#release-与-hotfix-回流结项)说明正式 Full、Licenses 和 Release backflow 的精确证据入口。
 
 ## 已审阅 PNG 的按需 LFS 读取
 
@@ -48,19 +39,19 @@ checkout 默认 skip-smudge。仅显式 `git lfs pull --include=<六精确路径
 
 使用既有 `github.token` 的只读权限，认证只放 Git 子进程环境，清除原 token 环境项且不回显 Git stderr/headers；不持久保存凭据，不增加工作流写权限。干净runner所需LFS filter仅用本次Git命令的`-c`设置，不修改持久Git配置。沿用本地 `.git/lfs/objects` 缓存及 npm/pip 现有缓存，不新增大型远程 cache。对象已在本地则不重新下载；缺失对象、超预算、OID 变化、错误内容均失败，不静默跳过。
 
-上述上限是**允许对象的逻辑 payload**，不是 HTTP/TCP 字节、账号月度用量或费用硬限额。协议开销及额外运行不包含在内；传输关闭额外重试且有界超时。代码/离线测试不能替代远端真实下载和当前 SHA 的完整 hosted Quality/Licenses 验收。
+上述上限是**允许对象的逻辑 payload**，不是 HTTP/TCP 字节、账号月度用量或费用硬限额。协议开销及额外运行不包含在内；传输关闭额外重试且有界超时。本地涉及媒体的验证须实际还原指针内容。正式发布沿用当前 SHA 的完整托管 Quality/Licenses 验收。
 
 完整执行提速记录、权重来源与实际时长对照见 [TASK-75](backlog-details/TASK-75.md)。权重只改变文件归属，不决定文件是否运行；未测新文件使用正数保守权重，日志输出 `CI_FILE_TIMING` 包含真实文件耗时，后续校准无需选测器。
 
-托管 Windows 的原始 Lua 阶段使用 `--workers 2`，最多同时运行两个独立夹具进程。每个进程仍调用原同步 `runLua`，保留原超时和输出上限，失败后继续其余文件并使汇总失败。输出按完整夹具缓冲后写入，便于核对无重漏。本地默认使用 1 个 Lua worker。Lua 分片仍以 JS 分配负载作为初始权重，保留原有 Runner 矩阵和 required checks。
+托管 Windows 的原始 Lua 阶段使用 `--workers 2`，最多同时运行两个独立夹具进程。每个进程仍调用原同步 `runLua`，保留原超时和输出上限，失败后继续其余文件并使汇总失败。输出按完整夹具缓冲后写入，便于核对无重漏。本地默认使用 1 个 Lua worker。Lua 分片仍以 JS 分配负载作为初始权重，保留正式验证的原有 Runner 矩阵和检查。
 
 GitHub 托管 Full 的 JS 分片可将文件划为两组，在隔离的检出内分别逐文件串行，最后合并计时记录。本地执行沿用单组。原分片清单中的每个文件执行一次，沿用作业时限和测试失败语义。
 
 原始Lua的双进程只用于历史实测不足10秒的短夹具；达到10秒或未测的新夹具独占执行，再启动短夹具池。分片将独占夹具按占用两个潜在槽位计费。
 
-2026-11-07 Owner要求停止逐秒放宽、反复整套重跑：Windows30分钟、POSIX20分钟改为性能目标，当前执行硬超时分别45/30分钟；耗时预测及60秒预留只作提示，不因超过预测扩分片或阻止交付。17/13分片、worker、安全资格、完整唯一覆盖、功能断言与现行 Required Checks 继续执行。默认Lua防卡死预算集中于`ci-timeout-policy.mjs`；调用方显式timeout和故意超时测试仍按原值执行。Sapphire每片准备、构建、Lua共用90秒防卡死预算，原21组与五片不变。保留真实耗时日志，用实际性能回退证据处理速度问题。
+2026-11-07 Owner要求停止逐秒放宽、反复整套重跑：Windows30分钟、POSIX20分钟改为性能目标，当前执行硬超时分别45/30分钟；耗时预测及60秒预留只作提示，不因超过预测扩分片或阻止交付。17/13分片、worker、安全资格、完整唯一覆盖、功能断言与正式发布所需检查继续执行。默认Lua防卡死预算集中于`ci-timeout-policy.mjs`；调用方显式timeout和故意超时测试仍按原值执行。Sapphire每片准备、构建、Lua共用90秒防卡死预算，原21组与五片不变。保留真实耗时日志，用实际性能回退证据处理速度问题。
 
-同一SHA的Full因临时runner故障失败时，保存日志、定位原因后可用GitHub原生`gh run rerun <run-id> --failed`只重跑失败作业；已有证据验证器按同run、同SHA、每个作业最新执行验证，保留前次成功作业。当前develop基线与tested组合也必须相同，基线推进后旧组合不能借用。业务失败必须修复，新SHA仍重新执行完整验证；不自动循环重试，不将旧失败记为成功。Fast 仍要求当前 attempt 完整双平台。
+同一SHA的Full因临时runner故障失败时，保存日志、定位原因后可用GitHub原生`gh run rerun <run-id> --failed`只重跑失败作业；已有证据验证器按同run、同SHA、每个作业最新执行验证，保留前次成功作业。当前比较基线与实际受验组合也必须相同，基线推进后旧组合不能借用。业务失败必须修复，新SHA仍重新执行完整验证；不自动循环重试，不将旧失败记为成功。Fast 仍要求当前 attempt 完整双平台。
 
 两项required汇总使用`!cancelled()`：普通失败或跳过依赖仍进入原严格shell断言，整轮被取消则不再排队执行汇总，避免旧run占着同PR并发组阻塞新候选。取消没有成功资格。已卡住的历史运行在核对精确过期HEAD并保留证据后，可用GitHub原生force-cancel清理，不反复取消或重跑业务。
 
@@ -77,6 +68,6 @@ Windows hosted仍从空Git数据库检出精确SHA、depth2及双父，增加blo
 
 Full、Fast、Quick、Licenses及presentation在实际读取媒体前恢复并逐文件验证原始SHA和大小；无token的缓存命中同样重验索引/模式/内容。只读token仅放Git子进程，不持久化或回显认证信息；关闭额外重试，准备共用90秒期限及原步骤时限。metadata导入不依赖可选globSync，实际分片仍在固定Node24.18.0运行，presentation显式同版。新实现不新增job、worker或放宽测试/官方容量门槛。
 
-正式检查使用主仓 PR 的实际合成提交。Full 的 impact 按冻结清单下载并校验媒体一次，当前运行内的 Windows/POSIX 分片取同一份中间工件并重核索引、大小和 SHA-256。既有受审 PNG、运行预览和许可证验证继续按各自入口执行。工件保留七天，超过保留期的失败分片需从 impact 开始重跑。
+发布 PR 检查使用主仓 PR 的实际合成提交。Full 的 impact 按冻结清单下载并校验媒体一次，当前运行内的 Windows/POSIX 分片取同一份中间工件并重核索引、大小和 SHA-256。既有受审 PNG、运行预览和许可证验证继续按各自入口执行。工件保留七天，超过保留期的失败分片需从 impact 开始重跑。
 
 治理以原生机制为底座。新增自定义防护先用真实失败证明需要，再比较故障拦截、CI耗时和维护返工；先做最小诊断，按已发生的问题逐步补强，不预先堆叠来源快照、签名或强制收据。持续复用 `ci-run-costs.mjs` 按需取样，不新增常驻统计任务。

@@ -303,7 +303,7 @@ test('unknown preflight fails instead of silently passing or starting local Full
  const r=spawnSync(process.execPath,['scripts/test-affected.mjs','--preflight','--files','unknown.txt'],{encoding:'utf8'});
  assert.notEqual(r.status,0); assert.match(r.stderr,/Full required/);
 });
-test('formal Quality retains required jobs without the retired diagnostic push route',()=>{
+test('formal Quality retains required jobs and runs automatically on master pushes only',()=>{
  const q=readFileSync('.github/workflows/quality.yml','utf8').replaceAll('\r\n','\n');
  const jobs=[...q.slice(q.indexOf('\njobs:\n')).matchAll(/^  ([\w-]+):$/gm)].map(m=>m[1]);
  assert.deepEqual(jobs,['impact','fast','rules','check','presentation','engineering-posix-shards','engineering-posix']);
@@ -314,7 +314,8 @@ test('formal Quality retains required jobs without the retired diagnostic push r
  assert.match(impact,/actions: read/);
  assert.doesNotMatch(impact,/continue-on-error:/);
  assert.match(q,/  presentation:\n    needs: \[impact, rules\]\n    if: \$\{\{ !cancelled\(\) && needs\.impact\.result == 'success' \}\}/);
- assert.doesNotMatch(q,/merge_group:|local-special|self-hosted/);assert.match(q,/push:\n    branches: \[develop, master\]/);
+ assert.doesNotMatch(q,/merge_group:|local-special|self-hosted/);
+ assert.match(q,/  push:\n    branches: \[master\]\n  workflow_dispatch:/);
  assert.doesNotMatch(q,/1460133275|fork_base_sha/);
  const quick=readFileSync('.github/workflows/quick-feedback.yml','utf8').replaceAll('\r\n','\n');
  assert.match(quick,/--preflight --base/); assert.doesNotMatch(quick,/--ci-fast --base/);
@@ -323,7 +324,7 @@ test('formal Quality retains required jobs without the retired diagnostic push r
 test('combined Release routing retains frozen publication Full and manual-only diagnostics',async()=>{
  const workflow=readFileSync('.github/workflows/quality.yml','utf8').replaceAll('\r\n','\n');
  const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\r\n','\n');
- for(const source of [workflow,licenses])assert.match(source,/  pull_request:\n    branches: \[develop, master, 'release\/\*\*', 'hotfix\/\*\*'\]/);
+ for(const source of [workflow,licenses])assert.match(source,/  pull_request:\n    branches: \[master, 'release\/\*\*', 'hotfix\/\*\*'\]/);
  const publication=workflow.indexOf('run: node scripts/release-ci.mjs verify-pr');
  assert.doesNotMatch(workflow+licenses,/node scripts\/fork-preflight\.mjs/);
  assert(publication<workflow.indexOf('Check feature branch history'));
@@ -343,7 +344,7 @@ test('preflight retains integration JS and every slow Lua without duplicated exe
  assert.throws(()=>completePreflight({full:false,fast:[],integration:[],lua:[]}),/Full required/);
 });
 
-test('license inventory stays independent of Fork dispatch and retries on ready',()=>{
+test('license inventory stays independent of review dispatch and retries on ready',()=>{
  const licenses=readFileSync('.github/workflows/licenses.yml','utf8').replaceAll('\r\n','\n');
  const inventory=licenses.split('  inventory:\n')[1].split('  independent-ai-review:\n')[0];
  assert.doesNotMatch(licenses,/^  admission:|needs: admission/m);
@@ -352,7 +353,9 @@ test('license inventory stays independent of Fork dispatch and retries on ready'
  assert.match(licenses,/types: \[opened, synchronize, reopened, ready_for_review\]/);
  assert.match(licenses,/  inventory:[\s\S]*?    permissions:\n      contents: read\n      actions: read/);
  assert.match(licenses,/license-audit-not-requested/);
- assert.match(licenses,/if: github.event_name != 'workflow_run' && \(github.event_name != 'workflow_dispatch' \|\| inputs.ai_review_pr == ''\)/);
+ assert.match(licenses,/if: github.event_name != 'workflow_dispatch' \|\| inputs.ai_review_pr == ''/);
+ assert.match(licenses,/  push:\n    branches: \[master, 'release\/\*\*'\]\n  workflow_dispatch:/);
+ assert.doesNotMatch(licenses,/^  workflow_run:/m);
  assert.doesNotMatch(licenses,/node scripts\/fork-preflight\.mjs/);
  assert(licenses.indexOf('uses: actions/setup-node@')<licenses.indexOf('node scripts/ci-media-lfs.mjs'));
  assert.doesNotMatch(licenses,/continue-on-error:/);

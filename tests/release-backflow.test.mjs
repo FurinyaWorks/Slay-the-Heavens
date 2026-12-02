@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { auditBackflow, selectBackflowRefs } from '../scripts/check-release-backflow.mjs';
-import { verifyBackflowPush } from '../scripts/verify-release-backflow-closeout.mjs';
+import { verifyBackflowQuality } from '../scripts/verify-release-backflow-closeout.mjs';
 import { projectRepositoryId } from '../scripts/repository-identity.mjs';
 
 const masterRef = 'refs/heads/master';
@@ -96,7 +96,7 @@ test('workflow release and candidate events use their exact commit identities', 
   }), /protected branch/);
 });
 
-test('manual closeout consumes exact push receipts and rejects stale or failed CI', async () => {
+test('manual closeout verifies exact backflow evidence from push and manual runs', async () => {
   const repo = 'FurinyaWorks/Slay-the-Heavens';
   const repository = { id: projectRepositoryId, full_name: repo };
   const head = 'a'.repeat(40), master = 'b'.repeat(40), base = 'c'.repeat(40);
@@ -104,6 +104,7 @@ test('manual closeout consumes exact push receipts and rejects stale or failed C
     head_branch: 'develop', head_sha: head, run_attempt: 1 };
   const quality = { ...run, id: 42, path: '.github/workflows/quality.yml' };
   const licenses = { ...run, id: 51, path: '.github/workflows/licenses.yml' };
+  let licenseRuns = [licenses];
   let qualityRuns = [quality];
   let qualityReadback = qualityRuns;
   let qualityRequests = 0;
@@ -114,19 +115,19 @@ test('manual closeout consumes exact push receipts and rejects stale or failed C
   const artifact = { id: 12, name: 'quality-42-1-check', expired: false, workflow_run: { id: 42, head_sha: head } };
   const request = async path => {
     if (path.includes('workflows/quality.yml/')) {
-      assert.match(path, new RegExp(`event=push&branch=develop&head_sha=${head}`));
+      assert.match(path, new RegExp(`branch=develop&head_sha=${head}`));
       return { workflow_runs: qualityRequests++ === 0 ? qualityRuns : qualityReadback };
     }
-    if (path.includes('workflows/licenses.yml/')) return { workflow_runs: [licenses] };
+    if (path.includes('workflows/licenses.yml/')) return { workflow_runs: licenseRuns };
     if (path.endsWith(`/git/commits/${head}`)) return { sha: head, parents: [{ sha: base }, { sha: master }] };
-    if (path.includes('/runs/42/jobs?')) return { jobs: [{ name: 'rules (1/18)', run_attempt: 1 }] };
+    if (/\/runs\/(42|43)\/jobs\?/.test(path)) return { jobs: [{ name: 'rules (1/18)', run_attempt: 1 }] };
     if (path.includes('/runs/51/jobs?')) return { jobs: [inventory] };
     assert.fail(`unexpected endpoint ${path}`);
   };
   const receipt = async () => ({ checkout, checkoutArtifact: artifact });
   const verify = () => {
     qualityRequests = 0;
-    return verifyBackflowPush(repo, head, request, receipt);
+    return verifyBackflowQuality(repo, head, request, receipt);
   };
   assert.deepEqual(await verify(), { qualityRunId: 42, qualityAttempt: 1, checkoutArtifactId: 12,
     licensesRunId: 51, licensesAttempt: 1, inventoryJobId: 11 });
@@ -139,5 +140,19 @@ test('manual closeout consumes exact push receipts and rejects stale or failed C
   qualityReadback = [{ ...quality, run_attempt: 2 }];
   await assert.rejects(verify, /CI run\/attempt changed/);
   qualityRuns = [quality, { ...quality, id: 43, conclusion: 'failure' }];
-  await assert.rejects(verify, /requires its latest successful push run/);
+  await assert.rejects(verify, /requires its latest successful/);
+
+  const dispatch = 'workflow_dispatch';
+  const manualQuality = { ...quality, id: 43, event: dispatch };
+  qualityRuns = [{ ...quality, conclusion: 'failure' }, manualQuality];
+  qualityReadback = qualityRuns;
+  licenseRuns = [{ ...licenses, event: dispatch, display_title: 'License inventory' },
+    { ...licenses, id: 52, event: 'workflow_run', conclusion: 'skipped' },
+    { ...licenses, id: 53, event: dispatch, display_title: 'Independent AI review' }];
+  Object.assign(checkout, { event: dispatch, runId: 43 });
+  Object.assign(artifact, { name: 'quality-43-1-check', workflow_run: { id: 43, head_sha: head } });
+  assert.deepEqual(await verify(), { qualityRunId: 43, qualityAttempt: 1, checkoutArtifactId: 12,
+    licensesRunId: 51, licensesAttempt: 1, inventoryJobId: 11 });
+  checkout.base = master;
+  await assert.rejects(verify, /receipt differs from the exact commit or attempt/);
 });
