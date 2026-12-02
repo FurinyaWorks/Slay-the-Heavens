@@ -9,10 +9,11 @@ local supported = { classPotion=true, silentGhost=true, silentShivs=true, genera
     exhaustMany=true,discardRedraw=true,discardToHand=true,randomizeHandCost=true,escape=true,playTopCards=true,
     gainStatus = true, applyStatus = true, gainTemporaryStrength = true, gainTemporaryDexterity = true }
 local maximum = 2147483647
+-- Defect Boss relics are offered through the character-specific source queue.
 local bossRelics = { black_blood = true, arena_collar = true, sozu = true, coffee_dripper=true, fusion_hammer=true, sacred_bark=true,
  velvet_choker=true,runic_dome=true,snecko_eye=true,pandoras_box=true,cursed_key=true,busted_crown=true,
  ectoplasm=true,tiny_house=true,philosophers_stone=true,astrolabe=true,empty_cage=true,runic_pyramid=true,
- calling_bell=true,mark_of_pain=true,runic_cube=true,inserter=true,frozen_core=true,nuclear_battery=true }
+ calling_bell=true,mark_of_pain=true,runic_cube=true }
 
 -- AbstractPotion.getPotency doubles values, not the number of use() calls.
 -- Entropic uses total slots directly; escape and cost randomisation are fixed.
@@ -25,7 +26,7 @@ end
 
 function M.bossEligible(relic, owned)
     if relic.rarity ~= "boss" or not bossRelics[relic.id] then return false end
-    local replaces = relic.replaces or (relic.id == "frozen_core" and "cracked_core" or nil)
+    local replaces = relic.replaces
     local prerequisite = replaces == nil
     for _, id in ipairs(owned) do
         if id == relic.id then return false end

@@ -214,14 +214,15 @@ function M.endTurn(state,api)
     emit(state,'orb_end_turn')
 end
 -- Emotion Chip (ImpulseAction): trigger every orb's start and end passives,
--- plus the rightmost orb once more when Gold-Plated Cables is held.
+-- plus the rightmost orb once more when Gold-Plated Cables is held. Dark
+-- grows here; the caller queues the returned actions behind the turn draw.
 function M.impulse(state,api)
     local o=container(state)
-    if not running(state) or #o.balls==0 then return false end
+    local actions={}
+    if not running(state) or #o.balls==0 then return actions end
     apiReady(state,api,false)
     local extra=hasCables(state) and o.balls[1] or nil
     checkEndTurnOrbs(state,o,api,extra)
-    local actions={}
     local function trigger(index)
         local startA=M.preparePassive(state,index,'start')
         if startA then actions[#actions+1]=startA end
@@ -230,9 +231,8 @@ function M.impulse(state,api)
     end
     for i=1,#o.balls do trigger(i) end
     if extra then trigger(1) end
-    for _,a in ipairs(actions) do M.resolve(state,a,api) end
     emit(state,'orb_impulse')
-    return true
+    return actions
 end
 -- Darkness+ triggers each existing Dark orb's passive immediately.
 function M.darkImpulse(state)

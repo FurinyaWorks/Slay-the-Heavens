@@ -1,5 +1,7 @@
 package.path='src/lua/?.lua;build/lua/?.lua;'..package.path
 local Run=require('abyss_run')
+local Map=require('abyss_map')
+local Nodes=require('abyss_nodes')
 local Combat=require('abyss_combat')
 local Actors=require('abyss_actor')
 local Orbs=require('abyss_orbs')
@@ -112,6 +114,36 @@ test('all 7 missing Defect class relics are defined with canonical IDs, rarities
         end
     end
     eq(defectCount,33+30+26+17+22,'complete 128 Defect source relic catalog available')
+end)
+
+test('Ironclad legacy Boss treasure excludes and rejects Defect relics',function()
+    local r,map=Run.new(D,10),Map.generate(D,10)
+    while Map.available(map)[1].floor<16 do assert(Map.choose(map,Map.available(map)[1].id)) end
+    assert(Nodes.enter(r,map,Map.available(map)[1].id))
+    for _,enemy in ipairs(r.combat.enemies) do enemy.hp=0 end
+    assert(Run.finishCombat(r))
+    assert(Run.claimCardReward(r,0))
+    dofile('tests/lua/support/finish_combat_rewards.lua')(r)
+    assert(Nodes.completeCombat(r,map))
+    r.relicPool=nil
+    local node=Nodes.available(r,map)[1]
+    eq(node.roomKind,'boss_treasure')
+    assert(Nodes.enter(r,map,node.id))
+    eq(r.nodeFlow.chest,nil,'legacy reward path')
+    local offers=r.nodeFlow.reward.relics
+    eq(#offers,3,'legacy Boss choices')
+    for _,spec in ipairs(seven) do
+        for _,id in ipairs(offers) do assert(id~=spec.id,'Ironclad offered '..id) end
+    end
+    -- Seed stale offers and satisfy Frozen Core's replacement prerequisite.
+    r.relics[#r.relics+1]='cracked_core'
+    for _,spec in ipairs(seven) do
+        r.nodeFlow.reward.relics[1]=spec.id
+        local ok,why=Nodes.claimBossTreasure(r,1)
+        eq(ok,false,'Ironclad claim '..spec.id)
+        eq(why,'boss_relic_unavailable')
+        for _,id in ipairs(r.relics) do assert(id~=spec.id,'Ironclad acquired '..id) end
+    end
 end)
 
 test('Symbiotic Virus channels 1 Dark at combat start and preserves held-relic preBattle order with Cracked Core and Nuclear Battery',function()
@@ -289,6 +321,15 @@ test('Emotion Chip triggers all orb passives only after HP loss, respects full B
     eq(sl.enemies[1].hp,eBefore-6,'Lightning dealt 3 at Turn 1 end + 3 at Turn 2 start via Emotion Chip')
 end)
 
+test('Emotion Chip lethal Lightning waits for the turn 2 hand to be drawn',function()
+    local r,s=newDefectBattle({'emotion_chip'},{enemyHp=6})
+    setEnemyIntent(s.enemies[1],'attack',5)
+    assert(Run.endTurn(r))
+    eq(s.turn,2)
+    eq(s.enemies[1].hp,0,'Emotion Chip Lightning kills on turn 2')
+    eq(#s.hand,s.rules.player.drawPerTurn,'turn 2 draw completed before lethal Lightning')
+end)
+
 test('Runic Capacitor grants +3 orb slots on Turn 1 only, caps at 10, and stacks with Inserter',function()
     local r,s=newDefectBattle({'Runic Capacitor'})
     eq(s.orbs.slots,6,'Defect 3 + Runic Capacitor 3 = 6 slots on Turn 1')
@@ -352,20 +393,20 @@ test('Frozen Core replaces Cracked Core, enforces ownership prerequisite, channe
     local ok,why=Run.obtainRelic(ironclad,'frozen_core')
     assert(not ok and why=='relic_condition_unmet','Ironclad cannot obtain Frozen Core without Cracked Core')
 
-    -- Defect with Cracked Core IS eligible, and obtainRelic replaces Cracked Core in-place
+    -- The Defect source queue can offer Frozen Core while Cracked Core is held.
     local r=Run.new(D,'42',{experimental=true,character='defect'})
-    assert(Inventory.bossEligible(frozenDef,r.relics),'Defect with Cracked Core is boss-eligible')
-    eq(r.relics[1],'cracked_core')
-    assert(Run.obtainRelic(r,'FrozenCore'))
-    eq(#r.relics,1,'Frozen Core replaced Cracked Core in-place')
-    eq(r.relics[1],'frozen_core')
-    assert(not Inventory.bossEligible(frozenDef,r.relics),'cannot re-offer Frozen Core once owned')
-
-    -- Spawn gate in boss queue respects Cracked Core ownership
     local snap=Pool.snapshot(r.relicPool)
     for i,id in ipairs(snap.queues.boss) do
         if id=='FrozenCore' then table.remove(snap.queues.boss,i); table.insert(snap.queues.boss,1,id); break end
     end
+    local eligible=Pool.restore(snap,r.relicPool.catalog)
+    eq(Pool.draw(eligible,'boss',Rewards.context(r,{room='treasure'})),'FrozenCore')
+    eq(r.relics[1],'cracked_core')
+    assert(Run.obtainRelic(r,'FrozenCore'))
+    eq(#r.relics,1,'Frozen Core replaced Cracked Core in-place')
+    eq(r.relics[1],'frozen_core')
+
+    -- Spawn gate in boss queue respects Cracked Core ownership
     local gatedPool=Pool.restore(snap,r.relicPool.catalog)
     local drawn=Pool.draw(gatedPool,'boss',Rewards.context(r,{room='treasure'}))
     assert(drawn~='FrozenCore','boss pool skips FrozenCore once Cracked Core was replaced')

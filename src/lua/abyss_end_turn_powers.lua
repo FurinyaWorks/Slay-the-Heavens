@@ -193,7 +193,11 @@ local function applyOrbAction(combat,state,effect,queue)
    return true
   elseif effect.op=='ownerEndOrbTrigger' then triggerOrbs(state,queue);return true
   elseif effect.op=='ownerEndOrbEffect' then require('abyss_orbs').resolve(state,effect.action,combat);return true
-  elseif effect.op=='orbImpulse' then require('abyss_orbs').impulse(state,combat);return true
+  elseif effect.op=='orbImpulse' then
+   for _,action in ipairs(require('abyss_orbs').impulse(state,combat)) do
+    queue.pushBottom(state,{kind='effect',effect={op='ownerEndOrbEffect',action=action}})
+   end
+   return true
   end
   return false
 end

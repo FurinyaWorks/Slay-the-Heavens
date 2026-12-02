@@ -33,5 +33,5 @@ test('all 7 Defect class relics pass full Lua combat, lifecycle, synergy, cap an
   buildLuaData();
   const result = runLua('tests/lua/defect_class_relics.lua');
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /DEFECT_CLASS_RELICS_PASS 9/);
+  assert.match(result.stdout, /DEFECT_CLASS_RELICS_PASS 11/);
 });
