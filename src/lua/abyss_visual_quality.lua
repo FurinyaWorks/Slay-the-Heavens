@@ -43,7 +43,7 @@ function Owner:applyPending()
     self.switching=true
     local applied=self:switch(tier)
     self.switching=false
-    if applied then self.pending,self.settingsRequest=nil,nil end
+    self.pending,self.settingsRequest=nil,nil
     return applied
 end
 
