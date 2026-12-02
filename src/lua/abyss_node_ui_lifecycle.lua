@@ -26,9 +26,13 @@ local M = {}
 
 -- Installs the lifecycle responsibility on one node UI instance.
 function M.install(ctx)
+    local function clearScenery(bestEffort)
+        if ctx.scenery and ctx.root.alive~=false then ctx.scenery:clear(bestEffort) end
+    end
+
     local function clearMaterials()
         if ctx.materials then ctx.materials:clear() end
-        if ctx.scenery and ctx.root.alive~=false then ctx.scenery:clear() end
+        clearScenery()
     end
 
     function ctx.self:onEngineDestroy()
@@ -47,7 +51,8 @@ function M.install(ctx)
         ctx.campUI:onEngineDestroy()
         ctx.roomMotion.active,self.presentationBusy=nil,nil
         ctx.retireShop()
-        if ctx.materials or ctx.scenery then pcall(clearMaterials) end
+        if ctx.materials then pcall(ctx.materials.clear,ctx.materials,true) end
+        pcall(clearScenery,true)
         ctx.materials,ctx.scenery,ctx.materialFaces=nil,nil,{}
     end
 

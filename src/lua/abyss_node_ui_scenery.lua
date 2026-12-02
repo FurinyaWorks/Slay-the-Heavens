@@ -27,8 +27,11 @@ function M.new(root,port)
             end
         end
     end
-    function scenery.clear(_)
-        for _,slot in ipairs(slots)do assert(slot.owner:release(),'room scenery retirement failed') end
+    function scenery.clear(_,bestEffort)
+        for _,slot in ipairs(slots)do
+            if bestEffort then pcall(slot.owner.release,slot.owner)
+            else assert(slot.owner:release(),'room scenery retirement failed') end
+        end
     end
     return scenery
 end
