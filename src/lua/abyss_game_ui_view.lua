@@ -8,7 +8,6 @@ local Theme=require("abyss_theme")
 local CardSkin=require('abyss_card_skin')
 local number = require("abyss_numbers").integer
 local NeowHistory=require('abyss_neow_history')
-local EndingHistory=require('abyss_ending_history')
 local Acts=require('abyss_acts')
 local ChapterBattleScene=require('abyss_chapter_battle_scene')
 local NativePages=require('abyss_native_pages')
@@ -69,14 +68,14 @@ local function enterBossTreasure(run,map)
     Run.reopenCombatRewards(run)
 end
 
-function M.finishRunFlow(neowHistory,endingHistory,self)
+function M.finishRunFlow(neowHistory,observeRun,self)
     return function(run)
             if run and (run.phase=='victory' or run.phase=='defeat')then NeowHistory.finish(neowHistory,run,run.phase)end
-            if run and EndingHistory.finish(endingHistory,run,self.map)then run.endingHistoryResult=EndingHistory.read(endingHistory)end
             if not self.sessionPaused and not self.exitOpen and not self.settlementRequested and run and run.phase == "map" then
                 if run.nodeFlow and not run.nodeFlow.complete then Nodes.completeCombat(run, self.map) end
                 enterBossTreasure(run, self.map)
             end
+            observeRun(run)
         end
 end
 

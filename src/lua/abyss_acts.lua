@@ -35,17 +35,8 @@ end
 
 function M.runSeed(seed,playerSeed)
     if playerSeed==nil then return Seed.normalize(seed),'generated' end
-    assert(type(playerSeed)=='string','player seed must be text')
-    local code=playerSeed:match('^%s*(.-)%s*$'):upper()
-    assert(#code>0 and #code<=32 and code:match('^[A-Z0-9]+$'),'invalid player seed')
-    -- Two 24-bit residues preserve exact arithmetic on the Lua hosts.
-    local left,right=0,1
-    for i=1,#code do
-        local byte=code:byte(i)
-        left=(left*131+byte)%16777213
-        right=(right*137+byte)%16777199
-    end
-    return string.format('%.0f',left*16777216.0+right),'player',code
+    local raw,code=Seed.player(playerSeed)
+    return raw,'player',code
 end
 
 function M.startingHp(maxHp,role,level)
