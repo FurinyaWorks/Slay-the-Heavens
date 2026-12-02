@@ -64,6 +64,7 @@ function M.install(owner, ownership, host, dependencies)
         end
         if name == "playArea" then control = control:GetChild("hit") end
         ownership.actionInputs[#ownership.actionInputs + 1] = input
+        if name == "endTurn" then ownership.endTurnInput = input end
         control:AddCursorEventListener(host.clickEvent, function(event)
             if Pointer.blocked(host.platform)then return false end
             if dismissPowerTip() or dependencies.swallowed(event) then return end
