@@ -27,6 +27,9 @@ local function validateContinuation(state)
         assert(state[key]==nil or natural(state[key]))
     end
     for _, key in ipairs({'scoreStats','unknown','keys','bossInitialization'}) do assert(type(state[key])=='table') end
+    for _, key in ipairs({'startingMaxHp','normalWins','bosses','champion','perfect','goldGained','mysteryRooms'}) do
+        assert(state.scoreStats[key]==nil or natural(state.scoreStats[key]))
+    end
     for key, kind in pairs({bossHistory='table',mapBirthContext='table',nodeFlow='table',endingUnlocked='boolean',
         neowStatus='string',neowHistorySource='string'}) do assert(state[key]==nil or type(state[key])==kind) end
     assert(state.mapBirthAct==nil or integer(state.mapBirthAct,1,3))
@@ -133,8 +136,13 @@ function M.restore(data,p)
     for _, key in ipairs(continuation) do
         if state[key]~=nil then run[key] = state[key] end
     end
-    for _, name in ipairs(streams) do run[name] = Random.restore(p.rngCounters[name]) end
+    for _, name in ipairs(streams) do
+        local snap = p.rngCounters[name]
+        assert(type(snap)=='table' and (snap.counter==nil or natural(snap.counter)))
+        run[name] = Random.restore(snap)
+    end
     for name, rng in pairs(p.rngCounters.shopRng) do
+        assert(type(rng)=='table' and (rng.counter==nil or natural(rng.counter)))
         run.shopRng = run.shopRng or {}
         run.shopRng[name] = Random.restore(rng)
     end
