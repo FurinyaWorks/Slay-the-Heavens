@@ -48,13 +48,28 @@ export function toLua(value) {
   throw new TypeError(`Unsupported Lua data value: ${String(value)}`);
 }
 
+function loadAchievements(path) {
+  const entries = JSON.parse(readFileSync(path, 'utf8'));
+  if (!Array.isArray(entries) || !entries.length) throw new Error('achievements.json must be a non-empty array');
+  const nonEmptyString = value => typeof value === 'string' && value.trim().length > 0;
+  for (const [index, entry] of entries.entries()) {
+    if (!entry || !['id', 'name', 'description'].every(field => nonEmptyString(entry[field]))
+        || !Number.isSafeInteger(entry.serial) || entry.serial <= 0
+        || !['combat', 'run_victory', 'meta'].includes(entry.scope)
+        || (entry.classFilter !== undefined && !nonEmptyString(entry.classFilter))) {
+      throw new Error(`achievements.json entry ${index + 1} has invalid or missing fields`);
+    }
+  }
+  return entries;
+}
+
 export function buildLuaData(inputDirectory = 'data', output = 'build/lua/abyss_data.lua') {
   const data = loadContent(inputDirectory);
   const errors = validateContent(data);
   if (errors.length) throw new Error(errors.join('\n'));
   rejectInputOutputAlias(inputDirectory, output);
   const achievements = resolve(inputDirectory, 'achievements.json');
-  if (existsSync(achievements)) data.achievements = JSON.parse(readFileSync(achievements, 'utf8'));
+  if (existsSync(achievements)) data.achievements = loadAchievements(achievements);
   const originalDirectory=resolve(inputDirectory,'original_v4');
   const original=existsSync(originalDirectory);
   if (original) {

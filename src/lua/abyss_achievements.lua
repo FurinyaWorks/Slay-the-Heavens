@@ -1,6 +1,7 @@
 local M = {}
 
-local awarded = {}
+local nativeAwards = setmetatable({}, {__mode='k'})
+local offlineAwards = setmetatable({}, {__mode='k'})
 local hosts = setmetatable({}, {__mode='k'})
 
 -- The host binds these two functions to the current player. The native graph
@@ -21,24 +22,34 @@ local function eligible(run)
         and run.act and run.act >= 1 and run.act <= 3
 end
 
+local function awardCache(host)
+    local native = type(host.queryIfAchievementIsCompleted) == 'function'
+        or type(host.setAchievementProgressTally) == 'function'
+    local cache = native and nativeAwards or offlineAwards
+    if not cache[host] then cache[host] = {} end
+    return cache[host]
+end
+
 local function completed(host, achievement)
-    if awarded[achievement.id] then return true end
-    local query = host and host.queryIfAchievementIsCompleted
+    if not host then return false end
+    local awarded = awardCache(host)
+    if awarded[achievement.serial] then return true end
+    local query = host.queryIfAchievementIsCompleted
     if type(query) ~= 'function' then return false end
     local ok, result = pcall(query, achievement.serial)
-    if ok and result == true then awarded[achievement.id] = true; return true end
+    if ok and result == true then awarded[achievement.serial] = true; return true end
     return false
 end
 
 local function award(host, achievement)
-    if completed(host, achievement) then return end
-    awarded[achievement.id] = true
-    local dispatch = host and host.awardAchievement
-    if type(dispatch) == 'function' then
-        pcall(dispatch, achievement.serial)
-    elseif host and type(host.setAchievementProgressTally) == 'function' then
-        pcall(host.setAchievementProgressTally, achievement.serial, 1)
+    if not host or completed(host, achievement) then return end
+    local ok, result
+    if type(host.setAchievementProgressTally) == 'function' then
+        ok, result = pcall(host.setAchievementProgressTally, achievement.serial, 1)
+    elseif type(host.awardAchievement) == 'function' then
+        ok, result = pcall(host.awardAchievement, achievement.serial)
     end
+    if ok and result ~= false then awardCache(host)[achievement.serial] = true end
 end
 
 local function publish(run, facts, scope)
@@ -60,6 +71,14 @@ end
 
 local damageEvents = {damage=true, status_damage=true, hp_loss=true}
 
+local function purity(frame, battle)
+    local card = battle.cardInUse
+    local definition = card and battle.catalog and battle.catalog.cards[card.cardId]
+    -- An exhaust stays in flight until it actually leaves the active piles.
+    local inFlight = card and (not definition or definition.type ~= 'power')
+    return frame.turn >= 1 and #frame.hand + #frame.draw + #frame.discard + (inFlight and 1 or 0) <= 3
+end
+
 function M.observe(battle, event)
     local stats = battle.scoreStats
     if not stats then return end
@@ -72,7 +91,7 @@ function M.observe(battle, event)
     if (player.statuses.strength or 0) >= 50 then facts.juggernaut_str = true end
     if frame.orbs and frame.orbs.focus >= 25 then facts.focused = true end
     if frame.energy >= 9 then facts.plasma_energy = true end
-    if frame.turn >= 1 and #frame.hand + #frame.draw + #frame.discard <= 3 then facts.purity = true end
+    if purity(frame, battle) then facts.purity = true end
     observePlasma(facts, event.kind, detail, frame.turn)
 end
 
@@ -119,7 +138,8 @@ function M.finishActThree(run)
     ascensionFacts(facts, run.ascension)
     publish(run, facts, 'run_victory')
     local host = hosts[run]
-    if completed(host, catalog[1]) and completed(host, catalog[2]) then award(host, catalog[3]) end
+    if catalog[1] and catalog[2] and catalog[3]
+        and completed(host, catalog[1]) and completed(host, catalog[2]) then award(host, catalog[3]) end
 end
 
 return M

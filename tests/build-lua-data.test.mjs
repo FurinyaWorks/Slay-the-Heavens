@@ -53,6 +53,23 @@ test('invalid or missing input fails before replacing existing output', () => te
   assert.throws(() => buildLuaData(directory, output), /ENOENT/);
 }));
 
+test('invalid achievement catalogs fail before replacing existing output', () => temporary(directory => {
+  const data = loadContent('data');
+  for (const file of contentFiles) writeFileSync(join(directory, `${file}.json`), JSON.stringify(data[file]));
+  const catalog = join(directory, 'achievements.json');
+  const output = join(directory, 'out.lua');
+  const [entry] = JSON.parse(readFileSync('data/achievements.json', 'utf8'));
+  writeFileSync(output, 'previous output');
+  for (const invalid of [[], {}, [null], ...['id', 'serial', 'name', 'description', 'scope'].map(field => {
+    const { [field]: omitted, ...incomplete } = entry;
+    return [incomplete];
+  })]) {
+    writeFileSync(catalog, JSON.stringify(invalid));
+    assert.throws(() => buildLuaData(directory, output), /achievements\.json/);
+    assert.equal(readFileSync(output, 'utf8'), 'previous output');
+  }
+}));
+
 test('Lua runner propagates failures and enforces finite timeout', () => temporary(directory => {
   const script = join(directory, 'failure.lua');
   writeFileSync(script, 'error("intentional failure")');

@@ -6,10 +6,12 @@ local Actors = require('abyss_actor')
 local Data = require('abyss_data')
 local name = 'abyss_achievements'
 local count = 0
+local failures = {}
 
 local function test(label, fn)
     package.loaded[name] = nil
-    fn(require(name))
+    local ok, failure = pcall(fn, require(name))
+    if not ok then failures[#failures+1] = label..': '..failure; return end
     count = count + 1
     print('ok - '..label)
 end
@@ -21,15 +23,15 @@ end
 local function host(achievements, run, native, prior)
     local calls = {}
     local function record(serial) calls[#calls+1] = serial end
+    local bridge = {awardAchievement=record}
     if native then
-        achievements.attach(run, {
+        bridge = {
             queryIfAchievementIsCompleted=function(serial) return prior and prior[serial] == true end,
             setAchievementProgressTally=function(serial, tally) assert(tally==1); record(serial) end,
-        })
-    else
-        achievements.attach(run, {awardAchievement=record})
+        }
     end
-    return calls
+    achievements.attach(run, bridge)
+    return calls, bridge
 end
 
 local function runFor(class)
@@ -106,15 +108,43 @@ test('combat thresholds, turn reset, HP loss and boss qualification', function(a
     expect(calls,107,108,111,112)
 end)
 
+test('Purity counts an ordinary card until it returns to a pile', function(achievements)
+    local run, state = runFor('ironclad'), battle()
+    local calls = host(achievements,run)
+    state.catalog = {cards={strike={type='attack'}}}
+    state.hand[4] = {uid=4,cardId='strike'}
+    state.cardInUse = table.remove(state.hand)
+    observe(achievements,state,'play')
+    state.discard[1], state.cardInUse = state.cardInUse, nil
+    observe(achievements,state,'action_end')
+    achievements.finishCombat(run,state,'defeat')
+    expect(calls)
+    state.exhaust[1] = table.remove(state.discard)
+    observe(achievements,state,'exhaust')
+    achievements.finishCombat(run,state,'defeat')
+    expect(calls,112)
+end)
+
+test('Purity excludes an in-flight Power that leaves the active piles', function(achievements)
+    local run, state = runFor('ironclad'), battle()
+    local calls = host(achievements,run)
+    state.catalog = {cards={inflame={type='power'}}}
+    state.hand[4] = {uid=4,cardId='inflame'}
+    state.cardInUse = table.remove(state.hand)
+    observe(achievements,state,'play')
+    achievements.finishCombat(run,state,'defeat')
+    expect(calls,112)
+end)
+
 test('every victory and meta trigger, native setter, persistent query and dedupe', function(achievements)
     local first, second = won('ironclad'), won('defect')
-    local calls = host(achievements,first,true)
+    local calls, bridge = host(achievements,first,true)
     achievements.finishActThree(first)
     achievements.finishActThree(first)
     expect(calls,101,113,114,115,116,117,118,119)
-    local nextCalls = host(achievements,second,true)
+    achievements.attach(second,bridge)
     achievements.finishActThree(second)
-    expect(nextCalls,102,103)
+    expect(calls,101,113,114,115,116,117,118,119,102,103)
     package.loaded[name] = nil
     local fresh = require(name)
     local persisted = host(fresh,second,true,{[101]=true,[102]=true,[113]=true,[114]=true,
@@ -174,15 +204,62 @@ test('custom seeds, unsupported classes and Act 4 cannot query or award', functi
     expect(calls,102,113,114,115,116,117,118,119)
 end)
 
-test('offline completion counts toward mastery and a throwing bridge is called once', function(achievements)
-    local run=won('ironclad')
+test('offline and other hosts cannot suppress native wins or grant native mastery', function(achievements)
+    local offline = won('ironclad')
+    achievements.finishActThree(offline)
+    local offlineCalls, bridge = host(achievements,offline)
+    achievements.finishActThree(offline)
+    achievements.finishActThree(offline)
+    expect(offlineCalls,101,113,114,115,116,117,118,119)
+    local first, second = won('ironclad'), won('defect')
+    local firstCalls = host(achievements,first,true)
+    local secondCalls = host(achievements,second,true)
+    achievements.finishActThree(first)
+    achievements.finishActThree(second)
+    expect(firstCalls,101,113,114,115,116,117,118,119)
+    expect(secondCalls,102,113,114,115,116,117,118,119)
+    local nativeCalls = {}
+    bridge.setAchievementProgressTally = function(serial) nativeCalls[#nativeCalls+1] = serial end
+    achievements.finishActThree(offline)
+    expect(nativeCalls,101,113,114,115,116,117,118,119)
+    expect(offlineCalls,101,113,114,115,116,117,118,119)
+end)
+
+test('native mastery waits for a successful retry after dispatch throws or returns false', function(achievements)
+    local run = won('ironclad')
+    local calls, attempts = {}, 0
+    achievements.attach(run,{
+        queryIfAchievementIsCompleted=function(serial) return serial ~= 101 and serial ~= 103 end,
+        setAchievementProgressTally=function(serial)
+            calls[#calls+1] = serial
+            if serial ~= 101 then return end
+            attempts = attempts + 1
+            if attempts == 1 then error('host unavailable') end
+            if attempts == 2 then return false end
+        end,
+    })
     achievements.finishActThree(run)
-    local defect=won('defect')
-    local calls=0
-    achievements.attach(defect,{awardAchievement=function() calls=calls+1; error('host unavailable') end})
-    achievements.finishActThree(defect)
-    achievements.finishActThree(defect)
-    assert(calls==2)
+    expect(calls,101)
+    achievements.finishActThree(run)
+    expect(calls,101,101)
+    achievements.finishActThree(run)
+    achievements.finishActThree(run)
+    expect(calls,101,101,101,103)
+end)
+
+test('empty and partial catalogs preserve committed victory without granting mastery', function(achievements)
+    local run = won('ironclad')
+    local calls = host(achievements,run,true,{[102]=true})
+    run.data.achievements = {}
+    achievements.finishActThree(run)
+    expect(calls)
+    run.data.achievements[1] = Data.achievements[1]
+    achievements.finishActThree(run)
+    expect(calls,101)
+    run.data.achievements[2] = Data.achievements[2]
+    achievements.finishActThree(run)
+    expect(calls,101)
+    assert(run.phase == 'victory')
 end)
 
 test('live combat settlement and floor 51 entry publish only committed outcomes', function(achievements)
@@ -224,4 +301,5 @@ test('lethal potion settlement honors explicit-seed provenance', function(achiev
     end
 end)
 
+assert(#failures == 0, table.concat(failures, '\n'))
 print('LUA_NATIVE_ACHIEVEMENTS_PASS '..count)
