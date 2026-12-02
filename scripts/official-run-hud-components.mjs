@@ -12,6 +12,7 @@ export function prepareOfficialRunHud(root,theme){
   const node=child(root,name);node.position=hud[key].slice(0,2);node.size=hud[key].slice(2);
   if(font&&node.text)Object.assign(node.text,{fontSize:font,minFontSize:font,autoSize:false,align:'left'});
  }
+ child(root,'player').text.colour=theme.color.topPanelHp;
  const gold=child(root,'goldIcon'),[x,y,width,height]=hud.goldIcon;
  delete gold.image;delete gold.colour;
  // Keep the display bounds for the shared resource hint and layout checks.

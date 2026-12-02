@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { battleLayout, theme } from '../scripts/ui-layout.mjs';
+import { gameLayout } from '../scripts/game-ui-layout.mjs';
+import { withViewport } from '../scripts/viewport-layout.mjs';
+import { applyOfficialAssets, officialAssetsTheme } from '../scripts/official-assets-layout.mjs';
 
 const bounds = (position, size) => ({left: position[0] - size[0] / 2, right: position[0] + size[0] / 2,
   bottom: position[1] - size[1] / 2, top: position[1] + size[1] / 2});
@@ -20,4 +23,19 @@ test('reward list has four safe rows above Proceed and separate native-height fe
     assert.deepEqual(controls.find(control => control.name === name).size, list.rowSize);
   }
   assert.deepEqual(controls.find(control => control.name === 'continue').size, list.continue.slice(2));
+});
+
+test('official battle, map and node HUD use the official health ink', () => {
+  const official = officialAssetsTheme(theme);
+  const game = withViewport(gameLayout(), official), battle = battleLayout();
+  applyOfficialAssets([battle, game], official);
+  const child = (node, name) => (node.controls ?? node.children).find(part => part.name === name);
+  const stage = child(game, 'stage');
+  const labels = [
+    child(child(battle, 'stage'), 'player'),
+    child(child(stage, 'battlePanel'), 'player'),
+    child(child(child(stage, 'mapPanel'), 'resources'), 'hp'),
+    child(child(stage, 'nodePanel'), 'hp'),
+  ];
+  for (const label of labels) assert.equal(label.text.colour, official.color.topPanelHp);
 });

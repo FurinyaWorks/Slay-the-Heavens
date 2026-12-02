@@ -159,6 +159,10 @@ function M.install(owner, _ownership, host, dependencies)
         -- HUD and detail read the same live combat or run state.
         local hp,gold=RunHud.resourceText(frame.run,frame.player,owner.data.rules.player.maxHp)
         dependencies.label("player",hp)
+        if frame.reward and owner.active and not frame.fighting then
+            local hero = dependencies.child("hero")
+            if hero:GetChild("hp").text ~= hp then UnitView.paintHealth(hero, frame.run) end
+        end
         dependencies.label("piles",gold)
         dependencies.ink(dependencies.child("piles"), C.topPanelGold)
     end
