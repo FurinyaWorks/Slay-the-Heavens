@@ -1,5 +1,6 @@
 {
   "layers": {
+    "abyss_achievements": "core",
     "abyss_checkpoint_identities": "core",
     "abyss_page_reveal": "ui",
     "abyss_chapter_battle_scene": "ui",

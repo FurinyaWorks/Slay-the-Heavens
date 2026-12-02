@@ -76,6 +76,7 @@ function M.enter(run,map,nodeId)
     end
     for i=#map.path,1,-1 do map.path[i]=nil end
     for i,id in ipairs(stagedMap.path)do map.path[i]=id end
+    require('abyss_achievements').finishActThree(run)
     return true,reason
 end
 

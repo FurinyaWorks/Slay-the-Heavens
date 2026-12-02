@@ -1,5 +1,5 @@
 import { buildOriginalV4, loadOriginalV4 } from './build-original-v4.mjs';
-import { mkdirSync, realpathSync, statSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, resolve, join, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { contentFiles, loadContent, validateContent } from './validate-data.mjs';
@@ -15,6 +15,7 @@ function rejectInputOutputAlias(inputDirectory, output) {
     if (error.code !== 'ENOENT') throw error;
   }
   const inputs = [...contentFiles];
+  if (existsSync(resolve(inputDirectory, 'achievements.json'))) inputs.push('achievements');
   if (existsSync(resolve(inputDirectory,'original_v4'))) inputs.push('original_v4/cards_v4','original_v4/rules_v4');
   if (existsSync(resolve(inputDirectory, 'catalogs/sts1-relic-queues.json'))) inputs.push('catalogs/sts1-relic-queues');
   if (existsSync(resolve(inputDirectory, 'catalogs/sts1-class-relic-queues.json'))) inputs.push('catalogs/sts1-class-relic-queues');
@@ -47,11 +48,28 @@ export function toLua(value) {
   throw new TypeError(`Unsupported Lua data value: ${String(value)}`);
 }
 
+function loadAchievements(path) {
+  const entries = JSON.parse(readFileSync(path, 'utf8'));
+  if (!Array.isArray(entries) || !entries.length) throw new Error('achievements.json must be a non-empty array');
+  const nonEmptyString = value => typeof value === 'string' && value.trim().length > 0;
+  for (const [index, entry] of entries.entries()) {
+    if (!entry || !['id', 'name', 'description'].every(field => nonEmptyString(entry[field]))
+        || !Number.isSafeInteger(entry.serial) || entry.serial <= 0
+        || !['combat', 'run_victory', 'meta'].includes(entry.scope)
+        || (entry.classFilter !== undefined && !nonEmptyString(entry.classFilter))) {
+      throw new Error(`achievements.json entry ${index + 1} has invalid or missing fields`);
+    }
+  }
+  return entries;
+}
+
 export function buildLuaData(inputDirectory = 'data', output = 'build/lua/abyss_data.lua') {
   const data = loadContent(inputDirectory);
   const errors = validateContent(data);
   if (errors.length) throw new Error(errors.join('\n'));
   rejectInputOutputAlias(inputDirectory, output);
+  const achievements = resolve(inputDirectory, 'achievements.json');
+  if (existsSync(achievements)) data.achievements = loadAchievements(achievements);
   const originalDirectory=resolve(inputDirectory,'original_v4');
   const original=existsSync(originalDirectory);
   if (original) {

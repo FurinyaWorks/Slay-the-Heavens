@@ -1,0 +1,21 @@
+[
+  {"id":"first_victory_ironclad","serial":101,"name":"岩旅凯旋","description":"使用岩旅行者通关三幕","scope":"run_victory","classFilter":"ironclad"},
+  {"id":"first_victory_defect","serial":102,"name":"机关觉醒","description":"使用伊涅芙通关三幕","scope":"run_victory","classFilter":"defect"},
+  {"id":"dual_class_master","serial":103,"name":"双星辉映","description":"岩旅行者与伊涅芙均通关三幕","scope":"meta"},
+  {"id":"boss_act1_slayer","serial":104,"name":"蒙德破晓","description":"击败一位第一幕首领","scope":"combat"},
+  {"id":"perfect_boss","serial":105,"name":"毫发无损","description":"战斗中未失去生命值并击败首领","scope":"combat"},
+  {"id":"turn1_boss","serial":106,"name":"瞬杀首领","description":"第 1 回合击败首领","scope":"combat"},
+  {"id":"barricaded","serial":107,"name":"坚不可摧","description":"单场战斗格挡达到 999","scope":"combat"},
+  {"id":"juggernaut_str","serial":108,"name":"力量巅峰","description":"单场战斗力量达到 50","scope":"combat"},
+  {"id":"focused","serial":109,"name":"极致集中","description":"单场战斗集中达到 25","scope":"combat","classFilter":"defect"},
+  {"id":"neon","serial":110,"name":"霓虹充能","description":"单回合生成 9 个等离子球","scope":"combat","classFilter":"defect"},
+  {"id":"plasma_energy","serial":111,"name":"能量过载","description":"单回合拥有至少 9 点能量","scope":"combat"},
+  {"id":"purity","serial":112,"name":"极简纯净","description":"战斗中手牌、抽牌堆与弃牌堆合计不超过 3 张","scope":"combat"},
+  {"id":"minimalist","serial":113,"name":"极简构筑","description":"以不超过 5 张牌的牌组通关三幕","scope":"run_victory"},
+  {"id":"common_sense","serial":114,"name":"凡铁之锋","description":"牌组不含稀有牌并通关三幕","scope":"run_victory"},
+  {"id":"one_relic","serial":115,"name":"独遗行者","description":"仅携带 1 件遗物通关三幕","scope":"run_victory"},
+  {"id":"speed_climber","serial":116,"name":"疾风登塔","description":"20 分钟内通关三幕","scope":"run_victory"},
+  {"id":"ascend_0","serial":117,"name":"进阶初阶","description":"通关进阶 1","scope":"run_victory"},
+  {"id":"ascend_10","serial":118,"name":"进阶大师","description":"通关进阶 10","scope":"run_victory"},
+  {"id":"ascend_14","serial":119,"name":"顶峰试炼","description":"通关进阶 14","scope":"run_victory"}
+]
