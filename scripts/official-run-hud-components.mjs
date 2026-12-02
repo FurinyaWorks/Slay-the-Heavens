@@ -33,7 +33,7 @@ export function prepareOfficialRunHud(root,theme){
    node.position=[x,hud.y];
    for(const face of parts(node))if(['normal','hover','pressed','disabled'].includes(face.name)){
     face.scale=(face.scale??[1,1]).map((value,axis)=>value*(Array.isArray(hud.potionScale)?hud.potionScale[axis]:hud.potionScale));
-    finishOfficialPotionFace(face);
+    finishOfficialPotionFace(face,theme.qualityMaterials);
    }
   }
   const caption=child(child(root,'potionHelp'),'potionCaption'+index);
@@ -63,6 +63,18 @@ export function finishOfficialRunBar(root,theme){
  const status=child(root,'floor');
  status.visible=true;status.position=hud.location.slice(0,2);status.size=hud.location.slice(2);
  mountOfficialResourceHints(root,theme);
+ if(theme.qualityMaterials)flattenRunBar(bar);
+}
+
+function flattenRunBar(bar){
+ const retired=['edge','leftRule','rightRule','floorIcon'];
+ bar.children=bar.children.filter(part=>!retired.includes(part.name)).flatMap(part=>{
+  if(part.name==='topLight')return part.children;
+  if(part.name!=='officialStairs')return [part];
+  return part.children.map(step=>({...step,name:'officialStep'+step.name.slice(4),
+   position:[part.position[0]+step.position[0],step.position[1]],
+  }));
+ });
 }
 
 export function mountOfficialResourceHints(root,theme){
@@ -77,7 +89,7 @@ export function mountOfficialResourceHints(root,theme){
  }
 }
 
-export function finishOfficialPotionFace(variant){
+export function finishOfficialPotionFace(variant,qualityMaterials){
  const empty=child(variant,'emptyShell');if(!empty)return;
  child(empty,'face').visible=false;
  // Empty slots use the very same native bottle and frame as an owned one.
@@ -86,7 +98,12 @@ export function finishOfficialPotionFace(variant){
  const bottle=child(variant,'bottle'),shadow=child(empty,'dashes');
  shadow.children=[{name:'bottleShadow',kind:'image',image:bottle.image,
   position:[...bottle.position],size:[...bottle.size],colour:'#000000',opacity:.5}];
- for(const name of ['filledShell','fireShell'])for(const node of parts(child(variant,name)))node.visible=false;
+ for(const name of ['filledShell','fireShell']){
+  const shell=child(variant,name);
+  for(const node of parts(shell))node.visible=false;
+  // The selection writer still tints the rim.
+  if(qualityMaterials)shell.children=[child(shell,'rim')];
+ }
 }
 
 export function officialRunHudComponent(battle){

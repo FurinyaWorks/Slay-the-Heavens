@@ -54,7 +54,8 @@ export function applyStsRewardRows(tree,theme){
  const title=required(list,'title');title.text.fontSize=heading.text.fontSize;title.text.minFontSize=theme.font.minimum;
  Object.assign(required(list,'subtitle').text,{fontSize:token.fontSize,minFontSize:theme.font.minimum});
  panel.position=token.panelPosition.map((value,axis)=>value-layout.stage[axis]);
- required(list,'border').visible=false;required(list,'plate').visible=false;
+ if(theme.qualityMaterials)list.children=list.children.filter(part=>!['border','plate'].includes(part.name));
+ else {required(list,'border').visible=false;required(list,'plate').visible=false;}
  const background=children(list).findIndex(n=>n.name==='v25RewardField');list.children.splice(background+1,0,panel);
  const proceed=required(battle,'continue');
  const position=[theme.layout.endTurn.position[0],layout.expanded.continue[1]];

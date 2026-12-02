@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildUI } from '../scripts/build-ui.mjs';
+import { browserQualityManifest } from '../scripts/card-quality-templates.mjs';
 
 const inputs = ['cards.json', 'statuses.json', 'enemies.json', 'relics.json', 'potions.json', 'rules.json',
   'presentation/native-monster-art.json', 'presentation/ui_theme.json', 'presentation/traveler.zh-CN.json', 'presentation/narrative.zh-CN.json'];
@@ -16,7 +17,7 @@ const outputs = ['abyss_theme.lua', 'abyss_chapter_battle_scene_data.lua', 'map-
   'abyss_narrative.lua', 'abyss_presentation.lua', 'battle-ui.json', 'game-ui.json', 'abyss_ui_layout.lua',
   'game-ui-templates.json', 'abyss_ui_templates.lua', 'abyss_deck_browser_binding.lua', 'abyss_ui_profile.lua', 'abyss_menu_background_asset.lua',
   'abyss_ready_card_binding.lua','abyss_ready_card_assets.lua','abyss_traveler_portrait_assets.lua','abyss_monster_art_data.lua','abyss_art_features.lua','abyss_monster_actor_binding.lua',
-  'abyss_component_binding.lua','abyss_v25_card_assets.lua','art-render-v2.json'];
+  'abyss_component_binding.lua','abyss_v25_card_assets.lua','abyss_card_quality_binding.lua','abyss_page_material_binding.lua','art-render-v2.json'];
 // Every fixture gets a fresh copy of the same validated repository inputs.
 const artInputs = [...new Set([...backgroundInputs, ...readyArtSourceInputs(), ...portraitInputs])];
 const monsterInputs = prepareMonsterArt().inputPaths;
@@ -76,7 +77,7 @@ for (const mode of ['hardlink', 'symlink']) for (const input of inputs) {
   test(`UI build protects ${input} from every generated output ${mode}`, t => fixture(root => {
     const source = join(root, 'data', input), outputDirectory = join(root, 'out');
     const before = inputs.map(file => readFileSync(join(root, 'data', file)));
-    for (const output of [...outputs, 'art-performance.json', 'lightweight-2d.json']) {
+    for (const output of [...outputs, 'art-performance.json', 'lightweight-2d.json', browserQualityManifest]) {
       const target = join(outputDirectory, output);
       const scenario = `${output} ${mode} to ${input}`;
       try { if (mode === 'hardlink') linkSync(source, target); else symlinkSync(source, target, 'file'); }
