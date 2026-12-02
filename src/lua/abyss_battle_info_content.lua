@@ -250,7 +250,7 @@ function M.new(self, describe)
             for i, ball in ipairs(view.balls) do
                 local passive = ball.kind == "dark" and "储伤增长 " or ball.kind == "frost" and "格挡 " or ball.kind == "plasma" and "能量 " or "伤害 "
                 rows[#rows + 1] = {name = i .. " · " .. describe.orbNames[ball.kind], text = "被动：" .. passive .. number(ball.passive) .. "；唤起：" .. number(ball.evoke),
-                    colour = C.gold, icon = Theme.icon.cardArt.power}
+                    colour = C.gold, icon = Theme.icon.orb[ball.kind]}
             end
             card.sections[#card.sections + 1] = {label = "充能球（按唤起顺序）", colour = C.gold, rows = rows}
         end
