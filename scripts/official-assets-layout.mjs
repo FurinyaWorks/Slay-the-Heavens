@@ -9,7 +9,7 @@ import {v25Theme,applyV25BattleLayout,rebuildV25CardFaces} from './v25-layout.mj
 import {officialBattleHud,officialBattleUtilityFaces} from './official-battle-hud.mjs';
 import {officialBattleCardChrome} from './official-battle-card-chrome.mjs';
 import {battlePileReturnPalette} from './official-battle-pile-chrome.mjs';
-import {installStsReferenceCardChrome,stsReferenceRuntimeGeometry,geoCardReferenceTokens} from './sts-card-reference-profile.mjs';
+import {installStsReferenceCardChrome,cardTierGeometry,stsReferenceRuntimeGeometry,geoCardReferenceTokens} from './sts-card-reference-profile.mjs';
 import {loadLowCostArt,attachLowCostArt} from './lowcost-art.mjs';
 import {preflightOfficialRoots,composeOfficialRun,finishOfficialComposition} from './official-run-layout.mjs';
 import {applyOfficialChoiceLayout} from './character-ui-layout.mjs';
@@ -24,7 +24,7 @@ const setImage=(control,id,colour)=>{
 
 // Only candidate-local presentation values. The game rules, geometry and IDs of
 // dynamic semantic icons remain those of the original controllers.
-export function officialAssetsTheme(source,{includeEnemyLowCostArt=true}={}){
+export function officialAssetsTheme(source,{includeEnemyLowCostArt=true,cardFaceTier}={}){
   const theme=structuredClone(source);
   const approved=v25Theme(source);
   // Map geometry already uses the approved paper; its live ink writers must
@@ -46,7 +46,7 @@ export function officialAssetsTheme(source,{includeEnemyLowCostArt=true}={}){
  if(theme.officialAssets?.profile!=='official-assets-first-v1')throw Error('Missing official asset theme');
   Object.assign(theme.officialAssets.rewardRows,{pressed:theme.officialAssets.neowChoice.pressed,
    disabled:theme.officialAssets.neowChoice.disabled,ink:theme.officialAssets.buttonInk});
- theme.officialAssets.stsCardReference={...geoCardReferenceTokens(theme),geometry:structuredClone(stsReferenceRuntimeGeometry)};
+ theme.officialAssets.stsCardReference={...geoCardReferenceTokens(theme),geometry:cardFaceTier===undefined?structuredClone(stsReferenceRuntimeGeometry):cardTierGeometry(cardFaceTier)};
  theme.presentationProfile='official-assets-first';
  theme.officialAssets.pileReturnPalette=structuredClone(battlePileReturnPalette);
  theme.lowCostArt=loadLowCostArt({includeEnemy:includeEnemyLowCostArt});

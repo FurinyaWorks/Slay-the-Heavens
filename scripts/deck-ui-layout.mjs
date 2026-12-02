@@ -1,6 +1,7 @@
 import { nativeControls, nativeTheme } from './native-ui-theme.mjs';
 import { cardFaceChildren } from './card-face.mjs';
 import {battlePileChrome,battlePileReturn} from './official-battle-pile-chrome.mjs';
+import {buildCardQualityLayers,cardTierGeometry} from './sts-card-reference-profile.mjs';
 import {toLua} from './build-lua-data.mjs';
 
 // Reserve a real native line below the unchanged card face for choice feedback.
@@ -37,6 +38,27 @@ export function splitDeckBrowserCard(template) {
   return chunks;
 }
 
+// Keep the already split 58-control browser shell, its full-size hit and
+// its common plaque. Only its five budgeted material chunks vary by tier.
+export function qualityBrowserTemplates(template,theme) {
+  if(template.name!==deckBrowserTemplateName)throw Error('Quality browser needs the final official pile face');
+  const templates=new Map(),partsByTier={};
+  for(const tier of ['A','B','C']){
+    const ref=theme.officialAssets.stsCardReference;
+    const tierTheme={...theme,officialAssets:{...theme.officialAssets,stsCardReference:{...ref,geometry:cardTierGeometry(tier)}}};
+    const layers=buildCardQualityLayers(tierTheme,{playable:false});
+    const card=structuredClone(template),face=atPath(card,['face']);
+    face.children=face.children.map(node=>layers[node.name]??node);
+    const chunks=splitDeckBrowserCard(card);
+    partsByTier[tier]=chunks.map((chunk,i)=>{
+      const {name:role,path}=deckBrowserParts[i];
+      const name=chunk.children.length?'AbyssQuality'+tier+role.slice(5):'AbyssQualityBrowserEmptyFrame';
+      if(!templates.has(name))templates.set(name,{...chunk,name});
+      return {role,name,path:[...path]};
+    });
+  }
+  return {templates:[...templates.values()],partsByTier};
+}
 const itemSize = theme => [theme.layout.deckView.itemSize[0], Math.max(theme.layout.deckView.itemSize[1],
   theme.layout.card.size[1] + theme.layout.nativeText.lineHeight)];
 
