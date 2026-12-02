@@ -21,13 +21,13 @@ local function roundedProduct(count, chance)
     return math.floor(base * (unit / 8388608.0) + 0.5)
 end
 
-function C.quotas(count)
+function C.quotas(count,eliteRatio)
     assert(type(count) == 'number' and count >= 0 and count <= 105 and count % 1 == 0, 'Expected grid room count')
     -- Exact binary32 representations of Exordium's A0 literals.
     return {
         shop = roundedProduct(count, 0.05000000074505806),
         camp = roundedProduct(count, 0.11999999731779099),
-        elite = roundedProduct(count, 0.07999999821186066),
+        elite = roundedProduct(count, eliteRatio==1.6 and 0.12800000607967377 or 0.07999999821186066),
         event = roundedProduct(count, 0.2199999988079071),
     }
 end
@@ -87,12 +87,11 @@ function C.assign(grid, pool)
     return fallback
 end
 
-function C.generate(runSeed, act, ...)
-    assert(select('#', ...) == 0, 'Unsupported extra arguments')
+function C.generateWithEliteRatio(runSeed, act, eliteRatio)
     local map = Topology.generate(runSeed,act)
     local quotaCount = 0
     for _, node in ipairs(map.nodes) do if node.y ~= 13 then quotaCount = quotaCount + 1 end end
-    local quotas, pool = C.quotas(quotaCount), {}
+    local quotas, pool = C.quotas(quotaCount,eliteRatio), {}
     for _, kind in ipairs({'shop', 'camp', 'elite', 'event'}) do
         for _ = 1, quotas[kind] do pool[#pool + 1] = kind end
     end
@@ -121,6 +120,11 @@ function C.generate(runSeed, act, ...)
     map.quotaCount, map.quotas, map.unassignedCount, map.remainingRooms = quotaCount, quotas, unassignedCount, pool
     map.randomState = Random.snapshot(rng)
     return map
+end
+
+function C.generate(runSeed, act, ...)
+    assert(select('#', ...) == 0, 'Unsupported extra arguments')
+    return C.generateWithEliteRatio(runSeed,act,1)
 end
 
 return C

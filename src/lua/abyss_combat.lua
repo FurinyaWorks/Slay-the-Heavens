@@ -240,7 +240,7 @@ function M.summonEnemies(state,descriptors)
         end
         table.insert(state.enemies,position,e)
         Actors.applyPower(state,e,'minion',1,e)
-        EnemyAI.preBattle(state,e,hpRandom)
+        EnemySetup.preBattle(state,e,hpRandom)
         Events.emit(state,'enemy_spawn',{enemy=e.id,definitionId=e.definitionId})
     end
     return created
@@ -1489,7 +1489,7 @@ function M.resolveEnemyAction(state,effect,enemy)
     if stage=='darklingHeal'or stage=='darklingRevive'or stage=='darklingRegrow'then
         return Darklings.reincarnate(Actors,state,enemy,stage)
     elseif stage=='awakenedRebirth'then
-        return Awakened.rebirth(state,enemy,CardActions.enqueueReaction)
+        return EnemySetup.rebirth(state,enemy,CardActions.enqueueReaction)
     elseif stage=='ending'then
         return require('abyss_ending_actions').resolve(M,state,effect.payload,enemy)
     elseif stage=='payload'then
@@ -1533,7 +1533,7 @@ function M.resolveEnemyAction(state,effect,enemy)
     elseif stage=='roll'then
         local captured
         for _,intent in ipairs(enemy.intents)do if intent.id==effect.intentId then captured=intent;break end end
-        EnemyAI.afterAction(state,enemy,aiRandom,assert(captured,'missing queued enemy intent'))
+        EnemySetup.afterAction(state,enemy,aiRandom,assert(captured,'missing queued enemy intent'))
         require('abyss_act3_powers').afterTurn(M,state,enemy)
     else error('unknown queued enemy action')end
 end
@@ -1739,7 +1739,7 @@ local function runExperimentalEnemyGroup(state)
         if Actors.isPresent(enemy) then
             local intent = enemy.intents[enemy.intentIndex]
             event(state, "intent", { enemy = enemy.id, id = intent.id })
-            EnemyAI.beforeAction(state, enemy, aiRandom, intent)
+            EnemySetup.beforeAction(state, enemy, aiRandom, intent)
             -- takeTurn has already queued this enemy's action payload.
             if enemy.ai and enemy.ai.kind == "looter"
                 and (intent.id == enemy.ai.mugIntent or intent.id == enemy.ai.lungeIntent) then
@@ -1935,7 +1935,7 @@ local function runNativeEnemyGroup(state)
         if Actors.isPresent(enemy) then
             local intent = enemy.intents[enemy.intentIndex]
             event(state, "intent", { enemy = enemy.id, id = intent.id })
-            EnemyAI.beforeAction(state, enemy, aiRandom, intent)
+            EnemySetup.beforeAction(state, enemy, aiRandom, intent)
             -- takeTurn has already queued this enemy's action payload.
             if enemy.ai and enemy.ai.kind == "looter"
                 and (intent.id == enemy.ai.mugIntent or intent.id == enemy.ai.lungeIntent) then
@@ -2186,7 +2186,7 @@ local function constructorEnemies(state,options,rules)
     state.draw,openingDraw=require("abyss_opening_hand").stage(state.draw,state.catalog.cards,rules.player.drawPerTurn)
     -- MonsterRoom initializes all actors first; preBattlePrep shuffles the
     -- deck before calling the group's pre-battle powers in encounter order.
-    for _, enemy in ipairs(state.enemies) do EnemyAI.preBattle(state, enemy, hpRandom) end
+    for _, enemy in ipairs(state.enemies) do EnemySetup.preBattle(state, enemy, hpRandom) end
     return openingDraw
 end
 

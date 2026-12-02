@@ -68,7 +68,7 @@ function M.prepareRewards(run)
     end
     -- AbstractDungeon selects every identity before upgrade rolls. Even the
     -- first act's zero chance spends a float; rares never spend one.
-    local chance=Acts.get(run.act or 1).upgradeChance
+    local chance=Acts.rewardUpgradeChance(run.act or 1,run.ascension)
     local upgrades={}
     for i,c in ipairs(choices) do
         upgrades[i]=c.rarity~='rare' and R.randomBooleanChance(rng,chance) or false

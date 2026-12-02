@@ -9,6 +9,7 @@ local RelicRewards=require('abyss_relic_rewards')
 local EventCombat=require('abyss_event_combat')
 local EmeraldRewards=require('abyss_emerald_rewards')
 local RelicHooks = require('abyss_relic_hooks')
+local Acts = require('abyss_acts')
 
 local M = {}
 
@@ -100,6 +101,7 @@ function M.install(Run, shared)
             assert(type(gold) == "number", "unknown encounter reward tier")
             if allEscaped then gold = 0 end
         end
+        if run.encounterTier=='boss' then gold=Acts.bossGold(gold,run.ascension) end
         gold=GoldRewards.offerAmount(gold,run)
         return gold, goldStream, nextGoldRng
     end
