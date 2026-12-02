@@ -103,4 +103,4 @@ export function bindPageMaterials(indices,occupied,templates){
   return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:part(rewardBagTemplate),powerTip:part(powerTipTemplate),relicShape:part(relicShapeTemplate),
     roomScenery:Object.fromEntries(nodeRoomSceneryNames.map(name=>[name,part(name)]))};
 }
-export const pageMaterialBindingSource=materials=>'-- Candidate-local passive page materials.\nreturn '+toLua(materials??{groups:false})+'\n';
+export const pageMaterialBindingSource=materials=>'-- Candidate-local passive page materials.\nreturn '+toLua({enabled:!!materials,...(materials??{groups:false})})+'\n';

@@ -8,6 +8,9 @@ export const generatedModules = [deckBrowserBindingModule, 'abyss_chapter_battle
 // Legacy LCG is superseded by the StS RNG modules. Keep its source/tests;
 // check:platform-load proves no production import references this exclusion.
 export const excludedProductionModules = ['abyss_random'];
+// S1-06b will package these modules together with their runtime callers.
+export const stagedPageMaterialModules = ['abyss_material_mount', 'abyss_node_ui_materials', 'abyss_node_ui_scenery',
+  'abyss_power_tip_material', 'abyss_relic_shapes', 'abyss_reward_material', 'abyss_title_material'];
 
 export function nativeUiVariables() {
   return [
@@ -20,7 +23,7 @@ export function nativeUiVariables() {
 
 export function candidateScriptFiles(sourceDirectory = 'src/lua', generatedDirectory = 'build/lua', generated = generatedModules) {
   const files = readdirSync(sourceDirectory, { withFileTypes: true })
-    .filter(entry => entry.isFile() && entry.name.endsWith('.lua') && !excludedProductionModules.includes(basename(entry.name, '.lua')))
+    .filter(entry => entry.isFile() && entry.name.endsWith('.lua') && ![...excludedProductionModules, ...stagedPageMaterialModules].includes(basename(entry.name, '.lua')))
     .map(entry => resolve(sourceDirectory, entry.name));
   for (const name of generated) {
     if (files.some(file => basename(file, '.lua') === name)) throw Error(`Duplicate game module: ${name}`);
