@@ -160,7 +160,7 @@ end
 function M.rowY(_,_,actor)return M.geometry(actor).y end
 function M.position(_,_,actor,nativeArtEnabled)
  local g=M.geometry(actor,nativeArtEnabled)
- return g.x,L.battleUnit.nameWidth,g.portrait,g.hitWidth,g.y
+ return g.x,L.battleUnit.nameWidth,g.portrait,g.hitWidth,g.y,g.hitX,g.hitY,g.hitHeight
 end
 local function fade(value,dt,speed)
  -- Exact decay preserves the [0,1] state domain for any legal frame delta.

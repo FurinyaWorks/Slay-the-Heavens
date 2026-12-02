@@ -60,7 +60,7 @@ test("aiming updates damage only when the pointed enemy changes and restores it 
     assert(body() ~= base, "changing target did not update Vulnerable damage")
     assert(ui.gesture.drawnTarget==2,'logical target changes before cosmetic endpoint easing')
     for _=1,20 do host:update(1/60)end
-    assert(panel:GetChild("dragLayer"):GetChild("reticle").x == e2.x)
+    assert(panel:GetChild("dragLayer"):GetChild("reticle").x == require('abyss_battle_enemy_view').geometry(battle.enemies[2]).hitX)
     event("dragLayer", "drag", 7, -285, 0)
     assert(body() == base and not card:GetChild("glow").visible, "leaving target retained stale damage")
     event("dragLayer", "up", 7, -285, 0)

@@ -55,8 +55,9 @@ local function aimedSecond()
     local host,ui,panel,event,tap,drain,openClose=setup()
     event("card1","down",7); openClose()
     local enemy=actorBox(panel,host.run.combat,1)
+    local hit=require('abyss_battle_enemy_view').geometry(host.run.combat.enemies[1])
     event("card2","down",7); event("card2","drag",7,enemy.x,enemy.y)
-    assert(ui.gesture and ui.gesture.slot==2 and reticle(panel).x==enemy.x)
+    assert(ui.gesture and ui.gesture.slot==2 and reticle(panel).x==hit.hitX)
     assert(not text(panel,2):find("↑",1,true))
     return host,ui,panel,event,tap,drain
 end
@@ -66,8 +67,8 @@ test("cancelled card1 Drag cannot change card2 preview or reticle with reused to
     local x,y=ui.gesture.x,ui.gesture.y
     local rx,ry=reticle(panel).x,reticle(panel).y
     local target=ui.gesture.drawnTarget
-    local first=actorBox(panel,host.run.combat,1)
-    assert(target==1 and rx==first.x and ry==first.y,"current reticle must belong to the real selected enemy")
+    local hit=require('abyss_battle_enemy_view').geometry(host.run.combat.enemies[1])
+    assert(target==1 and rx==hit.hitX and ry==hit.hitY,"current reticle must belong to the real selected enemy")
     local unchanged=freeze(host.run.combat)
     local enemy=actorBox(panel,host.run.combat,2)
     event("card1","drag",7,enemy.x,enemy.y)
@@ -122,14 +123,15 @@ test("own card and drag layer keep normal target-sensitive preview isolated by U
     assert(text(panel,slot):find("9↑",1,true),"own card preview did not apply Vulnerable")
     for i=1,#b.hand do if i~=slot then assert(text(panel,i)==unchanged[i],"target leaked into other card") end end
     local first=actorBox(panel,host.run.combat,1)
+    local firstHit=require('abyss_battle_enemy_view').geometry(b.enemies[1])
     event("dragLayer","drag",7,first.x,first.y)
     assert(text(panel,slot)==unchanged[slot],"target-sensitive preview must update before reticle animation completes")
     assert(ui.gesture.uid==uid and b.hand[slot].uid==uid and ui.gesture.drawnTarget==1,"retarget must preserve the selected UID and real actor target")
     -- The real card view interpolates an enemy-to-enemy retarget from its
     -- preceding endpoint. Advance exactly that source duration, not extra frames.
-    assert(reticle(panel).x~=first.x,"first retarget frame must not snap to the final actor endpoint")
+    assert(reticle(panel).x~=firstHit.hitX,"first retarget frame must not snap to the final actor endpoint")
     host:update(assert(require('abyss_theme').layout.cardDrag.aimRetarget))
-    assert(text(panel,slot)==unchanged[slot] and ui.gesture.uid==uid and ui.gesture.drawnTarget==1 and reticle(panel).x==first.x,
+    assert(text(panel,slot)==unchanged[slot] and ui.gesture.uid==uid and ui.gesture.drawnTarget==1 and reticle(panel).x==firstHit.hitX,
         "the same UID preview and reticle must reach the real target after its source retarget duration")
     local hp=b.enemies[2].hp
     -- Up changes target without a preceding final Drag.

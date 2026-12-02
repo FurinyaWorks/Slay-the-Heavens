@@ -30,7 +30,7 @@ local curled=EnemyView.geometry(guardian)
 assert(curled.hitHeight<upright.hitHeight,'posture must update hit geometry')
 
 for _,touchScreen in ipairs({false,true}) do
-    local host,_,_,event,tap=H.setup({'strike','strike'},{'acid_slime_s'},{
+    local host,ui,_,event,tap=H.setup({'strike','strike'},{'acid_slime_s'},{
         touchScreen=function()return touchScreen end
     })
     local battle=host.run.combat
@@ -41,6 +41,7 @@ for _,touchScreen in ipairs({false,true}) do
     event('enemy1','up',4,g.hitX+g.hitWidth/2+1,g.hitY)
     event('enemy1','click',4,g.hitX+g.hitWidth/2+1,g.hitY)
     assert(actor.hp==actor.maxHp and battle.energy==3,'outside click spent energy')
+    assert(ui.cardAim==nil,'outside release must clear stale card aim preview')
     event('enemy1','down',5,g.hitX+g.hitWidth/2-1,g.hitY)
     event('enemy1','up',5,g.hitX+g.hitWidth/2-1,g.hitY)
     event('enemy1','click',5,g.hitX+g.hitWidth/2-1,g.hitY)
@@ -80,4 +81,16 @@ drain()
 local resolved,untouched=table.unpack(host.run.combat.enemies)
 assert(host.run.potions[1]==nil and resolved.hp==math.max(0,hp-20) and untouched.hp==carrier.hp,
     'half-dead carrier must not swallow a valid overlapping potion target')
+do
+    local host,_,panel,event=H.setup({'strike'},{'gremlin_nob'},{touchScreen=function()return false end})
+    local battle=host.run.combat
+    local g=EnemyView.geometry(battle.enemies[1])
+    event('card1','down',8)
+    event('card1','drag',8,g.hitX,g.hitY)
+    local reticle=panel:GetChild('dragLayer'):GetChild('reticle')
+    assert(math.abs(reticle.x-g.hitX)<1e-6 and math.abs(reticle.y-g.hitY)<1e-6,
+        'drag reticle center must match offset enemy hitbox')
+    assert(math.abs(reticle.sizeDeltaX-g.hitWidth)<1e-6 and math.abs(reticle.sizeDeltaY-g.hitHeight)<1e-6,
+        'drag reticle size must match offset enemy hitbox')
+end
 print('enemy target geometry passed')

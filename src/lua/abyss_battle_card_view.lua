@@ -361,10 +361,14 @@ local function createDragAndAim(view, controls, state)
     -- STS TargetArrow 行为参考：箭头终点在换目标时平滑插值而非瞬移，
     -- 点链沿曲线持续流向目标，锁定时准星轻微收缩脉冲。只读 dragTarget 结果，不改输入规则。
     local aim = {phase = 1, lock = nil, target = nil}
+    local function aimEnemyBox(battle, target)
+        local px, _, portrait, hitWidth, py, hitX, hitY, hitHeight = enemyPosition(battle, target)
+        local ringW = hitWidth or (portrait + D.reticlePad)
+        return hitX or px, hitY or py or L.enemyRow.y, ringW, hitHeight or ringW
+    end
     local function aimEndpoint(g, target, enemy)
         if enemy then
-            local tx, _, portrait, _, ty = enemyPosition(g.battle, target)
-            ty = ty or L.enemyRow.y
+            local tx, ty, ringW, ringH = aimEnemyBox(g.battle, target)
             if aim.target ~= target then
                 -- 首次锁定直接落点；敌人之间切换从上次画出的终点出发插值。
                 aim.from = not (view.fastMode and touchSourceAim(g)) and (aim.target and aim.ex) and {aim.ex, aim.ey} or nil
@@ -376,19 +380,20 @@ local function createDragAndAim(view, controls, state)
                 tx, ty = aim.from[1]+(tx-aim.from[1])*e, aim.from[2]+(ty-aim.from[2])*e
             end
             aim.ex, aim.ey = tx, ty
-            return tx, ty, portrait + D.reticlePad
+            return tx, ty, ringW, ringH
         end
         -- 未锁定时终点紧贴手指，避免自由瞄准产生拖尾延迟。
         aim.target, aim.lock, aim.from, aim.ex, aim.ey = nil, nil, nil, nil, nil
-        return g.x, g.y, D.aimDot[2] * 2
+        local dot = D.aimDot[2] * 2
+        return g.x, g.y, dot, dot
     end
 
-    local function renderReticle(layer, aiming, ex, ey, ring, enemy)
+    local function renderReticle(layer, aiming, ex, ey, ringW, ringH, enemy)
         local reticle = layer:GetChild("reticle")
         -- Original targeting uses the arrow head and the creature's corner marks.
         reticle:SetVisible(aiming == true and Theme.presentationProfile~='official-assets-first')
         reticle:SetAnchoredPosition(ex, ey)
-        reticle:SetSizeDelta(ring, ring)
+        reticle:SetSizeDelta(ringW, ringH or ringW)
         tint(reticle, enemy and C.danger or C.textDim)
         -- 锁定脉冲：从 aimLockPulse 倍缩回 1（ease-out），之后极轻呼吸。
         local pulse = 1
@@ -406,9 +411,9 @@ local function createDragAndAim(view, controls, state)
         show('dragLayer',true);layer:GetChild('hit'):SetVisible(true);layer.disableCursorEventPassthrough=true
         layer:GetChild('line'):SetVisible(false);layer:GetChild('hint').text=''
         local enemy=target and potion.battle.enemies[target]
-        local ex,ey,ring=aimEndpoint(potion,target,enemy)
-        renderReticle(layer,aiming,ex,ey,ring,enemy)
-        local arrowY=Theme.presentationProfile=='official-assets-first' and ey or ey-(enemy and ring/2 or 0)
+        local ex,ey,ringW,ringH=aimEndpoint(potion,target,enemy)
+        renderReticle(layer,aiming,ex,ey,ringW,ringH,enemy)
+        local arrowY=Theme.presentationProfile=='official-assets-first' and ey or ey-(enemy and ringH/2 or 0)
         AimArrow.render(layer,aiming,potion.origin[1],potion.origin[2],ex,arrowY,enemy,tint,aim.phase,aim.lock)
         layer:SetAsLastSibling()
     end
@@ -440,10 +445,10 @@ local function createDragAndAim(view, controls, state)
             -- Card glow and reticle already say "release to play"; no caption over the card.
             layer:GetChild("hint").text = ""
             -- Dotted arc from the card's top edge to the reticle (or the bare pointer).
-            local ex, ey, ring = aimEndpoint(g, target, enemy)
-            renderReticle(layer, aiming, ex, ey, ring, enemy)
+            local ex, ey, ringW, ringH = aimEndpoint(g, target, enemy)
+            renderReticle(layer, aiming, ex, ey, ringW, ringH, enemy)
             local sx, sy = aimStart(g,x,y,h)
-            local fy = ey-(enemy and ring/2 or 0)
+            local fy = ey-(enemy and ringH/2 or 0)
             if Theme.presentationProfile=='official-assets-first' then fy=ey end
             AimArrow.render(layer, aiming, sx, sy, ex, fy, enemy, tint, aim.phase,aim.lock)
             layer:SetAsLastSibling()

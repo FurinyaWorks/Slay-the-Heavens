@@ -175,7 +175,10 @@ function M.install(owner, ownership, host, dependencies)
                         input.held = nil
                         if ended then retireAim(held)
                         elseif not (event and event.dragging) and dependencies.enemyReady(held) then
-                            if targetAt(event,held.battle,held.aimSlot)~=held.aimSlot then held.aimActor=nil end
+                            if targetAt(event,held.battle,held.aimSlot)~=held.aimSlot then
+                                held.aimActor=nil
+                                if owner.cardAim==held then owner.cardAim=nil;owner:render() end
+                            end
                             input.released = held
                         end
                     elseif ended and input.released and input.released.touch == touch then
