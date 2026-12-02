@@ -135,6 +135,9 @@ local function installActivation(owner,host,dependencies)
         else retireOrReuse(wasActive) end
     end
 end
+local function updateOrbs(host, dt)
+    if host.orbView then host.orbView:update(dt) end
+end
 -- Explicit ports preserve the approved implementation without a shared constructor closure.
 function M.install(owner, ownership, host, dependencies)
     installActivation(owner,host,dependencies)
@@ -291,6 +294,7 @@ function M.install(owner, ownership, host, dependencies)
         end
         dependencies.updateEnemyIntents(dt)
         self.feedback:update(dt)
+        updateOrbs(host, dt)
         if host.updateRewardBanner then host.updateRewardBanner(dt) end
         dependencies.updateEnemyNames(dt)
         updateRewardCards(dt)

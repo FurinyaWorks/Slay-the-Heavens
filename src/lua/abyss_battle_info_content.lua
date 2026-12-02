@@ -102,6 +102,19 @@ local function actorIdentity(run,battle,actor)
     return actor.name or '旅行者',C.gold
 end
 
+local function orbCopy(ball, all)
+    local p, e = number(ball.passive), number(ball.evoke)
+    if ball.kind == "lightning" then
+        local who = all and "所有敌人" or "随机敌人"
+        return "回合结束对" .. who .. "造成 " .. p .. " 点伤害。", "对" .. who .. "造成 " .. e .. " 点伤害。"
+    elseif ball.kind == "frost" then
+        return "回合结束获得 " .. p .. " 点格挡。", "获得 " .. e .. " 点格挡。"
+    elseif ball.kind == "dark" then
+        return "回合结束储伤 +" .. p .. "（当前储伤 " .. e .. "）。", "对生命最低的敌人造成 " .. e .. " 点伤害。"
+    end
+    return "回合开始获得 1 点能量（不受集中影响）。", "获得 2 点能量（不受集中影响）。"
+end
+
 -- Fixed presentation dependencies stay with the existing battle description helpers.
 function M.new(self, describe)
     local function projectedIntent(battle,index)
@@ -204,10 +217,35 @@ function M.new(self, describe)
         end
     end
 
+    local function orbCard(card, battle, info)
+        if not battle.orbs or not info.slot or info.slot < 1 or info.slot > battle.orbs.slots then return end
+        local view = require("abyss_orbs").view(battle)
+        local ball = view.balls[info.slot]
+        card.hp = nil
+        if not ball then
+            card.title = info.slot .. " 号 · 空球位"
+            card.tag = info.slot == 1 and "最右侧" or "空球位"
+            card.subtitle = "球位 " .. info.slot .. "/" .. view.slots .. " · 集中 " .. number(view.focus)
+            card.sections[1] = {rows = {{name = "空充能球位", text = "可容纳 1 颗充能球；满位充能时，最右侧 1 号球位最先被唤起。",
+                colour = C.textDim, icon = Theme.icon.cardArt.power}}}
+            return card
+        end
+        local all = ball.kind == "lightning" and (battle.player.statuses.electrodynamics or 0) > 0
+        local pText, eText = orbCopy(ball, all)
+        card.title = info.slot .. " 号 · " .. describe.orbNames[ball.kind]
+        card.tag = info.slot == 1 and "下一唤起" or "充能球"
+        card.subtitle = (info.slot == 1 and "最右侧 1 号球位 · 下一次唤起优先触发 · " or "球位 " .. info.slot .. "/" .. view.slots .. " · ") .. "集中 " .. number(view.focus)
+        card.sections[1] = {rows = {
+            {name = "被动", text = pText, colour = C.goldBright, icon = Theme.icon.cardArt.power},
+            {name = "唤起", text = eText, colour = C.gold, icon = Theme.icon.cardArt.power},
+        }}
+        return card
+    end
+
     local function orbResources(card, battle)
         if battle.orbs and (self.run and self.run.character == "defect" or battle.orbs.slots > 0 or #battle.orbs.balls > 0) then
             local view = require("abyss_orbs").view(battle)
-            local rows = {{name = "球位 " .. #view.balls .. " / " .. view.slots, text = "左侧序号最先被唤起；集中 " .. number(view.focus) .. "。",
+            local rows = {{name = "球位 " .. #view.balls .. " / " .. view.slots, text = "最右侧 1 号最先被唤起；集中 " .. number(view.focus) .. "。",
                 colour = C.gold, icon = Theme.icon.cardArt.power}}
             for i, ball in ipairs(view.balls) do
                 local passive = ball.kind == "dark" and "储伤增长 " or ball.kind == "frost" and "格挡 " or ball.kind == "plasma" and "能量 " or "伤害 "
@@ -279,14 +317,23 @@ function M.new(self, describe)
         return #rows > 0 and rows or nil
     end
 
+    local function specialCard(card, data, presentation, battle, info, actor)
+        if info.kind == "intent" then return intentCard(card, battle, info), true end
+        if info.kind == "orb" then return orbCard(card, battle, info), true end
+        if info.kind == "card" or info.kind == "potion" or info.kind == "rewardCard" then
+            return keywordCard(card, data, presentation, battle, info, actor), true
+        end
+        return nil, false
+    end
+
     return function(data, presentation, battle, info, actor)
         local entries = Combat.statusView(actor)
         if info.powerTips or info.kind == "powerTips" then return powerRows(entries, battle, info, actor) end
         local title,accent = actorIdentity(self.run,battle,actor)
         local card = {title = title, tag = "当前状态", accent = accent,
             hp = actor.hp, maxHp = actor.maxHp, block = actor.block, sections = {}}
-        if info.kind == "intent" then return intentCard(card, battle, info) end
-        if info.kind == "card" or info.kind == "potion" or info.kind=='rewardCard' then return keywordCard(card, data, presentation, battle, info, actor) end
+        local special, handled = specialCard(card, data, presentation, battle, info, actor)
+        if handled then return special end
         card.actorDetail = true
         entries = selectedEntries(entries, info)
         if not entries then return end

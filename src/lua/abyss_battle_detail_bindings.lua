@@ -93,6 +93,16 @@ local function bindTraveler(owner, host, dependencies, control, describe, shared
     return handlers
 end
 
+local function bindOrbControls(owner, dependencies, bindHelp)
+    local orbArc = dependencies.child("hero"):GetChild("orbArc")
+    if not orbArc then return end
+    for slot = 1, 10 do
+        local index = slot
+        local orb = orbArc:GetChild("orb" .. slot)
+        if orb then bindHelp(orb:GetChild("hit"), function() return owner:orbHelpSpec(index) end, true) end
+    end
+end
+
 -- Explicit ports preserve the approved implementation without a shared constructor closure.
 function M.install(owner, _ownership, host, dependencies)
     local function statusActorAt(slot)
@@ -361,6 +371,7 @@ function M.install(owner, _ownership, host, dependencies)
             bindHelp(dependencies.child("potionHelp"..slot),function() return owner:potionHelpSpec(index) end,false)
             bindHelp(dependencies.child("potion"..slot),function() return owner:potionHelpSpec(index) end,false)
         end
+        bindOrbControls(owner, dependencies, bindHelp)
     end
     local bound=setmetatable({}, {__mode="k"})
     local function bindEnemyDetailControls(screenSlot,box)

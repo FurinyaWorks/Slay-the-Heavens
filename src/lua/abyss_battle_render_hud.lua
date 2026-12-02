@@ -37,6 +37,11 @@ local function renderEnergyChrome(icon,charged,tint)
     for name,tone in pairs(palette)do tint(chrome:GetChild(name),tone)end
     energyChromeStates[icon]=charged
 end
+local function renderOrbs(host, owner, frame)
+    if not host.orbView then return end
+    local show = owner.active == true and frame.fighting == true and not (owner.feedback and owner.feedback.deaths and owner.feedback.deaths.player)
+    host.orbView:render(show and frame.battle or nil, show, frame.run and frame.run.combat)
+end
 -- Explicit ports preserve the approved implementation without a shared constructor closure.
 function M.install(owner, _ownership, host, dependencies)
     local R = L.rewardPick
@@ -244,6 +249,7 @@ function M.install(owner, _ownership, host, dependencies)
                 name:SetVisible(L.battleUnit.heroNameLine>0)
             end
         end
+        renderOrbs(host, owner, frame)
     end
     local function renderResult(frame)
         local run = frame.run

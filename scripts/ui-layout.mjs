@@ -42,6 +42,23 @@ function button(name, position, size, label, primary = false, fontSize = f.headi
   };
 }
 
+function orbArc() {
+  const slot = i => ({
+    name: `orb${i}`, kind: 'container', position: [0, 0], size: [48, 48], visible: false,
+    children: [
+      ...(i === 1 ? [{ ...picture('glow', 0, 0, 62, 62, im.glow, c.goldBright), opacity: 0.72, visible: false }] : []),
+      picture('ring', 0, 0, 46, 46, im.ring, c.line),
+      { ...picture('core', 0, 0, 34, 34, im.disc, c.panelSunken), visible: false },
+      { ...text('value', 0, -2, 56, l.nativeText.lineHeight, '', f.minimum, c.text), visible: false },
+      { ...hit(36, 36), visible: false },
+    ],
+  });
+  return {
+    name: 'orbArc', kind: 'container', position: [0, 0], size: [360, 220], visible: false,
+    children: Array.from({ length: 10 }, (_, i) => slot(i + 1)),
+  };
+}
+
 function unit(name, position, portrait, player = false) {
   const [bw, bh] = l.hpBar.size, bb = l.blockBadge;
   return { name, kind: 'container', position, size: [bw, 236], children: [
@@ -80,6 +97,7 @@ function unit(name, position, portrait, player = false) {
       { ...hit(l.intent.size * 3, l.intent.size + s.s), name: 'intentHit', position: [0, l.intent.offsetY] }] : []),
     // Tapping a portrait opens that unit's status details (enemies also take targets).
     hit(portrait, portrait),
+    ...(player ? [orbArc()] : []),
   ] };
 }
 
