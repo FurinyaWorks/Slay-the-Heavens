@@ -153,6 +153,12 @@ function M.new(stage,instantiate,destroy,binding,onOwned)
         stopped=false
         return true
     end
+    function factory.browserParts()
+        if not stopped and binding.browser and binding.browser[key] then return binding.browser[key],key end
+    end
+    function factory.createBrowserPart(parent,part)
+        if not stopped then return instantiate(part.templateIndex,parent,part.name) end
+    end
     if onOwned then onOwned(factory) end
     local ok,ready=pcall(function()
         for _,slot in ipairs(slots)do Roots.bind(slot.box,slot) end

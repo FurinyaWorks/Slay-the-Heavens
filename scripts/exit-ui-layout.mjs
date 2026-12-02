@@ -42,6 +42,16 @@ export function exitControls(theme = nativeTheme) {
       plate(`menuStroke${i + 1}`, [0, (1 - i) * v.lineStep, v.lineWidth, v.lineHeight], palette.ink));
   }
   const panel = l.panel, menu = theme.layout.runMenu;
+  const qualityOption = (name, label, x) => {
+    const size = [120, 48];
+    return { name, kind: 'container', position: [x, 0], size, children: [
+      { name: 'art', kind: 'container', size, children: [
+        text('label', [8, 0, 96, 44], label, f.body, c.text),
+        { ...text('selected', [-41, 0, 26, 44], '✓', f.body, c.goldBright), visible: false },
+      ] },
+      { name: 'hit', kind: 'cursorArea', size },
+    ] };
+  };
   return [
     { name: 'exitEntry', kind: 'container', size: [...theme.canvas.base], children: [
       entry,
@@ -76,6 +86,9 @@ export function exitControls(theme = nativeTheme) {
       plate('rule', menu.rule, c.goldDim),
       button('abandon', menu.abandon, '放弃本局'),
       { ...button('quit', menu.quit, '退出游戏'), visible: false },
+      { name: 'qualityPreference', kind: 'container', position: [0, 60], size: [376, 48], visible: false,
+        children: [qualityOption('A', '高', -128), qualityOption('B', '中', 0), qualityOption('C', '低', 128)] },
+      { ...text('qualityStatus', [0, 12, 440, 42], '', f.small, c.textMuted), visible: false },
       text('dismissHint', menu.dismissHint, '点空白处继续游戏', f.small, c.textMuted),
     ] },
   ];

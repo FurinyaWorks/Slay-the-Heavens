@@ -187,7 +187,11 @@ elseif mode=='route-menu' then
    assert(blocker.listeners.click(drag) and host.menuOpen)
    drag.dragging=false
    assert(blocker.listeners.click(drag) and host.menuOpen,'trailing click revived a rejected outside drag')
-   H.click(picture,'/runMenu/blocker',14,-290,-150)
+   H.click(picture,'/runMenu/catch',25)
+   assert(host.menuOpen and host.routeOpen,'interior Settings touch dismissed the modal')
+   local outer=picture.at('/runMenu/blocker')
+   local inner=picture.at('/runMenu/catch')
+   H.click(picture,'/runMenu/blocker',14,-(outer.w+inner.w)/4,0)
    assert(host.routeOpen and host.exitOpen and not host.menuOpen,'menu dismissal did not reveal its map caller')
    H.click(picture,'/mapPanel/mapRoute/hit',15)
    originalRoom()

@@ -71,12 +71,40 @@ local function compact(menu,routeEnabled,mainEnabled)
         c:SetSizeDelta(R.panel[3]-inset,R.panel[4]-gap-inset)
     end
 end
+local function paintQuality(self,menu)
+    local quality=self.visualQuality
+    local picker=menu:GetChild('qualityPreference')
+    if not picker then return end
+    picker:SetVisible(quality~=nil)
+    local status=menu:GetChild('qualityStatus')
+    status.text=quality and quality.pending and '操作结束后应用画质' or ''
+    status:SetVisible(status.text~='')
+    if not quality or not menu.visible then return end
+    local tier=quality.current or 'A'
+    for _,name in ipairs({'A','B','C'})do
+        local art=picker:GetChild(name):GetChild('art')
+        art:GetChild('selected'):SetVisible(tier==name)
+        art:GetChild('highlight'):SetVisible(tier==name)
+    end
+end
+local function officialSettings(self,menu)
+    local showMain=Navigation.minimalRunMenu(self)
+    local main=menu:GetChild('mainMenu')
+    main:SetVisible(showMain)
+    local hit=main:GetChild('hit')
+    local available=Navigation.canReturnToMainMenu(self)==true
+    hit.interactable,hit.raycastTarget=available,available
+    local resume=menu:GetChild('resume')
+    resume:SetAnchoredPosition(showMain and -108 or 0,-42)
+    menu:GetChild('quit'):SetVisible(not self.routeOpen)
+    paintQuality(self,menu)
+end
 local function showRunOptions(menu,show)
     for _,name in ipairs({'border','face','catch','title','resume','rule','abandon','dismissHint'}) do
         menu:GetChild(name):SetVisible(show)
     end
     local help=menu:GetChild('help')
-    if help then help:SetVisible(show)end
+    if help then help:SetVisible(show) end
     menu:GetChild('catch').raycastTarget=show
 end
 local function showQuality(menu,minimal,quality)
@@ -111,6 +139,7 @@ local function showQuality(menu,minimal,quality)
     end
 end
 function M.runMenu(self,menu,routeEnabled,quality)
+    if Theme.presentationProfile=='official-assets-first' then return officialSettings(self,menu) end
     local minimal=Navigation.minimalRunMenu(self)
     showRunOptions(menu,not minimal)
     if minimal then routeEnabled=false end
@@ -121,7 +150,7 @@ function M.runMenu(self,menu,routeEnabled,quality)
     local hit=main:GetChild('hit')
     local mainAvailable=Navigation.canReturnToMainMenu(self)==true
     hit.interactable,hit.raycastTarget=mainAvailable,mainAvailable
-    menu:GetChild('quit'):SetVisible(mainEnabled and not minimal)
+    menu:GetChild('quit'):SetVisible(mainEnabled)
     for _,state in ipairs({'normal','hover','pressed','disabled'})do
         menu:GetChild('abandon'):GetChild('hit'):GetChild(state):GetChild('label').text=hasRun and '放弃本局' or '退出游戏'
     end

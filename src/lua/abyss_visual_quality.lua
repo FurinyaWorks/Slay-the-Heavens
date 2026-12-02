@@ -13,13 +13,14 @@ local function prepare(factory,tier)
     return call(factory,'release') and call(factory,'create',tier) and call(factory,'readback',tier)
 end
 
-function M.new(factory,canApply,onApplied)
-    return setmetatable({factory=factory,canApply=canApply,onApplied=onApplied},Owner)
+function M.new(factory,canApply,refresh)
+    return setmetatable({factory=factory,canApply=canApply,refresh=refresh},Owner)
 end
 
 function Owner:setPendingTier(tier)
     if not self.factory or self.switching or not tiers[tier] then return false end
     self.pending=tier~=self.current and tier or nil
+    self.settingsRequest=nil
     return true
 end
 
@@ -42,7 +43,7 @@ function Owner:applyPending()
     self.switching=true
     local applied=self:switch(tier)
     self.switching=false
-    if applied then self.pending=nil end
+    self.pending,self.settingsRequest=nil,nil
     return applied
 end
 
@@ -51,7 +52,14 @@ function Owner:applyTier(tier)
     if not self.pending then return true end
     if self.canApply and not self.canApply(false) then return false end
     if not self:applyPending() then return false end
-    if self.onApplied then self.onApplied() end
+    if self.refresh then self.refresh() end
+    return true
+end
+
+function Owner:select(tier)
+    if not self:setPendingTier(tier) then return false end
+    self.settingsRequest=self.pending~=nil
+    if self.refresh then self.refresh() end
     return true
 end
 
@@ -76,20 +84,40 @@ function Owner:guardRefresh(refresh)
     end
 end
 
-function Owner:abandon()
-    if self.factory then self.factory.abandon() end
-    self.factory,self.canApply,self.onApplied,self.pending=nil,nil,nil,nil
+function Owner:afterUpdate(update)
+    return function(...)
+        local ok,reason=update(...)
+        if ok~=false and self.pending and self.settingsRequest and not self.switching and self.canApply(false) then
+            self.refresh()
+        end
+        return ok,reason
+    end
 end
 
-local function quiescent(battle)
-    return not (battle.busy or battle.gesture or battle.carry or battle.potionAim or battle.cardAim)
+function Owner:abandon()
+    if self.factory then self.factory.abandon() end
+    self.factory,self.canApply,self.refresh,self.pending=nil,nil,nil,nil
+end
+
+local function combatQuiescent(run)
+    if not run or run.phase~='combat' then return true end
+    local combat=run.combat
+    return not (combat.actionQueue or combat.pendingChoice or combat.pendingPlay or combat.pendingScry
+        or combat.pendingHandChoice or combat.pendingPileChoice or combat.pendingDiscard
+        or combat.cardActions or combat.queuedCards or combat.resolvingCard or combat.resolvingEffects)
+end
+
+local function quiescent(self)
+    local ui=self.battleUI
+    return not (ui.busy or ui.acting or ui.gesture or ui.carry or ui.potionAim or ui.cardAim)
+        and combatQuiescent(self.run)
 end
 
 local function safe(self,boundary)
     if self.disabled or self.starting or self.settlementBusy or self.settlementRequested then return false end
     if self.characterOpen or self.deckUI.visible or self.potionUI.visible then return false end
-    if not quiescent(self.battleUI) then return false end
-    return boundary or self.exitOpen or self.mode=='menu'
+    if not quiescent(self) then return false end
+    return boundary or self.exitOpen or self.mode=='menu' or self.visualQuality.settingsRequest
 end
 
 function M.install(self,platform)

@@ -1,6 +1,7 @@
 -- Read-only card roots belong to the browser, with a lifetime independent of pages.
 local Pointer = require('abyss_pointer_input')
 local CardDisplay = require('abyss_card_display')
+local CardSkin = require('abyss_card_skin')
 local Combat = require('abyss_combat')
 local Theme = require('abyss_theme')
 local RoundedButton = require('abyss_rounded_button')
@@ -125,6 +126,7 @@ local function create(pool,job)
     pool.incomplete=entry
     root:SetVisible(false)
     entry.face=assert(root:GetChild('face'),'missing browser face')
+    if job.tier then CardSkin.bindBrowserTier(entry.face,job.tier) end
     entry.art=assert(entry.face:GetChild('art'),'missing browser artwork')
     entry.hit=assert(root:GetChild('hit'),'missing browser hit area')
     entry.hit.raycastTarget=false
@@ -139,11 +141,12 @@ local function create(pool,job)
     end
 end
 
-local function mountPart(pool,entry,part)
+local function mountPart(pool,entry,part,job)
     local mount=entry.root
     for _,name in ipairs(part.path)do mount=assert(mount:GetChild(name),'missing deck browser mount '..name) end
+    local createPart=job.tier and pool.quality.createBrowserPart or pool.factory.create
     entry.mounting=true
-    entry.parts[part.name]=assert(pool.factory.create(mount,part),'deck browser chunk creation failed')
+    entry.parts[part.role or part.name]=assert(createPart(mount,part),'deck browser chunk creation failed')
     entry.mounting=nil
     entry.nextPart=entry.nextPart+1
 end
@@ -263,9 +266,9 @@ local function prepare(pool,job)
         return -- Template creation is an independent budgeted operation.
     end
     assert(entryAlive(entry),'deck browser entry was destroyed')
-    local part=pool.factory.parts and pool.factory.parts[entry.nextPart]
+    local part=job.parts and job.parts[entry.nextPart]
     if part then
-        mountPart(pool,entry,part)
+        mountPart(pool,entry,part,job)
         return
     end
     local model=job.models[i]
@@ -292,7 +295,7 @@ local function prepare(pool,job)
 end
 
 function M.new(container,factory,platform,click,startY,model,paint,pick)
-    local pool={container=container,factory=factory,pointerBlocked=platform.pointerBlocked,
+    local pool={container=container,factory=factory,quality=platform.visualQualityFactory,pointerBlocked=platform.pointerBlocked,
         cursor=platform.cursorEvents or {},click=click,startY=startY,model=model,paint=paint,pick=pick,entries={},retired={},revision=0,changing=0}
     function pool:cancel()
         self.revision=self.revision+1
@@ -324,7 +327,19 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
         if incomplete then retire(self,incomplete) end
         for _,entry in ipairs(entries) do retire(self,entry) end
     end
+    local function syncQuality()
+        local quality=pool.quality
+        if not quality or not quality.browserParts then return end
+        local parts,tier=quality.browserParts()
+        if pool.qualityParts~=parts then
+            pool:release()
+            pool.qualityParts=parts
+        end
+        return parts,tier
+    end
     function pool:request(cards)
+        if self.dead then return end
+        local parts,tier=syncQuality()
         local revision=self:cancel()
         if self.revision~=revision or self.dead then return end
         retryRetired()
@@ -340,7 +355,7 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
             local prior=entry.model
             if prior and prior.instance.uid~=nil then priorModels[prior.instance.uid]=prior end
         end
-        self.job={cards=cards,models={},priorModels=priorModels,slots={},next=1,yielded=false,ready=#cards==0}
+        self.job={parts=parts or self.factory.parts,tier=tier,cards=cards,models={},priorModels=priorModels,slots={},next=1,yielded=false,ready=#cards==0}
     end
     function pool:step()
         local job=self.job

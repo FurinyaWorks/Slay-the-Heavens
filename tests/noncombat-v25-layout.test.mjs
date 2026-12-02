@@ -171,7 +171,7 @@ test('official host uses direct inventory actions, read-only relic details and e
    [['result','viewEasterEgg','hit'],...['start','continueRun','titleQuit','settle'].map(name=>[name,'hit'])]],
   ['exitPanel','2f839c0755387aa4131ff9a9b72f886bf516ab715385a78b937117ab4c0adaf5',
    ['cancel','confirm'].map(name=>[name,'hit'])],
-  ['runMenu','d18ff3b4edd0af091727ff52ee370c9db1d2628500c3424b02eb246ca53a04d1',
+  ['runMenu','62735741a6ab554260c09b0b97ac77d6b452bf28bf3e96a15b6863d4f391778d',
    ['resume','map','mainMenu','abandon','quit'].map(name=>[name,'hit'])],
  ]){
   const panel=child(stage,name);

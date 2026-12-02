@@ -6,7 +6,7 @@ import {applyV25MapLayout} from './v25-map-layout.mjs';
 import {applyOfficialMapReturnControls} from './official-map-return-controls.mjs';
 import {applyV25RewardLayout,styleMerchant,styleEvent} from './v25-node-layout.mjs';
 import {officialRunChrome} from './official-battle-hud.mjs';
-import {roundedActionStates,roundedFramedButton,roundedPresetButton} from './native-rounded-button.mjs';
+import {roundedButtonMaterial,roundedActionStates,roundedFramedButton,roundedPresetButton} from './native-rounded-button.mjs';
 import {monsterActorTierNames,monsterActorTemplateName} from './monster-art.mjs';
 import {applyStsRewardRows} from './sts-reward-row-layout.mjs';
 
@@ -70,7 +70,7 @@ function roundRunActions(host,theme){
   choicePanel:{before:'secondary',after:'secondary',confirm:'primary',
    ...(theme.layout.combatChoice.viewport&&{option1:'secondary',option2:'secondary'})},
   relicPanel:{close:'secondary',previous:'secondary',next:'secondary'},
-  runMenu:{resume:'primary',map:'secondary',abandon:'danger',quit:'danger'},
+  runMenu:{resume:'primary',mainMenu:'secondary',map:'secondary',abandon:'danger',quit:'secondary'},
   exitPanel:{cancel:'secondary',confirm:'danger'},
  };
  for(const [panel,actions] of Object.entries(panels))for(const [name,role] of Object.entries(actions)){
@@ -99,6 +99,16 @@ function roundRunActions(host,theme){
   button.children.splice(button.children.indexOf(required(button,'label')),0,face);
  }
 }
+function composeSettings(host,theme){
+ const picker=required(required(host,'runMenu'),'qualityPreference');
+ const c=theme.color,options={material:theme.officialAssets.actionButton,images:theme.image};
+ for(const option of parts(picker)){
+  const art=required(option,'art');
+  const highlight=roundedButtonMaterial('highlight',option.size,[c.goldBright,c.buttonPressedFill],options);
+  highlight.visible=false;
+  art.children.unshift(roundedButtonMaterial('roundedButton',option.size,[c.line,c.panelRaised],options),highlight);
+ }
+}
 function roundBattleActions(battle,theme){
  const popup=required(required(battle,'potionHelp'),'potionPopup');
  roundedPresetButton(required(popup,'use'),theme,'primary');
@@ -123,6 +133,7 @@ export function composeOfficialRun(tree,theme){
   applyV25MapLayout(tree,theme);
   applyOfficialMapReturnControls(required(stage(tree),'mapPanel'),required(stage(tree),'combatRewards'),theme);
   roundRunActions(stage(tree),theme);
+  composeSettings(stage(tree),theme);
  }
  if(kind!=='template'){
   applyV25RewardLayout(tree,theme);

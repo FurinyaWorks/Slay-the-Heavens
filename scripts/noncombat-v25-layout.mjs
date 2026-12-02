@@ -6,19 +6,27 @@ import {stylePageReveal} from './cinematic-ui-layout.mjs';
 import {applyV25MenuLayout} from './v25-menu-layout.mjs';
 import {applyV25CharacterLayout} from './v25-character-layout.mjs';
 import {constellationGeometry} from './constellation-geometry.mjs';
-import {characterSelectionComposition,styleCharacterFlag} from './character-selection-composition.mjs';
+import {characterSelectionComposition} from './character-selection-composition.mjs';
 const parts=n=>n?.controls??n?.children??[];
 const child=(n,name)=>parts(n).find(c=>c.name===name);
 function positionRunMenu(panel,theme){
- const layout=theme.layout.runMenu;
- for(const name of ['map','mainMenu','rule','abandon','quit','dismissHint']){
-  child(panel,name).position=layout[name].slice(0,2);
- }
+ const frames={title:[0,116,420,46],resume:[-108,-42,180,60],mainMenu:[108,-42,180,60],
+  rule:[0,-80,400,2],quit:[0,-114,152,48]};
  for(const name of ['border','face','catch']){
   const part=child(panel,name),inset=name==='face'?theme.space.border*2:0;
-  part.position=layout.panel.slice(0,2);
-  part.size=layout.panel.slice(2).map(value=>value-inset);
+  part.position=[0,0];part.size=[496-inset,308-inset];
  }
+ for(const [name,frame] of Object.entries(frames)){
+  const part=child(panel,name);part.position=frame.slice(0,2);part.size=frame.slice(2);
+  const hit=child(part,'hit');
+  if(!hit)continue;
+  hit.size=part.size;
+  for(const state of parts(hit)){
+   state.size=part.size;child(state,'label').size=[part.size[0]-20,part.size[1]-8];
+  }
+ }
+ child(panel,'title').text.content='设置';
+ for(const name of ['map','abandon','dismissHint'])child(panel,name).visible=false;
 }
 
 export function applyOfficialNoncombatLayout(layout,theme){
@@ -53,15 +61,6 @@ export function applyOfficialNoncombatLayout(layout,theme){
  child(child(panel,'details'),'portraitNote').visible=false;
  panel.children=panel.children.filter(n=>n.name!=='lumineSelectionBackground');
  characterSelectionComposition(panel,theme);
- const exit=child(child(stage,'runMenu'),'mainMenu');
- exit.size=[180,60];child(exit,'hit').size=[180,60];
- for(const state of parts(child(exit,'hit'))){
-  state.size=[180,60];
-  const label=child(state,'label');
-  label.text.content='退出游戏';label.size=[160,52];
-  label.text.colour=state.name==='disabled'?theme.color.textMuted:theme.officialAssets.buttonInk;
- }
- styleCharacterFlag(exit,'cancel',theme);
  const roots=parts(stage);
  const legacy=child(stage,'prologuePanel');
  if(legacy)roots.splice(roots.indexOf(legacy),1);

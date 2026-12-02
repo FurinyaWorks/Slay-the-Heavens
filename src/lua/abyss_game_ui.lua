@@ -178,7 +178,6 @@ function M.new(root, data, presentation, clickEvent, platform)
     -- the deck gate so it stays read-only for battle, map, camp and chest.
     self.openRelics = Overlays.openRelics(self,inputCovered,platform)
     self.closeDeck = Overlays.closeDeck(self)
-
     local menuView = MenuView.new(self,menu,data,platform)
     if root:GetChild('victoryEasterEgg') then
         self.easterEgg=VictoryEgg.new(root,{canOpen=function()
@@ -236,6 +235,7 @@ function M.new(root, data, presentation, clickEvent, platform)
     owner.requestSettlement = RunFlow.requestSettlement(self,platform,neowHistory,owner)
     self.resize = Lifecycle.resize(self,owner)
     self.update = Lifecycle.update(self,platform,openingCovered,bgm)
+    if visualQuality then self.update=visualQuality:afterUpdate(self.update) end
     self.disable = Lifecycle.disable(self,platform,characterPanel,owner)
     Input.installUtilities(self,child,clickEvent,inCombat,exitPanel,runMenu)
     local bindCommand = Input.bindCommand(platform,self,canManagePotions,clickEvent,owner)
