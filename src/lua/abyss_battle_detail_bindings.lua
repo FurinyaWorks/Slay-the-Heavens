@@ -104,7 +104,7 @@ local function bindOrbControls(owner, dependencies, bindHelp)
 end
 
 -- Explicit ports preserve the approved implementation without a shared constructor closure.
-function M.install(owner, _ownership, host, dependencies)
+function M.install(owner, ownership, host, dependencies)
     local function statusActorAt(slot)
         local battle=owner.run and owner.run.combat
         if not battle then return end
@@ -334,7 +334,13 @@ function M.install(owner, _ownership, host, dependencies)
             if Pointer.blocked(host.platform) or event and event.dragging then return end
             if owner:dismissEnemyHelp() then return true end
             if owner.powerTip and owner.powerTip.touch then return owner:closePowerTip() end
-            if owner.info and not owner.info.kind then dismissInfo(); return true end
+            if owner.info and not owner.info.kind then
+                -- Retire an end-turn press before native visibility can change.
+                local input = ownership.endTurnInput
+                if input then input.held, input.released = nil, nil end
+                dismissInfo()
+                return true
+            end
         end)
         dependencies.listen(info:GetChild("hit"),dismissInfo)
         -- A tap on the card itself turns to the next page; a single page closes like any tap.
