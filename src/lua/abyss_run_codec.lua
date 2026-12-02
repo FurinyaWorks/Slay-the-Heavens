@@ -5,13 +5,10 @@ local Encounters = require('abyss_encounter_queue')
 local Relics = require('abyss_relic_pool')
 local Pending = require('abyss_relic_pending')
 local M = {}
-
 local classes = {ironclad=true, defect=true}
 local profiles = {['full-source']=3, ['competition-two-act']=2}
 local streams = {'eventRng','miscRng','treasureRng','cardRng'}
 local fields = {'act','floor','hp','maxHp','gold','potions','relics','relicCounters','deck','elapsedSeconds'}
--- Mutable run-owned state that affects later rooms. Catalogs and room-local
--- objects are rebuilt from source data, never serialized.
 local continuation = {'nextDeckUid','roomGeneration','combatGeneration','seed','scoreStats','victories',
     'cardRarityOffset','unknown','bossInitialization','bossHistory','keys','endingUnlocked',
     'mapBirthAct','mapBirthContext','potionChanceModifier','shopPurgeCount','nodeFlow',
@@ -19,9 +16,21 @@ local continuation = {'nextDeckUid','roomGeneration','combatGeneration','seed','
 local function integer(value, minimum, maximum)
     return type(value)=='number' and value%1==0 and value>=minimum and value<=maximum
 end
-
 local function natural(value)
     return integer(value,0,2147483647)
+end
+
+local function validateContinuation(state)
+    assert(natural(state.nextDeckUid) and natural(state.roomGeneration) and natural(state.seed) and natural(state.victories))
+    assert(integer(state.cardRarityOffset,-40,5))
+    for _, key in ipairs({'combatGeneration','shopPurgeCount','shopRemoveCount','shopRelicRewardSerial','masterMaxOrbs'}) do
+        assert(state[key]==nil or natural(state[key]))
+    end
+    for _, key in ipairs({'scoreStats','unknown','keys','bossInitialization'}) do assert(type(state[key])=='table') end
+    for key, kind in pairs({bossHistory='table',mapBirthContext='table',nodeFlow='table',endingUnlocked='boolean',
+        neowStatus='string',neowHistorySource='string'}) do assert(state[key]==nil or type(state[key])==kind) end
+    assert(state.mapBirthAct==nil or integer(state.mapBirthAct,1,3))
+    assert(state.potionChanceModifier==nil or integer(state.potionChanceModifier,-2147483648,2147483647))
 end
 
 local function validIdentity(p)
@@ -30,7 +39,6 @@ local function validIdentity(p)
         and integer(p.ascension,0,14) and type(p.seed)=='string'
         and (p.seedSource=='player' or p.seedSource=='generated')
 end
-
 local function items(list, predicate, bound)
     if type(list)~='table' then return false end
     for k,v in pairs(list) do
@@ -42,7 +50,6 @@ end
 local function id(value)
     return type(value)=='string' and value~=''
 end
-
 local function card(value)
     return type(value)=='table' and id(value.cardId) and natural(value.uid)
         and type(value.upgraded)=='boolean' and (value.upgrades==nil or natural(value.upgrades))
@@ -82,6 +89,7 @@ local function safeBoundary(run,map)
         and (not run.nodeFlow or run.nodeFlow.complete) and map.runSeed==run.runSeed and (map.act or 1)==run.act
 end
 function M.capture(run,map)
+    if next(run.pendingCombatRewards or {}) then return nil,'pending_rewards' end
     if not safeBoundary(run,map) then return nil end
     local p = {schemaVersion=1, campaignProfile=run.campaignProfile, character=run.character,
         ascension=run.ascension or 0, seed=run.runSeed, seedSource=run.seedSource or 'generated',
@@ -121,8 +129,7 @@ function M.restore(data,p)
     run.ascension,run.seedSource,run.potionSlots = p.ascension,p.seedSource,p.potionSlots
     for _, key in ipairs(fields) do run[key] = p[key] end
     local state = p.continuation
-    assert(natural(state.nextDeckUid) and natural(state.roomGeneration) and natural(state.seed))
-    assert(type(state.scoreStats)=='table' and type(state.unknown)=='table' and type(state.keys)=='table')
+    validateContinuation(state)
     for _, key in ipairs(continuation) do
         if state[key]~=nil then run[key] = state[key] end
     end
@@ -132,7 +139,7 @@ function M.restore(data,p)
         run.shopRng[name] = Random.restore(rng)
     end
     run.encounters = Encounters.restore(state.encounters)
-    assert(run.encounters.act==run.act and run.encounters.rawSeed==run.runSeed)
+    assert((run.encounters.act or 1)==run.act and run.encounters.rawSeed==run.runSeed)
     if run.relicPool then run.relicPool = Relics.restore(state.relicPool,run.relicPool.catalog) end
     return run,restoreMap(run,p.mapState)
 end

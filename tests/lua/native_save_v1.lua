@@ -30,9 +30,10 @@ local function checkpoint(class,act)
         run.nodeFlow={floor=floor,complete=true,roomKind='boss_treasure',result='boss_treasure_complete'}
         assert(Run.advanceAct(run))
     end
-    local map=Map.generate(run.data,run.runSeed,act,assert(Run.mapContext(run)))
+    local map=Map.generate(run.data,run.runSeed,act,assert(Run.freezeMapContext(run)))
     for _=1,12 do assert(Map.choose(map,Map.available(map)[1].id)) end
     run.floor,run.hp,run.gold,run.elapsedSeconds,run.roomGeneration=map.floor,43,287,1462.375,29
+    run.cardRarityOffset,run.combatGeneration=-9,7
     run.maxHp=run.maxHp+7
     run.seedSource,run.ascension=class=='ironclad' and 'player' or 'generated',act==2 and 7 or 14
     run.potionSlots,run.potions=3,{[1]='fire_potion',[3]='energy_potion'}
@@ -72,9 +73,9 @@ test('canonical wire and FNV-1a vectors',function()
     assert(Wire.encode({b=1,a=2})==Wire.encode({a=2,b=1}))
     assert(not pcall(Wire.decode,'t2:s1:ayn'))
 end)
-for act,class in ipairs({'ironclad','defect'}) do
-    test(class..' full cross-instance restore',function()
-        local run,map=checkpoint(class,act+1)
+for act,class in ipairs({'ironclad','ironclad','defect'}) do
+    test(class..' Act '..act..' full cross-instance restore',function()
+        local run,map=checkpoint(class,act)
         local written=writer.saveRunResume(run,map)
         assert(written.ok,written.reason)
         print('BYTES '..class..' Act '..run.act..' '..resume..' '..written.bytes)
@@ -82,7 +83,8 @@ for act,class in ipairs({'ironclad','defect'}) do
         assert(restored.ok,restored.reason)
         local copy=restored.run
         for _,key in ipairs({'deck','relics','relicCounters','potions','potionSlots','gold','hp','maxHp','act','floor',
-            'seedSource','runSeed','ascension','elapsedSeconds','shopRng','nextDeckUid','unknown','encounters','relicPool'}) do
+            'seedSource','runSeed','ascension','elapsedSeconds','shopRng','nextDeckUid','unknown','encounters','relicPool',
+            'cardRarityOffset','combatGeneration'}) do
             same(run[key],copy[key])
         end
         same(map,restored.map)
@@ -131,11 +133,19 @@ test('corruption and unsupported inputs fail closed',function()
         end
         slots[resume]=Wire.encode(p)
         local result=writer.restoreRunResume(Data)
-        assert(not result.ok and result.reason==reason,result.reason)
+        slots[resume]=original
+        assert(not result.ok and result.reason==reason,result.reason or 'invalid checkpoint restored')
     end
     rejected(function(p) p.gold=p.gold+1 end,'checksum_mismatch')
     rejected(function(p) p.schemaVersion=2 end,'unsupported_version',true)
     rejected(function(p) p.hp=nil end,'invalid_fields',true)
+    rejected(function(p) p.continuation.cardRarityOffset='bad' end,'invalid_checkpoint',true)
+    rejected(function(p) p.continuation.combatGeneration=0.5 end,'invalid_checkpoint',true)
+    rejected(function(p) p.continuation.seed='bad' end,'invalid_checkpoint',true)
+    rejected(function(p) p.rngCounters.eventRng.counter=0.5 end,'invalid_checkpoint',true)
+    rejected(function(p) p.rngCounters.shopRng.potion.counter='bad' end,'invalid_checkpoint',true)
+    rejected(function(p) p.act=1.5 end,'invalid_fields',true)
+    rejected(function(p) p.floor=-1 end,'invalid_fields',true)
     rejected(function(p) p.rngCounters.cardRng=nil end,'invalid_checkpoint',true)
     for _,class in ipairs({'silent','watcher'}) do
         rejected(function(p) p.character=class end,'invalid_fields',true)
@@ -157,6 +167,18 @@ test('unsafe combat and room phases preserve prior checkpoint',function()
     end
     fixtureRun.phase='map'
 end)
+test('pending combat rewards preserve prior checkpoint',function()
+    local saved={}
+    local store=Store.new(host(saved))
+    local run,map=checkpoint('ironclad',1)
+    assert(store.saveRunResume(run,map).ok)
+    local original=saved[resume]
+    run.phase,run.rewards='reward',{manualContinue=true,gold=8}
+    assert(Run.leaveCombatRewards(run))
+    local result=store.saveRunResume(run,map)
+    assert(result.reason=='pending_rewards',result.reason or 'checkpoint accepted with pending rewards')
+    assert(saved[resume]==original and Run.reopenCombatRewards(run) and run.rewards.gold==8)
+end)
 for _,outcome in ipairs({'victory','defeat','abandon'}) do
     test('clear at '..outcome,function()
         assert(writer.saveRunResume(fixtureRun,fixtureMap).ok)
@@ -171,6 +193,35 @@ for _,outcome in ipairs({'victory','defeat','abandon'}) do
             fixtureRun.phase='map'
         end
         assert(Store.new(host(slots)).restoreRunResume(Data).reason=='empty_slot')
+    end)
+end
+for _,outcome in ipairs({'victory','abandon'}) do
+    test('failed delete persists a tombstone at '..outcome,function()
+        local saved={}
+        local adapter=host(saved)
+        adapter.deleteSlot=function()
+            if outcome=='abandon' then error('delete unavailable') end
+            return false
+        end
+        local store=Store.new(adapter)
+        assert(store.saveRunResume(fixtureRun,fixtureMap).ok)
+        local cleared
+        if outcome=='abandon' then cleared=store.clearRunResume()
+        else
+            fixtureRun.phase=outcome
+            store.syncRun(fixtureRun,fixtureMap)
+            fixtureRun.phase='map'
+        end
+        local restored=Store.new(adapter).restoreRunResume(Data)
+        assert(restored.reason=='empty_slot',restored.reason or 'completed run restored')
+        assert(not cleared or cleared.ok)
+        local tombstone=Wire.decode(saved[resume])
+        assert(tombstone.cleared==true and tombstone.schemaVersion==1 and tombstone.deck==nil)
+        tombstone.checksum='00000000'
+        saved[resume]=Wire.encode(tombstone)
+        assert(Store.new(adapter).restoreRunResume(Data).reason=='checksum_mismatch')
+        assert(store.saveRunResume(fixtureRun,fixtureMap).ok)
+        assert(Store.new(adapter).restoreRunResume(Data).ok)
     end)
 end
 test('offline store is session local and failing host stays fail closed',function()

@@ -34,7 +34,7 @@ end
 local validators = {
     meta=function(p) return classes[p.activeClass] and integer(p.lastUpdated) and type(p.buildTag)=='string' end,
     progress=progress,
-    resume=Codec.valid,
+    resume=function(p) return p.cleared==true or Codec.valid(p) end,
 }
 
 local function validate(kind,p,writing)
@@ -99,21 +99,23 @@ function M.new(host)
     function store.readProgress() return read('progress') end
     function store.writeProgress(p) return write('progress',p) end
     function store.saveRunResume(run,map)
-        local called,p = pcall(Codec.capture,run,map)
-        if not called or not p then return failure('unsafe_checkpoint') end
+        local called,p,reason = pcall(Codec.capture,run,map)
+        if not called or not p then return failure(reason or 'unsafe_checkpoint') end
         return write('resume',p)
     end
     function store.restoreRunResume(data)
         local result = read('resume')
         if not result.ok then return result end
+        if result.value.cleared==true then return failure('empty_slot') end
         local called,run,map = pcall(Codec.restore,data,result.value)
         if not called then return failure('invalid_checkpoint') end
         return {ok=true,run=run,map=map}
     end
     function store.clearRunResume()
         local called,accepted = call('deleteSlot',slots.resume)
-        if not called or accepted~=true then return failure('delete_failed') end
-        return {ok=true}
+        if called and accepted==true then return {ok=true} end
+        local result = write('resume',{schemaVersion=1,cleared=true})
+        return result.ok and result or failure('delete_failed')
     end
     function store.beforeNodeEntry(run,map)
         if not offline then store.saveRunResume(run,map) end
@@ -129,7 +131,7 @@ function M.new(host)
         elseif phase=='map' then
             result = store.saveRunResume(run,map)
         end
-        if not result or result.ok or result.reason=='unsafe_checkpoint' then
+        if not result or result.ok or result.reason=='unsafe_checkpoint' or result.reason=='pending_rewards' then
             lastRun,lastFlow,lastRewards,lastPhase = run,flow,rewards,phase
         end
     end

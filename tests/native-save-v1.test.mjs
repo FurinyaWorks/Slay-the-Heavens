@@ -5,6 +5,6 @@ import { runLua } from '../scripts/test-lua.mjs';
 test('native v1 slot contracts, recovery, and deterministic continuation', () => {
   const result = runLua('tests/lua/native_save_v1.lua');
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /NATIVE_SAVE_V1 10 passed/);
-  assert.equal(result.stdout.match(/^BYTES .+ [1-9]\d*$/gm)?.length, 4);
+  assert.match(result.stdout, /NATIVE_SAVE_V1 14 passed/);
+  assert.equal(result.stdout.match(/^BYTES .+ [1-9]\d*$/gm)?.length, 5);
 });
