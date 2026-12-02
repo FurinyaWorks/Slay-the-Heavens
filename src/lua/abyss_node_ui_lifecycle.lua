@@ -308,7 +308,13 @@ function M.install(ctx)
         if not entry then return false, "unavailable_action" end
         if not entry.enabled then
             if entry.poor then ctx.merchant:react("poor") end
-            if entry.reason then self.notice, self.failed = entry.reason, true self:render() end
+            if entry.reason then
+                self.notice, self.failed = entry.reason, true
+                self:render()
+                if entry.poor and key:match('^shopView/potion%d+$') then
+                    ctx.shopSelection:previewUnaffordablePotion(key)
+                end
+            end
             return false, "unavailable_action"
         end
         return entry.handler()
