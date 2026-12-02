@@ -220,7 +220,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
     self.cardFlow=CardFlow.new(stage,platform,pileLayout)
     local function overlayActive()
         return self.busy or self.sweep ~= nil or self.dissolve ~= nil or self.cast ~= nil
-            or self.cardFlow:busy() or (turnNotice ~= nil and turnNotice.visible == true)
+            or self.cardFlow:busy() or vfx.live or (turnNotice ~= nil and turnNotice.visible == true)
     end
     local function syncOverlayActive()
         setActive(overlay, overlayActive())
