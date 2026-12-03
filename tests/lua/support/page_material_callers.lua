@@ -100,17 +100,22 @@ do
 end
 
 do
-    local ui,panel=node('camp','C')
+    local ui,panel,quality=node('camp','C')
     assert(ui:press('campView/forge'))
     local picker=panel:GetChild('pickerView')
     local grid=picker:GetChild('forgeFit')
     if not grid.items[0] then grid=picker:GetChild('forgeScroll') end
     local cell=assert(grid.items[0])
     local chrome=rootAt(cell,'stsReferenceChrome')
+    assert(chrome.name=='AbyssCardQualityCChrome')
+    assert(quality.stop() and quality.release() and quality.create('A') and quality.readback('A') and quality.resume())
+    ui:render()
+    assert(grid.items[0]==cell and not chrome.alive,'forge must repaint the reused cell after a tier change')
+    chrome=rootAt(cell,'stsReferenceChrome')
     assert(ui:press('pickerView/forgeScroll/card1'))
     assert(not chrome.alive,'retired forge list kept its chrome')
     local preview=rootAt(picker:GetChild('before'),'stsReferenceChrome')
-    assert(chrome.name=='AbyssCardQualityCChrome' and preview.name=='AbyssCardQualityCChrome')
+    assert(chrome.name=='AbyssCardQualityAChrome' and preview.name=='AbyssCardQualityAChrome')
     assert(ui:press('back'))
     assert(not preview.alive,'leaving the preview should free its fixed face')
     local late=grid.refreshCallback

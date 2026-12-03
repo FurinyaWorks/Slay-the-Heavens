@@ -280,7 +280,7 @@ function M.new(ctx)
             CardDisplay.clearNativeArt(box)
             binding.art = nil
         end
-        if changed then
+        if changed or ctx.materials and not ctx.materials:touch(box) then
             binding.definition,binding.inspection = ctx.fillCard(box, card.cardId, card.upgraded, {
                 instance = card, forgeCell = true, templateKind = 'attack', templateMaterials = true, deferNativeArt = true,
             })
