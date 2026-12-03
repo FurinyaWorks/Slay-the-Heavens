@@ -348,7 +348,7 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
         }
         receipt.readyCardArt={...readyArtRuntimeInventory(generated),imageTemplateIndex:readyTemplates.image.templateIndex,containerTemplateIndex:readyTemplates.group.templateIndex,
           ...(officialAssets?{halfImageTemplateIndex:readyTemplates.half.templateIndex}:{}),
-          enabled:true,inputs:readyArtSourceInputs(root,{officialAssets,includeDefect:officialAssets}).map(path=>fileRecord(join(root,path),root))};
+          enabled:true,inputs:readyArtSourceInputs(root,{officialAssets,includeDefect:officialAssets}).map(path=>{const {sha256,bytes}=fileRecord(join(root,path),root);return {path,sha256,bytes};})};
       }
       if(portraits||portraitFlags.cards||flags.menuBackground){
         if(!modules.has(portraitModule))throw Error('Portrait templates lack runtime module');

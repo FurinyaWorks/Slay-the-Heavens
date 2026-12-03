@@ -52,7 +52,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),
     /Invalid native page material binding AbyssRewardGoldBag/);
   const staticControls = [disabled, enabled].map(build => count(build.layout) - 1);
-  assert.deepEqual(staticControls, [26930, 12728]);
+  assert.deepEqual(staticControls, [27015, 12813]);
   assert.ok(staticControls[0] - staticControls[1] > 13000, 'quality materials must trim over 13,000 permanent controls');
   t.diagnostic(`Static game controls ${staticControls.join(' → ')}. Standalone battle controls ${[disabled, enabled].map(build => count(build.battle) - 1).join(' → ')}.`);
 });

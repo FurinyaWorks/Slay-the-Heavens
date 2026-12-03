@@ -17,7 +17,7 @@ end
 -- campaign/history input. Neither command creates or persists qualification.
 local function endingKeyEligible(run,key)
     if run.campaign~=true then return false,'campaign_unavailable' end
-    if Acts.isCompetition(run) then return false,'ending_unavailable' end
+    if Acts.isBounded(run) then return false,'ending_unavailable' end
     if run.act~=1 and run.act~=2 and run.act~=3 and run.act~=4 then return false,'invalid_act' end
     if run.endingUnlocked~=true then return false,'ending_history_required' end
     local keys=run.keys

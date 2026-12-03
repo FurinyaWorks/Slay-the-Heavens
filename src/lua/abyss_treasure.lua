@@ -172,7 +172,7 @@ function M.open(run,chest,reward)
    addItem(prepared,{kind='gold',amount=math.floor(gold+.5)})
   end
   local base=addRelic(run,prepared,tier,'base')
-  local endingAvailable=not Acts.isCompetition(run) and run.campaign==true and run.endingUnlocked==true
+  local endingAvailable=not Acts.isBounded(run) and run.campaign==true and run.endingUnlocked==true
   if endingAvailable then
    assert(type(run.keys)=='table' and type(run.keys.ruby)=='boolean' and type(run.keys.emerald)=='boolean'
     and type(run.keys.sapphire)=='boolean','invalid ending keys')
