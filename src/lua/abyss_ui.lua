@@ -163,11 +163,14 @@ local function presentationPage(page)
     require('abyss_card_art_runtime').setPresentationPage(page)
     if v25Textures then v25Textures:setPresentationPage(page)end
 end
-local function readNativePageLifecycle()
+local function readUiProfile()
     local uiProfile=require('abyss_ui_profile')
     assert(type(uiProfile)=='table' and uiProfile.schemaVersion==1 and type(uiProfile.nativePageLifecycle)=='boolean','invalid UI profile')
-    for key in pairs(uiProfile)do assert(key=='schemaVersion' or key=='nativePageLifecycle','unknown UI profile field '..tostring(key))end
-    return uiProfile.nativePageLifecycle
+    assert(uiProfile.ineffaCharacter==nil or type(uiProfile.ineffaCharacter)=='boolean','invalid UI profile')
+    for key in pairs(uiProfile)do
+        assert(key=='schemaVersion' or key=='nativePageLifecycle' or key=='ineffaCharacter','unknown UI profile field '..tostring(key))
+    end
+    return uiProfile.nativePageLifecycle,uiProfile.ineffaCharacter==true
 end
 local function traceEntry(phase,requestId,detail)
     print(string.format('ABYSS_ROOM_ENTRY phase=%s request=%s lua_clock_ms=%.3f detail=%s',
@@ -224,10 +227,10 @@ end
 local function admissionProfile()
     local ok,value=pcall(function()return game.IsTestPlay()end)
     local testPlay=ok and value==true
-    local lifecycle=readNativePageLifecycle()
+    local lifecycle,ineffaCharacter=readUiProfile()
     local build=require('abyss_narrative').build
     local alpha=type(build)=='table' and build.workKey=='alpha-test'
-    return (alpha or testPlay) and 'competition-candidate' or 'production',testPlay and traceEntry or nil,lifecycle
+    return (alpha or testPlay) and 'competition-candidate' or 'production',testPlay and traceEntry or nil,lifecycle,ineffaCharacter
 end
 local function deckBrowser(binding,instantiate,destroy)
     local index=binding.templateIndex
@@ -312,7 +315,7 @@ function OnStart()
         end
         local music=nativeMusic()
         fatalMusic=music
-        local characterProfile,entryTrace,nativePageLifecycle=admissionProfile()
+        local characterProfile,entryTrace,nativePageLifecycle,ineffaCharacter=admissionProfile()
         local deckBinding=require('abyss_deck_browser_binding')
         local deckNames=deckTemplateNames(deckBinding)
         local actorBinding=require('abyss_monster_actor_binding')
@@ -332,6 +335,7 @@ function OnStart()
         mountPageMaterials(stage,Theme,actorInstantiate,actorDestroy)
         local platform =
             { background = background, portraits = portraits, cardArt = cardArt, music = music, prologue = true, campaign = true, campaignProfile = "release-three-act",
+              ineffaCharacter = ineffaCharacter,
               visualQualityFactory=qualityFactory,
               nativePageLifecycle = nativePageLifecycle,presentationReady=presentationReady,presentationPage=presentationPage,
               entryTrace=entryTrace,

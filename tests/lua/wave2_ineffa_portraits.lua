@@ -444,6 +444,7 @@ do
         color = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end,
         now = function() return 1000 end,
         nativePageLifecycle = false,
+        ineffaCharacter = true,
         presentationReady = function(intent)
             return portraits:readyForPage(intent.mode, intent.characterOpen, intent.character, intent.page)
         end,

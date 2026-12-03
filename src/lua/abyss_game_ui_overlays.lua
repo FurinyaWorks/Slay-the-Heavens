@@ -17,9 +17,9 @@ local function deckBlocked(self)
         or self.potionUI.visible or not self.run or self.battleUI.busy or self.settlementBusy or self.settlementRequested
 end
 
-function M.productionCompendium(data,presentation)
+function M.productionCompendium(data,presentation,platform)
     return function(_)
-            return require('abyss_compendium_catalog').new(data,presentation)
+            return require('abyss_compendium_catalog').new(data,presentation,{ineffaCharacter=platform and platform.ineffaCharacter==true})
         end
 end
 

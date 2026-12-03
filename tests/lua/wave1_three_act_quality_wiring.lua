@@ -206,6 +206,7 @@ check('formal entry abyss_ui.lua defaults to release-three-act and device defaul
     local desktop = bootEntry('desktop')
     assert(desktop.campaign == true and desktop.campaignProfile == 'release-three-act',
         'formal entry must default to release-three-act')
+    assert(desktop.ineffaCharacter == false, 'formal entry must default ineffaCharacter to false')
     assert(desktop.visualQualityFactory and desktop.visualQualityFactory.currentTier() == 'A',
         'desktop must boot directly into real tier A, not history')
     local partsA, tierA = desktop.visualQualityFactory.browserParts()
@@ -213,20 +214,23 @@ check('formal entry abyss_ui.lua defaults to release-three-act and device defaul
 
     local mobile = bootEntry('mobile')
     assert(mobile.campaignProfile == 'release-three-act')
+    assert(mobile.ineffaCharacter == false, 'mobile formal entry must default ineffaCharacter to false')
     assert(mobile.visualQualityFactory and mobile.visualQualityFactory.currentTier() == 'B',
         'mobile must boot directly into real tier B, not history')
     local partsB, tierB = mobile.visualQualityFactory.browserParts()
     assert(partsB and tierB == 'B', 'deck browser must hit tier B on first open on mobile')
 
-    -- CharacterSelect production profile defaults to release-three-act while explicit competition-two-act remains compatible.
-    assert(Select.allowed('production', 'ironclad') and Select.allowed('production', 'defect'))
-    assert(not Select.allowed('production', 'silent') and not Select.allowed('production', 'watcher'))
+    -- CharacterSelect production profile defaults to release-three-act (Ironclad only when OFF; Ironclad + Defect when ineffaCharacter=true).
+    assert(Select.allowed('production', 'ironclad') and not Select.allowed('production', 'defect'))
+    assert(Select.allowed('production', 'ironclad', { ineffaCharacter = true }) and Select.allowed('production', 'defect', { ineffaCharacter = true }))
+    assert(not Select.allowed('production', 'silent', { ineffaCharacter = true }) and not Select.allowed('production', 'watcher', { ineffaCharacter = true }))
     assert(Select.allowed('competition-two-act', 'ironclad') and not Select.allowed('competition-two-act', 'defect'))
 end)
 
 check('dual-class selection UI switches between Lumine and Ineffa, updates Ascension/Seed controls, and starts both runs', function()
     local generated = 0
     local ui, root = makeHost({
+        ineffaCharacter = true,
         newSeed = function() generated = generated + 1; return 100 + generated end,
     })
     assert(ui:start())
@@ -291,6 +295,7 @@ check('Act 3 victory under release-three-act unlocks A1..A14, triggers progress/
     local progressEvents, achievements = {}, {}
     local seq = 0
     local ui = makeHost({
+        ineffaCharacter = true,
         newSeed = function() seq = seq + 1; return 500 + seq end,
         readEndingHistory = function()
             return { version = 1, wins = { ironclad = true, silent = true, defect = true } }
@@ -359,9 +364,15 @@ check('Act 3 victory under release-three-act unlocks A1..A14, triggers progress/
     assert(compState.source == 'competition-disabled' and compState.readStatus == 'disabled')
 end)
 
-check('production compendium aligns to release-three-act dual-class ironclad + defect scope', function()
-    local catalog = Compendium.new(F.Data, F.Presentation)
-    assert(catalog.campaignProfile == 'release-three-act')
+check('production compendium aligns to release-three-act OFF (ironclad) and ON (dual-class ironclad + defect) scope', function()
+    local offCatalog = Compendium.new(F.Data, F.Presentation)
+    assert(offCatalog.campaignProfile == 'release-three-act' and offCatalog.ineffaCharacter == false)
+    assert(offCatalog:card('strike') and offCatalog:card('zap') == nil and offCatalog:card('dualcast') == nil)
+    assert(offCatalog:detail('relics', 'burning_blood') and offCatalog:detail('relics', 'cracked_core') == nil)
+    assert(offCatalog:detail('potions', 'blood_potion') and offCatalog:detail('potions', 'focus_potion') == nil)
+
+    local catalog = Compendium.new(F.Data, F.Presentation, { ineffaCharacter = true })
+    assert(catalog.campaignProfile == 'release-three-act' and catalog.ineffaCharacter == true)
     assert(catalog:card('strike') and catalog:card('zap') and catalog:card('dualcast'))
     assert(catalog:card('strike_green') == nil and catalog:card('eruption') == nil)
     assert(catalog:detail('relics', 'burning_blood') and catalog:detail('relics', 'cracked_core') and catalog:detail('relics', 'mark_of_bloom'))

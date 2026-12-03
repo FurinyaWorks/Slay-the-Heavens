@@ -117,10 +117,10 @@ function roundBattleActions(battle,theme){
  roundedPresetButton(required(battle,'start'),theme,'primary');
 }
 
-export function composeOfficialRun(tree,theme){
+export function composeOfficialRun(tree,theme,{ineffaCharacter=false}={}){
  const kind=rootKind(tree);
  if(kind==='run'){
-  applyOfficialNoncombatLayout(tree,theme);
+  applyOfficialNoncombatLayout(tree,theme,{ineffaCharacter});
   styleEvent(required(child(stage(tree),'nodePanel'),'eventView'),theme);
   applyOfficialNeowLayout(tree,theme);
   const node=child(stage(tree),'nodePanel'),shop=required(node,'shopView');

@@ -54,6 +54,7 @@ import { auditAssetInputs } from '../scripts/audit-native-candidate.mjs';
 import { candidateScriptFiles, qualityPageMaterialModules } from '../scripts/native-candidate-scripts.mjs';
 import { refinedReleaseMonsterRegistry } from '../scripts/refined-release-monsters.mjs';
 import { fileRecord } from '../scripts/evidence-files.mjs';
+import { uiProfileReceipt } from '../scripts/ui-profile.mjs';
 import { runLua } from '../scripts/test-lua.mjs';
 
 const children = node => node?.controls ?? node?.children ?? [];
@@ -66,13 +67,37 @@ function makeTempDir(t, prefix) {
   return dir;
 }
 
-test('character selection composition mounts ineffaSelectionForeground, figure hosts, 84-primitive slot icon, and >=2 infoMotion slots', () => {
+test('character selection composition isolates Ineffa art when OFF (default) and mounts foreground + 84-primitive slot icon when ON', () => {
+  // OFF path (default formal build): ZERO ineffaSelectionForeground, ZERO ineffaSlotIcon, slot 2 renders lock only
+  {
+    const theme = officialAssetsTheme(nativeTheme);
+    const layout = withViewport(gameLayout(), theme);
+    attachOfficialPortraits(layout, { selectionAvatar: true, battlePortrait: true });
+    applyOfficialNoncombatLayout(layout, theme);
+    const stage = child(layout, 'stage');
+    attachEntranceLayers(stage, theme, true);
+    assertNativeUiCapacity(layout);
+
+    const panel = child(stage, 'characterPanel');
+    const names = children(panel).map(c => c.name);
+    assert.equal(names.filter(n => n === 'lumineSelectionBackground').length, 1);
+    assert.equal(names.filter(n => n === 'ineffaSelectionForeground').length, 0, 'OFF path must exclude ineffaSelectionForeground');
+    const locked1 = child(child(panel, 'v25Roster'), 'locked1');
+    assert(child(locked1, 'lock'), 'OFF path slot 2 must retain lock icon');
+    assert.equal(child(locked1, 'defectEmblem'), undefined, 'OFF path must exclude defectEmblem');
+    assert.equal(JSON.stringify(layout).includes('ineffaSelectionForeground'), false);
+    assert.equal(JSON.stringify(layout).includes('ineffaSlotIcon'), false);
+    const infoMotion = child(child(panel, 'details'), 'infoMotion');
+    assert(children(infoMotion).length >= 2, `expected >= 2 infoMotion slots, got ${children(infoMotion).length}`);
+  }
+
+  // ON path (ineffaCharacter: true): mounts ineffaSelectionForeground, figure hosts, 84-primitive slot icon, >=2 infoMotion slots
   const theme = officialAssetsTheme(nativeTheme);
   const layout = withViewport(gameLayout(), theme);
   attachOfficialPortraits(layout, { selectionAvatar: true, battlePortrait: true });
-  applyOfficialNoncombatLayout(layout, theme);
+  applyOfficialNoncombatLayout(layout, theme, { ineffaCharacter: true });
   // Idempotency check
-  applyOfficialNoncombatLayout(layout, theme);
+  applyOfficialNoncombatLayout(layout, theme, { ineffaCharacter: true });
 
   const stage = child(layout, 'stage');
   attachEntranceLayers(stage, theme, true); // even legacy boolean=true must keep >= 2 slots
@@ -120,8 +145,9 @@ test('character selection composition mounts ineffaSelectionForeground, figure h
   assert(allFacets.every(f => f.raycastTarget === false));
 });
 
-test('official-portraits preserves frozen Lumine SHA256s and appends SHA256-verified Ineffa selectionVariants & battleVariants', t => {
-  const dir = makeTempDir(t, 'abyss-wave2-portraits-');
+test('official-portraits excludes Ineffa variants when OFF (default) and appends SHA256-verified Ineffa variants when ON', t => {
+  const dirOff = makeTempDir(t, 'abyss-wave2-portraits-off-');
+  const dir = makeTempDir(t, 'abyss-wave2-portraits-on-');
   const lumineSel = lumineSelectionBackground();
   const lumineBattle = approvedBattleNative();
   const ineffaSel = ineffaSelectionForeground();
@@ -139,8 +165,31 @@ test('official-portraits preserves frozen Lumine SHA256s and appends SHA256-veri
   assert.equal(ineffaBattle.height, 133);
   assert.equal(ineffaBattle.transparent, true);
 
+  // OFF path (default formal): Lumine active, ZERO Ineffa variants & ZERO art/characters/defect-ineffa inputs
+  const offSource = writePortraitModule(dirOff, {
+    officialAssets: true,
+    selectionAvatar: true,
+    battlePortrait: true,
+    imageTemplateIndex: 41,
+    containerTemplateIndex: 73,
+    selectionHalfImageTemplateIndex: 99,
+  });
+  assert.match(offSource, /lowpolyLumine=/);
+  assert.match(offSource, /battleApprovedNative=/);
+  assert.doesNotMatch(offSource, /selectionVariants=/);
+  assert.doesNotMatch(offSource, /battleVariants=/);
+  assert.doesNotMatch(offSource, /ineffaSelectionForeground/);
+  const offInv = portraitRuntimeInventory(dirOff, { ineffaCharacter: false });
+  assert.equal(offInv.selectionUses, 'lowpolyLumine');
+  assert.equal(offInv.assets.find(a => a.asset === 'lowpolyLumine').images, 1600);
+  assert.equal(offInv.assets.find(a => a.asset === 'traveler-geo/portraits/lumine-native-v1').images, 464);
+  const offInputs = portraitRuntimeInputs({ selectionAvatar: true, battlePortrait: true });
+  assert(!offInputs.some(p => p.includes('defect-ineffa')), 'OFF portraitRuntimeInputs must exclude art/characters/defect-ineffa');
+
+  // ON path (ineffaCharacter: true): Lumine + SHA256-verified Ineffa selectionVariants & battleVariants
   const source = writePortraitModule(dir, {
     officialAssets: true,
+    ineffaCharacter: true,
     selectionAvatar: true,
     battlePortrait: true,
     imageTemplateIndex: 41,
@@ -154,38 +203,39 @@ test('official-portraits preserves frozen Lumine SHA256s and appends SHA256-veri
   assert.match(source, /ineffaSelectionForeground/);
   assert.match(source, /battleVariants=/);
 
-  const inv = portraitRuntimeInventory(dir);
+  const inv = portraitRuntimeInventory(dir, { ineffaCharacter: true });
   assert.equal(inv.selectionUses, 'lowpolyLumine');
   assert.equal(inv.assets.find(a => a.asset === 'lowpolyLumine').images, 1600);
   assert.equal(inv.assets.find(a => a.asset === 'traveler-geo/portraits/lumine-native-v1').images, 464);
+  assert.throws(() => portraitRuntimeInventory(dir, { ineffaCharacter: false }), /Disabled Ineffa/);
 
   // Tampering with Ineffa selectionVariants or battleVariants must be rejected
   const file = join(dir, 'abyss_traveler_portrait_assets.lua');
   writeFileSync(file, source.replace('["count"]=1121', '["count"]=1120'));
-  assert.throws(() => portraitRuntimeInventory(dir), /official selection schema/);
+  assert.throws(() => portraitRuntimeInventory(dir, { ineffaCharacter: true }), /official selection schema/);
   writeFileSync(file, source.replace('["count"]=499', '["count"]=498'));
-  assert.throws(() => portraitRuntimeInventory(dir), /Official battle drawing differs/);
+  assert.throws(() => portraitRuntimeInventory(dir, { ineffaCharacter: true }), /Official battle drawing differs/);
 
-  const inputs = portraitRuntimeInputs({ selectionAvatar: true, battlePortrait: true });
+  const inputs = portraitRuntimeInputs({ selectionAvatar: true, battlePortrait: true, ineffaCharacter: true });
   assert(inputs.includes(ineffaSelectionPath));
   assert(inputs.includes(ineffaBattleNativePath));
   assert(inputs.includes(ineffaSlotIconPath));
 });
 
-test('Lua runtime end-to-end: Lumine <-> Ineffa selection & battle portrait lifecycles and GameUI switching', t => {
+test('Lua runtime end-to-end: Lumine <-> Ineffa selection & battle portrait lifecycles and GameUI switching (ineffaCharacter=true)', t => {
   const dir = makeTempDir(t, 'abyss-wave2-lua-portraits-');
   // Base buildUI provides abyss_presentation.lua without requiring LFS portrait PNGs
   buildUI(dir);
   buildLuaData('data', join(dir, 'abyss_data.lua'));
 
-  // Build real official layout with Ineffa hosts & >= 2 infoMotion slots
+  // Build real official layout with Ineffa hosts & >= 2 infoMotion slots (ineffaCharacter: true)
   const sourceTheme = JSON.parse(readFileSync('data/presentation/ui_theme.json', 'utf8').replace(/^\uFEFF/, ''));
   const theme = officialAssetsTheme(sourceTheme, { includeEnemyLowCostArt: false });
   const battle = battleLayout();
   const layout = withViewport(gameLayout(), theme);
   const templates = [deckCardTemplate(), ...readyArtTemplates(), monsterActorTemplate(null), enemyPowerTemplate()];
   attachOfficialPortraits(layout, { selectionAvatar: true, battlePortrait: true });
-  applyOfficialAssets([battle, layout, ...templates], theme, { includeEnemyLowCostArt: false });
+  applyOfficialAssets([battle, layout, ...templates], theme, { includeEnemyLowCostArt: false, ineffaCharacter: true });
   templates.push(battlePileCardTemplate(layout, templates[0]));
   const stage = child(layout, 'stage');
   attachEntranceLayers(stage, theme, 2);
@@ -202,6 +252,7 @@ test('Lua runtime end-to-end: Lumine <-> Ineffa selection & battle portrait life
   rmSync(join(dir, 'art-render-v2.json'), { force: true });
   writePortraitModule(dir, {
     officialAssets: true,
+    ineffaCharacter: true,
     selectionAvatar: true,
     battlePortrait: true,
     imageTemplateIndex: 41,
@@ -219,14 +270,14 @@ dofile('tests/lua/wave2_ineffa_portraits.lua')
   assert.match(result.stdout, /WAVE2_INEFFA_PORTRAITS_PASS/);
 });
 
-test('150 transparent 120x82 card icons (75 Traveler Geo + 75 Ineffa) wiring, receipt verification, and cards=false exclusion', t => {
+test('150 transparent 120x82 card icons ON path (with fixed dualcast) vs 75 Geo-only OFF path isolation', t => {
   const dir = makeTempDir(t, 'abyss-wave2-150-cards-');
   const defectProvenance = {
     sourceRepo: 'FurinyaWorks/Slay-the-Heavens',
     sourceCommit: 'wave2-ineffa-icons-v1',
   };
 
-  // cards=true under officialAssets packs all 150 unique cards
+  // cards=true + ineffaCharacter=true packs all 150 unique cards; dualcast stays <= 60 primitives
   const prepared150 = prepareReadyCardAssets({
     officialAssets: true,
     includeDefect: true,
@@ -235,6 +286,7 @@ test('150 transparent 120x82 card icons (75 Traveler Geo + 75 Ineffa) wiring, re
   assert.equal(Object.keys(prepared150).length, 150);
   assert(prepared150.strike && prepared150.bash && prepared150.cleave);
   assert(prepared150.strike_blue && prepared150.defend_blue && prepared150.zap && prepared150.dualcast && prepared150.electrodynamics);
+  assert(prepared150.dualcast.count >= 35 && prepared150.dualcast.count <= 60, `dualcast count ${prepared150.dualcast.count}`);
 
   writeReadyCardAssets(dir, {
     prepared: prepared150,
@@ -250,14 +302,29 @@ test('150 transparent 120x82 card icons (75 Traveler Geo + 75 Ineffa) wiring, re
   assert.equal(inv150.maxShapesPerPool, 59);
   assert.equal(inv150.peakDynamicControls, 600);
 
-  // sourceInputs includes both packs when officialAssets && cards=true, and excludes both when cards=false
-  const inputsOn = sourceInputs(process.cwd(), {
+  // OFF path (default formal): sourceInputs includes 75 Geo transparent icons and EXCLUDES Defect icons & Ineffa art
+  const inputsFormalCards = sourceInputs(process.cwd(), {
     officialAssets: true,
     refinedReleaseMonsterArt: true,
     artFeatures: officialAssetFlagsFor({ refinedReleaseMonsterArt: true, cards: true }),
   }).map(r => r.path);
+  assert(inputsFormalCards.includes(transparentCardIconsPath));
+  assert(!inputsFormalCards.includes(defectTransparentCardIconsPath), 'OFF formal sourceInputs must exclude defect-ineffa-transparent');
+  assert(!inputsFormalCards.some(p => p.includes('art/characters/defect-ineffa')), 'OFF formal sourceInputs must exclude art/characters/defect-ineffa');
+  assert(!inputsFormalCards.some(p => p.includes('runtime-candidate/rectangles.json')));
+
+  // ON path (ineffaCharacter: true): sourceInputs includes BOTH card packs + Ineffa character assets
+  const inputsOn = sourceInputs(process.cwd(), {
+    officialAssets: true,
+    refinedReleaseMonsterArt: true,
+    ineffaCharacter: true,
+    artFeatures: officialAssetFlagsFor({ refinedReleaseMonsterArt: true, cards: true }),
+  }).map(r => r.path);
   assert(inputsOn.includes(transparentCardIconsPath));
   assert(inputsOn.includes(defectTransparentCardIconsPath));
+  assert(inputsOn.includes(ineffaSelectionPath));
+  assert(inputsOn.includes(ineffaBattleNativePath));
+  assert(inputsOn.includes(ineffaSlotIconPath));
   assert(!inputsOn.some(p => p.includes('runtime-candidate/rectangles.json')));
 
   const inputsOff = sourceInputs(process.cwd(), {
@@ -267,8 +334,9 @@ test('150 transparent 120x82 card icons (75 Traveler Geo + 75 Ineffa) wiring, re
   }).map(r => r.path);
   assert(!inputsOff.includes(transparentCardIconsPath));
   assert(!inputsOff.includes(defectTransparentCardIconsPath));
+  assert(!inputsOff.some(p => p.includes('art/characters/defect-ineffa')));
 
-  // Build valid 150-card official v3 receipt and verify artBuildOptionsFromReceipt + auditAssetInputs
+  // Build valid 150-card official v3 receipt with uiProfile.ineffaCharacter=true and verify ON & OFF
   const geoRec = fileRecord(resolve(transparentCardIconsPath), process.cwd());
   const defRec = fileRecord(resolve(defectTransparentCardIconsPath), process.cwd());
   const monsterRec = fileRecord(resolve(refinedReleaseMonsterRegistry), process.cwd());
@@ -278,6 +346,7 @@ test('150 transparent 120x82 card icons (75 Traveler Geo + 75 Ineffa) wiring, re
     candidate: { sha256: 'b'.repeat(64) },
     officialAssetsProfile: refinedReleaseOfficialAssetsProfile,
     refinedReleaseMonsterArt: true,
+    uiProfile: uiProfileReceipt({ nativePageLifecycle: true, ineffaCharacter: true }),
     artFeatures: artFeatureReceipt(v3CardsFlags),
     readyCardArt: {
       enabled: true,
@@ -303,13 +372,14 @@ test('150 transparent 120x82 card icons (75 Traveler Geo + 75 Ineffa) wiring, re
       imageTemplateIndex: 1001,
       containerTemplateIndex: 1002,
       selectionHalfImageTemplateIndex: 1003,
-      inputs: portraitRuntimeInputs(refinedReleaseOfficialAssetFlags).map(path => ({ path, sha256: 'c'.repeat(64), bytes: 1 })),
+      inputs: portraitRuntimeInputs({ ...refinedReleaseOfficialAssetFlags, ineffaCharacter: true }).map(path => ({ path, sha256: 'c'.repeat(64), bytes: 1 })),
     },
   };
 
   const parsed = artBuildOptionsFromReceipt(receipt150);
   assert.equal(parsed.officialAssets, true);
   assert.equal(parsed.refinedReleaseMonsterArt, true);
+  assert.equal(parsed.ineffaCharacter, true);
   assert.equal(parsed.artFeatures.cards, true);
 
   const audited = auditAssetInputs(receipt150);
@@ -319,7 +389,11 @@ test('150 transparent 120x82 card icons (75 Traveler Geo + 75 Ineffa) wiring, re
   assert(audited.paths.includes(ineffaBattleNativePath));
   assert(audited.paths.includes(ineffaSlotIconPath));
 
-  // Negative controls: 150 cards with only 1 input must fail closed; cards=false excludes both
+  // Negative controls: 150 cards without ineffaCharacter=true must fail closed; missing Defect input must fail closed
+  const smuggled150Off = structuredClone(receipt150);
+  smuggled150Off.uiProfile = uiProfileReceipt({ nativePageLifecycle: true, ineffaCharacter: false });
+  assert.throws(() => artBuildOptionsFromReceipt(smuggled150Off), /transparent 120x82 icons/);
+
   const missingDefectInput = structuredClone(receipt150);
   missingDefectInput.readyCardArt.inputs = [missingDefectInput.readyCardArt.inputs[0]];
   assert.throws(() => artBuildOptionsFromReceipt(missingDefectInput), /transparent 120x82 icons pack/);
@@ -329,11 +403,16 @@ test('150 transparent 120x82 card icons (75 Traveler Geo + 75 Ineffa) wiring, re
   assert.throws(() => artBuildOptionsFromReceipt(badCount), /transparent 120x82 icons/);
 
   const receiptOff = structuredClone(receipt150);
+  receiptOff.uiProfile = uiProfileReceipt({ nativePageLifecycle: true, ineffaCharacter: false });
   receiptOff.artFeatures = artFeatureReceipt(refinedReleaseOfficialAssetFlags);
+  receiptOff.officialPortraits.inputs = portraitRuntimeInputs(refinedReleaseOfficialAssetFlags).map(path => ({ path, sha256: 'c'.repeat(64), bytes: 1 }));
   delete receiptOff.readyCardArt;
   const auditedOff = auditAssetInputs(receiptOff);
   assert(!auditedOff.paths.includes(transparentCardIconsPath));
   assert(!auditedOff.paths.includes(defectTransparentCardIconsPath));
+  assert(!auditedOff.paths.includes(ineffaSelectionPath));
+  assert(!auditedOff.paths.includes(ineffaBattleNativePath));
+  assert(!auditedOff.paths.includes(ineffaSlotIconPath));
 
   // Lua runtime binds and renders cards from BOTH Traveler Geo and Ineffa out of the single 150-card asset module
   buildUI(dir);

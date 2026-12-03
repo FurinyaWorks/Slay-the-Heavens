@@ -52,9 +52,11 @@ test('canonical flag toggles the real builder and changes only generated policy 
 test('profile source defaults off, uses a separate generated runtime module and rejects conflicting CLI input',async()=>{
  const p=await profile();
  assert.match(p.uiProfileSource(),/nativePageLifecycle=false/);
+ assert.doesNotMatch(p.uiProfileSource(),/ineffaCharacter/);
  assert.match(p.uiProfileSource(true),/nativePageLifecycle=true/);
+ assert.match(p.uiProfileSource({nativePageLifecycle:false,ineffaCharacter:true}),/ineffaCharacter=true/);
  assert.equal(generatedRuntimeModules.abyss_ui_profile,'scripts/build-ui.mjs');
- assert.deepEqual(p.uiProfileArgs(['x','--native-page-lifecycle']),{args:['x'],nativePageLifecycle:true});
+ assert.deepEqual(p.uiProfileArgs(['x','--native-page-lifecycle']),{args:['x'],nativePageLifecycle:true,ineffaCharacter:false});
  for(const args of [['--native-page-lifecycle=false'],['--native-page-lifecycle','--native-page-lifecycle'],['--native-page-lifecycle-unknown']])
   assert.throws(()=>p.uiProfileArgs(args),/native page lifecycle/i);
 });
@@ -62,15 +64,29 @@ test('registered flag is explicit and has an exit while legacy candidate identit
  const p=await profile();
  assert.equal(p.candidateFeatureFlags.nativePageLifecycle.owner,'Furinya');
  assert.match(p.candidateFeatureFlags.nativePageLifecycle.removeWhen,/TASK-103/);
- assert.deepEqual(p.uiProfileArgs(['base.gil','--feature=native-page-lifecycle=true']),{args:['base.gil'],nativePageLifecycle:true});
- assert.deepEqual(p.uiProfileArgs(['--feature=native-page-lifecycle=false']),{args:[],nativePageLifecycle:false});
+ assert.equal(p.candidateFeatureFlags.ineffaCharacter.owner,'Furinya');
+ assert.equal(p.candidateFeatureFlags.ineffaCharacter.name,'ineffa-character');
+ assert.match(p.candidateFeatureFlags.ineffaCharacter.removeWhen,/Ineffa/i);
+ assert.deepEqual(p.uiProfileArgs(['base.gil','--feature=native-page-lifecycle=true']),{args:['base.gil'],nativePageLifecycle:true,ineffaCharacter:false});
+ assert.deepEqual(p.uiProfileArgs(['--feature=native-page-lifecycle=false']),{args:[],nativePageLifecycle:false,ineffaCharacter:false});
+ assert.deepEqual(p.uiProfileArgs(['base.gil','--feature=ineffa-character=true']),{args:['base.gil'],nativePageLifecycle:false,ineffaCharacter:true});
+ assert.deepEqual(p.uiProfileArgs(['--feature=ineffa-character=false']),{args:[],nativePageLifecycle:false,ineffaCharacter:false});
  for(const args of [['--feature'],['--feature=unknown=true'],['--feature=native-page-lifecycle=1'],
   ['--native-page-lifecycle','--feature=native-page-lifecycle=false'],
-  ['--feature=native-page-lifecycle=true','--feature=native-page-lifecycle=false']])assert.throws(()=>p.uiProfileArgs(args));
+  ['--feature=native-page-lifecycle=true','--feature=native-page-lifecycle=false'],
+  ['--feature=ineffa-character=true','--feature=ineffa-character=false']])assert.throws(()=>p.uiProfileArgs(args));
  assert.equal(nativeAudioBuildArgs(['base.gil','--official-assets']).options.nativePageLifecycle,true);
+ assert.equal(nativeAudioBuildArgs(['base.gil','--official-assets']).options.ineffaCharacter,undefined);
+ assert.equal(nativeAudioBuildArgs(['base.gil','--feature=ineffa-character=true']).options.officialAssets,true);
+ assert.equal(nativeAudioBuildArgs(['base.gil','--feature=ineffa-character=true']).options.nativePageLifecycle,true);
+ assert.equal(nativeAudioBuildArgs(['base.gil','--feature=ineffa-character=true']).options.ineffaCharacter,true);
+ assert.throws(()=>nativeAudioBuildArgs(['base.gil','--release-candidate','--feature=ineffa-character=true']),/ineffa character/i);
+ assert.throws(()=>p.validateUiProfileOptions({officialAssets:true,releaseCandidate:true,ineffaCharacter:true}),/ineffa character/i);
  assert.equal(nativeAudioBuildArgs(['base.gil','--feature=native-page-lifecycle=false']).options.nativePageLifecycle,undefined);
  assert.equal(p.uiProfileReceipt(false).configSha256,'f162e53dcf4da6e3e0e92c80f947844d85fb45ff5a4c77ecf189ebf594adfeb1');
  assert.equal(p.uiProfileReceipt(true).configSha256,'fcd16aa1d35aeab4102c7bc49c0889a3c46135466e9a3198f6dcac21e5c59c81');
+ const ineffaReceipt=p.uiProfileReceipt({nativePageLifecycle:true,ineffaCharacter:true});
+ assert.equal(ineffaReceipt.ineffaCharacter,true);
  const experimental={uiProfile:p.uiProfileReceipt(true),experimentalProfile:'bounded-2d-v1'};
  const release={version:'v1.0.0',workKey:'alpha-test'};
  assert.equal(p.uiProfileFromReceipt({...experimental,release}),true);
@@ -82,6 +98,9 @@ test('registered flag is explicit and has an exit while legacy candidate identit
  const official={uiProfile:p.uiProfileReceipt(true),officialAssetsProfile,artFeatures:artFeatureReceipt(officialAssetFlags),
   release:{...release,notesSha256:'b'.repeat(64)}};
  assert.equal(p.uiProfileFromReceipt(official),true);
+ assert.deepEqual(p.uiProfileFlagsFromReceipt(official),{nativePageLifecycle:true,ineffaCharacter:false});
+ assert.deepEqual(p.uiProfileFlagsFromReceipt({...official,uiProfile:ineffaReceipt,release}),{nativePageLifecycle:true,ineffaCharacter:true});
+ assert.throws(()=>p.uiProfileFlagsFromReceipt({...official,uiProfile:ineffaReceipt}),/ineffa character/i);
  assert.throws(()=>p.uiProfileFromReceipt({...official,release:{...release,notesSha256:'invalid'}}),/non-release/);
  assert.throws(()=>p.uiProfileFromReceipt({...official,officialAssetsProfile:'official-assets-first-v1'}),/non-release/);
  assert.equal(nativeAudioBuildArgs(['base.gil','--official-assets','--release-candidate']).options.nativePageLifecycle,true);
@@ -99,6 +118,7 @@ test('receipt digest and native source audit reject a flipped runtime policy',as
  const {portraitRuntimeInputs}=await import('../scripts/official-portraits.mjs');
  receipt.officialPortraits={...lightweightInventory(),inputs:portraitRuntimeInputs(flags).map(path=>({path}))};
  assert.ok(auditUiBuildArgs(receipt).includes('--native-page-lifecycle'));
+ assert.ok(!auditUiBuildArgs(receipt).includes('--feature=ineffa-character=true'));
  assert.ok(!auditUiBuildArgs({...receipt,uiProfile:off}).includes('--native-page-lifecycle'));
  const f=JSON.parse(readFileSync('tests/fixtures/native-candidate-audit/readback-slice.json'));
  const input={...f,sourceSha:f.provenance.sourceCommit,candidateBefore:f.provenance.candidateSha256,
@@ -138,7 +158,9 @@ function lua(body){
   mapUI={setVisible=function()end},nodeUI={setVisible=function()end}}
  local function child(name)return assert(controls[name],'missing '..name)end
  local require=function(name)if name=='abyss_native_pages'then return Pages end
-  if name=='abyss_numbers'then return {integer=tostring}end;return {} end
+  if name=='abyss_numbers'then return {integer=tostring}end
+  if name=='abyss_run_hud'then return {displayBattle=function()return nil end,resourceText=function()return '',''end}end
+  return {} end
  local View=(function() ${readFileSync('src/lua/abyss_game_ui_view.lua','utf8')} end)()
  local function visibility(enabled)
   return View.refreshPageVisibility({SetVisible=function()tail=tail+1 end},owner,function()end,child,function()end,enabled)

@@ -234,7 +234,7 @@ function pageBackgrounds(node,theme){
  // The map has grouped mapField/mapLight surfaces, not a backdrop child. Its
  // quiet low-control background and semantic official node icons stay intact.
 }
-export function applyOfficialAssets(trees,theme,{chapterScenes,includeEnemyLowCostArt=true}={}){
+export function applyOfficialAssets(trees,theme,{chapterScenes,includeEnemyLowCostArt=true,ineffaCharacter=false}={}){
  if(!Array.isArray(trees)||!trees.length)throw Error('Official assets require layout trees');
  const images=theme.officialAssets?.images;
  if(!images||Object.values(images).some(id=>!Number.isSafeInteger(id)||id<=0))throw Error('Invalid official image manifest');
@@ -297,7 +297,7 @@ export function applyOfficialAssets(trees,theme,{chapterScenes,includeEnemyLowCo
   // Apply authored room geometry after generic surface substitution. No atlas
   // landscape or ornate modal skin may overwrite these read-only details.
   if(treasure)styleTreasure(treasure,theme,{skinButtons:false});
-  composeOfficialRun(tree,theme);
+  composeOfficialRun(tree,theme,{ineffaCharacter});
  }
  finishOfficialComposition(trees);
  for(const tree of trees)attachLowCostArt(tree,theme.lowCostArt?.event,{includeEnemy:includeEnemyLowCostArt});

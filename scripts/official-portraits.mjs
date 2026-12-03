@@ -104,9 +104,10 @@ function license(root) {
 const selectedAssets=({selectionAvatar=true,battlePortrait=true}={})=>assets.filter(a=>a.kind==='avatar96'?selectionAvatar:battlePortrait);
 export function portraitSourceInputs(options={}) {
  const selected=selectedAssets(options);if(!selected.length)return [];
+ const ineffa=options.ineffaCharacter===true;
  return [...selected.flatMap(a=>['runtime-no-snapshot.lua','native-art.json'].map(f=>`${base}/${a.kind}/${f}`)),licensePath,
-  ...(selected.some(a=>a.kind==='battle133')?[approvedBattleNativePath,ineffaBattleNativePath]:[]),
-  ...(selected.some(a=>a.kind==='avatar96')?[selectionBudgetPath,`${base}/avatar96/preview-native-1x.png`,`${base}/battle133/preview-native-1x.png`,lumineSelectionPath,ineffaSelectionPath,ineffaSlotIconPath]:[])];
+  ...(selected.some(a=>a.kind==='battle133')?[approvedBattleNativePath,...(ineffa?[ineffaBattleNativePath]:[])]:[]),
+  ...(selected.some(a=>a.kind==='avatar96')?[selectionBudgetPath,`${base}/avatar96/preview-native-1x.png`,`${base}/battle133/preview-native-1x.png`,lumineSelectionPath,...(ineffa?[ineffaSelectionPath,ineffaSlotIconPath]:[])]:[])];
 }
 export function portraitSources(root=process.cwd(),options) {
  const selected=selectedAssets(options);if(selected.length)license(root);
@@ -214,7 +215,7 @@ export function lowpolySelectLiterals(root=process.cwd(),{selectionAvatar=false,
  return [...(selectionAvatar?[asset('lowpolyHero',data.hero)]:[]),...(cards?[asset('lowpolyCardFan',data.cardFan)]:[]),
   ...(menuBackground?[asset('lowpolyLand',data.land)]:[])];
 }
-export function writePortraitModule(directory,{root=process.cwd(),imageTemplateIndex=0,containerTemplateIndex=0,selectionHalfImageTemplateIndex=0,selectionAvatar=true,battlePortrait=true,cards=false,menuBackground=false,v25BattleChrome=false,officialAssets=false}={}) {
+export function writePortraitModule(directory,{root=process.cwd(),imageTemplateIndex=0,containerTemplateIndex=0,selectionHalfImageTemplateIndex=0,selectionAvatar=true,battlePortrait=true,cards=false,menuBackground=false,v25BattleChrome=false,officialAssets=false,ineffaCharacter=false}={}) {
  if(typeof v25BattleChrome!=='boolean'||v25BattleChrome&&selectionAvatar!==battlePortrait)throw Error('V25 portraits require paired selection and battle source assets');
  if(!validIndex(imageTemplateIndex,true)||!validIndex(containerTemplateIndex,true))throw Error('Invalid portrait templateIndex');
  if(officialAssets&&selectionAvatar&&imageTemplateIndex!==0&&(!validIndex(selectionHalfImageTemplateIndex)||selectionHalfImageTemplateIndex===imageTemplateIndex))throw Error('Official selection requires a distinct half-triangle templateIndex');
@@ -242,14 +243,16 @@ export function writePortraitModule(directory,{root=process.cwd(),imageTemplateI
  // Selection keeps its bounded temporary actor. Full-body literals remain
  // available to other profiles; official combat uses the approved native drawing below.
  if(officialAssets&&(selectionAvatar||battlePortrait))data.push(`battlePixel=${toLua(lightweightAssets().battle133)}`);
- if(officialAssets&&selectionAvatar)data.push("selectionUses='lowpolyLumine'",`selectionHalfImagePrefabId=${selectionHalfImageTemplateIndex}`,`lowpolyLumine=${toLua(lumineSelectionBackground(root))}`,
-  `selectionVariants=${toLua([{id:'defect',host:'ineffaSelectionForeground',opaqueBackdrop:false,drawing:ineffaSelectionForeground(root)}])}`);
+ if(officialAssets&&selectionAvatar){
+  data.push("selectionUses='lowpolyLumine'",`selectionHalfImagePrefabId=${selectionHalfImageTemplateIndex}`,`lowpolyLumine=${toLua(lumineSelectionBackground(root))}`);
+  if(ineffaCharacter===true)data.push(`selectionVariants=${toLua([{id:'defect',host:'ineffaSelectionForeground',opaqueBackdrop:false,drawing:ineffaSelectionForeground(root)}])}`);
+ }
  // One approved combat figure per playable character. The temporary pixel remains selection-only;
  // missing or changed approved geometry is a build error, never a fallback.
  if(officialAssets&&battlePortrait){
   if(!selectionAvatar)data.push(`selectionHalfImagePrefabId=${selectionHalfImageTemplateIndex}`);
-  data.push('battlePortraitEnabled=true',`battleApprovedNative=${toLua(approvedBattleNative(root))}`,
-   `battleVariants=${toLua([{id:'defect',drawing:ineffaBattleNative(root)}])}`);
+  data.push('battlePortraitEnabled=true',`battleApprovedNative=${toLua(approvedBattleNative(root))}`);
+  if(ineffaCharacter===true)data.push(`battleVariants=${toLua([{id:'defect',drawing:ineffaBattleNative(root)}])}`);
  }
  if(v25BattleChrome){
   const theme=v25Theme(JSON.parse(readFileSync(join(root,'data/presentation/ui_theme.json'),'utf8')));
@@ -294,7 +297,7 @@ export function portraitInventory({selectionAvatar=true,battlePortrait=true,card
  if(v25&&menuBackground)landscape.push('v25SceneOwnerCount=1');
  return combineInventory(legacy,lowpoly?lowpolyInventory('return {'+landscape.join(',')+'}'):[]);
 }
-export function portraitRuntimeInventory(directory) {
+export function portraitRuntimeInventory(directory,{ineffaCharacter}={}) {
  if(isLightweightProfile(directory))return lightweightInventory();
  if(!existsSync(join(directory,`${portraitModule}.lua`)))return undefined;
  const source=readFileSync(join(directory,`${portraitModule}.lua`),'utf8');
@@ -308,6 +311,10 @@ export function portraitRuntimeInventory(directory) {
   if(fields.some(field=>field.type!=='TableKeyString')||matched.length!==1||source.slice(...matched[0].range)!==expected)
    throw Error('Official battle drawing differs from the pinned producer');
   const battleVariants=fields.filter(field=>field.key?.name==='battleVariants');
+  if(ineffaCharacter===false&&battleVariants.length)
+   throw Error('Disabled Ineffa battle variant must not be packaged');
+  if(ineffaCharacter===true&&battleVariants.length!==1)
+   throw Error('Enabled Ineffa battle variant is missing');
   if(battleVariants.length){
    const expectedVariants=`battleVariants=${toLua([{id:'defect',drawing:ineffaBattleNative()}])}`;
    if(battleVariants.length!==1||source.slice(...battleVariants[0].range)!==expectedVariants)
@@ -322,6 +329,10 @@ export function portraitRuntimeInventory(directory) {
   const parse=createRequire(import.meta.url)('luaparse').parse;
   const fields=parse(source,{ranges:true}).body.at(-1)?.arguments?.[0]?.fields??[];
   const selVariants=fields.filter(field=>field.key?.name==='selectionVariants');
+  if(ineffaCharacter===false&&selVariants.length)
+   throw Error('Disabled Ineffa selection variant must not be packaged');
+  if(ineffaCharacter===true&&selVariants.length!==1)
+   throw Error('Enabled Ineffa selection variant is missing');
   if(selVariants.length){
    const expectedVariants=`selectionVariants=${toLua([{id:'defect',host:'ineffaSelectionForeground',opaqueBackdrop:false,drawing:ineffaSelectionForeground()}])}`;
    if(selVariants.length!==1||source.slice(...selVariants[0].range)!==expectedVariants)

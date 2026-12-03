@@ -663,11 +663,11 @@ test('MCP-mock official v3 + qualityMaterials + transparent cards build produces
   assert.equal(receiptOn.readyCardArt.renderProfile, transparentCardIconsProfile);
   assert.deepEqual(receiptOn.readyCardArt.canvas, [120, 82]);
   assert.equal(receiptOn.readyCardArt.transparentForeground, true);
-  assert.equal(receiptOn.readyCardArt.assetCount, 150);
+  assert.equal(receiptOn.readyCardArt.assetCount, 75);
   assert.equal(receiptOn.readyCardArt.maxShapesPerPool, 59);
   assert.equal(receiptOn.readyCardArt.peakDynamicControls, 600);
   assert.equal(receiptOn.readyCardArt.halfImageTemplateIndex, receiptOn.officialPortraits.selectionHalfImageTemplateIndex);
-  assert.deepEqual(receiptOn.readyCardArt.inputs.map(r => r.path), [transparentCardIconsPath, defectTransparentCardIconsPath]);
+  assert.deepEqual(receiptOn.readyCardArt.inputs.map(r => r.path), [transparentCardIconsPath]);
 
   assert.deepEqual(receiptOn.officialPortraits.assets, receiptOff.officialPortraits.assets);
   assert.deepEqual(receiptOn.nativeMonsterArt, receiptOff.nativeMonsterArt);

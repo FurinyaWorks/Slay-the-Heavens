@@ -31,7 +31,7 @@ import { nativeCardArtArgs, prepareNativeCardArt, attachNativeCardArt, bindNativ
 import {loadPerformancePack} from './art/performance-pack.mjs';
 import {writeLightweightProfile} from './lightweight-2d-profile.mjs';
 import {compactBoundedCardFaces} from './lightweight-card-layout.mjs';
-import {validateUiProfileOptions,uiProfileArgs,uiProfileModule,uiProfileSource} from './ui-profile.mjs';
+import {resolveUiProfileOptions,uiProfileArgs,uiProfileModule,uiProfileSource} from './ui-profile.mjs';
 import {validateV25Chrome,v25ChromeArgs} from './v25-profile.mjs';
 import {applyV25BattleChrome} from './v25-battle-chrome.mjs';
 import {applyV25TurnNoticeLayout} from './v25-turn-notice-layout.mjs';
@@ -147,7 +147,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   if(v25BattleChrome&&options.performanceArt)throw Error('V25 reference mode cannot use compact art sampling');
   const v25Cards=options.v25CardAssets?prepareV25CardTemplates(options.v25CardAssets,{root:process.cwd()}):null;
   const v25Masks=options.v25UiMasks?prepareV25UiMasks(options.v25UiMasks):null;
-  const nativePageLifecycle=validateUiProfileOptions(options);
+  const {nativePageLifecycle, ineffaCharacter}=resolveUiProfileOptions(options);
   if(options.legacyCardFrames===true&&options.lightweight2d!==true)throw Error('Legacy card comparison requires the bounded 2D experiment');
   const flags = resolveArtFeatures(options);
   const portraitFlags = officialAssets ? {...flags, cards: false} : flags;
@@ -159,11 +159,12 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
     sourceRepo: 'FurinyaWorks/Slay-the-Heavens',
     sourceCommit: 'wave2-ineffa-icons-v1',
   });
-  const readyAssets = readyArt ? prepareReadyCardAssets({compact,officialAssets,includeDefect:officialAssets,defectProvenance:officialDefectCardProvenance}) : {};
+  const includeDefectCards = officialAssets && ineffaCharacter;
+  const readyAssets = readyArt ? prepareReadyCardAssets({compact,officialAssets,includeDefect:includeDefectCards,defectProvenance:officialDefectCardProvenance}) : {};
   const performance=compact?loadPerformancePack():null;
   if(flags.menuBackground)backgroundSources();
   portraitSources(process.cwd(),portraitFlags);
-  rejectInputOutputAliases(outputDirectory, [...(v25Cards?.inputs.map(row=>row.path)??[]),...(v25Masks?.inputs.map(row=>row.path)??[]),...(flags.menuBackground?backgroundInputs:[]),...portraitRuntimeInputs(portraitFlags), ...(readyArt?readyArtSourceInputs(process.cwd(),{officialAssets,includeDefect:officialAssets}):[]), ...(art?.inputPaths??[]),...(eventArt?[eventArtRegistry]:[])].map(path=>resolve(path)));
+  rejectInputOutputAliases(outputDirectory, [...(v25Cards?.inputs.map(row=>row.path)??[]),...(v25Masks?.inputs.map(row=>row.path)??[]),...(flags.menuBackground?backgroundInputs:[]),...portraitRuntimeInputs({...portraitFlags,ineffaCharacter}), ...(readyArt?readyArtSourceInputs(process.cwd(),{officialAssets,includeDefect:includeDefectCards}):[]), ...(art?.inputPaths??[]),...(eventArt?[eventArtRegistry]:[])].map(path=>resolve(path)));
   // The optional-art identity scan above also protects grass sources before decoding.
   const refined=options.refinedReleaseMonsterArt===true;
   const refinedSource=refined?prepareRefinedReleaseMonsterArt(JSON.parse(readFileSync(refinedReleaseMonsterRegistry,'utf8'))):null;
@@ -217,7 +218,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   }
   const chapterScenes = refined ? chapterBattleScenes(theme) : undefined;
   if(officialAssets){
-    applyOfficialAssets([battle,layout,...templates],theme,{chapterScenes,includeEnemyLowCostArt:!refined});
+    applyOfficialAssets([battle,layout,...templates],theme,{chapterScenes,includeEnemyLowCostArt:!refined,ineffaCharacter});
     templates.push(battlePileCardTemplate(layout,templates[0]));
   }else if(!v25BattleChrome){
     applyV25RewardLayout(battle,theme);
@@ -269,15 +270,15 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   writeFileSync(join(outputDirectory,'abyss_chapter_battle_scene_data.lua'),
     'return '+toLua(chapterSceneData)+'\n');
   writeFileSync(join(outputDirectory, deckBrowserBindingModule+'.lua'), deckBrowserBindingSource(0,browserParts));
-  writeFileSync(join(outputDirectory,uiProfileModule+'.lua'),uiProfileSource(nativePageLifecycle));
+  writeFileSync(join(outputDirectory,uiProfileModule+'.lua'),uiProfileSource({nativePageLifecycle,ineffaCharacter}));
   if(options.lightweight2d===true)writeLightweightProfile(outputDirectory);
   else rmSync(join(outputDirectory,'lightweight-2d.json'),{force:true});
   if(performance)writeFileSync(join(outputDirectory,'art-performance.json'),JSON.stringify(performance));
   else rmSync(join(outputDirectory,'art-performance.json'),{force:true});
   writeFileSync(join(outputDirectory,'art-render-v2.json'),JSON.stringify({profile:'native-v2',hiddenBuild:true,cache:true,revealGroupsPerFrame:4}));
   writeArtFeatures(outputDirectory,flags);writeMonsterActorBinding(outputDirectory);
-  writeBackgroundModule(outputDirectory,{enabled:flags.menuBackground});writePortraitModule(outputDirectory,{...portraitFlags,v25BattleChrome,officialAssets});
-  writeReadyArtBinding(outputDirectory,officialAssets&&readyArt?{halfImageTemplateIndex:0}:undefined);writeReadyCardAssets(outputDirectory,{prepared:readyAssets,officialAssets,includeDefect:officialAssets,defectProvenance:officialDefectCardProvenance});
+  writeBackgroundModule(outputDirectory,{enabled:flags.menuBackground});writePortraitModule(outputDirectory,{...portraitFlags,v25BattleChrome,officialAssets,ineffaCharacter});
+  writeReadyArtBinding(outputDirectory,officialAssets&&readyArt?{halfImageTemplateIndex:0}:undefined);writeReadyCardAssets(outputDirectory,{prepared:readyAssets,officialAssets,includeDefect:includeDefectCards,defectProvenance:officialDefectCardProvenance});
   const variantTheme=join(outputDirectory,'v25-theme.json');
   if(v25BattleChrome)writeFileSync(variantTheme,JSON.stringify(theme));
   else rmSync(variantTheme,{force:true});
@@ -308,7 +309,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const native = nativeCardArtArgs(features.args);
     const { paths, options } = releaseBuildArgs(native.args);
     if (paths.length > 1) throw new Error('Expected at most one output directory');
-    buildUI(paths[0], undefined, {officialAssets:official.officialAssets,refinedReleaseMonsterArt:official.refinedReleaseMonsterArt===true, v25BattleChrome:chrome.v25BattleChrome,v25CardAssets:chrome.v25CardAssets,v25UiMasks:chrome.v25UiMasks, experimentalCharacters, lightweight2d, legacyCardFrames, nativePageLifecycle:profile.nativePageLifecycle, ...options, artFeatures:features.artFeatures, nativeCardArt:native.nativeCardArt, readyCardArt:native.readyCardArt });
+    buildUI(paths[0], undefined, {officialAssets:official.officialAssets,refinedReleaseMonsterArt:official.refinedReleaseMonsterArt===true, v25BattleChrome:chrome.v25BattleChrome,v25CardAssets:chrome.v25CardAssets,v25UiMasks:chrome.v25UiMasks, experimentalCharacters, lightweight2d, legacyCardFrames, nativePageLifecycle:profile.nativePageLifecycle, ineffaCharacter:profile.ineffaCharacter, ...options, artFeatures:features.artFeatures, nativeCardArt:native.nativeCardArt, readyCardArt:native.readyCardArt });
     console.log('Native battle UI and Traveler display module built.');
   }
   catch (error) { console.error(error.message); process.exitCode = 1; }

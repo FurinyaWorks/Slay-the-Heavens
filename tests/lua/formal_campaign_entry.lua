@@ -24,7 +24,7 @@ local function awaitNativePage(host,maxTicks)
     end
     error('native page did not become ready')
 end
-local function fixture(experimental,bgm,campaignProfile)
+local function fixture(experimental,bgm,campaignProfile,ineffaCharacter)
     local canvas=F.control({children=F.Layout})
     local host,signals
     local historyCalls=0
@@ -36,6 +36,8 @@ local function fixture(experimental,bgm,campaignProfile)
         assert(args[5].campaign==true and args[5].campaignProfile=='release-three-act',
             'formal native entry must default to release-three-act')
         assert(args[5].characterProfile=='competition-candidate')
+        assert(args[5].ineffaCharacter==(ineffaCharacter==true),
+            'formal native entry must forward uiProfile.ineffaCharacter accurately')
         local function unavailableHistory()historyCalls=historyCalls+1;error('formal entry must not consult unavailable saved history')end
         args[5].readNeowHistory=unavailableHistory
         if campaignProfile then
@@ -60,17 +62,25 @@ local function fixture(experimental,bgm,campaignProfile)
     local actors=F.monsterActors()
     package.loaded.abyss_monster_actor_binding={enabled=true,templateIndex=actors.templateIndex,
         containerTemplateIndex=actors.containerTemplateIndex,powerTemplateIndex=actors.powerTemplateIndex}
+    local prevUiProfile=package.loaded.abyss_ui_profile
+    package.loaded.abyss_ui_profile={schemaVersion=1,nativePageLifecycle=false,ineffaCharacter=ineffaCharacter==true}
     game={GetUICanvasSize=function()return 1280,720 end,IsTestPlay=function()return true end,
         GetCursorUIPos=function()return 0,0 end,GetDevice=function()return 'desktop'end,
         InstantiateClientUIControl=actors.instantiate,DestroyClientUIControl=actors.destroy,
         ServerSignal=function(name)return{SendSignal=function()signals[#signals+1]=name end}end}
     local ok,why=pcall(function()dofile('src/lua/abyss_ui.lua');OnStart();OnStart()end)
+    package.loaded.abyss_ui_profile=prevUiProfile
     GameUI.new=new
     assert(ok,why);assert(host and script.updating,'formal startup failed')
     local activeProfile=campaignProfile or 'release-three-act'
     if activeProfile=='release-three-act' then
-        assert(host.characterSelection:allows('ironclad') and host.characterSelection:allows('defect'),
-            'release-three-act formal entry exposes both Geo traveler and Ineffa')
+        if ineffaCharacter==true then
+            assert(host.characterSelection:allows('ironclad') and host.characterSelection:allows('defect'),
+                'release-three-act with ineffaCharacter=true exposes both Geo traveler and Ineffa')
+        else
+            assert(host.characterSelection:allows('ironclad') and not host.characterSelection:allows('defect'),
+                'default release-three-act formal entry keeps unapproved Ineffa locked behind ineffaCharacter flag')
+        end
         assert(not host.characterSelection:allows('silent') and not host.characterSelection:allows('watcher')
             and not host.characterSelection:allows('raiden'),
             'release-three-act formal entry refuses unapproved roles')
@@ -136,18 +146,22 @@ local function opening(host,root,bossCount,expectedProfile)
     assert(host.mapUI.navigationEnabled and host.historyCalls()==0)
     return baseMaxHp
 end
-local function selectRole(host,root,role,profile)
+local function selectRole(host,root,role,profile,ineffaCharacter)
     role=role or 'ironclad'
     profile=profile or 'release-three-act'
     local panel=root:GetChild('characterPanel')
     awaitNativePage(host)
     assert(host.characterOpen and panel.visible)
-    if profile=='competition-two-act' then
-        assert(role=='ironclad','competition-two-act only exposes ironclad')
-        assert(not panel:GetChild('elements').visible,'single-element competition entry must hide redundant selectors')
+    if profile=='competition-two-act' or (profile=='release-three-act' and not ineffaCharacter) then
+        assert(role=='ironclad','single-class entry only exposes ironclad')
+        assert(not panel:GetChild('elements').visible,'single-element entry must hide redundant selectors')
         if not host.characterSelection.info then
             assert(F.click(root,'characterPanel','traveler'))
             awaitNativePage(host)
+        end
+        if profile=='release-three-act' then
+            assert(panel:GetChild('ascensionControl').visible and panel:GetChild('seedControl').visible,
+                'release-three-act must expose ascension and seed controls')
         end
     else
         if host.characterSelection.character~='traveler' then
@@ -155,7 +169,7 @@ local function selectRole(host,root,role,profile)
             awaitNativePage(host)
         end
         local elements=panel:GetChild('elements')
-        assert(elements.visible,'dual-class release-three-act entry must expose element selector')
+        assert(elements.visible,'dual-class release-three-act entry with ineffaCharacter=true must expose element selector')
         assert(not elements:GetChild('element2').visible and not elements:GetChild('element4').visible,
             'unapproved silent/watcher elements must stay hidden')
         if role=='defect' then
@@ -174,14 +188,14 @@ local function selectRole(host,root,role,profile)
         and host.characterSelection.info.id==role,'formal entry must select the approved loadout '..role)
     assert(panel:GetChild('confirm'):GetChild('hit').interactable,'actual formal confirmation must be enabled')
 end
-local function start(host,root,role,profile)
+local function start(host,root,role,profile,ineffaCharacter)
     role=role or 'ironclad'
     profile=profile or 'release-three-act'
     awaitNativePage(host)
     F.click(root,'menuPanel','start')
     awaitNativePage(host)
     assert(host.characterOpen and not host.run)
-    selectRole(host,root,role,profile)
+    selectRole(host,root,role,profile,ineffaCharacter)
     assert(not host.run,'selection must not create a Run')
     F.click(root,'characterPanel','confirm')
     awaitNativePage(host)
@@ -394,10 +408,10 @@ assert(signals[#signals-1]=='ABYSS_LOSE' and signals[#signals]=='ABYSS_BGM_STOP'
 local submitted=#signals;assert(not host:settle() and #signals==submitted)
 print('PASS formal release-three-act ironclad route, A0-A14 bounds, new run, defeat and settlement')
 
--- 2. Formal default release-three-act route (Defect / Ineffa): unseeded 3 acts -> 51/51, A0->A1 unlock & one-shot ABYSS_WIN settlement
-local defectHost,defectRoot,defectSignals=fixture(false,false)
+-- 2. Candidate release-three-act route (Defect / Ineffa with ineffaCharacter=true): unseeded 3 acts -> 51/51, A0->A1 unlock & one-shot ABYSS_WIN settlement
+local defectHost,defectRoot,defectSignals=fixture(false,false,nil,true)
 defectHost.seed=nil
-assert(start(defectHost,defectRoot,'defect','release-three-act')==75)
+assert(start(defectHost,defectRoot,'defect','release-three-act',true)==75)
 assert(defectHost.run.character=='defect' and defectHost.run.relics[1]=='cracked_core')
 chest(defectHost,16,2)
 chest(defectHost,33,3)
@@ -408,9 +422,9 @@ assert(F.resultText(defectRoot,'subtitle')=='伊涅芙 · 三幕冒险已完成�
 assert(defectHost.characterSelection:unlockedAscension('defect')==1,'clearing A0 unlocks A1 for defect')
 assert(defectHost:settle() and defectSignals[#defectSignals]=='ABYSS_WIN')
 assert(not defectHost:settle() and not defectHost:advanceAct() and defectHost.historyCalls()==0)
-print('PASS formal release-three-act defect route and one-shot victory settlement')
+print('PASS candidate release-three-act defect route (ineffaCharacter=true) and one-shot victory settlement')
 
--- 3. Formal release-three-act entry refuses unavailable roles and preserves in-memory menu/exit behavior
+-- 3. Formal default release-three-act entry (ineffaCharacter=false) refuses defect/unavailable roles and preserves in-memory menu/exit behavior
 local ui,panel,sent=fixture(false,false)
 awaitNativePage(ui)
 F.click(panel,'menuPanel','start')
@@ -422,7 +436,7 @@ for index=1,4 do
 end
 assert(ui:selectCharacter('traveler'))
 awaitNativePage(ui)
-assert(not ui:selectElement('silent') and not ui:selectElement('watcher'))
+assert(not ui:selectElement('defect') and not ui:selectElement('silent') and not ui:selectElement('watcher'))
 assert(ui:confirmCharacter())
 opening(ui,panel,0,'release-three-act')
 assert(ui.run.campaignProfile=='release-three-act' and not ui.run.characterProfile)

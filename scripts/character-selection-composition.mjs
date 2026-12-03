@@ -55,7 +55,7 @@ export function styleCharacterFlag(button,key,theme){
   label.position=[0,0];label.text.minFontSize=24;
  }
 }
-export function characterSelectionComposition(panel,theme){
+export function characterSelectionComposition(panel,theme,{ineffaCharacter=false}={}){
  panel.children=panel.children.filter(n=>n.name!=='deckView');
  for(const name of ['v25HeadingEmblem','v25HeadingDivider','v25HeadingRule'])child(panel,name).visible=false;
  const title=child(panel,'title');
@@ -105,7 +105,7 @@ export function characterSelectionComposition(panel,theme){
     [0,-9,8,9],[0,-16,5,7]].map(([px,py,sw,sh],j)=>({name:'line'+j,kind:'image',image:theme.image.rect,position:[px,py],size:[sw,sh],colour:'#394C4A'}))};
   locked.position=[x+i*t.roster.step-640,360-y];locked.size=[w,h];
   const dark=n=>{if(n.colour)n.colour='#394C4A';for(const part of children(n))dark(part);};dark(lock);
-  if(i===1){
+  if(i===1&&ineffaCharacter===true){
    const defectGold=surface('selection',w+8,h+8,t.colour.selected,theme);
    defectGold.visible=false;
    const defectEmblem={name:'defectEmblem',kind:'container',size:[w,h],visible:false,children:[
@@ -152,6 +152,8 @@ export function characterSelectionComposition(panel,theme){
  // while Ineffa's transparent foreground sits directly after v25Background and before details/roster/buttons.
  panel.children=panel.children.filter(n=>n.name!=='lumineSelectionBackground'&&n.name!=='ineffaSelectionForeground');
  panel.children.unshift({name:'lumineSelectionBackground',kind:'container',position:[0,0],size:[1280,720],visible:false,children:[]});
- const bgIndex=panel.children.findIndex(n=>n.name==='v25Background');
- panel.children.splice(bgIndex>=0?bgIndex+1:1,0,{name:'ineffaSelectionForeground',kind:'container',position:[0,0],size:[1280,720],visible:false,children:[]});
+ if(ineffaCharacter===true){
+  const bgIndex=panel.children.findIndex(n=>n.name==='v25Background');
+  panel.children.splice(bgIndex>=0?bgIndex+1:1,0,{name:'ineffaSelectionForeground',kind:'container',position:[0,0],size:[1280,720],visible:false,children:[]});
+ }
 }

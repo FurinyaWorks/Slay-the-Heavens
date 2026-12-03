@@ -2,7 +2,7 @@ import {refinedMonsterTierNames,monsterPowerTemplateName,monsterActorBindingModu
 import {normalizeArtFeatures,artFeatureBuildArgs,artBuildOptionsFromReceipt} from './art-features.mjs';
 import {portraitRuntimeInputs,portraitModule} from './official-portraits.mjs';
 import {lightweightInputs} from './lightweight-2d-profile.mjs';
-import {uiProfileFromReceipt} from './ui-profile.mjs';
+import {uiProfileFromReceipt,uiProfileFlagsFromReceipt} from './ui-profile.mjs';
 import {cardQualityBindingModule, validateQualityMaterials} from './card-quality-templates.mjs';
 import {prepareAuditV25CardInputs} from './v25-card-audit-inputs.mjs';
 import {prepareAuditV25UiMasks} from './v25-ui-mask-audit-inputs.mjs';
@@ -95,16 +95,18 @@ export function auditCardQualityBinding(receipt, {quality, toLua, templates, bro
 
 export function auditUiBuildArgs(receipt,{registryPath,deferExperimentalInventory=false,v25CardAssetsPath,v25UiMasksPath}={}) {
   const options=receipt===undefined?{artFeatures:normalizeArtFeatures()}:artBuildOptionsFromReceipt(receipt,{deferExperimentalInventory});
+  const uiFlags=uiProfileFlagsFromReceipt(receipt);
   if (hasCardQuality(receipt)) {
     const qualityOptions = {
-      ...options, qualityMaterials: true, nativePageLifecycle: uiProfileFromReceipt(receipt),
+      ...options, qualityMaterials: true, nativePageLifecycle: uiFlags.nativePageLifecycle,
+      ...(uiFlags.ineffaCharacter ? {ineffaCharacter: true} : {}),
       workKey: receipt.release?.workKey,
     };
     validateQualityMaterials({...qualityOptions, releaseCandidate: Boolean(receipt.release?.notesSha256)});
     const build = "import {buildUI} from './scripts/build-ui.mjs'; buildUI(undefined, undefined, JSON.parse(process.argv[1]));";
     return ['--input-type=module', '-e', build, JSON.stringify(qualityOptions)];
   }
-  return ['scripts/build-ui.mjs',...artFeatureBuildArgs(options.artFeatures),...(options.officialAssets?['--official-assets']:[]),...(options.refinedReleaseMonsterArt?['--refined-release-monsters']:[]),...(options.v25UiMasks?[`--v25-ui-masks=${v25UiMasksPath??options.v25UiMasks}`]:[]),...(options.v25CardAssets?[`--v25-card-assets=${v25CardAssetsPath??options.v25CardAssets}`]:[]),...(options.v25BattleChrome?['--v25-battle-chrome']:[]),...(uiProfileFromReceipt(receipt)?['--native-page-lifecycle']:[]),...(options.lightweight2d?['--lightweight-2d']:[]),...(options.legacyCardFrames?['--legacy-card-frames']:[]),...(options.nativeCardArt?
+  return ['scripts/build-ui.mjs',...artFeatureBuildArgs(options.artFeatures),...(options.officialAssets?['--official-assets']:[]),...(options.refinedReleaseMonsterArt?['--refined-release-monsters']:[]),...(options.v25UiMasks?[`--v25-ui-masks=${v25UiMasksPath??options.v25UiMasks}`]:[]),...(options.v25CardAssets?[`--v25-card-assets=${v25CardAssetsPath??options.v25CardAssets}`]:[]),...(options.v25BattleChrome?['--v25-battle-chrome']:[]),...(uiFlags.nativePageLifecycle?['--native-page-lifecycle']:[]),...(uiFlags.ineffaCharacter?['--feature=ineffa-character=true']:[]),...(options.lightweight2d?['--lightweight-2d']:[]),...(options.legacyCardFrames?['--legacy-card-frames']:[]),...(options.nativeCardArt?
     [`--native-card-art-registry=${registryPath??options.nativeCardArt.registry}`,...options.nativeCardArt.hosts.map(host=>`--native-card-art-host=${host}`)]:[])];
 }
 
@@ -123,11 +125,10 @@ export function auditAssetInputs(receipt,{deferExperimentalInventory=false}={}) 
   const registryPath=options.nativeCardArt?portable.get(receipt.nativeCardArt.registry.path):undefined;
   if(options.nativeCardArt&&!registryPath)throw Error('Static registry lacks portable source provenance');
   const portraitFlags=options.officialAssets?{...flags,cards:false}:flags;
-  const officialCardPaths=receipt?.readyCardArt?.assetCount===150
-    ||receipt?.readyCardArt?.inputs?.some(row=>row?.path?.replaceAll('\\','/')===defectTransparentCardIconsPath)
-    ?[transparentCardIconsPath,defectTransparentCardIconsPath]:[transparentCardIconsPath];
+  const ineffaCharacter=Boolean(options.ineffaCharacter);
+  const officialCardPaths=ineffaCharacter?[transparentCardIconsPath,defectTransparentCardIconsPath]:[transparentCardIconsPath];
   return {paths:[...(flags.monsters?receipt.nativeMonsterArt.inputs.map(row=>row.path):[]),...(flags.menuBackground?backgroundInputs:[]),...(flags.cards&&!options.nativeCardArt?(options.officialAssets?officialCardPaths:['art/cards/traveler-geo',convertedArtInventoryPath]):[]),
-    ...portraitRuntimeInputs(portraitFlags),...(options.lightweight2d?lightweightInputs:[]),...portable.values()],registryPath,portable};
+    ...portraitRuntimeInputs({...portraitFlags,ineffaCharacter}),...(options.lightweight2d?lightweightInputs:[]),...portable.values()],registryPath,portable};
 }
 export function prepareAuditStaticRegistry(snapshot,receipt,selection) {
   if(!selection.registryPath)return;
@@ -281,7 +282,7 @@ export async function auditNativeCandidate(options) {
       const portraitBindings=auditPortraitTemplateBindings(buildReceipt,runtimeTemplates,{sourceSha,candidateHash:before,
         officialAssets:artOptions.officialAssets,selectionAvatar:flags.selectionAvatar});
       const {bindPortraitTemplates}=await import(pathToFileURL(join(snapshot,'scripts/official-portraits.mjs')));
-      bindPortraitTemplates(join(snapshot,'build/lua'),portraitBindings,{root:snapshot,...portraitFlags,v25BattleChrome:artOptions.v25BattleChrome,officialAssets:artOptions.officialAssets});
+      bindPortraitTemplates(join(snapshot,'build/lua'),portraitBindings,{root:snapshot,...portraitFlags,v25BattleChrome:artOptions.v25BattleChrome,officialAssets:artOptions.officialAssets,ineffaCharacter:Boolean(artOptions.ineffaCharacter)});
     }
     if(!deployment.some(module=>module.name===monsterActorBindingModule))throw Error('Missing monster actor runtime binding');
     {

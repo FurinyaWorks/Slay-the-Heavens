@@ -142,9 +142,10 @@ local function restoreMap(run,state)
     return map
 end
 
-function M.restore(data,p)
+function M.restore(data,p,options)
     local run = Run.new(data,p.seed,{experimental=true,campaign=true,
-        campaignProfile=p.campaignProfile,character=p.character})
+        campaignProfile=p.campaignProfile,character=p.character,
+        ineffaCharacter=options==true or type(options)=='table' and options.ineffaCharacter==true})
     run.ascension,run.seedSource,run.potionSlots = p.ascension,p.seedSource,p.potionSlots
     for _, key in ipairs(fields) do run[key] = p[key] end
     local state = p.continuation

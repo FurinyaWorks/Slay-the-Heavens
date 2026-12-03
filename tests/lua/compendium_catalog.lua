@@ -24,13 +24,23 @@ math.random=function()error('compendium must not invoke math.random')end
 math.randomseed=function()error('compendium must not reseed randomness')end
 local ok,C=pcall(require,'abyss_compendium_catalog')
 assert(ok,'missing standalone compendium provider')
-local catalog=C.new(D,P)
-assert(catalog.character=='ironclad' and catalog.campaignProfile=='release-three-act')
+local offCatalog=C.new(D,P)
+assert(offCatalog.character=='ironclad' and offCatalog.campaignProfile=='release-three-act' and offCatalog.ineffaCharacter==false)
 local function indexed(list)local out={};for _,e in ipairs(list)do assert(not out[e.id]);out[e.id]=e end;return out end
+local offCards,offRelics,offPotions=indexed(offCatalog:list('cards')),indexed(offCatalog:list('relics')),indexed(offCatalog:list('potions'))
+assert(#offCatalog:list('cards')==356 and #offCatalog:list('relics')==150 and #offCatalog:list('potions')==33,
+ 'default formal compendium (ineffaCharacter=false) must exclude Ineffa-exclusive starters, relics and potions')
+assert(offCards.strike and offCards.bash and offCards.apotheosis and offCards.blade_dance and offCards.master_reality)
+assert(not offCards.strike_blue and not offCards.defend_blue and not offCards.zap and not offCards.dualcast)
+assert(offRelics.burning_blood and not offRelics.cracked_core and not offRelics.data_disk and not offRelics.frozen_core)
+assert(offPotions.blood_potion and not offPotions.focus_potion and not offPotions.potion_of_capacity and not offPotions.essence_of_darkness)
+
+local catalog=C.new(D,P,{ineffaCharacter=true})
+assert(catalog.character=='ironclad' and catalog.campaignProfile=='release-three-act' and catalog.ineffaCharacter==true)
 local cards=indexed(catalog:list('cards'))
 assert(cards.strike and cards.bash and cards.zap and cards.dualcast and cards.strike_blue and cards.defend_blue
  and cards.apotheosis and cards.blade_dance and cards.master_reality,
- 'production must retain ironclad + defect starters and cross-color cards obtainable through Prismatic Shard')
+ 'ineffaCharacter=true production must retain ironclad + defect starters and cross-color cards obtainable through Prismatic Shard')
 assert(not cards.strike_green and not cards.neutralize and not cards.eruption,
  'closed classes must not expose their exclusive starter cards')
 assert(cards.shiv and cards.beta and cards.omega,'legal cross-color generated dependencies remain inspectable')

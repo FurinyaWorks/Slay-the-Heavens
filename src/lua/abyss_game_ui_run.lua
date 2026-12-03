@@ -184,6 +184,7 @@ function M.beginRun(platform,data,self,newSeed,presentation,endingHistory,neowHi
             if platform.campaign == true then
                 selection.experimental, selection.campaign = true, true
                 selection.campaignProfile=platform.campaignProfile
+                selection.ineffaCharacter=platform.ineffaCharacter==true
             end
             if not require('abyss_run_admission').accepts(data,selection)then return false,'competition_character_unavailable'end
             self.openingPrepared=1 -- Selection admitted.
