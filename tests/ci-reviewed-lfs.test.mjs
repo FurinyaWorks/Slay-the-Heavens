@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import * as lfs from '../scripts/ci-reviewed-lfs.mjs';
 import { reviewedPngPaths, needsReviewedAssets, verifyReviewedPngs, prepareReviewedAssets, lfsEnvironment, lfsArguments } from '../scripts/ci-reviewed-lfs.mjs';
-import {mediaFiles,evidenceFiles,helperArchiveFiles,mediaPointer,prepareMediaAssets} from '../scripts/ci-media-lfs.mjs';
+import {mediaFiles,helperArchiveFiles,mediaPointer,prepareMediaAssets} from '../scripts/ci-media-lfs.mjs';
 import {checkWhitespace,validateMediaBases} from '../scripts/ci-whitespace.mjs';
 import {prepareComparisonBlobs,comparisonBlobIds} from '../scripts/ci-comparison-blobs.mjs';
 import {checkHostedCheckout,checkNetworkPolicy} from '../scripts/check-network-policy.mjs';
@@ -238,13 +238,10 @@ test('cold partial checkout checks all text and exact media pointers without dow
  assert.equal(createHash('sha256').update(original).digest('hex'),small.sha256);assert(original.subarray(0,8000).includes(0));
  const old=run(source,['hash-object','-w','--stdin'],original);assert(small.oldBinaryGitBlobs.includes(old));
  run(source,['update-index','--cacheinfo','100644,'+old+','+small.path]);
- // Every f347 raw state object and alias is a real parent-tree entry. The
- // append-only pointer commit must avoid downloading all of them, not only PNGs.
- const originalEvidence=run(source,['hash-object','-w','--no-filters','--stdin-paths'],evidenceFiles.map(row=>JSON.stringify(resolve(root,row.path))).join('\n')+'\n').split('\n');
- assert.equal(originalEvidence.length,evidenceFiles.length);
- for(const [i,row]of evidenceFiles.entries())assert.deepEqual(row.oldBinaryGitBlobs,[originalEvidence[i]]);
- run(source,['update-index','--index-info'],evidenceFiles.map((row,i)=>'100644 '+originalEvidence[i]+'\t'+row.path).join('\n')+'\n');
- const storedArchives=[...new Map(mediaFiles.filter(row=>!evidenceFiles.includes(row)&&row.path.endsWith('.gz')).map(row=>[row.path,row])).values()];
+ const archivedPath='docs/evidence/retired/capture.txt';
+ const archivedBlob=run(source,['hash-object','-w','--stdin'],'Historical capture with trailing spaces  \n');
+ run(source,['update-index','--cacheinfo','100644,'+archivedBlob+','+archivedPath]);
+ const storedArchives=mediaFiles.filter(row=>row.path.endsWith('.gz'));
  const originalArchives=run(source,['hash-object','-w','--no-filters','--stdin-paths'],storedArchives.map(row=>JSON.stringify(resolve(root,row.path))).join('\n')+'\n').split('\n');
  for(const [i,row]of storedArchives.entries())assert(row.oldBinaryGitBlobs.includes(originalArchives[i]));
  run(source,['update-index','--index-info'],storedArchives.map((row,i)=>'100644 '+originalArchives[i]+'\t'+row.path).join('\n')+'\n');
@@ -259,7 +256,7 @@ test('cold partial checkout checks all text and exact media pointers without dow
  // operation inherits the explicit no-lazy-fetch setting, including local runs.
  run(clone,['checkout','--detach','HEAD'],undefined,{GIT_NO_LAZY_FETCH:'0'});run(clone,['config','user.name','Media CI fixture']);run(clone,['config','user.email','media@example.invalid']);
  const prepared=prepareComparisonBlobs({root:clone,env:{...env,CI_COMPARISON_TOKEN:'local-fixture'}});assert.equal(prepared.parents[0],base);assert(prepared.fetched>0&&prepared.bytes<8*1024*1024);
- const oldObjects=[...new Set([old,...originalEvidence,...originalArchives])];
+ const oldObjects=[...new Set([old,archivedBlob,...originalArchives])];
  const absent=()=>run(clone,['cat-file','--batch-check'],oldObjects.join('\n')+'\n',{GIT_NO_LAZY_FETCH:'1'});
  const assertAbsent=()=>{const rows=absent().split('\n');assert.equal(rows.length,oldObjects.length);for(const row of rows)assert.match(row,/ missing$/);};assertAbsent();
  const measured=()=>checkHostedCheckout({cwd:clone,sha:head,summary:join(directory,'summary'),log(){}});
@@ -270,7 +267,6 @@ test('cold partial checkout checks all text and exact media pointers without dow
  const badAfter=new Map(after);badAfter.set(small.path,{...after.get(small.path),mode:'120000'});assert.throws(()=>validateMediaBases(before,badAfter),/ordinary current media pointer/);
  run(clone,['update-index','--cacheinfo','120000,'+after.get(small.path).oid+','+small.path]);assert.throws(()=>prepareMediaAssets({root:clone,env}),/ordinary media index mode/);run(clone,['update-index','--cacheinfo','100644,'+after.get(small.path).oid+','+small.path]);
  writeFileSync(join(clone,small.path),Buffer.alloc(small.bytes));assert.throws(()=>prepareMediaAssets({root:clone,env}),/changed media content/);writeFileSync(join(clone,small.path),mediaPointer(small));
- const state=evidenceFiles[0]??small;writeFileSync(join(clone,state.path),Buffer.alloc(state.bytes));assert.throws(()=>prepareMediaAssets({root:clone,env}),/changed media content/);writeFileSync(join(clone,state.path),mediaPointer(state));
  const helper=helperArchiveFiles[0];writeFileSync(join(clone,helper.path),Buffer.alloc(helper.bytes));assert.throws(()=>prepareMediaAssets({root:clone,env}),/changed media content/);writeFileSync(join(clone,helper.path),mediaPointer(helper));
  const foreignGzip='docs/evidence/foreign/inspection-unregistered.json.gz';
  assert.deepEqual(comparisonBlobIds('100644 blob '+'1'.repeat(40)+'\t'+foreignGzip+'\n'),['1'.repeat(40)],'unknown gzip is still a required comparison source');

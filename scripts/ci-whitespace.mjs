@@ -30,7 +30,8 @@ function attributes(root,paths,args,attribute){
 export function checkWhitespace({root=process.cwd(),base,head}={}){
  assert(sha.test(base)&&sha.test(head),'exact whitespace comparison SHAs');assert.equal(git(root,['rev-parse','HEAD']).trim(),head,'exact current whitespace HEAD');
  const before=tree(root,base),after=tree(root,head);validateMediaBases(before,after);validateMediaIndex(root);
- const paths=[...new Set([...before.keys(),...after.keys(),...git(root,['ls-files','-z']).split('\0').filter(Boolean)])].sort();
+ const paths=[...new Set([...before.keys(),...after.keys(),...git(root,['ls-files','-z']).split('\0').filter(Boolean)])]
+  .filter(path=>after.has(path)||!before.has(path)||!historicalEvidencePath(path)).sort();
  for(const args of [[],['--cached']]){
   const attrs=attributes(root,paths,args,'ci-immutable-media');
   for(let i=0;i<paths.length;i++)assert(mediaByPath.has(paths[i])?attrs[i]==='set':['unspecified','unset'].includes(attrs[i]),'exact media-only attribute scope: '+paths[i]);
