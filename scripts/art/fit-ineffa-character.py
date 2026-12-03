@@ -1,17 +1,19 @@
-"""Ineffa (Defect) transparent foreground chroma-key, native 21-column fitting & offscreen verification.
+"""Ineffa (Defect) transparent foreground extraction, native 21-column fitting & offscreen verification.
 
-Reads the approved #00FF00 greenscreen design drafts, extracts clean despilled
-transparent foregrounds, invokes scripts/art/segment-lowpoly.py (--transparent
-and --face-roi) with single-axis native-triangle-placement.py, compiles final
-21-column runtime rows for selection (1280x720), battle (133x133), and roster
-slot icon (96x96), writes assets into art/characters/defect-ineffa/, and
-rasterizes 100% / 200% verification sheets directly from the final 21-column rows.
+Reads approved #00FF00 greenscreen or native RGBA transparent master art,
+extracts clean despilled transparent foregrounds, invokes
+scripts/art/segment-lowpoly.py (--transparent and --face-roi) with single-axis
+native-triangle-placement.py, compiles final 21-column runtime rows for
+selection (1280x720), battle (133x133), and roster slot icon (96x96), writes
+assets into art/characters/defect-ineffa/, and rasterizes 100% / 200%
+verification sheets directly from the final 21-column rows.
 """
 import argparse
 import hashlib
 import importlib.util
 import json
 import math
+import os
 from pathlib import Path
 import tempfile
 
@@ -21,17 +23,11 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 ART_DIR = ROOT / 'art/characters/defect-ineffa'
-DEFAULT_SELECTION_SRC = Path(
-    '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/'
-    '0a544088-f78b-43bb-9cb8-577b4f77476b/ineffa_selection_design_1796292995901.jpg'
-)
-DEFAULT_BATTLE_SRC = Path(
-    '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/'
-    '0a544088-f78b-43bb-9cb8-577b4f77476b/ineffa_battle_design_1796293020286.jpg'
-)
+DEFAULT_SELECTION_SRC = ART_DIR / 'masters/selection-master.png'
+DEFAULT_BATTLE_SRC = ART_DIR / 'masters/battle-master.png'
+DEFAULT_AVATAR_SRC = ART_DIR / 'masters/avatar-master.png'
 DEFAULT_PREVIEW_DIR = Path(
-    '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/'
-    '0a544088-f78b-43bb-9cb8-577b4f77476b/scratch/ineffa-fit-preview'
+    os.environ.get('STH_ART_PREVIEW_DIR', str(Path(tempfile.gettempdir()) / 'sth-ineffa-fit-preview'))
 )
 
 
@@ -42,7 +38,14 @@ def _load_module(name, path):
     return mod
 
 
-segment_lowpoly = _load_module('segment_lowpoly', Path(__file__).with_name('segment-lowpoly.py'))
+_segment_lowpoly = None
+
+
+def _get_segment_lowpoly():
+    global _segment_lowpoly
+    if _segment_lowpoly is None:
+        _segment_lowpoly = _load_module('segment_lowpoly', Path(__file__).with_name('segment-lowpoly.py'))
+    return _segment_lowpoly
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -62,7 +65,7 @@ def fill_outside_mask(rgb: np.ndarray, mask: np.ndarray) -> np.ndarray:
 
 
 def chroma_key_despill(image_path: Path) -> np.ndarray:
-    """Extract clean RGBA foreground from #00FF00 greenscreen JPEG with edge despill."""
+    """Extract clean RGBA foreground from #00FF00 greenscreen image with edge despill."""
     rgb = np.asarray(Image.open(image_path).convert('RGB')).astype(np.float32)
     r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
     max_rb = np.maximum(r, b)
@@ -109,12 +112,47 @@ def chroma_key_despill(image_path: Path) -> np.ndarray:
     out[:, :, 2] = np.where(ink_fringe, out[:, :, 2] * 0.85, out[:, :, 2])
 
     out_u8 = np.clip(np.rint(out), 0, 255).astype(np.uint8)
-    # Build anti-aliased soft alpha at 1px boundary, hard 255 inside, 0 outside
+    # Build hard 255 inside, 0 outside
     alpha = np.where(fg, 255, 0).astype(np.uint8)
     # Fill alpha==0 RGB with nearest foreground RGB so Lanczos resize never bleeds dark/green
     filled_rgb = fill_outside_mask(out_u8, fg)
     rgba = np.dstack([filled_rgb, alpha])
     return rgba
+
+
+def extract_foreground_rgba(image_path: Path) -> np.ndarray:
+    """Extract clean foreground RGBA from either native transparent RGBA/LA PNG or #00FF00 greenscreen."""
+    with Image.open(image_path) as im:
+        has_native_alpha = im.mode in ('RGBA', 'LA') or (im.mode == 'P' and 'transparency' in im.info)
+        if has_native_alpha:
+            arr = np.asarray(im.convert('RGBA'))
+            transparent_frac = float((arr[:, :, 3] < 250).mean())
+            if transparent_frac > 0.10:
+                fg = arr[:, :, 3] >= 128
+                num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(fg.astype(np.uint8))
+                clean_fg = np.zeros_like(fg)
+                for cid in range(1, num_labels):
+                    if stats[cid, cv2.CC_STAT_AREA] >= 18:
+                        clean_fg |= (labels == cid)
+                fg = clean_fg if clean_fg.any() else fg
+
+                # Light edge despill on boundary pixels in case source has subtle green/matting fringe
+                rgb = arr[:, :, :3].astype(np.float32)
+                r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+                max_rb = np.maximum(r, b)
+                k5 = np.ones((5, 5), dtype=np.uint8)
+                near_bg = (cv2.dilate((~fg).astype(np.uint8), k5) > 0) & fg
+                out = rgb.copy()
+                non_cyan_spill = near_bg & (b < 150) & (g > max_rb + 12.0)
+                out[:, :, 1] = np.where(non_cyan_spill, np.minimum(g, max_rb), out[:, :, 1])
+                cyan_spill = near_bg & (b >= 150) & (g > b + 15.0)
+                out[:, :, 1] = np.where(cyan_spill, np.minimum(g, b + 15.0), out[:, :, 1])
+
+                out_u8 = np.clip(np.rint(out), 0, 255).astype(np.uint8)
+                filled_rgb = fill_outside_mask(out_u8, fg)
+                alpha = np.where(fg, 255, 0).astype(np.uint8)
+                return np.dstack([filled_rgb, alpha])
+    return chroma_key_despill(image_path)
 
 
 def place_rgba_on_canvas(rgba: np.ndarray, canvas_w: int, canvas_h: int,
@@ -132,10 +170,22 @@ def place_rgba_on_canvas(rgba: np.ndarray, canvas_w: int, canvas_h: int,
     scale = target_h / sh
     new_w = max(1, int(round(sw * scale)))
     new_h = max(1, int(round(sh * scale)))
-    if new_w > canvas_w - 4:
-        scale = (canvas_w - 4) / sw
+    max_w = (canvas_w - dst_x0 - 12) if dst_x0 is not None else (canvas_w - 4)
+    if max_w < 1:
+        raise ValueError(f'dst_x0={dst_x0} leaves no horizontal room on canvas_w={canvas_w}')
+    if new_w > max_w:
+        scale = max_w / sw
         new_w = max(1, int(round(sw * scale)))
         new_h = max(1, int(round(sh * scale)))
+    max_h = (canvas_h - dst_y0) if dst_y0 is not None else canvas_h
+    if max_h < 1:
+        raise ValueError(f'dst_y0={dst_y0} leaves no vertical room on canvas_h={canvas_h}')
+    if new_h > max_h:
+        scale = max_h / sh
+        new_w = max(1, int(round(sw * scale)))
+        new_h = max(1, int(round(sh * scale)))
+    new_w = min(new_w, max_w)
+    new_h = min(new_h, max_h)
 
     # Resize RGB (already Voronoi-extended!) and Alpha separately to guarantee zero edge fringe
     rgb_im = Image.fromarray(sub[:, :, :3], mode='RGB').resize((new_w, new_h), Image.Resampling.LANCZOS)
@@ -677,7 +727,7 @@ def fit_single_asset(canvas_rgba: np.ndarray, w_out: int, h_out: int,
         src_png = tmp_dir / 'input.png'
         fit_dir = tmp_dir / 'fit'
         Image.fromarray(canvas_rgba, mode='RGBA').save(src_png)
-        segment_lowpoly.fit(
+        _get_segment_lowpoly().fit(
             source=src_png,
             output=fit_dir,
             budgets=[budget],
@@ -751,193 +801,281 @@ def make_dark_selection_backdrop(w: int = 1280, h: int = 720) -> np.ndarray:
 
 
 def render_previews(preview_dir: Path,
-                    sel_src: np.ndarray, sel_ren: np.ndarray, sel_face_roi: tuple, sel_metrics: dict,
-                    bat_src_133: np.ndarray, bat_ren_133: np.ndarray, bat_metrics: dict,
-                    slot_src_96: np.ndarray, slot_ren_96: np.ndarray, slot_metrics: dict):
-    """Generate all required 100% and 200% offscreen verification PNGs."""
+                    sel_src: np.ndarray | None = None, sel_ren: np.ndarray | None = None,
+                    sel_face_roi: tuple | None = None, sel_metrics: dict | None = None,
+                    bat_src_133: np.ndarray | None = None, bat_ren_133: np.ndarray | None = None,
+                    bat_metrics: dict | None = None,
+                    slot_src_96: np.ndarray | None = None, slot_ren_96: np.ndarray | None = None,
+                    slot_metrics: dict | None = None):
+    """Generate 100% and 200% offscreen verification PNGs for whichever assets were fitted."""
     preview_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. selection-100pct-dark.png (1280x720 dark selection backdrop + left info safe-zone wireframe)
-    bg = make_dark_selection_backdrop(1280, 720)
-    a = sel_ren[:, :, 3:4].astype(np.float32) / 255.0
-    comp = np.clip(np.rint(sel_ren[:, :, :3].astype(np.float32) * a + bg.astype(np.float32) * (1.0 - a)), 0, 255).astype(np.uint8)
-    im_dark = Image.fromarray(comp, mode='RGB')
-    draw = ImageDraw.Draw(im_dark)
-    draw.rectangle([115, 216, 590, 464], outline='#6EE7FF', width=2)
-    draw.text((125, 224), 'LEFT INFO SAFE ZONE [115..590, 216..464]', fill='#6EE7FF')
-    draw.rectangle([760, 20, 1180, 700], outline='#44607A', width=1)
-    draw.text((16, 14),
-              f"Ineffa Selection 100% (1280x720) | prims={sel_metrics['primitives']} half={sel_metrics['halfTriangles']} "
-              f"PSNR={sel_metrics['psnr']}dB fgPSNR={sel_metrics['fgPsnr']}dB faceMAE={sel_metrics['faceMae']} alphaIoU={sel_metrics['alphaIoU']}",
-              fill='#E8F4FF')
-    im_dark.save(preview_dir / 'selection-100pct-dark.png')
+    if sel_src is not None and sel_ren is not None and sel_face_roi is not None and sel_metrics is not None:
+        # 1. selection-100pct-dark.png (1280x720 dark selection backdrop + left info safe-zone wireframe)
+        bg = make_dark_selection_backdrop(1280, 720)
+        a = sel_ren[:, :, 3:4].astype(np.float32) / 255.0
+        comp = np.clip(np.rint(sel_ren[:, :, :3].astype(np.float32) * a + bg.astype(np.float32) * (1.0 - a)), 0, 255).astype(np.uint8)
+        im_dark = Image.fromarray(comp, mode='RGB')
+        draw = ImageDraw.Draw(im_dark)
+        draw.rectangle([115, 216, 590, 464], outline='#6EE7FF', width=2)
+        draw.text((125, 224), 'LEFT INFO SAFE ZONE [115..590, 216..464]', fill='#6EE7FF')
+        draw.rectangle([760, 20, 1180, 700], outline='#44607A', width=1)
+        draw.text((16, 14),
+                  f"Ineffa Selection 100% (1280x720) | prims={sel_metrics['primitives']} half={sel_metrics['halfTriangles']} "
+                  f"PSNR={sel_metrics['psnr']}dB fgPSNR={sel_metrics['fgPsnr']}dB faceMAE={sel_metrics['faceMae']} alphaIoU={sel_metrics['alphaIoU']}",
+                  fill='#E8F4FF')
+        im_dark.save(preview_dir / 'selection-100pct-dark.png')
 
-    # 2. selection-tricolor.png (Black / White / #20F84D 3-backdrop edge check)
-    ys, xs = np.where((sel_ren[:, :, 3] >= 32) | (sel_src[:, :, 3] >= 32))
-    cx0, cy0 = max(0, int(xs.min()) - 24), max(0, int(ys.min()) - 24)
-    cx1, cy1 = min(1280, int(xs.max()) + 24), min(720, int(ys.max()) + 24)
-    crop_ren = sel_ren[cy0:cy1, cx0:cx1]
-    cw, ch = crop_ren.shape[1], crop_ren.shape[0]
-    tri = Image.new('RGB', (cw * 3, ch + 32), (24, 28, 36))
-    tdraw = ImageDraw.Draw(tri)
-    for idx, (label, col, tcol) in enumerate([
-        ('Black #000000', (0, 0, 0), '#FFFFFF'),
-        ('White #FFFFFF', (255, 255, 255), '#FFFFFF'),
-        ('Chroma #20F84D', (32, 248, 77), '#FFFFFF'),
-    ]):
-        panel = composite_over_color(crop_ren, col)
-        tri.paste(Image.fromarray(panel, mode='RGB'), (idx * cw, 32))
-        tdraw.text((idx * cw + 12, 8), label, fill=tcol)
-    tri.save(preview_dir / 'selection-tricolor.png')
+        # 2. selection-tricolor.png (Black / White / #20F84D 3-backdrop edge check)
+        ys, xs = np.where((sel_ren[:, :, 3] >= 32) | (sel_src[:, :, 3] >= 32))
+        cx0, cy0 = max(0, int(xs.min()) - 24), max(0, int(ys.min()) - 24)
+        cx1, cy1 = min(1280, int(xs.max()) + 24), min(720, int(ys.max()) + 24)
+        crop_ren = sel_ren[cy0:cy1, cx0:cx1]
+        cw, ch = crop_ren.shape[1], crop_ren.shape[0]
+        tri = Image.new('RGB', (cw * 3, ch + 32), (24, 28, 36))
+        tdraw = ImageDraw.Draw(tri)
+        for idx, (label, col, tcol) in enumerate([
+            ('Black #000000', (0, 0, 0), '#FFFFFF'),
+            ('White #FFFFFF', (255, 255, 255), '#FFFFFF'),
+            ('Chroma #20F84D', (32, 248, 77), '#FFFFFF'),
+        ]):
+            panel = composite_over_color(crop_ren, col)
+            tri.paste(Image.fromarray(panel, mode='RGB'), (idx * cw, 32))
+            tdraw.text((idx * cw + 12, 8), label, fill=tcol)
+        tri.save(preview_dir / 'selection-tricolor.png')
 
-    # 3. selection-face-200pct-compare.png (Source vs 21-col Native 200% zoom side-by-side)
-    fx0, fy0, fx1, fy1 = sel_face_roi
-    h_s, w_s = sel_src.shape[:2]
-    zx0 = max(0, int((fx0 - 0.04) * w_s))
-    zy0 = max(0, int((fy0 - 0.07) * h_s))
-    zx1 = min(w_s, int((fx1 + 0.04) * w_s))
-    zy1 = min(h_s, int((fy1 + 0.06) * h_s))
-    zw, zh = (zx1 - zx0) * 2, (zy1 - zy0) * 2
-    src_zoom = Image.fromarray(composite_over_color(sel_src[zy0:zy1, zx0:zx1], (20, 27, 41)), mode='RGB').resize((zw, zh), Image.Resampling.NEAREST)
-    ren_zoom = Image.fromarray(composite_over_color(sel_ren[zy0:zy1, zx0:zx1], (20, 27, 41)), mode='RGB').resize((zw, zh), Image.Resampling.NEAREST)
-    ren_zoom_green = Image.fromarray(composite_over_color(sel_ren[zy0:zy1, zx0:zx1], (32, 248, 77)), mode='RGB').resize((zw, zh), Image.Resampling.NEAREST)
-    face_sheet = Image.new('RGB', (zw * 3 + 32, zh + 44), (18, 22, 30))
-    fdraw = ImageDraw.Draw(face_sheet)
-    face_sheet.paste(src_zoom, (8, 36))
-    face_sheet.paste(ren_zoom, (zw + 16, 36))
-    face_sheet.paste(ren_zoom_green, (zw * 2 + 24, 36))
-    fdraw.text((12, 10), 'Source Despilled (200%)', fill='#E8F4FF')
-    fdraw.text((zw + 20, 10), f"21-Col Native Raster (200%) | faceMAE={sel_metrics['faceMae']}", fill='#8CF7FF')
-    fdraw.text((zw * 2 + 28, 10), '21-Col Native on #20F84D (200%)', fill='#A8FFB8')
-    face_sheet.save(preview_dir / 'selection-face-200pct-compare.png')
+        # 3. selection-face-200pct-compare.png (Source vs 21-col Native 200% zoom side-by-side)
+        fx0, fy0, fx1, fy1 = sel_face_roi
+        h_s, w_s = sel_src.shape[:2]
+        zx0 = max(0, int((fx0 - 0.04) * w_s))
+        zy0 = max(0, int((fy0 - 0.07) * h_s))
+        zx1 = min(w_s, int((fx1 + 0.04) * w_s))
+        zy1 = min(h_s, int((fy1 + 0.06) * h_s))
+        zw, zh = (zx1 - zx0) * 2, (zy1 - zy0) * 2
+        src_zoom = Image.fromarray(composite_over_color(sel_src[zy0:zy1, zx0:zx1], (20, 27, 41)), mode='RGB').resize((zw, zh), Image.Resampling.NEAREST)
+        ren_zoom = Image.fromarray(composite_over_color(sel_ren[zy0:zy1, zx0:zx1], (20, 27, 41)), mode='RGB').resize((zw, zh), Image.Resampling.NEAREST)
+        ren_zoom_green = Image.fromarray(composite_over_color(sel_ren[zy0:zy1, zx0:zx1], (32, 248, 77)), mode='RGB').resize((zw, zh), Image.Resampling.NEAREST)
+        face_sheet = Image.new('RGB', (zw * 3 + 32, zh + 44), (18, 22, 30))
+        fdraw = ImageDraw.Draw(face_sheet)
+        face_sheet.paste(src_zoom, (8, 36))
+        face_sheet.paste(ren_zoom, (zw + 16, 36))
+        face_sheet.paste(ren_zoom_green, (zw * 2 + 24, 36))
+        fdraw.text((12, 10), 'Source Despilled (200%)', fill='#E8F4FF')
+        fdraw.text((zw + 20, 10), f"21-Col Native Raster (200%) | faceMAE={sel_metrics['faceMae']}", fill='#8CF7FF')
+        fdraw.text((zw * 2 + 28, 10), '21-Col Native on #20F84D (200%)', fill='#A8FFB8')
+        face_sheet.save(preview_dir / 'selection-face-200pct-compare.png')
 
-    # 4. battle-100pct-and-200pct.png
-    b_src_dark = Image.fromarray(composite_over_color(bat_src_133, (23, 33, 43)), mode='RGB')
-    b_ren_dark = Image.fromarray(composite_over_color(bat_ren_133, (23, 33, 43)), mode='RGB')
-    b_ren_green = Image.fromarray(composite_over_color(bat_ren_133, (32, 248, 77)), mode='RGB')
-    b_ren_white = Image.fromarray(composite_over_color(bat_ren_133, (255, 255, 255)), mode='RGB')
-    s_src_plate = Image.fromarray(composite_over_color(slot_src_96, (48, 51, 65)), mode='RGB')
-    s_ren_plate = Image.fromarray(composite_over_color(slot_ren_96, (48, 51, 65)), mode='RGB')
-    s_ren_green = Image.fromarray(composite_over_color(slot_ren_96, (32, 248, 77)), mode='RGB')
+    if (bat_src_133 is not None and bat_ren_133 is not None and bat_metrics is not None) or (
+        slot_src_96 is not None and slot_ren_96 is not None and slot_metrics is not None
+    ):
+        # 4. battle-100pct-and-200pct.png (supports battle-only, slot-only, or combined sheet)
+        sheet = Image.new('RGB', (1120, 560), (16, 20, 28))
+        sdraw = ImageDraw.Draw(sheet)
+        header_parts = []
+        if bat_metrics is not None:
+            header_parts.append(
+                f"Ineffa Battle 133x133 | prims={bat_metrics['primitives']} half={bat_metrics['halfTriangles']} "
+                f"PSNR={bat_metrics['psnr']}dB fgPSNR={bat_metrics['fgPsnr']}dB faceMAE={bat_metrics['faceMae']} alphaIoU={bat_metrics['alphaIoU']}"
+            )
+        if slot_metrics is not None:
+            header_parts.append(
+                f"Slot 96x96 | prims={slot_metrics['primitives']} half={slot_metrics['halfTriangles']}"
+            )
+        sdraw.text((16, 12), '  ||  '.join(header_parts), fill='#E8F4FF')
 
-    sheet = Image.new('RGB', (1120, 560), (16, 20, 28))
-    sdraw = ImageDraw.Draw(sheet)
-    sdraw.text((16, 12),
-               f"Ineffa Battle 133x133 | prims={bat_metrics['primitives']} half={bat_metrics['halfTriangles']} "
-               f"PSNR={bat_metrics['psnr']}dB fgPSNR={bat_metrics['fgPsnr']}dB faceMAE={bat_metrics['faceMae']} alphaIoU={bat_metrics['alphaIoU']}  ||  "
-               f"Slot 96x96 | prims={slot_metrics['primitives']} half={slot_metrics['halfTriangles']}",
-               fill='#E8F4FF')
+        if bat_src_133 is not None and bat_ren_133 is not None:
+            b_src_dark = Image.fromarray(composite_over_color(bat_src_133, (23, 33, 43)), mode='RGB')
+            b_ren_dark = Image.fromarray(composite_over_color(bat_ren_133, (23, 33, 43)), mode='RGB')
+            b_ren_green = Image.fromarray(composite_over_color(bat_ren_133, (32, 248, 77)), mode='RGB')
+            b_ren_white = Image.fromarray(composite_over_color(bat_ren_133, (255, 255, 255)), mode='RGB')
+            sdraw.text((16, 44), 'Battle Src 100% (133)', fill='#CCCCCC')
+            sheet.paste(b_src_dark, (16, 66))
+            sdraw.text((170, 44), 'Battle Native 100% (133)', fill='#8CF7FF')
+            sheet.paste(b_ren_dark, (170, 66))
+            sdraw.text((324, 44), 'Battle White 100%', fill='#CCCCCC')
+            sheet.paste(b_ren_white, (324, 66))
+            sdraw.text((478, 44), 'Battle #20F84D 100%', fill='#A8FFB8')
+            sheet.paste(b_ren_green, (478, 66))
 
-    sdraw.text((16, 44), 'Battle Src 100% (133)', fill='#CCCCCC')
-    sheet.paste(b_src_dark, (16, 66))
-    sdraw.text((170, 44), 'Battle Native 100% (133)', fill='#8CF7FF')
-    sheet.paste(b_ren_dark, (170, 66))
-    sdraw.text((324, 44), 'Battle White 100%', fill='#CCCCCC')
-    sheet.paste(b_ren_white, (324, 66))
-    sdraw.text((478, 44), 'Battle #20F84D 100%', fill='#A8FFB8')
-    sheet.paste(b_ren_green, (478, 66))
+            sdraw.text((16, 240), 'Battle Source 200% (266x266)', fill='#CCCCCC')
+            sheet.paste(b_src_dark.resize((266, 266), Image.Resampling.NEAREST), (16, 264))
+            sdraw.text((300, 240), 'Battle 21-Col Native 200% (Dark)', fill='#8CF7FF')
+            sheet.paste(b_ren_dark.resize((266, 266), Image.Resampling.NEAREST), (300, 264))
+            sdraw.text((584, 240), 'Battle 21-Col Native 200% (#20F84D)', fill='#A8FFB8')
+            sheet.paste(b_ren_green.resize((266, 266), Image.Resampling.NEAREST), (584, 264))
 
-    sdraw.text((660, 44), 'Slot Src 100% (96)', fill='#CCCCCC')
-    sheet.paste(s_src_plate, (660, 66))
-    sdraw.text((780, 44), 'Slot Native 100% (96)', fill='#8CF7FF')
-    sheet.paste(s_ren_plate, (780, 66))
-    sdraw.text((900, 44), 'Slot Native 200% (192)', fill='#8CF7FF')
-    sheet.paste(s_ren_plate.resize((192, 192), Image.Resampling.NEAREST), (900, 66))
-    sdraw.text((900, 276), 'Slot #20F84D 200%', fill='#A8FFB8')
-    sheet.paste(s_ren_green.resize((192, 192), Image.Resampling.NEAREST), (900, 298))
+        if slot_src_96 is not None and slot_ren_96 is not None:
+            s_src_plate = Image.fromarray(composite_over_color(slot_src_96, (48, 51, 65)), mode='RGB')
+            s_ren_plate = Image.fromarray(composite_over_color(slot_ren_96, (48, 51, 65)), mode='RGB')
+            s_ren_green = Image.fromarray(composite_over_color(slot_ren_96, (32, 248, 77)), mode='RGB')
+            sdraw.text((660, 44), 'Slot Src 100% (96)', fill='#CCCCCC')
+            sheet.paste(s_src_plate, (660, 66))
+            sdraw.text((780, 44), 'Slot Native 100% (96)', fill='#8CF7FF')
+            sheet.paste(s_ren_plate, (780, 66))
+            sdraw.text((900, 44), 'Slot Native 200% (192)', fill='#8CF7FF')
+            sheet.paste(s_ren_plate.resize((192, 192), Image.Resampling.NEAREST), (900, 66))
+            sdraw.text((900, 276), 'Slot #20F84D 200%', fill='#A8FFB8')
+            sheet.paste(s_ren_green.resize((192, 192), Image.Resampling.NEAREST), (900, 298))
 
-    sdraw.text((16, 240), 'Battle Source 200% (266x266)', fill='#CCCCCC')
-    sheet.paste(b_src_dark.resize((266, 266), Image.Resampling.NEAREST), (16, 264))
-    sdraw.text((300, 240), 'Battle 21-Col Native 200% (Dark)', fill='#8CF7FF')
-    sheet.paste(b_ren_dark.resize((266, 266), Image.Resampling.NEAREST), (300, 264))
-    sdraw.text((584, 240), 'Battle 21-Col Native 200% (#20F84D)', fill='#A8FFB8')
-    sheet.paste(b_ren_green.resize((266, 266), Image.Resampling.NEAREST), (584, 264))
-    sheet.save(preview_dir / 'battle-100pct-and-200pct.png')
+        sheet.save(preview_dir / 'battle-100pct-and-200pct.png')
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--selection-src', type=Path, default=DEFAULT_SELECTION_SRC)
-    parser.add_argument('--battle-src', type=Path, default=DEFAULT_BATTLE_SRC)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--only', choices=['all', 'selection', 'battle', 'slot'], default='all',
+                        help='Fit all assets or a single target (selection, battle, or slot) without requiring unused master inputs.')
+    parser.add_argument('--selection-src', type=Path, default=DEFAULT_SELECTION_SRC,
+                        help=f'Selection master image (RGBA transparent PNG or #00FF00 greenscreen). Default: {DEFAULT_SELECTION_SRC}')
+    parser.add_argument('--battle-src', type=Path, default=DEFAULT_BATTLE_SRC,
+                        help=f'Battle master image (RGBA transparent PNG or #00FF00 greenscreen). Default: {DEFAULT_BATTLE_SRC}')
+    parser.add_argument('--avatar-src', type=Path, default=DEFAULT_AVATAR_SRC,
+                        help=f'Roster slot avatar master image (RGBA transparent PNG or #00FF00 greenscreen). Default: {DEFAULT_AVATAR_SRC}')
     parser.add_argument('--out-dir', type=Path, default=ART_DIR)
     parser.add_argument('--preview-dir', type=Path, default=DEFAULT_PREVIEW_DIR)
-    parser.add_argument('--selection-budget', type=int, default=1100)
-    parser.add_argument('--battle-budget', type=int, default=490)
+    parser.add_argument('--selection-budget', type=int, default=1300,
+                        help='Selection foreground primitive budget (sweet spot 1100-1400, cap 1600; default: 1300).')
+    parser.add_argument('--battle-budget', type=int, default=600,
+                        help='Battle 133x133 primitive budget (sweet spot 500-650, cap 800; default: 600).')
+    parser.add_argument('--slot-budget', type=int, default=200,
+                        help='Roster slot 96x96 primitive budget (sweet spot 160-240, cap 300; default: 200).')
+    parser.add_argument('--slot-mode', choices=['auto', 'fit', 'vector'], default='auto',
+                        help='Slot icon strategy: fit uses --slot-budget on avatar/cropped master; vector builds authored bust; auto fits when --avatar-src exists else vector.')
     args = parser.parse_args()
 
-    sel_sha = sha256_bytes(args.selection_src.read_bytes())
-    bat_sha = sha256_bytes(args.battle_src.read_bytes())
+    run_sel = args.only in ('all', 'selection')
+    run_bat = args.only in ('all', 'battle')
+    run_slot = args.only in ('all', 'slot')
 
-    # 1. Chroma-key & despill both source design drafts
-    sel_rgba_raw = chroma_key_despill(args.selection_src)
-    bat_rgba_raw = chroma_key_despill(args.battle_src)
+    sel_rgba_raw = None
+    sel_sha = None
+    sel_canvas = sel_ren = sel_face_roi = sel_metrics = sel_place = None
+    bat_src_133 = bat_ren_133 = bat_metrics = None
+    slot_src_96 = slot_ren_96 = slot_metrics = None
 
-    # 2. Selection foreground (1280x720, right golden position avoiding [115..590, 216..464])
-    sel_canvas, sel_place = place_rgba_on_canvas(
-        sel_rgba_raw, canvas_w=1280, canvas_h=720, target_h=648, dst_x0=708, dst_y0=36
-    )
-    sel_face_roi = detect_face_roi(sel_canvas, upper_frac=0.35)
-    print(f'[selection] placed={sel_place["dstBox"]} face_roi={sel_face_roi}', flush=True)
-    _, sel_ren, sel_metrics = fit_single_asset(
-        canvas_rgba=sel_canvas,
-        w_out=1280, h_out=720,
-        budget=args.selection_budget,
-        colors=16, spatial=10, color_range=28, minimum_area=24,
-        face_roi=sel_face_roi, face_fraction=0.28,
-        source_sha256=sel_sha,
-        out_json=args.out_dir / 'selection/ineffa-selection-fg.json',
-        edge_bleed=0.25,
-    )
-    print('[selection] metrics:', json.dumps(sel_metrics), flush=True)
+    if run_sel:
+        sel_sha = sha256_bytes(args.selection_src.read_bytes())
+        sel_rgba_raw = extract_foreground_rgba(args.selection_src)
+        # Selection foreground (1280x720, right golden position avoiding [115..590, 216..464])
+        sel_canvas, sel_place = place_rgba_on_canvas(
+            sel_rgba_raw, canvas_w=1280, canvas_h=720, target_h=648, dst_x0=708, dst_y0=36
+        )
+        sel_face_roi = detect_face_roi(sel_canvas, upper_frac=0.35)
+        print(f'[selection] placed={sel_place["dstBox"]} face_roi={sel_face_roi}', flush=True)
+        _, sel_ren, sel_metrics = fit_single_asset(
+            canvas_rgba=sel_canvas,
+            w_out=1280, h_out=720,
+            budget=args.selection_budget,
+            colors=16, spatial=10, color_range=28, minimum_area=24,
+            face_roi=sel_face_roi, face_fraction=0.28,
+            source_sha256=sel_sha,
+            out_json=args.out_dir / 'selection/ineffa-selection-fg.json',
+            edge_bleed=0.25,
+        )
+        print('[selection] metrics:', json.dumps(sel_metrics), flush=True)
 
-    # 3. Battle full-body (fit at 399x399 = 3x 133x133 for subpixel contours, compile to 133x133)
-    bat_canvas_3x, bat_place = place_rgba_on_canvas(
-        bat_rgba_raw, canvas_w=399, canvas_h=399, target_h=363
-    )
-    bat_face_roi = detect_face_roi(bat_canvas_3x, upper_frac=0.38)
-    print(f'[battle133] placed_3x={bat_place["dstBox"]} face_roi={bat_face_roi}', flush=True)
-    _, bat_ren_133, bat_metrics = fit_single_asset(
-        canvas_rgba=bat_canvas_3x,
-        w_out=133, h_out=133,
-        budget=args.battle_budget,
-        colors=14, spatial=6, color_range=28, minimum_area=14,
-        face_roi=bat_face_roi, face_fraction=0.26,
-        source_sha256=bat_sha,
-        out_json=args.out_dir / 'battle133/ineffa-battle-native-v1.json',
-        edge_bleed=0.20,
-    )
-    print('[battle133] metrics:', json.dumps(bat_metrics), flush=True)
+    if run_bat:
+        bat_sha = sha256_bytes(args.battle_src.read_bytes())
+        bat_rgba_raw = extract_foreground_rgba(args.battle_src)
+        # Battle full-body (fit at 399x399 = 3x 133x133 for subpixel contours, compile to 133x133)
+        bat_canvas_3x, bat_place = place_rgba_on_canvas(
+            bat_rgba_raw, canvas_w=399, canvas_h=399, target_h=363
+        )
+        bat_face_roi = detect_face_roi(bat_canvas_3x, upper_frac=0.38)
+        print(f'[battle133] placed_3x={bat_place["dstBox"]} face_roi={bat_face_roi}', flush=True)
+        _, bat_ren_133, bat_metrics = fit_single_asset(
+            canvas_rgba=bat_canvas_3x,
+            w_out=133, h_out=133,
+            budget=args.battle_budget,
+            colors=14, spatial=6, color_range=28, minimum_area=14,
+            face_roi=bat_face_roi, face_fraction=0.26,
+            source_sha256=bat_sha,
+            out_json=args.out_dir / 'battle133/ineffa-battle-native-v1.json',
+            edge_bleed=0.20,
+        )
+        print('[battle133] metrics:', json.dumps(bat_metrics), flush=True)
+        bat_src_133 = np.dstack([
+            np.asarray(Image.fromarray(bat_canvas_3x[:, :, :3], mode='RGB').resize((133, 133), Image.Resampling.LANCZOS)),
+            np.where(np.asarray(Image.fromarray(bat_canvas_3x[:, :, 3], mode='L').resize((133, 133), Image.Resampling.LANCZOS)) >= 128, 255, 0).astype(np.uint8),
+        ])
 
-    bat_src_133 = np.dstack([
-        np.asarray(Image.fromarray(bat_canvas_3x[:, :, :3], mode='RGB').resize((133, 133), Image.Resampling.LANCZOS)),
-        np.where(np.asarray(Image.fromarray(bat_canvas_3x[:, :, 3], mode='L').resize((133, 133), Image.Resampling.LANCZOS)) >= 128, 255, 0).astype(np.uint8),
-    ])
+    if run_slot:
+        has_avatar = args.avatar_src.exists()
+        slot_mode = ('fit' if has_avatar else 'vector') if args.slot_mode == 'auto' else args.slot_mode
+        if has_avatar:
+            slot_source_sha = sha256_bytes(args.avatar_src.read_bytes())
+            slot_rgba_raw = extract_foreground_rgba(args.avatar_src)
+            slot_canvas_3x, _ = place_rgba_on_canvas(slot_rgba_raw, canvas_w=288, canvas_h=288, target_h=264)
+            slot_src_96, _ = place_rgba_on_canvas(slot_rgba_raw, canvas_w=96, canvas_h=96, target_h=88)
+        else:
+            if sel_rgba_raw is None:
+                sel_sha = sha256_bytes(args.selection_src.read_bytes())
+                sel_rgba_raw = extract_foreground_rgba(args.selection_src)
+            slot_source_sha = sel_sha
+            ys_s, _ = np.where(sel_rgba_raw[:, :, 3] >= 128)
+            raw_face = detect_face_roi(sel_rgba_raw, upper_frac=0.35)
+            rh, rw = sel_rgba_raw.shape[:2]
+            fcx = (raw_face[0] + raw_face[2]) * 0.5 * rw
+            f_top = int(ys_s.min())
+            bust_size = int((raw_face[3] * rh - f_top) * 1.48)
+            bx0 = max(0, int(round(fcx - bust_size * 0.5)))
+            by0 = max(0, f_top - 4)
+            bx1 = min(rw, bx0 + bust_size)
+            by1 = min(rh, by0 + bust_size)
+            slot_canvas_3x, _ = place_rgba_on_canvas(
+                sel_rgba_raw, canvas_w=288, canvas_h=288, target_h=264,
+                crop_box=(bx0, by0, bx1, by1)
+            )
+            slot_src_96, _ = place_rgba_on_canvas(
+                sel_rgba_raw, canvas_w=96, canvas_h=96, target_h=88,
+                crop_box=(bx0, by0, bx1, by1)
+            )
+        slot_face_roi = detect_face_roi(slot_src_96, upper_frac=0.75)
+        if slot_mode == 'fit':
+            _, slot_ren_96, slot_metrics = fit_single_asset(
+                canvas_rgba=slot_canvas_3x,
+                w_out=96, h_out=96,
+                budget=args.slot_budget,
+                colors=12, spatial=5, color_range=28, minimum_area=12,
+                face_roi=slot_face_roi, face_fraction=0.30,
+                source_sha256=slot_source_sha,
+                out_json=args.out_dir / 'slot/ineffa-slot-icon.json',
+                edge_bleed=0.18,
+            )
+        else:
+            _, slot_ren_96, slot_metrics = build_ineffa_slot_icon(
+                source_sha256=slot_source_sha,
+                out_json=args.out_dir / 'slot/ineffa-slot-icon.json',
+                eval_src_96=slot_src_96,
+                face_roi=slot_face_roi,
+            )
+        print('[slot] metrics:', json.dumps(slot_metrics), flush=True)
 
-    # 4. Roster slot icon (96x96 crisp geometric bust emblem, ~72 single-axis native primitives)
-    ys_s, _ = np.where(sel_rgba_raw[:, :, 3] >= 128)
-    raw_face = detect_face_roi(sel_rgba_raw, upper_frac=0.35)
-    rh, rw = sel_rgba_raw.shape[:2]
-    fcx = (raw_face[0] + raw_face[2]) * 0.5 * rw
-    f_top = int(ys_s.min())
-    bust_size = int((raw_face[3] * rh - f_top) * 1.48)
-    bx0 = max(0, int(round(fcx - bust_size * 0.5)))
-    by0 = max(0, f_top - 4)
-    bx1 = min(rw, bx0 + bust_size)
-    by1 = min(rh, by0 + bust_size)
-    slot_src_96, _ = place_rgba_on_canvas(
-        sel_rgba_raw, canvas_w=96, canvas_h=96, target_h=88,
-        crop_box=(bx0, by0, bx1, by1)
-    )
-    slot_face_roi = detect_face_roi(slot_src_96, upper_frac=0.75)
-    _, slot_ren_96, slot_metrics = build_ineffa_slot_icon(
-        source_sha256=sel_sha,
-        out_json=args.out_dir / 'slot/ineffa-slot-icon.json',
-        eval_src_96=slot_src_96,
-        face_roi=slot_face_roi,
-    )
-    print('[slot] metrics:', json.dumps(slot_metrics), flush=True)
-
-    # 5. Write manifest.json in art/characters/defect-ineffa/
+    # Update manifest.json in art/characters/defect-ineffa/ (preserving untouched assets on --only runs)
+    manifest_path = args.out_dir / 'manifest.json'
+    existing_assets = {}
+    if manifest_path.exists():
+        try:
+            existing_assets = json.loads(manifest_path.read_text(encoding='utf8')).get('assets', {})
+        except (ValueError, OSError):
+            existing_assets = {}
+    if sel_metrics is not None and sel_place is not None:
+        existing_assets['selection'] = {
+            'path': 'art/characters/defect-ineffa/selection/ineffa-selection-fg.json',
+            'placement': sel_place['dstBox'],
+            'safeZoneCleared': [115, 216, 590, 464],
+            **sel_metrics,
+        }
+    if bat_metrics is not None:
+        existing_assets['battle133'] = {
+            'path': 'art/characters/defect-ineffa/battle133/ineffa-battle-native-v1.json',
+            'facing': 'right',
+            **bat_metrics,
+        }
+    if slot_metrics is not None:
+        existing_assets['slot'] = {
+            'path': 'art/characters/defect-ineffa/slot/ineffa-slot-icon.json',
+            **slot_metrics,
+        }
     manifest = {
         'characterId': 'defect',
         'codename': 'defect-ineffa',
@@ -945,36 +1083,27 @@ def main():
         'renderProfile': 'lowpoly-v1',
         'transparentForeground': True,
         'generator': 'scripts/art/fit-ineffa-character.py',
-        'assets': {
-            'selection': {
-                'path': 'art/characters/defect-ineffa/selection/ineffa-selection-fg.json',
-                'placement': sel_place['dstBox'],
-                'safeZoneCleared': [115, 216, 590, 464],
-                **sel_metrics,
-            },
-            'battle133': {
-                'path': 'art/characters/defect-ineffa/battle133/ineffa-battle-native-v1.json',
-                'facing': 'right',
-                **bat_metrics,
-            },
-            'slot': {
-                'path': 'art/characters/defect-ineffa/slot/ineffa-slot-icon.json',
-                **slot_metrics,
-            },
-        },
+        'assets': existing_assets,
     }
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    (args.out_dir / 'manifest.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf8')
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf8')
 
-    # 6. Render offscreen 100% / 200% previews + metrics.json
+    # Render offscreen 100% / 200% previews + metrics.json
     render_previews(
         args.preview_dir,
         sel_canvas, sel_ren, sel_face_roi, sel_metrics,
         bat_src_133, bat_ren_133, bat_metrics,
         slot_src_96, slot_ren_96, slot_metrics,
     )
+    metrics_out = {}
+    if sel_metrics is not None:
+        metrics_out['selection'] = sel_metrics
+    if bat_metrics is not None:
+        metrics_out['battle133'] = bat_metrics
+    if slot_metrics is not None:
+        metrics_out['slot'] = slot_metrics
     (args.preview_dir / 'metrics.json').write_text(
-        json.dumps({'selection': sel_metrics, 'battle133': bat_metrics, 'slot': slot_metrics}, indent=2) + '\n',
+        json.dumps(metrics_out, indent=2) + '\n',
         encoding='utf8',
     )
     print(f'Wrote assets to {args.out_dir} and previews to {args.preview_dir}')

@@ -14,9 +14,11 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import re
 import runpy
 import statistics
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -28,8 +30,7 @@ OUT_DIR = ROOT / "art/cards/defect-ineffa-transparent"
 SOURCE_PATH = OUT_DIR / "source-icons.json"
 NATIVE_PATH = OUT_DIR / "native-icons-120x82.json"
 DEFAULT_REVIEW_DIR = Path(
-    "/home/antigravity/.gemini/jetski/brain/v1/default/"
-    "jetski_remote_agents_3p_devbox/0a544088-f78b-43bb-9cb8-577b4f77476b/scratch"
+    os.environ.get("STH_ART_REVIEW_DIR", str(Path(tempfile.gettempdir()) / "sth-defect-icons-review"))
 )
 
 SOLVE = runpy.run_path(str(ROOT / "scripts/art/native-triangle-placement.py"))["solve"]
@@ -406,19 +407,27 @@ def icon_zap(c: Canvas) -> None:
 
 
 def icon_dualcast(c: Canvas) -> None:
-    # Twin interlocking orb rings firing opposite-phase cyan & gold emission bursts
-    c.ring_arc(-14, 0, 22, 4.2, 40, 320, 9, "cyan_d")
-    c.ring_arc(14, 0, 22, 4.2, -140, 140, 9, "gold_d")
-    c.ring_arc(-14, 0, 20, 2.4, 50, 310, 8, "cyan_b")
-    c.ring_arc(14, 0, 20, 2.4, -130, 130, 8, "gold_b")
-    # Two bright orbs
-    c.orb(-16, 0, 11.5, "navy", "cyan", "cyan_b", "white")
-    c.orb(16, 0, 11.5, "bronze_d", "gold", "gold_b", "gold_l")
-    # Twin opposing outward arrows
-    c.arrow_head(-45, 0, 10, 180, "cyan_b")
-    c.arrow_head(45, 0, 10, 0, "gold_b")
-    c.spark(0, 24, 6.5, "white")
-    c.spark(0, -24, 6.5, "white")
+    # Single radiant orb emitting TWO unmistakable sequential discharge shockwave crescents
+    # Metallic automaton half-cradle framing the single frontmost orb
+    c.ring_arc(-28, 0, 20.5, 4.6, 118, 242, 4, "navy")
+    c.ring_arc(-28, 0, 20.5, 2.2, 124, 236, 4, "steel_l")
+    # Single glowing electro orb (frontmost orb)
+    c.orb(-28, 0, 14.5, "indigo", "cyan_d", "cyan_b", "white")
+    c.circle(-26.5, 0.5, 5.8, "white")
+    # 1st evoke discharge shockwave crescent (inner bright electro wave)
+    c.ring_arc(-28, 0, 34.0, 6.2, -48, 48, 5, "navy", rx_scale=1.18, ry_scale=0.88)
+    c.ring_arc(-28, 0, 34.0, 3.6, -46, 46, 5, "cyan_b", rx_scale=1.18, ry_scale=0.88)
+    c.ring_arc(-28, 0, 34.0, 1.6, -40, 40, 3, "white", rx_scale=1.18, ry_scale=0.88)
+    # 2nd evoke discharge shockwave crescent (outer amplified echo wave)
+    c.ring_arc(-28, 0, 52.0, 6.4, -38, 38, 5, "teal_d", rx_scale=1.24, ry_scale=0.88)
+    c.ring_arc(-28, 0, 52.0, 3.8, -36, 36, 5, "gold_b", rx_scale=1.24, ry_scale=0.88)
+    c.ring_arc(-28, 0, 52.0, 1.7, -30, 30, 3, "white", rx_scale=1.24, ry_scale=0.88)
+    # Twin synchronized forward discharge rays surging from the same single orb through both waves
+    c.bolt([(-12, 6.5), (14, 14.5), (46, 21.5)], [3.6, 2.5, 0.2], "cyan_b")
+    c.bolt([(-12, -6.5), (14, -14.5), (46, -21.5)], [3.6, 2.5, 0.2], "gold_b")
+    # Crisp leading pulse spark at the double-evoke crest
+    c.spark(48, 0, 9.2, "cyan_d")
+    c.spark(48, 0, 6.2, "white")
 
 
 def icon_ball_lightning(c: Canvas) -> None:
