@@ -98,7 +98,7 @@
       "id": "white_beast_statue",
       "sourceId": "White Beast Statue",
       "name": "白兽雕像",
-      "description": "战斗结束后，若加入选牌奖励前不足4项奖励，必定额外掉落1瓶药水。",
+      "description": "战斗胜利并结算掉落时，若已有奖励少于4项（不含选牌奖励），必定额外掉落1瓶药水。",
       "rarity": "uncommon",
       "trigger": "hooks",
       "effects": []
