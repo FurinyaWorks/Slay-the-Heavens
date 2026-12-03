@@ -5,7 +5,7 @@ test('registered Nest enters intro and existing controls retain separate gold re
  eq(H.Pool.contentId.Nest,'nest')
  local r,m=H.fixture('nest');local before=H.snapshot(r)
  local ui,get,shown,click=H.setup(r,m);H.same(r,before)
- eq(r.nodeFlow.event.stage,'intro');assert(shown('eventView'));eq(get('eventView/name').text,'未知事件')
+ eq(r.nodeFlow.event.stage,'intro');assert(shown('eventView'));eq(get('eventView/name').text,'巢穴')
  local old=ui.actions['eventView/option1'].handler
  H.parity(r,m,'continue',nil,function()return click('eventView/option1')end)
  eq(r.nodeFlow.event.stage,'choice');H.unchanged(r,m,old)
@@ -54,6 +54,7 @@ test('unmodified full Act2 source draw resolves Nest without explicit event over
  for _,node in ipairs(m.nodes)do if node.id==first.id then node.type='event';node.eventId=nil end end
  assert(H.Nodes.enter(r,m,first.id));eq(r.nodeFlow.event.originalId,'Nest');eq(#r.unknown.pools.act,12)
  local ui,get,shown,click=H.setup(r,m);assert(shown('eventView'))
+ eq(get('eventView/name').text,'巢穴')
  H.parity(r,m,'continue',nil,function()return click('eventView/option1')end)
  H.parity(r,m,'gold',nil,function()return click('eventView/option1')end)
  H.parity(r,m,'leave',nil,function()return click('eventView/option1')end);eq(r.phase,'map')
