@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import * as lfs from '../scripts/ci-reviewed-lfs.mjs';
 import { reviewedPngPaths, needsReviewedAssets, verifyReviewedPngs, prepareReviewedAssets, lfsEnvironment, lfsArguments } from '../scripts/ci-reviewed-lfs.mjs';
-import {mediaFiles,helperArchiveFiles,mediaPointer,prepareMediaAssets} from '../scripts/ci-media-lfs.mjs';
+import {mediaFiles,helperArchiveFiles,mediaPointer,prepareMediaAssets,validateMediaPointers} from '../scripts/ci-media-lfs.mjs';
 import {checkWhitespace,validateMediaBases} from '../scripts/ci-whitespace.mjs';
 import {prepareComparisonBlobs,comparisonBlobIds} from '../scripts/ci-comparison-blobs.mjs';
 import {checkHostedCheckout,checkNetworkPolicy} from '../scripts/check-network-policy.mjs';
@@ -220,6 +220,46 @@ test('current reviewed PNG budget includes the identity-repair pair, not archive
   assert.equal(lfs.maxReviewedPngBytes, 5983528);
   assert.equal(lfs.frozenObjects.reduce((sum, row) => sum + row[1], 0), lfs.maxReviewedPngBytes);
   assert.ok(!lfs.frozenObjects.some(([sha]) => sha === 'f396062d29b6845b58bf0043c1941a2219d9ca501ae6520c8579d555d73008d5'));
+});
+
+test('current media pointers match the legal ledger and reject drift', () => {
+  const ledger = JSON.parse(readFileSync('docs/legal/assets.json', 'utf8'));
+  const pointers = new Map(mediaFiles.map(row => [row.path, mediaPointer(row)]));
+  const objects = new Map(mediaFiles.map(row => [row.sha256, row.bytes]));
+  assert.deepEqual(validateMediaPointers(pointers), {
+    files: mediaFiles.length,
+    objects: objects.size,
+    bytes: [...objects.values()].reduce((total, bytes) => total + bytes, 0),
+  });
+  for (const row of mediaFiles) {
+    const entry = ledger.files[row.path];
+    assert.equal(entry.sha256, row.sha256, row.path);
+    assert.equal(entry.bytes, row.bytes, row.path);
+    assert.equal(entry.category, row.category, row.path);
+    assert.equal(entry.storage, 'ci-media-lfs-v1', row.path);
+  }
+
+  const [first] = mediaFiles;
+  const wrongOid = first.sha256.replace(/^./, digit => digit === '0' ? '1' : '0');
+  assert.throws(() => validateMediaPointers(new Map(pointers).set(
+    first.path, mediaPointer({ ...first, sha256: wrongOid }),
+  )), /frozen media index pointer/);
+  assert.throws(() => validateMediaPointers(new Map(pointers).set(
+    first.path, mediaPointer({ ...first, bytes: first.bytes + 1 }),
+  )), /frozen media index pointer/);
+  const missing = new Map(pointers);
+  missing.delete(first.path);
+  assert.throws(() => validateMediaPointers(missing), /complete media pointer inventory/);
+  const extra = new Map(pointers).set('foreign.png', mediaPointer(first));
+  assert.throws(() => validateMediaPointers(extra), /complete media pointer inventory/);
+});
+
+test('complete current media are authenticated on a cache hit without a transfer token', () => {
+  const pointers = new Map(mediaFiles.map(row => [row.path, mediaPointer(row)]));
+  assert.deepEqual(prepareMediaAssets({ env: { ...process.env, CI_LFS_TOKEN: '' } }), {
+    status: 'cached',
+    ...validateMediaPointers(pointers),
+  });
 });
 
 test('cold partial checkout checks all text and exact media pointers without downloading old binary',async t=>{
