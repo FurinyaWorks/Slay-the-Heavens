@@ -132,9 +132,10 @@ local function focusPointer(deck,platform,available)
     end
     return {
         down=function(event)
-            if not available() or Pointer.blocked(platform) then return end
-            if current() and not token.released and not matching(event) then return end
+            if not available() or Pointer.blocked(platform) then return false end
+            if current() and not token.released and not matching(event) then return false end
             token={generation=deck.generation,touch=event and event.touchId}
+            return true
         end,
         up=function(event)
             if not matching(event) then return end
@@ -931,7 +932,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     local focusOutside=focusPointer(self,platform)
     if cursor.CursorDown and cursor.CursorUp then
         blocker:AddCursorEventListener(cursor.CursorDown,function(event)
-            if self.focusRead then return focusOutside.down(event) end
+            if self.focusRead then focusOutside.down(event);return end
             outsideObserved=true;outsideReleased=nil
             outsideHeld=self.visible and self.closeOnOutside and {generation=self.generation,touch=event and event.touchId} or nil
         end)
@@ -1009,15 +1010,19 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     local function closeAvailable()return self.visible and closeBox.visible end
     local closePointer=focusPointer(self,platform,closeAvailable)
     -- Keep the current numbered press and one displaced press for late Clicks.
-    local closeTouch,olderCloseTouch
+    local closeTouch,olderCloseTouch,rejectedCloseTouch
     local paired=cursor.CursorDown and cursor.CursorUp
     if paired then
         close:AddCursorEventListener(cursor.CursorDown,function(event)
             local touch=event and event.touchId
-            if touch~=nil and touch~=closeTouch and closeAvailable() and not Pointer.blocked(platform) then
-                olderCloseTouch,closeTouch=closeTouch or olderCloseTouch,touch
+            local accepted=closePointer.down(event)
+            if touch==nil then return end
+            if not accepted then
+                if closeAvailable() then rejectedCloseTouch=touch end
+                return
             end
-            closePointer.down(event)
+            if touch==rejectedCloseTouch then rejectedCloseTouch=nil end
+            if touch~=closeTouch then olderCloseTouch,closeTouch=closeTouch or olderCloseTouch,touch end
         end)
         close:AddCursorEventListener(cursor.CursorUp,closePointer.up)
         for _,kind in pairs({cursor.CursorExit,cursor.CursorEndDrag})do
@@ -1027,6 +1032,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     close:AddCursorEventListener(clickEvent,function(event)
         if closeBox.visible==false then return false end
         local touch=event and event.touchId
+        if touch~=nil and touch==rejectedCloseTouch then return self.focusRead~=nil end
         local known=touch~=nil and (touch==closeTouch or touch==olderCloseTouch)
         if paired and (self.focusRead or known) then
             if not closePointer.consume(event) then return self.focusRead~=nil end
