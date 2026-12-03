@@ -1,16 +1,24 @@
 -- Public bounded release profiles restrict the admitted roster.
 -- Explicit full-source hosts retain every development/future role and content pool.
 local M={}
-local rosters={
-    ['competition-two-act']={ironclad='ironclad'},
-    ['release-three-act']={ironclad='ironclad',defect='defect'},
-}
-function M.allows(profile,id)
-    local roster=rosters[profile]
+local singleRoster={ironclad='ironclad'}
+local dualRoster={ironclad='ironclad',defect='defect'}
+local function ineffaEnabled(options)
+    return options==true or type(options)=='table' and options.ineffaCharacter==true
+end
+local function rosterFor(profile,options)
+    if profile=='competition-two-act' then return singleRoster end
+    if profile=='release-three-act' then
+        return ineffaEnabled(options) and dualRoster or singleRoster
+    end
+    return nil
+end
+function M.allows(profile,id,options)
+    local roster=rosterFor(profile,options)
     return not roster or id==nil or roster[id]~=nil
 end
 function M.accepts(data,options)
-    local roster=options and rosters[options.campaignProfile]
+    local roster=options and rosterFor(options.campaignProfile,options)
     if not roster then return true end
     local identity
     -- runCardCharacter describes the assembled source catalogue, not an active

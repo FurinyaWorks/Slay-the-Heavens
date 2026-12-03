@@ -2,6 +2,7 @@ local Materials=require('abyss_title_material')
 local M={}
 local specs={
     {'AbyssNodeShopRoom','shopRoom'},{'AbyssNodeShopCloth','shopView','v25ShopCloth'},
+    {'AbyssNodeCampScene','campView','v25CampScene'},
     {'AbyssNodeNeowFigure','eventView','neowFigure'},{'AbyssNodeTreasureField','treasureView','v25TreasureField'},
     {'AbyssNodeTreasureClosed','treasureView','closed'},{'AbyssNodeTreasureOpen','treasureView','open'},
     {'AbyssNodeTreasurePaper','treasureView','v25RewardPaper'},

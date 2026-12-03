@@ -12,14 +12,46 @@ function M.resetReference(box)
     bodyFrames[box]=nil
     resetFrames[box]=true
 end
+local nativeArtRegistry={}
+local function hasNativeArtPayload(metadata)
+    if type(metadata.rows)=='table' and #metadata.rows>0 then return true end
+    if type(metadata.rectangles)=='string' and #metadata.rectangles>0 then return true end
+    return type(metadata.slots)=='table' and #metadata.slots>0
+end
+local function validNativeAsset(presentation, id, metadata)
+    if type(id)~='string' or id=='' or type(metadata)~='table' then return false end
+    if metadata.cardId~=id or metadata.runtime~=true then return false end
+    return type(presentation[id])=='table' or hasNativeArtPayload(metadata)
+end
+function M.clearNativeAssets(presentation)
+    nativeArtRegistry={}
+    if type(presentation)~='table' then return end
+    for _,entry in pairs(presentation) do
+        if type(entry)=='table' then entry.nativeArt=nil end
+    end
+end
+function M.applyNativeAssets(presentation)
+    assert(type(presentation)=='table','native artwork presentation required')
+    for id,entry in pairs(presentation) do
+        if type(entry)=='table' and entry.nativeArt==nil and nativeArtRegistry[id]~=nil then
+            entry.nativeArt=nativeArtRegistry[id]
+        end
+    end
+    return presentation
+end
 -- Install presentation-only art metadata atomically after real native binding.
 function M.bindNativeAssets(presentation, assets)
-    assert(type(presentation)=='table' and type(assets)=='table','native artwork registry required')
+    assert(type(presentation)=='table','native artwork registry required')
+    if assets==nil then M.clearNativeAssets(presentation);return end
+    assert(type(assets)=='table','native artwork registry required')
     for id,metadata in pairs(assets) do
-        assert(type(presentation[id])=='table' and type(metadata)=='table'
-            and metadata.cardId==id and metadata.runtime==true,'invalid native artwork identity')
+        assert(validNativeAsset(presentation,id,metadata),'invalid native artwork identity')
     end
-    for id,metadata in pairs(assets) do presentation[id].nativeArt=metadata end
+    nativeArtRegistry={}
+    for id,metadata in pairs(assets) do
+        nativeArtRegistry[id]=metadata
+        if type(presentation[id])=='table' then presentation[id].nativeArt=metadata end
+    end
 end
 -- Like a card-atlas region, artwork belongs to the stable card ID. A type
 -- glyph remains an explicit placeholder until a production asset is bound.
@@ -171,6 +203,14 @@ local function writeNativeSlot(control,slot,platform)
     assert(control:SetLocalRotation(slot.rotation[1],slot.rotation[2],slot.rotation[3])~=false,'native XYZ rotation rejected')
     control:SetAnchoredPosition(slot.position[1],slot.position[2])
     control.imageColor=platform.color(slot.colour[1],slot.colour[2],slot.colour[3],slot.colour[4])
+    if slot.half then
+        control.enableMask=true
+        local fillRight=assert(platform.imageFillRight,'missing native right-fill enum')
+        assert(control:SetFillHorizontal(fillRight,.5)~=false,'native half-triangle fill rejected')
+    elseif control.enableMask then
+        control.enableMask=false
+        if control.SetFillUnused then assert(control:SetFillUnused()~=false,'native mask reset rejected') end
+    end
     control:SetVisible(true)
 end
 local function writeStaticNativeArt(box,pool,definition,metadata,platform,fallback)

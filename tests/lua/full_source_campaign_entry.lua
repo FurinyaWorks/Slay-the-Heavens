@@ -20,7 +20,7 @@ local function fixture(experimental,bgm)
     local new=GameUI.new
     GameUI.new=function(...)
         local args={...}
-        assert(args[5].campaignProfile=='competition-two-act')
+        assert(args[5].campaignProfile=='release-three-act')
         args[5].campaignProfile='full-source' -- explicit future/test host
         args[5].characterProfile='dev' -- future/test hosts retain all eight loadouts
         host=new(table.unpack(args))

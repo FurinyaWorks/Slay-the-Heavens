@@ -58,11 +58,12 @@ do
  base.act=act;base.encounters=require('abyss_encounter_queue').new('42',act)
  base.unknown.pools=Pool.new('full',false,act);base.gold=200;base.elapsedSeconds=900
  assert(Run.obtainRelic(base,'anchor'));assert(Run.obtainRelic(base,'vajra'));assert(Run.obtainCard(base,'regret'))
- local map=assert(route(Map.generate(D,'42',act),act==1 and 9 or 24));base.floor=map.floor
+ local map=assert(route(Map.generate(D,'42',act),act==1 and 9 or 26));base.floor=map.floor
  local destination=assert(Map.available(map)[1]);eq(#Map.available(map),1)
  -- Only the destination type is controlled; source event identity is never assigned.
  for _,node in ipairs(map.nodes)do if node.id==destination.id then node.type,node.eventId='event',nil end end
- local context={act=act,floor=destination.floor,gold=base.gold,hp=base.hp,relicCount=#base.relics,cursed=true,elapsedSeconds=900}
+ local row=destination.localFloor and (destination.localFloor-1) or (destination.floor-(act==1 and 1 or 18))
+ local context={act=act,floor=destination.floor,row=row,mapRows=15,gold=base.gold,hp=base.hp,maxHp=base.maxHp,hasGoldenIdol=false,relicCount=#base.relics,cursed=true,elapsedSeconds=900}
  local eligible=Pool.eligible(base.unknown.pools,context);local wanted,streams={},{ }
  for _,group in ipairs({eligible.act,eligible.rare})do for _,id in ipairs(group)do wanted[#wanted+1]=id end end
  local rng=R.cloneState(base.eventRng)

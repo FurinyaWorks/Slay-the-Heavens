@@ -262,6 +262,14 @@
     "viewport-host-evidence": {
       "status": "Project-generated diagnostic images of the mock Host viewport and hit regions. Records geometry rendered from the project fixture.",
       "evidence": "docs/evidence/v2.2.0-viewport/README.md and per-canvas result JSON; develop integration PR #984."
+    },
+    "transparent-card-icons-native-v1": {
+      "status": "Project-authored and Fork-A-derived compact transparent native card icon geometry (120x82, native primitive IDs, colors and transforms only; no source rasters distributed). Game and character IP rights remain with their respective owners; no IP sublicense, commercial clearance, or official device acceptance.",
+      "evidence": "art/cards/traveler-geo-transparent/native-icons-120x82.json (FurinyaDev/Slay-the-Heavens-Fork-A@70141cebad49493c956143157ed869de987097e1); art/cards/defect-ineffa-transparent/source-icons.json & native-icons-120x82.json; scripts/art/transparent-card-icons.mjs."
+    },
+    "ineffa-character-native-v1": {
+      "status": "Native lowpoly-v1 primitive geometry and authored vector emblem for the Ineffa (Defect) playable character in this Miliastra UGC. Only native primitive IDs, colors and transforms; private source rasters are not distributed. Character and IP rights remain with HoYoverse and respective owners; no IP sublicense, commercial clearance, or official device acceptance.",
+      "evidence": "art/characters/defect-ineffa/manifest.json; scripts/art/fit-ineffa-character.py; scripts/official-portraits.mjs."
     }
   },
   "files": {
@@ -6267,6 +6275,34 @@
       "sha256": "4da5d33d0ad28f0290a9cce8acef61060d274af3caccb88a85809d7f2e6e5315",
       "category": "project-geometry",
       "sourceCommit": "f3332ff3744e1e3a20470b6b2e65e7fb61da5a76"
+    },
+    "art/cards/traveler-geo-transparent/native-icons-120x82.json": {
+      "sha256": "3b62f72c6b337dfbd13820aea7007f695f5e456784a0a4cd18f0474af4af2177",
+      "category": "transparent-card-icons-native-v1"
+    },
+    "art/cards/defect-ineffa-transparent/source-icons.json": {
+      "sha256": "f066ac6fa8364c63fb4562f42d996fb3f8eee37da6518f1a83d182f7b3c68284",
+      "category": "transparent-card-icons-native-v1"
+    },
+    "art/cards/defect-ineffa-transparent/native-icons-120x82.json": {
+      "sha256": "63860cabbaffd37e46f10a60a4de7c60c984ff08dbc310dd51f8242191d9817a",
+      "category": "transparent-card-icons-native-v1"
+    },
+    "art/characters/defect-ineffa/manifest.json": {
+      "sha256": "29af6d39be06d45a1cc5381ba388307da12e7c07a9576b13c51be2f0f14e772b",
+      "category": "art-production-record"
+    },
+    "art/characters/defect-ineffa/battle133/ineffa-battle-native-v1.json": {
+      "sha256": "ec881b0e20a898465c136ec36ae0ac919247678da7de1002bee610741ad809fd",
+      "category": "ineffa-character-native-v1"
+    },
+    "art/characters/defect-ineffa/selection/ineffa-selection-fg.json": {
+      "sha256": "23c8f9a93821661963821be1f2c32a5b32ba4238df252d5f031267178196b280",
+      "category": "ineffa-character-native-v1"
+    },
+    "art/characters/defect-ineffa/slot/ineffa-slot-icon.json": {
+      "sha256": "5d25cfd8229851f4eb649b14e475ecfb9d67b305c8e67d685f33ecc9f8d8133b",
+      "category": "ineffa-character-native-v1"
     }
   }
 }

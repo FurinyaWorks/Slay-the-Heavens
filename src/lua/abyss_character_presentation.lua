@@ -131,6 +131,7 @@ local function prepare(existing,prepared,starterOnly)
         current.type=card.type
         out[card.id]=current
     end
+    require('abyss_card_display').applyNativeAssets(out)
     return out
 end
 function M.prepare(existing,prepared)return prepare(existing,prepared,false)end

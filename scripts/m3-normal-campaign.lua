@@ -36,7 +36,9 @@ local function snap(run,map)
  hp=run.combat.monsterHpRng and R.snapshot(run.combat.monsterHpRng)}or nil},path=C.copy(map.path),ending=run.ending}
 end
 local function new(seed)
- local run=Run.new(Data,tostring(seed),{experimental=true,campaign=true,campaignProfile='competition-two-act',character='ironclad'})
+ local profile=M3_CAMPAIGN_PROFILE or 'release-three-act'
+ local character=M3_CHARACTER or 'ironclad'
+ local run=Run.new(Data,tostring(seed),{experimental=true,campaign=true,campaignProfile=profile,character=character,ineffaCharacter=character=='defect'})
  local map=Map.generate(run.data,run.runSeed,1,assert(Run.freezeMapContext(run)))
  return run,map
 end

@@ -80,6 +80,7 @@
     "abyss_event_combat": "core",
     "abyss_mind_bloom_event": "core",
     "abyss_mysterious_sphere_event": "core",
+    "abyss_secret_portal_event": "core",
     "abyss_combat_enemy_setup": "core",
     "abyss_ending_history": "core",
     "abyss_save_wire": "core",

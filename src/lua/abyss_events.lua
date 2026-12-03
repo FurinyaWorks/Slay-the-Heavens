@@ -35,6 +35,19 @@ function M.frame(state)
         turn = state.turn, energy = state.energy }
     if state.spirePair then result.spirePair={facingLeft=state.spirePair.facingLeft}end
     if state.discardedThisTurn~=nil then result.discardedThisTurn=state.discardedThisTurn end
+    if state.relicCounters then
+        local counters = {}
+        for k, v in pairs(state.relicCounters) do counters[k] = v end
+        result.relicCounters = counters
+    end
+    if state.potionInventory then
+        local potions = {}
+        for k, v in pairs(state.potionInventory) do potions[k] = v end
+        result.potionInventory = potions
+    end
+    if state.masterDeck and (#state.masterDeck > 0 or state.masterDeckObtains) then
+        result.masterDeckCount = #state.masterDeck
+    end
     for i, a in ipairs(state.enemies) do result.enemies[i] = actor(a) end
     for _, name in ipairs({"hand", "draw", "discard", "exhaust"}) do
         result[name] = {}

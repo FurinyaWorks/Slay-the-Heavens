@@ -4,7 +4,7 @@
 -- Native event ownership, card rules and rendering remain in their adapters.
 local M = {}
 function M.begin(g, height, touchScreen, width)
-    g.touchScreen, g.width = touchScreen == true, width
+    g.touchScreen, g.width, g.height = touchScreen == true, width, height
     g.sourceScale = height / 1080
     g.hoverStartLine = g.sy + 140 * g.sourceScale
     g.dropStart = -height / 2 + (g.touchScreen and 350 or 300) * g.sourceScale
@@ -17,8 +17,9 @@ function M.sample(g, x, y, target, targeted)
     -- updateInput: a living monster's hit box also counts as the drop zone.
     local above = g.touchScreen and y > g.dropStart or not g.touchScreen and (y > g.hoverStartLine or y > g.dropStart)
     g.dropZone = target ~= nil or above and y < g.dropEnd
-    -- Native events can report off-canvas coordinates; never play outside the canvas.
-    if g.width and math.abs(x) > g.width / 2 then g.dropZone = false end
+    -- Native events can report off-canvas coordinates; never play or stick outside the canvas.
+    g.outside = (g.width and math.abs(x) > g.width / 2) or (g.height and math.abs(y) > g.height / 2) or false
+    if g.outside then g.dropZone = false end
     -- The native hand sits above the source's bottom-edge cancellation floor.
     -- Once lifted into the field, returning to that visible hand row is an
     -- explicit cancel, including a quick no-target return before 0.4 seconds.
@@ -30,7 +31,7 @@ function M.sample(g, x, y, target, targeted)
     end
 end
 function M.release(g, playable)
-    if g.cancelled then return 'cancel' end
+    if g.cancelled or g.outside then return 'cancel' end
     -- A lifted finger has no cursor to continue carrying or aiming with.
     -- Only an explicit valid release submits; a drag never turns into C-mode.
     if g.touchScreen then return playable and (g.aiming or g.dropZone) and 'play' or 'cancel' end

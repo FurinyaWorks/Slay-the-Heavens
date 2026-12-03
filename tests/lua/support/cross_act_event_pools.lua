@@ -121,17 +121,31 @@ local function checkCandidates(run, map, firstId, eventId, expectedRng)
     sameList(pools.once, keptOnce, 'once pool at draw')
     assert(not contains(pools.once, consumed) and not contains(candidates.rare, consumed))
     sameList(pools.act, expectedOrdinary[run.act], 'chapter ordinary pool')
-    sameList(candidates.act, expectedOrdinary[run.act], 'eligible chapter ordinary pool')
+    local expectedEligible = {}
+    for _, id in ipairs(expectedOrdinary[run.act]) do
+        if not (run.act == 2 and id == 'Colosseum') and not (run.act == 3 and id == 'The Moai Head') then
+            expectedEligible[#expectedEligible + 1] = id
+        end
+    end
+    sameList(candidates.act, expectedEligible, 'eligible chapter ordinary pool')
     sameList(pools.shrine, expectedShrines, 'reset shrine pool')
 
-    assert(context.hp > 12 and context.gold >= 75 and context.relicCount >= 2 and context.elapsedSeconds == 800)
+    assert(context.hp > 12 and context.maxHp == run.maxHp and context.hasGoldenIdol == false
+        and context.row == 1 and context.mapRows == 15
+        and context.gold >= 75 and context.relicCount >= 2 and context.elapsedSeconds == 800)
     for _, id in ipairs(actTwoOnly) do
         assert(contains(pools.once, id), id .. ' must still be in the raw once pool')
         assert(contains(candidates.rare, id) == (run.act == 2), id .. ' must qualify only in Act 2')
     end
     assert(contains(candidates.rare, 'FaceTrader') == (run.act == 2))
     assert(contains(candidates.rare, 'Designer') and contains(candidates.rare, 'Duplicator'))
-    assert(not contains(candidates.rare, 'SecretPortal'))
+    assert(contains(candidates.rare, 'SecretPortal') == (run.act == 3))
+    if run.act == 3 then
+        local shortCtx = {}
+        for k, v in pairs(context) do shortCtx[k] = v end
+        shortCtx.elapsedSeconds = 799
+        assert(not contains(Pool.eligible(pools, shortCtx, true).rare, 'SecretPortal'))
+    end
 
     print(string.format('%s switch=%d->%d draw=%s:%s eventRng=%d[%s]->%d[%s] hp=%d gold=%d relics=%d elapsed=%d',
         run.character, run.act - 1, run.act, eventId, drawn, before.counter, table.concat(before.words, ','),

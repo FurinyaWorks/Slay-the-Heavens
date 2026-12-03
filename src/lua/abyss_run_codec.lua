@@ -12,14 +12,17 @@ local fields = {'act','floor','hp','maxHp','gold','potions','relics','relicCount
 local continuation = {'nextDeckUid','roomGeneration','combatGeneration','seed','scoreStats','victories',
     'cardRarityOffset','unknown','bossInitialization','bossHistory','keys','endingUnlocked',
     'mapBirthAct','mapBirthContext','potionChanceModifier','shopPurgeCount','nodeFlow',
-    'shopRemoveCount','shopRelicRewardSerial','masterMaxOrbs','neowStatus','neowHistorySource'}
+    'shopRemoveCount','shopRelicRewardSerial','masterMaxOrbs','neowStatus','neowHistorySource','secretPortal'}
 local function integer(value, minimum, maximum)
     return type(value)=='number' and value%1==0 and value>=minimum and value<=maximum
 end
 local function natural(value)
     return integer(value,0,2147483647)
 end
-local function validateContinuation(state)
+local function validSecretPortal(value, act)
+    return value==nil or (act==3 and (value=='armed' or value=='used'))
+end
+local function validateContinuation(state, act)
     assert(natural(state.nextDeckUid) and natural(state.roomGeneration) and natural(state.seed) and natural(state.victories))
     assert(integer(state.cardRarityOffset,-40,5))
     for _, key in ipairs({'combatGeneration','shopPurgeCount','shopRemoveCount','shopRelicRewardSerial','masterMaxOrbs'}) do
@@ -31,6 +34,7 @@ local function validateContinuation(state)
     end
     for key, kind in pairs({bossHistory='table',mapBirthContext='table',nodeFlow='table',endingUnlocked='boolean',
         neowStatus='string',neowHistorySource='string'}) do assert(state[key]==nil or type(state[key])==kind) end
+    assert(validSecretPortal(state.secretPortal, act))
     assert(state.mapBirthAct==nil or integer(state.mapBirthAct,1,3))
     assert(state.potionChanceModifier==nil or integer(state.potionChanceModifier,-2147483648,2147483647))
 end
@@ -58,10 +62,21 @@ local function validInventory(p)
     return integer(p.potionSlots,0,99) and items(p.potions,id,p.potionSlots)
         and items(p.relics,id,#p.relics) and items(p.deck,card,#p.deck) and type(p.relicCounters)=='table'
 end
+local function validPortalJump(p, map)
+    local jump = map.portalJump
+    if jump==nil then return true end
+    if p.act~=3 or not integer(jump,2,#map.path) or map.path[jump]~='f50_l4' then return false end
+    if map.wingedJumps~=nil then
+        if type(map.wingedJumps)~='table' then return false end
+        for _, step in ipairs(map.wingedJumps) do if step==jump then return false end end
+    end
+    return true
+end
 local function validMap(p)
     local map = p.mapState
     return type(map)=='table' and map.seed==p.seed and items(map.path,id,#map.path)
         and type(map.visited)=='table' and map.currentNodeId==(map.path[#map.path] or false)
+        and validPortalJump(p,map)
 end
 function M.valid(p)
     if not validIdentity(p) or not validMap(p) or not validInventory(p) then return false end
@@ -69,8 +84,10 @@ function M.valid(p)
         if not natural(p[key]) then return false end
     end
     local elapsed = p.elapsedSeconds
+    if type(p.continuation)~='table' or not validSecretPortal(p.continuation.secretPortal, p.act) then return false end
+    if p.mapState.portalJump~=nil and p.continuation.secretPortal~='used' then return false end
     return type(elapsed)=='number' and elapsed>=0 and elapsed<math.huge and p.hp>0 and p.hp<=p.maxHp
-        and type(p.rngCounters)=='table' and type(p.continuation)=='table'
+        and type(p.rngCounters)=='table'
 end
 local function snapshotStreams(run)
     local state = {}
@@ -98,7 +115,7 @@ function M.capture(run,map)
     local visited = {}
     for _, node in ipairs(map.path) do visited[node] = true end
     p.mapState = {seed=map.runSeed,path=map.path,currentNodeId=map.currentNodeId or false,
-        visited=visited,wingedJumps=map.wingedJumps}
+        visited=visited,wingedJumps=map.wingedJumps,portalJump=map.portalJump}
     return p
 end
 
@@ -106,25 +123,33 @@ local function restoreMap(run,state)
     local map = Map.generate(run.data,state.seed,run.act,run.mapBirthContext)
     local jumps, visited = {}, {}
     for _, step in ipairs(state.wingedJumps or {}) do jumps[step] = true end
+    local portalJump = state.portalJump
+    if portalJump~=nil then
+        assert(run.act==3 and run.secretPortal=='used')
+        assert(integer(portalJump,2,#state.path) and not jumps[portalJump] and state.path[portalJump]=='f50_l4')
+    end
     for i, node in ipairs(state.path) do
-        local boost = Map.prepareEmeraldBoost(map,node,jumps[i])
-        assert(Map.choose(map,node,jumps[i]))
+        local isPortal = portalJump==i
+        local boost = Map.prepareEmeraldBoost(map,node,jumps[i],isPortal)
+        assert(Map.choose(map,node,jumps[i],isPortal))
         if boost then assert(Map.commitEmeraldBoost(map,node,boost)) end
         visited[node] = true
     end
+    assert(map.portalJump==portalJump)
     for node in pairs(visited) do assert(state.visited[node]==true) end
     for node in pairs(state.visited) do assert(visited[node]) end
     assert(map.floor==run.floor or map.floor==0 and run.floor==1)
     return map
 end
 
-function M.restore(data,p)
+function M.restore(data,p,options)
     local run = Run.new(data,p.seed,{experimental=true,campaign=true,
-        campaignProfile=p.campaignProfile,character=p.character})
+        campaignProfile=p.campaignProfile,character=p.character,
+        ineffaCharacter=options==true or type(options)=='table' and options.ineffaCharacter==true})
     run.ascension,run.seedSource,run.potionSlots = p.ascension,p.seedSource,p.potionSlots
     for _, key in ipairs(fields) do run[key] = p[key] end
     local state = p.continuation
-    validateContinuation(state)
+    validateContinuation(state, p.act)
     for _, key in ipairs(continuation) do
         if state[key]~=nil then run[key] = state[key] end
     end

@@ -280,6 +280,7 @@ export function prepareNodeCardMaterials(layout, templates) {
 const nodeScenery = [
   ['AbyssNodeShopRoom', ['shopRoom']],
   ['AbyssNodeShopCloth', ['shopView', 'v25ShopCloth']],
+  ['AbyssNodeCampScene', ['campView', 'v25CampScene']],
   ['AbyssNodeNeowFigure', ['eventView', 'neowFigure']],
   ['AbyssNodeTreasureField', ['treasureView', 'v25TreasureField']],
   ['AbyssNodeTreasureClosed', ['treasureView', 'closed']],

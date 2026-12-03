@@ -24,7 +24,7 @@ local function awaitNativePage(host,maxTicks)
     end
     error('native page did not become ready')
 end
-local function fixture(experimental,bgm,characterProfile)
+local function fixture(experimental,bgm,campaignProfile,ineffaCharacter)
     local canvas=F.control({children=F.Layout})
     local host,signals
     local historyCalls=0
@@ -33,10 +33,19 @@ local function fixture(experimental,bgm,characterProfile)
     local new=GameUI.new
     GameUI.new=function(...)
         local args={...}
+        assert(args[5].campaign==true and args[5].campaignProfile=='release-three-act',
+            'formal native entry must default to release-three-act')
         assert(args[5].characterProfile=='competition-candidate')
-        if characterProfile then args[5].characterProfile=characterProfile end -- explicit development-only coverage below
-        local function unavailableHistory()historyCalls=historyCalls+1;error('competition must not consult saved history')end
-        args[5].readNeowHistory,args[5].readEndingHistory,args[5].writeEndingHistory=unavailableHistory,unavailableHistory,unavailableHistory
+        assert(args[5].ineffaCharacter==(ineffaCharacter==true),
+            'formal native entry must forward uiProfile.ineffaCharacter accurately')
+        local function unavailableHistory()historyCalls=historyCalls+1;error('formal entry must not consult unavailable saved history')end
+        args[5].readNeowHistory=unavailableHistory
+        if campaignProfile then
+            args[5].campaignProfile=campaignProfile
+            if campaignProfile=='competition-two-act' then
+                args[5].readEndingHistory,args[5].writeEndingHistory=unavailableHistory,unavailableHistory
+            end
+        end
         host=new(table.unpack(args))
         host.historyCalls=function()return historyCalls end
         return host
@@ -53,16 +62,32 @@ local function fixture(experimental,bgm,characterProfile)
     local actors=F.monsterActors()
     package.loaded.abyss_monster_actor_binding={enabled=true,templateIndex=actors.templateIndex,
         containerTemplateIndex=actors.containerTemplateIndex,powerTemplateIndex=actors.powerTemplateIndex}
+    local prevUiProfile=package.loaded.abyss_ui_profile
+    package.loaded.abyss_ui_profile={schemaVersion=1,nativePageLifecycle=false,ineffaCharacter=ineffaCharacter==true}
     game={GetUICanvasSize=function()return 1280,720 end,IsTestPlay=function()return true end,
         GetCursorUIPos=function()return 0,0 end,GetDevice=function()return 'desktop'end,
         InstantiateClientUIControl=actors.instantiate,DestroyClientUIControl=actors.destroy,
         ServerSignal=function(name)return{SendSignal=function()signals[#signals+1]=name end}end}
     local ok,why=pcall(function()dofile('src/lua/abyss_ui.lua');OnStart();OnStart()end)
+    package.loaded.abyss_ui_profile=prevUiProfile
     GameUI.new=new
     assert(ok,why);assert(host and script.updating,'formal startup failed')
-    if not characterProfile then
-        assert(host.characterSelection:allows('ironclad') and not host.characterSelection:allows('raiden'),
-            'actual Alpha candidate exposes only this release\'s Geo traveler')
+    local activeProfile=campaignProfile or 'release-three-act'
+    if activeProfile=='release-three-act' then
+        if ineffaCharacter==true then
+            assert(host.characterSelection:allows('ironclad') and host.characterSelection:allows('defect'),
+                'release-three-act with ineffaCharacter=true exposes both Geo traveler and Ineffa')
+        else
+            assert(host.characterSelection:allows('ironclad') and not host.characterSelection:allows('defect'),
+                'default release-three-act formal entry keeps unapproved Ineffa locked behind ineffaCharacter flag')
+        end
+        assert(not host.characterSelection:allows('silent') and not host.characterSelection:allows('watcher')
+            and not host.characterSelection:allows('raiden'),
+            'release-three-act formal entry refuses unapproved roles')
+    elseif activeProfile=='competition-two-act' then
+        assert(host.characterSelection:allows('ironclad') and not host.characterSelection:allows('defect')
+            and not host.characterSelection:allows('raiden'),
+            'explicit competition-two-act compatibility path exposes only Geo traveler')
     end
     -- Seed2 exposes an implemented Sozu in the second Boss chest. Other source
     -- rolls still include unimplemented relics (TASK-14.1); no pool/probability change.
@@ -70,10 +95,10 @@ local function fixture(experimental,bgm,characterProfile)
     host.root=canvas:GetChild('stage')
     return host,host.root,signals
 end
-local function opening(host,root,bossCount)
+local function opening(host,root,bossCount,expectedProfile)
     awaitNativePage(host)
     local run=host.run
-    assert(run and run.campaignProfile=='competition-two-act' and host.map.floor==0)
+    assert(run and run.campaignProfile==(expectedProfile or 'release-three-act') and host.map.floor==0)
     assert(not(host.prologue and host.prologue:covering()) and host.mode=='node')
     local first=assert(Map.available(host.map)[1]);local flow=run.nodeFlow
     local moved,reason=host.mapUI:choose(first.id)
@@ -121,37 +146,72 @@ local function opening(host,root,bossCount)
     assert(host.mapUI.navigationEnabled and host.historyCalls()==0)
     return baseMaxHp
 end
-local function selectedGeo(host,root)
+local function selectRole(host,root,role,profile,ineffaCharacter)
+    role=role or 'ironclad'
+    profile=profile or 'release-three-act'
     local panel=root:GetChild('characterPanel')
     awaitNativePage(host)
     assert(host.characterOpen and panel.visible)
-    assert(not panel:GetChild('elements').visible,'single-element formal entry must hide redundant selectors')
-    if not host.characterSelection.info then
-        assert(F.click(root,'characterPanel','traveler'))
-        awaitNativePage(host)
+    if profile=='competition-two-act' or (profile=='release-three-act' and not ineffaCharacter) then
+        assert(role=='ironclad','single-class entry only exposes ironclad')
+        assert(not panel:GetChild('elements').visible,'single-element entry must hide redundant selectors')
+        if not host.characterSelection.info then
+            assert(F.click(root,'characterPanel','traveler'))
+            awaitNativePage(host)
+        end
+        if profile=='release-three-act' then
+            assert(panel:GetChild('ascensionControl').visible and panel:GetChild('seedControl').visible,
+                'release-three-act must expose ascension and seed controls')
+        end
+    else
+        if host.characterSelection.character~='traveler' then
+            assert(F.click(root,'characterPanel','traveler'))
+            awaitNativePage(host)
+        end
+        local elements=panel:GetChild('elements')
+        assert(elements.visible,'dual-class release-three-act entry with ineffaCharacter=true must expose element selector')
+        assert(not elements:GetChild('element2').visible and not elements:GetChild('element4').visible,
+            'unapproved silent/watcher elements must stay hidden')
+        if role=='defect' then
+            assert(F.click(root,'characterPanel','elements/element3'))
+            awaitNativePage(host)
+        elseif host.characterSelection.element~='ironclad' then
+            local e1=elements:GetChild('element1')
+            if e1 and e1.visible then assert(F.click(root,'characterPanel','elements/element1'))
+            else assert(F.click(root,'characterPanel','traveler')) end
+            awaitNativePage(host)
+        end
+        assert(panel:GetChild('ascensionControl').visible and panel:GetChild('seedControl').visible,
+            'release-three-act must expose ascension and seed controls')
     end
-    assert(host.characterSelection.character=='traveler' and host.characterSelection.element=='ironclad'
-        and host.characterSelection.info.id=='ironclad','formal entry must select the approved Geo loadout')
+    assert(host.characterSelection.character=='traveler' and host.characterSelection.element==role
+        and host.characterSelection.info.id==role,'formal entry must select the approved loadout '..role)
     assert(panel:GetChild('confirm'):GetChild('hit').interactable,'actual formal confirmation must be enabled')
 end
-local function start(host,root,button,element)
+local function start(host,root,role,profile,ineffaCharacter)
+    role=role or 'ironclad'
+    profile=profile or 'release-three-act'
     awaitNativePage(host)
     F.click(root,'menuPanel','start')
     awaitNativePage(host)
     assert(host.characterOpen and not host.run)
-    assert(button=='traveler' and (element==nil or element==1),'formal fixture requests only approved Geo')
-    selectedGeo(host,root)
+    selectRole(host,root,role,profile,ineffaCharacter)
     assert(not host.run,'selection must not create a Run')
     F.click(root,'characterPanel','confirm')
     awaitNativePage(host)
     assert(host.run and not(host.prologue and host.prologue:covering()) and host.mode=='node','first confirmation completes the opening and opens the blessing')
-    local baseMaxHp=opening(host,root,0)
+    local baseMaxHp=opening(host,root,0,profile)
     -- The real entry has no history provider. Never synthesize qualification
     -- or mistake a seeded controlled route for a persisted natural victory.
     local history=host.run.endingHistory
-    assert(history.known==false and history.unlocked==false and history.source=='competition-disabled')
-    assert(history.readStatus=='disabled' and history.persistence=='disabled')
-    assert(host.run.campaignProfile=='competition-two-act' and host.run.neowStatus=='complete')
+    if profile=='competition-two-act' then
+        assert(history.known==false and history.unlocked==false and history.source=='competition-disabled')
+        assert(history.readStatus=='disabled' and history.persistence=='disabled')
+    else
+        assert(history.known==false and history.unlocked==false)
+        assert(history.readStatus=='unavailable' and history.persistence=='unavailable')
+    end
+    assert(host.run.campaignProfile==profile and host.run.neowStatus=='complete')
     assert(not host.map.emeraldSelection and host.historyCalls()==0)
     assert(next(history.wins)==nil and host.run.endingUnlocked==false)
     for _,key in ipairs({'ruby','emerald','sapphire'})do assert(host.run.keys[key]==false)end
@@ -228,8 +288,14 @@ local function bossComplete(host,bossFloor,skipCard)
         awaitNativePage(host)
     end
     local button=root:GetChild('battlePanel'):GetChild('continue')
-    assert(button:GetChild('normal'):GetChild('label').text=='前往首领宝箱')
     local proceed=button.click or button:GetChild('hit').click
+    if bossFloor==50 then
+        F.click(root,'battlePanel','continue')
+        awaitNativePage(host)
+        assert(host.mode=='map' and run.act==3 and run.floor==50)
+        return
+    end
+    assert(button:GetChild('normal'):GetChild('label').text=='前往首领宝箱')
     F.click(root,'battlePanel','continue')
     awaitNativePage(host)
     assert(run.phase=='node' and host.mode=='node' and run.floor==bossFloor+1 and map.floor==run.floor)
@@ -260,15 +326,23 @@ local function chest(host,bossFloor,nextAct)
     assert(host.run==run and host.map==map and run.act==nextAct and host.mode=='map')
     assert(run.deck[1].uid==uid and run.gold==gold)
 end
+local function finishAct3Ending(host)
+    bossComplete(host,50)
+    local endingNode=assert(Map.available(host.map)[1])
+    assert(endingNode.floor==51 and endingNode.roomKind=='ending')
+    assert(host.mapUI:choose(endingNode.id))
+    awaitNativePage(host)
+end
 
+-- 1. Formal default release-three-act route (Geo Traveler): 3 acts -> 51/51, A0-A14 bounds, restart, defeat & settlement
 local host,root,signals=fixture(false,true)
-assert(start(host,root,'traveler')==80)
+assert(start(host,root,'ironclad','release-three-act')==80)
 verifyBossBadge(host,root)
 assert(not host.run.characterProfile and host.run.maxHp==88,'fresh HP mini reward changes the actual maximum')
 assert(#signals==2 and signals[1]=='ABYSS_BGM_STOP' and signals[2]=='ABYSS_BGM_MAP')
 fight(host,root,1)
--- Injected historical flags must not resurrect a source key offer at OPEN.
-host.run.endingUnlocked=true
+-- Floor-9 treasure retains its preparation gate and offers no sapphire key on release-three-act.
+assert(host.run.endingUnlocked==false)
 while Map.available(host.map)[1].floor<9 do assert(Map.choose(host.map,Map.available(host.map)[1].id))end
 host.run.floor,host.run.phase=host.map.floor,'map'
 host.run.nodeFlow={id=host.map.currentNodeId,floor=host.map.floor,type='combat',complete=true,result='victory',
@@ -291,7 +365,7 @@ for _,item in ipairs(host.run.nodeFlow.reward.items)do assert(item.kind~='sapphi
 awaitNativePage(host)
 local function noVisibleKeyPromise(control)
     if control.visible==false then return end
-    assert(not (control.text and control.text:find('钥匙',1,true)),'competition chest advertised a key')
+    assert(not (control.text and control.text:find('钥匙',1,true)),'bounded campaign chest advertised a key')
     for _,child in pairs(control.children)do noVisibleKeyPromise(child)end
 end
 noVisibleKeyPromise(root:GetChild('nodePanel'))
@@ -299,80 +373,73 @@ assert(host.nodeUI:press('back'))
 chest(host,16,2)
 verifyBossBadge(host,root)
 fight(host,root,18)
-bossComplete(host,33)
-assert(host.run.floor==34 and host.run.phase=='node')
-awaitNativePage(host)
-assert(host.nodeUI:press('treasureView/chest'));host.nodeUI:update(2)
-awaitNativePage(host)
-local rewardKey
-for index,item in ipairs(host.run.nodeFlow.reward.items)do
-    if item.available then rewardKey='treasureView/rewardItem'..index;break end
-end
-assert(rewardKey,'seed must offer an implemented boss relic')
-awaitNativePage(host)
-local stale=host.nodeUI.actions[rewardKey].handler
-assert(host.nodeUI:press(rewardKey))
-awaitNativePage(host)
-assert(host.run.floor==34 and host.map.floor==34 and host.run.phase=='victory' and host.mode=='victory')
-assert(host.run.nodeFlow.result=='boss_treasure_complete' and host.run.ending=='two_act_complete')
-assert(host.run.act==2 and host.map.act==2 and not host.run.pendingAct and not host.run.endingHistoryResult)
-assert(not host:advanceAct() and not Run.advanceAct(host.run),'competition cannot reach Act3')
-assert(not stale(),'stale chest choice cannot claim twice after completion')
-assert(F.statValue(root,'floor')=='34 / 34')
-assert(root:GetChild('menuPanel'):GetChild('title').text=='双幕挑战完成')
-assert(F.resultText(root,'subtitle')=='第一幕与第二幕已完成。本局挑战到此结束。')
--- Restart means a new, ephemeral run; no _SPIRITS/_WIN or saved continuation.
+chest(host,33,3)
+fight(host,root,35)
+finishAct3Ending(host)
+assert(host.run.floor==51 and host.map.floor==51 and host.run.phase=='victory' and host.mode=='victory')
+assert(host.run.nodeFlow.result=='normal_victory' and host.run.act==3 and host.map.act==3 and not host.run.pendingAct)
+assert(not host:advanceAct() and not Run.advanceAct(host.run),'release-three-act cannot reach Act 4')
+assert(F.statValue(root,'floor')=='51 / 51')
+assert(root:GetChild('menuPanel'):GetChild('title').text=='三幕冒险完成')
+assert(F.resultText(root,'subtitle')=='三幕冒险已完成。本局挑战到此结束。')
+assert(host.characterSelection:unlockedAscension('ironclad')==0,'seeded run must not unlock ascension')
+-- Restart means a new, ephemeral run; verify A0-A14 bounds on character selection, then defeat with /51 denominator.
 local completed=host.run
 awaitNativePage(host)
-F.click(root,'menuPanel','start');awaitNativePage(host);selectedGeo(host,root)
+F.click(root,'menuPanel','start');awaitNativePage(host);selectRole(host,root,'ironclad','release-three-act')
 assert(host.run==completed,'selection preview cannot create a new run')
+assert(host.characterSelection:setUnlockedAscension('ironclad',14)==14)
+assert(host.characterSelection:setAscension(14)==14 and host.characterSelection:setAscension(15)==14,'ascension clamps to A0-A14')
+assert(host.characterSelection:setAscension(0)==0)
 F.click(root,'characterPanel','confirm')
 awaitNativePage(host)
 assert(host.run~=completed and host.run.act==1 and host.map.floor==0)
 assert(not(host.prologue and host.prologue:covering()),'new-run opening completed')
-opening(host,root,1)
+opening(host,root,1,'release-three-act')
 assert(host.run.neowStatus=='complete' and not host.run.endingUnlocked)
-assert(host.run.endingHistory.persistence=='disabled' and not host.run.endingHistoryResult and host.historyCalls()==0)
--- Defeat preserves an honest outcome and a /34 denominator.
+assert(host.historyCalls()==0)
 enterBattle(host,1)
 host.run.combat.player.hp=0
 assert(Run.finishCombat(host.run));host:refresh()
 awaitNativePage(host)
-assert(host.mode=='defeat' and F.statValue(root,'floor')=='1 / 34')
+assert(host.mode=='defeat' and F.statValue(root,'floor')=='1 / 51')
 assert(host:settle())
 assert(signals[#signals-1]=='ABYSS_LOSE' and signals[#signals]=='ABYSS_BGM_STOP')
 local submitted=#signals;assert(not host:settle() and #signals==submitted)
-print('PASS formal two-act route, claim endpoint, new run, defeat and settlement')
+print('PASS formal release-three-act ironclad route, A0-A14 bounds, new run, defeat and settlement')
 
--- The skip route enters the same endpoint, and settlement earns platform WIN
--- for this bounded challenge only, never a source full-campaign historical win.
-local skipped,skipRoot,skipSignals=fixture(false,false)
-start(skipped,skipRoot,'traveler');chest(skipped,16,2);bossComplete(skipped,33,true)
-awaitNativePage(skipped)
-assert(skipped.nodeUI:press('back'))
-awaitNativePage(skipped)
-assert(skipped.run.phase=='victory' and skipped.run.ending=='two_act_complete' and skipped.run.floor==34)
-assert(F.statValue(skipRoot,'floor')=='34 / 34' and not skipped.run.pendingAct)
-assert(skipped:settle() and skipSignals[#skipSignals]=='ABYSS_WIN')
-assert(not skipped:settle() and not skipped:advanceAct() and skipped.historyCalls()==0)
-print('PASS formal skip endpoint and one-shot victory settlement')
+-- 2. Candidate release-three-act route (Defect / Ineffa with ineffaCharacter=true): unseeded 3 acts -> 51/51, A0->A1 unlock & one-shot ABYSS_WIN settlement
+local defectHost,defectRoot,defectSignals=fixture(false,false,nil,true)
+defectHost.seed=nil
+assert(start(defectHost,defectRoot,'defect','release-three-act',true)==75)
+assert(defectHost.run.character=='defect' and defectHost.run.relics[1]=='cracked_core')
+chest(defectHost,16,2)
+chest(defectHost,33,3)
+finishAct3Ending(defectHost)
+assert(defectHost.run.floor==51 and defectHost.run.phase=='victory' and defectHost.run.nodeFlow.result=='normal_victory')
+assert(F.statValue(defectRoot,'floor')=='51 / 51' and not defectHost.run.pendingAct)
+assert(F.resultText(defectRoot,'subtitle')=='伊涅芙 · 三幕冒险已完成。本局挑战到此结束。')
+assert(defectHost.characterSelection:unlockedAscension('defect')==1,'clearing A0 unlocks A1 for defect')
+assert(defectHost:settle() and defectSignals[#defectSignals]=='ABYSS_WIN')
+assert(not defectHost:settle() and not defectHost:advanceAct() and defectHost.historyCalls()==0)
+print('PASS candidate release-three-act defect route (ineffaCharacter=true) and one-shot victory settlement')
 
--- All eight forms, including Raiden, remain in full_source_campaign_entry.lua.
--- The public entry refuses every unavailable role and preserves in-memory menu/exit behavior.
+-- 3. Formal default release-three-act entry (ineffaCharacter=false) refuses defect/unavailable roles and preserves in-memory menu/exit behavior
 local ui,panel,sent=fixture(false,false)
 awaitNativePage(ui)
 F.click(panel,'menuPanel','start')
 awaitNativePage(ui)
 for index=1,4 do
- local box=panel:GetChild('characterPanel'):GetChild('character'..index)
- assert(not box.visible and not box:GetChild('hit').canControllerFocus)
- assert(not box:GetChild('hit').click()and not ui.run)
+    local box=panel:GetChild('characterPanel'):GetChild('character'..index)
+    assert(not box.visible and not box:GetChild('hit').canControllerFocus)
+    assert(not box:GetChild('hit').click() and not ui.run)
 end
 assert(ui:selectCharacter('traveler'))
 awaitNativePage(ui)
+assert(not ui:selectElement('defect') and not ui:selectElement('silent') and not ui:selectElement('watcher'))
 assert(ui:confirmCharacter())
-opening(ui,panel,0)
-assert(ui.run.campaignProfile=='competition-two-act'and not ui.run.characterProfile)
+opening(ui,panel,0,'release-three-act')
+assert(ui.run.campaignProfile=='release-three-act' and not ui.run.characterProfile)
 assert(ui.run.campaign and ui.run.act==1 and #sent==0)
 local active=ui.run
 F.click(panel,'exitEntry','open')
@@ -381,7 +448,6 @@ assert(not panel:GetChild('runMenu'):GetChild('help') and not ui:confirmExit())
 F.click(panel,'runMenu','resume')
 assert(not ui.exitOpen and ui.run==active,'resume means the same in-memory run, not persistence')
 assert(ui:openExit())
--- Approved current copy preserves the same no-persistence contract.
 local exit=panel:GetChild('exitPanel')
 assert(exit:GetChild('message').text=='确认退出游戏？退出后本局结束，进度无法恢复。\n将进入平台结算，随后可选择离开。')
 local why=exit:GetChild('whyText')
@@ -391,14 +457,61 @@ assert(ui:closeExit() and ui.run==active and ui.run.phase=='map')
 assert(ui:openExit() and ui:confirmExit())
 assert(ui.run==active and ui.run.phase=='map' and sent[#sent]=='ABYSS_LOSE')
 assert(ui.historyCalls()==0 and not ui.run.endingHistoryResult)
-print('PASS formal Traveler-only entry and in-memory menu/exit')
-for index,id in ipairs({'ironclad'})do
-    local ui,panel,sent=fixture(true,false)
-    local baseMaxHp=start(ui,panel,'traveler',index)
-    if id=='ironclad' then
-        assert(not ui.run.characterProfile and baseMaxHp==80 and ui.run.maxHp==88,'Geo retains its default loadout plus the actual HP mini reward')
-    else assert(ui.run.character==id and not ui.run.characterProfile.originalV4)end
-    assert(ui.run.campaign and ui.run.act==1 and #sent==0)
+print('PASS formal release-three-act role guards and in-memory menu/exit')
+
+-- 4. Explicit competition-two-act compatibility path retains single-character admission and two-act claim/skip endpoints
+do
+    local comp,compRoot=fixture(false,false,'competition-two-act')
+    assert(start(comp,compRoot,'ironclad','competition-two-act')==80)
+    -- Injected historical flags must not resurrect a source key offer at OPEN on competition-two-act.
+    comp.run.endingUnlocked=true
+    while Map.available(comp.map)[1].floor<9 do assert(Map.choose(comp.map,Map.available(comp.map)[1].id))end
+    comp.run.floor,comp.run.phase=comp.map.floor,'map'
+    comp.run.nodeFlow={id=comp.map.currentNodeId,floor=comp.map.floor,type='combat',complete=true,result='victory',
+        mapSeed=comp.map.seed,mapSignature=comp.map.sourceSignature}
+    comp:refresh();awaitNativePage(comp)
+    assert(comp.mapUI:choose(assert(Map.available(comp.map)[1]).id))
+    awaitNativePage(comp)
+    assert(comp.nodeUI:press('treasureView/chest'));comp.nodeUI:update(2)
+    awaitNativePage(comp)
+    assert(not comp.run.nodeFlow.reward.sapphireKey)
+    for _,item in ipairs(comp.run.nodeFlow.reward.items)do assert(item.kind~='sapphire' and not item.linkedSlot)end
+    assert(comp.nodeUI:press('back'))
+    chest(comp,16,2)
+    bossComplete(comp,33)
+    assert(comp.run.floor==34 and comp.run.phase=='node')
+    awaitNativePage(comp)
+    assert(comp.nodeUI:press('treasureView/chest'));comp.nodeUI:update(2)
+    awaitNativePage(comp)
+    local rewardKey
+    for index,item in ipairs(comp.run.nodeFlow.reward.items)do
+        if item.available then rewardKey='treasureView/rewardItem'..index;break end
+    end
+    assert(rewardKey,'seed must offer an implemented boss relic')
+    awaitNativePage(comp)
+    local stale=comp.nodeUI.actions[rewardKey].handler
+    assert(comp.nodeUI:press(rewardKey))
+    awaitNativePage(comp)
+    assert(comp.run.floor==34 and comp.map.floor==34 and comp.run.phase=='victory' and comp.mode=='victory')
+    assert(comp.run.nodeFlow.result=='boss_treasure_complete' and comp.run.ending=='two_act_complete')
+    assert(comp.run.act==2 and comp.map.act==2 and not comp.run.pendingAct and not comp.run.endingHistoryResult)
+    assert(not comp:advanceAct() and not Run.advanceAct(comp.run),'competition cannot reach Act3')
+    assert(not stale(),'stale chest choice cannot claim twice after completion')
+    assert(F.statValue(compRoot,'floor')=='34 / 34')
+    assert(compRoot:GetChild('menuPanel'):GetChild('title').text=='双幕挑战完成')
+    assert(F.resultText(compRoot,'subtitle')=='第一幕与第二幕已完成。本局挑战到此结束。')
+    assert(comp.historyCalls()==0)
+
+    local skipped,skipRoot,skipSignals=fixture(false,false,'competition-two-act')
+    assert(start(skipped,skipRoot,'ironclad','competition-two-act')==80)
+    chest(skipped,16,2);bossComplete(skipped,33,true)
+    awaitNativePage(skipped)
+    assert(skipped.nodeUI:press('back'))
+    awaitNativePage(skipped)
+    assert(skipped.run.phase=='victory' and skipped.run.ending=='two_act_complete' and skipped.run.floor==34)
+    assert(F.statValue(skipRoot,'floor')=='34 / 34' and not skipped.run.pendingAct)
+    assert(skipped:settle() and skipSignals[#skipSignals]=='ABYSS_WIN')
+    assert(not skipped:settle() and not skipped:advanceAct() and skipped.historyCalls()==0)
 end
-print('PASS explicit development experimental character switch')
+print('PASS explicit competition-two-act compatibility path (claim & skip endpoints)')
 print('FORMAL_CAMPAIGN_ENTRY_PASS 4; controlled room completions; native/natural NOT_RUN')

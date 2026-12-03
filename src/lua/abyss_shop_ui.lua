@@ -5,8 +5,10 @@ local Shop = require('abyss_shop')
 local Purge = require('abyss_purge_candidates')
 local Theme = require("abyss_theme")
 local CardSkin = require('abyss_card_skin')
+local LowCostArt = require('abyss_lowcost_art')
 local number = require("abyss_numbers").integer
 local C = Theme.color
+local bareGoods = Theme.layout.nativeNode.shop.referenceBareGoods == true
 local removalInk = Theme.layout.nativeNode.shop.referenceRemovalInk or C.text
 local SHOP_PAGE = #Theme.layout.nativeNode.shop.columns
 local RELIC_PAGE = #Theme.layout.nativeNode.shop.relics.columns
@@ -195,12 +197,18 @@ function M.new(controller, ui)
     local function writeRelic(tile, offer, availability)
         state(tile, availability.enabled or selection:inspectable('relics',offer))
         local icon=tile:GetChild('icon')
-        if ui.relicPicture then ui.relicPicture(icon,offer.id,Theme.layout.nativeNode.shop.relics.disc,Theme.icon.node.treasure)
-        else picture(icon,Theme.icon.relic[offer.id])end
+        if bareGoods and offer.sold then
+            LowCostArt.hide(icon, false)
+            show(icon, false)
+        else
+            show(icon, true)
+            if ui.relicPicture then ui.relicPicture(icon,offer.id,Theme.layout.nativeNode.shop.relics.disc,Theme.icon.node.treasure)
+            else picture(icon,Theme.icon.relic[offer.id])end
+        end
         tile:GetChild("name").text = relicTitle(offer)
         tile:GetChild("description").text = offer.unavailable and '此稀有度暂无可售内容' or relicText(offer.id)
         ink(tile:GetChild("name"), (offer.sold or availability.poor) and C.textMuted or C.text)
-        show(tile:GetChild("veil"), offer.sold)
+        show(tile:GetChild("veil"), not bareGoods and offer.sold)
     end
 
     local function bindRelic(i, offer, availability)
@@ -240,10 +248,12 @@ function M.new(controller, ui)
 
     local function writePotion(tile, offer, definition, availability)
         state(tile, availability.enabled)
-        picture(tile:GetChild('icon'), Theme.icon.potion[offer.id])
+        local icon=tile:GetChild('icon')
+        show(icon, not (bareGoods and offer.sold))
+        picture(icon, Theme.icon.potion[offer.id])
         tile:GetChild('name').text = definition and definition.name or (rarityNames[offer.rarity] or '') .. '药水'
         tile:GetChild('description').text = potionDescription(offer)
-        show(tile:GetChild('veil'), offer.sold)
+        show(tile:GetChild('veil'), not bareGoods and offer.sold)
     end
 
     local function bindPotion(i, offer, availability)
@@ -368,7 +378,16 @@ function M.new(controller, ui)
     end
 
     local function paintFocus(binding,q,selected)
-        if not q or q.category~='cards' then return end
+        if not q then return end
+        if q.category=='relics' or q.category=='potions' then
+            local tile=ui.product((q.category=='relics' and 'relic' or 'potion')..q.slot)
+            if tile and ui.live(tile) and bound==binding and self.actions==binding.actions then
+                local availability=offerState(q.offer)
+                state(tile,availability.enabled or selection:inspectable(q.category,q.offer))
+            end
+            return
+        end
+        if q.category~='cards' then return end
         local face=cardFaces[q.slot]
         local box,definition=face.box,face.definition
         local function slotCurrent()

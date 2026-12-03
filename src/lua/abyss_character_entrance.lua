@@ -15,7 +15,10 @@ function M.new(panel, platform, paintInfo)
     local cancelX, cancelY = cancel.anchoredPositionX or cancel.x, cancel.anchoredPositionY or cancel.y
     local confirmX, confirmY = confirm.anchoredPositionX or confirm.x, confirm.anchoredPositionY or confirm.y
     local background = panel:GetChild('v25Background')
-    local artwork = panel:GetChild('lumineSelectionBackground')
+    local artworks = {
+        ironclad = { control = panel:GetChild('lumineSelectionBackground'), opaqueBackdrop = true },
+        defect = { control = panel:GetChild('ineffaSelectionForeground'), opaqueBackdrop = false },
+    }
     local landscape = background and background:GetChild('landscape')
     local shade = background and background:GetChild('selectionShade')
     local rows, byKey, bytes = {}, {}, {}
@@ -37,12 +40,22 @@ function M.new(panel, platform, paintInfo)
         return a
     end
     local function paintBackground()
-        show(artwork, nativeSelected == true)
-        local a = nativeSelected and alpha or 0
-        local b = (1 - a) * darken
-        local l = b < 1 and (1 - a) * (1 - darken) / (1 - b) or 0
-        show(landscape, (colour(landscape, 255, 255, 255, l) or 255) > 0)
-        show(shade, (colour(shade, 0, 0, 0, b) or 0) > 0)
+        local key = selected and selected.key
+        local active = nativeSelected == true and key and artworks[key] or nil
+        for _, entry in pairs(artworks) do
+            show(entry.control, entry == active)
+        end
+        if active and active.opaqueBackdrop == false then
+            local b = .45 * alpha
+            show(landscape, (colour(landscape, 255, 255, 255, 1) or 255) > 0)
+            show(shade, (colour(shade, 0, 0, 0, b) or 0) > 0)
+        else
+            local a = (active and active.opaqueBackdrop == true) and alpha or 0
+            local b = (1 - a) * darken
+            local l = b < 1 and (1 - a) * (1 - darken) / (1 - b) or 0
+            show(landscape, (colour(landscape, 255, 255, 255, l) or 255) > 0)
+            show(shade, (colour(shade, 0, 0, 0, b) or 0) > 0)
+        end
         colour(portrait, portraitTint.r, portraitTint.g, portraitTint.b, alpha)
     end
     local function restoreBackground()
@@ -51,7 +64,9 @@ function M.new(panel, platform, paintInfo)
         colour(portrait, portraitTint.r, portraitTint.g, portraitTint.b, 1)
         show(landscape, true)
         show(shade, false)
-        show(artwork, false)
+        for _, entry in pairs(artworks) do
+            show(entry.control, false)
+        end
     end
     local function position(row, target, dt)
         local x = Motion.approach(row.x, target, 9, Motion.scale, dt)

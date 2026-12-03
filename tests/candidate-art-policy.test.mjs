@@ -77,9 +77,11 @@ test('live repository policy unblocks opt-in card art while default and official
  assert.equal(defaultAudio.artFeatures.cards,false);
  const optInCandidate=nativeCandidateBuildArgs(['missing.gil','--art-cards=true']).options;
  const optInAudio=nativeAudioBuildArgs(['missing.gil','--art-cards=true']).options;
- assert.equal(optInCandidate.officialAssets,false);
+ assert.equal(optInCandidate.officialAssets,true);
+ assert.equal(optInCandidate.refinedReleaseMonsterArt,true);
  assert.equal(optInCandidate.artFeatures.cards,true);
- assert.equal(optInAudio.officialAssets,undefined);
+ assert.equal(optInAudio.officialAssets,true);
+ assert.equal(optInAudio.refinedReleaseMonsterArt,true);
  assert.equal(optInAudio.artFeatures.cards,true);
  assert.doesNotThrow(()=>assertCandidateArtPolicy({cards:true,selectionAvatar:true,battlePortrait:true}));
  assert.doesNotThrow(()=>assertCandidateArtReceipt({artFeatures:artFeatureReceipt({cards:true})}));
@@ -98,14 +100,15 @@ test('native audio API rejects deferred card art before reserving its output',as
 });
 
 for(const entry of ['build-native-candidate.mjs','build-native-audio-game.mjs']){
- test(`${entry} enforces the official-assets profile boundary against --art-cards=true`,t=>{
+ test(`${entry} enforces the official-assets profile boundary against incompatible art options`,t=>{
   const {dir,tool}=stubToolchainFixture(t);
   for(const [args,expected] of [
-   [['--official-assets','--art-cards=true'],/Official assets preserve the existing Traveler portraits and disable custom cards/],
-   [['--release-candidate','--official-assets','--art-cards=true'],/Official assets preserve the existing Traveler portraits and disable custom cards/],
-   [['--refined-release-monsters','--art-cards=true'],/Official refined release assets require the approved artwork flags/],
+   [['--official-assets','--art-menu-background=true'],/Official assets preserve the existing Traveler portraits and disable custom scenery/],
+   [['--release-candidate','--official-assets','--art-menu-background=true'],/Official assets preserve the existing Traveler portraits and disable custom scenery/],
+   [['--official-assets','--native-card-art-registry=missing.json','--native-card-art-count=1'],/Official assets require a separate candidate/],
+   [['--refined-release-monsters','--art-menu-background=true'],/Official refined release assets require the approved artwork flags/],
   ]){
-   const output=join(dir,`official-${args[0].slice(2)}`);
+   const output=join(dir,`official-${args.join('-').replace(/[^a-z0-9-]+/gi,'')}`);
    const result=spawnSync(process.execPath,[`scripts/${entry}`,'missing.gil',output,...args],{
     encoding:'utf8',timeout:10000,env:{...process.env,MILIASTRA_MCP_ROOT:tool},windowsHide:true,
    });
@@ -117,9 +120,15 @@ for(const entry of ['build-native-candidate.mjs','build-native-audio-game.mjs'])
   }
  });
 
- test(`${entry} permits default-off, explicit-off, and opt-in --art-cards=true past live policy until missing input`,t=>{
+ test(`${entry} permits default-off, explicit-off, and official/opt-in --art-cards=true past live policy until missing input`,t=>{
   const {dir,tool}=stubToolchainFixture(t);
-  for(const [label,args] of [['default',[]],['explicit-off',['--art-cards=false','--no-ready-card-art']],['opt-in',['--art-cards=true']]]){
+  for(const [label,args] of [
+   ['default',[]],
+   ['explicit-off',['--art-cards=false','--no-ready-card-art']],
+   ['opt-in',['--art-cards=true']],
+   ['official-cards',['--official-assets','--art-cards=true']],
+   ['refined-cards',['--refined-release-monsters','--art-cards=true']],
+  ]){
    const output=join(dir,`pass-${label}`);
    const result=spawnSync(process.execPath,[`scripts/${entry}`,'missing.gil',output,...args],{
     encoding:'utf8',timeout:10000,env:{...process.env,MILIASTRA_MCP_ROOT:tool},windowsHide:true,

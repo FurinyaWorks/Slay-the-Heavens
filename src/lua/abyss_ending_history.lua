@@ -70,7 +70,7 @@ end
 local function standardSeed(run,context)
  return run.seedSource~='player' and not context.seedSet
 end
-local disabledSources={['competition-two-act']='competition-disabled',['release-three-act']='release-three-act-disabled'}
+local disabledSources={['competition-two-act']='competition-disabled'}
 function M.begin(owner,run,context)
  if not plain(run)then return nil,'invalid_ending_run'end
  local disabled=disabledSources[run.campaignProfile]
@@ -86,7 +86,10 @@ function M.begin(owner,run,context)
    and run.campaign==true and run.act==1 and run.phase=='map'and run.floor==1}
  -- Existing _WIN permits seeded final-act access; only recording that win is
  -- forbidden. Daily/trial (or unknown mode flags) cannot enable the ending.
- if not valid or context.isDailyRun or context.isTrial then state.unlocked=false end
+ -- release-three-act unlocks Ascension A0-A14 and records clears while keeping Act 4 locked.
+ if not valid or context.isDailyRun or context.isTrial or run.campaignProfile=='release-three-act' then
+  state.unlocked=false
+ end
  return state
 end
 local function terminalIdentity(run,entry)

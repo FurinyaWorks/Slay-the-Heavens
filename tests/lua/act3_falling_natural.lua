@@ -3,6 +3,7 @@ local Run,Map,Nodes,Pool,C=require('abyss_run'),require('abyss_map'),require('ab
 local D=require('abyss_data')
 local r=Run.new(D,'8',{experimental=true,campaign=true});local m=Map.generate(D,'8',3)
 r.act,r.floor=3,34;r.encounters=require('abyss_encounter_queue').new(r.runSeed,3);r.unknown.pools=Pool.new('full',false,3)
+r.relics[#r.relics+1]='golden_idol'
 local original=C.copy(r.unknown.pools);local first=Map.available(m)[1]
 for _,n in ipairs(m.nodes)do if n.id==first.id then n.type='event';n.eventId=nil end end
 assert(Nodes.enter(r,m,first.id));assert(r.nodeFlow.event.id=='falling');assert(r.nodeFlow.event.originalId=='Falling')

@@ -43,6 +43,9 @@ local function emptyText(card)
         if damage==nil then damage=card.endTurnDamage end
         return '不能打出。回合结束时受到 '..number(damage)..' 点伤害；格挡可以抵挡。'
     elseif card.id=='void' then return '不能打出。抽到时失去 1 点能量。虚无。'
+    elseif card.id=='ascenders_bane' then
+        assert(card.type=='curse' and card.cost==-2 and card.ethereal==true,'invalid ascenders_bane curse metadata')
+        return '不能打出。虚无。无法从牌组移除。'
     elseif Curses.isImplemented(card) then
         local descriptions={
             injury='不能打出。',

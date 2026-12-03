@@ -57,6 +57,7 @@ M.contentId.Vampires='vampires'
 M.contentId['Dead Adventurer']='dead_adventurer'
 M.contentId.Colosseum='colosseum'
 M.contentId['Masked Bandits']='masked_bandits'
+M.contentId.SecretPortal='secret_portal'
 
 function M.new(mode, noteAvailable, chapter)
     assert(mode=='full' or mode=='restricted-six' or mode=='restricted-seven','unknown event pool mode')
@@ -79,18 +80,36 @@ function M.nextAct(p,chapter)
     p.actNumber=fresh.actNumber
     p.act,p.shrine=fresh.act,fresh.shrine -- once retains its run-wide lifecycle
 end
+local function hasGoldenIdol(c)
+    if c.hasGoldenIdol~=nil then return c.hasGoldenIdol==true end
+    if type(c.relics)=='table' then
+        for _,relicId in ipairs(c.relics) do
+            if relicId=='golden_idol' or relicId=='Golden Idol' then return true end
+        end
+    end
+    return false
+end
 function M.isEligible(id,c)
-    if id=='The Cleric' then return c.gold>=35 end
-    if id=='Dead Adventurer' or id=='Mushrooms' then return c.floor>6 end
+    if id=='The Cleric' then return type(c.gold)=='number' and c.gold>=35 end
+    if id=='Dead Adventurer' or id=='Mushrooms' then return type(c.floor)=='number' and c.floor>6 end
+    if id=='Beggar' then return type(c.gold)=='number' and c.gold>=75 end
+    if id=='Colosseum' then
+        local mapRows=type(c.mapRows)=='number' and c.mapRows or 15
+        local row=type(c.row)=='number' and c.row or (type(c.floor)=='number' and c.floor-18 or nil)
+        return (c.act==nil or c.act==2) and mapRows>0 and row~=nil and row>math.floor(mapRows/2)
+    end
+    if id=='The Moai Head' then
+        return hasGoldenIdol(c) or (type(c.hp)=='number' and type(c.maxHp)=='number' and c.maxHp>0 and c.hp/c.maxHp<=0.5)
+    end
     if id=='Fountain of Cleansing' then return c.cursed==true end
-    if id=='Designer' then return c.act>=2 and c.gold>=75 end
-    if id=='Duplicator' then return c.act>=2 end -- mirror; Wiki Act1 conflict remains unresolved
-    if id=='FaceTrader' then return c.act<=2 end
-    if id=='Knowing Skull' then return c.act==2 and c.hp>12 end
-    if id=="N'loth" then return c.act==2 and c.relicCount>=2 end
-    if id=='The Joust' then return c.act==2 and c.gold>=50 end
-    if id=='The Woman in Blue' then return c.gold>=50 end
-    if id=='SecretPortal' then return c.act==3 and c.elapsedSeconds>=800 end
+    if id=='Designer' then return type(c.act)=='number' and c.act>=2 and type(c.gold)=='number' and c.gold>=75 end
+    if id=='Duplicator' then return type(c.act)=='number' and c.act>=2 end -- mirror; Wiki Act1 conflict remains unresolved
+    if id=='FaceTrader' then return type(c.act)=='number' and c.act<=2 end
+    if id=='Knowing Skull' then return c.act==2 and type(c.hp)=='number' and c.hp>12 end
+    if id=="N'loth" then return c.act==2 and type(c.relicCount)=='number' and c.relicCount>=2 end
+    if id=='The Joust' then return c.act==2 and type(c.gold)=='number' and c.gold>=50 end
+    if id=='The Woman in Blue' then return type(c.gold)=='number' and c.gold>=50 end
+    if id=='SecretPortal' then return c.act==3 and type(c.elapsedSeconds)=='number' and c.elapsedSeconds>=800 end
     return true
 end
 function M.eligible(p,c,requireContent)

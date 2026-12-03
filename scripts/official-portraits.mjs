@@ -48,9 +48,41 @@ const assets=[
 ];
 const licensePath=`${base}/avatar96/LICENSE-runtime-MIT.txt`;
 const selectionBudgetPath='art/performance/selection-budget-v1.json';
+export const ineffaSelectionPath='art/characters/defect-ineffa/selection/ineffa-selection-fg.json';
+const ineffaSelectionSha='23c8f9a93821661963821be1f2c32a5b32ba4238df252d5f031267178196b280';
+const ineffaSelectionSourceSha='e88faca14b445cad7366f3ae5b9fad8e4ffd9b793c3dfccddb43b496f38cce27';
+export function ineffaSelectionForeground(root=process.cwd()){
+ const bytes=readFileSync(join(root,ineffaSelectionPath),'utf8').replaceAll('\r\n','\n');
+ if(hash(bytes)!==ineffaSelectionSha)throw Error('Approved Ineffa selection foreground changed');
+ const data=JSON.parse(bytes);
+ if(data.renderProfile!=='lowpoly-v1'||data.width!==1280||data.height!==720||data.count!==1121||data.rows.length!==1121
+  ||data.cache!==true||data.runtimeV2!==true||data.transparent!==true||data.sourceSha256!==ineffaSelectionSourceSha
+  ||data.rows.some(r=>r.length!==21||r.some(n=>!Number.isFinite(n))||![100001,100002,100003].includes(r[0])||(r[20]!==0&&r[20]!==1)))
+  throw Error('Invalid approved Ineffa selection foreground');
+ return {width:data.width,height:data.height,count:data.count,rows:data.rows,revealWithNext:data.revealWithNext,
+  root:data.root,renderProfile:data.renderProfile,cache:true,runtimeV2:true,transparent:true,
+  sourceSha256:data.sourceSha256,jsonSha256:ineffaSelectionSha};
+}
+export const ineffaBattleNativePath='art/characters/defect-ineffa/battle133/ineffa-battle-native-v1.json';
+const ineffaBattleNativeSha='ec881b0e20a898465c136ec36ae0ac919247678da7de1002bee610741ad809fd';
+const ineffaBattleSourceSha='2ec523a081ccfdc3b6840701ccff4dc13ffe86d7aae5b202c1fba7db04444ccd';
+export function ineffaBattleNative(root=process.cwd()){
+ const bytes=readFileSync(join(root,ineffaBattleNativePath),'utf8').replaceAll('\r\n','\n');
+ if(hash(bytes)!==ineffaBattleNativeSha)throw Error('Approved Ineffa battle drawing changed');
+ const data=JSON.parse(bytes);
+ if(data.renderProfile!=='lowpoly-v1'||data.width!==133||data.height!==133||data.count!==499||data.rows.length!==499
+  ||data.cache!==true||data.runtimeV2!==true||data.transparent!==true||data.sourceSha256!==ineffaBattleSourceSha
+  ||data.rows.some(r=>r.length!==21||r.some(n=>!Number.isFinite(n))||![100001,100002,100003].includes(r[0])||(r[20]!==0&&r[20]!==1)))
+  throw Error('Invalid approved Ineffa battle drawing');
+ return {width:data.width,height:data.height,count:data.count,rows:data.rows,revealWithNext:data.revealWithNext,
+  root:data.root,renderProfile:data.renderProfile,cache:true,runtimeV2:true,transparent:true,
+  sourceSha256:data.sourceSha256,jsonSha256:ineffaBattleNativeSha};
+}
+export const ineffaSlotIconPath='art/characters/defect-ineffa/slot/ineffa-slot-icon.json';
 export const portraitInputs=[...assets.flatMap(a=>['runtime-no-snapshot.lua','native-art.json'].map(f=>`${base}/${a.kind}/${f}`)),licensePath,selectionBudgetPath,
  `${base}/avatar96/preview-native-1x.png`,`${base}/battle133/preview-native-1x.png`,'art/lowpoly-select/select-lowpoly.json',
- approvedBattleNativePath,approvedBattleIdlePath,approvedIdleSource,approvedIdleGif];
+ approvedBattleNativePath,approvedBattleIdlePath,approvedIdleSource,approvedIdleGif,
+ ineffaSelectionPath,ineffaBattleNativePath,ineffaSlotIconPath];
 const hash=b=>createHash('sha256').update(b).digest('hex');
 export function selectionBudget(root=process.cwd()) {
  const bytes=readFileSync(join(root,selectionBudgetPath));
@@ -72,9 +104,10 @@ function license(root) {
 const selectedAssets=({selectionAvatar=true,battlePortrait=true}={})=>assets.filter(a=>a.kind==='avatar96'?selectionAvatar:battlePortrait);
 export function portraitSourceInputs(options={}) {
  const selected=selectedAssets(options);if(!selected.length)return [];
+ const ineffa=options.ineffaCharacter===true;
  return [...selected.flatMap(a=>['runtime-no-snapshot.lua','native-art.json'].map(f=>`${base}/${a.kind}/${f}`)),licensePath,
-  ...(selected.some(a=>a.kind==='battle133')?[approvedBattleNativePath]:[]),
-  ...(selected.some(a=>a.kind==='avatar96')?[selectionBudgetPath,`${base}/avatar96/preview-native-1x.png`,`${base}/battle133/preview-native-1x.png`,lumineSelectionPath]:[])];
+  ...(selected.some(a=>a.kind==='battle133')?[approvedBattleNativePath,...(ineffa?[ineffaBattleNativePath]:[])]:[]),
+  ...(selected.some(a=>a.kind==='avatar96')?[selectionBudgetPath,`${base}/avatar96/preview-native-1x.png`,`${base}/battle133/preview-native-1x.png`,lumineSelectionPath,...(ineffa?[ineffaSelectionPath,ineffaSlotIconPath]:[])]:[])];
 }
 export function portraitSources(root=process.cwd(),options) {
  const selected=selectedAssets(options);if(selected.length)license(root);
@@ -182,7 +215,7 @@ export function lowpolySelectLiterals(root=process.cwd(),{selectionAvatar=false,
  return [...(selectionAvatar?[asset('lowpolyHero',data.hero)]:[]),...(cards?[asset('lowpolyCardFan',data.cardFan)]:[]),
   ...(menuBackground?[asset('lowpolyLand',data.land)]:[])];
 }
-export function writePortraitModule(directory,{root=process.cwd(),imageTemplateIndex=0,containerTemplateIndex=0,selectionHalfImageTemplateIndex=0,selectionAvatar=true,battlePortrait=true,cards=false,menuBackground=false,v25BattleChrome=false,officialAssets=false}={}) {
+export function writePortraitModule(directory,{root=process.cwd(),imageTemplateIndex=0,containerTemplateIndex=0,selectionHalfImageTemplateIndex=0,selectionAvatar=true,battlePortrait=true,cards=false,menuBackground=false,v25BattleChrome=false,officialAssets=false,ineffaCharacter=false}={}) {
  if(typeof v25BattleChrome!=='boolean'||v25BattleChrome&&selectionAvatar!==battlePortrait)throw Error('V25 portraits require paired selection and battle source assets');
  if(!validIndex(imageTemplateIndex,true)||!validIndex(containerTemplateIndex,true))throw Error('Invalid portrait templateIndex');
  if(officialAssets&&selectionAvatar&&imageTemplateIndex!==0&&(!validIndex(selectionHalfImageTemplateIndex)||selectionHalfImageTemplateIndex===imageTemplateIndex))throw Error('Official selection requires a distinct half-triangle templateIndex');
@@ -191,7 +224,7 @@ export function writePortraitModule(directory,{root=process.cwd(),imageTemplateI
   const source=boundedPortraitSource(imageTemplateIndex,containerTemplateIndex);
   writeFileSync(join(directory,`${portraitModule}.lua`),source);return source;
  }
- const lowpoly=lowpolySelectLiterals(root,{selectionAvatar:selectionAvatar&&!v25BattleChrome&&!officialAssets,cards,menuBackground});
+ const lowpoly=lowpolySelectLiterals(root,{selectionAvatar:selectionAvatar&&!v25BattleChrome&&!officialAssets,cards:cards&&!officialAssets,menuBackground});
  if(v25BattleChrome&&menuBackground)lowpoly.push('v25SceneOwnerCount=1');
  if(!selectionAvatar&&!battlePortrait){const source=lowpoly.length?`-- Disabled portraits; low-poly select fan / scene backgrounds only.\nreturn {imagePrefabId=${imageTemplateIndex},containerPrefabId=${containerTemplateIndex},\n${lowpoly.join(',\n')}\n}\n`:'-- Disabled optional drawings.\nreturn {imagePrefabId=0,containerPrefabId=0}\n';writeFileSync(join(directory,`${portraitModule}.lua`),source);return source;}
  const compactPath=join(directory,'art-performance.json');
@@ -210,10 +243,17 @@ export function writePortraitModule(directory,{root=process.cwd(),imageTemplateI
  // Selection keeps its bounded temporary actor. Full-body literals remain
  // available to other profiles; official combat uses the approved native drawing below.
  if(officialAssets&&(selectionAvatar||battlePortrait))data.push(`battlePixel=${toLua(lightweightAssets().battle133)}`);
- if(officialAssets&&selectionAvatar)data.push("selectionUses='lowpolyLumine'",`selectionHalfImagePrefabId=${selectionHalfImageTemplateIndex}`,`lowpolyLumine=${toLua(lumineSelectionBackground(root))}`);
- // One approved combat figure. The temporary pixel remains selection-only;
+ if(officialAssets&&selectionAvatar){
+  data.push("selectionUses='lowpolyLumine'",`selectionHalfImagePrefabId=${selectionHalfImageTemplateIndex}`,`lowpolyLumine=${toLua(lumineSelectionBackground(root))}`);
+  if(ineffaCharacter===true)data.push(`selectionVariants=${toLua([{id:'defect',host:'ineffaSelectionForeground',opaqueBackdrop:false,drawing:ineffaSelectionForeground(root)}])}`);
+ }
+ // One approved combat figure per playable character. The temporary pixel remains selection-only;
  // missing or changed approved geometry is a build error, never a fallback.
- if(officialAssets&&battlePortrait)data.push('battlePortraitEnabled=true',`battleApprovedNative=${toLua(approvedBattleNative(root))}`);
+ if(officialAssets&&battlePortrait){
+  if(!selectionAvatar)data.push(`selectionHalfImagePrefabId=${selectionHalfImageTemplateIndex}`);
+  data.push('battlePortraitEnabled=true',`battleApprovedNative=${toLua(approvedBattleNative(root))}`);
+  if(ineffaCharacter===true)data.push(`battleVariants=${toLua([{id:'defect',drawing:ineffaBattleNative(root)}])}`);
+ }
  if(v25BattleChrome){
   const theme=v25Theme(JSON.parse(readFileSync(join(root,'data/presentation/ui_theme.json'),'utf8')));
   data.push(`v25PortraitProfile=${toLua(v25PortraitRuntimeProfile(theme))}`);
@@ -253,11 +293,11 @@ export function portraitInventory({selectionAvatar=true,battlePortrait=true,card
   ...(selectionAvatar&&(budget||officialAssets)?{selectionUses:officialAssets?'lowpolyLumine':v25?'battle133':'selection133'}:{}),assets:rows,instances:rows.length,batchSize:64,
   peakDynamicControls:rows.reduce((sum,a)=>sum+a.images+a.groups+a.pages,0),maxDirectDynamicChildren:60,officialCapacity:'not_measured',
   measurement:'offline-runtime-control-contract-not-official-capacity',devicePerformance:'not_run'}:undefined;
- const landscape=lowpolySelectLiterals(process.cwd(),{selectionAvatar:selectionAvatar&&!v25&&!officialAssets,cards,menuBackground});
+ const landscape=lowpolySelectLiterals(process.cwd(),{selectionAvatar:selectionAvatar&&!v25&&!officialAssets,cards:cards&&!officialAssets,menuBackground});
  if(v25&&menuBackground)landscape.push('v25SceneOwnerCount=1');
  return combineInventory(legacy,lowpoly?lowpolyInventory('return {'+landscape.join(',')+'}'):[]);
 }
-export function portraitRuntimeInventory(directory) {
+export function portraitRuntimeInventory(directory,{ineffaCharacter}={}) {
  if(isLightweightProfile(directory))return lightweightInventory();
  if(!existsSync(join(directory,`${portraitModule}.lua`)))return undefined;
  const source=readFileSync(join(directory,`${portraitModule}.lua`),'utf8');
@@ -270,12 +310,34 @@ export function portraitRuntimeInventory(directory) {
   const matched=fields.filter(field=>field.key?.name==='battleApprovedNative');
   if(fields.some(field=>field.type!=='TableKeyString')||matched.length!==1||source.slice(...matched[0].range)!==expected)
    throw Error('Official battle drawing differs from the pinned producer');
+  const battleVariants=fields.filter(field=>field.key?.name==='battleVariants');
+  if(ineffaCharacter===false&&battleVariants.length)
+   throw Error('Disabled Ineffa battle variant must not be packaged');
+  if(ineffaCharacter===true&&battleVariants.length!==1)
+   throw Error('Enabled Ineffa battle variant is missing');
+  if(battleVariants.length){
+   const expectedVariants=`battleVariants=${toLua([{id:'defect',drawing:ineffaBattleNative()}])}`;
+   if(battleVariants.length!==1||source.slice(...battleVariants[0].range)!==expectedVariants)
+    throw Error('Official battle drawing differs from the pinned producer');
+  }
  }
  const selectionMarkers=source.split(/\r?\n/).filter(line=>line.startsWith('selectionUses='));
  if(flags.selectionAvatar&&(officialAssets||selectionMarkers.length)){
   if(!officialAssets||selectionMarkers.length!==1||!/^selectionUses='lowpolyLumine',?$/.test(selectionMarkers[0])
     ||!source.includes(`lowpolyLumine=${toLua(lumineSelectionBackground())}`))
    throw Error('Unsupported official selection schema; read historical candidates with their pinned producer');
+  const parse=createRequire(import.meta.url)('luaparse').parse;
+  const fields=parse(source,{ranges:true}).body.at(-1)?.arguments?.[0]?.fields??[];
+  const selVariants=fields.filter(field=>field.key?.name==='selectionVariants');
+  if(ineffaCharacter===false&&selVariants.length)
+   throw Error('Disabled Ineffa selection variant must not be packaged');
+  if(ineffaCharacter===true&&selVariants.length!==1)
+   throw Error('Enabled Ineffa selection variant is missing');
+  if(selVariants.length){
+   const expectedVariants=`selectionVariants=${toLua([{id:'defect',host:'ineffaSelectionForeground',opaqueBackdrop:false,drawing:ineffaSelectionForeground()}])}`;
+   if(selVariants.length!==1||source.slice(...selVariants[0].range)!==expectedVariants)
+    throw Error('Unsupported official selection schema; read historical candidates with their pinned producer');
+  }
  }
  if(existsSync(join(directory,'art-performance.json'))){
   const pack=JSON.parse(readFileSync(join(directory,'art-performance.json'),'utf8'));

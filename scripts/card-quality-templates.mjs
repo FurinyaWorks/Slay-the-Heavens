@@ -7,11 +7,10 @@ export const qualityTiers=['history','A','B','C'];
 const roles=['stsReferenceBack','stsReferenceChrome','nativePlayableRim'];
 const suffixes=['Back','Chrome','Rim'];
 export const qualityNames=qualityTiers.flatMap(tier=>suffixes.map(suffix=>'AbyssCardQuality'+tier+suffix));
-export function validateQualityMaterials({qualityMaterials = false, releaseCandidate = false,
+export function validateQualityMaterials({qualityMaterials = false,
   officialAssets = false, nativePageLifecycle = false, refinedReleaseMonsterArt = false} = {}) {
   if (typeof qualityMaterials !== 'boolean') throw new Error('Quality materials must be an explicit boolean');
   if (!qualityMaterials) return false;
-  if (releaseCandidate) throw new Error('Quality materials require a non-release candidate');
   if (officialAssets !== true || nativePageLifecycle !== true || refinedReleaseMonsterArt !== true) {
     throw new Error('Quality materials require official assets, native page lifecycle and refined release monster art');
   }

@@ -19,11 +19,18 @@ local function smooth(p) return p*p*p*(p*(p*6-15)+10) end
 local function nonDamageFamily(block,buff,debuff)
     return block and 'defend' or buff and 'buff' or debuff and 'bind' or 'none'
 end
+local attackOps={damage=true,damageAll=true,damageEqualToBlock=true,enemyVampireDamage=true,
+    whirlwind=true,reaperDamage=true,damageRandom=true,fiendFire=true,feed=true,
+    barrageDamage=true,blizzardDamage=true,ftlDamage=true,sunderDamage=true,
+    randomEngineAttack=true,bowlingBash=true,heelHook=true,fearNoEvil=true,
+    wallop=true,flowDamage=true,finisherDamage=true,flechettesDamage=true,
+    skewer=true,glassKnife=true}
 local function effectsFamily(effects)
     local block,buff,debuff=false,false,false
     for _,effect in ipairs(effects or {}) do
         local op=effect.op
-        if op=='damage' or op=='damageAll' or op=='damageEqualToBlock' or op=='enemyVampireDamage' then return 'melee' end
+        if op=='thunderStrike' then return 'projectile' end
+        if attackOps[op] then return 'melee' end
         block=block or op=='block'
         buff=buff or op=='gainStatus' or op=='enemyHealAll' or op=='enemyStrengthAll'
         debuff=debuff or op=='applyStatus' or op=='applyStatusAll'

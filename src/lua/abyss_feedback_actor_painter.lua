@@ -63,7 +63,7 @@ local function paintMotion(id,effect,sample,shakes,x,y,ink,flash)
     local after,lost=sample.after,sample.lost
     x,y=paintKnockback(effect,sample,x,y)
     if lost then
-        flash = math.max(0, 1 - (effect.pooled and age or after) / T.fast)
+        flash = math.max(0, 1 - after / T.fast)
         ink = kind == "damage" and (id == "player" and C.danger or C.goldBright) or kind == "hp_loss" and C.danger or C.debuff
         appendShake(id,sample,shakes)
     elseif kind == "status" or kind == "heal" then

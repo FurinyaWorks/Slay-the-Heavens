@@ -46,8 +46,9 @@ export const generatedRuntimeModules = {
   [artFeatureModule]:'scripts/build-ui.mjs', [backgroundModule]:'scripts/build-ui.mjs', [portraitModule]:'scripts/build-ui.mjs', abyss_ready_card_binding:'scripts/build-ui.mjs', abyss_ready_card_assets:'scripts/build-ui.mjs',
   abyss_monster_actor_binding:'scripts/build-ui.mjs', abyss_monster_art_data:'scripts/build-ui.mjs', abyss_presentation:'scripts/build-ui.mjs', abyss_map_layout:'scripts/build-ui.mjs', abyss_narrative:'scripts/build-ui.mjs',
 };
-export function sourceInputs(root,{artFeatures,nativeCardArt,readyCardArt,lightweight2d=false,v25CardAssets,v25UiMasks,toolchainIdentity,refinedReleaseMonsterArt=false}={}) {
+export function sourceInputs(root,{artFeatures,nativeCardArt,readyCardArt,lightweight2d=false,v25CardAssets,v25UiMasks,toolchainIdentity,refinedReleaseMonsterArt=false,officialAssets=false,ineffaCharacter=false}={}) {
   const flags=resolveArtFeatures({artFeatures,nativeCardArt,readyCardArt});
+  const portraitFlags=officialAssets?{...flags,cards:false}:flags;
   const staticOptions=nativeCardArt?.count>0?{registry:nativeCardArt.registry,hosts:Array.from({length:nativeCardArt.count},(_,i)=>`battlePanel/card${i+1}`)}:nativeCardArt;
   const staticInputs=flags.cards&&staticOptions?prepareNativeCardArt(staticOptions,{root}).inputPaths.map(path=>relative(root,path).replaceAll('\\','/')):[];
   const files=[];
@@ -63,7 +64,7 @@ export function sourceInputs(root,{artFeatures,nativeCardArt,readyCardArt,lightw
     try{walk(dir);}catch(error){if(error.code!=='ENOENT')throw error;}
   }
   for(const file of ['package.json','package-lock.json','CHANGELOG.md','.release-please-manifest.json',
-    'release-please-config.json','tools/render_traveler_cards.py','config/architecture.json', ...(flags.menuBackground?backgroundInputs:[]), ...(flags.cards&&!nativeCardArt?readyArtSourceInputs(root):[]),...portraitSourceInputs(flags),...(flags.selectionAvatar||flags.cards||flags.menuBackground?[lowpolySelectPath]:[]),...staticInputs]) {
+    'release-please-config.json','tools/render_traveler_cards.py','config/architecture.json', ...(flags.menuBackground?backgroundInputs:[]), ...(flags.cards&&!nativeCardArt?readyArtSourceInputs(root,{officialAssets,includeDefect:officialAssets&&ineffaCharacter}):[]),...portraitSourceInputs({...portraitFlags,ineffaCharacter}),...(portraitFlags.selectionAvatar||portraitFlags.cards||portraitFlags.menuBackground?[lowpolySelectPath]:[]),...staticInputs]) {
     try { fileRecord(join(root,file)); files.push(file); } catch(error) { if(error.code!=='ENOENT')throw error; }
   }
   if(flags.monsters&&!refinedReleaseMonsterArt){
@@ -82,11 +83,11 @@ function qualityBuildArgs(directory,options) {
   const source="import {buildUI} from './scripts/build-ui.mjs'; buildUI(process.argv[1], undefined, JSON.parse(process.argv[2]));";
   return ['--input-type=module','-e',source,directory,JSON.stringify(options)];
 }
-function prepareBuild(root, directory, {qualityMaterials,releaseCandidate,workKey,nativeCardArt,readyCardArt,artFeatures,lightweight2d,legacyCardFrames,nativePageLifecycle,v25BattleChrome,v25CardAssets,v25UiMasks,officialAssets,refinedReleaseMonsterArt}) {
+function prepareBuild(root, directory, {qualityMaterials,releaseCandidate,workKey,nativeCardArt,readyCardArt,artFeatures,lightweight2d,legacyCardFrames,nativePageLifecycle,ineffaCharacter,v25BattleChrome,v25CardAssets,v25UiMasks,officialAssets,refinedReleaseMonsterArt}) {
   for(const args of [['scripts/build-lua-data.mjs','data',join(directory,'abyss_data.lua')],
     qualityMaterials?qualityBuildArgs(directory,{qualityMaterials,releaseCandidate,workKey,nativeCardArt,readyCardArt,
-      artFeatures,lightweight2d,legacyCardFrames,nativePageLifecycle,v25BattleChrome,v25CardAssets,v25UiMasks,
-      officialAssets,refinedReleaseMonsterArt}):['scripts/build-ui.mjs',directory,...artFeatureBuildArgs(artFeatures),`--work-key=${workKey}`,...(officialAssets?['--official-assets']:[]),...(refinedReleaseMonsterArt?['--refined-release-monsters']:[]),...(v25BattleChrome?['--v25-battle-chrome']:[]),...(nativePageLifecycle?['--native-page-lifecycle']:[]),...(lightweight2d?['--lightweight-2d']:[]),...(legacyCardFrames?['--legacy-card-frames']:[]),...(readyCardArt===false?['--no-ready-card-art']:[]),...(releaseCandidate?['--release-candidate']:[]),
+      artFeatures,lightweight2d,legacyCardFrames,nativePageLifecycle,ineffaCharacter,v25BattleChrome,v25CardAssets,v25UiMasks,
+      officialAssets,refinedReleaseMonsterArt}):['scripts/build-ui.mjs',directory,...artFeatureBuildArgs(artFeatures),`--work-key=${workKey}`,...(officialAssets?['--official-assets']:[]),...(refinedReleaseMonsterArt?['--refined-release-monsters']:[]),...(v25BattleChrome?['--v25-battle-chrome']:[]),...(nativePageLifecycle?['--native-page-lifecycle']:[]),...(ineffaCharacter?['--feature=ineffa-character=true']:[]),...(lightweight2d?['--lightweight-2d']:[]),...(legacyCardFrames?['--legacy-card-frames']:[]),...(readyCardArt===false?['--no-ready-card-art']:[]),...(releaseCandidate?['--release-candidate']:[]),
       ...(nativeCardArt?[`--native-card-art-registry=${nativeCardArt.registry}`,
         ...nativeCardArt.hosts.map(host=>`--native-card-art-host=${host}`)]:[])]]) {
     if(args[0]==='scripts/build-ui.mjs'&&v25CardAssets)args.push(`--v25-card-assets=${v25CardAssets}`);
@@ -101,14 +102,14 @@ function checkTree(control) {
 }
 export async function buildNativeCandidate({baseMap,output='build/candidates',root=process.cwd(),client,createClient,
   prepare,writeScripts,generatedModules=generatedRuntimeModules,sourceCommit,mcpVersion='injected-test-client',playtest=false,decodeLog,
-  releaseCandidate=false,workKey='alpha-test',nativeCardArt,readyCardArt,artFeatures,lightweight2d=false,legacyCardFrames=false,nativePageLifecycle=false,v25BattleChrome=false,v25CardAssets,v25UiMasks,toolchainIdentity,componentWidgets,officialAssets=false,refinedReleaseMonsterArt=false,qualityMaterials=false}={}) {
+  releaseCandidate=false,workKey='alpha-test',nativeCardArt,readyCardArt,artFeatures,lightweight2d=false,legacyCardFrames=false,nativePageLifecycle=false,ineffaCharacter=false,v25BattleChrome=false,v25CardAssets,v25UiMasks,toolchainIdentity,componentWidgets,officialAssets=false,refinedReleaseMonsterArt=false,qualityMaterials=false}={}) {
   validateQualityMaterials({qualityMaterials, releaseCandidate, officialAssets, nativePageLifecycle, refinedReleaseMonsterArt});
   validateOfficialAssets({officialAssets,releaseCandidate,lightweight2d,v25BattleChrome,v25CardAssets,v25UiMasks,nativeCardArt,readyCardArt,artFeatures,componentWidgets,prepare,refinedReleaseMonsterArt});
-  if(officialAssets)artFeatures={...officialAssetFlagsFor({refinedReleaseMonsterArt})};
+  if(officialAssets)artFeatures={...officialAssetFlagsFor({refinedReleaseMonsterArt,cards:artFeatures?.cards===true})};
   validateV25Chrome({v25BattleChrome,lightweight2d,releaseCandidate,v25CardAssets,v25UiMasks});
   if(v25BattleChrome&&prepare)throw Error('V25 battle chrome requires the actual UI builder');
-  validateUiProfileOptions({nativePageLifecycle,lightweight2d,releaseCandidate,v25BattleChrome,officialAssets});
-  if(nativePageLifecycle&&!Object.hasOwn(generatedModules,uiProfileModule))throw Error('Native page lifecycle requires its generated policy module');
+  validateUiProfileOptions({nativePageLifecycle,ineffaCharacter,lightweight2d,releaseCandidate,v25BattleChrome,officialAssets});
+  if((nativePageLifecycle||ineffaCharacter)&&!Object.hasOwn(generatedModules,uiProfileModule))throw Error('Native page lifecycle requires its generated policy module');
   root=resolve(root);
   const v25Cards=v25CardAssets?prepareV25CardTemplates(v25CardAssets,{root}):null;
   const v25Masks=v25UiMasks?prepareV25UiMasks(v25UiMasks,{root}):null;
@@ -139,14 +140,14 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
   const buildId=randomUUID(),workspace=join(outputRoot,buildId); mkdirSync(workspace); inside(root,workspace);
   const generated=join(workspace,'generated'),payload=join(workspace,'payload'); mkdirSync(generated);mkdirSync(payload);
   if(toolchainIdentity)toolchainIdentity=structuredClone(toolchainIdentity);
-  const inputOptions={artFeatures:flags,nativeCardArt,readyCardArt,lightweight2d,v25CardAssets,v25UiMasks,toolchainIdentity,refinedReleaseMonsterArt};
+  const inputOptions={artFeatures:flags,nativeCardArt,readyCardArt,lightweight2d,v25CardAssets,v25UiMasks,toolchainIdentity,refinedReleaseMonsterArt,officialAssets,ineffaCharacter};
   const inputs=sourceInputs(root,inputOptions),digest=payloadDigest(inputs);
   assertV25CardPreparation(v25Cards,inputs);
   assertV25UiMaskPreparation(v25Masks,inputs);
   sourceCommit??=spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout?.trim();
   if(!/^[a-f0-9]{40}$/.test(sourceCommit??''))throw new Error('Unknown source commit');
   const dirtyResult=spawnSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8'});
-  const receipt={schemaVersion:1,buildId,artFeatures:artFeatureReceipt(flags),uiProfile:uiProfileReceipt(nativePageLifecycle),sourceCommit,sourceDirty:dirtyResult.status===0?Boolean(dirtyResult.stdout.trim()):null,
+  const receipt={schemaVersion:1,buildId,artFeatures:artFeatureReceipt(flags),uiProfile:uiProfileReceipt({nativePageLifecycle,ineffaCharacter}),sourceCommit,sourceDirty:dirtyResult.status===0?Boolean(dirtyResult.stdout.trim()):null,
     payloadDigest:digest,startedAt:new Date().toISOString(),mcpVersion,inputs,baseMap:base,outputs:[],
     liveWriteEnabled:false,statuses:{staticCheck:'not_run',officialImport:'not_run',playtest:'not_run'}};
   if(lightweight2d){receipt.experimentalProfile=lightweightProfile;receipt.experimentalUi=legacyCardFrames?'legacy-card-frames':'flat-card-frames';}
@@ -174,8 +175,8 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
     return data;
   }
   try {
-    if(prepare)await prepare(generated);else prepareBuild(root,generated,{qualityMaterials,releaseCandidate,workKey,nativeCardArt,readyCardArt,artFeatures:flags,lightweight2d,legacyCardFrames,nativePageLifecycle,v25BattleChrome,v25CardAssets,v25UiMasks,officialAssets,refinedReleaseMonsterArt});
-    if(Object.hasOwn(generatedModules,uiProfileModule)&&readFileSync(join(generated,uiProfileModule+'.lua'),'utf8')!==uiProfileSource(nativePageLifecycle))throw Error('Generated UI profile differs from candidate');
+    if(prepare)await prepare(generated);else prepareBuild(root,generated,{qualityMaterials,releaseCandidate,workKey,nativeCardArt,readyCardArt,artFeatures:flags,lightweight2d,legacyCardFrames,nativePageLifecycle,ineffaCharacter,v25BattleChrome,v25CardAssets,v25UiMasks,officialAssets,refinedReleaseMonsterArt});
+    if(Object.hasOwn(generatedModules,uiProfileModule)&&readFileSync(join(generated,uiProfileModule+'.lua'),'utf8')!==uiProfileSource({nativePageLifecycle,ineffaCharacter}))throw Error('Generated UI profile differs from candidate');
     if(Object.hasOwn(generatedModules,artFeatureModule)&&readFileSync(join(generated,artFeatureModule+'.lua'),'utf8')!==artFeaturesSource(flags))throw Error('Generated art feature configuration differs from candidate');
     if(art) {
       if(payloadDigest(art.inputPaths.map(path=>fileRecord(path,root)))!==payloadDigest(artInputs))throw new Error('Native art input changed during preparation');
@@ -193,14 +194,14 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
     assertV25CardPreparation(v25Cards,inputs,templates);
     assertV25UiMaskPreparation(v25Masks,inputs,templates);
     layout.controls.forEach(checkTree);templates.forEach(checkTree);
-    const modules=new Map(candidateScriptFiles(join(root,'src/lua'),generated,Object.keys(generatedModules),{releaseCandidate})
+    const modules=new Map(candidateScriptFiles(join(root,'src/lua'),generated,Object.keys(generatedModules),{releaseCandidate,qualityMaterials})
       .map(({name,sourceFile})=>[name,sourceFile]));
     if(!modules.has('abyss_ui'))throw new Error('Missing entry module abyss_ui');
     const dynamicCards=flags.cards&&!art,portraits=flags.selectionAvatar||flags.battlePortrait;
     const sharedTemplates=flags.cards||portraits||flags.menuBackground||!!v25Cards||!!v25Masks;
     const blockedTemplates=[...(!flags.menuBackground?[backgroundTemplate]:[]),...(!sharedTemplates?[readyArtImageTemplate]:[])];
     if(templates.some(template=>blockedTemplates.includes(template.name)))throw Error('Disabled artwork must not register templates');
-    const blockedHosts=[...(!flags.monsters?['monsterArt','monsterSamples']:[]),...(!flags.cards?['artSamples']:[]),...(!flags.menuBackground?['officialBackground','lowpolyScene']:[]),...(!flags.selectionAvatar?['officialAvatar']:[]),...(!flags.battlePortrait?['officialFigure']:[])];
+    const blockedHosts=[...(!flags.monsters?['monsterArt','monsterSamples']:[]),...(!flags.cards?['artSamples']:[]),...(!flags.menuBackground?['officialBackground','lowpolyScene']:[]),...(!flags.selectionAvatar?['officialAvatar']:[]),...(!flags.battlePortrait?['officialFigure']:[]),...(!ineffaCharacter?['ineffaSelectionForeground','ineffaSlotIcon']:[])];
     function rejectDisabledHosts(node){
       if(blockedHosts.includes(node.name))throw Error('Disabled artwork must not register hosts');
       for(const child of node.controls??node.children??[])rejectDisabledHosts(child);
@@ -335,23 +336,30 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
         containerTemplateIndex:readyTemplates.group?.templateIndex};
     }
     if(flags.menuBackground&&!receipt.officialBackground)throw Error('Official background runtime has no bound template');
+    const portraitFlags=officialAssets?{...flags,cards:false}:flags;
     if(readyTemplates.image||readyTemplates.group){
       if(dynamicCards){
         if(!modules.has('abyss_ready_card_binding'))throw Error('Ready card art templates lack binding module');
-        bindReadyArtTemplates(generated,readyTemplates,{enabled:true});
+        if(officialAssets){
+          if(!readyTemplates.half?.templateIndex)throw Error('Official transparent card icons require half-triangle template binding');
+          bindReadyArtTemplates(generated,{image:readyTemplates.image,group:readyTemplates.group,half:readyTemplates.half},{enabled:true,requireHalf:true});
+        }else{
+          bindReadyArtTemplates(generated,readyTemplates,{enabled:true});
+        }
         receipt.readyCardArt={...readyArtRuntimeInventory(generated),imageTemplateIndex:readyTemplates.image.templateIndex,containerTemplateIndex:readyTemplates.group.templateIndex,
-          enabled:true,inputs:readyArtSourceInputs(root).map(path=>fileRecord(join(root,path),root))};
+          ...(officialAssets?{halfImageTemplateIndex:readyTemplates.half.templateIndex}:{}),
+          enabled:true,inputs:readyArtSourceInputs(root,{officialAssets,includeDefect:officialAssets&&ineffaCharacter}).map(path=>{const {sha256,bytes}=fileRecord(join(root,path),root);return {path,sha256,bytes};})};
       }
-      if(portraits||flags.cards||flags.menuBackground){
+      if(portraits||portraitFlags.cards||flags.menuBackground){
         if(!modules.has(portraitModule))throw Error('Portrait templates lack runtime module');
         if(officialAssets&&flags.selectionAvatar&&!readyTemplates.half?.templateIndex)throw Error('Selection half-triangle template has no binding');
-        bindPortraitTemplates(generated,{image:readyTemplates.image,container:readyTemplates.group,half:readyTemplates.half},{root,...flags,v25BattleChrome,officialAssets});
-        receipt.officialPortraits={...portraitRuntimeInventory(generated),imageTemplateIndex:readyTemplates.image.templateIndex,containerTemplateIndex:readyTemplates.group.templateIndex,
+        bindPortraitTemplates(generated,{image:readyTemplates.image,container:readyTemplates.group,half:readyTemplates.half},{root,...portraitFlags,v25BattleChrome,officialAssets,ineffaCharacter});
+        receipt.officialPortraits={...portraitRuntimeInventory(generated,{ineffaCharacter}),imageTemplateIndex:readyTemplates.image.templateIndex,containerTemplateIndex:readyTemplates.group.templateIndex,
           ...(readyTemplates.half?{selectionHalfImageTemplateIndex:readyTemplates.half.templateIndex}:{}),
-          inputs:portraitRuntimeInputs(flags).map(path=>fileRecord(join(root,path),root))};
+          inputs:portraitRuntimeInputs({...portraitFlags,ineffaCharacter}).map(path=>fileRecord(join(root,path),root))};
       }
     }
-    if((portraits||flags.cards||flags.menuBackground)&&!receipt.officialPortraits)throw Error('Portrait runtime has no bound templates');
+    if((portraits||portraitFlags.cards||flags.menuBackground)&&!receipt.officialPortraits)throw Error('Portrait runtime has no bound templates');
     const templateIndexByDefinition=refinedTiers?Object.fromEntries(Object.entries(refinedTiers.templateByDefinition).map(([definition,name])=>[definition,monsterTierResults[name]?.templateIndex])):undefined;
     bindMonsterActorTemplates(generated,{actor:monsterTemplate,group:readyTemplates.group,power:monsterPowerTemplate,templateIndexByDefinition});
     receipt.monsterActors={...monsterActorInventory(templates.find(t=>t.name===monsterActorTemplateName)),
@@ -517,17 +525,19 @@ export function nativeCandidateBuildArgs(argv) {
   const quality=qualityMaterialsArgs(native.args);
   const {paths,options}=releaseBuildArgs(quality.args);
   const [baseMap,output]=paths;
-  const explicitLifecycle=profile.args.length!==chrome.args.length;
+  const explicitLifecycle=chrome.args.some(arg=>arg==='--native-page-lifecycle'||arg.startsWith('--feature=native-page-lifecycle='));
   const custom=lightweight2d||legacyCardFrames||chrome.v25BattleChrome||chrome.v25CardAssets!==undefined||
     chrome.v25UiMasks!==undefined||explicitLifecycle||!matchesOfficialAssetFlags(features.artFeatures,{refinedReleaseMonsterArt:official.refinedReleaseMonsterArt===true})||
     native.nativeCardArt!==undefined;
   const officialAssets=official.officialAssets||!official.legacy&&!custom;
   const refinedReleaseMonsterArt=official.refinedReleaseMonsterArt===true||officialAssets&&!official.officialAssets&&features.artFeatures.monsters!==false;
   const nativePageLifecycle=explicitLifecycle?profile.nativePageLifecycle:officialAssets;
+  const ineffaCharacter=profile.ineffaCharacter;
+  if(ineffaCharacter)validateUiProfileOptions({...options,officialAssets,refinedReleaseMonsterArt,nativePageLifecycle,ineffaCharacter,lightweight2d,v25BattleChrome:chrome.v25BattleChrome});
   validateQualityMaterials({...quality.options, ...options, officialAssets, nativePageLifecycle, refinedReleaseMonsterArt});
   const artFeatures=officialAssets?features.artFeatures:withCandidateArtDefaults(features.artFeatures,
     {cardsDecided:native.nativeCardArt!==undefined||native.readyCardArt!==undefined});
-  return {baseMap,output,paths,options:{...options,...quality.options,officialAssets,refinedReleaseMonsterArt,nativePageLifecycle,playtest,lightweight2d,
+  return {baseMap,output,paths,options:{...options,...quality.options,officialAssets,refinedReleaseMonsterArt,nativePageLifecycle,...(ineffaCharacter?{ineffaCharacter:true}:{}),playtest,lightweight2d,
     legacyCardFrames,v25BattleChrome:chrome.v25BattleChrome,v25CardAssets:chrome.v25CardAssets,
     v25UiMasks:chrome.v25UiMasks,artFeatures,nativeCardArt:native.nativeCardArt,readyCardArt:native.readyCardArt}};
 }

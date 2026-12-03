@@ -210,7 +210,7 @@ test('generated official character selection follows the approved details revisi
  const tree=JSON.parse(readFileSync(join(output,'game-ui.json'),'utf8'));
  const selection=child(child(tree,'stage'),'characterPanel');
  const infoLayers=parts(child(child(selection,'details'),'infoMotion'));
- assert.equal(infoLayers.length,1);
+ assert.equal(infoLayers.length,2);
  const retired=new Set(['deckTitle','deckSummary','deckRule','deckOpen','deckView']);
  const found=all(selection).filter(node=>retired.has(node.name)||/初始牌组|查看牌组/.test(node.text?.content??''));
  assert.deepEqual(found.map(node=>node.name),[],'obsolete starter deck controls in the official selection tree');

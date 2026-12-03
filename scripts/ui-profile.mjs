@@ -19,6 +19,13 @@ export const candidateFeatureFlags = Object.freeze({
     allowedInReceipt: receipt => receipt.experimentalProfile === lightweightProfile ||
       receipt.experimentalBattleChrome === v25ChromeProfile || officialAssetsFromReceipt(receipt),
   }),
+  ineffaCharacter: Object.freeze({
+    name: 'ineffa-character',
+    owner: 'Furinya',
+    removeWhen: 'Wave 2 Ineffa visual acceptance: after Owner approves Ineffa selection/battle/slot master art and card icons on official PC and mobile builds, remove the gate or retire the character.',
+    allowedInBuild: ({releaseCandidate}) => releaseCandidate !== true,
+    allowedInReceipt: receipt => !receipt?.release?.notesSha256,
+  }),
 });
 const flags = Object.entries(candidateFeatureFlags);
 const byName = new Map();
@@ -44,7 +51,12 @@ function configFor(values) {
   return config;
 }
 
-export function validateUiProfileOptions(options = {}) {
+function normalizeProfileInput(input = false) {
+  if (input && typeof input === 'object' && !Array.isArray(input)) return input;
+  return {nativePageLifecycle: input};
+}
+
+export function resolveUiProfileOptions(options = {}) {
   const {lightweight2d = false, releaseCandidate = false, v25BattleChrome = false, officialAssets = false} = options;
   validateOfficialAssets({officialAssets, releaseCandidate, lightweight2d, v25BattleChrome, refinedReleaseMonsterArt:options.refinedReleaseMonsterArt});
   validateV25Chrome({v25BattleChrome, lightweight2d, releaseCandidate});
@@ -54,7 +66,14 @@ export function validateUiProfileOptions(options = {}) {
       throw new Error(`${flag.name.replaceAll('-', ' ')} requires an explicit bounded non-release experiment`);
     }
   }
-  return config.nativePageLifecycle;
+  return {
+    nativePageLifecycle: config.nativePageLifecycle,
+    ineffaCharacter: config.ineffaCharacter === true,
+  };
+}
+
+export function validateUiProfileOptions(options = {}) {
+  return resolveUiProfileOptions(options).nativePageLifecycle;
 }
 
 export function uiProfileArgs(argv) {
@@ -86,8 +105,8 @@ export function uiProfileArgs(argv) {
   };
 }
 
-export function uiProfileSource(nativePageLifecycle = false) {
-  const config = configFor({nativePageLifecycle});
+export function uiProfileSource(input = false) {
+  const config = configFor(normalizeProfileInput(input));
   const fields = Object.entries(config).map(([key, value]) => `${key}=${value}`).join(',');
   return `-- Generated candidate-local UI policy; rebuild to change.\nreturn {${fields}}\n`;
 }
@@ -96,8 +115,8 @@ function profileDigest(config) {
   return createHash('sha256').update(JSON.stringify(config)).digest('hex');
 }
 
-export function uiProfileReceipt(nativePageLifecycle = false) {
-  const config = configFor({nativePageLifecycle});
+export function uiProfileReceipt(input = false) {
+  const config = configFor(normalizeProfileInput(input));
   return {...config, configSha256: profileDigest(config)};
 }
 
@@ -113,9 +132,9 @@ function validReleaseMetadata(release, official) {
     Object.hasOwn(release, 'workKey') && typeof release.workKey === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(release.workKey);
 }
 
-export function uiProfileFromReceipt(receipt) {
+export function uiProfileFlagsFromReceipt(receipt) {
   const profile = receipt?.uiProfile;
-  if (profile === undefined) return false; // Older frozen source epochs have no policy module.
+  if (profile === undefined) return {nativePageLifecycle: false, ineffaCharacter: false}; // Older frozen source epochs have no policy module.
   if (!profile || profile.schemaVersion !== 1 ||
       Reflect.ownKeys(profile).some(key => !['schemaVersion', 'configSha256'].includes(key) && !Object.hasOwn(candidateFeatureFlags, key)) ||
       flags.some(([key, flag]) => Object.hasOwn(profile, key) ?
@@ -130,5 +149,12 @@ export function uiProfileFromReceipt(receipt) {
       throw new Error(`${flag.name.replaceAll('-', ' ')} receipt requires the approved official profile or a bounded non-release experiment`);
     }
   }
-  return config.nativePageLifecycle;
+  return {
+    nativePageLifecycle: config.nativePageLifecycle,
+    ineffaCharacter: config.ineffaCharacter === true,
+  };
+}
+
+export function uiProfileFromReceipt(receipt) {
+  return uiProfileFlagsFromReceipt(receipt).nativePageLifecycle;
 }

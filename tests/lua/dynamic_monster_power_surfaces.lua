@@ -190,7 +190,7 @@ do
  chip=assert(draw(escaped))
  escaped.escaped=true
  row:SetVisible(false) -- The escape HUD owns the row's visibility.
- assert(draw(escaped)==chip and not row.visible,'status view disturbed the escape HUD')
+ assert(draw(escaped)==nil and chip.dead and not row.visible,'escaped enemy must immediately release power chip without disturbing escape HUD')
  row:SetVisible(true)
 
  local rebirth=actor('awakened_one')

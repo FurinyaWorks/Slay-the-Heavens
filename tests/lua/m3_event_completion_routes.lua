@@ -77,19 +77,24 @@ end)end
 local function draw(r,m,rng)
  local nextRng=R.cloneState(rng)
  if Unknown.advancePc(C.copy(r.unknown.chances),R.randomFloat(nextRng),{})~='event'then return end
- return Pool.draw(C.copy(r.unknown.pools),{floor=m.floor+1,gold=r.gold,act=r.act,hp=r.hp,relicCount=#r.relics,elapsedSeconds=r.elapsedSeconds,cursed=false},R.cloneState(nextRng))
+ return Pool.draw(C.copy(r.unknown.pools),{floor=m.floor+1,row=m.floor+1-18,mapRows=15,gold=r.gold,act=r.act,hp=r.hp,maxHp=r.maxHp,hasGoldenIdol=false,relicCount=#r.relics,elapsedSeconds=r.elapsedSeconds,cursed=false},R.cloneState(nextRng))
 end
-test('full-pool controlled source draw keeps legal known mapping and recovers after injected missing route',function()
+test('full-pool controlled source draw keeps legal known mapping and fails closed when pool has only unmapped route',function()
  local r,m,node=fixture(2,nil);local rng=R.cloneState(r.eventRng);local original
  for _=0,255 do original=draw(r,m,rng);if original=='Augmenter'then break end;R.randomFloat(rng)end
  eq(original,'Augmenter');r.eventRng=R.cloneState(rng)
- local before,map=copy(r),C.copy(m);local flow,deck,pools=r.nodeFlow,r.deck,r.unknown.pools
  local saved=Pool.contentId[original];assert(saved);Pool.contentId[original]=nil
+ local savedPools=r.unknown.pools
  local ok,err=pcall(function()
-  local accepted,why=N.enter(r,m,node);eq(accepted,false);eq(why,'event_not_implemented')
+  local filtered=Pool.eligible(savedPools,{floor=m.floor+1,row=m.floor+1-18,mapRows=15,gold=r.gold,act=r.act,hp=r.hp,maxHp=r.maxHp,hasGoldenIdol=false,relicCount=#r.relics,elapsedSeconds=r.elapsedSeconds,cursed=false},true)
+  for _,id in ipairs(filtered.act)do assert(id~=original,'requireContent must exclude unmapped event')end
+  r.unknown.pools={mode='full',act={original},shrine={},once={}}
+  local before,map=copy(r),C.copy(m);local flow,deck,pools=r.nodeFlow,r.deck,r.unknown.pools
+  local accepted,why=N.enter(r,m,node);eq(accepted,false);eq(why,'event_pool_exhausted')
   same(r,before);same(m,map);eq(r.nodeFlow,flow);eq(r.deck,deck);eq(r.unknown.pools,pools)
  end)
- Pool.contentId[original]=saved;assert(ok,err)
+ r.unknown.pools=savedPools;Pool.contentId[original]=saved;assert(ok,err)
+ local before=copy(r)
  assert(N.enter(r,m,node));eq(r.nodeFlow.event.originalId,original)
  eq(#r.unknown.pools.act,#before.unknown.pools.act-1)
  choose(r,'jax');choose(r,'leave');terminal(r,m)

@@ -69,6 +69,7 @@ function M.install(Run)
             staged.nodeFlow,staged.pendingAct,staged.pendingCombatRewards,staged.rewards=nil,nil,nil,nil
             staged.combat,staged.lastResult=nil,nil
             staged.emeraldCombat=nil
+            staged.secretPortal=nil
             local context,contextReason=EmeraldRewards.freezeMapContext(staged)
             if not context then return false,contextReason end
             staged.potionChanceModifier=0

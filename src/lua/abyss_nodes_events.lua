@@ -235,6 +235,10 @@ return function(M)
     local function chooseAct3(run,flow,choice,uid)
         local ok,status=Act3Events.choose(run,flow,choice,uid)
         if ok and status=='event_combat'then return Run.startEventCombat(run)end
+        if ok and status=='secret_portal'then
+            flow.eventChoice=choice;run.secretPortal='armed'
+            return complete(run,'secret_portal')
+        end
         if ok and run.hp==0 then
             flow.eventChoice=choice;complete(run);run.phase='defeat';return true,'defeat'
         end

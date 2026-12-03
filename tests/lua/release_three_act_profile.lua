@@ -34,7 +34,7 @@ local function awaitReady(host, maxTicks)
     error('host did not become ready')
 end
 
-local function makeHost(seed)
+local function makeHost(seed, ineffaCharacter)
     local canvas = F.control({ children = F.Layout })
     local root = F.Viewport.apply(canvas, 1280, 720)
     local signals = {}
@@ -49,11 +49,10 @@ local function makeHost(seed)
         campaign = true,
         campaignProfile = 'release-three-act',
         characterProfile = 'release-three-act',
+        ineffaCharacter = ineffaCharacter ~= false,
         imageSource = 'static',
         color = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end,
         readNeowHistory = forbiddenHistory,
-        readEndingHistory = forbiddenHistory,
-        writeEndingHistory = forbiddenHistory,
         settle = function(victory)
             signals[#signals + 1] = victory and 'ABYSS_WIN' or 'ABYSS_LOSE'
             return true
@@ -154,26 +153,50 @@ local function clearBossChestToNextAct(host, bossFloor, nextAct)
     assert(host.run == run and host.map == map and run.act == nextAct and host.mode == 'map')
 end
 
-check('profile admission admits only ironclad and defect and rejects all other roles before RNG', function()
+check('profile admission admits ironclad by default, adds defect only with ineffaCharacter=true, and rejects all other roles before RNG', function()
     local geo = Run.new(Data, '42', { experimental = true, campaign = true, campaignProfile = 'release-three-act', character = 'ironclad' })
     assert(Acts.isThreeAct(geo) and Acts.isBounded(geo) and not Acts.isCompetition(geo) and Acts.maxAct(geo) == 3)
     assert(geo.campaignProfile == 'release-three-act' and geo.maxHp == 80)
 
-    local defect = Run.new(Data, '42', { experimental = true, campaign = true, campaignProfile = 'release-three-act', character = 'defect' })
-    assert(Acts.isThreeAct(defect) and defect.character == 'defect' and defect.maxHp == 75)
-    assert(defect.relics[1] == 'cracked_core')
-
+    -- Default OFF (ineffaCharacter=false): defect is isolated and rejected before RNG/seed/adapters
     assert(Admission.allows('release-three-act', 'ironclad'))
-    assert(Admission.allows('release-three-act', 'defect'))
-    for _, denied in ipairs({ 'silent', 'watcher', 'hutao', 'arlecchino', 'furina', 'raiden', 'HT', 'AR', 'FR', 'RD', 'unknown' }) do
-        assert(not Admission.allows('release-three-act', denied), 'must deny ' .. denied)
+    assert(not Admission.allows('release-three-act', 'defect'))
+    do
         local normalize, prepare, origPrepare = Seed.normalize, Catalog.prepareSelected, Original.prepare
         local calls = 0
         Seed.normalize = function(...) calls = calls + 1; return normalize(...) end
         Catalog.prepareSelected = function(...) calls = calls + 1; return prepare(...) end
         Original.prepare = function(...) calls = calls + 1; return origPrepare(...) end
         local ok, why = pcall(Run.new, Data, '42', {
-            experimental = true, campaign = true, campaignProfile = 'release-three-act', character = denied,
+            experimental = true, campaign = true, campaignProfile = 'release-three-act', character = 'defect',
+        })
+        Seed.normalize, Catalog.prepareSelected, Original.prepare = normalize, prepare, origPrepare
+        assert(not ok and tostring(why):find('competition_character_unavailable', 1, true), 'default OFF must deny defect')
+        assert(calls == 0, 'default OFF rejected defect must not invoke seed or adapters')
+    end
+    local selOff = Select.new(Data, Presentation, 'release-three-act')
+    assert(selOff:select('traveler') and selOff.info.id == 'ironclad' and selOff:canConfirm())
+    assert(not selOff:selectElement('defect'))
+    assert(Select.allowed('release-three-act', 'ironclad') and not Select.allowed('release-three-act', 'defect'))
+
+    -- Explicit ON (ineffaCharacter=true): admits both ironclad and defect, denies all other roles
+    local defect = Run.new(Data, '42', {
+        experimental = true, campaign = true, campaignProfile = 'release-three-act', character = 'defect', ineffaCharacter = true,
+    })
+    assert(Acts.isThreeAct(defect) and defect.character == 'defect' and defect.maxHp == 75)
+    assert(defect.relics[1] == 'cracked_core')
+
+    assert(Admission.allows('release-three-act', 'ironclad', { ineffaCharacter = true }))
+    assert(Admission.allows('release-three-act', 'defect', { ineffaCharacter = true }))
+    for _, denied in ipairs({ 'silent', 'watcher', 'hutao', 'arlecchino', 'furina', 'raiden', 'HT', 'AR', 'FR', 'RD', 'unknown' }) do
+        assert(not Admission.allows('release-three-act', denied, { ineffaCharacter = true }), 'must deny ' .. denied)
+        local normalize, prepare, origPrepare = Seed.normalize, Catalog.prepareSelected, Original.prepare
+        local calls = 0
+        Seed.normalize = function(...) calls = calls + 1; return normalize(...) end
+        Catalog.prepareSelected = function(...) calls = calls + 1; return prepare(...) end
+        Original.prepare = function(...) calls = calls + 1; return origPrepare(...) end
+        local ok, why = pcall(Run.new, Data, '42', {
+            experimental = true, campaign = true, campaignProfile = 'release-three-act', character = denied, ineffaCharacter = true,
         })
         Seed.normalize, Catalog.prepareSelected, Original.prepare = normalize, prepare, origPrepare
         assert(not ok and tostring(why):find('competition_character_unavailable', 1, true), 'denied ' .. denied)
@@ -182,12 +205,13 @@ check('profile admission admits only ironclad and defect and rejects all other r
 
     -- Contradictory prepared identity must fail closed
     local preparedDefect = Catalog.prepareSelected(Data, 'defect')
-    assert(not Admission.accepts(preparedDefect, { campaignProfile = 'release-three-act', character = 'ironclad' }))
-    assert(Admission.accepts(preparedDefect, { campaignProfile = 'release-three-act', character = 'defect' }))
-    assert(Admission.accepts(preparedDefect, { campaignProfile = 'release-three-act' }))
+    assert(not Admission.accepts(preparedDefect, { campaignProfile = 'release-three-act', character = 'defect' }))
+    assert(not Admission.accepts(preparedDefect, { campaignProfile = 'release-three-act', character = 'ironclad', ineffaCharacter = true }))
+    assert(Admission.accepts(preparedDefect, { campaignProfile = 'release-three-act', character = 'defect', ineffaCharacter = true }))
+    assert(Admission.accepts(preparedDefect, { campaignProfile = 'release-three-act', ineffaCharacter = true }))
 
-    -- CharacterSelect exposes Traveler with ironclad + defect only
-    local sel = Select.new(Data, Presentation, 'release-three-act')
+    -- CharacterSelect with ineffaCharacter=true exposes Traveler with ironclad + defect only
+    local sel = Select.new(Data, Presentation, 'release-three-act', nil, { ineffaCharacter = true })
     assert(sel:allowsCharacter('traveler'))
     for _, v4 in ipairs({ 'hutao', 'arlecchino', 'furina', 'raiden' }) do
         assert(not sel:allowsCharacter(v4) and not sel:select(v4))
@@ -195,8 +219,10 @@ check('profile admission admits only ironclad and defect and rejects all other r
     assert(sel:select('traveler') and sel.info.id == 'ironclad' and sel:canConfirm())
     assert(sel:selectElement('defect') and sel.info.id == 'defect' and sel:canConfirm())
     assert(not sel:selectElement('silent') and not sel:selectElement('watcher'))
-    assert(Select.allowed('release-three-act', 'ironclad') and Select.allowed('release-three-act', 'defect'))
-    assert(not Select.allowed('release-three-act', 'silent') and not Select.allowed('release-three-act', 'watcher'))
+    assert(Select.allowed('release-three-act', 'ironclad', { ineffaCharacter = true })
+        and Select.allowed('release-three-act', 'defect', { ineffaCharacter = true }))
+    assert(not Select.allowed('release-three-act', 'silent', { ineffaCharacter = true })
+        and not Select.allowed('release-three-act', 'watcher', { ineffaCharacter = true }))
 end)
 
 check('end-to-end 3-act continuous adventure reaches 51/51 normal_victory for BOTH ironclad and defect', function()
@@ -210,8 +236,7 @@ check('end-to-end 3-act continuous adventure reaches 51/51 normal_victory for BO
 
         local run = host.run
         assert(run.campaignProfile == 'release-three-act' and run.act == 1)
-        assert(run.endingHistory.source == 'release-three-act-disabled')
-        assert(run.endingHistory.readStatus == 'disabled' and run.endingHistory.persistence == 'disabled')
+        assert(run.endingHistory.readStatus ~= 'disabled')
         assert(run.endingUnlocked == false and not host.map.emeraldSelection and historyCalls() == 0)
 
         -- Act 1: floor 1 combat -> Act 1 Boss (16) -> Boss Treasure (17) -> Act 2
@@ -265,9 +290,13 @@ check('release-three-act defeat displays / 51 denominator and keeps Act 4 locked
     assert(host.mode == 'defeat' and F.statValue(root, 'floor') == '1 / 51')
 
     -- Injected endingUnlocked + all 3 keys still resolve floor 51 to normal_victory and block Act 4
-    local run = Run.new(Data, '42', { experimental = true, campaign = true, campaignProfile = 'release-three-act', character = 'defect' })
-    local history = EndingHistory.begin(EndingHistory.new(), run, { seedSet = false, isDailyRun = false, isTrial = false })
-    assert(history.unlocked == false and history.readStatus == 'disabled' and history.persistence == 'disabled')
+    local run = Run.new(Data, '42', {
+        experimental = true, campaign = true, campaignProfile = 'release-three-act', character = 'defect', ineffaCharacter = true,
+    })
+    local history = EndingHistory.begin(EndingHistory.new({
+        read = function() return { version = 1, wins = { ironclad = true, silent = true, defect = true } } end,
+    }), run, { seedSet = false, isDailyRun = false, isTrial = false })
+    assert(history.unlocked == false and history.readStatus == 'loaded', 'release-three-act keeps Act 4 locked even with all 3 wins')
     run.act = 3
     run.encounters = Encounters.new(run.runSeed, 3)
     run.endingUnlocked = true
@@ -356,7 +385,10 @@ check('Act 3 bosses, elites, and all 7 Act 3 events resolve cleanly under releas
     for _, role in ipairs({ 'ironclad', 'defect' }) do
         -- All 3 Act 3 bosses
         for _, seen in ipairs({ {}, { CROW = true }, { CROW = true, DONUT = true } }) do
-            local run = Run.new(Data, '42', { experimental = true, campaign = true, campaignProfile = 'release-three-act', character = role })
+            local run = Run.new(Data, '42', {
+                experimental = true, campaign = true, campaignProfile = 'release-three-act',
+                character = role, ineffaCharacter = role == 'defect',
+            })
             run.act, run.floor, run.encounters = 3, 50, Encounters.new(run.runSeed, 3)
             run.bossInitialization, run.encounters = Encounters.initializeBoss(run.encounters, seen)
             assert(Run.startRoomCombat(run, 'boss'))
@@ -369,7 +401,10 @@ check('Act 3 bosses, elites, and all 7 Act 3 events resolve cleanly under releas
         -- All 3 Act 3 elites
         local seenElites = {}
         for seed = 1, 40 do
-            local run = Run.new(Data, tostring(seed), { experimental = true, campaign = true, campaignProfile = 'release-three-act', character = role })
+            local run = Run.new(Data, tostring(seed), {
+                experimental = true, campaign = true, campaignProfile = 'release-three-act',
+                character = role, ineffaCharacter = role == 'defect',
+            })
             run.act, run.floor, run.encounters = 3, 40, Encounters.new(run.runSeed, 3)
             assert(Run.startRoomCombat(run, 'elite'))
             seenElites[run.encounterSource] = true
@@ -380,7 +415,10 @@ check('Act 3 bosses, elites, and all 7 Act 3 events resolve cleanly under releas
         -- All 7 Act 3 events can be entered explicitly under release-three-act
         for _, originalName in ipairs(act3Events) do
             local eventId = EventPool.contentId[originalName]
-            local run = Run.new(Data, '42', { experimental = true, campaign = true, campaignProfile = 'release-three-act', character = role })
+            local run = Run.new(Data, '42', {
+                experimental = true, campaign = true, campaignProfile = 'release-three-act',
+                character = role, ineffaCharacter = role == 'defect',
+            })
             run.act, run.floor = 3, 40
             run.encounters = Encounters.new(run.runSeed, 3)
             EventPool.nextAct(run.unknown.pools, 3)

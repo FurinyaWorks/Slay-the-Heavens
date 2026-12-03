@@ -1,6 +1,6 @@
 local F=dofile('tests/lua/support/tomb_red_mask_fixture.lua')
 local vector=dofile('tests/fixtures/tomb-red-mask-vectors.lua').natural
-local r,m,n=F.fixture(99,'14',true);local before=F.C.copy(r.unknown.pools)
+local r,m,n=F.fixture(99,'14',true);r.relics[#r.relics+1]='golden_idol';local before=F.C.copy(r.unknown.pools)
 local ok,why=F.Nodes.enter(r,m,n);assert(ok,why)
 F.eq(r.nodeFlow.event.id,'tomb_red_mask');F.eq(r.nodeFlow.event.originalId,'Tomb of Lord Red Mask')
 F.eq(r.eventRng.counter,1);F.eq(r.nodeFlow.selectionRng.counter,3);F.eq(r.miscRng.counter,0)
