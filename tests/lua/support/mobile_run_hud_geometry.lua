@@ -74,8 +74,8 @@ local function geometry(root,screen)
     return {hits=query,tap=tap,at=at,dispatch=dispatch}
 end
 
-local function create(mobile, platformOptions)
-    local screen=mobile and phone or {1920,1080}
+local function create(mobile, platformOptions, screen)
+    screen=screen or (mobile and phone or {1920,1080})
     local platform=platformOptions or {}
     platform.touchScreen=function()return mobile end
     platform.keyEvents={KeyboardCraftspersonKey42Down='backspace'}

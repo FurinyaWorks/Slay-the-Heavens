@@ -146,14 +146,18 @@ local function clearCompactBody(event, frames)
     local resized = math.max(0, math.min(height, top - optionTop + drop))
     if resized ~= height or top ~= authoredTop then place(body, {x, top - resized / 2, width, resized}) end
 end
-local function sizeOptionInput(box, w, h, neow, mobile)
-    for _, part in ipairs({ 'border', 'hit' }) do
-        local control = box:GetChild(part)
-        if control then control:SetSizeDelta(w, h) end
-    end
+local function sizeOptionInput(box, w, h, neow, mobile, extendDown)
+    local border = box:GetChild('border')
+    if border then border:SetSizeDelta(w, h) end
+    local hit = box:GetChild('hit')
+    if not hit then return end
+    local hitHeight = h
     if neow and NEOW.stsChoice then
-        box:GetChild('hit'):SetSizeDelta(w, mobile and mobile.hit or math.max(h, NEOW.stsChoice.hitHeight))
+        hitHeight = mobile and mobile.hit or math.max(h, NEOW.stsChoice.hitHeight)
     end
+    local y = -extendDown / 2
+    if (hit.anchoredPositionY or 0) ~= y then hit:SetAnchoredPosition(0, y) end
+    hit:SetSizeDelta(w, hitHeight + extendDown)
 end
 
 local function neowFrame(mobile)
@@ -206,9 +210,10 @@ local function positionEventOptionChrome(box,w,h)
         end
     end
 end
-local function placeOptions(event, neow, rows, mobile)
+local function placeOptions(event, neow, rows, mobile, blessing)
     local o = layout.event.options
     local count = math.min(#rows, OPTIONS)
+    local extendDown = blessing and mobile and NEOW.stsChoice and (count == 2 or count == 4) and 6 or 0
     if neow then placeNeowDialog(event,count,mobile) end
     local frames = layout.event.reference and not neow and compactFrames(rows, o.title[3])
     if frames then clearCompactBody(event, frames) end
@@ -227,7 +232,8 @@ local function placeOptions(event, neow, rows, mobile)
                 place(box:GetChild('description'), o.description)
             end
             box:SetSizeDelta(w, h)
-            sizeOptionInput(box, w, h, neow, mobile)
+            -- Keep the last blessing target above the device's bottom inset.
+            sizeOptionInput(box, w, h, neow, mobile, i < count and extendDown or 0)
             for _, part in ipairs({ 'normal', 'disabled', 'hover', 'pressed', 'selected' }) do
                 local c = box:GetChild(part); if c then c:SetSizeDelta(w - 4, h - 4) end
             end
@@ -616,7 +622,10 @@ function M.install(ctx)
             end
         end
         buildEventRows()
-        if NEOW then placeOptions(event, id == 'neow', rows, ctx.options.mobileRunHud) end
+        if NEOW then
+            local blessing = not result and id == 'neow' and node.event.stage == 'neow_blessing'
+            placeOptions(event, id == 'neow', rows, ctx.options.mobileRunHud, blessing)
+        end
         for i = 1, OPTIONS do
             local row, box = rows[i], event:GetChild("option" .. i)
             ctx.show(box, row)
