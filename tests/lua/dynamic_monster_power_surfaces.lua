@@ -16,7 +16,8 @@ local function fixture(options)
    if self.parent then local a=self.parent.children;for i,v in ipairs(a)do if v==self then table.remove(a,i);break end end;a[#a+1]=self end
    tick('SetAsLastSibling',self)
   end
-  for _,name in ipairs({'SetVisible','SetAnchorMin','SetAnchorMax','SetPivot','SetAnchoredPosition','SetLocalScale'})do
+  function c:SetVisible(value)assert(not self.dead,'setter on dead chip');self.visible=value;tick('SetVisible',self)end
+  for _,name in ipairs({'SetSizeDelta','SetAnchorMin','SetAnchorMax','SetPivot','SetAnchoredPosition','SetLocalScale'})do
    c[name]=function(self)assert(not self.dead,'setter on dead chip');tick(name,self)end
   end
   return c
@@ -25,7 +26,13 @@ local function fixture(options)
  function api.instantiate(index,parent)
   api.creates=api.creates+1
   if api.failAt==api.creates then return nil end
-  local c=control(parent,index);tick('instantiate',c);return c
+  local c=control(parent,index)
+  if options.powerView and index==api.powerTemplateIndex then
+   local parts={}
+   for _,name in ipairs({'edge','body','badge','icon','count','hit'})do parts[name]=control(nil,name)end
+   function c:GetChild(name)return assert(parts[name])end
+  end
+  tick('instantiate',c);return c
  end
  function api.destroy(c)
   assert(not c.dead,'double destruction');assert(#c.children==0,'parent destroyed before children')
@@ -116,5 +123,47 @@ for ownerCase=1,2 do
  assert(api.creates==before)
  m:clear();assert(not m.failed);clean()
  m:select(rows(1),owner);assert(api.creates==before+2);m:clear();clean()
+end
+-- Exercise the status view on the same native power pool and controls.
+do
+ local _,viewApi,row,assertClean=fixture({powerView=true})
+ local box={GetChild=function(_,name)assert(name=='statusRow');return row end}
+ local function noop()end
+ local view=require('abyss_monster_power_view').new({monsterActors=viewApi},noop,noop,noop,noop,noop)
+ local function actor(id)
+  return {id=id,definitionId=id,hp=10,statuses={strength=3},powerOrder={'strength'},
+   statusDefinitions={strength={name='力量',kind='buff',stack='intensity',decay='none'}}}
+ end
+ local geometry={sourceScale=1,healthX=0,healthY=0,healthHeight=20,hitWidth=150,y=0}
+ local function draw(enemy)
+  view:render(box,1,enemy,geometry)
+  local pool=Surfaces.get(row)
+  return pool and pool:find('strength')
+ end
+ local alive=actor('red_louse')
+ local chip=assert(draw(alive))
+ assert(chip:GetChild('icon').visible and chip:GetChild('count').visible and chip:GetChild('hit').visible)
+ assert(chip:GetChild('count').text=='3')
+ alive.hp=0
+ assert(draw(alive)==nil and chip.dead,'a dead enemy still owns a status chip or hit target')
+ assert(draw(alive)==nil,'the next render recreated a dead enemy status chip')
+
+ local escaped=actor('looter')
+ chip=assert(draw(escaped))
+ escaped.escaped=true
+ row:SetVisible(false) -- The escape HUD owns the row's visibility.
+ assert(draw(escaped)==chip and not row.visible,'status view disturbed the escape HUD')
+ row:SetVisible(true)
+
+ local rebirth=actor('awakened_one')
+ rebirth.hp,rebirth.halfDead=0,true
+ local retained=assert(draw(rebirth))
+ assert(chip.dead and retained~=chip and retained:GetChild('count').text=='3')
+ rebirth.halfDead,rebirth.awakenedRebirthPending=false,true
+ assert(draw(rebirth)==retained,'pending rebirth retired a present monster status')
+ rebirth.hp,rebirth.awakenedRebirthPending=300,nil
+ assert(draw(rebirth)==retained and retained:GetChild('hit').visible)
+ view:release(box)
+ assertClean()
 end
 print('DYNAMIC_MONSTER_POWER_SURFACES_PASS sourceorder/121reverse/3601/ownership/failures/reentrancy')
