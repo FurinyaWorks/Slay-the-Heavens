@@ -134,6 +134,9 @@ function M.new(owner, root, options, refreshSelection)
     function state.inspectable(_self,category,offer)
         return mobile() and category=='relics' and not offer.sold and not offer.unavailable
     end
+    function state:tracksReadOnlyPotion(category,poor)
+        return poor and category=='potions' and mobile()
+    end
     local function callbacks(key,identity)
         local revision=state.revision
         local function ownsQuote()
@@ -209,13 +212,22 @@ function M.new(owner, root, options, refreshSelection)
         -- Insufficient funds must not prevent reading a card or item.
         if q and not q.offer.sold and not q.offer.unavailable then self.focus = key;self.dirty=true end
     end
-    function state:previewUnaffordablePotion(key)
-        local quote = self.entries[key]
-        if not mobile() or owner.shopOpen == false or not quote or quote.category ~= 'potions'
-            or quote.purchasable or not observe(quote) then return end
-        if self.selected then self:cancel() end
-        if owner.shopOpen == false or self.entries[key] ~= quote or not observe(quote)
-            or owner.run.gold >= quote.price then return end
+    local function readOnlyQuote(key)
+        local quote = state.entries[key]
+        if mobile() and owner.shopOpen and quote and quote.category=='potions' and not quote.purchasable
+            and observe(quote) and owner.run.gold < quote.price then return quote end
+    end
+    function state:beginReadOnlyPotion(key)
+        local quote = readOnlyQuote(key)
+        if not quote then return end
+        self.selected = nil -- the warning render will clear the previous confirmation
+        return quote
+    end
+    function state:previewUnaffordablePotion(pressed)
+        -- Rendering rebinds the slot. The original offer, id and price must still own it.
+        if not observe(pressed) then return end
+        local quote = readOnlyQuote(pressed.key)
+        if not quote then return end
         self.readOnlyPotion, self.dirty = quote, true
         self:paint(0)
     end

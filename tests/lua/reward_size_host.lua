@@ -55,9 +55,42 @@ local hidden=calls-before
 runUnchanged();controlsUnchanged()
 print('REWARD_SIZE_HOST hidden repeated renders=3 writes='..hidden)
 -- Real reward generation and native button handler open the card picker.
+local panel=root:GetChild('battlePanel');local stage=panel:GetChild('stage')or panel
+local hero=stage:GetChild('hero')
+local player=h.run.combat.player
+local hp,fill,ghost=hero:GetChild('hp'),hero:GetChild('hpFill'),hero:GetChild('hpGhost')
+for _,value in ipairs({0,1,41})do
+ player.hp=value;u:render(true)
+ assert(hp.text==value..'/'..player.maxHp and fill.fillAmount==value/player.maxHp)
+ assert(ghost.fillAmount==fill.fillAmount)
+end
+local hpWrites=0
+local function watchHealth(control,key)
+ local value=control[key]
+ local native=getmetatable(control)
+ rawset(control,key,nil)
+ setmetatable(control,{
+  __index=function(self,name)
+   if name==key then return value end
+   return native.__index(self,name)
+  end,
+  __newindex=function(self,name,new)
+   if name==key then hpWrites=hpWrites+1;value=new;return end
+   native.__newindex(self,name,new)
+  end,
+ })
+end
+watchHealth(hp,'text');watchHealth(fill,'fillAmount');watchHealth(ghost,'fillAmount')
+-- Settle through Run so Burning Blood heals the permanent state after combat.
 for _,enemy in ipairs(h.run.combat.enemies)do enemy.hp=0 end
 assert(Run.finishCombat(h.run));h:refresh()
-local panel=root:GetChild('battlePanel');local stage=panel:GetChild('stage')or panel
+assert(h.run.hp==47 and h.run.combat.player.hp==41)
+assert(hp.text=='47/'..h.run.maxHp and fill.fillAmount==47/h.run.maxHp and ghost.fillAmount==fill.fillAmount,
+ 'visible hero health must read committed victory HP')
+assert(hpWrites==3,'victory health should write text, fill and ghost once')
+for _=1,3 do u:render(true)end
+assert(hpWrites==3,'stable reward frames rewrote hero health')
+print('REWARD_HEALTH_PASS zero=0 nearDeath=1 settled=47 writes=3 stable=0')
 local button=stage:GetChild('cardReward')
 assert(button.visible and button.interactable and button.click)
 assert(button.click()~=false);assert(u.rewardScreen=='cards' and u.rewardView)

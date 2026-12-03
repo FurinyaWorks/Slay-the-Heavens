@@ -307,12 +307,19 @@ function M.install(ctx)
         local entry = self.actions[key] or ctx.campUI:action(key)
         if not entry then return false, "unavailable_action" end
         if not entry.enabled then
+            local potion, epoch
+            if entry.poor and entry.observe and key:match('^shopView/potion%d+$') then
+                if not ctx.observeAction(entry) then return false, 'stale_action' end
+                potion = ctx.shopSelection:beginReadOnlyPotion(key)
+                if not potion then return false, 'stale_action' end
+                epoch = ctx.shopEpoch
+            end
             if entry.poor then ctx.merchant:react("poor") end
             if entry.reason then
                 self.notice, self.failed = entry.reason, true
                 self:render()
-                if entry.poor and key:match('^shopView/potion%d+$') then
-                    ctx.shopSelection:previewUnaffordablePotion(key)
+                if potion and ctx.shopEpoch == epoch and ctx.nativeAlive() then
+                    ctx.shopSelection:previewUnaffordablePotion(potion)
                 end
             end
             return false, "unavailable_action"

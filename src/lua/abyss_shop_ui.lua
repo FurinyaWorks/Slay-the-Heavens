@@ -44,10 +44,9 @@ function M.new(controller, ui)
     local selection = ui.selection
     local function purchase(key, category, slot, enabled, handler, name, description, reason, attention)
         local invoke, observe = selection:bind(key, category, slot, handler, name, description, enabled, reason)
-        -- Disabled goods still receive a fresh click to explain the refusal.
-        -- Only enabled purchases arm a quote-owning transaction gesture.
         local inspect=selection:inspectable(category,self.run.nodeFlow[category][slot])
-        return action(key, enabled or inspect, invoke, reason, attention, (enabled or inspect) and observe or nil)
+        local readOnly=selection:tracksReadOnlyPotion(category,attention)
+        return action(key, enabled or inspect, invoke, reason, attention, (enabled or inspect or readOnly) and observe or nil)
     end
 
     local function shortfall(price)

@@ -319,6 +319,44 @@ test('touch unaffordable potion previews only the current quote without enabling
  assert(not detail.visible and not confirm.visible,'replaced potion still has a read-only preview')
 end)
 
+for _,timing in ipairs({'after release','during render'}) do
+ test('touch unaffordable potion rejects a replacement '..timing,function()
+  local ui,get,emit,tap=setup(true)
+  local key='shopView/potion1'
+  local offers=ui.run.nodeFlow.potions
+  offers[1].id='fire_potion'
+  ui.run.gold=0;ui:render()
+  local original=offers[1]
+  local replacement=Combat.copy(original);replacement.id='liquid_memories'
+  local swapped=false
+  local function swap()
+   swapped=true;offers[1]=replacement
+  end
+  if timing=='during render' then
+   local back=get('back')
+   local position=back.SetAnchoredPosition
+   function back:SetAnchoredPosition(x,y)
+    self.SetAnchoredPosition=position
+    position(self,x,y)
+    swap()
+    ui:render()
+   end
+  end
+  emit(key,'down',31);emit(key,'up',31)
+  if timing=='after release' then swap() end
+  local ok=emit(key,'click',31)
+  assert(swapped and not ok and not get('confirm').visible)
+  local detail=get('shopView/detail')
+  assert(not detail.visible,timing..': old touch previewed '..replacement.id)
+  assert(ui.run.gold==0 and not original.sold and not replacement.sold and Run.potionCount(ui.run)==0)
+  ui:render()
+  local accepted,why=tap(key,32)
+  assert(not accepted and why=='unavailable_action' and detail.visible and not get('confirm').visible)
+  assert(detail:GetChild('description').text==require('abyss_potion_text').describe(ui.run,replacement.id))
+  assert(ui.notice:find('金币不足',1,true) and ui.run.gold==0 and not replacement.sold and Run.potionCount(ui.run)==0)
+ end)
+end
+
 local function countSameWrites(get, first, last)
  local writes={same=0,total=0}
  local function watch(box,method,read)
