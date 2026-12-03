@@ -9,10 +9,11 @@ test('release-three-act profile completes 3-act ironclad + defect runs, gates Ac
   assert.match(result.stdout, /RELEASE_THREE_ACT_PROFILE_PASS 7/);
 });
 
-test('all three Act 3 bosses complete via real card plays and settle once', () => {
+test('all three Act 3 bosses complete via real card plays and both alternate bosses settle in release-three-act', () => {
   const result = runLua('tests/lua/act3_boss_complete_fights.lua');
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /ACT3_BOSS_COMPLETE_FIGHTS_PASS 3/);
+  assert.match(result.stdout, /TASK62_CONTROLLED_BOSS_SETTLEMENTS_PASS 2/);
 });
 
 test('abyss_game_ui_view does not clamp chapterBattleScene act to 2', () => {
