@@ -139,6 +139,7 @@ function M.install(ctx)
 
     local function bindControl(key)
         local name = key
+        local shopPotion = name:match('^shopView/potion%d+$')
         local box = ctx.path(name)
         local hit = box:GetChild("hit")
         ctx.actionInputs[name] = {box=box,hit=hit}
@@ -245,7 +246,9 @@ function M.install(ctx)
                         local gesture = {touch=event and event.touchId, action=visibleAction()}
                         input.active[touchKey(event)] = gesture
                         if not available() or ctx.buttonPress then
-                            if gesture.action and gesture.action.observe then gesture.action = nil end
+                            local action = gesture.action
+                            local inspect = shopPotion and action and action.poor and not ctx.buttonPress
+                            if action and action.observe and not inspect then gesture.action = nil end
                             return
                         end
                         ctx.buttonPress = {box=box,touch=event and event.touchId}
@@ -288,7 +291,7 @@ function M.install(ctx)
                 if ctx.cursor.CursorEndDrag then ctx.listen(hit, ctx.cursor.CursorEndDrag, ctx.swipeUp) end
             end
             local function bindRoomHover()
-                if name:match('^shopView/card%d+$') or name:match('^shopView/relic%d+$') or name:match('^shopView/potion%d+$') then
+                if name:match('^shopView/card%d+$') or name:match('^shopView/relic%d+$') or shopPotion then
                     if ctx.cursor and ctx.cursor.CursorEnter then ctx.listen(hit,ctx.cursor.CursorEnter,function()ctx.shopSelection:enter(name)end) end
                     if ctx.cursor and ctx.cursor.CursorExit then ctx.listen(hit,ctx.cursor.CursorExit,function()ctx.shopSelection:exit(name)end) end
                 end
