@@ -98,7 +98,7 @@
       "id": "white_beast_statue",
       "sourceId": "White Beast Statue",
       "name": "白兽雕像",
-      "description": "结算战斗房间掉落时，已有奖励少于4项则必定额外掉落1瓶药水；已有4项或更多时，不额外掉落。",
+      "description": "战斗发放掉落奖励时（包括普通敌人全部逃跑），若已有奖励少于4项（不含选牌奖励），必定额外掉落1瓶药水。",
       "rarity": "uncommon",
       "trigger": "hooks",
       "effects": []
