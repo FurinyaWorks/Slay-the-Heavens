@@ -10,21 +10,24 @@ const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const manifest=JSON.parse(readFileSync(new URL('../config/ci-media-lfs.json',import.meta.url)));
 assert.equal(manifest.schemaVersion,1);
 const groups=Object.values(manifest).filter(value=>Array.isArray(value?.files));
-export const evidenceFiles=manifest.evidenceExtension.files;
 export const helperArchiveFiles=manifest.helperExtension.files;
-export const mediaFiles=[...new Map(
- [...manifest.files,...groups.flatMap(group=>group.files)].map(row=>[row.path,row])
-).values()];
-const mediaMap=new Map(mediaFiles.map(row=>[row.path,row]));
-export const mediaByPath=Object.freeze({has:path=>mediaMap.has(path),get:path=>mediaMap.get(path)});
+const mediaMap=new Map();
 const unique=new Map();
-for(const row of mediaFiles){
+for(const row of [...manifest.files,...groups.flatMap(group=>group.files)]){
  assert(typeof row.path==='string'&&!isAbsolute(row.path)&&!/[\\\s,:*?\[\]\0]/u.test(row.path)&&row.path.split('/').every(part=>part&&part!=='.'&&part!=='..'),'exact safe media path');
  assert(/^[0-9a-f]{64}$/.test(row.sha256)&&Number.isSafeInteger(row.bytes)&&row.bytes>0,'exact media identity');
  assert(row.oldBinaryGitBlobs.length>0&&row.oldBinaryGitBlobs.every(id=>/^[0-9a-f]{40}$/.test(id))&&typeof row.category==='string','original media provenance');
+ const prior=mediaMap.get(row.path);
+ if(prior){
+  const {sourceCommit:priorSource,...priorIdentity}=prior;
+  const {sourceCommit:rowSource,...identity}=row;
+  assert.deepEqual(identity,priorIdentity,'consistent media identity for '+row.path);
+ }else mediaMap.set(row.path,Object.freeze({...row,oldBinaryGitBlobs:Object.freeze(row.oldBinaryGitBlobs)}));
  if(unique.has(row.sha256))assert.equal(unique.get(row.sha256),row.bytes,'consistent object size');
  unique.set(row.sha256,row.bytes);
 }
+export const mediaFiles=Object.freeze([...mediaMap.values()]);
+export const mediaByPath=Object.freeze({has:path=>mediaMap.has(path),get:path=>mediaMap.get(path)});
 const payloadBytes=[...unique.values()].reduce((sum,size)=>sum+size,0);
 export const mediaPointer=row=>Buffer.from(`version https://git-lfs.github.com/spec/v1\noid sha256:${row.sha256}\nsize ${row.bytes}\n`);
 export function validateMediaPointers(pointers){
