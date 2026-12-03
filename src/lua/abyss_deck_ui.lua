@@ -550,7 +550,9 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             paintDeckPalette(face,definition)
             assert(CardDisplay.writeArt(entry.art,definition,picture,face)~=false,'deck browser art geometry rejected')
             if not current() then return end
-            CardSkin.apply(face,definition,platform,{cost=definition.cost,baseCost=model.base,
+            local authoredQualityKind=entry.authoredQualityKind
+            entry.authoredQualityKind=nil -- The imported state can only be adopted once.
+            CardSkin.apply(face,definition,platform,{cost=definition.cost,baseCost=model.base,authoredQualityKind=authoredQualityKind,
                 surfaceScope=self.pileView and 'battle' or 'deck',staticCost=self.browserShell,referenceParts=entry.parts,
                 templateKind=self.browserShell and 'attack' or nil,templateMaterials=self.browserShell})
         end
