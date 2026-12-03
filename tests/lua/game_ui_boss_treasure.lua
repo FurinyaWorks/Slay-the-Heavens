@@ -181,4 +181,76 @@ test("earned Boss victory retries a failed request and submits its result once",
     assert(ui:settle() and calls==2 and ui.settlementRequested)
     assert(not ui:settle() and not testStart(ui) and calls==2)
 end)
+test("closed Boss chest retires presses across quit cancellation",function()
+    local Acts=require('abyss_acts')
+    local finishRewards=dofile('tests/lua/support/finish_combat_rewards.lua')
+    for _,touch in ipairs({false,true}) do
+        local root=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
+        local ui=F.GameUI.new(root,F.Data,F.Presentation,'click',{
+            seed=2,prologue=false,campaign=true,campaignProfile='competition-two-act',
+            imageSource='static',cursorEvents=cursor,touchScreen=function()return touch end,
+            color=function(r,g,b,a)return{r=r,g=g,b=b,a=a}end})
+        root.ui=ui
+        assert(testStart(ui))
+        local run,map=ui.run,ui.map
+        local chest=get(root,'nodePanel/treasureView/chest/hit')
+        local row=get(root,'nodePanel/treasureView/rewardItem1')
+        for _,slot in ipairs({1,2,1}) do assert(ui.nodeUI:press('eventView/option'..slot)) end
+        -- Controlled route and deck. Actual boss damage and rewards use public commands.
+        for _=1,8 do assert(Run.obtainCard(run,'searing_blow',{upgraded=true,upgrades=35})) end
+        local function enterAt(floor)
+            while map.floor<floor-1 do assert(Map.choose(map,Map.available(map)[1].id)) end
+            run.floor=map.floor
+            run.nodeFlow={id=map.currentNodeId,floor=map.floor,type='combat',complete=true,
+                result='victory',mapSeed=map.seed,mapSignature=map.sourceSignature}
+            ui:refresh()
+            local nextRoom=assert(F.Nodes.available(run,map)[1])
+            assert(nextRoom.floor==floor and ui.mapUI:choose(nextRoom.id))
+        end
+        enterAt(Acts.get(1).treasure)
+        assert(run.nodeFlow.roomKind~='boss_treasure' and tap(chest,1) and run.nodeFlow.chest.opened)
+        ui:update(2)
+        assert(ui.nodeUI:press('back') and run.phase=='map')
+        for act=1,2 do
+            enterAt(Acts.get(act).boss)
+            local battle=assert(run.combat)
+            assert(#battle.enemies==1 and battle.enemies[1].hp>0)
+            local attack
+            for _,card in ipairs(battle.hand) do if card.cardId=='searing_blow' then attack=card;break end end
+            assert(attack and Run.play(run,attack.uid,1))
+            assert(run.phase=='reward' and F.Combat.outcome(run.combat)=='victory')
+            assert(Run.claimCardReward(run,0))
+            finishRewards(run)
+            ui:refresh()
+            if ui.mode=='map' then assert(ui.mapUI:choose(F.Nodes.available(run,map)[1].id)) end
+            local flow=run.nodeFlow
+            assert(flow.roomKind=='boss_treasure' and not flow.chest.opened)
+            local reward,relicCount,gold=flow.reward,#run.relics,run.gold
+            assert(ui:openExit() and ui:closeExit())
+            if act==1 then
+                if touch then assert(tap(chest,2)) else assert(chest.click()) end
+                ui:update(2)
+                local index
+                for i,item in ipairs(run.nodeFlow.reward.items) do if item.available then index=i;break end end
+                assert(index and ui.nodeUI:press('treasureView/rewardItem'..index))
+                assert(ui:advanceAct())
+            else
+                local id=touch and 3 or nil
+                fire(chest,'down',id)
+                assert(ui:openExit() and ui:closeExit())
+                fire(chest,'up',id)
+                local ok,why=fire(chest,'click',id)
+                assert(ok==false and why=='stale_action','old Down/Up/Click opened the closed Boss chest')
+                assert(fire(chest,'click',id)==false)
+                assert(run.nodeFlow==flow and not flow.chest.opened and flow.reward==reward)
+                assert(not row.visible and #run.relics==relicCount and run.gold==gold)
+                assert(tap(chest,id) and run.nodeFlow.chest.opened)
+                assert(#run.relics==relicCount and run.gold==gold)
+                ui:update(2)
+                assert(row.visible)
+            end
+        end
+    end
+end)
+
 print("LUA_GAME_UI_BOSS_TREASURE "..count.."/"..count)
