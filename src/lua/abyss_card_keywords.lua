@@ -5,6 +5,7 @@ local traits={
     {'ethereal','虚无','回合结束时若仍在手中，将被消耗。'},
     {'innate','先天','战斗开始时优先出现在起始手牌中。','固有'},
     {'selfRetain','保留','回合结束时不弃掉这张牌。'},
+    {'scry','占卜','查看抽牌堆顶指定数量的牌，可以弃掉其中任意张。'},
 }
 local function addTip(results,text,name,body,alias)
     local first,last=text:find(name,1,true)
@@ -17,6 +18,7 @@ local function effectKeywords(effects,ids)
         if effect.status then ids[effect.status]=true end
         if effect.kind then ids[effect.kind]=true end
         if effect.op=='gainDevotion' then ids.devotion=true end
+        if effect.op=='scry' then ids.scry=true end
         if effect.op=='exhaustRandom' or effect.mode=='exhaust_random' or effect.mode=='exhaust_choose' then ids.exhaust=true end
         if effect["then"] then effectKeywords(effect["then"],ids) end
     end
