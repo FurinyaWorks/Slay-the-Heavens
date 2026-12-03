@@ -57,6 +57,8 @@ snapshots=Combat.copy(battle)
 send(a,'enter');view:update(.21);assert(tip.visible)
 send(b,'enter');view:update(.21);send(a,'exit');assert(tip.visible,'late exit dismissed the latest target')
 send(b,'exit');assert(not tip.visible)
+assert(send(b,'click') and #view.selected==1,'anonymous click-only fallback did not select')
+assert(send(b,'click') and #view.selected==0)
 touch=true
 send(a,'down',6);send(a,'drag',6,true);view:update(F.Theme.layout.statusInfo.delay)
 assert(not tip.visible);send(a,'up',6);assert(not send(a,'click',6) and #view.selected==0)
@@ -65,7 +67,24 @@ send(a,'up',7);assert(not tip.visible)
 for _=1,2 do
  assert(not send(a,'click',7) and #view.selected==0,'long-press tail selected the card')
 end
-send(a,'down',8);send(a,'up',8);assert(send(a,'click',8) and #view.selected==1)
+send(b,'down',8);send(b,'up',8);assert(send(b,'click',8) and #view.selected==1)
+local adjacent=view.selected[1]
+for i,releaseFirst in ipairs({false,true}) do
+ local old,fresh=2*i+10,2*i+11
+ local before=#view.selected
+ send(a,'down',old);view:update(F.Theme.layout.statusInfo.delay);assert(tip.visible)
+ send(a,'up',old);assert(not tip.visible)
+ send(a,'down',fresh)
+ if releaseFirst then send(a,'up',fresh) end
+ assert(not send(a,'click',old) and #view.selected==before,'late long-press click selected a card')
+ if not releaseFirst then send(a,'up',fresh) end
+ assert(send(a,'click',fresh) and #view.selected==3-before and view.selected[1]==adjacent,
+  'late long-press click consumed the next touch on the same card')
+end
+send(a,'down');view:update(F.Theme.layout.statusInfo.delay);assert(tip.visible)
+send(a,'up');assert(not tip.visible)
+assert(not send(a,'click') and #view.selected==1,'anonymous long-press tail selected the card')
+send(a,'down');send(a,'up');assert(send(a,'click') and #view.selected==2 and view.selected[1]==adjacent)
 assert(same(snapshots,battle),'browsing changed an unresolved battle')
 view:close()
 assert(not tip.visible)
