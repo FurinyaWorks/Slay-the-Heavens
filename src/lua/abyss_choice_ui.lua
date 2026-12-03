@@ -542,7 +542,8 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         end
         local function previewConsumed(event)
             if not preview.consume(hit,event) then return false end
-            clear()
+            local owner=gesture.held or gesture.released
+            if owner and owner.touch==touch(event) then clear() end
             return true
         end
         local function clickBlocked(event)
