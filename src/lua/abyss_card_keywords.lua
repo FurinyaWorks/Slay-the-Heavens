@@ -41,6 +41,10 @@ function M.cardTips(statuses,definition,upgraded,text)
     for _,id in ipairs(commonKeywords)do ids[id]=true end
     effectKeywords(definition.effects or {},ids)
     if indirectScryCards[definition.id] then ids.scry=true end
+    if definition.id=='equilibrium' then
+        ids.ethereal=true
+        addTip(matches,text,'保留','回合结束时将所有非虚无手牌留在手中。')
+    end
     traitTips(matches,text,definition,ids)
     if definition.cost==-2 then
         local alias=text:find('无法打出',1,true) and '无法打出' or '不可打出'
