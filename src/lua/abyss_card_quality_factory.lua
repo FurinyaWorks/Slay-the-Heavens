@@ -193,6 +193,15 @@ function M.new(stage,instantiate,destroy,binding,onOwned,initialTier)
     function factory.createBrowserPart(parent,part)
         if not stopped then return instantiate(part.templateIndex,parent,part.name) end
     end
+    function factory.nodeCardMaterials(onRelease)
+        return require('abyss_node_ui_materials').new({
+            readOnlyParts=function()
+                if not stopped then return key,readOnly[key] end
+            end,
+            createReadOnlyPart=factory.createBrowserPart,
+            destroy=destroy,
+        },onRelease)
+    end
     if onOwned then onOwned(factory) end
     local ok,ready=pcall(function()
         bindSlots()

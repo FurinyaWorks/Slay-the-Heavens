@@ -26,8 +26,10 @@ function M.new(port,onRelease)
     end
     function owner.touch(_,box)
         local slot=slots[Mount.key(box)]
-        if slot then slot.generation=generation end
-        return slot and slot.box or box
+        local tier=port.readOnlyParts()
+        if not slot or not slot.ready or slot.tier~=tier then return false end
+        slot.generation=generation
+        return true
     end
     function owner.ensure(_,box,grid)
         local id=Mount.key(box)

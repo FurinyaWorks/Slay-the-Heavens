@@ -16,7 +16,7 @@ import {buildUI, assertNativeUiCapacity} from '../scripts/build-ui.mjs';
 import {bindCardQuality,cardQualityBindingSource,qualityNames} from '../scripts/card-quality-templates.mjs';
 const all=n=>[n,...(n.children??n.controls??[]).flatMap(all)];
 const child=(n,name)=>n.children.find(c=>c.name===name);
-const data={A:[234,82,44,37,22],B:[141,16,24,33,19],C:[93,11,9,18,6]};
+const data={A:[132,18,12,31,22],B:[118,13,11,26,19],C:[85,9,9,12,6]};
 const require=createRequire(import.meta.url);
 for(const [tier,expected] of Object.entries(data))test('native '+tier+' material, browser chunks and pooled state',t=>{
   const dir=mkdtempSync(join(tmpdir(),'card-quality-'));
@@ -167,6 +167,14 @@ assert(quality.current=='C' and quality.pending==nil)
 host.run.phase='combat'
 host:refresh()
 check('C')
+
+host.run.phase='reward'
+host.run.rewards={cards={'defend','strike'},cardResolved=false,gold=0,goldClaimed=true}
+host:refresh()
+host.battleUI.rewardScreen='cards'
+host.battleUI:render()
+check('C')
+assert(battle:GetChild('rewardStage').visible,'reward picker did not render')
 
 -- Trap reads and writes on staged controls as well as explicit native ports.
 local guards={}

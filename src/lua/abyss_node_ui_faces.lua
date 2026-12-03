@@ -37,7 +37,7 @@ local function withCardMaterial(ctx,box,grid)
     if not ctx.materials then return authoredFace(box) end
     local ok,live,roots=pcall(ctx.materials.ensure,ctx.materials,box,grid)
     if not ctx.nativeAlive(box) then return box end
-    if not ok then return authoredFace(box) end
+    if not ok or not roots then return authoredFace(box) end
     if not ctx.materialFaces[live] then ctx.materialFaces[live]=materialFace(live,roots) end
     return ctx.materialFaces[live]
 end
@@ -130,9 +130,8 @@ function M.install(ctx)
         end
     end
     function ctx.reuseShopFace(box)
-        if ctx.materials and shopRepaint[box] then
-            if not ctx.materialFaces[box] then shopRepaint[box]();return end
-            ctx.materials:touch(box)
+        if ctx.materials and shopRepaint[box] and not ctx.materials:touch(box) then
+            shopRepaint[box]();return
         end
         ctx.inspectCards[ctx.controlKey(box)] = shopInspection[ctx.controlKey(box)]
         ctx.artFaces[box] = true

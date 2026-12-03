@@ -42,7 +42,7 @@ function M.paint(state,definition,platform,theme)
     local colours=theme.officialAssets.stsCardReference.rarity
     local r=colours[rarity] or colours.common
     local neutral=theme.officialAssets.battleCardBodyMaterials[definition.type]
-    local tones={frame=r.frame,frameShadow=r.frameShadow,portrait=neutral and neutral.artWell or theme.cardSkin.artWells[kind]}
+    local tones={frame=r.frame,frameShadow=r.frameShadow,frameHighlight=r.frameHighlight or r.frame,portrait=neutral and neutral.artWell or theme.cardSkin.artWells[kind]}
     local changed=state.qualityKind~=kind
     state.qualityKind,state.qualityRarity,state.qualityType=nil,nil,nil
     local ok,err=pcall(function()

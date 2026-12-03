@@ -337,6 +337,7 @@ function OnStart()
             { background = background, portraits = portraits, cardArt = cardArt, music = music, prologue = true, campaign = true, campaignProfile = "release-three-act",
               ineffaCharacter = ineffaCharacter,
               visualQualityFactory=qualityFactory,
+              nodeCardMaterials=qualityFactory and qualityFactory.nodeCardMaterials,
               nativePageLifecycle = nativePageLifecycle,presentationReady=presentationReady,presentationPage=presentationPage,
               entryTrace=entryTrace,
               -- Native OnUpdate timing has not been verified across mobile

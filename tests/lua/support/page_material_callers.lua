@@ -2,15 +2,23 @@ local materials, cardParts = ...
 local F = dofile('tests/lua/support/game_ui_fixture.lua')
 local Map, Run = require('abyss_map'), require('abyss_run')
 local NodeUI = require('abyss_node_ui')
-local NodeCards = require('abyss_node_ui_materials')
+local CardQuality = require('abyss_card_quality_factory')
 local Scenery = require('abyss_node_ui_scenery')
 local RelicView = require('abyss_relic_view_ui')
 local Title = require('abyss_title_material')
 local advanceShop = dofile('tests/lua/support/shop_timeline.lua')
 
 local serial = 0
+local function materializeFill(control)
+    if control.kind=='image' then
+        function control:SetFillUnused() self.enableMask=false end
+        function control:SetFillHorizontal(side,amount) assert(side=='right' and amount==.5) end
+    end
+    for _,child in ipairs(control:GetChildren())do materializeFill(child) end
+end
 local function create(_, mount, name)
     local root = F.control(assert(F.Templates[name], name), mount)
+    materializeFill(root)
     serial=serial+1
     mount.children['material'..serial]=root
     return root
@@ -26,10 +34,11 @@ local function stage()
 end
 local function color(r,g,b,a) return {r=r,g=g,b=b,a=a} end
 local function options()
-    return {enhancedRooms=true,imageSource='static',color=color}
+    return {enhancedRooms=true,imageSource='static',imageFillRight='right',color=color}
 end
-local function node(kind, enableCards)
-    local panel=stage():GetChild('nodePanel')
+local function node(kind, tier)
+    local root=stage()
+    local panel=root:GetChild('nodePanel')
     local run,map=Run.new(F.Data,42),Map.generate(F.Data,42)
     local first=Map.available(map)[1]
     for _,entry in ipairs(map.nodes) do if entry.id==first.id then entry.type=kind end end
@@ -38,19 +47,12 @@ local function node(kind, enableCards)
     platform.nodeRoomScenery=function(root)
         return Scenery.new(root,{templates=materials.roomScenery,instantiate=create,destroy=destroy})
     end
-    if enableCards then
-        platform.nodeCardMaterials=function(onRelease)
-            return NodeCards.new({
-                readOnlyParts=function() return 'history',cardParts end,
-                createReadOnlyPart=function(mount,part) return create(part.templateIndex,mount,part.name) end,
-                destroy=destroy,
-            },onRelease)
-        end
-    end
+    local quality=tier and CardQuality.new(root,create,destroy,{tiers=cardParts},nil,tier)
+    if quality then platform.nodeCardMaterials=quality.nodeCardMaterials end
     local presentation=require('abyss_character_presentation').prepare(F.Presentation,run.data)
     local ui=NodeUI.new(panel,run,map,presentation,'click',nil,platform)
     ui:setVisible(true)
-    return ui,panel
+    return ui,panel,quality
 end
 local function rootAt(box,role)
     local children=box:GetChild(role):GetChildren()
@@ -59,7 +61,7 @@ local function rootAt(box,role)
 end
 
 do
-    local ui,panel=node('treasure',true)
+    local ui,panel=node('treasure','A')
     local view=panel:GetChild('treasureView')
     local closed=rootAt(view:GetChild('closed'),'roomMaterial')
     assert(ui:press('treasureView/chest'))
@@ -71,7 +73,7 @@ do
 end
 
 do
-    local ui,panel=node('shop',true)
+    local ui,panel,quality=node('shop','A')
     local scenery=panel:GetChild('shopRoom')
     local backdrop=rootAt(scenery,'roomMaterial')
     assert(ui:press('merchant/talk'))
@@ -82,6 +84,14 @@ do
     local chrome=rootAt(card,'stsReferenceChrome')
     ui:render()
     assert(rootAt(card,'stsReferenceChrome')==chrome,'reused shop quote lost its card material')
+    assert(chrome.name=='AbyssCardQualityAChrome')
+    for _,tier in ipairs({'B','C','A'})do
+        assert(quality.stop() and quality.release() and quality.create(tier) and quality.readback(tier) and quality.resume())
+        ui:render()
+        assert(not chrome.alive,'shop quote retained a retired tier')
+        chrome=rootAt(card,'stsReferenceChrome')
+        assert(chrome.name=='AbyssCardQuality'..tier..'Chrome')
+    end
     ui:setVisible(false,true)
     assert(chrome.alive and backdrop.alive and cloth.alive,'covered room released its retained projection')
     ui:setVisible(false)
@@ -90,7 +100,7 @@ do
 end
 
 do
-    local ui,panel=node('camp',true)
+    local ui,panel=node('camp','C')
     assert(ui:press('campView/forge'))
     local picker=panel:GetChild('pickerView')
     local grid=picker:GetChild('forgeFit')
@@ -100,12 +110,29 @@ do
     assert(ui:press('pickerView/forgeScroll/card1'))
     assert(not chrome.alive,'retired forge list kept its chrome')
     local preview=rootAt(picker:GetChild('before'),'stsReferenceChrome')
+    assert(chrome.name=='AbyssCardQualityCChrome' and preview.name=='AbyssCardQualityCChrome')
     assert(ui:press('back'))
     assert(not preview.alive,'leaving the preview should free its fixed face')
     local late=grid.refreshCallback
     ui:onEngineDestroy()
     late(cell,0)
     assert(#cell:GetChild('stsReferenceChrome'):GetChildren()==0)
+end
+
+do
+    local H=dofile('tests/helpers/act2_event_ui.lua')
+    local run,map=H.fixture('nest')
+    local quality=CardQuality.new(stage(),create,destroy,{tiers=cardParts},nil,'B')
+    local ui,get,shown,click=H.setup(run,map,{nodeCardMaterials=quality.nodeCardMaterials,imageFillRight='right'})
+    ui.presentation=require('abyss_character_presentation').prepare(ui.presentation,run.data)
+    assert(click('eventView/option1'))
+    local hit=get('eventView/option2/hit')
+    hit:emit('enter',1)
+    local preview=get('eventView/previewCard')
+    local chrome=rootAt(preview,'stsReferenceChrome')
+    assert(shown('eventView/previewCard') and chrome.name=='AbyssCardQualityBChrome')
+    hit:emit('exit',1)
+    assert(not chrome.alive)
 end
 
 do
