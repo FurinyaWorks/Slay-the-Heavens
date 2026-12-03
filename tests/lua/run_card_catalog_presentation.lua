@@ -27,7 +27,7 @@ local function scryCount(definition,upgraded,wording)
  return count
 end
 local missing={}
-for _,id in ipairs({'cut_through_fate','third_eye','just_lucky'})do
+for _,id in ipairs({'cut_through_fate','third_eye','just_lucky','nirvana','weave','foresight'})do
  local card=assert(definitions[id])
  local upgraded=C.copy(card)
  for k,v in pairs(assert(card.upgrade))do upgraded[k]=C.copy(v)end
@@ -38,11 +38,12 @@ for _,id in ipairs({'cut_through_fate','third_eye','just_lucky'})do
   end
  end
 end
-local nirvana=assert(definitions.nirvana)
-assert(text.nirvana.text:find('占卜',1,true) and scryCount(nirvana,false,text.nirvana.text)==0)
+local unrelated=C.copy(assert(definitions.nirvana))
+unrelated.id='unrelated'
+assert(text.nirvana.text:find('占卜',1,true) and scryCount(unrelated,false,text.nirvana.text)==0)
 local nested={effects={{['then']={{op='exhaustRandom'}}}}}
 local legacy=assert(Keywords.runTips(r,nested,false,'消耗'),'nested effect lost its keyword')
 assert(legacy[1].name=='消耗')
 assert(#missing==0,'missing Scry keyword: '..table.concat(missing,', '))
-print('SCRY_KEYWORDS_PASS 6 variants, mention-only negative and nested exhaust')
+print('SCRY_KEYWORDS_PASS 12 variants, mention-only negative and nested exhaust')
 print('RUN_CARD_CATALOG_PRESENTATION_PASS complete Run300/600 capability, real base/upgraded text and native9 display ABI')
