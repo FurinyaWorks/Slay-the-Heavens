@@ -18,8 +18,9 @@ local menu=root:GetChild('menuPanel')
 local visible=menu.visible
 assert(type(ui.productionCompendium)=='function','production host has no compendium data API')
 local catalog=ui:productionCompendium()
-assert(calls==1 and #catalog:list('cards')==356 and #catalog:list('relics')==149 and #catalog:list('potions')==33)
+assert(calls==1 and #catalog:list('cards')==360 and #catalog:list('relics')==159 and #catalog:list('potions')==36)
 assert(catalog:card('strike',true).definition.effects[1].value==9)
+assert(catalog:card('zap') and catalog:detail('relics','cracked_core') and catalog:detail('relics','data_disk') and catalog:detail('potions','focus_potion'))
 assert(catalog:card('blade_dance')and not catalog:card('strike_green'))
 local card=catalog:card('strike');card.definition.effects[1].value=999
 local second=ui:productionCompendium()

@@ -113,17 +113,37 @@ function M.install(ctx)
         end, node.canForge==false and #node.upgradeCards>0 and '聚变之锤禁止锻造' or "牌组中没有可升级的卡牌")
     end
 
+    local function setRestVisual(rest, isRestSlot)
+        local breath = rest:GetChild('v25Breath')
+        if not breath then return end
+        ctx.show(breath, isRestSlot)
+        ctx.show(rest:GetChild('icon'), not isRestSlot)
+    end
+
     function ctx.renderCamp(_view, node, result)
         local camp = ctx.child("campView")
         local rest, forge = camp:GetChild("rest"), camp:GetChild("forge")
         local outcome=ctx.options.enhancedRooms and result~=nil
+        local campTitle=camp:GetChild('v25CampTitle')
+        if campTitle then ctx.show(campTitle,not outcome) end
         ctx.show(rest,not outcome);ctx.show(forge,not outcome);ctx.show(camp:GetChild('result'),outcome)
-        if result then showCampResult(ctx,camp,rest,forge,result);return end
+        if result then
+            setRestVisual(rest, result.choice=='rest' or result.choice=='upgrade')
+            showCampResult(ctx,camp,rest,forge,result)
+            return
+        end
         rest:GetChild('name').text='休息';forge:GetChild('name').text='锻造'
         installRarePicker(ctx)
-        if node.digReward then return renderDigReward(ctx,node,rest,forge)end
+        if node.digReward then
+            setRestVisual(rest, false)
+            return renderDigReward(ctx,node,rest,forge)
+        end
         local rareHint=renderRarePage(ctx,node,rest,forge)
-        if rareHint then return rareHint end
+        if rareHint then
+            setRestVisual(rest, false)
+            return rareHint
+        end
+        setRestVisual(rest, true)
         local forgeable = node.canForge~=false and #node.upgradeCards > 0
         -- Full-health rest remains available for Dream Catcher's real reward,
         -- or when the camp has no forgeable card and needs an exit.

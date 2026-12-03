@@ -10,7 +10,7 @@ local C = Theme.color
 local kinds = { camp = "营地", shop = "商店", event = "未知事件", treasure = "宝箱",ending_proceed='真结局' }
 -- Keep legacy Act1 pointer ownership unchanged; only the new state machines join.
 local addedStaged={dead_adventurer=true,designer=true,face_trader=true,knowing_skull=true,nloth=true}
-local function stagedEvent(id)return addedStaged[id] or id=='match_game' or id=='neow' or id=='mysterious_sphere' or id=='mind_bloom' or Act2Events.ids[id]end
+local function stagedEvent(id)return addedStaged[id] or id=='match_game' or id=='neow' or id=='mysterious_sphere' or id=='mind_bloom' or id=='secret_portal' or Act2Events.ids[id]end
 local events = {
     designer={name='设计师'},face_trader={name='换脸商'},knowing_skull={name='智者头骨'},nloth={name='恩洛斯'},
     dead_adventurer={name='冒险者遗骸'},colosseum={name='竞技场'},masked_bandits={name='蒙面强盗'},
@@ -29,6 +29,7 @@ local events = {
     sensory_stone={name='追忆石碑',body='石中封存着记忆。',leave='你离开了石头。'},
     mind_bloom={name='心灵绽放',body='意识在高塔深处展开。',leave='你离开了这片意识。'},
     mysterious_sphere={name='神秘球体',body='密闭的球形容器中传来机关运转声。',leave='你离开了容器。'},
+    secret_portal={name='秘密传送门',body='一面微光流转的传送门出现在石壁之上。它似乎能将你直接送往本幕首领所在之处。',leave='你转身离开了传送门。'},
     winding_halls={name='迷途回廊',body='曲折通道等待着你的选择。',leave='你离开了通道。'},
     moai_head={name='巨像之首',body='石像上的符文隐约发亮。',leave='你离开了巨像。'},
     falling={name='坠落',body='落石正在崩塌。你必须在手中的卡牌之间作出取舍。',leave='你重新站稳，继续赶路。'},

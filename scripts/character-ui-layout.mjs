@@ -134,6 +134,15 @@ export function experimentalCharacterControls(theme = nativeTheme) {
           null)) },
       ...l.choices.map((frame, i) => button(`character${i + 1}`, frame, names[i], l, f.small, false, slots.bust[roles[i]].id)),
       button('traveler', l.traveler, '旅行者', l, f.small, false, slots.bust.traveler.ironclad.id),
+      { name: 'ascensionControl', kind: 'container', position: [-465, 248], size: [290, 40], visible: false, children: [
+        button('ascensionPrev', [-120, 0, 40, 32], '<', l, f.small),
+        text('ascensionLabel', [0, 0, 196, 36], '进阶 0', f.small, c.gold),
+        button('ascensionNext', [120, 0, 40, 32], '>', l, f.small),
+      ] },
+      { name: 'seedControl', kind: 'container', position: [-160, 248], size: [300, 40], visible: false, children: [
+        text('seedLabel', [-40, 0, 210, 36], '种子：随机', f.small, c.textDim),
+        button('seedClear', [106, 0, 74, 32], '清除', l, f.small),
+      ] },
       button('cancel', l.back, '返回', l),
       button('confirm', l.confirm, '开始冒险', l, f.heading, true),
       deckView,

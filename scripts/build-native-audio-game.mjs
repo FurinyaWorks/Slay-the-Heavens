@@ -41,7 +41,7 @@ export function nativeAudioBuildArgs(argv) {
   return { ...parsed, options: { ...parsed.options, ...quality.options,
     ...(officialAssets?{officialAssets:true}:{}),...refinedOptions,
     ...(nativePageLifecycle||explicitLifecycle?{nativePageLifecycle}:{}),
-    artFeatures:resolveArtFeatures({artFeatures:officialAssets?officialAssetFlagsFor(refinedOptions):withCandidateArtDefaults(features.artFeatures,{cardsDecided:art.nativeCardArt!==undefined||art.readyCardArt!==undefined}),nativeCardArt:art.nativeCardArt,readyCardArt:art.readyCardArt}),
+    artFeatures:resolveArtFeatures({artFeatures:officialAssets?officialAssetFlagsFor({...refinedOptions,cards:features.artFeatures.cards===true}):withCandidateArtDefaults(features.artFeatures,{cardsDecided:art.nativeCardArt!==undefined||art.readyCardArt!==undefined}),nativeCardArt:art.nativeCardArt,readyCardArt:art.readyCardArt}),
     ...(explicit&&!officialAssets ? {nativeCardArt:art.nativeCardArt ?? {count:0}} : {}),
     ...(art.readyCardArt===false ? {readyCardArt:false} : {}) } };
 }
@@ -59,7 +59,7 @@ export async function buildNativeAudioGame({ baseMap, output, root = process.cwd
   validateOfficialAssets({officialAssets,refinedReleaseMonsterArt,releaseCandidate,artFeatures,readyCardArt,nativeCardArt});
   const refinedOptions=refinedReleaseMonsterArt?{refinedReleaseMonsterArt:true}:{};
   validateUiProfileOptions({officialAssets,nativePageLifecycle,releaseCandidate});
-  const flags=resolveArtFeatures({artFeatures:officialAssets?officialAssetFlagsFor(refinedOptions):artFeatures,readyCardArt,nativeCardArt});
+  const flags=resolveArtFeatures({artFeatures:officialAssets?officialAssetFlagsFor({...refinedOptions,cards:artFeatures?.cards===true}):artFeatures,readyCardArt,nativeCardArt});
   if(buildFull===buildNativeCandidateFromToolchain)assertCandidateArtPolicy(flags,{root});
   const outputRoot = prepareOutputDirectory(root, output ?? 'build/native-audio-game');
   const directory = output === undefined ? mkdtempSync(join(outputRoot, 'candidate-')) : outputRoot;
@@ -110,7 +110,7 @@ export async function buildNativeAudioGame({ baseMap, output, root = process.cwd
     || fileRecord(audio.mapPath).sha256 !== audio.sha256 || audio.candidate?.sha256 !== audio.sha256
     || !full.buildId || audio.buildId !== full.buildId) throw new Error('Final audio artifact/build marker is not bound to the full candidate');
   verifyNativeCardArtReceipt(full.nativeCardArt,{root});
-  if (payloadDigest(sourceInputs(root,{artFeatures:flags,nativeCardArt,readyCardArt,...refinedOptions,toolchainIdentity:full.toolchainIdentity})) !== full.payloadDigest) throw new Error('Source changed during audio packaging');
+  if (payloadDigest(sourceInputs(root,{artFeatures:flags,nativeCardArt,readyCardArt,officialAssets,...refinedOptions,toolchainIdentity:full.toolchainIdentity})) !== full.payloadDigest) throw new Error('Source changed during audio packaging');
   if (releaseCandidate) {
     const identity = gitSourceIdentity(root);
     if (identity.sourceCommit !== full.sourceCommit || identity.sourceDirty || full.sourceDirty !== false

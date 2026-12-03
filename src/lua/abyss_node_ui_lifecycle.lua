@@ -21,7 +21,7 @@ local reasons = {
 }
 -- Keep legacy Act1 pointer ownership unchanged; only the new state machines join.
 local addedStaged={dead_adventurer=true,designer=true,face_trader=true,knowing_skull=true,nloth=true}
-local function stagedEvent(id)return addedStaged[id] or id=='match_game' or id=='neow' or id=='mysterious_sphere' or id=='mind_bloom' or Act2Events.ids[id]end
+local function stagedEvent(id)return addedStaged[id] or id=='match_game' or id=='neow' or id=='mysterious_sphere' or id=='mind_bloom' or id=='secret_portal' or Act2Events.ids[id]end
 local M = {}
 
 -- Installs the lifecycle responsibility on one node UI instance.

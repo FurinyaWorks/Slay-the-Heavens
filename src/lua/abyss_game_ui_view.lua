@@ -179,29 +179,37 @@ local function mapPotionFrame(open,hit,run,mapSlots,mobile)
     open:SetAnchoredPosition(x,y);hit:SetSizeDelta(w,h)
 end
 
+local function potionSnapshotRun(run,displayBattle)
+    if run and displayBattle and displayBattle.potionInventory then
+        return setmetatable({potions=displayBattle.potionInventory},{__index=run})
+    end
+    return run
+end
+
 function M.refreshPotionEntry(child,inCombat,canManagePotions,platform)
-    return function(run,mapVisible)
+    return function(run,mapVisible,displayBattle)
             local open=child("potionEntry"):GetChild("open")
             local potionHit=open:GetChild("hit")
             local anchor=Theme.presentationProfile=='v25-reference' and child('mapPanel'):GetChild('v25MapPotionAnchor')
             local official=Theme.presentationProfile=='official-assets-first'
+            local viewRun=potionSnapshotRun(run,displayBattle)
             -- Battle rewards retain mode='battle' after combat has ended. The
             -- shared official entry keeps its physical slots on every run page.
-            local mapSlots=official and run~=nil or anchor and mapVisible==true
-            if anchor or official then mapPotionFrame(open,potionHit,run,mapSlots,platform.mobileRunHud)end
+            local mapSlots=official and viewRun~=nil or anchor and mapVisible==true
+            if anchor or official then mapPotionFrame(open,potionHit,viewRun,mapSlots,platform.mobileRunHud)end
             if official then
                 potionHit.interactable=not inCombat();potionHit.raycastTarget=false
                 for i=1,Theme.layout.battlePotions.count do
                     local slot=child('potionEntry'):GetChild('slot'..i)
                     if slot then
-                        local occupied=(not inCombat() or mapVisible) and run~=nil and run.potions[i]~=nil
+                        local occupied=(not inCombat() or mapVisible) and viewRun~=nil and viewRun.potions[i]~=nil
                         slot:SetVisible(occupied);slot:GetChild('hit').raycastTarget=occupied
                     end
                 end
             else
                 potionHit.interactable=not inCombat() and canManagePotions(run);potionHit.raycastTarget=potionHit.interactable
             end
-            PotionDiscardUI.refreshEntry(potionHit,run,platform,mapSlots)
+            PotionDiscardUI.refreshEntry(potionHit,viewRun,platform,mapSlots)
         end
 end
 
@@ -209,20 +217,26 @@ local function mapPotionVisible(self)
     return self.mode=='map' or self.mode=='node' or self.routeOpen==true
 end
 
+local function paintDeckCount(deckHit,run,count)
+    for _, state in ipairs({ "normal", "hover", "pressed", "disabled" }) do
+        local variant = deckHit:GetChild(state)
+        if variant then
+            variant:GetChild("label").text = run and "卡组 " .. count or "卡组"
+            variant:GetChild('count').text=run and number(count) or ''
+            local hud=variant:GetChild('officialBattleHud')
+            if hud then hud:GetChild('count').text=run and number(count)or ''end
+        end
+    end
+end
+
 function M.refreshDeckEntry(child,self)
     return function(run)
             local deckHit = child("deckEntry"):GetChild("open"):GetChild("hit")
             deckHit.interactable = not self.battleUI.busy;deckHit.raycastTarget=deckHit.interactable
+            local battle=RunHud.displayBattle(self,run)
+            local count=battle and battle.masterDeckCount or run and #run.deck or 0
             -- The shared deck button carries the deck size, so no screen repeats it as loose text.
-            for _, state in ipairs({ "normal", "hover", "pressed", "disabled" }) do
-                local variant = deckHit:GetChild(state)
-                if variant then
-                    variant:GetChild("label").text = run and "卡组 " .. #run.deck or "卡组"
-                    variant:GetChild('count').text=run and number(#run.deck) or ''
-                    local hud=variant:GetChild('officialBattleHud')
-                    if hud then hud:GetChild('count').text=run and number(#run.deck)or ''end
-                end
-            end
+            paintDeckCount(deckHit,run,count)
         end
 end
 
@@ -235,17 +249,69 @@ local function refreshRewardsBack(button,available)
     if available then button:SetAsLastSibling() end
 end
 
+local function showsUtilities(self,run,inMenu,deckOpen,blocked)
+    return not (run and run.phase=='ending_proceed' and RunHud.displayBattle(self,run)==nil) and not inMenu and not deckOpen
+        and (not blocked or self.routeOpen==true and not self.menuOpen)
+end
+
+local function sameCounters(a,b)
+    if a==b then return true end
+    if not a or not b then return false end
+    for k,v in pairs(a)do if b[k]~=v then return false end end
+    for k,v in pairs(b)do if a[k]~=v then return false end end
+    return true
+end
+
+local function copyCounters(source)
+    local out={}
+    for k,v in pairs(source)do out[k]=v end
+    return out
+end
+
 function M.bindHudInput(self,platform,owner)
     platform.previewingRoute=function()return self.routeOpen==true end
     platform.hudAlive=function()return not self.disabled end
     platform.hudInputContext=function()return {self.run,self.mode,self.run and self.run.phase,
         self.run and self.run.nodeFlow,self.run and self.run.nodeFlow and self.run.nodeFlow.event and self.run.nodeFlow.event.stage,
         self.deckUI.generation,self.potionUI and self.potionUI.generation,owner.exitGeneration}end
-end
-
-local function showsUtilities(self,run,inMenu,deckOpen,blocked)
-    return not (run and run.phase=='ending_proceed') and not inMenu and not deckOpen
-        and (not blocked or self.routeOpen==true and not self.menuOpen)
+    local synced={}
+    platform.syncBattleHud=function(run,battle)
+        if self.disabled or not run or self.run~=run or self.battleUI.displayBattle~=battle then return end
+        if self.deckUI and self.deckUI.visible and self.deckUI.browserShell then return end
+        local official=Theme.presentationProfile=='official-assets-first'
+        local inMenu=self.sessionPaused or self.mode=='menu' or self.mode=='defeat' or self.mode=='victory'
+        local deckOpen=self.deckUI and self.deckUI.visible==true
+        local potionOpen=self.potionUI and self.potionUI.visible==true
+        local overlayBlocked=self.easterEggOpen or self.exitOpen or self.settlementRequested or self.settlementBusy
+            or self.characterOpen or (self.choiceUI and self.choiceUI.visible) or (self.prologue and self.prologue:covering()) or false
+        local hudVisible=showsUtilities(self,run,inMenu,deckOpen,overlayBlocked)
+        local visible=official and RunHud.visible(self) or (hudVisible and (not potionOpen or self.potionUI.localPanel==true))
+        local blocked=official and RunHud.blocked(self) or potionOpen or self.battleUI.busy
+        if self.relicUI and battle and battle.relicCounters then
+            local counters=battle.relicCounters
+            local bar=self.relicUI.bar
+            local barShown=bar and bar.visible==true
+            local relicDirty=synced.run~=run or synced.relics~=run.relics or synced.relicCount~=#run.relics
+                or synced.visible~=visible or synced.blocked~=blocked or barShown~=visible
+                or self.relicUI.barRun~=run or self.relicUI.barCounters==nil
+                or not sameCounters(synced.counters,counters)
+            if relicDirty then
+                self.relicUI:refreshBar(run,visible,blocked,false,counters)
+                synced.run,synced.relics,synced.relicCount=run,run.relics,#run.relics
+                synced.visible,synced.blocked,synced.counters=visible,blocked,copyCounters(counters)
+            end
+        end
+        if battle and battle.masterDeckCount~=nil then
+            local deckHit=self.root:GetChild('deckEntry'):GetChild('open'):GetChild('hit')
+            local normal=deckHit:GetChild('normal')
+            local expected=number(battle.masterDeckCount)
+            if synced.deckRun~=run or synced.deckCount~=battle.masterDeckCount
+                or (normal and normal:GetChild('count').text~=expected) then
+                paintDeckCount(deckHit,run,battle.masterDeckCount)
+                synced.deckRun,synced.deckCount=run,battle.masterDeckCount
+            end
+        end
+    end
 end
 local function refreshRelicCount(control,run)
     for _,state in ipairs({'normal','hover','pressed','disabled'})do
@@ -268,21 +334,22 @@ function M.refreshUtilities(child,self,inCombat,refreshPotionEntry,refreshDeckEn
             -- STS has no separate relic button: the discs under the HP row are the one control.
             child("relicEntry"):SetVisible(false)
             local browser=deckOpen and self.deckUI.browserShell
-            self.relicUI:refreshBar(run,inventoryVisible,inventoryBlocked,browser)
+            local battle=RunHud.displayBattle(self,run)
+            self.relicUI:refreshBar(run,inventoryVisible,inventoryBlocked,browser,battle and battle.relicCounters)
             if not browser then refreshRelicCount(child('relicEntry'),run) end
             child("potionEntry"):SetVisible((not inCombat() or self.routeOpen==true) and inventoryVisible)
             if browser then return end
-            refreshPotionEntry(run,mapPotionVisible(self))
+            refreshPotionEntry(run,mapPotionVisible(self),battle)
             child("nodePanel"):GetChild("potions"):SetVisible(false)
             refreshDeckEntry(run)
         end
 end
 
 function M.refreshMapResources(child)
-    return function(run)
+    return function(run,displayBattle)
             if run then
                 local resources = child("mapPanel"):GetChild("resources")
-                local hp,gold=RunHud.resourceText(run)
+                local hp,gold=RunHud.resourceText(run,displayBattle and displayBattle.player)
                 resources:GetChild("hp").text=hp
                 resources:GetChild("gold").text=gold
             end
@@ -357,7 +424,7 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
         self.mapUI:setVisible(onMap and not deckOpen and not blocked,onMap,true,true)
         if self.sessionPaused and self.mapUI.navigationEnabled then self.mapUI:setNavigationEnabled(false) end
         child("mapPanel"):SetVisible(onMap)
-        refreshMapResources(run)
+        refreshMapResources(run,RunHud.displayBattle(self,run))
     end
     local function coveredPaintCheck(run,battle,pass)
         if not self.pageReveal or not battle or run.phase~='combat' or self.battleUI.busy then return end
@@ -622,7 +689,7 @@ function M.refreshForeground(characterPanel,self,platform,exitEntry,exitEntryVis
             if menuKeyListener and runMenu.disableKeyEventPassthrough ~= runMenu.visible then
                 runMenu.disableKeyEventPassthrough = runMenu.visible
             end
-            require('abyss_game_ui_navigation_view').runMenu(self,runMenu,canViewRoute(),platform.visualQuality)
+            require('abyss_game_ui_navigation_view').runMenu(self,runMenu,canViewRoute(),self.visualQuality)
             if runMenu.visible then runMenu:SetAsLastSibling() end
             paintRouteBack()
             showRoute(self,child)
@@ -758,7 +825,10 @@ local function publishCharacter(self,platform,syncPortraits,retained)
     PageReveal.registerSource(platform,'characterPanel')
     local panel=self.root:GetChild('characterPanel')
     local info=self.characterSelection.info
-    if retained=='ironclad' and (not info or info.id~='ironclad') then syncPortraits() end
+    local portraits=platform.portraits
+    local retainedHasNative=retained~=nil and portraits~=nil
+        and (portraits.hasSelection and portraits:hasSelection(retained) or (not portraits.hasSelection and retained=='ironclad'))
+    if retainedHasNative and (not info or info.id~=retained) then syncPortraits() end
     CharacterView.render(panel,self.characterSelection,platform,true,motion)
 end
 

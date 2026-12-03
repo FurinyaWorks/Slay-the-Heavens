@@ -245,12 +245,16 @@ for (const [name, mutate] of [
   assert.equal('sourceReceipt' in receipt, false, 'failed packaging must not claim full-source provenance');
 });
 
-test('explicit non-release card quality reaches the full build and survives the audio receipt', async t => {
+test('explicit card quality reaches the full build (including release candidates) and survives the audio receipt', async t => {
   const args=['base.gil','--refined-release-monsters'];
   for(const parse of [nativeAudioBuildArgs,nativeCandidateBuildArgs]){
     assert.equal(parse(args).options.qualityMaterials,undefined);
     assert.equal(parse([...args,'--quality-materials']).options.qualityMaterials,true);
-    assert.throws(()=>parse([...args,'--quality-materials','--release-candidate']),/non-release candidate/);
+    const releaseParsed=parse([...args,'--quality-materials','--release-candidate']);
+    assert.equal(releaseParsed.options.qualityMaterials,true);
+    assert.equal(releaseParsed.options.releaseCandidate,true);
+    assert.throws(()=>parse([...args,'--quality-materials','--release-candidate','--feature=native-page-lifecycle=false']),
+      /require official assets, native page lifecycle and refined release monster art/);
   }
   const baseline=fixture(t,undefined,{refined:true});
   const ordinary=await baseline.run(nativeAudioBuildArgs(args).options);
@@ -288,14 +292,17 @@ for (const [name, mutateFull] of [
   });
 }
 
-test('direct full candidate APIs reject quality materials on a release build', async t => {
+test('direct full candidate APIs require quality dependencies and admit release builds when complete', async t => {
   const {root} = fixture(t);
   const input = {root, baseMap: 'missing.gil'};
   for (const build of [buildNativeCandidate, buildNativeCandidateFromToolchain]) {
-    await assert.rejects(build({...input, releaseCandidate: true, qualityMaterials: true}), /non-release candidate/);
+    await assert.rejects(build({...input, releaseCandidate: true, qualityMaterials: true}),
+      /require official assets, native page lifecycle and refined release monster art/);
   }
   const {options} = nativeCandidateBuildArgs(['base.gil', '--refined-release-monsters', '--quality-materials']);
   await assert.rejects(buildNativeCandidate({...input, ...options}), {code: 'ENOENT'});
+  const releaseQuality = nativeCandidateBuildArgs(['base.gil', '--refined-release-monsters', '--quality-materials', '--release-candidate']).options;
+  await assert.rejects(buildNativeCandidate({...input, ...releaseQuality}), {code: 'ENOENT'});
   await assert.rejects(buildNativeCandidate({...input, releaseCandidate: true}), {code: 'ENOENT'});
 });
 
@@ -307,19 +314,40 @@ test('audio CLI preserves an explicit lifecycle off and rejects quality with tha
   }
 });
 
-test('direct quality APIs enforce profile and release policy before build work', async t => {
+test('direct quality APIs enforce profile dependencies before build work and package page material modules when enabled', async t => {
   const {root} = fixture(t);
   const output = join(root, 'no-output');
   const quality = {qualityMaterials:true, officialAssets:true, nativePageLifecycle:true, refinedReleaseMonsterArt:true};
-  const release = {...quality, releaseCandidate:true};
-  assert.throws(() => buildUI(output, undefined, release), /non-release candidate/);
   assert.throws(() => buildUI(output, undefined, {...quality, nativePageLifecycle:false}), /require official assets, native page lifecycle/);
+  assert.throws(() => buildUI(output, undefined, {...quality, releaseCandidate:true, refinedReleaseMonsterArt:false}),
+    /require official assets, native page lifecycle/);
   for (const build of [buildNativeCandidate, buildNativeCandidateFromToolchain, buildNativeAudioGame]) {
     const input = {...quality, root, baseMap:'missing.gil', output};
     await assert.rejects(build({...input, nativePageLifecycle:false}), /require official assets, native page lifecycle/);
     await assert.rejects(build({...input, qualityMaterials:'false'}), /explicit boolean/);
   }
   assert.equal(existsSync(output), false);
+
+  const {candidateScriptFiles, qualityPageMaterialModules, unwiredPageMaterialModules, stagedPageMaterialModules} = await import('../scripts/native-candidate-scripts.mjs');
+  const {checkArchitecture} = await import('../scripts/check-architecture.mjs');
+  const architecture = checkArchitecture();
+  const reachable = new Set();
+  const visit = name => {
+    if (reachable.has(name)) return;
+    reachable.add(name);
+    for (const edge of architecture.edges) if (edge.from === name) visit(edge.to);
+  };
+  visit('abyss_ui');
+  const offNames = new Set(candidateScriptFiles('src/lua', 'build/lua', [], {releaseCandidate:true, qualityMaterials:false}).map(r => r.name));
+  for (const mod of stagedPageMaterialModules) assert.equal(offNames.has(mod), false, 'quality off excludes ' + mod);
+  const onNames = new Set(candidateScriptFiles('src/lua', 'build/lua', [], {releaseCandidate:true, qualityMaterials:true}).map(r => r.name));
+  for (const mod of qualityPageMaterialModules) assert.equal(onNames.has(mod), true, 'quality on includes wired ' + mod);
+  for (const mod of unwiredPageMaterialModules) assert.equal(onNames.has(mod), false, 'quality on excludes unwired ' + mod);
+  assert.equal(onNames.has('abyss_save_store'), false, 'releaseCandidate still excludes development save modules');
+  for (const [label, set] of [['qualityMaterials=false', offNames], ['qualityMaterials=true', onNames]]) {
+    const unreferenced = [...set].filter(name => !reachable.has(name));
+    assert.deepEqual(unreferenced, [], `${label} must have zero unreferenced modules`);
+  }
 });
 
 test('ordinary audio rejects extra card quality before invoking BGM', async t => {

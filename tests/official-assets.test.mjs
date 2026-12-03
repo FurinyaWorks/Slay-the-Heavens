@@ -19,7 +19,7 @@ import {buildUI,assertNativeUiCapacity} from '../scripts/build-ui.mjs';
 import {buildNativeCandidate} from '../scripts/build-native-candidate.mjs';
 import {merchantControl} from '../scripts/cinematic-ui-layout.mjs';
 import {gameBuildArgs} from '../scripts/build-game.mjs';
-import {styleEvent} from '../scripts/v25-node-layout.mjs';
+import {styleEvent,styleShop,styleCamp} from '../scripts/v25-node-layout.mjs';
 import {applyOfficialNeowLayout} from '../scripts/noncombat-neow-layout.mjs';
 import {applyOfficialNoncombatLayout} from '../scripts/noncombat-v25-layout.mjs';
 import {assertOfficialRunContracts} from '../scripts/official-run-layout.mjs';
@@ -46,8 +46,9 @@ test('official art is opt-in and preserves both legacy CLI presets and strict ca
  assert.deepEqual(officialAssetsArgs(['map.gil','--official-assets']),{args:['map.gil'],officialAssets:true});
  for(const args of [['--official-assets=false'],['--official-assets','--official-assets']])assert.throws(()=>officialAssetsArgs(args));
  assert.equal(validateOfficialAssets({officialAssets:true,releaseCandidate:true}),true);
+ assert.equal(validateOfficialAssets({officialAssets:true,artFeatures:{cards:true}}),true);
  for(const patch of [{officialAssets:1},{lightweight2d:true},{v25BattleChrome:true},{v25CardAssets:'private'},{v25UiMasks:'private'},
-  {nativeCardArt:{count:0}},{performanceArt:true},{readyCardArt:true},{componentWidgets:{}},{prepare(){}},{artFeatures:{cards:true}},
+  {nativeCardArt:{count:0}},{performanceArt:true},{readyCardArt:true},{componentWidgets:{}},{prepare(){}},
   {artFeatures:{selectionAvatar:false}},{artFeatures:{battlePortrait:false}},{artFeatures:{menuBackground:true}}]){
   assert.throws(()=>validateOfficialAssets({officialAssets:true,...patch}));
  }
@@ -83,6 +84,13 @@ test('approved pages keep live input identities while unrelated pages retain the
  const eventFacePath='/SlayTheAbyss/nodePanel/eventView/previewCard';
  const eventProjection=new Map(paths(expectedEvent,'/SlayTheAbyss/nodePanel').filter(([path])=>
   path!==eventFacePath&&!path.startsWith(eventFacePath+'/')));
+ const expectedShop=structuredClone(child(child(layout,'nodePanel'),'shopView'));
+ styleShop(expectedShop,theme);
+ const shopCardChild=/^\/SlayTheAbyss\/nodePanel\/shopView\/card\d+\//;
+ const shopProjection=new Map(paths(expectedShop,'/SlayTheAbyss/nodePanel').filter(([path])=>!shopCardChild.test(path)));
+ const expectedCamp=structuredClone(child(child(layout,'nodePanel'),'campView'));
+ styleCamp(expectedCamp,theme);
+ const campProjection=new Map(paths(expectedCamp,'/SlayTheAbyss/nodePanel'));
  const expectedChoice=experimentalCharacterControls(theme).find(node=>node.name==='choicePanel');
  const choiceProjection=new Map(paths(expectedChoice,'/SlayTheAbyss'));
  const choicePath=path=>path.replace(/^(\/SlayTheAbyss\/choicePanel\/)card([12])(?=\/|$)/,'$1option$2');
@@ -153,6 +161,19 @@ test('approved pages keep live input identities while unrelated pages retain the
    }
    if(eventProjection.has(path)){
     assert.deepEqual(node,eventProjection.get(path),path+' shared event projection');continue;
+   }
+   if(shopProjection.has(path)||campProjection.has(path)){
+    const expected=(shopProjection.has(path)?shopProjection:campProjection).get(path);
+    assert.equal(node.kind,before.kind,path+' shared room semantic control kind');
+    for(const key of ['position','size','visible','scale','rotation','states','focusable','interactable','raycastTarget'])
+     assert.deepEqual(node[key],expected[key],path+' shared room '+key);
+    if(node.text){
+     const actualText={...node.text},expectedText={...expected.text};
+     delete actualText.colour;delete expectedText.colour;
+     if(expectedText.autoSize&&expectedText.minFontSize*1.45+4>expected.size?.[1])expectedText.minFontSize=theme.font.minimum;
+     assert.deepEqual(actualText,expectedText,path+' shared room text');
+    }
+    continue;
    }
    if(choiceProjection.has(choicePath(path))){
     const expected=choiceProjection.get(choicePath(path));
@@ -260,6 +281,11 @@ test('approved pages keep live input identities while unrelated pages retain the
    }
    if(eventProjection.has(path)){
     assert.deepEqual(node,eventProjection.get(path),path+' shared event projection');continue;
+   }
+   if(shopProjection.has(path)||campProjection.has(path)){
+    const expected=(shopProjection.has(path)?shopProjection:campProjection).get(path);
+    for(const key of Object.keys(before))assert.deepEqual(node[key],key==='size'&&cardHosts.has(node)?theme.layout.card.size:expected[key],path+' shared room '+key);
+    continue;
    }
    if(merchant.has(path)){
     assert.deepEqual(node,merchant.get(path),path+' shared merchant projection');continue;
@@ -426,6 +452,8 @@ test('scene and button substitutions preserve semantic icons and all four native
  const before=new Map(paths(layout).filter(([,node])=>node.kind==='image').map(([path,node])=>[path,node.image]));
  const replacements=new Map([
   ['/SlayTheAbyss/nodePanel/eventView/art',theme.icon.eventArt.default],
+  ['/SlayTheAbyss/nodePanel/campView/rest/icon',102012],
+  ['/SlayTheAbyss/nodePanel/campView/forge/icon',102012],
   ['/SlayTheAbyss/battlePanel/topBar/battleRoute/icon',theme.icon.map],
   ['/SlayTheAbyss/mapPanel/mapRoute/icon',theme.icon.map],
   ['/SlayTheAbyss/nodePanel/runRoute/icon',theme.icon.map],
@@ -456,8 +484,8 @@ test('scene and button substitutions preserve semantic icons and all four native
   assert.equal(theme.cardSkin.text.body,nativeTheme.officialAssets.cardInk);assert.equal(nativeTheme.cardSkin.text.body,undefined);
  const removal=child(child(child(layout,'nodePanel'),'shopView'),'removal');
  const description=child(removal,'description');
- assert.equal(description.text.fontSize,20);assert.equal(description.text.minFontSize,nativeTheme.font.minimum);
- assert.equal(description.text.autoSize,true);assert.deepEqual(description.size,[104,64]);
+ assert.equal(description.text.fontSize,14);assert.equal(description.text.minFontSize,14);
+ assert.equal(description.text.autoSize,true);assert.deepEqual(description.size,[135,32]);
 });
 
 test('official selection keeps its approved 1600 background while battle and opt-out retain their explicit sources',t=>{

@@ -46,8 +46,9 @@ export const generatedRuntimeModules = {
   [artFeatureModule]:'scripts/build-ui.mjs', [backgroundModule]:'scripts/build-ui.mjs', [portraitModule]:'scripts/build-ui.mjs', abyss_ready_card_binding:'scripts/build-ui.mjs', abyss_ready_card_assets:'scripts/build-ui.mjs',
   abyss_monster_actor_binding:'scripts/build-ui.mjs', abyss_monster_art_data:'scripts/build-ui.mjs', abyss_presentation:'scripts/build-ui.mjs', abyss_map_layout:'scripts/build-ui.mjs', abyss_narrative:'scripts/build-ui.mjs',
 };
-export function sourceInputs(root,{artFeatures,nativeCardArt,readyCardArt,lightweight2d=false,v25CardAssets,v25UiMasks,toolchainIdentity,refinedReleaseMonsterArt=false}={}) {
+export function sourceInputs(root,{artFeatures,nativeCardArt,readyCardArt,lightweight2d=false,v25CardAssets,v25UiMasks,toolchainIdentity,refinedReleaseMonsterArt=false,officialAssets=false}={}) {
   const flags=resolveArtFeatures({artFeatures,nativeCardArt,readyCardArt});
+  const portraitFlags=officialAssets?{...flags,cards:false}:flags;
   const staticOptions=nativeCardArt?.count>0?{registry:nativeCardArt.registry,hosts:Array.from({length:nativeCardArt.count},(_,i)=>`battlePanel/card${i+1}`)}:nativeCardArt;
   const staticInputs=flags.cards&&staticOptions?prepareNativeCardArt(staticOptions,{root}).inputPaths.map(path=>relative(root,path).replaceAll('\\','/')):[];
   const files=[];
@@ -63,7 +64,7 @@ export function sourceInputs(root,{artFeatures,nativeCardArt,readyCardArt,lightw
     try{walk(dir);}catch(error){if(error.code!=='ENOENT')throw error;}
   }
   for(const file of ['package.json','package-lock.json','CHANGELOG.md','.release-please-manifest.json',
-    'release-please-config.json','tools/render_traveler_cards.py','config/architecture.json', ...(flags.menuBackground?backgroundInputs:[]), ...(flags.cards&&!nativeCardArt?readyArtSourceInputs(root):[]),...portraitSourceInputs(flags),...(flags.selectionAvatar||flags.cards||flags.menuBackground?[lowpolySelectPath]:[]),...staticInputs]) {
+    'release-please-config.json','tools/render_traveler_cards.py','config/architecture.json', ...(flags.menuBackground?backgroundInputs:[]), ...(flags.cards&&!nativeCardArt?readyArtSourceInputs(root,{officialAssets,includeDefect:officialAssets}):[]),...portraitSourceInputs(portraitFlags),...(portraitFlags.selectionAvatar||portraitFlags.cards||portraitFlags.menuBackground?[lowpolySelectPath]:[]),...staticInputs]) {
     try { fileRecord(join(root,file)); files.push(file); } catch(error) { if(error.code!=='ENOENT')throw error; }
   }
   if(flags.monsters&&!refinedReleaseMonsterArt){
@@ -104,7 +105,7 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
   releaseCandidate=false,workKey='alpha-test',nativeCardArt,readyCardArt,artFeatures,lightweight2d=false,legacyCardFrames=false,nativePageLifecycle=false,v25BattleChrome=false,v25CardAssets,v25UiMasks,toolchainIdentity,componentWidgets,officialAssets=false,refinedReleaseMonsterArt=false,qualityMaterials=false}={}) {
   validateQualityMaterials({qualityMaterials, releaseCandidate, officialAssets, nativePageLifecycle, refinedReleaseMonsterArt});
   validateOfficialAssets({officialAssets,releaseCandidate,lightweight2d,v25BattleChrome,v25CardAssets,v25UiMasks,nativeCardArt,readyCardArt,artFeatures,componentWidgets,prepare,refinedReleaseMonsterArt});
-  if(officialAssets)artFeatures={...officialAssetFlagsFor({refinedReleaseMonsterArt})};
+  if(officialAssets)artFeatures={...officialAssetFlagsFor({refinedReleaseMonsterArt,cards:artFeatures?.cards===true})};
   validateV25Chrome({v25BattleChrome,lightweight2d,releaseCandidate,v25CardAssets,v25UiMasks});
   if(v25BattleChrome&&prepare)throw Error('V25 battle chrome requires the actual UI builder');
   validateUiProfileOptions({nativePageLifecycle,lightweight2d,releaseCandidate,v25BattleChrome,officialAssets});
@@ -139,7 +140,7 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
   const buildId=randomUUID(),workspace=join(outputRoot,buildId); mkdirSync(workspace); inside(root,workspace);
   const generated=join(workspace,'generated'),payload=join(workspace,'payload'); mkdirSync(generated);mkdirSync(payload);
   if(toolchainIdentity)toolchainIdentity=structuredClone(toolchainIdentity);
-  const inputOptions={artFeatures:flags,nativeCardArt,readyCardArt,lightweight2d,v25CardAssets,v25UiMasks,toolchainIdentity,refinedReleaseMonsterArt};
+  const inputOptions={artFeatures:flags,nativeCardArt,readyCardArt,lightweight2d,v25CardAssets,v25UiMasks,toolchainIdentity,refinedReleaseMonsterArt,officialAssets};
   const inputs=sourceInputs(root,inputOptions),digest=payloadDigest(inputs);
   assertV25CardPreparation(v25Cards,inputs);
   assertV25UiMaskPreparation(v25Masks,inputs);
@@ -193,7 +194,7 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
     assertV25CardPreparation(v25Cards,inputs,templates);
     assertV25UiMaskPreparation(v25Masks,inputs,templates);
     layout.controls.forEach(checkTree);templates.forEach(checkTree);
-    const modules=new Map(candidateScriptFiles(join(root,'src/lua'),generated,Object.keys(generatedModules),{releaseCandidate})
+    const modules=new Map(candidateScriptFiles(join(root,'src/lua'),generated,Object.keys(generatedModules),{releaseCandidate,qualityMaterials})
       .map(({name,sourceFile})=>[name,sourceFile]));
     if(!modules.has('abyss_ui'))throw new Error('Missing entry module abyss_ui');
     const dynamicCards=flags.cards&&!art,portraits=flags.selectionAvatar||flags.battlePortrait;
@@ -335,23 +336,30 @@ export async function buildNativeCandidate({baseMap,output='build/candidates',ro
         containerTemplateIndex:readyTemplates.group?.templateIndex};
     }
     if(flags.menuBackground&&!receipt.officialBackground)throw Error('Official background runtime has no bound template');
+    const portraitFlags=officialAssets?{...flags,cards:false}:flags;
     if(readyTemplates.image||readyTemplates.group){
       if(dynamicCards){
         if(!modules.has('abyss_ready_card_binding'))throw Error('Ready card art templates lack binding module');
-        bindReadyArtTemplates(generated,readyTemplates,{enabled:true});
+        if(officialAssets){
+          if(!readyTemplates.half?.templateIndex)throw Error('Official transparent card icons require half-triangle template binding');
+          bindReadyArtTemplates(generated,{image:readyTemplates.image,group:readyTemplates.group,half:readyTemplates.half},{enabled:true,requireHalf:true});
+        }else{
+          bindReadyArtTemplates(generated,readyTemplates,{enabled:true});
+        }
         receipt.readyCardArt={...readyArtRuntimeInventory(generated),imageTemplateIndex:readyTemplates.image.templateIndex,containerTemplateIndex:readyTemplates.group.templateIndex,
-          enabled:true,inputs:readyArtSourceInputs(root).map(path=>fileRecord(join(root,path),root))};
+          ...(officialAssets?{halfImageTemplateIndex:readyTemplates.half.templateIndex}:{}),
+          enabled:true,inputs:readyArtSourceInputs(root,{officialAssets,includeDefect:officialAssets}).map(path=>fileRecord(join(root,path),root))};
       }
-      if(portraits||flags.cards||flags.menuBackground){
+      if(portraits||portraitFlags.cards||flags.menuBackground){
         if(!modules.has(portraitModule))throw Error('Portrait templates lack runtime module');
         if(officialAssets&&flags.selectionAvatar&&!readyTemplates.half?.templateIndex)throw Error('Selection half-triangle template has no binding');
-        bindPortraitTemplates(generated,{image:readyTemplates.image,container:readyTemplates.group,half:readyTemplates.half},{root,...flags,v25BattleChrome,officialAssets});
+        bindPortraitTemplates(generated,{image:readyTemplates.image,container:readyTemplates.group,half:readyTemplates.half},{root,...portraitFlags,v25BattleChrome,officialAssets});
         receipt.officialPortraits={...portraitRuntimeInventory(generated),imageTemplateIndex:readyTemplates.image.templateIndex,containerTemplateIndex:readyTemplates.group.templateIndex,
           ...(readyTemplates.half?{selectionHalfImageTemplateIndex:readyTemplates.half.templateIndex}:{}),
-          inputs:portraitRuntimeInputs(flags).map(path=>fileRecord(join(root,path),root))};
+          inputs:portraitRuntimeInputs(portraitFlags).map(path=>fileRecord(join(root,path),root))};
       }
     }
-    if((portraits||flags.cards||flags.menuBackground)&&!receipt.officialPortraits)throw Error('Portrait runtime has no bound templates');
+    if((portraits||portraitFlags.cards||flags.menuBackground)&&!receipt.officialPortraits)throw Error('Portrait runtime has no bound templates');
     const templateIndexByDefinition=refinedTiers?Object.fromEntries(Object.entries(refinedTiers.templateByDefinition).map(([definition,name])=>[definition,monsterTierResults[name]?.templateIndex])):undefined;
     bindMonsterActorTemplates(generated,{actor:monsterTemplate,group:readyTemplates.group,power:monsterPowerTemplate,templateIndexByDefinition});
     receipt.monsterActors={...monsterActorInventory(templates.find(t=>t.name===monsterActorTemplateName)),

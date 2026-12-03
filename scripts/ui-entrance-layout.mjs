@@ -26,11 +26,13 @@ function selectionLayers(stage, theme, slots) {
   });
   child(character, 'confirm').visible = false;
   child(character, 'cancel').visible = false;
-  const nativeArtwork = child(character, 'lumineSelectionBackground');
-  if (nativeArtwork) nativeArtwork.children.push({
-    name: 'figure', kind: 'container', position: [0, 0], size: [...theme.canvas.base],
-    visible: false, children: [],
-  });
+  for (const hostName of ['lumineSelectionBackground', 'ineffaSelectionForeground']) {
+    const nativeArtwork = child(character, hostName);
+    if (nativeArtwork && !child(nativeArtwork, 'figure')) nativeArtwork.children.push({
+      name: 'figure', kind: 'container', position: [0, 0], size: [...theme.canvas.base],
+      visible: false, children: [],
+    });
+  }
   const selectionBackground = child(character, 'v25Background');
   if (child(selectionBackground ?? {}, 'landscape')) selectionBackground.children.push({
     name: 'selectionShade', kind: 'image', position: [0, 0], size: [...theme.canvas.base],
@@ -38,7 +40,8 @@ function selectionLayers(stage, theme, slots) {
   });
 }
 
-export function attachEntranceLayers(stage, theme, singleCharacter) {
+export function attachEntranceLayers(stage, theme, slots = 8) {
   shopLayers(child(stage, 'nodePanel'), theme);
-  selectionLayers(stage, theme, singleCharacter ? 1 : 8);
+  const count = typeof slots === 'boolean' ? (slots ? 2 : 8) : Math.max(2, slots);
+  selectionLayers(stage, theme, count);
 }

@@ -418,15 +418,82 @@ function M.installCharacters(self,characterPanel,clickEvent,bindCommand)
             return self:openStarterDeck()
         end,function()return self.characterSelection.info~=nil and not self.characterSelection.deckOpen end)
     end
+    local officialRoster=Theme.presentationProfile=='official-assets-first' and characterPanel:GetChild('v25Roster')~=nil
     for i,id in ipairs(CharacterSelect.characters)do
         local box=characterPanel:GetChild(i==5 and 'traveler' or 'character'..i)
-        bindCommand(box,'character_'..i,function()return self:selectCharacter(id)end,
-            function()return self.characterSelection:allowsCharacter(id)end)
+        bindCommand(box,'character_'..i,function()
+            if officialRoster and id=='traveler' and self.characterSelection:allowsElement('ironclad') then
+                if self.characterSelection.character~='traveler' then
+                    if not self.characterOpen or self.starting or self.disabled then return false end
+                    local prev=self.characterSelection.element
+                    self.characterSelection.element='ironclad'
+                    local ok,reason=self:selectCharacter('traveler')
+                    if not ok then self.characterSelection.element=prev end
+                    return ok,reason
+                end
+                return self:selectElement('ironclad')
+            end
+            return self:selectCharacter(id)
+        end,function()return self.characterSelection:allowsCharacter(id)end)
     end
     for i,id in ipairs(CharacterSelect.elements)do
         bindCommand(characterPanel:GetChild('elements'):GetChild('element'..i),'character_element'..i,
-            function()return self:selectElement(id)end,function()return self.characterSelection.character=='traveler'
-                and self.characterSelection:allowsElement(id)end)
+            function()
+                if officialRoster and id=='defect' and self.characterSelection.character~='traveler' then
+                    if not self.characterOpen or self.starting or self.disabled then return false end
+                    if not self.characterSelection:allowsElement('defect') then return false,'competition_character_unavailable' end
+                    local prev=self.characterSelection.element
+                    self.characterSelection.element='defect'
+                    local ok,reason=self:selectCharacter('traveler')
+                    if not ok then self.characterSelection.element=prev end
+                    return ok,reason
+                end
+                return self:selectElement(id)
+            end,function()
+                local travelerReady=self.characterSelection.character=='traveler'
+                    or (officialRoster and id=='defect' and self.characterSelection:allowsCharacter('traveler'))
+                return travelerReady and self.characterSelection:allowsElement(id)
+            end)
+    end
+    function self:stepAscension(delta)
+        if not self.characterOpen or self.starting or self.disabled or not self.characterSelection.info then return false end
+        local level=self.characterSelection:stepAscension(delta)
+        self:refresh()
+        return level
+    end
+    function self:setPlayerSeed(raw)
+        if not self.characterOpen or self.starting or self.disabled then return false,'character_choice_unavailable' end
+        local ok,reason=self.characterSelection:setPlayerSeed(raw)
+        if ok then self:refresh() end
+        return ok,reason
+    end
+    function self:clearPlayerSeed()
+        if not self.characterOpen or self.starting or self.disabled then return false end
+        local ok=self.characterSelection:clearPlayerSeed()
+        if ok then self:refresh() end
+        return ok
+    end
+    local asc=characterPanel:GetChild('ascensionControl')
+    if asc then
+        bindCommand(asc:GetChild('ascensionPrev'),'character_ascension_prev',function()
+            return self:stepAscension(-1)~=false
+        end,function()
+            return self.characterSelection.info~=nil and (self.characterSelection.ascension or 0)>0
+        end)
+        bindCommand(asc:GetChild('ascensionNext'),'character_ascension_next',function()
+            return self:stepAscension(1)~=false
+        end,function()
+            local unlocked=self.characterSelection.unlockedAscension and self.characterSelection:unlockedAscension() or 0
+            return self.characterSelection.info~=nil and (self.characterSelection.ascension or 0)<unlocked
+        end)
+    end
+    local seed=characterPanel:GetChild('seedControl')
+    if seed then
+        bindCommand(seed:GetChild('seedClear'),'character_seed_clear',function()
+            return self:clearPlayerSeed()
+        end,function()
+            return self.characterSelection.playerSeed~=nil
+        end)
     end
 end
 

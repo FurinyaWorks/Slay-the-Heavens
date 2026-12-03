@@ -42,7 +42,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   for (const path of paths) assert.ok(children(mount(disabled.layout, path)).length, path.join('/'));
   assert.deepEqual(pageMaterialNames(disabled.templates), []);
   assert.equal(disabled.templates.length, 16);
-  assert.equal(enabled.templates.length, 78);
+  assert.equal(enabled.templates.length, 79);
   const indices = Object.fromEntries(enabled.templates.map((part, i) => [part.name, i + 1]));
   const occupied = Object.values(indices);
   const binding = bindPageMaterials(indices, occupied, enabled.templates);
@@ -52,6 +52,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),
     /Invalid native page material binding AbyssRewardGoldBag/);
   const staticControls = [disabled, enabled].map(build => count(build.layout) - 1);
-  assert.deepEqual(staticControls, [26153, 12349]);
+  assert.deepEqual(staticControls, [26930, 12728]);
+  assert.ok(staticControls[0] - staticControls[1] > 13000, 'quality materials must trim over 13,000 permanent controls');
   t.diagnostic(`Static game controls ${staticControls.join(' → ')}. Standalone battle controls ${[disabled, enabled].map(build => count(build.battle) - 1).join(' → ')}.`);
 });

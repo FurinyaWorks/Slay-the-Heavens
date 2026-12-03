@@ -4,7 +4,7 @@ import {applyOfficialNoncombatLayout} from './noncombat-v25-layout.mjs';
 import {applyOfficialNeowLayout} from './noncombat-neow-layout.mjs';
 import {applyV25MapLayout} from './v25-map-layout.mjs';
 import {applyOfficialMapReturnControls} from './official-map-return-controls.mjs';
-import {applyV25RewardLayout,styleMerchant,styleEvent} from './v25-node-layout.mjs';
+import {applyV25RewardLayout,styleMerchant,styleEvent,styleShop,styleCamp} from './v25-node-layout.mjs';
 import {officialRunChrome} from './official-battle-hud.mjs';
 import {roundedButtonMaterial,roundedActionStates,roundedFramedButton,roundedPresetButton} from './native-rounded-button.mjs';
 import {monsterActorTierNames,monsterActorTemplateName} from './monster-art.mjs';
@@ -123,13 +123,11 @@ export function composeOfficialRun(tree,theme){
   applyOfficialNoncombatLayout(tree,theme);
   styleEvent(required(child(stage(tree),'nodePanel'),'eventView'),theme);
   applyOfficialNeowLayout(tree,theme);
-  const node=child(stage(tree),'nodePanel'),shop=child(node,'shopView');
+  const node=child(stage(tree),'nodePanel'),shop=required(node,'shopView');
   const merchant=required(node,'merchant');
   styleMerchant(merchant,theme);
-  theme.layout.nativeNode.shop.columns.forEach((x,i)=>{
-   required(shop,'card'+(i+1)).position[0]=x;
-   required(shop,'price'+(i+1)).position[0]=x;
-  });
+  styleShop(shop,theme);
+  styleCamp(required(node,'campView'),theme);
   applyV25MapLayout(tree,theme);
   applyOfficialMapReturnControls(required(stage(tree),'mapPanel'),required(stage(tree),'combatRewards'),theme);
   roundRunActions(stage(tree),theme);

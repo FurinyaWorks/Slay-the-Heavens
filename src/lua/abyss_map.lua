@@ -165,9 +165,18 @@ local function index(map)
     local result = {}; for _, node in ipairs(map.nodes) do result[node.id] = node end; return result
 end
 
-function M.available(map,winged)
+local function portalEligible(map,portal)
+    return portal==true and map.act==3 and map.floor>=(map.firstFloor or 1)
+        and map.floor<(map.terminalFloor or 17)-1 and map.portalJump==nil
+end
+
+function M.available(map,winged,portal)
     if map.floor == (map.terminalFloor or 17) then return {} end
     local nodes, result = index(map), {}
+    if portalEligible(map,portal) then
+        local boss=nodes[id((map.terminalFloor or 17)-1,4)]
+        return boss and {copy(boss)} or {}
+    end
     if map.floor == (map.firstFloor or 1)-1 then
         for _, node in ipairs(map.nodes) do if node.floor == (map.firstFloor or 1) then result[#result + 1] = copy(node) end end
     else
@@ -180,17 +189,22 @@ function M.available(map,winged)
     return result
 end
 
-function M.choose(map, nodeId,winged)
+function M.choose(map, nodeId,winged,portal)
     if map.floor == (map.terminalFloor or 17) then return false, "map_complete" end
     if type(nodeId) ~= "string" or not index(map)[nodeId] then return false, "invalid_node" end
     local connected=false
     for _,node in ipairs(M.available(map))do if node.id==nodeId then connected=true end end
-    for _, node in ipairs(M.available(map,winged)) do
+    local usePortal=portalEligible(map,portal)
+    for _, node in ipairs(M.available(map,winged,portal)) do
         if node.id == nodeId then
             if not connected then
-                map.wingedJumps=map.wingedJumps or {}
-                if #map.wingedJumps>=3 then return false,'winged_travel_exhausted'end
-                map.wingedJumps[#map.wingedJumps+1]=#map.path+1
+                if usePortal then
+                    map.portalJump=#map.path+1
+                else
+                    map.wingedJumps=map.wingedJumps or {}
+                    if #map.wingedJumps>=3 then return false,'winged_travel_exhausted'end
+                    map.wingedJumps[#map.wingedJumps+1]=#map.path+1
+                end
             end
             map.floor, map.currentNodeId = node.floor, node.id
             map.path[#map.path + 1] = node.id
@@ -254,9 +268,9 @@ local function prepareEmerald(map,nodeId)
         nodeId=nodeId,beforeRng=copy(map.mapRng),afterRng=copy(after),effect=effect},after
 end
 
-function M.prepareEmeraldBoost(map,nodeId,winged)
+function M.prepareEmeraldBoost(map,nodeId,winged,portal)
     if not emeraldNode(map,nodeId) then return nil,nil,'invalid_emerald_map_owner' end
-    local ok,available=pcall(M.available,map,winged)
+    local ok,available=pcall(M.available,map,winged,portal)
     if ok then
         for _,node in ipairs(available)do if node.id==nodeId then return prepareEmerald(map,nodeId) end end
     end
@@ -276,10 +290,10 @@ end
 
 function M.snapshot(map) return copy(map) end
 
-function M.view(map,winged)
+function M.view(map,winged,portal)
     local view, visited, available = copy(map), {}, {}
     for _, nodeId in ipairs(map.path) do visited[nodeId] = true end
-    for _, node in ipairs(M.available(map,winged)) do available[node.id] = true end
+    for _, node in ipairs(M.available(map,winged,portal)) do available[node.id] = true end
     for _, node in ipairs(view.nodes) do
         node.visited, node.available = visited[node.id] == true, available[node.id] == true
     end
@@ -350,13 +364,22 @@ function M.restore(data, snapshot, trustedContext)
             jumps[step]=true
         end
     end
+    local portalJump=snapshot.portalJump
+    if portalJump~=nil then
+        if snapshot.version~=4 or snapshot.act~=3 or not integer(portalJump)
+            or portalJump<2 or portalJump>#snapshot.path
+            or jumps[portalJump] or snapshot.path[portalJump]~=id((map.terminalFloor or 17)-1,4) then
+            return nil,'invalid_portal_path'
+        end
+    end
     for step, nodeId in ipairs(snapshot.path) do
+        local isPortal=portalJump==step
         local boost
         if map.emeraldSelection and nodeId==map.emeraldSelection.nodeId then
-            boost=M.prepareEmeraldBoost(map,nodeId,jumps[step])
+            boost=M.prepareEmeraldBoost(map,nodeId,jumps[step],isPortal)
             if not boost then return nil,'invalid_emerald_path' end
         end
-        if type(nodeId) ~= "string" or not M.choose(map, nodeId,jumps[step]) then return nil, "invalid_path" end
+        if type(nodeId) ~= "string" or not M.choose(map, nodeId,jumps[step],isPortal) then return nil, "invalid_path" end
         if boost and not M.commitEmeraldBoost(map,nodeId,boost) then return nil,'invalid_emerald_path' end
     end
     if not equal(snapshot, map) then return nil, "invalid_snapshot" end

@@ -52,8 +52,6 @@ local function makeHost(seed)
         imageSource = 'static',
         color = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end,
         readNeowHistory = forbiddenHistory,
-        readEndingHistory = forbiddenHistory,
-        writeEndingHistory = forbiddenHistory,
         settle = function(victory)
             signals[#signals + 1] = victory and 'ABYSS_WIN' or 'ABYSS_LOSE'
             return true
@@ -210,8 +208,7 @@ check('end-to-end 3-act continuous adventure reaches 51/51 normal_victory for BO
 
         local run = host.run
         assert(run.campaignProfile == 'release-three-act' and run.act == 1)
-        assert(run.endingHistory.source == 'release-three-act-disabled')
-        assert(run.endingHistory.readStatus == 'disabled' and run.endingHistory.persistence == 'disabled')
+        assert(run.endingHistory.readStatus ~= 'disabled')
         assert(run.endingUnlocked == false and not host.map.emeraldSelection and historyCalls() == 0)
 
         -- Act 1: floor 1 combat -> Act 1 Boss (16) -> Boss Treasure (17) -> Act 2
@@ -266,8 +263,10 @@ check('release-three-act defeat displays / 51 denominator and keeps Act 4 locked
 
     -- Injected endingUnlocked + all 3 keys still resolve floor 51 to normal_victory and block Act 4
     local run = Run.new(Data, '42', { experimental = true, campaign = true, campaignProfile = 'release-three-act', character = 'defect' })
-    local history = EndingHistory.begin(EndingHistory.new(), run, { seedSet = false, isDailyRun = false, isTrial = false })
-    assert(history.unlocked == false and history.readStatus == 'disabled' and history.persistence == 'disabled')
+    local history = EndingHistory.begin(EndingHistory.new({
+        read = function() return { version = 1, wins = { ironclad = true, silent = true, defect = true } } end,
+    }), run, { seedSet = false, isDailyRun = false, isTrial = false })
+    assert(history.unlocked == false and history.readStatus == 'loaded', 'release-three-act keeps Act 4 locked even with all 3 wins')
     run.act = 3
     run.encounters = Encounters.new(run.runSeed, 3)
     run.endingUnlocked = true

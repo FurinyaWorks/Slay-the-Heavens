@@ -134,7 +134,7 @@ function framedSkin(box,kind='teal'){
  box.children.splice(7,0,chrome);if(parts(box).some(n=>n.name==='label'))type(must(box,'label'),kind==='flag'?25:22,'#F4DE8E');
 }
 
-function styleShop(panel,theme){
+export function styleShop(panel,theme){
  const l=theme.layout.nativeNode.shop;
  for(let i=1;i<=7;i++){
   const card=must(panel,'card'+i);card.position=[l.columns[i-1],l.cardRows[i-1]];
@@ -146,6 +146,7 @@ function styleShop(panel,theme){
   n.children.push(group('v25BareGoods',[],[0,0],[1,1]),image('v25GoodsFocus',0,8,74,74,theme.image.glowWide,'#D4BD83',{visible:false,opacity:.35}));
   must(n,'border').visible=false;must(n,'icon').position=[0,8];must(n,'icon').size=[42,48];must(n,'icon').colour='#D5DDD0';
   if(category==='relic')must(n,'disc').visible=false;
+  const veil=must(n,'veil');veil.visible=false;veil.opacity=0;veil.size=[...entry.size];
   const name=must(n,'name');name.visible=false;
   for(const state of ['normal','hover','pressed','disabled','selected'])must(n,state).visible=false;
   const price=must(panel,category+'Price'+i);price.position=[entry.columns[i-1],entry.priceY];type(must(price,'value'),17,'#F2EEE2');must(price,'coin').size=[10,10];
@@ -161,7 +162,7 @@ function styleShop(panel,theme){
  setRect(must(panel,'removalPrice'),[l.removal[0],l.removalPriceY,100,40]);
 }
 
-function styleCamp(panel,theme){
+export function styleCamp(panel,theme){
  panel.children.unshift(campScene(theme),text('v25CampTitle',4,224,600,62,'嗯……',31,'#EEEADD'));must(panel,'medallion').visible=false;
  for(const [i,name]of ['rest','forge'].entries()){
   const n=must(panel,name);setRect(n,[...theme.layout.nativeNode.camp.tiles[i],150,210]);must(n,'hit').size=[150,210];

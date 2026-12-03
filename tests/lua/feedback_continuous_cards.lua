@@ -79,7 +79,15 @@ test("the next card keeps a previous target's nonblocking VFX without replaying 
     assert(effect.age == age, "starting the next batch must not rewind a VFX clock")
     host:update(0.01)
     assert(effect.age > age, "the existing VFX continues while the next card is playing")
-    assert(monsterControl(panel,"enemy1"):GetChild("floating").visible)
+    local floating = monsterControl(panel,"enemy1"):GetChild("floating")
+    if effect.pooled then
+        local layer = panel:GetChild("feedback"):GetChild("vfxLayer")
+        local number = layer:GetChild("vfxNumbers"):GetChild("num1")
+        assert(layer.visible and layer.activeInHierarchy and number.visible and number.activeInHierarchy and not floating.visible,
+            "pooled damage number must stay visible while legacy floating stays hidden")
+    else
+        assert(floating.visible)
+    end
     assert(count(sounds, "hit") == 1, "retaining an effect must not replay its audio")
     release(host)
     local committed = F.Combat.copy(battle)

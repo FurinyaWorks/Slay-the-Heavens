@@ -173,13 +173,16 @@ local function traceEntry(phase,requestId,detail)
     print(string.format('ABYSS_ROOM_ENTRY phase=%s request=%s lua_clock_ms=%.3f detail=%s',
         phase,tostring(requestId),os.clock()*1000,tostring(detail or '')))
 end
+local function defaultQualityTier()
+    return mobileCanvas() and 'B' or 'A'
+end
 local function mountCardQuality(stage,destroy)
     local binding=require('abyss_card_quality_binding')
     if binding.enabled==false or not binding.tiers then return end
     local instantiate=componentBridge and componentBridge.instantiateBusiness or game.InstantiateClientUIControl
     return require('abyss_card_quality_factory').new(stage,instantiate,destroy,binding,function(owner)
         qualityFactory=owner
-    end)
+    end,defaultQualityTier())
 end
 local function mountPageMaterials(stage,theme,instantiate,destroy)
     if not theme.qualityMaterials then return end
@@ -295,13 +298,15 @@ function OnStart()
             cardArt = optionalArt('cards', function()
                 local binding = require("abyss_ready_card_binding")
                 if type(binding)~='table' or binding.enabled~=true
-                    or not boundIndex(binding.imageTemplateIndex) or not boundIndex(binding.containerTemplateIndex) then return nil end
+                    or not boundIndex(binding.imageTemplateIndex) or not boundIndex(binding.containerTemplateIndex)
+                    or (binding.halfImageTemplateIndex~=nil and not boundIndex(binding.halfImageTemplateIndex)) then return nil end
                 local assets = require("abyss_ready_card_assets")
                 local runtime = require("abyss_card_art_runtime")
                 -- Validate/bind first, so missing payload cannot enable creation.
                 require("abyss_card_display").bindNativeAssets(Presentation, assets)
                 runtime.configure({instantiate=game.InstantiateClientUIControl,destroy=game.DestroyClientUIControl,
-                    imageTemplateIndex=binding.imageTemplateIndex,containerTemplateIndex=binding.containerTemplateIndex})
+                    imageTemplateIndex=binding.imageTemplateIndex,containerTemplateIndex=binding.containerTemplateIndex,
+                    halfImageTemplateIndex=binding.halfImageTemplateIndex})
                 return runtime
             end)
         end
@@ -326,7 +331,7 @@ function OnStart()
         qualityFactory=mountCardQuality(stage,actorDestroy)
         mountPageMaterials(stage,Theme,actorInstantiate,actorDestroy)
         local platform =
-            { background = background, portraits = portraits, cardArt = cardArt, music = music, prologue = true, campaign = true, campaignProfile = "competition-two-act",
+            { background = background, portraits = portraits, cardArt = cardArt, music = music, prologue = true, campaign = true, campaignProfile = "release-three-act",
               visualQualityFactory=qualityFactory,
               nativePageLifecycle = nativePageLifecycle,presentationReady=presentationReady,presentationPage=presentationPage,
               entryTrace=entryTrace,

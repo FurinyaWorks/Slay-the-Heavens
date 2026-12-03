@@ -1,5 +1,6 @@
 -- Unit presentation only; status entries and all combat values come from the core.
 local Combat = require("abyss_combat")
+local Actors = require("abyss_actor")
 local Theme = require("abyss_theme")
 local LowCostArt = require("abyss_lowcost_art")
 local number = require("abyss_numbers").integer
@@ -168,6 +169,10 @@ function M.new(picture, tint, ink, statusKind)
         else
             hit:SetSizeDelta(math.min(portrait,targetWidth or portrait),portrait)
         end
+        if box.name ~= "hero" then
+            local present = Actors.isPresent(actor)
+            if hit.visible ~= present then hit:SetVisible(present) end
+        end
         box:GetChild("impact"):SetSizeDelta(portrait, portrait)
         box:GetChild("shield"):SetSizeDelta(portrait, portrait)
         box:GetChild("floating"):SetSizeDelta(width + S.xl, L.nativeText.lineHeight * 2)
@@ -191,9 +196,11 @@ function M.new(picture, tint, ink, statusKind)
         return barX,position,barWidth+padding,height
     end
     local function healthParts(box, actor, barWidth, barX, y, blocked, source)
+        local showHealth = box.name == "hero" or Actors.isPresent(actor)
         for _,name in ipairs({'hpBorder','hpTrack','hpGhost','hpFill','hp'})do
             local x,position,width,height=healthPartGeometry(name,barWidth,barX,y,source)
             local part=box:GetChild(name);part:SetAnchoredPosition(x,position);part:SetSizeDelta(width,height)
+            if box.name ~= "hero" and part.visible ~= showHealth then part:SetVisible(showHealth) end
         end
         tint(box:GetChild("hpBorder"), blocked and C.block or C.line)
         tint(box:GetChild("hpFill"), blocked and C.hpShielded or C.hp)

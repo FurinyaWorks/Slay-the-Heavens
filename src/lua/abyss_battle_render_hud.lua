@@ -165,6 +165,9 @@ function M.install(owner, _ownership, host, dependencies)
         end
         dependencies.label("piles",gold)
         dependencies.ink(dependencies.child("piles"), C.topPanelGold)
+        if owner.displayBattle and frame.battle == owner.displayBattle and host.platform.syncBattleHud then
+            host.platform.syncBattleHud(frame.run, frame.battle)
+        end
     end
     local function stanceHeading(frame)
         local player, run = frame.player, frame.run
@@ -216,7 +219,9 @@ function M.install(owner, _ownership, host, dependencies)
         -- beside the shared deck button read as a second draw pile.
         dependencies.show("exhaustIcon", frame.fighting == true and exhausted > 0)
         dependencies.show("exhaust", frame.fighting == true and exhausted > 0)
-        local value = number(battle and battle.energy or 0) .. "/" .. number(owner.data.rules.player.energyPerTurn)
+        local energyPerTurn = battle and battle.rules and battle.rules.player and battle.rules.player.energyPerTurn
+            or owner.data.rules.player.energyPerTurn
+        local value = number(battle and battle.energy or 0) .. "/" .. number(energyPerTurn)
         dependencies.label("energy", value)
         local charged = battle and battle.energy > 0
         local icon = dependencies.child("energyIcon")

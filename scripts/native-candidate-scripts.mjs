@@ -9,9 +9,12 @@ export const generatedModules = [deckBrowserBindingModule, cardQualityBindingMod
 // Legacy LCG is superseded by the StS RNG modules. Keep its source/tests;
 // check:platform-load proves no production import references this exclusion.
 export const excludedProductionModules = ['abyss_random'];
-// S1-06b will package these modules together with their runtime callers.
-export const stagedPageMaterialModules = ['abyss_material_mount', 'abyss_node_ui_materials', 'abyss_node_ui_scenery',
+// Wired page material owners referenced by abyss_ui when qualityMaterials is enabled.
+export const qualityPageMaterialModules = ['abyss_material_mount',
   'abyss_power_tip_material', 'abyss_relic_shapes', 'abyss_reward_material', 'abyss_title_material'];
+// Node room material owners remain staged until their runtime caller is wired in abyss_ui.
+export const unwiredPageMaterialModules = ['abyss_node_ui_materials', 'abyss_node_ui_scenery'];
+export const stagedPageMaterialModules = [...qualityPageMaterialModules, ...unwiredPageMaterialModules];
 
 const developmentSaveModules = ['abyss_run_codec', 'abyss_save_store', 'abyss_save_wire'];
 
@@ -25,8 +28,12 @@ export function nativeUiVariables() {
 }
 
 export function candidateScriptFiles(sourceDirectory = 'src/lua', generatedDirectory = 'build/lua', generated = generatedModules,
-  {releaseCandidate = false} = {}) {
-  const excluded = [...excludedProductionModules, ...stagedPageMaterialModules];
+  {releaseCandidate = false, qualityMaterials = false} = {}) {
+  const excluded = [
+    ...excludedProductionModules,
+    ...unwiredPageMaterialModules,
+    ...(qualityMaterials === true ? [] : qualityPageMaterialModules),
+  ];
   if (releaseCandidate) excluded.push(...developmentSaveModules);
   const files = readdirSync(sourceDirectory, { withFileTypes: true })
     .filter(entry => entry.isFile() && entry.name.endsWith('.lua') && !excluded.includes(basename(entry.name, '.lua')))

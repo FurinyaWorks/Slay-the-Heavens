@@ -2,6 +2,7 @@ local F=dofile('tests/lua/support/act3_winding_fixture.lua')
 local Run,Map,Nodes,C,P,Q,R,D,eq=F.Run,F.Map,F.Nodes,F.C,F.P,F.Q,F.R,F.D,F.eq
 local r=Run.new(D,'11',{experimental=true,campaign=true});local m=Map.generate(D,'11',3)
 r.act,r.floor=3,34;r.encounters=Q.new(r.runSeed,3);r.unknown.pools=P.new('full',false,3)
+r.relics[#r.relics+1]='golden_idol'
 local original=C.copy(r.unknown.pools);local first=Map.available(m)[1]
 for _,n in ipairs(m.nodes)do if n.id==first.id then n.type='event';n.eventId=nil end end
 assert(Nodes.enter(r,m,first.id));eq(r.nodeFlow.event.id,'winding_halls');eq(r.nodeFlow.event.originalId,'Winding Halls')

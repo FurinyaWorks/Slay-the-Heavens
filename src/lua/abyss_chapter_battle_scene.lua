@@ -48,8 +48,11 @@ local function resolveRows(data, key)
         return data.rows and (data.rows.act2_collector or data.rows[3]), 'act2_collector'
     end
     if type(key) == 'number' and key >= 3 then
-        local rows = data.actRows and data.actRows[key] or data.rows and data.rows['act' .. key]
-        if rows then return rows, key end
+        local rows = data.actRows and data.actRows[key]
+        if type(rows) ~= 'table' then
+            rows = data.rows and data.rows['act' .. key]
+        end
+        if type(rows) == 'table' then return rows, key end
         -- Fall back safely to Act 2 until a dedicated Act 3+ scene asset is loaded.
         -- Never misread the legacy rows[3] Collector throne slot as Act 3.
         return data.rows and data.rows[2], 2

@@ -22,8 +22,8 @@ function M.room(id,act)
  local r=M.run();r.act=act
  if not maps[act]then
   local map=H.Map.generate(r.data,42,act)
-  -- Reach a legal floor for late Act1 encounters and Act2-only shared events.
-  local target=act==1 and 8 or 24
+  -- Reach a legal floor for late Act1 encounters and second-half Act2 events (Colosseum).
+  local target=act==1 and 8 or 27
   while map.floor<target-1 do assert(H.Map.choose(map,H.Map.available(map)[1].id))end
   maps[act]=map
  end
@@ -135,7 +135,7 @@ function M.cases()
  local cases,seen={},{}
  for act=1,2 do
   local pool=Pool.new('full',false,act)
-  local context={act=act,floor=act==1 and 8 or 24,hp=50,gold=300,cursed=true,relicCount=5,elapsedSeconds=0}
+  local context={act=act,floor=act==1 and 8 or 27,row=act==1 and 7 or 9,mapRows=15,hp=50,maxHp=80,hasGoldenIdol=true,gold=300,cursed=true,relicCount=5,elapsedSeconds=0}
   for _,kind in ipairs({'act','shrine','once'})do for _,source in ipairs(pool[kind])do
    if Pool.isEligible(source,context)and not seen[source]then
     local id=assert(Pool.contentId[source],source..' has no gameplay mapping')

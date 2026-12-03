@@ -132,15 +132,34 @@ function M:spawnNumber(x, y, text, kind)
     show(self, slot)
 end
 
-function M.hitstop(damage, broken)
+function M.hitstop(damage, broken, opts)
+    if type(opts) == 'table' then
+        local baseStop = opts.baseStop or 0
+        if opts.blockedOnly and not broken then return 0 end
+        if opts.lethal then return math.max(baseStop, 0.08) end
+        if broken then return math.max(baseStop, 0.045) end
+        if damage > 0 then
+            return damage >= 15 and math.max(baseStop, 0.045) or baseStop
+        end
+        return 0
+    end
     return (broken or damage >= 15) and 0.045 or 0
 end
 
-function M:shake(damage, broken)
-    if damage <= 0 and not broken then return end
+function M:shake(damage, broken, opts)
+    local lethal = type(opts) == 'table' and opts.lethal == true
+    local blockedOnly = type(opts) == 'table' and opts.blockedOnly == true
+    if damage <= 0 and not broken and not lethal and not blockedOnly then return end
     local amp, duration = 5, 0.16
-    if broken or damage >= 20 then amp, duration = 14, 0.30
-    elseif damage >= 10 then amp, duration = 9, 0.22 end
+    if broken or lethal or damage >= 20 then amp, duration = 14, 0.30
+    elseif damage >= 10 then amp, duration = 9, 0.22
+    elseif blockedOnly then amp, duration = 3, 0.12 end
+    local cur = self.shaker
+    if cur then
+        local elapsed = self.time - cur.start
+        local remaining = cur.amp * math.max(0, 1 - elapsed / cur.duration)^2
+        if remaining > amp then return end
+    end
     self.shaker = {amp=amp, duration=duration, start=self.time}
 end
 

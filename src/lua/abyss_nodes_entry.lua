@@ -119,10 +119,14 @@ return function(M)
         return flow, random.seed
     end
 
+    local function portalActive(run)
+        return run.act==3 and run.secretPortal=='armed'
+    end
+
     function M.available(run, map)
         if (run.act or 1)~=(map.act or 1) or run.runSeed~=map.runSeed or run.phase ~= "map" or (run.nodeFlow and not run.nodeFlow.complete)
             or not matchingMap(run.nodeFlow, map) then return {} end
-        return Map.available(map,require('abyss_rare_relics').canWingedTravel(run))
+        return Map.available(map,require('abyss_rare_relics').canWingedTravel(run),portalActive(run))
     end
 
     local function validateEntryIdentity(run,map)
@@ -173,8 +177,13 @@ return function(M)
 
     local function drawEvent(run,c)
         c.selectionRng=EventRandom.atCounter(run.eventSeed,c.nextEventRng.counter)
-        local originalId,reason=EventPool.draw(c.nextUnknown.pools,{floor=c.node.floor,gold=run.gold,act=run.act or 1,
-            hp=run.hp,relicCount=#run.relics,elapsedSeconds=run.elapsedSeconds,cursed=Fountain.isCursed(run)},c.selectionRng)
+        local act=run.act or 1
+        local chapter=Acts.get(act)
+        local row=c.node.localFloor and (c.node.localFloor-1) or (c.node.floor-chapter.first)
+        local hasGoldenIdol=owns(run.relics,'golden_idol') or owns(run.relics,'Golden Idol')
+        local originalId,reason=EventPool.draw(c.nextUnknown.pools,{floor=c.node.floor,gold=run.gold,act=act,
+            hp=run.hp,maxHp=run.maxHp,hasGoldenIdol=hasGoldenIdol,row=row,mapRows=chapter.rows,
+            relicCount=#run.relics,elapsedSeconds=run.elapsedSeconds,cursed=Fountain.isCursed(run)},c.selectionRng)
         if not originalId then return false,reason end
         c.node.eventId=EventPool.contentId[originalId]
         if not c.node.eventId then return false,'event_not_implemented' end
@@ -226,7 +235,7 @@ return function(M)
 
     local function prepareEmerald(run,map,nodeId,c)
         if not c.node.hasEmeraldKey then return true end
-        local boost,_,reason=Map.prepareEmeraldBoost(map,nodeId,require('abyss_rare_relics').canWingedTravel(run))
+        local boost,_,reason=Map.prepareEmeraldBoost(map,nodeId,require('abyss_rare_relics').canWingedTravel(run),portalActive(run))
         if not boost then return false,reason end
         c.emeraldBoost=boost
         local context=Run.mapContext(run)
@@ -310,8 +319,10 @@ return function(M)
         ok,reason=prepareEmerald(run,map,nodeId,c);if not ok then return false,reason end
         ok,reason=stageCombat(run,c);if not ok then return false,reason end
         local offPath=not find(Map.available(map),nodeId)
-        assert(Map.choose(map,nodeId,require('abyss_rare_relics').canWingedTravel(run)))
-        if offPath then assert(require('abyss_rare_relics').useWingedTravel(run))end
+        local portal=portalActive(run)
+        assert(Map.choose(map,nodeId,require('abyss_rare_relics').canWingedTravel(run),portal))
+        if portal then run.secretPortal='used'
+        elseif offPath then assert(require('abyss_rare_relics').useWingedTravel(run))end
         ok,reason=commitEmerald(map,nodeId,c);if not ok then return false,reason end
         return commitRoom(run,map,c)
     end

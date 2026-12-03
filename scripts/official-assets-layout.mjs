@@ -41,6 +41,8 @@ export function officialAssetsTheme(source,{includeEnemyLowCostArt=true,cardFace
   });
   Object.assign(theme.layout.rewardPick,structuredClone(approved.layout.rewardPick));
   theme.layout.nativeNode.event=structuredClone(approved.layout.nativeNode.event);
+  theme.layout.nativeNode.shop=structuredClone(approved.layout.nativeNode.shop);
+  theme.layout.nativeNode.camp=structuredClone(approved.layout.nativeNode.camp);
   theme.layout.deckView.pileViewport=[0,-75.5,918,557];
   theme.layout.nativeNode.event.neow.bubbleText=[-45,96,270,130];
  if(theme.officialAssets?.profile!=='official-assets-first-v1')throw Error('Missing official asset theme');

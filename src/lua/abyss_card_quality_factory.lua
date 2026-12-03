@@ -56,7 +56,7 @@ local function complete(slot,parts)
     end
     return true
 end
-function M.new(stage,instantiate,destroy,binding,onOwned)
+function M.new(stage,instantiate,destroy,binding,onOwned,initialTier)
     binding=binding or require('abyss_card_quality_binding')
     local tiers=binding.tiers
     if binding.enabled==false or not tiers then return end
@@ -66,8 +66,25 @@ function M.new(stage,instantiate,destroy,binding,onOwned)
     local factory,slots={},{}
     local readOnly={}
     for tier,parts in pairs(tiers)do readOnly[tier]={parts[1],parts[2]}end
-    local retirementFailed,abandoned
-    local key,stopped,busy='history',true,false
+    local defaultTier=(initialTier and tiers[initialTier] and initialTier)
+        or (tiers.A and 'A') or (tiers.B and 'B') or (tiers.C and 'C') or 'history'
+    local retirementFailed,abandoned,bound
+    local key,stopped,busy=defaultTier,true,false
+    local function bindSlots()
+        if bound then return end
+        for _,slot in ipairs(slots)do Roots.bind(slot.box,slot) end
+        bound=true
+    end
+    local function unbindSlots()
+        if not bound then return end
+        for _,slot in ipairs(slots)do
+            CardGlow.abandon(slot.box)
+            CardSkin.resetReference(slot.box)
+            CardDisplay.resetReference(slot.box)
+            Roots.unbind(slot.box,slot)
+        end
+        bound=false
+    end
     local function transaction(action,...)
         if busy then return false end
         busy=true
@@ -111,14 +128,26 @@ function M.new(stage,instantiate,destroy,binding,onOwned)
     addSlot(focus,readOnlyRoles,true)
     function factory.abandon()
         stopped,abandoned=true,true
-        for _,slot in ipairs(slots)do
-            CardGlow.abandon(slot.box)
-            CardSkin.resetReference(slot.box)
-            CardDisplay.resetReference(slot.box)
-            Roots.unbind(slot.box,slot)
-        end
+        unbindSlots()
         slots={}
         instantiate,destroy=nil,nil
+    end
+    function factory.probe(target)
+        if abandoned or not stopped or busy or retirementFailed or not tiers[target] then return false end
+        local probeSlot
+        for i=10,2,-1 do
+            if not slots[i].dirty then probeSlot=slots[i];break end
+        end
+        if not probeSlot and not slots[11].dirty then probeSlot=slots[11] end
+        if not probeSlot then return true end
+        local parts=probeSlot.focus and readOnly[target] or tiers[target]
+        local ok=transaction(function()
+            local attached=attach(probeSlot,parts,instantiate) and complete(probeSlot,parts)
+            local cleaned=release(probeSlot,destroy)
+            if not cleaned then retirementFailed=true end
+            return attached and cleaned
+        end)
+        return ok
     end
     function factory.stop()
         if busy then return false end
@@ -131,7 +160,7 @@ function M.new(stage,instantiate,destroy,binding,onOwned)
         return not retirementFailed
     end
     function factory.create(target)
-        target=target or 'history'
+        target=target or defaultTier
         if abandoned or not stopped or busy or retirementFailed or not tiers[target] then return false end
         for _,slot in ipairs(slots)do if slot.dirty then return false end end
         key=target
@@ -140,7 +169,7 @@ function M.new(stage,instantiate,destroy,binding,onOwned)
         return transaction(ensure,slots[1])
     end
     function factory.readback(target)
-        if abandoned or busy or retirementFailed or key~=(target or 'history') then return false end
+        if abandoned or busy or retirementFailed or key~=(target or defaultTier) then return false end
         if stopped and not slots[1].dirty and not transaction(ensure,slots[1]) then return false end
         if not slots[1].verified then return false end
         for _,slot in ipairs(slots)do
@@ -150,8 +179,13 @@ function M.new(stage,instantiate,destroy,binding,onOwned)
     end
     function factory.resume()
         if abandoned or busy then return false end
+        bindSlots()
         stopped=false
         return true
+    end
+    function factory.currentTier()
+        if abandoned or stopped or retirementFailed or not slots[1] or not slots[1].verified then return nil end
+        return key
     end
     function factory.browserParts()
         if not stopped and binding.browser and binding.browser[key] then return binding.browser[key],key end
@@ -161,17 +195,17 @@ function M.new(stage,instantiate,destroy,binding,onOwned)
     end
     if onOwned then onOwned(factory) end
     local ok,ready=pcall(function()
-        for _,slot in ipairs(slots)do Roots.bind(slot.box,slot) end
-        return factory.create(nil) and factory.readback(nil) and factory.resume()
+        bindSlots()
+        return factory.create(defaultTier) and factory.readback(defaultTier) and factory.resume()
     end)
     if not ok or not ready then
         if factory.stop() and factory.release() then
             factory.abandon()
-            error('historical card material bootstrap failed')
+            error('card material bootstrap failed')
         end
         -- Native destruction was refused. The entry already owns this object.
         -- Other callers can retry through the error object's factory as well.
-        error(setmetatable({factory=factory},{__tostring=function()return 'historical card material cleanup pending' end}))
+        error(setmetatable({factory=factory},{__tostring=function()return 'card material cleanup pending' end}))
     end
     return factory
 end

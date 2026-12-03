@@ -55,7 +55,7 @@ function Intent.thrown(g)
     return g.playIntent == true and vy >= f.speed*0.6 and rise >= f.minRise*1.5
 end
 local function releaseOutside(g, x, y)
-    return g.dropEnd and y >= g.dropEnd or g.width and math.abs(x) > g.width/2
+    return g.dropEnd and y >= g.dropEnd or g.width and math.abs(x) > g.width/2 or g.height and math.abs(y) > g.height/2
 end
 function Intent.flick(g, x, y)
     if g.cancelled or g.aiming or not g.sx then return false end

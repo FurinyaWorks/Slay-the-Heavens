@@ -71,6 +71,7 @@ function M.enter(run,map,nodeId)
     if not ok then return false,reason end
     map.floor,map.currentNodeId=stagedMap.floor,stagedMap.currentNodeId
     map.wingedJumps=stagedMap.wingedJumps and Combat.copy(stagedMap.wingedJumps)or nil
+    map.portalJump=stagedMap.portalJump
     if stagedMap.mapRng then
         map.mapRng,map.emeraldBoost=Combat.copy(stagedMap.mapRng),Combat.copy(stagedMap.emeraldBoost)
     end
@@ -157,6 +158,7 @@ function M.restoreMap(run,snapshot)
         return nil,'map_mismatch'
     end
     if snapshot.wingedJumps and #snapshot.wingedJumps>0 and not RelicHooks.owns(run,'winged_greaves')then return nil,'winged_relic_required'end
+    if snapshot.portalJump~=nil and (run.act~=3 or run.secretPortal~='used')then return nil,'secret_portal_required'end
     return Map.restore(run.data,snapshot,context)
 end
 
@@ -246,7 +248,8 @@ function M.roomView(run, map)
 end
 
 function M.view(run, map)
-    local available, mapView = M.available(run, map), Map.view(map,require('abyss_rare_relics').canWingedTravel(run))
+    local portal=run.act==3 and run.secretPortal=='armed'
+    local available, mapView = M.available(run, map), Map.view(map,require('abyss_rare_relics').canWingedTravel(run),portal)
     local enabled = #available > 0
     if not enabled then for _, node in ipairs(mapView.nodes) do node.available = false end end
     local view = M.roomView(run, map)

@@ -4,6 +4,7 @@ import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './r
 import {portraitInventory,portraitRuntimeInputs} from './official-portraits.mjs';
 import {lightweightInventory,lightweightProfile} from './lightweight-2d-profile.mjs';
 import {v25ChromeFromReceipt,v25CardAssetsFromReceipt,v25UiMasksFromReceipt,validateV25TextureReceipt} from './v25-profile.mjs';
+import {transparentCardIconsPath,defectTransparentCardIconsPath,transparentCardIconsProfile} from './art/transparent-card-icons.mjs';
 // Candidate-local developer flags. Never player settings or a remote service.
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -104,6 +105,24 @@ export function artBuildOptionsFromReceipt(receipt,{deferExperimentalInventory=f
  if(receipt.experimentalUi!==undefined&&(!lightweight2d||!['legacy-card-frames','flat-card-frames'].includes(receipt.experimentalUi)))throw Error('Invalid experimental UI profile');
  if(flags.cards!==Boolean(native||receipt.readyCardArt?.enabled===true)||native&&receipt.readyCardArt)
   throw Error('Card artwork receipt conflicts with art features');
+ if(officialAssets&&flags.cards){
+  const actual=receipt.readyCardArt;
+  const halfIndex=actual?.halfImageTemplateIndex;
+  if(actual?.renderProfile!==transparentCardIconsProfile||actual.transparentForeground!==true
+   ||(actual.assetCount!==75&&actual.assetCount!==150)||!Array.isArray(actual.canvas)||actual.canvas[0]!==120||actual.canvas[1]!==82)
+   throw Error('Official card artwork receipt must declare transparent 120x82 icons');
+  if(!Number.isSafeInteger(halfIndex)||halfIndex<=0
+   ||halfIndex===actual.imageTemplateIndex||halfIndex===actual.containerTemplateIndex
+   ||(receipt.officialPortraits&&halfIndex!==receipt.officialPortraits.selectionHalfImageTemplateIndex))
+   throw Error('Official card artwork receipt requires matching half-triangle template binding');
+  const expectedPaths=actual.assetCount===150?[transparentCardIconsPath,defectTransparentCardIconsPath]:[transparentCardIconsPath];
+  if(!Array.isArray(actual.inputs)||actual.inputs.length!==expectedPaths.length
+   ||expectedPaths.some((expected,i)=>typeof actual.inputs[i]?.path!=='string'
+    ||actual.inputs[i].path.replaceAll('\\','/')!==expected
+    ||typeof actual.inputs[i].sha256!=='string'||!/^[a-f0-9]{64}$/.test(actual.inputs[i].sha256)
+    ||!Number.isSafeInteger(actual.inputs[i].bytes)||actual.inputs[i].bytes<1))
+   throw Error('Official card artwork receipt inputs must bind the transparent 120x82 icons pack');
+ }
  if(flags.monsters!==Boolean(receipt.nativeMonsterArt))throw Error('Monster artwork receipt conflicts with art features');
  if(refinedReleaseMonsterArt)validateRefinedReleaseMonsterReceipt(receipt.nativeMonsterArt,deferExperimentalInventory);
  else if(receipt.nativeMonsterArt){
@@ -120,12 +139,13 @@ export function artBuildOptionsFromReceipt(receipt,{deferExperimentalInventory=f
    throw Error('Monster artwork inventory differs from art features');
  }
  if(flags.menuBackground!==Boolean(receipt.officialBackground))throw Error('Background artwork receipt conflicts with art features');
- if((flags.selectionAvatar||flags.battlePortrait||flags.cards||flags.menuBackground)!==Boolean(receipt.officialPortraits))throw Error('Portrait artwork receipt conflicts with art features');
+ const portraitFlags=officialAssets?{...flags,cards:false}:flags;
+ if((portraitFlags.selectionAvatar||portraitFlags.battlePortrait||portraitFlags.cards||portraitFlags.menuBackground)!==Boolean(receipt.officialPortraits))throw Error('Portrait artwork receipt conflicts with art features');
  if(receipt.officialPortraits){
   const actual=receipt.officialPortraits;
-  const expected=lightweight2d?(deferExperimentalInventory?{renderProfile:lightweightProfile}:lightweightInventory()):portraitInventory(flags,{v25:v25BattleChrome,officialAssets:refinedReleaseMonsterArt||receipt.officialAssetsProfile===officialAssetsProfile});
+  const expected=lightweight2d?(deferExperimentalInventory?{renderProfile:lightweightProfile}:lightweightInventory()):portraitInventory(portraitFlags,{v25:v25BattleChrome,officialAssets:refinedReleaseMonsterArt||receipt.officialAssetsProfile===officialAssetsProfile});
   for(const [key,value]of Object.entries(expected))if(JSON.stringify(actual[key])!==JSON.stringify(value))throw Error('Portrait artwork inventory differs from art features: '+key);
-  const paths=portraitRuntimeInputs(flags);
+  const paths=portraitRuntimeInputs(portraitFlags);
   if(!Array.isArray(actual.inputs)||actual.inputs.length!==paths.length||paths.some(path=>actual.inputs.filter(row=>
    typeof row?.path==='string'&&(row.path.replaceAll('\\','/')===path||row.path.replaceAll('\\','/').endsWith('/'+path))).length!==1))
    throw Error('Portrait artwork input inventory differs from art features');

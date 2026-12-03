@@ -12,7 +12,8 @@ GameUI.new=function(root,data,presentation,event,platform)
    __newindex=function(c,k,v)assert(k~='active');return prior.__newindex(c,k,v)end})
   page.SetActive=function(c,v)active[c]=v;F.setEngineActive(c,v)end
  end
- platform.nativePageLifecycle=true;platform.campaign=true;platform.campaignProfile='competition-two-act'
+ local profile=OFFICIAL_CAMPAIGN_PROFILE or 'release-three-act'
+ platform.nativePageLifecycle=true;platform.campaign=true;platform.campaignProfile=profile
  return create(root,data,presentation,event,platform)
 end
 F=dofile('tests/lua/support/game_ui_fixture.lua')
@@ -33,8 +34,10 @@ local function capture(name)
   sourceClosure=OFFICIAL_CAMPAIGN_SOURCE,floor=h.run and h.run.floor,act=h.run and h.run.act})
 end
 capture('menu')
+local campaignProfile=OFFICIAL_CAMPAIGN_PROFILE or 'release-three-act'
+local campaignCharacter=OFFICIAL_CAMPAIGN_CHARACTER or 'ironclad'
 assert(F.click(root,'menuPanel','start'));capture('character')
-assert(h:selectCharacter('traveler'));assert(h:selectElement('ironclad'));assert(h:confirmCharacter())
+assert(h:selectCharacter('traveler'));assert(h:selectElement(campaignCharacter));assert(h:confirmCharacter())
 local run,map=h.run,h.map
 local coverage,done,bossWins,bossChests={},{},{},{};local actions,rooms=0,0
 local function checkpoint(label)
@@ -97,8 +100,9 @@ while run.phase~='defeat' and run.phase~='victory' and actions<2400 do
  assert(h.run==run and h.map==map,'campaign replaced run/map owner')
  assert(not Pending.owner(run),'mandatory relic choice needs public UI driver extension')
  if run.phase=='act_transition' then
-  press('confirm');assert(run.act==2 and h.mode=='map');done={}
-  checkpoint('act-two');print('CAMPAIGN_ACT_TWO')
+  local nextAct=run.act+1
+  press('confirm');assert(run.act==nextAct and h.mode=='map');done={}
+  checkpoint('act-'..nextAct);print('CAMPAIGN_ACT_'..nextAct)
  elseif run.phase=='combat' then
   local b=run.combat;local choice=b.pendingChoice
   if choice then
@@ -143,7 +147,7 @@ while run.phase~='defeat' and run.phase~='victory' and actions<2400 do
   else
    local boss=run.nodeFlow.type=='boss'
    click('continue')
-   if boss then
+   if boss and run.act<3 then
     assert(run.nodeFlow.roomKind=='boss_treasure' and h.mode=='node' and not bossChests[run.act],
       'boss victory did not open its unique mandatory treasure room')
     assert(run.floor==17*run.act,'boss treasure must occupy the act end floor')
@@ -204,13 +208,19 @@ while run.phase~='defeat' and run.phase~='victory' and actions<2400 do
  end
 end
 print('CAMPAIGN_RESULT '..run.phase..' floor='..run.floor..' hp='..run.hp..' actions='..actions..' ending='..tostring(run.ending))
-assert(run.phase=='victory'and run.ending=='two_act_complete'and run.floor==34)
-assert(rooms==34 and bossWins[1] and bossWins[2] and bossChests[1] and bossChests[2],
- 'both natural boss victories and consecutive treasure floors are required')
+if campaignProfile=='competition-two-act' then
+ assert(run.phase=='victory'and run.ending=='two_act_complete'and run.floor==34)
+ assert(rooms==34 and bossWins[1] and bossWins[2] and bossChests[1] and bossChests[2],
+  'both natural boss victories and consecutive treasure floors are required')
+else
+ assert(run.phase=='victory'and run.floor==51 and run.nodeFlow and run.nodeFlow.result=='normal_victory')
+ assert(rooms==51 and bossWins[1] and bossWins[2] and bossWins[3] and bossChests[1] and bossChests[2],
+  'all three natural boss victories and Act 1-2 boss chests are required')
+end
 checkpoint('victory');capture('victory')
 assert(h.mode=='victory'and root:GetChild('menuPanel').visible)
 assert(F.click(root,'menuPanel','start')and h.characterOpen)
-assert(h:selectCharacter('traveler')and h:selectElement('ironclad')and h:confirmCharacter())
+assert(h:selectCharacter('traveler')and h:selectElement(campaignCharacter)and h:confirmCharacter())
 assert(h.run~=run and h.map~=map and h.run.act==1 and h.run.victories==0 and h.run.hp==h.run.maxHp)
 assert(h.mode=='node'and h.run.nodeFlow.event.id=='neow')
 assert(#h.run.deck==10 and h.run.gold==h.run.data.rules.player.startingGold and h.run.runSeed~=run.runSeed)

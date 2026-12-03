@@ -81,7 +81,7 @@ function M.new(platform,picture,tint,ink,onCreate,onRetire)
  end
  function self.render(_,actorBox,actorSlot,actor,g)
   assert(not self.engineDestroyed,'monster power view engine destroyed')
-  if not actor.escaped and not Actors.isPresent(actor) then return self:release(actorBox) end
+  if actor.escaped or not Actors.isPresent(actor) then return self:release(actorBox) end
   local pool=self.pools[actorBox]
   if not pool then
    pool=Surfaces.new(actorBox:GetChild('statusRow'),platform,function(slot,box)onCreate(actorSlot,slot,box,self.pools[actorBox])end,onRetire)

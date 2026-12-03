@@ -131,9 +131,10 @@ local function tintArt(icon,ink,platform)
     end
     state.ink=ink
 end
-local function counterValue(run,id)
+local function counterValue(run,id,displayCounters)
     local local_=Hooks.localId(id)
     local function read(counters)return counters and (counters[local_]~=nil and counters[local_] or counters[id])end
+    if displayCounters~=nil then return local_,read(displayCounters)end
     local v=run.phase=='combat' and run.combat and read(run.combat.relicCounters) or nil
     if v==nil then v=read(run.relicCounters)end
     return local_,v
@@ -145,8 +146,8 @@ local function spentCounter(id,value)
     return id=='omamori' or id=='matryoshka' or id=='winged_greaves' or id=='nloths_mask'
 end
 -- Counter meanings differ per relic, so only well-understood ones get wording.
-function M.status(run,id)
-    local local_,v=counterValue(run,id)
+function M.status(run,id,displayCounters)
+    local local_,v=counterValue(run,id,displayCounters)
     if type(v)~='number' then return nil end
     if local_=='neows_lament' then return v==-2 and '已耗尽' or ('剩余 '..v..' 场') end
     if local_=='maw_bank' then return v==-2 and '已失效' or nil end
@@ -204,11 +205,11 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
     end
     -- Let a long counter use adjacent empty cells on the same strip. Normal
     -- counters retain the original one-cell position and hit target.
-    local function counterPages(run,relics)
+    local function counterPages(run,relics,displayCounters)
         local pages={{}}
         local page,column=pages[1],1
         for index,id in ipairs(relics)do
-            local _,value=counterValue(run,id)
+            local _,value=counterValue(run,id,displayCounters)
             local width=counterWidth(value)
             local span=math.ceil((width-20+hitSize/2+2)/style.step)
             if column+span-1>capacity then
@@ -220,9 +221,9 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         end
         return pages
     end
-    local function paintCounter(slot,run,id,battle,width)
+    local function paintCounter(slot,run,id,battle,width,displayCounters)
         local key,value
-        if id then key,value=counterValue(run,id)end
+        if id then key,value=counterValue(run,id,displayCounters)end
         local numeric=battle and type(value)=='number' and value>=0
         local counter=slot:GetChild('counter')
         counter:SetVisible(not not numeric);counter.text=numeric and integer(value) or ''
@@ -236,13 +237,13 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
             tintArt(slot:GetChild('icon'),ink,platform)
         end
     end
-    function self.entry(_,run,i)
+    function self.entry(_,run,i,displayCounters)
         local id=run.relics[i]
         local definition=Rewards.definition(run,id)
         local description=definition and describe(run,definition.id) or ''
         return {id=id,name=definition and definition.name or '未识别遗物',icon=M.icon(definition and definition.id or id,official),
             rarity=definition and rarityNames[definition.rarity] or '遗物',
-            status=M.status(run,id),description=description~='' and description or '效果说明待补充。'}
+            status=M.status(run,id,displayCounters),description=description~='' and description or '效果说明待补充。'}
     end
     function self.pages()return math.max(1,math.ceil(#(self.run and self.run.relics or {})/perPage()))end
     local function paintFrame(single)
@@ -265,8 +266,11 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         child('title'):SetVisible(not single)
         child('title').text='持有遗物 · '..#run.relics..' 件'
     end
+    local function detailCounters(run)
+        return run==self.barRun and self.barCounters or nil
+    end
     local function renderSingle(run,layout)
-        local e=self:entry(run,self.selectedIndex);self.selected=e
+        local e=self:entry(run,self.selectedIndex,detailCounters(run));self.selected=e
         local view=child('single')
         M.paint(view:GetChild('icon'),e.id,layout.icon[3],platform,run,e.icon,'single')
         for _,name in ipairs({'name','rarity','description'})do view:GetChild(name).text=e[name]end
@@ -274,11 +278,12 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
     end
     local function renderRows(run,single,n)
         self.rows={}
+        local counters=detailCounters(run)
         for slot=1,n do
             local row=child('row'..slot)
             local i=(self.page-1)*n+slot
             if not single and i<=#run.relics then
-                local e=self:entry(run,i);self.rows[slot]=e
+                local e=self:entry(run,i,counters);self.rows[slot]=e
                 M.paint(row:GetChild('slot'):GetChild('icon'),e.id,Theme.layout.relicView.icon,platform,run,nil,'rows')
                 row:GetChild('name').text=e.name
                 row:GetChild('description').text=e.description
@@ -354,7 +359,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         if not self.visible or self:pages()<2 then return false end
         self.page=(self.page-1+step)%self:pages()+1;self:render();return true
     end
-    local function paintBarCell(i,index,relics,run,width)
+    local function paintBarCell(i,index,relics,run,width,displayCounters)
         local slot=bar:GetChild('slot'..i)
         slot:SetVisible(index~=false)
         slot:SetAnchoredPosition(style.origin[1]+style.step*(i-1),style.origin[2])
@@ -367,13 +372,13 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         slot:GetChild('more'):SetVisible(false)
         icon:SetVisible(index~=false)
         if index then M.paint(icon,relics[index],style.icon,platform,run,nil,'bar')else releaseArt(icon)end
-        paintCounter(slot,run,index and relics[index] or nil,official,width)
+        paintCounter(slot,run,index and relics[index] or nil,official,width,displayCounters)
     end
     local function hoveredRelicChanged(relics)
         return self.hoverIndex and relics[barCells[self.hoverIndex]]~=self.hoverId
     end
-    local function renderBarCells(run,relics)
-        local pages=official and counterPages(run,relics)
+    local function renderBarCells(run,relics,displayCounters)
+        local pages=official and counterPages(run,relics,displayCounters)
         barPages=pages and #pages or math.max(1,math.ceil(#relics/capacity))
         self.barPage=math.max(1,math.min(self.barPage,barPages))
         local page=pages and pages[self.barPage]
@@ -381,7 +386,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         for i=1,boundCount do
             local cell=page and page[i]
             cells[i]=cell and cell.index or cells[i] or false
-            paintBarCell(i,cells[i],relics,run,cell and cell.width or 40)
+            paintBarCell(i,cells[i],relics,run,cell and cell.width or 40,displayCounters)
         end
         barCells=cells
         if hoveredRelicChanged(relics) then self:resetBarHover()end
@@ -402,8 +407,8 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         control:GetChild('hit'):SetSizeDelta(hitSize,platform.mobileRunHud and hitSize or 44)
         control:SetVisible(barPages>1 and active)
     end
-    local function renderBar(run)
-        renderBarCells(run,run and run.relics or {})
+    local function renderBar(run,displayCounters)
+        renderBarCells(run,run and run.relics or {},displayCounters)
         local left,right=barArrowPositions()
         renderBarArrow('previous',left,self.barPage>1)
         renderBarArrow('next',right,self.barPage<barPages)
@@ -412,19 +417,19 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         if not self.barInteractive or step~=1 and step~=-1 then return false end
         local target=self.barPage+step
         if target<1 or target>barPages then return false end
-        self:resetBarHover();self.barPage=target;renderBar(self.barRun);return true
+        self:resetBarHover();self.barPage=target;renderBar(self.barRun,self.barCounters);return true
     end
     local function refreshSelectedRelic(run)
         if self.visible and self.selectedIndex and run==self.run and #run.relics>0 then
             self.selectedIndex=math.min(self.selectedIndex,#run.relics);self:render()
         end
     end
-    function self.refreshBar(_,run,visible,inputBlocked,deferHiddenPaint)
+    function self.refreshBar(_,run,visible,inputBlocked,deferHiddenPaint,displayCounters)
         local changedRun=self.barRun~=run
         if changedRun then self.barPage=1 end
         self.barInteractive=not not (visible and run and not inputBlocked and not self.visible)
         if not self.barInteractive or changedRun or hoveredRelicChanged(run.relics) then self:resetBarHover()end
-        self.barRun=run
+        self.barRun,self.barCounters=run,displayCounters
         refreshSelectedRelic(run)
         bar:SetVisible(visible and run~=nil)
         if platform.relicShapes then
@@ -433,7 +438,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         end
         if deferHiddenPaint and not visible then return end
         bar:GetChild('tray'):SetVisible(false)
-        renderBar(run)
+        renderBar(run,displayCounters)
     end
     -- A pooled slot can represent a different relic after a page/room change.
     -- Down/Up/Click must agree on identity, not just on its old coordinates.
@@ -519,7 +524,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
                 slot:GetChild('icon'):SetLocalScale(1.25,1.25,1)
                 scaleArt(slot:GetChild('icon'),1.25)
                 if tooltip and self.barRun and self.barRun.relics[barCells[i]] then
-                    local entry=self:entry(self.barRun,barCells[i])
+                    local entry=self:entry(self.barRun,barCells[i],self.barCounters)
                     self.hoverId=entry.id
                     setActive(tooltip,true)
                     tooltip:GetChild('name').text=entry.name

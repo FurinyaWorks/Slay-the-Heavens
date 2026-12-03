@@ -9,7 +9,8 @@ local Sensory=require('abyss_sensory_stone_event')
 local Tomb=require('abyss_tomb_red_mask_event')
 local MindBloom=require('abyss_mind_bloom_event')
 local Sphere=require('abyss_mysterious_sphere_event')
-local M={ids={falling=true,moai_head=true,winding_halls=true,sensory_stone=true,tomb_red_mask=true,mind_bloom=true,mysterious_sphere=true}}
+local SecretPortal=require('abyss_secret_portal_event')
+local M={ids={falling=true,moai_head=true,winding_halls=true,sensory_stone=true,tomb_red_mask=true,mind_bloom=true,mysterious_sphere=true,secret_portal=true}}
 local function definition(run,id)
  for _,card in ipairs(run.data.cards.cards)do if card.id==id then return card end end
 end
@@ -26,6 +27,7 @@ local function row(choice,title,description,card)
   upgrades=type(card)=='table' and card.upgrades or nil,previewCard=type(card)=='table' and card or nil}
 end
 function M.prepare(run,event,miscRng)
+ if event.id=='secret_portal'then return SecretPortal.prepare(run,event)end
  if event.id=='mind_bloom'then return MindBloom.prepare(run,event)end
  if event.id=='mysterious_sphere'then return Sphere.prepare(run,event)end
  if event.id=='tomb_red_mask'then return Tomb.prepare(run,event)end
@@ -49,6 +51,7 @@ function M.prepare(run,event,miscRng)
  event.stage,event.body='intro','脚下的落石打散了你的牌组。先稳住身形，再作取舍。'
 end
 function M.options(run,event)
+ if event.id=='secret_portal'then return SecretPortal.options(run,event)end
  if event.id=='mind_bloom'then return MindBloom.options(run,event)end
  if event.id=='mysterious_sphere'then return Sphere.options(run,event)end
  if event.id=='tomb_red_mask'then return Tomb.options(run,event)end
@@ -94,6 +97,7 @@ local function chooseFalling(run,event,choice,uid)
  return chooseFallingCard(run,event,choice,uid)
 end
 function M.choose(run,flow,choice,uid)
+ if flow.event.id=='secret_portal'then return SecretPortal.choose(run,flow,choice,uid)end
  if flow.event.id=='mind_bloom'then return MindBloom.choose(run,flow,choice,uid)end
  if flow.event.id=='mysterious_sphere'then return Sphere.choose(run,flow,choice,uid)end
  if flow.event.id=='tomb_red_mask'then return Tomb.choose(run,flow,choice,uid)end
