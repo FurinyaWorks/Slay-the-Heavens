@@ -145,6 +145,15 @@ do
  local chip=assert(draw(alive))
  assert(chip:GetChild('icon').visible and chip:GetChild('count').visible and chip:GetChild('hit').visible)
  assert(chip:GetChild('count').text=='3')
+ local nativeError=setmetatable({}, {__eq=function()return true end})
+ viewApi.hook=function(name,control)
+  if name=='SetAnchoredPosition' and control==chip then
+   viewApi.hook=nil
+   error(nativeError,0)
+  end
+ end
+ local ok,why=pcall(draw,alive)
+ assert(not ok and rawequal(why,nativeError),'native error object was swallowed or replaced')
  alive.hp=0
  assert(draw(alive)==nil and chip.dead,'a dead enemy still owns a status chip or hit target')
  assert(draw(alive)==nil,'the next render recreated a dead enemy status chip')

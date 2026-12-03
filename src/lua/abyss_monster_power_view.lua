@@ -96,7 +96,7 @@ function M.new(platform,picture,tint,ink,onCreate,onRetire)
   pool:select(rows,actor.id)
   -- A synchronous native callback can publish a newer status row for this box.
   local ok,why=pcall(publish,rows,capacity,overflow,layout)
-  if not ok and why~=retiredPublication then error(why,0)end
+  if not ok and not rawequal(why, retiredPublication) then error(why,0)end
  end
  return self
 end
