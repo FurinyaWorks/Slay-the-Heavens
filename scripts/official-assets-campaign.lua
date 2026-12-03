@@ -14,6 +14,7 @@ GameUI.new=function(root,data,presentation,event,platform)
  end
  local profile=OFFICIAL_CAMPAIGN_PROFILE or 'release-three-act'
  platform.nativePageLifecycle=true;platform.campaign=true;platform.campaignProfile=profile
+ platform.ineffaCharacter=OFFICIAL_CAMPAIGN_CHARACTER=='defect'
  return create(root,data,presentation,event,platform)
 end
 F=dofile('tests/lua/support/game_ui_fixture.lua')

@@ -120,6 +120,14 @@ test('receipt digest and native source audit reject a flipped runtime policy',as
  assert.ok(auditUiBuildArgs(receipt).includes('--native-page-lifecycle'));
  assert.ok(!auditUiBuildArgs(receipt).includes('--feature=ineffa-character=true'));
  assert.ok(!auditUiBuildArgs({...receipt,uiProfile:off}).includes('--native-page-lifecycle'));
+ // Direct artBuildOptionsFromReceipt callers must reject tampered uiProfile digests and RC ineffaCharacter receipts.
+ const {artBuildOptionsFromReceipt}=await import('../scripts/art-features.mjs');
+ const ineffaOn=p.uiProfileReceipt({nativePageLifecycle:true,ineffaCharacter:true});
+ assert.throws(()=>artBuildOptionsFromReceipt({...receipt,uiProfile:{...on,ineffaCharacter:true}}),/digest/i);
+ assert.throws(()=>artBuildOptionsFromReceipt({
+  uiProfile:ineffaOn,officialAssetsProfile,artFeatures:artFeatureReceipt(officialAssetFlags),
+  release:{version:'v1.0.0',workKey:'alpha-test',notesSha256:'b'.repeat(64)},
+ }),/ineffa character/i);
  const f=JSON.parse(readFileSync('tests/fixtures/native-candidate-audit/readback-slice.json'));
  const input={...f,sourceSha:f.provenance.sourceCommit,candidateBefore:f.provenance.candidateSha256,
   candidateAfter:f.provenance.candidateSha256,bgm:true};

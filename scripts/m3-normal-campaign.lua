@@ -38,7 +38,7 @@ end
 local function new(seed)
  local profile=M3_CAMPAIGN_PROFILE or 'release-three-act'
  local character=M3_CHARACTER or 'ironclad'
- local run=Run.new(Data,tostring(seed),{experimental=true,campaign=true,campaignProfile=profile,character=character})
+ local run=Run.new(Data,tostring(seed),{experimental=true,campaign=true,campaignProfile=profile,character=character,ineffaCharacter=character=='defect'})
  local map=Map.generate(run.data,run.runSeed,1,assert(Run.freezeMapContext(run)))
  return run,map
 end

@@ -1,4 +1,5 @@
 import {officialAssetsFromReceipt,officialAssetsProfile,refinedReleaseMonsterArtFromReceipt} from './official-assets-profile.mjs';
+import {uiProfileFlagsFromReceipt} from './ui-profile.mjs';
 import {prepareMonsterArt} from './monster-art.mjs';
 import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './refined-release-monsters.mjs';
 import {portraitInventory,portraitRuntimeInputs} from './official-portraits.mjs';
@@ -99,7 +100,7 @@ export function artBuildOptionsFromReceipt(receipt,{deferExperimentalInventory=f
  const v25CardAssets=v25CardAssetsFromReceipt(receipt);
  const v25UiMasks=v25UiMasksFromReceipt(receipt);
  const officialAssets=officialAssetsFromReceipt(receipt),refinedReleaseMonsterArt=refinedReleaseMonsterArtFromReceipt(receipt);
- const ineffaCharacter=receipt?.uiProfile?.ineffaCharacter===true;
+ const ineffaCharacter=uiProfileFlagsFromReceipt(receipt).ineffaCharacter;
  const flags=verifyArtFeatureReceipt(receipt?.artFeatures),native=receipt.nativeCardArt;
  const lightweight2d=receipt.experimentalProfile===lightweightProfile;
  if(receipt.experimentalProfile!==undefined&&!lightweight2d||lightweight2d&&(!flags.menuBackground||!flags.selectionAvatar||!flags.battlePortrait||flags.cards||flags.monsters))throw Error('Invalid experimental artwork profile');
