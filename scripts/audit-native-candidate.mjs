@@ -10,6 +10,7 @@ import {loadNativeUiEncoder} from './native-ui-encoder.mjs';
 import {embeddedScripts} from './native-script-inventory.mjs';
 import {deckBrowserTemplateName,deckBrowserBindingModule,deckBrowserBindingSource,deckBrowserParts} from './deck-ui-layout.mjs';
 import {readyArtImageTemplate,readyArtGroupTemplate} from './art/ready-card-runtime.mjs';
+import {convertedArtInventoryPath} from './art/converted-card-data.mjs';
 import {selectionHalfTemplate} from './lumine-selection-background.mjs';
 import {backgroundInputs, backgroundModule, backgroundTemplate} from './official-background.mjs';
 // Local offline tools only. Never calls a save mutation, import or playtest API.
@@ -102,7 +103,7 @@ export function auditAssetInputs(receipt,{deferExperimentalInventory=false}={}) 
   }
   const registryPath=options.nativeCardArt?portable.get(receipt.nativeCardArt.registry.path):undefined;
   if(options.nativeCardArt&&!registryPath)throw Error('Static registry lacks portable source provenance');
-  return {paths:[...(flags.monsters?receipt.nativeMonsterArt.inputs.map(row=>row.path):[]),...(flags.menuBackground?backgroundInputs:[]),...(flags.cards&&!options.nativeCardArt?['art/cards/traveler-geo']:[]),
+  return {paths:[...(flags.monsters?receipt.nativeMonsterArt.inputs.map(row=>row.path):[]),...(flags.menuBackground?backgroundInputs:[]),...(flags.cards&&!options.nativeCardArt?['art/cards/traveler-geo',convertedArtInventoryPath]:[]),
     ...portraitRuntimeInputs(flags),...(options.lightweight2d?lightweightInputs:[]),...portable.values()],registryPath,portable};
 }
 export function prepareAuditStaticRegistry(snapshot,receipt,selection) {

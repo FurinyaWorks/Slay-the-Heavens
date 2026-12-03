@@ -3,6 +3,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {inside} from '../evidence-files.mjs';
+export const convertedArtInventoryPath='docs/legal/assets.json';
 export const convertedCardPath='art/cards/traveler-geo/runtime-candidate/rectangles.json';
 const precise=new Set(['armaments','cleave','heavy_blade']);
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -28,7 +29,11 @@ export function validateConvertedCardPack(pack,expectedIds) {
 export function loadConvertedCardPack(root=process.cwd()) {
  const ids=JSON.parse(readFileSync(join(root,'data/cards.json'))).cards.filter(c=>!['status','curse'].includes(c.type)).map(c=>c.id).filter(id=>!precise.has(id));
  if(ids.length!==72)throw Error('Expected the 72 unconverted profession cards');
- const pack=validateConvertedCardPack(JSON.parse(readFileSync(join(root,convertedCardPath))),ids);
+ const source=readFileSync(join(root,convertedCardPath),'utf8').replaceAll('\r\n','\n');
+ const inventory=JSON.parse(readFileSync(join(root,convertedArtInventoryPath),'utf8'));
+ // Check the independently reviewed pack before trusting its preview hashes or metrics.
+ if(hash(source)!==inventory.files?.[convertedCardPath]?.sha256)throw Error('Converted artwork pack hash mismatch: '+convertedCardPath);
+ const pack=validateConvertedCardPack(JSON.parse(source),ids);
  for(const [id,row]of Object.entries(pack.cards)) {
   const bytes=readFileSync(inside(root,join(root,row.sourcePreviewPath)));
   if(hash(bytes)!==row.sourcePreviewSha256||bytes.length<24||bytes.toString('hex',0,8)!=='89504e470d0a1a0a'
@@ -38,5 +43,5 @@ export function loadConvertedCardPack(root=process.cwd()) {
 }
 export function convertedArtInputs(root=process.cwd()) {
  if(!existsSync(join(root,convertedCardPath)))return [];
- return [convertedCardPath,...Object.values(loadConvertedCardPack(root).cards).map(row=>row.sourcePreviewPath)];
+ return [convertedCardPath,convertedArtInventoryPath,...Object.values(loadConvertedCardPack(root).cards).map(row=>row.sourcePreviewPath)];
 }
