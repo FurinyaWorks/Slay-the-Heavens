@@ -581,6 +581,7 @@ local function applyReference(box,definition,platform,look,accent,tint,reference
     local state=referenceBanner(box,definition,tint,reference,look.templateMaterials and look.templateKind,look.referenceParts)
     if not skinCurrent(look,box) then return end
     if state.geometry.wellProfiles then
+        if look.authoredQualityKind then state.qualityKind=look.authoredQualityKind end
         require('abyss_card_quality_material').paint(state,definition,platform,Theme)
     else
         referenceKind(state,definition,look.templateKind,look.templateMaterials)
