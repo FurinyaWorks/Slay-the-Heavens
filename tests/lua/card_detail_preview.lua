@@ -160,4 +160,53 @@ test('a new Run never inherits a previous upgrade preview',function()
  assert(title(panel):find('防御',1,true));assert(not panel:GetChild('upgradePreview').visible)
  assert(not host.deckUI:toggleUpgradePreview());host:closeDeck()
 end)
+
+test('late touch Close cannot dismiss a reopened deck or pile',function()
+ local Cursor={CursorDown='down',CursorUp='up',CursorExit='exit',CursorEndDrag='endDrag'}
+ local mobile=true
+ local host,root=F.fixture(nil,nil,nil,Cursor,nil,nil,{touchScreen=function()return mobile end})
+ assert(F.start(host) and require('abyss_run').startCombat(host.run,'raven_adept_solo'))
+ host:resize(1280,720);host:refresh()
+ local panel=root:GetChild('deckPanel')
+ local close=panel:GetChild('close'):GetChild('hit')
+ local function pointer(hit,id)
+  assert(hit.activeInHierarchy and hit.visible and hit.raycastTarget~=false)
+  local x,y=640,360
+  local control=hit
+  while control do x,y=x+(control.x or 0),y+(control.y or 0);control=control.parent end
+  return {touchId=id,GetPressUIPos=function()return x,y end,GetUIPos=function()return x,y end}
+ end
+ local function tap(hit,id)
+  local event=pointer(hit,id)
+  if hit.listeners.down then hit.listeners.down(event) end
+  if hit.listeners.up then hit.listeners.up(event) end
+  return hit.click(event)
+ end
+ local function open(kind,id)
+  local hit=kind=='deck' and root:GetChild('deckEntry'):GetChild('open'):GetChild('hit')
+   or root:GetChild('battlePanel'):GetChild('drawIcon'):GetChild('hit')
+  assert(tap(hit,id));host:update(0)
+  assert(host.deckUI.visible and host.deckUI.entry==kind)
+ end
+ for i,oldKind in ipairs({'deck','draw'})do
+  mobile=true
+  local newKind=oldKind=='deck' and 'draw' or 'deck'
+  open(oldKind,10*i)
+  local stale=pointer(close,10*i+1)
+  close.listeners.down(stale);close.listeners.up(stale)
+  assert(tap(close,10*i+2) and not host.deckUI.visible)
+  open(newKind,10*i+3)
+  local nextHit=panel:GetChild('grid').items[0]:GetChild('hit')
+  local fresh=pointer(nextHit,10*i+4)
+  if nextHit.listeners.down then nextHit.listeners.down(fresh) end
+  if i==2 and nextHit.listeners.up then nextHit.listeners.up(fresh) end
+  close.click(stale)
+  assert(host.deckUI.visible and host.deckUI.entry==newKind,'obsolete Close hid the new drawer')
+  if i==1 and nextHit.listeners.up then nextHit.listeners.up(fresh) end
+  assert(nextHit.click(fresh) and host.deckUI.cardDetail)
+  mobile=false
+  assert(close.click(pointer(close,nil)) and host.deckUI.visible and not host.deckUI.cardDetail,'PC Click without Down must still return after paired touch')
+  assert(close.click() and not host.deckUI.visible,'PC Click without Down must still close after paired touch')
+ end
+end)
 print('CARD_DETAIL_PREVIEW_PASS '..passed)

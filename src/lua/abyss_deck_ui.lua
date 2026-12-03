@@ -121,17 +121,18 @@ local function permanentOrChoiceCards(run,choice)
     return cards,catalog
 end
 
-local function focusPointer(deck,platform)
+local function focusPointer(deck,platform,available)
     local token
+    available=available or function()return deck.focusRead end
     local function current()
-        return deck.focusRead and token and token.generation==deck.generation
+        return available() and token and token.generation==deck.generation
     end
     local function matching(event)
         return current() and token.touch==(event and event.touchId)
     end
     return {
         down=function(event)
-            if not deck.focusRead or Pointer.blocked(platform) then return end
+            if not available() or Pointer.blocked(platform) then return end
             if current() and not token.released and not matching(event) then return end
             token={generation=deck.generation,touch=event and event.touchId}
         end,
@@ -1003,17 +1004,21 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if self.choiceToken then return false end
         return onClose()
     end
-    local close=root:GetChild('close'):GetChild('hit')
-    local focusClose=focusPointer(self,platform)
-    if cursor.CursorDown and cursor.CursorUp then
-        close:AddCursorEventListener(cursor.CursorDown,focusClose.down)
-        close:AddCursorEventListener(cursor.CursorUp,focusClose.up)
+    local closeBox=root:GetChild('close')
+    local close=closeBox:GetChild('hit')
+    local closePointer=focusPointer(self,platform,function()return self.visible and closeBox.visible end)
+    local paired=cursor.CursorDown and cursor.CursorUp
+    if paired then
+        close:AddCursorEventListener(cursor.CursorDown,closePointer.down)
+        close:AddCursorEventListener(cursor.CursorUp,closePointer.up)
         for _,kind in pairs({cursor.CursorExit,cursor.CursorEndDrag})do
-            close:AddCursorEventListener(kind,focusClose.cancel)
+            close:AddCursorEventListener(kind,closePointer.cancel)
         end
     end
     close:AddCursorEventListener(clickEvent,function(event)
-        if self.focusRead and cursor.CursorDown and cursor.CursorUp and not focusClose.consume(event) then return true end
+        if closeBox.visible==false then return false end
+        if paired and (self.focusRead or event and event.touchId~=nil)
+            and not closePointer.consume(event) then return self.focusRead~=nil end
         local swallow=self.visible and self.browserShell
         if Pointer.blocked(platform)then return swallow or false end
         local result=self:back()
