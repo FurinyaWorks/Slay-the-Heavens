@@ -8,7 +8,7 @@ import {pathToFileURL} from 'node:url';
 import {appendFileSync} from 'node:fs';
 import {mediaByPath} from './ci-media-lfs.mjs';
 const sha=/^[0-9a-f]{40}$/;
-export const historicalEvidencePath=path=>/^(?:docs\/(?:evidence|reviews)|experiments\/archive)\//.test(path);
+export const historicalEvidencePath=path=>/^(?:\.artifacts|docs\/(?:evidence|reviews)|experiments\/archive)\//.test(path);
 function git(root,args,input,env=process.env){
  const result=spawnSync('git',args,{cwd:root,input,env:{...env,GIT_NO_LAZY_FETCH:'1',GIT_TERMINAL_PROMPT:'0'},encoding:'utf8',windowsHide:true,timeout:60000,maxBuffer:8*1024*1024});
  if(result.error||result.status!==0)throw Error('Comparison Git operation failed: '+args[0]);return result.stdout;

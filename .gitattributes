@@ -570,8 +570,6 @@ tests/helpers/golden-idol-current-ci-source-epoch.json.gz -text
 tests/helpers/golden-idol-current-ci-source-inverse.mjs text eol=lf
 
 # Existing media retained byte-for-byte in exact manifest-bounded LFS storage.
-.artifacts/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/lowpoly-select/breakthrough-sim3-demo.gif filter=lfs -diff merge=lfs -text ci-immutable-media
 .dream-loop/menu80-target-land.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/cards/shared/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/cards/traveler-geo/anger/preview-source-144x64.png filter=lfs -diff merge=lfs -text ci-immutable-media

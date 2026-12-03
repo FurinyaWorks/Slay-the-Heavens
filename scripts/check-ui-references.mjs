@@ -187,7 +187,7 @@ function checkChanges(base, rows, body) {
   for (const line of bodyLines) checkLinks(line, 'PR description');
   for (const path of changed.filter(relevant)) {
     if ([indexPath, tablePath].includes(path) || evidence.test(path)) continue;
-    const patch = git('diff', '--no-ext-diff', '--no-textconv', '--unified=0', base, 'HEAD', '--', path).split('\n');
+    const patch = git('diff', '--minimal', '--no-ext-diff', '--no-textconv', '--unified=0', base, 'HEAD', '--', path).split('\n');
     for (const line of patch.filter(line => line.startsWith('+') && !line.startsWith('+++'))) checkLinks(line.slice(1), path);
     if ((layoutFile.test(path) || rows.some(row => tracksPath(row,path))) &&
       patch.some(line => /^[+-](?![+-]|\s*(?:\/\/|--))/.test(line) && visualCode.test(line.slice(1)))) {
