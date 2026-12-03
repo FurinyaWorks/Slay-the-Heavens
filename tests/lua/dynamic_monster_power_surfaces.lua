@@ -16,7 +16,8 @@ local function fixture(options)
    if self.parent then local a=self.parent.children;for i,v in ipairs(a)do if v==self then table.remove(a,i);break end end;a[#a+1]=self end
    tick('SetAsLastSibling',self)
   end
-  for _,name in ipairs({'SetVisible','SetAnchorMin','SetAnchorMax','SetPivot','SetAnchoredPosition','SetLocalScale'})do
+  function c:SetVisible(value)assert(not self.dead,'setter on dead chip');self.visible=value;tick('SetVisible',self)end
+  for _,name in ipairs({'SetSizeDelta','SetAnchorMin','SetAnchorMax','SetPivot','SetAnchoredPosition','SetLocalScale'})do
    c[name]=function(self)assert(not self.dead,'setter on dead chip');tick(name,self)end
   end
   return c
@@ -25,7 +26,14 @@ local function fixture(options)
  function api.instantiate(index,parent)
   api.creates=api.creates+1
   if api.failAt==api.creates then return nil end
-  local c=control(parent,index);tick('instantiate',c);return c
+  local c=control(parent,index)
+  if options.powerView and index==api.powerTemplateIndex then
+   local parts={}
+   for _,name in ipairs({'edge','body','badge','icon','count','hit'})do parts[name]=control(nil,name)end
+   function c:GetChild(name)assert(not self.dead,'lookup on dead chip');return assert(parts[name])end
+   function parts.hit:AddCursorEventListener(event,fn)assert(event=='click' and not self.click);self.click=fn end
+  end
+  tick('instantiate',c);return c
  end
  function api.destroy(c)
   assert(not c.dead,'double destruction');assert(#c.children==0,'parent destroyed before children')
@@ -116,5 +124,134 @@ for ownerCase=1,2 do
  assert(api.creates==before)
  m:clear();assert(not m.failed);clean()
  m:select(rows(1),owner);assert(api.creates==before+2);m:clear();clean()
+end
+-- Exercise the status view on the same native power pool and controls.
+do
+ local _,viewApi,row,assertClean=fixture({powerView=true})
+ local box={GetChild=function(_,name)assert(name=='statusRow');return row end}
+ local function noop()end
+ local view=require('abyss_monster_power_view').new({monsterActors=viewApi},noop,noop,noop,noop,noop)
+ local function actor(id)
+  return {id=id,definitionId=id,hp=10,statuses={strength=3},powerOrder={'strength'},
+   statusDefinitions={strength={name='力量',kind='buff',stack='intensity',decay='none'}}}
+ end
+ local geometry={sourceScale=1,healthX=0,healthY=0,healthHeight=20,hitWidth=150,y=0}
+ local function draw(enemy)
+  view:render(box,1,enemy,geometry)
+  local pool=Surfaces.get(row)
+  return pool and pool:find('strength')
+ end
+ local alive=actor('red_louse')
+ local chip=assert(draw(alive))
+ assert(chip:GetChild('icon').visible and chip:GetChild('count').visible and chip:GetChild('hit').visible)
+ assert(chip:GetChild('count').text=='3')
+ local nativeError=setmetatable({}, {__eq=function()return true end})
+ viewApi.hook=function(name,control)
+  if name=='SetAnchoredPosition' and control==chip then
+   viewApi.hook=nil
+   error(nativeError,0)
+  end
+ end
+ local ok,why=pcall(draw,alive)
+ assert(not ok and rawequal(why,nativeError),'native error object was swallowed or replaced')
+ alive.hp=0
+ assert(draw(alive)==nil and chip.dead,'a dead enemy still owns a status chip or hit target')
+ assert(draw(alive)==nil,'the next render recreated a dead enemy status chip')
+
+ for _,replace in ipairs({false,true})do
+  local dying=actor('red_louse')
+  local oldChip=assert(draw(dying))
+  local replacement,newChip
+  local reentered=false
+  viewApi.hook=function(name,control)
+   if name~='SetAnchoredPosition' or control~=oldChip then return end
+   viewApi.hook=nil
+   reentered=true
+   dying.hp=0
+   assert(draw(dying)==nil and oldChip.dead)
+   if replace then
+    replacement=actor('green_louse')
+    replacement.statuses.strength=7
+    newChip=assert(draw(replacement))
+   end
+  end
+  local ok,why=pcall(draw,dying)
+  assert(ok,'retired chip was used after reentrant death: '..tostring(why))
+  assert(reentered and oldChip.dead)
+  local published=Surfaces.get(row):find('strength')
+  assert(published==newChip,'outer paint replaced the current status chip')
+  if replace then
+   assert(newChip~=oldChip and newChip.visible and newChip:GetChild('count').text=='7')
+   assert(draw(replacement)==newChip)
+  end
+ end
+
+ local escaped=actor('looter')
+ chip=assert(draw(escaped))
+ escaped.escaped=true
+ row:SetVisible(false) -- The escape HUD owns the row's visibility.
+ assert(draw(escaped)==chip and not row.visible,'status view disturbed the escape HUD')
+ row:SetVisible(true)
+
+ local rebirth=actor('awakened_one')
+ rebirth.hp,rebirth.halfDead=0,true
+ local retained=assert(draw(rebirth))
+ assert(chip.dead and retained~=chip and retained:GetChild('count').text=='3')
+ rebirth.halfDead,rebirth.awakenedRebirthPending=false,true
+ assert(draw(rebirth)==retained,'pending rebirth retired a present monster status')
+ rebirth.hp,rebirth.awakenedRebirthPending=300,nil
+ assert(draw(rebirth)==retained and retained:GetChild('hit').visible)
+ view:release(box)
+ assertClean()
+
+ local crowded=actor('red_louse')
+ for _,id in ipairs({'weak','vulnerable'})do
+  crowded.statusDefinitions[id]={name=id,kind='debuff',stack='intensity',decay='none'}
+ end
+ crowded.statuses.weak=1
+ crowded.powerOrder[2]='weak'
+ local enemyView=require('abyss_battle_enemy_view')
+ local powerLayout=enemyView.powerLayout
+ local layout=powerLayout(geometry,false)
+ layout.columns,layout.rows=2,1
+ enemyView.powerLayout=function()return layout end
+ local opened
+ local owner={run={combat={enemies={crowded}}},openHelp=function(_,spec)opened=spec end}
+ local bindings=require('abyss_battle_detail_bindings').install(owner,{},{
+  platform={},clickEvent='click',monsterSurfaces={
+   control=function()return box end,entry=function()return {index=1,id=crowded.id}end,
+  },
+ },{swallowed=function()return false end})
+ view=require('abyss_monster_power_view').new({monsterActors=viewApi},noop,noop,noop,
+  bindings.bindEnemyPowerControl,function(_,control,destroyed)bindings.unbindEnemyPowerControl(control,destroyed)end)
+ assert(draw(crowded))
+ local pool=Surfaces.get(row)
+ local weakHit=assert(pool:find('weak')):GetChild('hit')
+ weakHit.click()
+ assert(opened and opened.statusId=='weak')
+ crowded.statuses.vulnerable=1
+ crowded.powerOrder[3]='vulnerable'
+ assert(draw(crowded))
+ local weak,weakSlot=pool:find('weak')
+ local vulnerable,_,vulnerableRow=pool:find('vulnerable')
+ local strength,_,strengthRow=pool:find('strength')
+ local more,_,moreRow=pool:find('@more')
+ opened=nil
+ weakHit.click()
+ assert(opened==nil,'queued click opened a hidden overflow power')
+ assert(weak:GetChild('hit')==weakHit and pool:entry(weakSlot).hidden and not weak.visible)
+ assert(vulnerableRow.hidden and not vulnerable.visible and not strengthRow.hidden and not moreRow.hidden)
+ strength:GetChild('hit').click()
+ assert(opened and opened.statusId=='strength')
+ more:GetChild('hit').click()
+ assert(opened and opened.offset==2 and opened.statusId==nil)
+ crowded.statuses.strength=nil
+ table.remove(crowded.powerOrder,1)
+ assert(draw(crowded)==nil)
+ vulnerable:GetChild('hit').click()
+ assert(opened and opened.statusId=='vulnerable' and vulnerable.visible)
+ view:release(box)
+ enemyView.powerLayout=powerLayout
+ assertClean()
 end
 print('DYNAMIC_MONSTER_POWER_SURFACES_PASS sourceorder/121reverse/3601/ownership/failures/reentrancy')
