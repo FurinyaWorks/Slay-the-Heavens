@@ -15,7 +15,6 @@ docs/reviews/** -text
 docs/reviews/** whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 docs/reviews/**/*.patch -whitespace
 docs/reviews/**/*.log -whitespace
-docs/reviews/pr193-container-limit/REPORT.md whitespace=-blank-at-eol,cr-at-eol
 tests/fixtures/sts1/maps/*.json text eol=lf
 # The independent encounter oracle and its fixture carry byte hashes.
 tools/oracles/sts1_encounter_queue.py text eol=lf
@@ -26,10 +25,6 @@ tests/fixtures/sts1-encounter-runtime-vectors.json text eol=lf
 data/presentation/narrative.zh-CN.json text eol=lf
 docs/lore/source/** text eol=lf
 # These live evidence files are checked against their original byte hashes.
-docs/evidence/m1-live-5165a78/log-decoded.json text eol=lf
-docs/evidence/m1-live-5165a78/log-counts.json text eol=lf
-docs/evidence/m1-live-5165a78/exit-special/log-decoded.json text eol=lf
-docs/evidence/m1-live-5165a78/exit-special/log-counts.json text eol=lf
 docs/evidence/m3-live-31a8f37/*.json text eol=lf
 
 # Frozen V4 byte hashes must match on Windows as well as POSIX.
@@ -237,46 +232,33 @@ art/monster-benchmarks/genshin-v1/stonehide-lawachurl/native-art.json -text
 art/monster-benchmarks/genshin-v1/stonehide-lawachurl/native-art.lua -text
 art/monster-benchmarks/genshin-v2/hydro-abyss-mage/native-art.json -text
 art/monster-benchmarks/genshin-v2/hydro-abyss-mage/native-art.lua -text
-art/monster-benchmarks/genshin-v2/hydro-abyss-mage/source.png filter=lfs diff=lfs merge=lfs -text
+art/monster-benchmarks/genshin-v2/**/*.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/cryo-abyss-mage/native-art.json -text
 art/monster-benchmarks/genshin-v2/cryo-abyss-mage/native-art.lua -text
-art/monster-benchmarks/genshin-v2/cryo-abyss-mage/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/electro-abyss-mage/native-art.json -text
 art/monster-benchmarks/genshin-v2/electro-abyss-mage/native-art.lua -text
-art/monster-benchmarks/genshin-v2/electro-abyss-mage/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/large-geo-slime/native-art.json -text
 art/monster-benchmarks/genshin-v2/large-geo-slime/native-art.lua -text
-art/monster-benchmarks/genshin-v2/large-geo-slime/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/large-hydro-slime/native-art.json -text
 art/monster-benchmarks/genshin-v2/large-hydro-slime/native-art.lua -text
-art/monster-benchmarks/genshin-v2/large-hydro-slime/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/pyro-hypostasis/native-art.json -text
 art/monster-benchmarks/genshin-v2/pyro-hypostasis/native-art.lua -text
-art/monster-benchmarks/genshin-v2/pyro-hypostasis/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/treasure-hoarder-scout/native-art.json -text
 art/monster-benchmarks/genshin-v2/treasure-hoarder-scout/native-art.lua -text
-art/monster-benchmarks/genshin-v2/treasure-hoarder-scout/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/treasure-hoarder-pugilist/native-art.json -text
 art/monster-benchmarks/genshin-v2/treasure-hoarder-pugilist/native-art.lua -text
-art/monster-benchmarks/genshin-v2/treasure-hoarder-pugilist/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/blazing-axe-mitachurl/native-art.json -text
 art/monster-benchmarks/genshin-v2/blazing-axe-mitachurl/native-art.lua -text
-art/monster-benchmarks/genshin-v2/blazing-axe-mitachurl/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/ruin-guard/native-art.json -text
 art/monster-benchmarks/genshin-v2/ruin-guard/native-art.lua -text
-art/monster-benchmarks/genshin-v2/ruin-guard/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/stretchy-pyro-fungus/native-art.json -text
 art/monster-benchmarks/genshin-v2/stretchy-pyro-fungus/native-art.lua -text
-art/monster-benchmarks/genshin-v2/stretchy-pyro-fungus/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/stretchy-geo-fungus/native-art.json -text
 art/monster-benchmarks/genshin-v2/stretchy-geo-fungus/native-art.lua -text
-art/monster-benchmarks/genshin-v2/stretchy-geo-fungus/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/rock-shieldwall-mitachurl/native-art.json -text
 art/monster-benchmarks/genshin-v2/rock-shieldwall-mitachurl/native-art.lua -text
-art/monster-benchmarks/genshin-v2/rock-shieldwall-mitachurl/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/hydro-samachurl/native-art.json -text
 art/monster-benchmarks/genshin-v2/hydro-samachurl/native-art.lua -text
-art/monster-benchmarks/genshin-v2/hydro-samachurl/source.png filter=lfs diff=lfs merge=lfs -text
 art/monster-benchmarks/genshin-v2/stretchy-pyro-fungus/prompt.txt text eol=lf
 art/monster-benchmarks/genshin-v2/stretchy-pyro-fungus/source-generation.json text eol=lf
 art/monster-benchmarks/genshin-v2/stretchy-geo-fungus/prompt.txt text eol=lf
@@ -367,8 +349,6 @@ tests/fixtures/defect-utility-planning-before.lua text eol=lf
 # Keep these four frozen Git blobs unchanged in core.autocrlf checkouts.
 docs/evidence/seven-current-integration-20261108/game-ui-extraction-planning.json -text
 docs/evidence/seven-current-integration-20261108/game-ui-extraction-local.log -text
-docs/evidence/seven-current-integration-20261108/source-inverse-partial-planning.json -text
-docs/evidence/seven-current-integration-20261108/source-inverse-partial-cases.log -text
 
 # Ready-art original helper provenance is authenticated as complete raw bytes.
 tests/fixtures/ready-art-original-helper-sources.json text eol=lf
@@ -484,7 +464,6 @@ tests/helpers/official-assets-flow-ci-source-epoch.json.gz -text
 
 # Preserve exact full-flow reports, raw traces and diagnostic image bytes.
 docs/evidence/official-assets-first-20261109/full-flow/** -text
-docs/evidence/official-assets-first-20261109/planning-flow/ci-calibration-initial.log -whitespace
 
 # Exact additive banner repair source and validation bytes.
 tests/helpers/official-banner-source-epoch.json.gz -text
@@ -516,14 +495,6 @@ docs/evidence/battle-repair-20261111/** -text
 docs/evidence/battle-piles-final-20261111/** -text
 # Immutable captured transcripts retain exact stack indentation and blank lines.
 # This exemption is limited to the eight original diagnostic blobs, not source.
-docs/evidence/pr588-native-mock-20261110/banner-contract.log -whitespace
-docs/evidence/pr588-native-mock-20261110/growing-slices.log -whitespace
-docs/evidence/pr588-native-mock-20261110/independent-banner-guard-false.log -whitespace
-docs/evidence/pr588-native-mock-20261110/independent-banner-guard-true.log -whitespace
-docs/evidence/pr588-native-mock-20261110/independent-rim-guard-false.log -whitespace
-docs/evidence/pr588-native-mock-20261110/independent-rim-guard-true.log -whitespace
-docs/evidence/pr588-native-mock-20261110/local-before.log -whitespace
-docs/evidence/pr588-native-mock-20261110/quick-failure.log -whitespace
 # Frozen A/B worker and evidence retain the measured byte identities.
 experiments/native-ui-ab/*.mjs text eol=lf
 experiments/native-ui-ab/*.lua text eol=lf
@@ -546,7 +517,6 @@ docs/evidence/replay-curses-ci-20261111/planning/** -text
 docs/evidence/m7-source-root-boundary-20261111/** -text
 docs/evidence/m7-source-root-current-20261111/** -text
 
-docs/evidence/m7-hosted-pack-guard-20261111/ci-contracts.stdout -whitespace
 tests/fixtures/integration-1111-tooling.json -text
 # Preserve this reviewed feedback witness and raw local evidence across checkout.
 tests/fixtures/skill-feedback-before.lua text eol=lf
@@ -567,9 +537,6 @@ docs/evidence/m7-quality-ratchet-head-20261111/** -text
 # Immutable ratchet identity, historical-contract and failure/repair evidence.
 docs/evidence/m7-quality-ratchet-closeout-20261111/** -text
 # Exact Node failure diagnostics retain their original blank-line indentation.
-docs/evidence/m7-quality-ratchet-closeout-20261111/m7-ratchet-identity-adjacent.log -whitespace
-docs/evidence/m7-quality-ratchet-closeout-20261111/m7-ratchet-identity-red.log -whitespace
-docs/evidence/m7-quality-ratchet-closeout-20261111/nonlua-red.log -whitespace
 
 # Frozen current-base ratchet integration evidence.
 docs/evidence/m7-ratchet-current-base-20261111/** -text
@@ -603,49 +570,10 @@ tests/helpers/golden-idol-current-ci-source-epoch.json.gz -text
 tests/helpers/golden-idol-current-ci-source-inverse.mjs text eol=lf
 
 # Existing media retained byte-for-byte in exact manifest-bounded LFS storage.
-.artifacts/lowpoly-select/breakthrough-compare-card-before-after.png filter=lfs -diff merge=lfs -text ci-immutable-media
+.artifacts/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 .artifacts/lowpoly-select/breakthrough-sim3-demo.gif filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/lowpoly-select/breakthrough-sim3-f001-idle.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/lowpoly-select/breakthrough-sim3-t1.5s-select1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/menu80/after/menu-panel.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/menu80/after/menu-panel.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/menu80/after/menu.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/menu80/after/menu.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/menu80/before/menu-panel.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/menu80/before/menu-panel.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/menu80/before/menu.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/menu80/before/menu.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/neow/after/neow-blessing.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/neow/after/neow.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/neow/after/pair.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/neow/before-neow.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/neow80/after/neow-blessing.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/neow80/after/neow.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/neow80/before/neow-blessing.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/neow80/before/neow.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/neow80/pair.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/select80/after/select-deck.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/select80/after/select-deck.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/select80/after/select.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/select80/after/select.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/select80/before/select.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/select80/before/select.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/select80/deck-after/select-deck.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/select80/deck-after/select-deck.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/select80/deck-after/select.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/select80/deck-after/select.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/select80/deck-before/select-deck.png filter=lfs -diff merge=lfs -text ci-immutable-media
-.artifacts/select80/deck-before/select-deck.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
 .dream-loop/menu80-target-land.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/cards/shared/card-back.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/cards/shared/contact-sheet.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/cards/shared/frame-basic.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/cards/shared/frame-common.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/cards/shared/frame-rare.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/cards/shared/frame-uncommon.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/cards/shared/type-attack.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/cards/shared/type-power.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/cards/shared/type-skill.png filter=lfs -diff merge=lfs -text ci-immutable-media
+art/cards/shared/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/cards/traveler-geo/anger/preview-source-144x64.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/cards/traveler-geo/barricade/preview-contain-144x64.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/cards/traveler-geo/bash/preview-source-144x64.png filter=lfs -diff merge=lfs -text ci-immutable-media
@@ -718,31 +646,10 @@ art/cards/traveler-geo/uppercut/preview-source-144x64.png filter=lfs -diff merge
 art/cards/traveler-geo/warcry/preview-source-144x64.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/cards/traveler-geo/whirlwind/preview-source-144x64.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/cards/traveler-geo/wild_strike/preview-source-144x64.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/raiden-shogun/idle-candidate-v1/imagegen_first_8frames.gif filter=lfs -diff merge=lfs -text ci-immutable-media
+art/characters/**/*.gif filter=lfs -diff merge=lfs -text ci-immutable-media
 art/characters/raiden-shogun/idle-candidate-v1/raiden_idle_133px_spritesheet.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/raiden-shogun/idle-candidate-v1/raiden_idle_compare.gif filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/raiden-shogun/idle-candidate-v1/raiden_idle_review.gif filter=lfs -diff merge=lfs -text ci-immutable-media
 art/characters/raiden-shogun/idle-candidate-v1/raiden_static_draft.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/idle-approved-v1/lumine_idle_133px_spritesheet.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/idle-approved-v1/lumine_idle_approved.gif filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/idle-approved-v1/lumine_idle_compare.gif filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/idle-approved-v1/lumine_static_approved.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/avatar96/preview-native-1x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/avatar96/preview-native-4x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/avatar96/preview-redraw-draft-1x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/avatar96/preview-redraw-draft-4x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/avatar96/preview-source-1x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/avatar96/preview-source-4x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/avatar96/preview-svg-inkscape-96.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/avatar96/source.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/battle133/preview-native-1x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/battle133/preview-native-4x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/battle133/preview-redraw-draft-1x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/battle133/preview-redraw-draft-4x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/battle133/preview-source-1x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/battle133/preview-source-4x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/battle133/preview-svg-inkscape-133.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/characters/traveler-geo/portraits/battle133/source.png filter=lfs -diff merge=lfs -text ci-immutable-media
+art/characters/traveler-geo/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/monster-benchmarks/genshin-v1/dendro-slime/preview-contain-106.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/monster-benchmarks/genshin-v1/dendro-slime/preview-contain-127.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/monster-benchmarks/genshin-v1/geovishap-hatchling/preview-contain-106.png filter=lfs -diff merge=lfs -text ci-immutable-media
@@ -839,587 +746,25 @@ art/monsters/torch_head/preview-contain-106.png filter=lfs -diff merge=lfs -text
 art/monsters/torch_head/preview-contain-127.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/monsters/wizard_gremlin/preview-contain-106.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/monsters/wizard_gremlin/preview-contain-127.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/lumine-face/B/fit.preview.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/lumine-face/B/input.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/lumine/A/asset.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/lumine/A/fit.preview.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/lumine/A/input.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/lumine/B/asset.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/lumine/B/fit.preview.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/lumine/B/input.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/lumine/B2/asset.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/starfall/A/asset.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/starfall/A/fit.preview.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/starfall/A/input.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/starfall/B/asset.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/starfall/B/card.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/starfall/B/fit.preview.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/processed/ai-samples/starfall/B/input.png filter=lfs -diff merge=lfs -text ci-immutable-media
+art/processed/ai-samples/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/source/lumine_geo_portrait.png filter=lfs -diff merge=lfs -text ci-immutable-media
 art/source/starfall_sword_art.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/spikes/card-capacity/baseline-preview.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/spikes/card-capacity/five-preview.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/spikes/card-capacity/longest-preview.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/spikes/card-capacity/longest/card.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/spikes/card-capacity/one-preview.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/spikes/card-capacity/reference/card.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/spikes/card-capacity/ten-preview.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/spikes/card-editor/card.png filter=lfs -diff merge=lfs -text ci-immutable-media
-art/spikes/card-editor/text-height-compat/card.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/art/scene-spike/thumbnails/20001540.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/art/scene-spike/thumbnails/20001711.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/art/scene-spike/thumbnails/20002083.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/art/scene-spike/thumbnails/20002586.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/art/scene-spike/thumbnails/20002899.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/art/scene-spike/thumbnails/20002902.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/art/scene-spike/thumbnails/20003078.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
+art/spikes/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/art/scene-spike/thumbnails/**/*.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
 docs/design/evidence/card-face/compare.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/node-preview/camp.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/node-preview/event-cleric.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/node-preview/forge.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/node-preview/shop-refused.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/node-preview/shop-remove.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/node-preview/shop.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/node-preview/treasure-open.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/reference-ui-lab/constellation-exact.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/reference-ui-lab/menu-reference-background.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/reference-ui-lab/menu-reference-logo.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/reference-ui-lab/settings-reference-background.png filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/design/node-preview/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/design/reference-ui-lab/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 docs/design/reference-ui-lab/sta-cover.jpeg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/reference-ui-lab/traveler-avatar.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/reference-ui-lab/traveler-battle.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/reference-ui-lab/traveler-reference.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/screens/battle.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/screens/boss.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/screens/camp.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/screens/drag.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/screens/event.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/screens/map.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/screens/pick.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/screens/reward.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/screens/shop.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/screens/treasure.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/design/screens/win.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-intent-status-ui/card-keyword.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-intent-status-ui/crowded-page1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-intent-status-ui/crowded-page2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-intent-status-ui/crowded-row.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-intent-status-ui/hero-status.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-intent-status-ui/intent-attack.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-intent-status-ui/intent-compound.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-intent-status-ui/intent-steal.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-intent-status-ui/intents.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-intent-status-ui/long-text.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/00-empty-draw.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/00-relic-detail.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/00-relic-next.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/01-whole.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/02-defend-hover.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/03-bash-centred-aim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/04-exhaust-offering.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/04a-exhaust-entry-live.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/05-discard-strike.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/06-draw-next-turn.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/07-pile-sort-default-restored.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/08-card-detail-heading.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/09-return-to-pile.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-piles-final-20261111/visual/consecutive-original-frame.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-repair-20261111/stage-review/visual/01-whole.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-repair-20261111/stage-review/visual/02-defend-hover.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-repair-20261111/stage-review/visual/03-bash-centred-aim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-repair-20261111/stage-review/visual/04-exhaust-offering.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-repair-20261111/stage-review/visual/05-discard-strike.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/battle-repair-20261111/stage-review/visual/06-draw-next-turn.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native-integrated/aim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native-integrated/cancel.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native-integrated/dexterity.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native-integrated/frail.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native-integrated/mixed.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native-integrated/neutral.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native-integrated/ten.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native-integrated/weak.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native-probe/inline-colour-1849.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native/aim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native/cancel.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native/dexterity.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native/frail.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native/mixed-grayscale-simulation.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native/mixed.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native/neutral.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native/selected-mouse.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native/ten.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/native/weak.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/offline/value-aim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/offline/value-cancel.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/offline/value-dexterity.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/offline/value-frail.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/offline/value-mixed-grayscale.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/offline/value-mixed.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/offline/value-neutral.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/offline/value-ten-selected.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/offline/value-ten.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/card-value-feedback/offline/value-weak.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/event-v25-20261110/camp.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/event-v25-20261110/cleric.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/event-v25-20261110/designer-four-options.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/event-v25-20261110/library-picker.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/event-v25-20261110/match-reveal.png filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/design/screens/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 docs/evidence/event-v25-20261110/neow-blessings.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/event-v25-20261110/revision-2/camp.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/event-v25-20261110/revision-2/cleric.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/event-v25-20261110/revision-2/shop.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/event-v25-20261110/revision-2/treasure-open.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/event-v25-20261110/shop.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/event-v25-20261110/treasure-open.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/event-v25-20261110/we-meet-again-long-potion.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/card-keyword.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/crowded-page1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/crowded-page2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/crowded-row.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/hero-status.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/intent-attack.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/intent-compound.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/intent-steal.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/intents.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/long-text.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/potion-aim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/potion-help.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/potion-idle.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/value-aim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/value-cancel.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/value-dexterity.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/value-frail.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/value-mixed.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/value-neutral.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/value-ten-selected.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/value-ten.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/formal-battle-ui/value-weak.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/after/battle-hover-1-1280x720.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/after/battle-hover-1280x720.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/after/battle-hover-2048x1150.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/after/battle-hover-2048x1152.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/after/battle-hover-2048x1171.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/after/battle-hover-3-1280x720.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/after/battle-hover-5-1280x720.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/after/draw-1280x720.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/after/draw-2048x1150.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/after/draw-2048x1152.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/after/draw-2048x1171.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/before/battle-hover-1280x720.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/before/battle-hover-2048x1150.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/before/battle-hover-2048x1152.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/before/battle-hover-2048x1171.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/before/draw-1280x720.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/before/draw-2048x1150.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/before/draw-2048x1152.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/hud-r2-20261101/before/draw-2048x1171.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/00-log-subscribed.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/01-t001.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/02-t002.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/03-t006.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/04-t010.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/06-t037.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/07-t041.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/08-t045.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/09-t049.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/10-t053.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/12-t080.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/13-t084.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/14-t088.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/15-t092.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/16-t096.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/18-t123.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/19-t127.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/20-t131.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/21-t135.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/22-t139.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/24-t166.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/25-t170.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/26-t174.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/266-b500.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/27-t178.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/28-t182.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/30-t209.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/31-t213.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/32-t217.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/328-b540.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/33-t221.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/34-t225.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/36-t252.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/37-t256.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/38-t260.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/39-t264.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/40-t268.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/407-b580.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/42-t295.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/43-t299.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/44-t303.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/443-t596.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/446-b598.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/45-t307.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/450-t600.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/459-t604.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/46-t311.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/468-t608.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/476-t612.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/48-t338.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/482-b616.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/49-t342.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/490-b620.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/497-b624.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/50-t346.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/508-b630.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/51-t350.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/512-b632.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/519-b636.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/52-t354.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/526-b640.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/534-b644.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/541-b648.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/544-t655.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/545-end.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/56-t381.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/63-b384.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/64-b384.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-20261024/screens/65-t385.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/exit-special/01-t004.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/exit-special/02-t007.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/exit-special/03-t010.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/exit-special/04-t013.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/screens/bash-left-0.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/screens/deck-cancel-0.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/screens/defend-two-0.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/screens/end-turn-one-0.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/screens/first-battle-0.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/screens/fourth-hand-0.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/screens/game-menu-0.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/screens/rewards-0.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/screens/shop-enter-0.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m1-live-5165a78/screens/take-flex-0.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m2-live-20261024/screens/02-t002.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m2-live-20261024/screens/04-t010.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m2-live-20261024/screens/06-t020.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m2-live-20261024/screens/10-t060.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m2-live-20261024/screens/12-t090.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m2-live-20261024/screens/15-t135.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m2-live-20261024/screens/18-t180.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m2-live-20261024/screens/23-t240.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m2-live-20261024/screens/24-t250.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m2-live-20261024/screens/26-t270.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m2-live-20261024/screens/27-level-ended.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-live-31a8f37/battle-after.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-live-31a8f37/battle-before.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-live-31a8f37/editor-returned.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-live-31a8f37/empty-repeat.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-live-31a8f37/potion-discarded.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-live-31a8f37/potion-owned.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-live-31a8f37/potion-rebought.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-live-31a8f37/potion-selected.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-live-31a8f37/settlement.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-live-31a8f37/shop-before.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-numeric-76bbefa/108-numeric-live-capture-03-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-numeric-76bbefa/110-numeric-live-capture-05-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-numeric-76bbefa/111-numeric-live-capture-06-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-numeric-76bbefa/112-numeric-live-capture-07-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-numeric-76bbefa/114-numeric-live-capture-09-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-numeric-76bbefa/116-numeric-live-capture-11-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-numeric-76bbefa/117-after-numeric-cases-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-numeric-76bbefa/119-return-editor-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-relic-name-20261031/after.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-relic-name-20261031/before.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-relic-name-20261031/isolated.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-visual-20261031/card-detail.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-visual-20261031/exit-confirmation.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-visual-20261031/owned-relic-detail.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-visual-20261031/select-deck.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m3-visual-20261031/select.sim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/map-v25-20261110/map-boss.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/map-v25-20261110/map-selected.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/map-v25-20261110/map.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/map-v25-20261110/raw/rejected-missing-icon.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/menu-native-2d-20261112/character.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/menu-native-2d-20261112/menu.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/menu-native-2d-20261112/menu_reference.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/menu-native-2d-20261112/returned-menu.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/merchant-action-group-20261101/after.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/merchant-action-group-20261101/before.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/mobile-readability-20261101/map-before-after.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/mobile-readability-20261101/render/final/card-pick-hover-landscape.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/mobile-readability-20261101/render/final/card-pick-landscape.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/mobile-readability-20261101/render/final/controls-landscape.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/mobile-readability-20261101/render/final/deck-landscape.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/mobile-readability-20261101/render/final/exit-landscape.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/mobile-readability-20261101/render/final/map-current-landscape.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/mobile-readability-20261101/render/final/map-start-landscape.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/mobile-readability-20261101/render/final/menu-landscape.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/mobile-readability-20261101/render/final/rewards-landscape.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/camp-new.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/chest-rewards.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/controls.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/deck.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/event-cleric.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/exit.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/forge-grid.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/forge-preview.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/map-current.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/menu.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/rewards.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/shop-all.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-parity-20261028/shop-touch.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/low-pixel/visual/hp-01-menu.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/low-pixel/visual/hp-04-exit-confirm.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/low-pixel/visual/hp-05-selection-ready.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/low-pixel/visual/hp-06-starter-deck.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/low-pixel/visual/hp-08-neow-offers.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/low-pixel/visual/hp-10-map.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/low-pixel/visual/hp-12-defend-played.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/low-pixel/visual/lament-11-first-battle.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/pixel-avatar/visual/hp-05-selection-ready.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/pixel-avatar/visual/hp-08-neow-offers.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/pixel-avatar/visual/hp-10-map.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/pixel-avatar/visual/lament-12-defend-played.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/pixel-avatar/visual/selectedInitial.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/reaudit/visual/defend-played-wide.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/reaudit/visual/menu-wide.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/reaudit/visual/neow-four-diagnostic.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/reaudit/visual/neow-wide.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/reaudit/visual/selection-wide.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/reaudit/visual/starter-deck-r5.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/visual/01-menu.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/visual/02-character.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/visual/03-neow.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/visual/04-neow-offers.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/visual/05-neow-result.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/visual/06-map.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/noncombat-v25-20261111/visual/07-first-battle.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/shop-delta/shop-fixed.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual-prefix/natural-multi-enemy-selected-readable.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual-prefix/natural-multi-enemy-selection-cancelled.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual-prefix/natural-multi-enemy-settled.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/act-transition.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/battle-act1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/battle-act2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/boss_treasure-act1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/boss_treasure-act2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/camp-act1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/camp-act2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/character.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/event-act1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/event-act2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/map-act1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/map-act2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/menu.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/neow-act1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/restart-neow.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/reward-act1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/reward-act2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/shop-act2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/treasure-act1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/treasure-act2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-assets-first-20261109/full-flow/visual/victory.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-ui-repair-20261112/energy-comparison-1x.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-ui-repair-20261112/hud-after.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-ui-repair-20261112/hud-before.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-ui-repair-20261112/touch-after-cancel.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-ui-repair-20261112/touch-after-free.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-ui-repair-20261112/touch-after-lock-first.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-ui-repair-20261112/touch-after-lock-second.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-ui-repair-20261112/touch-after-play.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-ui-repair-20261112/touch-after-ready.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-ui-repair-20261112/touch-before-lock.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/official-ui-repair-20261112/touch-comparison.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/potion-targeting-20261025/potion-aim.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/potion-targeting-20261025/potion-help.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/potion-targeting-20261025/potion-idle.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/result-menu-offline/after-defeat.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/result-menu-offline/after-menu.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/result-menu-offline/after-victory-requested.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/result-menu-offline/after-victory.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/result-menu-offline/comparison.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/reward-pick-ui/reward-pick-enter.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/reward-pick-ui/reward-pick-hover.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/reward-pick-ui/reward-pick-rest.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/0b4061c-176-probe0b-open-cards-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/0b4061c-180-probe0b-searing-preview-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/0b4061c-183-probe0b-play-pact-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/0b4061c-184-probe0b-exhaust-sentinel-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/0b4061c-185-probe0b-next-fixture-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/0b4061c-187-probe0b-play-dual-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/0b4061c-188-probe0b-select-rampage-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/505cdb3-084-probe505-open-cards-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/505cdb3-087-probe505-forge-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/505cdb3-088-probe505-searing-preview-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/505cdb3-093-probe505-playpact-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/505cdb3-094-probe505-sentinel-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/529c8af-066-probe-focus-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/529c8af-072-probe-searing-preview-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/529c8af-073-probe-upgrade-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/529c8af-075-probe-play-pact-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/529c8af-077-probe-choice-now-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/a891451-050-play-defend-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/a891451-051-lethal-strike-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/a891451-052-reward-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/a891451-054-take-wild-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-4010d04-209-autoplay-enrage-focus-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-4010d04-211-autoplay-enrage-progress-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-4010d04-212-autoplay-enrage-progress-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-4010d04-213-autoplay-enrage-progress-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-4010d04-215-autoplay-enrage-focus-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-4010d04-216-autoplay-enrage-settle-defeat-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-00-log-subscribed.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-01-t002.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-02-t030.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-03-t060.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-04-t120.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-05-t180.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-06-t240.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-07-t300.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-08-t360.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-09-level-ended.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-10-t420.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-11-t480.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-12-end.jpg filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-229-autoplay-potions-focus-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-230-autoplay-potions-skip-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-231-autoplay-potions-progress-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-232-autoplay-potions-progress-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-233-autoplay-potions-progress-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-86c665a-234-autoplay-potions-progress-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-c6d39d3-198-autoplay-focus-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-c6d39d3-199-autoplay-skip-prologue-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-c6d39d3-200-autoplay-progress-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-c6d39d3-201-autoplay-progress-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-c6d39d3-202-autoplay-progress-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/autoplay-c6d39d3-203-autoplay-settle-defeat-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-107-normal505-first-node-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-123-normal505-exhaust-slimed-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-128-normal505-reward-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-130-normal505-card-offer-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-131-normal505-take-power-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-134-normal505-buy-armaments-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-135-normal505-buy-wave-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-138-normal505-next-battle-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-140-normal505-wounds-block-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-150-normal505-wavehit-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-155-normal505-armaments-modal-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-156-normal505-upgrade-strike-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/normal-505cdb3-158-normal505-strike-plus-hit-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-0982b39-failed-166-probe098-focus-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-0982b39-failed-168-probe098-exit-failed-start-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-263-probe5c-focus-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-264-probe5c-open-cards-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-265-probe5c-claim-card-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-267-probe5c-focus-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-268-probe5c-proceed-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-269-probe5c-forge-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-270-probe5c-select-searing-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-271-probe5c-confirm-upgrade-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-272-probe5c-play-pact-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-273-probe5c-commit-pact-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-274-probe5c-exhaust-sentinel-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-275-probe5c-end-turn-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-276-probe5c-select-dual-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-277-probe5c-play-dual-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-278-probe5c-copy-rampage-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-279-probe5c-exit-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-5ceef2c-280-probe5c-confirm-exit-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-c8b65f8-251-probe-disposal-focus-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-c8b65f8-252-probe-disposal-exit-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/warrior75/screens/probe-c8b65f8-253-probe-disposal-confirm-exit-1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/experiments/art-portrait/comparison.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/experiments/art-portrait/portrait-256.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/experiments/art-portrait/portrait-64.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/experiments/art-portrait/source.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/reviews/approved-ui-publication-20261028/shell-only-compare.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/reviews/assets/char-select-59.3.1-after.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/reviews/assets/char-select-59.3.1-before.png filter=lfs -diff merge=lfs -text ci-immutable-media
-experiments/art-tech-lab/baseline-audit/results/bash-compact.png filter=lfs -diff merge=lfs -text ci-immutable-media
-experiments/art-tech-lab/baseline-audit/results/comparison.png filter=lfs -diff merge=lfs -text ci-immutable-media
-experiments/art-tech-lab/baseline-audit/results/defend-compact.png filter=lfs -diff merge=lfs -text ci-immutable-media
-experiments/art-tech-lab/baseline-audit/results/strike-compact.png filter=lfs -diff merge=lfs -text ci-immutable-media
-experiments/art-tech-lab/mobile.png filter=lfs -diff merge=lfs -text ci-immutable-media
-experiments/art-tech-lab/played.png filter=lfs -diff merge=lfs -text ci-immutable-media
-experiments/art-tech-lab/sample.png filter=lfs -diff merge=lfs -text ci-immutable-media
-experiments/art-tech-lab/selected.png filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/evidence/map-v25-20261110/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/evidence/menu-native-2d-20261112/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/evidence/result-menu-offline/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/experiments/art-portrait/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
+experiments/art-tech-lab/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 config/ci-media-lfs.json text eol=lf
 
 # Exact f347 native state evidence; all blob aliases, no source archives.
-docs/evidence/shared-run-hud-20261113/visual-final-current/battle-discard-pile.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shared-run-hud-20261113/visual-final-current/battle-draw-pile.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shared-run-hud-20261113/visual-final-current/battle-hud.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shared-run-hud-20261113/visual-final-current/battle-permanent-deck.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shared-run-hud-20261113/visual-final-current/blessing-choice-hud.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shared-run-hud-20261113/visual-final-current/blessing-hud.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shared-run-hud-20261113/visual-final-current/map-hud.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shared-run-hud-20261113/visual-final-current/map-permanent-deck.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-deck-parity-20261112/visual-current/01-shop-bubble.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-deck-parity-20261112/visual-current/02-leave-hover.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-deck-parity-20261112/visual-current/03-leave-pressed.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-deck-parity-20261112/visual-current/04-map-preview.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-deck-parity-20261112/visual-current/05-shop-map-return.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-deck-parity-20261112/visual-current/06-deck17-top.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-deck-parity-20261112/visual-current/07-deck17-bottom.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-deck-parity-20261112/visual-current/08-deck-card-detail.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-deck-parity-20261112/visual-current/09-deck-return-list.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-deck-parity-20261112/visual-current/10-shop-deck-return.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-1-pending.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-1-ready.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-2-pending.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-2-ready.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-3-pending.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-3-ready.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-4-pending.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-4-ready.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-5-pending.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-5-ready.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-6-pending.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-6-ready.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-7-pending.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-7-ready.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-8-pending.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-8-ready.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-9-pending.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/inspection-9-ready.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-1-bash-pending.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-1-bash-ready.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-2-armaments-pending.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-2-armaments-ready.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-3-inflame-pending.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-3-inflame-ready.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-4-bash-pending.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-4-bash-ready.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-5-offering-pending.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-5-offering-ready.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-6-burn-pending.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-6-burn-ready.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-7-regret-pending.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-7-regret-ready.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-8-bash-pending.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-8-bash-ready.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-9-perfected_strike-pending.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/compatibility-r5/phase-9-perfected_strike-ready.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/cost-r6/baseline-1.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/cost-r6/baseline-10.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/cost-r6/baseline-5.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/cost-r6/candidate-1.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/cost-r6/candidate-10.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-card-final-a730-20261113/cost-r6/candidate-5.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-character-reference-20261113/visual-final/character-select.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-character-reference-20261113/visual-final/character-selected-idle.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-character-reference-20261113/visual-integrated/character-returned-selection.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-character-reference-20261113/visual-integrated/character-select.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-character-reference-20261113/visual-integrated/character-selected-idle.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-character-reference-20261113/visual-integrated/character-starter-browser.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-character-reference-20261113/visual-integrated/character-starter-detail.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-neow-reference-20261113/visual-integrated-final/four-hover-functional-unverified.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-neow-reference-20261113/visual-integrated-final/four-intro.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-neow-reference-20261113/visual-integrated-final/four-normal.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-neow-reference-20261113/visual-integrated-final/two-hover-functional-unverified.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-neow-reference-20261113/visual-integrated-final/two-intro.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-neow-reference-20261113/visual-integrated-final/two-normal.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-neow-reference-20261113/visual-npc-approved-3/two-hover-functional-unverified.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-neow-reference-20261113/visual-npc-approved-3/two-intro.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/sts-neow-reference-20261113/visual-npc-approved-3/two-normal.state.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
 # This trial's evidence manifest hashes the original files byte-for-byte.
 docs/evidence/menu-red-20261113/** -text
 docs/evidence/menu-red-entry-20261114/** -text
@@ -1428,9 +773,6 @@ docs/evidence/menu-red-quality-20261114/** whitespace=cr-at-eol
 experiments/menu-red-fit/*.py text eol=lf
 
 # Byte-identical old CI history; exact bounded storage manifest.
-docs/evidence/m7-reward-query-cards-graph-20261107.jsonl.gz filter=lfs diff=lfs merge=lfs -text ci-immutable-media
-docs/evidence/m9-ci-20261103/raw-ci.json.gz filter=lfs diff=lfs merge=lfs -text ci-immutable-media
-docs/evidence/pr621-deck-sort-20261111/validation.tar.gz filter=lfs diff=lfs merge=lfs -text ci-immutable-media
 tests/helpers/closeout-ci-source.json.gz filter=lfs diff=lfs merge=lfs -text ci-immutable-media
 tests/helpers/release-source-epoch.json.gz filter=lfs diff=lfs merge=lfs -text ci-immutable-media
 tests/fixtures/integration-ci-epochs.json.gz filter=lfs diff=lfs merge=lfs -text ci-immutable-media
@@ -1442,25 +784,7 @@ tests/helpers/rebased-release-source.json.gz filter=lfs diff=lfs merge=lfs -text
 tests/helpers/sts-style-prior-runtime.json.gz filter=lfs diff=lfs merge=lfs -text ci-immutable-media
 
 # Original bytes of the v2 P1 screenshots used by the UI reference index.
-docs/evidence/v2-ui-20261119/p1/runtime-battle.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-camp.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-deck.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-defeat.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-event.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-exit-confirm.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-pile-detail.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-pile-discard.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-pile-draw.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-pile-exhaust.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-potion.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-relic.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-reward.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-selection-before.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-selection.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-shop.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-transition-opening.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-transition-room.png filter=lfs diff=lfs merge=lfs -text
-docs/evidence/v2-ui-20261119/p1/runtime-victory.png filter=lfs diff=lfs merge=lfs -text
+docs/evidence/v2-ui-20261119/p1/**/*.png filter=lfs diff=lfs merge=lfs -text
 # Preserve the raw byte identities of the STS Fade source witnesses on Windows.
 tests/fixtures/sts-selection-fade-source.json text eol=lf
 tests/fixtures/sts-fade-ci-source.json text eol=lf
@@ -1470,10 +794,6 @@ tests/fixtures/sts-ui-closeout-ci.json text eol=lf
 
 docs/design/reference-assets/v2.0.0/sts1-main-menu-20261121/background-hd.png filter=lfs -diff merge=lfs -text ci-immutable-media
 docs/design/reference-assets/v2.0.0/sts1-main-menu-20261121/design-hd.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m7-defect-utility-baseline-engineering-20261108.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m7-defect-utility-current-engineering-20261108.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/m7-reward-query-shop-graph-20261107.jsonl.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-experiments/archive/emergency-20261108/card-upgrade-recovery/original-runtime.patch.gz filter=lfs -diff merge=lfs -text ci-immutable-media
 experiments/menu-red-fit/input/source.png filter=lfs -diff merge=lfs -text ci-immutable-media
 tests/fixtures/integration-ci-epochs.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
 tests/fixtures/pr323-historical-fixtures.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
@@ -1486,59 +806,3 @@ tests/helpers/sts-style-prior-runtime.json.gz filter=lfs -diff merge=lfs -text c
 # Fixed v2.1.1 production evidence with original Git blob and SHA-256 retained.
 docs/evidence/mobile-run-hud/reward-picker-after.png filter=lfs -diff merge=lfs -text ci-immutable-media
 docs/evidence/mobile-run-hud/reward-picker-before.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-enemy-tooltips/comparison.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-combat.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-map-relic-detail.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-neow-2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-neow-4.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-reward-list.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-reward-pick.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-treasure-rewards.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/pc-combat.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/pc-neow-4.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/pc-reward-pick.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/pc-treasure-rewards.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-combat.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-map-relic-detail.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-neow-2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-neow-4.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-reward-list.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-reward-pick.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-treasure-rewards.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/pc-combat.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/pc-neow-4.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/pc-reward-pick.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/pc-treasure-rewards.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-power-tips/ui-comparison.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/after/after-pc-detail-return.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/after/after-pc-detail.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/after/after-pc-event26-page1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/after/after-pc-event26-page2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/after/after-pc-event5.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/after/after-pc-map5.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/after/after-phone-detail-return.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/after/after-phone-detail.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/after/after-phone-event26-page1.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/after/after-phone-event26-page2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/after/after-phone-event5.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/after/after-phone-map5.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/before/before-pc-event5.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/before/before-pc-map5.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/before/before-phone-event5.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/run-hud-20261124/before/before-phone-map5.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-828/after-click.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-828/after-room.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-828/after-shelf.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-828/after-transition.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/shop-828/before-shelf.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/v2.1.1-performance-20261125/battle-ui-publication/diagnostics.tar.xz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/v2.1.1-performance-20261125/battle-ui-publication/host-samples.tar.xz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/v2.1.1-performance-20261125/capacity/capacity-spans.csv.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/v2.1.1-performance-20261125/remediation/deck-remediation-evidence.tar.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/v2.1.1-performance-20261125/runtime/runtime-evidence.tar.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/v2.1.1-performance-20261125/runtime/runtime-stacks.csv.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/v2.1.1-performance-20261125/runtime/runtime-trace.csv.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/v2.1.1-performance-20261125/startup/startup-evidence.tar.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-ab-20261111/sdk-A.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-ab-20261111/sdk-diff.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/native-ui-ab-20261111/sdk-tween.json.gz filter=lfs -diff merge=lfs -text ci-immutable-media

@@ -24,7 +24,7 @@ Source pool的七普通事件、神龛及once历史不删不重抽。seed11的�
 
 ## 验收证据
 
-初始RED为公开Nodes.enter的event_unavailable，1.057秒。最终六份专用Lua均默认30秒内通过：入口0.765秒、分支2.249秒、回滚3.064秒、舍入1.453秒、自然池0.760秒、原生UI1.479秒。源锁/库存JS19项全绿。受影响Falling3.311秒、Moai4.870秒、旧Fairy8例4.334秒通过。[机器记录](../evidence/m3-act3-winding-20261027.json)保存输出与依赖。
+初始RED为公开Nodes.enter的event_unavailable，1.057秒。最终六份专用Lua均默认30秒内通过：入口0.765秒、分支2.249秒、回滚3.064秒、舍入1.453秒、自然池0.760秒、原生UI1.479秒。源锁/库存JS19项全绿。受影响Falling3.311秒、Moai4.870秒、旧Fairy8例4.334秒通过。[机器记录](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m3-act3-winding-20261027.json)保存输出与依赖。
 
 架构151模块/853边通过。Luacheck整体未绿：仍有本树基线已有且本片未改的abyss_effects.lua:197/199两条W542，分别是groupStart已消费第二member和victory选择性取消动作的空skip分支；交父线程在组合中治理，没有加入豁免。新增模块无告警，14条历史NodeUI警告仅一对一位移；受管UI复杂度报告errors为0，原Battle render≤10/受管函数≤15门禁不放宽。不宣称完整static/check通过。
 
@@ -45,4 +45,4 @@ $node = 'F:/New folder/build/tools/node-v24.18.0-win-x64/node.exe'
 
 ## 合法 Fruit Juice 变化纠正
 
-此前将合法最大生命变化当成陈旧命令会错误锁住三选，现保留构造时缓存的伤害/治疗/损失，作用到当前 owner；选项 before→after 也读当前最大生命。非法生命输入及原生旧回调/触点保护保持。真实用瓶、三成本及新旧触点回归见 [纠正证据](../reviews/M3-EVENT-FRUIT-CACHED-COST-20261027.md)。
+此前将合法最大生命变化当成陈旧命令会错误锁住三选，现保留构造时缓存的伤害/治疗/损失，作用到当前 owner；选项 before→after 也读当前最大生命。非法生命输入及原生旧回调/触点保护保持。真实用瓶、三成本及新旧触点回归见 [纠正证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/M3-EVENT-FRUIT-CACHED-COST-20261027.md)。

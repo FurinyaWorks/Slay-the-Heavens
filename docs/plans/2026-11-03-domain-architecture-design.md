@@ -15,7 +15,7 @@
 
 ## 2. 已定位的问题与不能误删的关系
 
-以下链接全部固定到审计 SHA；符号是定位依据，完整 blob 身份见[证据索引](../evidence/domain-architecture-20261103.json)。不是全库动态数据流证明，也没有重跑最新全图 SCC。
+以下链接全部固定到审计 SHA；符号是定位依据，完整 blob 身份见[证据索引](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/domain-architecture-20261103.json)。不是全库动态数据流证明，也没有重跑最新全图 SCC。
 
 | 编号 | 源码事实 | 架构裁决 / 对应动作 |
 | --- | --- | --- |

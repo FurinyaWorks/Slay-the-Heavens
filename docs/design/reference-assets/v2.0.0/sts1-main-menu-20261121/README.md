@@ -8,4 +8,4 @@ Owner 本轮要求初代 PC 主菜单还原，标题「杀戮原塔2」、开始
 
 实现：`scripts/menu-red-scene.mjs` / `scripts/native-menu-approved-layout.mjs`，沿用稳定 scene 和输入接收器。正式数据为 `data/presentation/native-menu-sts1{,-logo}.json`；运行时仅原生库 100001/100003，未引入绘画 PNG。
 
-对照、四态、真实 Lua 会话证据、预算和性能限制见 [验收记录](../../../../evidence/sts1-main-menu-20261121/README.md)。源稿是按指定游戏截图生成的派生视觉参考，游戏权利仍属原权利人；不声明额外素材授权或字体许可。
+对照、四态、真实 Lua 会话证据、预算和性能限制见 [验收记录](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/sts1-main-menu-20261121/README.md)。源稿是按指定游戏截图生成的派生视觉参考，游戏权利仍属原权利人；不声明额外素材授权或字体许可。

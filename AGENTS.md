@@ -18,5 +18,6 @@
 ## 合入与发布
 
 - 在 Codex Cloud、Dot VM 等隔离环境按影响验证。记录 PR HEAD、实际 BASE、合并树、命令及结果。由独立只读会话审查实际候选。等价验证复用一次，身份或影响变化时补验受影响部分。
+- 过程日志、临时截图和审查补丁存放在仓库外，不提交到 `develop`。
 - 按[日常 PR 合入](docs/CI.md#日常-pr-合入)核对身份和评审后正常合并。日常 PR 无需 Actions 状态或 Full CI。合后核对实际树，确认分支无新增工作再[清理短分支](docs/BRANCH_LIFECYCLE.md)。缺必要验证记 BLOCKED，不适用记 N/A。
 - 保留候选构建、官方导入、ready、手机和联机验收的真实身份及日志。正式 RC 复用同一有声 GIL，按[平台负载](docs/PLATFORM_LOAD.md)和[发布流程](docs/PUBLISHING.md)取证。千星 MCP 保持 `MILIASTRA_ALLOW_LIVE_WRITE=0`，只写副本。占用用户桌面输入须获本轮授权，正式平台发布由 Owner 人工确认并操作。

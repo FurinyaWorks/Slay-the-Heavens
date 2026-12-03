@@ -1,6 +1,6 @@
 # Milestone 成果关口与本轮证据
 
-2026-10-24实机追加：[统一5165候选](../M1-LIVE-ACCEPTANCE.md)已官方导入1073741838，TASK3.2有限导入切片Done。TASK3的同候选最小完整战斗/可读操作/日志身份三AC已有新鲜16图和64打印支持；奖励选牌后卡组10→11并回图。短专项另证菜单取消与主动退出正式结算各路径，未混用900秒到时中断。TASK3依赖的完整九状态、TASK2真实复苏及全平台退出/手机仍未验，M1表中整体结论仍为未完成。结构化原图、日志、hash与读回见[evidence](../evidence/m1-live-5165a78.json)。
+2026-10-24实机追加：[统一5165候选](../M1-LIVE-ACCEPTANCE.md)已官方导入1073741838，TASK3.2有限导入切片Done。TASK3的同候选最小完整战斗/可读操作/日志身份三AC已有新鲜16图和64打印支持；奖励选牌后卡组10→11并回图。短专项另证菜单取消与主动退出正式结算各路径，未混用900秒到时中断。TASK3依赖的完整九状态、TASK2真实复苏及全平台退出/手机仍未验，M1表中整体结论仍为未完成。结构化原图、日志、hash与读回见[evidence](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m1-live-5165a78.json)。
 
 2026-10-23追加：M1本轮并行收口、候选身份与真实剩余证据见 [M1-CLOSEOUT.md](../M1-CLOSEOUT.md)。TASK-29.2/41/43三项离线修复已有最终PR SHA的Quality与独立红绿证据，及时Done；统一候选b76b6cc包含主动退出及分页/节点输入组合修复，真实构建与独立审计通过。官方导入配置读回已有部分证据，九状态与正确场景配置实机继续保留。旧文“缺本轮新客户端日志”不适用于已归档614日志，不将不同候选拼成全部通过。
 
@@ -76,7 +76,7 @@ MCP经本机stdio执行；已读 `miliastra://workflow`、`miliastra://platform-
 
 原存档有11个关卡/默认实体、自定义镜头；未查到战斗graphs/UI；镜头自由旋转，玩家数1–8，三个阵营互相敌对，无复苏点。`scene_check_client checked=[]/errors=0` 只说明没有待查脚本，**不计战斗通过**。用户已有基础存档的反馈已得到确认，尚不能推导配置和导入全部通过。
 
-实际执行 `scene_batch`：复用原存档生成副本，补固定镜头 yaw0/pitch55、玩家1–1、只让1/3阵营敌对，写入当前Lua模块与生成数据。完成前20步，**第21步 `scene_add_client_ui` 失败**：`INVALID_ARGUMENT`，`controls[1].children[1].children` 超过60个直接子控件。副本脚本检查0错误、10警告；警告涉及模块对象方法静态识别，不作为实机正常证据。见 [结构化平台证据](../evidence/milestone-platform-audit.json)。
+实际执行 `scene_batch`：复用原存档生成副本，补固定镜头 yaw0/pitch55、玩家1–1、只让1/3阵营敌对，写入当前Lua模块与生成数据。完成前20步，**第21步 `scene_add_client_ui` 失败**：`INVALID_ARGUMENT`，`controls[1].children[1].children` 超过60个直接子控件。副本脚本检查0错误、10警告；警告涉及模块对象方法静态识别，不作为实机正常证据。见 [结构化平台证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/milestone-platform-audit.json)。
 
 因此：**脚本写入副本：部分完成；完整UI导出：失败；官方副本导入：未执行；真实战斗：未执行。** 未关闭 TASK-2/3.1/3.2/11.1/3。
 

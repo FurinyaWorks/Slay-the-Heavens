@@ -8,14 +8,14 @@
 
 | 操作 | 输入前 | 实际结果 | 截图 |
 | --- | --- | --- | --- |
-| 商店购买第一瓶火焰药水 | 114金币，0/3瓶 | 支付50，余64，槽1持有火瓶 | [购买后](evidence/m3-live-31a8f37/potion-owned.png) |
-| 选择槽1 | 尚未选择，确认禁用 | 显示效果，确认可用 | [选择后](evidence/m3-live-31a8f37/potion-selected.png) |
-| 确认丢弃 | 槽1火瓶，64金币 | 槽1空，确认重新禁用，金币仍64 | [丢弃后](evidence/m3-live-31a8f37/potion-discarded.png) |
-| 买另一商品中的同种火瓶 | 64金币，0/3瓶 | 再支付50，余14，库存1/3；两个商品各标售出 | [同种补回](evidence/m3-live-31a8f37/potion-rebought.png) |
-| 带至第3层下一场战斗 | 火瓶1，赤甲虫12/12，青甲虫15/15，能量3/3 | 药水与原槽保留 | [使用前](evidence/m3-live-31a8f37/battle-before.png) |
-| 短按火瓶 | 选中赤甲虫 | 赤甲虫死亡；青甲虫仍15/15；库存归零；能量仍3/3，玩家仍79/80 | [使用后](evidence/m3-live-31a8f37/battle-after.png) |
-| 再按原空槽 | 0/3瓶 | 青甲虫、生命、能量、金币均未变 | [空槽重按](evidence/m3-live-31a8f37/empty-repeat.png) |
-| 主动退出并离开 | 第3层战斗，79/80，14金币 | 官方失败结算，再实际返回编辑器 | [结算](evidence/m3-live-31a8f37/settlement.png)、[返回](evidence/m3-live-31a8f37/editor-returned.png) |
+| 商店购买第一瓶火焰药水 | 114金币，0/3瓶 | 支付50，余64，槽1持有火瓶 | [购买后](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m3-live-31a8f37/potion-owned.png) |
+| 选择槽1 | 尚未选择，确认禁用 | 显示效果，确认可用 | [选择后](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m3-live-31a8f37/potion-selected.png) |
+| 确认丢弃 | 槽1火瓶，64金币 | 槽1空，确认重新禁用，金币仍64 | [丢弃后](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m3-live-31a8f37/potion-discarded.png) |
+| 买另一商品中的同种火瓶 | 64金币，0/3瓶 | 再支付50，余14，库存1/3；两个商品各标售出 | [同种补回](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m3-live-31a8f37/potion-rebought.png) |
+| 带至第3层下一场战斗 | 火瓶1，赤甲虫12/12，青甲虫15/15，能量3/3 | 药水与原槽保留 | [使用前](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m3-live-31a8f37/battle-before.png) |
+| 短按火瓶 | 选中赤甲虫 | 赤甲虫死亡；青甲虫仍15/15；库存归零；能量仍3/3，玩家仍79/80 | [使用后](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m3-live-31a8f37/battle-after.png) |
+| 再按原空槽 | 0/3瓶 | 青甲虫、生命、能量、金币均未变 | [空槽重按](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m3-live-31a8f37/empty-repeat.png) |
+| 主动退出并离开 | 第3层战斗，79/80，14金币 | 官方失败结算，再实际返回编辑器 | [结算](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m3-live-31a8f37/settlement.png)、[返回](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m3-live-31a8f37/editor-returned.png) |
 
 火瓶基础值为20，但本次命中12血目标，日志记录实际伤害12；此例验证致死与消费路径，不能单独认证未截断的20点伤害。未覆盖满槽替换、战后发瓶、其他药水及全部遗物触发。
 
@@ -34,7 +34,7 @@
 
 自动流程的首次导入失败、重试失败、编辑器未就绪失败和已订阅后找不到试玩菜单均保留在本机 `.artifacts/m3-live-20261024/live/playtests/`。没有把失败的runner状态改成成功，也没有把它当成完整100秒自动冒烟。另一个显式种子7命令驱动副本只构建，**未导入/未试玩**。
 
-完整SHA、各文件hash、日志关联及范围见 [receipt.json](evidence/m3-live-31a8f37/receipt.json)；该切片仅属于31a8f37，后续地图导航/意图UI合并不复用此截图认证。
+完整SHA、各文件hash、日志关联及范围见 [receipt.json](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m3-live-31a8f37/receipt.json)；该切片仅属于31a8f37，后续地图导航/意图UI合并不复用此截图认证。
 
 ## 复用操作
 

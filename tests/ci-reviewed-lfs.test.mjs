@@ -6,14 +6,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { gunzipSync } from 'node:zlib';
 import * as lfs from '../scripts/ci-reviewed-lfs.mjs';
 import { reviewedPngPaths, needsReviewedAssets, verifyReviewedPngs, prepareReviewedAssets, lfsEnvironment, lfsArguments } from '../scripts/ci-reviewed-lfs.mjs';
-import {mediaFiles,originalMediaFiles,evidenceFiles,archiveFiles,helperArchiveFiles,replayArchiveFiles,checkoutFiles,productionBackflowFiles,nativeUiReplayFiles,mediaPointer,maxMediaPayloadBytes,maxEvidencePayloadBytes,maxArchivePayloadBytes,maxHelperArchivePayloadBytes,maxReplayArchivePayloadBytes,maxCheckoutPayloadBytes,maxProductionBackflowPayloadBytes,validateMediaPointers,prepareMediaAssets} from '../scripts/ci-media-lfs.mjs';
+import {mediaFiles,evidenceFiles,helperArchiveFiles,mediaPointer,prepareMediaAssets} from '../scripts/ci-media-lfs.mjs';
 import {checkWhitespace,validateMediaBases} from '../scripts/ci-whitespace.mjs';
 import {prepareComparisonBlobs,comparisonBlobIds} from '../scripts/ci-comparison-blobs.mjs';
 import {checkHostedCheckout,checkNetworkPolicy} from '../scripts/check-network-policy.mjs';
-import {sensitive,checkAssets} from '../scripts/check-license.mjs';
 
 const root = resolve('.');
 const expectedPaths = ['armaments', 'cleave', 'heavy_blade'].flatMap(id => ['source.png', 'preview-native.png'].map(name => `art/cards/traveler-geo/${id}/${name}`));
@@ -224,155 +222,6 @@ test('current reviewed PNG budget includes the identity-repair pair, not archive
   assert.ok(!lfs.frozenObjects.some(([sha]) => sha === 'f396062d29b6845b58bf0043c1941a2219d9ca501ae6520c8579d555d73008d5'));
 });
 
-test('state evidence storage extension freezes all aliases and leaves the original media contract unchanged',()=>{
- const manifest=JSON.parse(readFileSync('config/ci-media-lfs.json','utf8'));
- const extension=manifest.evidenceExtension;
- assert(extension,'the state evidence extension must be explicit');
- assert.equal(extension.sourceCommit,'f34723b6d54b6153de8a333a8abcc77884737f8f');
- assert.equal(extension.maxPayloadBytes,37495268);
- assert.equal(extension.files.length,76);
- assert.equal(new Set(extension.files.map(row=>row.sha256)).size,58);
- assert.equal(extension.files.filter(row=>row.path.includes('/inspection-')).length,18);
- const original={...manifest};delete original.evidenceExtension;delete original.archiveExtension;delete original.helperExtension;delete original.replayArchiveExtension;delete original.checkoutExtension;
- delete original.productionBackflowExtension;delete original.nativeUiReplayExtension;
- assert.equal(createHash('sha256').update(JSON.stringify(original,null,2)+'\n').digest('hex'),'732a8b8b64611a2a3f714bf41a7c2bc1f458b1a6f9dfb86f5d37d0dc0c3a715a','all original manifest records, categories, OIDs and budget are byte-preserved');
- const ids=new Set(extension.files.flatMap(row=>row.oldBinaryGitBlobs));assert.equal(ids.size,58);
- const ledger=JSON.parse(readFileSync('docs/legal/assets.json','utf8'));
- assert.equal(sensitive('docs/evidence/foreign/unregistered.json.gz'),false,'the license scope does not permit arbitrary gzip');
- for(const row of extension.files){
-  assert.match(row.path,/^docs\/evidence\/.+\.json\.gz$/);
-  assert(!row.path.startsWith('tests/helpers/'));
-  assert.equal(row.sourceCommit,extension.sourceCommit);
-  const bytes=readFileSync(row.path);
-  assert.equal(bytes.length,row.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),row.sha256);
-  assert.deepEqual(row.oldBinaryGitBlobs,[createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')]);
-  assert(sensitive(row.path),'registered evidence is never skipped because of its gzip extension');
-  assert.deepEqual(checkAssets(root,[row.path],{categories:ledger.categories,files:{[row.path]:ledger.files[row.path]}}),[]);
- }
-});
-
-test('existing media pointers retain their exact original ledger identities and separate bounded payload',()=>{
- const ledger=JSON.parse(readFileSync('docs/legal/assets.json','utf8'));
- const pointers=new Map(mediaFiles.map(row=>[row.path,mediaPointer(row)]));
- assert.equal(originalMediaFiles.length,738);assert.equal(new Set(originalMediaFiles.map(row=>row.sha256)).size,705);
- assert.equal([...new Map(originalMediaFiles.map(row=>[row.sha256,row.bytes])).values()].reduce((a,b)=>a+b,0),117369505);
- const priorFiles=[...originalMediaFiles,...evidenceFiles,...archiveFiles,...helperArchiveFiles];
- const priorObjects=new Map(priorFiles.map(row=>[row.sha256,row.bytes]));
- assert.equal(priorFiles.length,819);assert.equal(priorObjects.size,768);
- assert.equal([...priorObjects.values()].reduce((sum,bytes)=>sum+bytes,0),166884443);
- const overlap=new Set(replayArchiveFiles.map(row=>row.path));
- const shared=checkoutFiles.filter(row=>overlap.has(row.path));
- assert.equal(shared.length,6);assert.equal(shared.reduce((sum,row)=>sum+row.bytes,0),18767343);
- assert.deepEqual(validateMediaPointers(pointers),{files:891,objects:840,bytes:209250631});
- assert.equal(maxMediaPayloadBytes,117369505);assert.equal(maxEvidencePayloadBytes,37495268);assert.equal(lfs.maxReviewedPngBytes,5983528);
- for(const row of mediaFiles){const entry=ledger.files[row.path];assert.equal(entry.sha256,row.sha256);assert.equal(entry.bytes,row.bytes);assert.equal(entry.category,row.category);assert.equal(entry.storage,'ci-media-lfs-v1');}
- const first=mediaFiles[0],wrong=new Map(pointers);wrong.set(first.path,Buffer.from(mediaPointer(first).toString().replace(first.sha256,'0'.repeat(64))));
- assert.throws(()=>validateMediaPointers(wrong),/frozen media index pointer/);
- const large=new Map(pointers);large.set(first.path,mediaPointer({...first,bytes:first.bytes+1}));assert.throws(()=>validateMediaPointers(large),/frozen media index pointer/);
- const missing=new Map(pointers);missing.delete(first.path);assert.throws(()=>validateMediaPointers(missing),/complete media pointer inventory/);
- const extra=new Map(pointers);extra.set('foreign.png',mediaPointer(first));assert.throws(()=>validateMediaPointers(extra),/complete media pointer inventory/);
-});
-
-test('complete existing media are freshly authenticated on a cache hit without a transfer token',()=>{
- assert.deepEqual(prepareMediaAssets({env:{...process.env,CI_LFS_TOKEN:''}}),{status:'cached',files:891,objects:840,bytes:209250631});
-});
-
-test('three existing CI archives retain complete bytes and original Git blob identities under exact storage',()=>{
- assert.equal(archiveFiles.length,3);assert.equal(maxArchivePayloadBytes,6584075);
- assert.equal(archiveFiles.reduce((total,row)=>total+row.bytes,0),maxArchivePayloadBytes);
- for(const row of archiveFiles){
-  assert.equal(row.sourceCommit,'9f2f44e4c79789fbcb64a515938765dbc240f830');
-  const bytes=readFileSync(row.path);
-  assert.equal(bytes.length,row.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),row.sha256);
-  assert.deepEqual(row.oldBinaryGitBlobs,[createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')]);
-  assert(sensitive(row.path));
- }
- assert.equal(sensitive('docs/evidence/foreign/unregistered.tar.gz'),false);
- assert.equal(maxMediaPayloadBytes,117369505);assert.equal(maxEvidencePayloadBytes,37495268);
-});
-
-test('two frozen helper archives preserve complete historical views under exact bounded storage',()=>{
- assert.deepEqual(helperArchiveFiles.map(row=>row.path),['tests/helpers/closeout-ci-source.json.gz','tests/helpers/release-source-epoch.json.gz']);
- assert.equal(maxHelperArchivePayloadBytes,5435595);
- assert.equal(helperArchiveFiles.reduce((sum,row)=>sum+row.bytes,0),maxHelperArchivePayloadBytes);
- for(const row of helperArchiveFiles){
-  assert.equal(row.sourceCommit,'dfd45d6ce3f466592700aea94d224b4c660be960');
-  const bytes=readFileSync(row.path);
-  assert.equal(bytes.length,row.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),row.sha256);
-  const current=createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-  assert.deepEqual(row.oldBinaryGitBlobs,row.path.endsWith('/release-source-epoch.json.gz')?[current,'4e70f75383ee803a065e44b5e3ce0cab9cf48560']:[current]);
-  assert(sensitive(row.path));
- }
- assert.equal(sensitive('tests/helpers/foreign-unregistered.json.gz'),false);
-});
-
-test('the seven replay archives retain their protected Git blob and compressed byte identities',()=>{
- const ledger=JSON.parse(readFileSync('docs/legal/assets.json','utf8'));
- assert.equal(replayArchiveFiles.length,7);
- assert.equal(maxReplayArchivePayloadBytes,20312962);
- assert.equal(replayArchiveFiles.reduce((sum,row)=>sum+row.bytes,0),maxReplayArchivePayloadBytes);
- for(const row of replayArchiveFiles){
-  assert.equal(row.sourceCommit,'00229683d0d38660c98ced2f4a41e89d84fc5e4e');
-  assert.equal(ledger.files[row.path].sourceCommit,row.sourceCommit);
-  const bytes=readFileSync(row.path);
-  assert.deepEqual([...bytes.subarray(0,2)],[0x1f,0x8b]);
-  assert.equal(bytes.length,row.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),row.sha256);
-  assert.deepEqual(row.oldBinaryGitBlobs,[createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')]);
-  assert(sensitive(row.path));
- }
- assert.equal(sensitive('tests/fixtures/foreign-unregistered.json.gz'),false);
-});
-
-test('checkout storage preserves the reviewed binary fixtures, paths, and original comparison identities',()=>{
- assert.equal(checkoutFiles.length,13);
- assert.equal(maxCheckoutPayloadBytes,26443831);
- assert.equal(new Set(checkoutFiles.map(row=>row.sha256)).size,13);
- const retiredSave='docs/evidence/map-v25-20261110/raw/game.save.json.gz';
- assert(!mediaFiles.some(row=>row.path===retiredSave));
- assert(!existsSync(retiredSave),'raw save stays in historical commits only');
- assert.equal(checkoutFiles.reduce((sum,row)=>sum+row.bytes,0),maxCheckoutPayloadBytes);
- for(const row of checkoutFiles){
-  assert.equal(row.sourceCommit,'6492e8dccbcf847a0eba7ad3995da50257032e08');
-  const bytes=readFileSync(row.path);
-  assert.equal(bytes.length,row.bytes);
-  assert.equal(createHash('sha256').update(bytes).digest('hex'),row.sha256);
-  assert.deepEqual(row.oldBinaryGitBlobs,[createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')]);
-  assert(bytes.subarray(0,8000).includes(0),'the original Git object was binary');
-  assert(sensitive(row.path));
- }
-});
-
-test('production backflow evidence retains the exact published bytes',()=>{
- const ledger=JSON.parse(readFileSync('docs/legal/assets.json','utf8'));
- assert.equal(maxProductionBackflowPayloadBytes,11402323);
- assert.equal(productionBackflowFiles.length,55);
- assert.equal(productionBackflowFiles.reduce((sum,row)=>sum+row.bytes,0),maxProductionBackflowPayloadBytes);
- for(const row of productionBackflowFiles){
-  const bytes=readFileSync(row.path);
-  assert.equal(bytes.length,row.bytes);
-  assert.equal(createHash('sha256').update(bytes).digest('hex'),row.sha256);
-  assert.deepEqual(row.oldBinaryGitBlobs,[createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')]);
-  assert.equal(row.sourceCommit,'d96c9f0d7958148ec1bb027f14a3214da81d06b4');
-  assert.equal(ledger.files[row.path].sourceCommit,row.sourceCommit);
-  assert(bytes.subarray(0,8000).includes(0),'the original Git object was binary');
- }
-});
-
-test('native UI replay archives retain their published compressed and decoded bytes',()=>{
- const source='docs/evidence/native-ui-ab-20261111';
- const original=JSON.parse(readFileSync(`${source}/manifest.json`)).files;
- assert.deepEqual(nativeUiReplayFiles.map(row=>row.path),['sdk-A','sdk-diff','sdk-tween'].map(name=>`${source}/${name}.json.gz`));
- for(const row of nativeUiReplayFiles){
-  const entry=original.find(file=>`${source}/${file.file}`===row.path);
-  const bytes=readFileSync(row.path),decoded=gunzipSync(bytes);
-  assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha256);
-  assert.equal(row.sha256,entry.sha256);
-  assert.deepEqual(row.oldBinaryGitBlobs,[createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')]);
-  assert.equal(decoded.length,entry.uncompressedBytes);
-  assert.equal(createHash('sha256').update(decoded).digest('hex'),entry.uncompressedSha256);
- }
-});
-
 test('cold partial checkout checks all text and exact media pointers without downloading old binary',async t=>{
  const directory=mkdtempSync(join(tmpdir(),'media-ws-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
  const source=join(directory,'source'),clone=join(directory,'clone');mkdirSync(source);
@@ -395,7 +244,7 @@ test('cold partial checkout checks all text and exact media pointers without dow
  assert.equal(originalEvidence.length,evidenceFiles.length);
  for(const [i,row]of evidenceFiles.entries())assert.deepEqual(row.oldBinaryGitBlobs,[originalEvidence[i]]);
  run(source,['update-index','--index-info'],evidenceFiles.map((row,i)=>'100644 '+originalEvidence[i]+'\t'+row.path).join('\n')+'\n');
- const storedArchives=[...new Map([...archiveFiles,...helperArchiveFiles,...checkoutFiles,...replayArchiveFiles,...productionBackflowFiles,...nativeUiReplayFiles].map(row=>[row.path,row])).values()];
+ const storedArchives=[...new Map(mediaFiles.filter(row=>!evidenceFiles.includes(row)&&row.path.endsWith('.gz')).map(row=>[row.path,row])).values()];
  const originalArchives=run(source,['hash-object','-w','--no-filters','--stdin-paths'],storedArchives.map(row=>JSON.stringify(resolve(root,row.path))).join('\n')+'\n').split('\n');
  for(const [i,row]of storedArchives.entries())assert(row.oldBinaryGitBlobs.includes(originalArchives[i]));
  run(source,['update-index','--index-info'],storedArchives.map((row,i)=>'100644 '+originalArchives[i]+'\t'+row.path).join('\n')+'\n');
@@ -421,7 +270,7 @@ test('cold partial checkout checks all text and exact media pointers without dow
  const badAfter=new Map(after);badAfter.set(small.path,{...after.get(small.path),mode:'120000'});assert.throws(()=>validateMediaBases(before,badAfter),/ordinary current media pointer/);
  run(clone,['update-index','--cacheinfo','120000,'+after.get(small.path).oid+','+small.path]);assert.throws(()=>prepareMediaAssets({root:clone,env}),/ordinary media index mode/);run(clone,['update-index','--cacheinfo','100644,'+after.get(small.path).oid+','+small.path]);
  writeFileSync(join(clone,small.path),Buffer.alloc(small.bytes));assert.throws(()=>prepareMediaAssets({root:clone,env}),/changed media content/);writeFileSync(join(clone,small.path),mediaPointer(small));
- const state=evidenceFiles[0];writeFileSync(join(clone,state.path),Buffer.alloc(state.bytes));assert.throws(()=>prepareMediaAssets({root:clone,env}),/changed media content/);writeFileSync(join(clone,state.path),mediaPointer(state));
+ const state=evidenceFiles[0]??small;writeFileSync(join(clone,state.path),Buffer.alloc(state.bytes));assert.throws(()=>prepareMediaAssets({root:clone,env}),/changed media content/);writeFileSync(join(clone,state.path),mediaPointer(state));
  const helper=helperArchiveFiles[0];writeFileSync(join(clone,helper.path),Buffer.alloc(helper.bytes));assert.throws(()=>prepareMediaAssets({root:clone,env}),/changed media content/);writeFileSync(join(clone,helper.path),mediaPointer(helper));
  const foreignGzip='docs/evidence/foreign/inspection-unregistered.json.gz';
  assert.deepEqual(comparisonBlobIds('100644 blob '+'1'.repeat(40)+'\t'+foreignGzip+'\n'),['1'.repeat(40)],'unknown gzip is still a required comparison source');

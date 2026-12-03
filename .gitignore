@@ -16,3 +16,8 @@ Thumbs.db
 .vscode/settings.json
 
 .dream-loop/
+
+# Local process evidence
+/docs/evidence/
+/docs/reviews/
+/.artifacts/

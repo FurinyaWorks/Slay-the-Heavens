@@ -10,4 +10,4 @@
 
 已采用方案比较与系统诊断技能。本计划在用户已授权的原有目标内细化方法，不引入新的产品范围或授权步骤。
 
-本轮结果：选中1600绘图图元、1732背景控件；实际原生读回背景已接回原56706入口。画质、创建堆增量与重载生命周期证据见[本轮报告](../evidence/menu-red-quality-20261114/README.md)。冷启动未获得显著改善，Owner审美及官方PC/手机仍未验收，任务保持In Progress。
+本轮结果：选中1600绘图图元、1732背景控件；实际原生读回背景已接回原56706入口。画质、创建堆增量与重载生命周期证据见[本轮报告](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/menu-red-quality-20261114/README.md)。冷启动未获得显著改善，Owner审美及官方PC/手机仍未验收，任务保持In Progress。

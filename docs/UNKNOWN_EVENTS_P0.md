@@ -1,6 +1,6 @@
 # 未知房与六事件受限池
 
-2026-10-24 M3更新：当前生产已由既有金币祭坛切片扩为 `restricted-seven`，首发ID及候选排除以[首发清单](LAUNCH_CONTENT.md)为准。事件/商店末张移除和空牌组开战的本地限制本轮已修复，见[专项证据](reviews/TASK-13.1.2-empty-permanent-deck.md)。下文六事件及“必须保留一张”的描述是当时冻结候选的历史，不能当作当前范围或新候选实机证据。
+2026-10-24 M3更新：当前生产已由既有金币祭坛切片扩为 `restricted-seven`，首发ID及候选排除以[首发清单](LAUNCH_CONTENT.md)为准。事件/商店末张移除和空牌组开战的本地限制本轮已修复，见[专项证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-13.1.2-empty-permanent-deck.md)。下文六事件及“必须保留一张”的描述是当时冻结候选的历史，不能当作当前范围或新候选实机证据。
 
 2026-10-24，TASK-13.1.1（High + p0，M2）。用户提供执行包后，明确批准先交付六种完整事件的**受限事件池**，其余保留 P0：TASK-13.1.2。M1 实机关口和 TASK-12.3 平台验收均不因此关闭。
 
@@ -37,7 +37,7 @@
 
 输入包 SHA256：`93086309e19c92fcd939e2e00417d72ee3fc3dc2c2b6c03ba681830c021712b9`。包基线 cf5f030；实际从最新 develop 95ce2bd 隔离开发，保留其后地图/触摸/退出等集成变化。
 
-固定镜像 `purewhitelove/ButterflyGame@fc379c875c11e008e9c10548ac8e394c301c532f`：EventHelper.roll、AbstractDungeon.generateEvent/getEvent/getShrine、Exordium 初始化、EventRoom.onPlayerEntry，以及四个新增事件方法。8个包内已固定 blob 均重新下载并匹配 Git blob SHA，见 [来源核验](evidence/unknown-events-p0/source-verification.json)。[完整来源账本](evidence/unknown-events-p0/source-ledger.json)与[原始目录快照](evidence/unknown-events-p0/original-catalog.csv)保留包的基线状态；上表才是本轮已交付范围。
+固定镜像 `purewhitelove/ButterflyGame@fc379c875c11e008e9c10548ac8e394c301c532f`：EventHelper.roll、AbstractDungeon.generateEvent/getEvent/getShrine、Exordium 初始化、EventRoom.onPlayerEntry，以及四个新增事件方法。8个包内已固定 blob 均重新下载并匹配 Git blob SHA，见 [来源核验](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/unknown-events-p0/source-verification.json)。[完整来源账本](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/unknown-events-p0/source-ledger.json)与[原始目录快照](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/unknown-events-p0/original-catalog.csv)保留包的基线状态；上表才是本轮已交付范围。
 
 Java48 与洗牌规则参照 [Java Random](https://docs.oracle.com/javase/8/docs/api/java/util/Random.html) 和 [Collections.shuffle](https://docs.oracle.com/javase/8/docs/api/java/util/Collections.html#shuffle-java.util.List-java.util.Random-)；以独立 BigInt 测试交叉核对。未复制游戏代码、文案或素材进仓库。
 
@@ -49,8 +49,8 @@ Java48 与洗牌规则参照 [Java Random](https://docs.oracle.com/javase/8/docs
 
 组合已同步develop PR121/122/124的音效、结算触摸保护与M1记录，保留双方交接；并复用PR125的测试断言修复 d8d3d1a（本分支带来源cherry-pick为02fa504）。首次组合检查准确抓到4项旧15/30秒断言与已合入30/60秒政策的冲突，修复仅5个测试断言值，不改变政策或玩法。验证头02fa504的完整 `npm run check` exit0：JS755项/637过/118权限跳过；92个Lua文件全过；Python17项/16过/1权限跳过。
 
-最新游戏/生成冻结源 `ba1c2fa1bbb62f151d06da1e452ff4e2469a57d2`（与02fa504只差上述测试文件），[组合候选证据](evidence/unknown-events-p0/candidate-ba1c2fa.json)：35模块源码一致（34逐byte一致，event_pool仅CRLF/LF差异），1695控件/max51，22节点结算图完整载荷比对通过（仅排除已记录布局坐标），静态0错误/16条跨模块控制器方法warning。输入底图hash不变，live write=0。
+最新游戏/生成冻结源 `ba1c2fa1bbb62f151d06da1e452ff4e2469a57d2`（与02fa504只差上述测试文件），[组合候选证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/unknown-events-p0/candidate-ba1c2fa.json)：35模块源码一致（34逐byte一致，event_pool仅CRLF/LF差异），1695控件/max51，22节点结算图完整载荷比对通过（仅排除已记录布局坐标），静态0错误/16条跨模块控制器方法warning。输入底图hash不变，live write=0。
 
-最新候选：根 `.artifacts/unknown-events-p0-ba1c2fa/abyss-unknown-events-ba1c2fa.gil`，SHA256 `ee71a3a347960e954fae1316cca6cdba8978e3576666de2323c665446b0a12a7`。旧96b80a7副本和[首次切片证据](evidence/unknown-events-p0/candidate-96b80a7.json)仅为不含上述并行更新的历史，均保留。完整读回、构建及失败历史在根`.artifacts/`。最终证据提交只改文档/Backlog；CI与合并以 [PR123](https://github.com/CHNISam/Slay-the-Abyss/pull/123) 当前SHA为准。
+最新候选：根 `.artifacts/unknown-events-p0-ba1c2fa/abyss-unknown-events-ba1c2fa.gil`，SHA256 `ee71a3a347960e954fae1316cca6cdba8978e3576666de2323c665446b0a12a7`。旧96b80a7副本和[首次切片证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/unknown-events-p0/candidate-96b80a7.json)仅为不含上述并行更新的历史，均保留。完整读回、构建及失败历史在根`.artifacts/`。最终证据提交只改文档/Backlog；CI与合并以 [PR123](https://github.com/CHNISam/Slay-the-Abyss/pull/123) 当前SHA为准。
 
 官方导入、原神实机、`verify:ui` 的同候选截图门禁尚未完成；不使用旧候选日志替代。

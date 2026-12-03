@@ -36,4 +36,4 @@ $node = 'F:/New folder/build/tools/node-v24.18.0-win-x64/node.exe'
 
 release inventory 相对默认 Act1 仍记 explicit-only，另记 Act3 本地来源选择与 GoldenIdol 未接依赖；不改完整池/资格、once 历史、默认正式入口或平台证据。新模块登记 core 架构；Luacheck 的111条历史诊断只重新映射14条既有 UI 行位置，无新增豁免。受影响的 Falling 原有专用回归单独复验。
 
-合法 Fruit Juice 与缓存损失的修复及原生旧触点回归见 [本轮纠正](../reviews/M3-EVENT-FRUIT-CACHED-COST-20261027.md)。显示 before→after 使用当前 owner 最大生命。
+合法 Fruit Juice 与缓存损失的修复及原生旧触点回归见 [本轮纠正](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/M3-EVENT-FRUIT-CACHED-COST-20261027.md)。显示 before→after 使用当前 owner 最大生命。

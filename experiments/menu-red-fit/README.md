@@ -2,7 +2,7 @@
 
 当前采用本轮原附件重做的 **1600 个绘图图元、1732 个背景控件**，符合Owner确认的约1500–1600绘图图元、上限1800预算。只保留开始游戏/退出游戏；原图不作为运行时纹理导入，没有新生成图。
 
-实际原入口：<http://127.0.0.1:56706/editor/play#style-d359015e>。本轮画面、原生写入/读回和资源证据见 [质量与资源重做](../../docs/evidence/menu-red-quality-20261114/README.md)。Owner审美、整游无感冷加载及官方PC/手机验收仍独立保留；本机进程重启后须重启临时服务。
+实际原入口：<http://127.0.0.1:56706/editor/play#style-d359015e>。本轮画面、原生写入/读回和资源证据见 [质量与资源重做](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/menu-red-quality-20261114/README.md)。Owner审美、整游无感冷加载及官方PC/手机验收仍独立保留；本机进程重启后须重启临时服务。
 
 ## 离线拟合
 
@@ -43,4 +43,4 @@ Windows依赖重定位沿用现有 preview-tools.mjs 预加载，--import 使用
 
 归档只解析一次。默认预建一份入口；entry活跃时不再预建，归档/设备/语言不匹配时释放未用副本。MENU_REVIEW_PRELOAD=0 用于公平冷建测量，不把预载开页称为无感冷加载。probe-reload.mjs 用独立进程复现旧/新重载及GC堆采样；cache-proof 等实际揭幕后操作，20轮检查背景同对象/ID，并保留血量、首战与销毁断言。
 
-原 fit.py 与 [20261113证据](../../docs/evidence/menu-red-20261113/README.md) 仅作旧版基线；其3195半三角预算、1598图片及旧性能数不能用于本轮验收。旧投影合同不支持当前SDK的失败也保留，不能用旧日志或PC结果补官方/手机证据。
+原 fit.py 与 [20261113证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/menu-red-20261113/README.md) 仅作旧版基线；其3195半三角预算、1598图片及旧性能数不能用于本轮验收。旧投影合同不支持当前SDK的失败也保留，不能用旧日志或PC结果补官方/手机证据。

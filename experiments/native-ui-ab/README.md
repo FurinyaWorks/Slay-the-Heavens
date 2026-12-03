@@ -7,7 +7,7 @@
 | 敌人名称 `SetVisible` 改为读取当前 `visible` 后跳过同值写入 | 十手牌/双敌暖态600帧，双敌合计1200次写变成1200次读，净桥请求不降 | NO-GO：没有已证实收益，不推广缓存 |
 | 出牌后消散缩放改 `game.Tween(...):SetEase(Enum.EaseType.OutQuad)` | 同一 `T.fast` 与数学曲线，但可见消散滞后1个SDK步；对应样本A=.370756、B=.5；A隐藏时scale=0，B仍=.0003858 | NO-GO：画面轨迹/端点不等价，不调整调度器 |
 
-原始记录、强配对校验与机器摘要在 [本轮证据](../../docs/evidence/native-ui-ab-20261111/README.md)。Owner本轮确认没有可用原神、手机暂不可测：官方导入、ready、PC/手机帧时、流畅度、输入延迟、容量及视觉验收全部 **UNVERIFIED**。
+原始记录、强配对校验与机器摘要在 [本轮证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/native-ui-ab-20261111/README.md)。Owner本轮确认没有可用原神、手机暂不可测：官方导入、ready、PC/手机帧时、流畅度、输入延迟、容量及视觉验收全部 **UNVERIFIED**。
 
 ## 取样和边界
 
