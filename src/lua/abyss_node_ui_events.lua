@@ -24,6 +24,7 @@ local events = {
     traveling_merchant={name='行路商贩'},
     back_to_basics={name='古老文字'},
     the_library={name='图书馆'},
+    nest={name='巢穴'},
     tomb_red_mask={name='红面具领主之墓',body='面具守护着陵墓中的财宝。',leave='你离开了陵墓。'},
     sensory_stone={name='追忆石碑',body='石中封存着记忆。',leave='你离开了石头。'},
     mind_bloom={name='心灵绽放',body='意识在高塔深处展开。',leave='你离开了这片意识。'},
