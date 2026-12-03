@@ -43,6 +43,8 @@ function surfaces:slotFor(box)for i,b in pairs(self.boxes)do if b==box then retu
 local host={monsterSurfaces=surfaces,platform={},clickEvent='click',cursor={CursorDown='down',CursorUp='up',CursorEndDrag='endDrag',CursorEnter='enter',CursorExit='exit'}}
 local ownership={enemyInputs={},enemyPointerObserved=false}
 local static={hero=unit('hero'),statusInfo=control('statusInfo'),statusDismiss=control('statusDismiss')};control('hit',static.statusInfo);control('page',static.statusInfo)
+local orbArc=control('orbArc',static.hero)
+for i=1,10 do control('hit',control('orb'..i,orbArc))end
 for i=1,10 do static['card'..i]=unit('card'..i)end
 for i=1,Theme.layout.battlePotions.count do static['potion'..i]=control('potion'..i);static['potionHelp'..i]=control('potionHelp'..i)end
 local deps={}
