@@ -8,6 +8,7 @@ local traits={
     {'scry','占卜','查看抽牌堆顶指定数量的牌，可以弃掉其中任意张。'},
 }
 local indirectScryCards={nirvana=true,weave=true,foresight=true}
+local focusCards={defragment=true,consume=true,reprogram=true,hyperbeam=true}
 local function addTip(results,text,name,body,alias)
     local first,last=text:find(name,1,true)
     if not first and alias then first,last=text:find(alias,1,true) end
@@ -41,6 +42,7 @@ function M.cardTips(statuses,definition,upgraded,text)
     for _,id in ipairs(commonKeywords)do ids[id]=true end
     effectKeywords(definition.effects or {},ids)
     if indirectScryCards[definition.id] then ids.scry=true end
+    if focusCards[definition.id] then ids.focus=true end
     if definition.id=='biased_cognition' then ids.focus,ids.bias=true,true end
     if definition.id=='equilibrium' then
         ids.ethereal=true
