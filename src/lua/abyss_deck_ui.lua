@@ -1006,10 +1006,19 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     end
     local closeBox=root:GetChild('close')
     local close=closeBox:GetChild('hit')
-    local closePointer=focusPointer(self,platform,function()return self.visible and closeBox.visible end)
+    local function closeAvailable()return self.visible and closeBox.visible end
+    local closePointer=focusPointer(self,platform,closeAvailable)
+    -- Keep the current numbered press and one displaced press for late Clicks.
+    local closeTouch,olderCloseTouch
     local paired=cursor.CursorDown and cursor.CursorUp
     if paired then
-        close:AddCursorEventListener(cursor.CursorDown,closePointer.down)
+        close:AddCursorEventListener(cursor.CursorDown,function(event)
+            local touch=event and event.touchId
+            if touch~=nil and touch~=closeTouch and closeAvailable() and not Pointer.blocked(platform) then
+                olderCloseTouch,closeTouch=closeTouch or olderCloseTouch,touch
+            end
+            closePointer.down(event)
+        end)
         close:AddCursorEventListener(cursor.CursorUp,closePointer.up)
         for _,kind in pairs({cursor.CursorExit,cursor.CursorEndDrag})do
             close:AddCursorEventListener(kind,closePointer.cancel)
@@ -1017,8 +1026,13 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     end
     close:AddCursorEventListener(clickEvent,function(event)
         if closeBox.visible==false then return false end
-        if paired and (self.focusRead or event and event.touchId~=nil)
-            and not closePointer.consume(event) then return self.focusRead~=nil end
+        local touch=event and event.touchId
+        local known=touch~=nil and (touch==closeTouch or touch==olderCloseTouch)
+        if paired and (self.focusRead or known) then
+            if not closePointer.consume(event) then return self.focusRead~=nil end
+            if touch==closeTouch then closeTouch=nil end
+            if touch==olderCloseTouch then olderCloseTouch=nil end
+        end
         local swallow=self.visible and self.browserShell
         if Pointer.blocked(platform)then return swallow or false end
         local result=self:back()
