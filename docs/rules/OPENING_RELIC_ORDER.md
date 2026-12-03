@@ -1,6 +1,6 @@
 # 开战遗物队列：独立负向证据
 
-> 后续修复：本页保留 PR87 在 `ed39f46` 的原始负向证据。2026-10-23 的修复与 20 组常规回归见 [TASK-14.1 开战切片](../reviews/TASK-14.1-opening-relic-order.md)；原独立入口现转发到该回归，修复后应返回 0。
+> 后续修复：本页保留 PR87 在 `ed39f46` 的原始负向证据。2026-10-23 的修复与 20 组常规回归见 [TASK-14.1 开战切片](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-14.1-opening-relic-order.md)；原独立入口现转发到该回归，修复后应返回 0。
 
 ## 结论
 

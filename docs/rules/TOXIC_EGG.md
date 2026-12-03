@@ -30,4 +30,4 @@ seed8 的真实 Big Fish `box` 从完整事件遗物队列首候选取得 Toxic 
 
 新增11份生产入口 Lua 短组：永久获得/资格与输入隔离、真实来源→胜利→下战、Dream Catcher、商店与补货、三组无色奖励、两个 Madness、48/49来源资格、商店/休息 UI、0费事件 UI、四职业+V4、onEquip 晚失败回滚。保留旧 Winding/Sensory outcomes 的完整循环与其它遗物负例，只把 Toxic 项换成真实执行断言。
 
-初始公开获得3项均因 `relic_content_unavailable` RED。使用新增真实定义但预载基线真实 hook 后，升级与 onEquip 两项仍 RED（1绿2红），证明不只检查注册。49层资格2红→3绿；真实事件 Madness 费用1→0 的显示红→绿。机器摘要见 [toxic-egg-verification.json](../reviews/toxic-egg-verification.json)。所有结果都是本地离线组件证据。
+初始公开获得3项均因 `relic_content_unavailable` RED。使用新增真实定义但预载基线真实 hook 后，升级与 onEquip 两项仍 RED（1绿2红），证明不只检查注册。49层资格2红→3绿；真实事件 Madness 费用1→0 的显示红→绿。机器摘要见 [toxic-egg-verification.json](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/toxic-egg-verification.json)。所有结果都是本地离线组件证据。

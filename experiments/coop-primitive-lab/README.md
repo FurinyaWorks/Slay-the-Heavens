@@ -43,7 +43,7 @@ node experiments/coop-primitive-lab/room.mjs \
 | 400 | 451 | 463 | 2,455 | 2,046 | 2,455 |
 | 600 | 677 | 693 | 3,423 | 2,912 | 3,423 |
 
-A/B 各自实跑所得计数相同。几何光栅对照使用源图 alpha ≥128 区域内的 8 位 RGB 平均绝对误差。固定其余参数后，12 色分割使三档误差从 81.7 / 73.8 / 64.2 降至 61.2 / 57.0 / 48.2。600 图元减轻了部分破碎边缘，五官和服装细部仍与原图有明显差距。可见数来自 Lua 运行时控件树的自身与祖先可见、激活状态，计入容器。绘制列表是模拟器的软件绘制证据，官方计数规则及最终像素覆盖仍需验证。收据的 `hostStartRpcMs` 反映本机模拟器启动与 RPC 观测，设备 FPS、帧时间和内存均为未验证。 [机器可读账本和收据](../../docs/evidence/task-109-coop-lab/results.json) · [三档软件画面对照](../../docs/evidence/task-109-coop-lab/comparison.png)
+A/B 各自实跑所得计数相同。几何光栅对照使用源图 alpha ≥128 区域内的 8 位 RGB 平均绝对误差。固定其余参数后，12 色分割使三档误差从 81.7 / 73.8 / 64.2 降至 61.2 / 57.0 / 48.2。600 图元减轻了部分破碎边缘，五官和服装细部仍与原图有明显差距。可见数来自 Lua 运行时控件树的自身与祖先可见、激活状态，计入容器。绘制列表是模拟器的软件绘制证据，官方计数规则及最终像素覆盖仍需验证。收据的 `hostStartRpcMs` 反映本机模拟器启动与 RPC 观测，设备 FPS、帧时间和内存均为未验证。 [机器可读账本和收据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/task-109-coop-lab/results.json) · [三档软件画面对照](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/task-109-coop-lab/comparison.png)
 
 | 容量场景 | 测试构造 | 模拟器实际创建/可见 |
 | --- | --- | ---: |

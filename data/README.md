@@ -35,13 +35,13 @@ exhaust=true 出牌后消耗；ethereal=true 仅在回合结束还留手时消�
 
 ## 回合、遭遇和经济
 
-石颚兽使用`ai.kind=jaw_worm`：普通首动Chomp；Thrash攻击后格挡、Bellow力量后格挡；按上次/前两次动作与受控条件抽样限制连续动作。HP范围见当前敌人定义。正式敌人随机通过[enemy_random](../src/lua/abyss_enemy_random.lua)读取`aiRng`，由[sts_random](../src/lua/abyss_sts_random.lua)使用RandomXS128；旧LCG保留为显式回放夹具兼容路径。早期实现与差异的历史记录见[专项账本](../docs/reviews/TASK-15-jaw-worm-ai.md)，不能用其旧状态替代当前源码。
+石颚兽使用`ai.kind=jaw_worm`：普通首动Chomp；Thrash攻击后格挡、Bellow力量后格挡；按上次/前两次动作与受控条件抽样限制连续动作。HP范围见当前敌人定义。正式敌人随机通过[enemy_random](../src/lua/abyss_enemy_random.lua)读取`aiRng`，由[sts_random](../src/lua/abyss_sts_random.lua)使用RandomXS128；旧LCG保留为显式回放夹具兼容路径。早期实现与差异的历史记录见[专项账本](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-15-jaw-worm-ai.md)，不能用其旧状态替代当前源码。
 
 抽堆空时仅将弃堆种子洗入。角色在自己回合开始清空旧格挡（壁垒例外），结算中毒，若存活再结算回合开始效果。玩家刷新能量、抽牌后行动，弃牌/虚无处理后敌人按已显示意图行动；完成才推进索引，不能执行时重掷。易伤/虚弱/脆弱在拥有者回合结束减 1；再生在拥有者回合结束先回复后减 1。每次伤害后检查胜败，死亡敌人不行动。格挡保留至自己下回合开始才能吸收敌方攻击。
 
 未声明 ai 的敌人按 intents 确定循环；沉眠遗卫使用 ai.sleep_then_cycle：起始睡眠与固定格挡，睡眠计数完成或失去生命后苏醒，受伤唤醒先跳过本次行动，之后只循环 awakeCycle 引用的意图。sleep/stunned 意图 effects 必须为空。hpRange 若存在则覆盖静态 hp 基准值，使用战斗 RNG 在 min/max 闭区间采样，实际 maxHp 等于该次采样；未配置的旧固定HP仍待逐敌核对。时序和来源见 docs/reviews/TASK-15-lagavulin-ai.md。tier 和层数过滤遭遇。
 
-地图规则区分生成行与独立房间，`generatedRows`与`floors`不可混用。第一幕Boss与Boss宝箱独立计层；[Nodes](../src/lua/abyss_nodes.lua)已将`roomKind=boss_treasure`交给[Treasure](../src/lua/abyss_treasure.lua)处理Boss奖励，不以普通宝箱替代。跨幕楼层与第四幕入口见[跨幕账本](../docs/rules/CROSS_ACT.md)。早期地图边界证据保留在[专项报告](../docs/reviews/TASK-12.4-map-floor-evidence.md)，不表示当前全部规则或平台验收已通过。
+地图规则区分生成行与独立房间，`generatedRows`与`floors`不可混用。第一幕Boss与Boss宝箱独立计层；[Nodes](../src/lua/abyss_nodes.lua)已将`roomKind=boss_treasure`交给[Treasure](../src/lua/abyss_treasure.lua)处理Boss奖励，不以普通宝箱替代。跨幕楼层与第四幕入口见[跨幕账本](../docs/rules/CROSS_ACT.md)。早期地图边界证据保留在[专项报告](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-12.4-map-floor-evidence.md)，不表示当前全部规则或平台验收已通过。
 
 遗物开战钩子按当前Inventory/Combat中的来源顺序入队，不能统一视为抽牌后触发；combat_end 只在胜利后触发。药水使用资格、目标限制及支持的局外种类以`abyss_run`中的`potionCandidate`/`usePotion`为准；仙灵药水由`abyss_potion_fairy`的致命伤害路径自动触发，不走普通主动使用。消费药水时清空原槽位，不移动旁瓶。run.potions 与 Run.potionView 按物理槽号索引，空槽为 nil；用 Run.potionCount 计数，不用 #/ipairs 遍历稀疏库存。Run.obtainPotion 校验已知道具及添水等获取限制，再填入最左空槽；奖励/商店仍各自负责渠道资格与支付。旧槽位专项证据见 docs/reviews/TASK-14.1-potion-slots.md。营地回血与升级二选一；交易先验证金币/库存/目标，再原子提交。血量不超过上限。
 深渊守卫 `ai.kind=guardian` 有独立攻守阶段：进攻阶段实际失血耗尽模式转换预算后排定转形，当前卡牌/敌方效果批次完成才加格挡并覆盖意图；双击剩余段先完成，后段致死则取消转形。Twin Slam先开壳，攻击后移除尖刺甲壳并恢复下次预算，反刺的少量失血在该次重置清除，足额失血则能排定再次防守。`sharp_hide` 按成功打出的攻击牌触发，牌本身效果完成后单次结算，不按命中计数，可用格挡且不能递归触发荆棘；已排定反伤即使Boss死亡仍执行。详细来源与边界见 docs/reviews/TASK-17-guardian-ai.md。
@@ -57,4 +57,4 @@ addCardPerTurn 生成的牌加入手牌；addCardToDiscard 加入弃牌堆。生
 
 ## 小软泥编组更新（TASK-15.17）
 
-small_slimes 在真实开战入口按当前 miscRng 的一次 Boolean 选择：false 为酸 S + 刺 M（enemies），true 为刺 S + 酸 M（enemiesOnTrue），按数组顺序构造；成功后才提交随机状态。其他遭遇不使用此字段，地图遭遇ID、层范围及选组概率不变。两只 S 不再是该真实遭遇的默认组。来源、事务、旧夹具迁移和未验收边界见 [专项报告](../docs/reviews/TASK-15.17-small-slimes.md)；不代表其他遭遇分布或完整原作随机流已一致。
+small_slimes 在真实开战入口按当前 miscRng 的一次 Boolean 选择：false 为酸 S + 刺 M（enemies），true 为刺 S + 酸 M（enemiesOnTrue），按数组顺序构造；成功后才提交随机状态。其他遭遇不使用此字段，地图遭遇ID、层范围及选组概率不变。两只 S 不再是该真实遭遇的默认组。来源、事务、旧夹具迁移和未验收边界见 [专项报告](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-15.17-small-slimes.md)；不代表其他遭遇分布或完整原作随机流已一致。

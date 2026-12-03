@@ -1,6 +1,6 @@
 # 迟缓小魔：首幕 A0 普通攻击切片
 
-后续[固定动作roll消费切片](../reviews/TASK-15-fixed-gremlin-rolls.md)保留本文全部动作值与HP，新增首动/每次正常行动后的主roll消费；共享反伤队列与平台验收仍按证据独立保留。下文为当时动作切片历史记录。
+后续[固定动作roll消费切片](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-15-fixed-gremlin-rolls.md)保留本文全部动作值与HP，新增首动/每次正常行动后的主roll消费；共享反伤队列与平台验收仍按证据独立保留。下文为当时动作切片历史记录。
 
 2026-10-23，基线 develop `ed39f4653ddb555391c0dfe5a4507d1f58387171`。
 归属 TASK-15 的独立离线候选，不接管已有任务负责人，不完成全池或平台验收。

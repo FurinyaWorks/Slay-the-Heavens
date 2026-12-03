@@ -1,6 +1,6 @@
 # 战斗阶段评审启动器
 
-仅使用已有本机 Simulator 安装和实际 GIL 读回存档。源码/画面/性能结论见 [阶段报告](../../docs/evidence/battle-repair-20261111/stage-review/README.md)。不是部署或验收工具，不操作桌面、不打开原神。
+仅使用已有本机 Simulator 安装和实际 GIL 读回存档。源码/画面/性能结论见 [阶段报告](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/battle-repair-20261111/stage-review/README.md)。不是部署或验收工具，不操作桌面、不打开原神。
 
 在本工作树运行（Node22）：
 

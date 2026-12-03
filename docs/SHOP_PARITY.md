@@ -1,8 +1,8 @@
 # 商店修复：规则、内容缺口与验收边界
 
-2026-10-25 TASK-16 更新：完整72张非基础红牌及原 cardID 类型池已接入；战后奖励、初始商店与补货稀有度共用正式 cardRng 和动态偏移。Courier 职业补货身份已改用独立会话熵，见[补货专项依据与边界](reviews/TASK-16-warrior75-courier.md)。以下2026-10-24记录中的受限职业池、未共用奖励流及补货错误随机源属于历史；无色效果、遗物/药水全池和本机实玩缺口仍按原记录保留，不因此认定全商店通过。
+2026-10-25 TASK-16 更新：完整72张非基础红牌及原 cardID 类型池已接入；战后奖励、初始商店与补货稀有度共用正式 cardRng 和动态偏移。Courier 职业补货身份已改用独立会话熵，见[补货专项依据与边界](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-16-warrior75-courier.md)。以下2026-10-24记录中的受限职业池、未共用奖励流及补货错误随机源属于历史；无色效果、遗物/药水全池和本机实玩缺口仍按原记录保留，不因此认定全商店通过。
 
-2026-10-24，承接 TASK-13.1；独立分支 `feat/shop-parity`，起点 `b3c2ecb`。复用 [价格证据](reviews/TASK-13.1-shop-card-price-evidence.md)、[Lua 算术候选](reviews/TASK-13.1-shop-price-lua-candidate.md) 和 [既有节点账本](NODE_ECONOMY_PARITY.md)。没有启动原作或认证目标 PC 二进制。此文是该商店切片的当前说明；旧账本“未售药水、全池商店、固定最终价”的描述保留为历史。
+2026-10-24，承接 TASK-13.1；独立分支 `feat/shop-parity`，起点 `b3c2ecb`。复用 [价格证据](reviews/TASK-13.1-shop-card-price-evidence.md)、[Lua 算术候选](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-13.1-shop-price-lua-candidate.md) 和 [既有节点账本](NODE_ECONOMY_PARITY.md)。没有启动原作或认证目标 PC 二进制。此文是该商店切片的当前说明；旧账本“未售药水、全池商店、固定最终价”的描述保留为历史。
 
 ## 当前实现
 
@@ -36,7 +36,7 @@
 2. **空桶处理是明确降级**：原定稀有度保留，生成带 `unavailable` 的不可售槽，界面显示“未实装/内容缺口”，核心禁止购买。不会将稀有10%改成普通药水，不会给无色槽塞职业牌，不会给商店专属槽塞普通遗物。不可售槽不是实际商品，不能称“每店已有七张可买牌、三件可买遗物、三瓶可买药水全部齐备”。重复重抽设置256次防挂上限，达到上限同样标内容缺口；它是受限池保护，非原版规则。
 3. **RNG/遗物队列尚未严格对齐**：使用现有 STS RNG 适配器的独立 card/merchant/potion 状态，保存同局进度；当前支持池按项目ID排序抽取。原版完整牌池排序、战后奖励共享流及偏移、药水全池拒绝抽样消费、全局遗物预洗牌队列尾端取货和未购买物品消耗未接通。当前未拥有遗物排重不能代替全局队列。固定seed只证明项目复现，不是原版同seed轨迹。
 4. **其他遗物交互尚未支持**：Meal Ticket入店治疗、Maw Bank消费停用、Ceramic Fish获牌金币及其他获得物品钩子不在当前数据/执行器中；不得纳入可玩池后宣称已支持。Sozu只有拒绝路径，不代表该遗物完整实现。
-5. **末张移除已补齐本地入口**：本轮允许删除最后一张，并支持空牌组正常开战，见[专项证据](reviews/TASK-13.1.2-empty-permanent-deck.md)。原版不可删除的瓶装牌等资格仍需随相关内容加入；平台与实玩未验。
+5. **末张移除已补齐本地入口**：本轮允许删除最后一张，并支持空牌组正常开战，见[专项证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-13.1.2-empty-permanent-deck.md)。原版不可删除的瓶装牌等资格仍需随相关内容加入；平台与实玩未验。
 6. **实机未验**：离线控件回调与HTML预览不能证明平台图片语义、字体换行、触摸派发或真实账本。没有本候选导入后新日志/ready/商店截图，不复用旧M1日志。
 
 ## 回归与实机执行单
@@ -49,7 +49,7 @@
 
 同一固定候选的实机待执行：
 
-已执行的分层结果见 [988aa22证据](evidence/shop-988aa22.json)：完整check通过，42模块/1997控件/22节点结算图同源读回，静态0错14警告。用户确认独占后开启 `clientScriptLog:true` 的首次实机在导入前因无法前台失败，无截图/日志/ready；备用窗口控制通道也不可用。UI门禁已实际运行并FAIL，不计实机通过。普通药水报价的binary32端点为48/52（`50 * 1.05F`略小于52.5），不是旧Wiki摘要的53；遗物143–158/238–263/285–315、罕见药水71–79、稀有药水95–105端点已补可控浮点输入回归。
+已执行的分层结果见 [988aa22证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/shop-988aa22.json)：完整check通过，42模块/1997控件/22节点结算图同源读回，静态0错14警告。用户确认独占后开启 `clientScriptLog:true` 的首次实机在导入前因无法前台失败，无截图/日志/ready；备用窗口控制通道也不可用。UI门禁已实际运行并FAIL，不计实机通过。普通药水报价的binary32端点为48/52（`50 * 1.05F`略小于52.5），不是旧Wiki摘要的53；遗物143–158/238–263/285–315、罕见药水71–79、稀有药水95–105端点已补可控浮点输入回归。
 
 - 记录源SHA、候选SHA256、官方导入ID；启动显式 `clientScriptLog:true`，取本轮ready与新日志。
 - seed42进入商店：实数五职业槽/两无色缺口槽/三遗物槽/三药水槽、类型与特价；确认没有全池/翻页入口；截图核对金币、费用、能力说明和缺口文字。
