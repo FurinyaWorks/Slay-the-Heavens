@@ -240,7 +240,7 @@ test('cold partial checkout checks all text and exact media pointers without dow
  run(source,['update-index','--cacheinfo','100644,'+old+','+small.path]);
  const archivedPath='docs/evidence/retired/capture.txt';
  const archivedBlob=run(source,['hash-object','-w','--stdin'],'Historical capture with trailing spaces  \n');
- run(source,['update-index','--cacheinfo','100644,'+archivedBlob+','+archivedPath]);
+ run(source,['update-index','--add','--cacheinfo','100644,'+archivedBlob+','+archivedPath]);
  const storedArchives=mediaFiles.filter(row=>row.path.endsWith('.gz'));
  const originalArchives=run(source,['hash-object','-w','--no-filters','--stdin-paths'],storedArchives.map(row=>JSON.stringify(resolve(root,row.path))).join('\n')+'\n').split('\n');
  for(const [i,row]of storedArchives.entries())assert(row.oldBinaryGitBlobs.includes(originalArchives[i]));
@@ -250,7 +250,9 @@ test('cold partial checkout checks all text and exact media pointers without dow
  run(source,['add','.gitattributes']);
  run(source,['commit','-m','binary baseline']);const base=run(source,['rev-parse','HEAD']);
  writeFileSync(join(source,'.gitattributes'),attributes);
- writeFileSync(join(source,'source.txt'),'after\n');run(source,['add','.']);run(source,['commit','-m','pointer candidate']);const head=run(source,['rev-parse','HEAD']);
+ writeFileSync(join(source,'source.txt'),'after\n');run(source,['add','.']);
+ run(source,['update-index','--force-remove','--',archivedPath]);
+ run(source,['commit','-m','pointer candidate']);const head=run(source,['rev-parse','HEAD']);
  run(directory,['clone','--no-checkout','--filter=blob:none','--depth=2',pathToFileURL(source).href,clone]);run(clone,['config','core.longpaths','true']);
  // Match the real pre-guard checkout: materialize HEAD first. Every subsequent
  // operation inherits the explicit no-lazy-fetch setting, including local runs.

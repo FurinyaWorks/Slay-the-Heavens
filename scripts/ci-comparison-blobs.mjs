@@ -42,7 +42,11 @@ export function prepareComparisonBlobs({root=process.cwd(),env=process.env}={}){
   }
  }
  const currentPaths=new Set(git(root,['ls-tree','-rz','--name-only','HEAD']).split('\0'));
- const ids=new Set();for(const parent of comparisons)for(const id of comparisonBlobIds(git(root,['-c','core.quotePath=false','ls-tree','-r',parent])))ids.add(id);
+ const ids=new Set();
+ for(const parent of comparisons){
+  const listing=git(root,['-c','core.quotePath=false','ls-tree','-r',parent]);
+  for(const id of comparisonBlobIds(listing,currentPaths))ids.add(id);
+ }
  const input=[...ids].join('\n')+'\n';
  const states=git(root,['cat-file','--batch-check'],input).trim().split('\n');assert.equal(states.length,ids.size);
  const missing=states.filter(line=>line.endsWith(' missing')).map(line=>line.split(' ')[0]);
