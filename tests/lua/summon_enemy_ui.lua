@@ -62,18 +62,34 @@ test('click targets true Leader index and damage feedback paints its displayed a
  local h,u,p,_,tap,drain,s,boss=fixture('leader')
  local slot,box=shown(p,boss);assert(slot,'Leader not displayed')
  local hp=boss.hp;tap('card1',1);tap('enemy'..slot,2)
- assert(u.target==indexOf(s,boss) and boss.hp==hp-6,'click damaged a corpse or another actor')
+ local index=indexOf(s,boss)
+ assert(index~=slot,'fixture must distinguish the battle index from the display slot')
+ assert(u.target==index and boss.hp==hp-6,'click damaged a corpse or another actor')
+ local layer=p:GetChild('feedback'):GetChild('vfxLayer')
+ local number=layer:GetChild('vfxNumbers'):GetChild('num1')
  local seen=false
  for _=1,200 do
   local current=u.feedback.current
   if current and current.kind=='damage' and current.detail.target==boss.id then
-   local displayed,painted=shown(p,boss);assert(displayed and painted:GetChild('floating').text:find('6',1,true))
-   assert(painted:GetChild('floating').visible,'feedback painted an unrelated raw index')
+   local displayed,painted=shown(p,boss)
+   assert(displayed==slot and painted==box,'damage feedback lost the displayed Leader')
+   assert(layer.visible and layer.activeInHierarchy and number.visible and number.activeInHierarchy,
+    'pooled damage number was not visible')
+   assert(number.text=='-6','pooled damage number did not show the Leader hit')
+   local x,_,_,_,y=require('abyss_battle_enemy_view').position(0,0,boss)
+   assert(math.abs(number.anchoredPositionX-x)<1e-8 and math.abs(number.anchoredPositionY-y)<1e-8,
+    'pooled damage number did not start at the Leader')
+   local floating=painted:GetChild('floating')
+   assert(floating.text=='6' and not floating.visible,'legacy Leader damage number must be hidden while pooled')
    seen=true;break
   end
   h:update(.05)
  end
  assert(seen,'real damage feedback was not reached');drain()
+ for _=1,20 do h:update(.05)end
+ assert(not number.visible and not number.activeInHierarchy and not layer.visible and not layer.activeInHierarchy,
+  'pooled damage number did not retire')
+ assert(not box:GetChild('floating').visible,'retired damage exposed the legacy Leader number')
  assert(not u.busy and #s.enemies>=7)
 end)
 test('Collector replacement drag reticle and landing use original fixed coordinates and true target index',function()
