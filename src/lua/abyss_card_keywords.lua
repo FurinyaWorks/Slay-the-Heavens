@@ -7,6 +7,7 @@ local traits={
     {'selfRetain','保留','回合结束时不弃掉这张牌。'},
     {'scry','占卜','查看抽牌堆顶指定数量的牌，可以弃掉其中任意张。'},
 }
+local indirectScryCards={nirvana=true,weave=true,foresight=true}
 local function addTip(results,text,name,body,alias)
     local first,last=text:find(name,1,true)
     if not first and alias then first,last=text:find(alias,1,true) end
@@ -39,6 +40,7 @@ function M.cardTips(statuses,definition,upgraded,text)
     local ids={}
     for _,id in ipairs(commonKeywords)do ids[id]=true end
     effectKeywords(definition.effects or {},ids)
+    if indirectScryCards[definition.id] then ids.scry=true end
     traitTips(matches,text,definition,ids)
     if definition.cost==-2 then
         local alias=text:find('无法打出',1,true) and '无法打出' or '不可打出'

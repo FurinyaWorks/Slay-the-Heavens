@@ -77,4 +77,52 @@ local unchanged=C.copy(upgraded);hit.listeners.up(pointer);hit.click(pointer);sa
 upgraded.rewards.cardUpgrades[3]=true;h:refresh()
 hit.listeners.down(pointer);hit.listeners.up(pointer);hit.click(pointer)
 eq(upgraded.deck[#upgraded.deck].cardId,'dual_wield');eq(upgraded.deck[#upgraded.deck].upgraded,true)
+-- First normal victory in Act II with Prismatic Shard uses the run's own card RNG.
+for _,case in ipairs({
+ {'279',2,'nirvana',false},
+ {'223',3,'weave',true},
+ {'335',2,'foresight',false},
+})do
+ local seed,slot,id,isUpgraded=table.unpack(case)
+ local run=Run.new(F.Data,seed)
+ run.act,run.floor=2,18
+ run.encounters=require('abyss_encounter_queue').new(seed,2)
+ assert(Run.obtainRelic(run,'prismatic_shard'))
+ assert(Run.startRoomCombat(run,'normal'))
+ for _,enemy in ipairs(run.combat.enemies)do C.damage(run.combat,run.combat.player,enemy,10000,true)end
+ assert(Run.finishCombat(run))
+ eq(run.rewards.cards[slot],id);eq(run.rewards.cardUpgrades[slot],isUpgraded)
+
+ local picker,root=F.fixture();assert(testStart(picker))
+ local battleUI=picker.battleUI
+ picker.run,battleUI.run=run,run
+ battleUI:setData(run.data,P.prepare(F.Presentation,run.data));picker:refresh()
+ local battlePanel=root:GetChild('battlePanel')
+ battlePanel:GetChild('cardReward').click()
+ eq(battleUI.rewardScreen,'cards')
+
+ local function inspect(index)
+  local source=battlePanel:GetChild('card'..index)
+  assert(source.visible)
+  assert(battleUI:openHelp(assert(battleUI:cardHelpSpec(index)),source:GetChild('hit'),true))
+  local details=battlePanel:GetChild('statusInfo')
+  assert(details.visible and details:GetChild('powerTips').visible)
+  local count=0
+  for _,tip in ipairs(battleUI.info.tips)do
+   if tip.name=='占卜' then
+    eq(tip.body,'查看抽牌堆顶指定数量的牌，可以弃掉其中任意张。')
+    count=count+1
+   end
+  end
+  eq(count,1)
+ end
+ local before=C.copy(run)
+ inspect(slot)
+ if seed=='335' then
+  eq(run.rewards.cards[1],'cut_through_fate');eq(run.rewards.cardUpgrades[1],true)
+  inspect(1)
+ end
+ same(run,before)
+end
+print('PRISMATIC_SCRY_REWARD_DETAILS_PASS 279 223 335')
 print('REWARD_SOURCE_UI_PASS 2')
