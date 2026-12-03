@@ -6,9 +6,10 @@ local Wire = require('abyss_save_wire')
 local Codec = require('abyss_run_codec')
 
 local slot = 'STH_RunResume_v1'
-local function checkpoint(profile, character, ascension)
+local function checkpoint(profile, character, ascension, ineffaCharacter)
     local run = Run.new(Data, '5151', {
         experimental=true, campaign=true, campaignProfile=profile, character=character, ascension=ascension,
+        ineffaCharacter=ineffaCharacter,
     })
     local map = Map.generate(run.data, run.runSeed, run.act, assert(Run.freezeMapContext(run)))
     for _=1,8 do assert(Map.choose(map, Map.available(map)[1].id)) end
@@ -68,14 +69,18 @@ for _, profile in ipairs({'competition-two-act', 'release-three-act'}) do
 end
 
 for _, character in ipairs({'ironclad', 'defect'}) do
-    local run, map = checkpoint('release-three-act', character, 14)
+    local ineffa = character=='defect'
+    local run, map = checkpoint('release-three-act', character, 14, ineffa)
     local host, writeCount = adapter()
     assert(Store.new(host).saveRunResume(run, map).ok)
     local raw = host.readSlot(slot)
     local record = Wire.decode(raw)
     assert(record.character==character and record.defaultGeo==nil, 'explicit v1 bytes must omit the Geo marker')
     local reader = Store.new(host)
-    local restored = reader.restoreRunResume(Data)
+    if ineffa then
+        assert(reader.restoreRunResume(Data).reason=='invalid_checkpoint', 'defect resume requires ineffaCharacter=true')
+    end
+    local restored = reader.restoreRunResume(Data, ineffa and {ineffaCharacter=true} or nil)
     assert(restored.ok and restored.run.character==character and restored.run.characterProfile.id==character)
     checkA14(map, restored)
     assert(reader.saveRunResume(restored.run, restored.map).ok and host.readSlot(slot)==raw)

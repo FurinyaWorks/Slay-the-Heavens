@@ -121,19 +121,21 @@ local function permanentOrChoiceCards(run,choice)
     return cards,catalog
 end
 
-local function focusPointer(deck,platform)
+local function focusPointer(deck,platform,available)
     local token
+    available=available or function()return deck.focusRead end
     local function current()
-        return deck.focusRead and token and token.generation==deck.generation
+        return available() and token and token.generation==deck.generation
     end
     local function matching(event)
         return current() and token.touch==(event and event.touchId)
     end
     return {
         down=function(event)
-            if not deck.focusRead or Pointer.blocked(platform) then return end
-            if current() and not token.released and not matching(event) then return end
+            if not available() or Pointer.blocked(platform) then return false end
+            if current() and not token.released and not matching(event) then return false end
             token={generation=deck.generation,touch=event and event.touchId}
+            return true
         end,
         up=function(event)
             if not matching(event) then return end
@@ -550,7 +552,9 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             paintDeckPalette(face,definition)
             assert(CardDisplay.writeArt(entry.art,definition,picture,face)~=false,'deck browser art geometry rejected')
             if not current() then return end
-            CardSkin.apply(face,definition,platform,{cost=definition.cost,baseCost=model.base,
+            local authoredQualityKind=entry.authoredQualityKind
+            entry.authoredQualityKind=nil -- The imported state can only be adopted once.
+            CardSkin.apply(face,definition,platform,{cost=definition.cost,baseCost=model.base,authoredQualityKind=authoredQualityKind,
                 surfaceScope=self.pileView and 'battle' or 'deck',staticCost=self.browserShell,referenceParts=entry.parts,
                 templateKind=self.browserShell and 'attack' or nil,templateMaterials=self.browserShell})
         end
@@ -928,7 +932,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     local focusOutside=focusPointer(self,platform)
     if cursor.CursorDown and cursor.CursorUp then
         blocker:AddCursorEventListener(cursor.CursorDown,function(event)
-            if self.focusRead then return focusOutside.down(event) end
+            if self.focusRead then focusOutside.down(event);return end
             outsideObserved=true;outsideReleased=nil
             outsideHeld=self.visible and self.closeOnOutside and {generation=self.generation,touch=event and event.touchId} or nil
         end)
@@ -1001,17 +1005,40 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if self.choiceToken then return false end
         return onClose()
     end
-    local close=root:GetChild('close'):GetChild('hit')
-    local focusClose=focusPointer(self,platform)
-    if cursor.CursorDown and cursor.CursorUp then
-        close:AddCursorEventListener(cursor.CursorDown,focusClose.down)
-        close:AddCursorEventListener(cursor.CursorUp,focusClose.up)
+    local closeBox=root:GetChild('close')
+    local close=closeBox:GetChild('hit')
+    local function closeAvailable()return self.visible and closeBox.visible end
+    local closePointer=focusPointer(self,platform,closeAvailable)
+    -- Keep the current numbered press and one displaced press for late Clicks.
+    local closeTouch,olderCloseTouch,rejectedCloseTouch
+    local paired=cursor.CursorDown and cursor.CursorUp
+    if paired then
+        close:AddCursorEventListener(cursor.CursorDown,function(event)
+            local touch=event and event.touchId
+            local accepted=closePointer.down(event)
+            if touch==nil then return end
+            if not accepted then
+                if closeAvailable() then rejectedCloseTouch=touch end
+                return
+            end
+            if touch==rejectedCloseTouch then rejectedCloseTouch=nil end
+            if touch~=closeTouch then olderCloseTouch,closeTouch=closeTouch or olderCloseTouch,touch end
+        end)
+        close:AddCursorEventListener(cursor.CursorUp,closePointer.up)
         for _,kind in pairs({cursor.CursorExit,cursor.CursorEndDrag})do
-            close:AddCursorEventListener(kind,focusClose.cancel)
+            close:AddCursorEventListener(kind,closePointer.cancel)
         end
     end
     close:AddCursorEventListener(clickEvent,function(event)
-        if self.focusRead and cursor.CursorDown and cursor.CursorUp and not focusClose.consume(event) then return true end
+        if closeBox.visible==false then return false end
+        local touch=event and event.touchId
+        if touch~=nil and touch==rejectedCloseTouch then return self.focusRead~=nil end
+        local known=touch~=nil and (touch==closeTouch or touch==olderCloseTouch)
+        if paired and (self.focusRead or known) then
+            if not closePointer.consume(event) then return self.focusRead~=nil end
+            if touch==closeTouch then closeTouch=nil end
+            if touch==olderCloseTouch then olderCloseTouch=nil end
+        end
         local swallow=self.visible and self.browserShell
         if Pointer.blocked(platform)then return swallow or false end
         local result=self:back()

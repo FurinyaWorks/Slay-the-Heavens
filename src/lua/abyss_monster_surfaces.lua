@@ -9,9 +9,25 @@ function M.new(stage,platform,onCreate,onRetire)
  assert(api.enabled and api.templateIndex>0 and api.containerTemplateIndex>0,'monster actor template is not bound')
  assert(type(api.instantiate)=='function' and type(api.destroy)=='function','monster actor creation API unavailable')
  local self={records={},slots={},pages={},retained={},generation=0}
+ local function actorForm(actor)
+  if not actor then return nil end
+  local id=actor.definitionId
+  if id=='guardian' then return actor.aiPhase=='defense' and 'defense' or 'offense' end
+  if id=='awakened_one' then
+   if actor.halfDead then return 'half_dead' end
+   return actor.awakenedForm==2 and 'form2' or 'form1'
+  end
+  if id=='darkling' then return actor.halfDead and 'half_dead' or 'alive' end
+  if id=='byrd' then return actor.statuses and (actor.statuses.flight or 0)<=0 and 'grounded' or 'airborne' end
+  if id=='lagavulin' then return actor.asleep and 'asleep' or 'awake' end
+  return nil
+ end
  local function actorTemplate(entry)
   local indices=platform.nativeMonsterArtEnabled~=false and api.templateIndexByDefinition
-  return indices and indices[entry.actor.definitionId] or api.templateIndex
+  if not indices then return api.templateIndex end
+  local actor=entry.actor
+  local form=actorForm(actor)
+  return (form and indices[actor.definitionId..'_'..form]) or indices[actor.definitionId] or api.templateIndex
  end
  local function call(control,name,...)
   assert(not self.engineDestroyed,'monster engine destroyed')
@@ -133,8 +149,10 @@ function M.new(stage,platform,onCreate,onRetire)
     local slot=1;while self.slots[slot]do slot=slot+1 end
     record={id=entry.id,slot=slot};self.records[entry.id],self.slots[slot]=record,record
    end
+   local form=actorForm(entry.actor)
    if record.path~=path and record.box then retire(record)end
-   record.entry,record.path=entry,path
+   if record.box and record.form~=nil and record.form~=form then Art.clearBox(record.box)end
+   record.entry,record.path,record.form=entry,path,form
    if not record.box then
     local templateIndex=actorTemplate(entry)
     local box=allocate(templateIndex,parent,function(created)record.box=created end)

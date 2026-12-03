@@ -14,6 +14,7 @@ local cases={
 local function checkpoint(case)
     local run=Run.new(F.Data,'5151',{
         experimental=true,campaign=true,campaignProfile=case.profile,character=case.character,ascension=case.level,
+        ineffaCharacter=case.character=='defect',
     })
     local map=Map.generate(run.data,run.runSeed,run.act,assert(Run.freezeMapContext(run)))
     assert(Map.choose(map,Map.available(map)[1].id))
@@ -31,13 +32,23 @@ end
 
 local function showDeck(case)
     local bytes=checkpoint(case)
+    if case.character=='defect' then
+        local isolated=Store.new({readSlot=function(key) assert(key==slot); return bytes end})
+        local offRoot=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
+        local offUi=F.GameUI.new(offRoot,F.Data,F.Presentation,'click',{
+            campaign=true,campaignProfile=case.profile,runResumeStore=isolated,imageSource='static',
+            color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end,
+        })
+        assert(offUi.mode=='menu' and offUi.run==nil,'defect checkpoint must stay isolated when ineffaCharacter is OFF')
+    end
     local reader=Store.new({readSlot=function(key)
         assert(key==slot)
         return bytes
     end})
     local root=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
     local ui=F.GameUI.new(root,F.Data,F.Presentation,'click',{
-        campaign=true,campaignProfile=case.profile,runResumeStore=reader,imageSource='static',
+        campaign=true,campaignProfile=case.profile,ineffaCharacter=case.character=='defect',
+        runResumeStore=reader,imageSource='static',
         color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end,
         newSeed=function()error('continuing from title must reuse the saved seed')end,
     })

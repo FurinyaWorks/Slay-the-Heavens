@@ -8,7 +8,7 @@
 
 本切片增加 `scripts/repository-costs.mjs` 和定向回归，建立可复跑的离线成本基线。不改运行时、构建器、CI、缓存策略、冻结历史输入或许可；不删资源、不重写 Git 历史。TASK-101 保持 In Progress，三个 AC 均未勾选。
 
-本轮从 `develop@dedb9ed5` 建独立分支，承接 #521 的任务定义后用 Backlog CLI 领取 TASK-101。测量基线为 `7f11f4bfa994c4d3fa8ad7b677bf7aba4359bbf2`，其运行时和构建器与 dedb9ed5 相同。机器摘要见 [本轮证据](../evidence/task101-repository-costs-20261106.json)，包括工具/测试 SHA256、实际源树摘要、版本、完整命令和产物身份。
+本轮从 `develop@dedb9ed5` 建独立分支，承接 #521 的任务定义后用 Backlog CLI 领取 TASK-101。测量基线为 `7f11f4bfa994c4d3fa8ad7b677bf7aba4359bbf2`，其运行时和构建器与 dedb9ed5 相同。机器摘要见 [本轮证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/task101-repository-costs-20261106.json)，包括工具/测试 SHA256、实际源树摘要、版本、完整命令和产物身份。
 
 ## 已测事实与保留决定
 
@@ -36,7 +36,7 @@ node scripts/repository-costs.mjs --builds --rounds=3
 
 ## 验证与后续
 
-- 定向回归覆盖 Git/LFS 去重、二进制与特殊路径、真假材料、缺失/损坏/指针、必要产物、输入/输出变化、失败、轮数约束与 symlink 边界；保留失败先行日志。15/15实现侧和15/15独立复审通过，原生Backlog范围及指引门禁、语法与diff检查通过；见[冻结独审记录](../evidence/task101-independent-review-20261106.md)。相关测试规划因构建器字面量引用选出较大传递集合，本地只执行本切片定向回归；未把该规划或局部绿灯当作Full通过。
+- 定向回归覆盖 Git/LFS 去重、二进制与特殊路径、真假材料、缺失/损坏/指针、必要产物、输入/输出变化、失败、轮数约束与 symlink 边界；保留失败先行日志。15/15实现侧和15/15独立复审通过，原生Backlog范围及指引门禁、语法与diff检查通过；见[冻结独审记录](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/task101-independent-review-20261106.md)。相关测试规划因构建器字面量引用选出较大传递集合，本地只执行本切片定向回归；未把该规划或局部绿灯当作Full通过。
 - 新 CLI `backlog doctor` 只读发现五组既有 active/archive ID 碰撞，未修无关历史；TASK-101 不在碰撞中，原生命令可正确读写。不能把该诊断称为全库 doctor 通过。
 - 跨平台实际运行、远端 LFS 可读性、真实 checkout 传输、启用美术的候选构建、精确 PR Full 和实际合后验收仍未完成。没有重复启动本地 Full，不把本切片当作整个 TASK-101 或 M7 收口。
 

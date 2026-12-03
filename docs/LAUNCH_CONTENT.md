@@ -26,11 +26,11 @@ MindBloom的觉醒选项会永久升级可升级牌并通过Run获得绽放印�
 
 **2026-10-26 范围更新**：用户明确四职业完整卡池与第二、第三、隐藏第四幕均纳入M3。本文下列第一幕数量是当前生产接线历史基线，不能作为新范围上限。全量范围和未完成项见[跨幕账本](rules/CROSS_ACT.md)及[机器账本](../data/release/m3-campaign.json)，新章节全部尚未自然/平台验收。
 
-**2026-10-25 范围更新**：用户要求补齐首发涉及的完整原版内容池并保持原版概率，详见[SCOPE](SCOPE.md)。本分支已接入完整75张铁甲战士候选，四层证据见[验收矩阵](reviews/TASK-16-warrior75-matrix.md)，尚未严格验收。旧30牌/13遗物/6可获药水不是完整M3目标，其他原池与必要依赖仍须补齐；清单校验、受限池重抽或占位不能代替完整验收。
+**2026-10-25 范围更新**：用户要求补齐首发涉及的完整原版内容池并保持原版概率，详见[SCOPE](SCOPE.md)。本分支已接入完整75张铁甲战士候选，四层证据见[验收矩阵](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-16-warrior75-matrix.md)，尚未严格验收。旧30牌/13遗物/6可获药水不是完整M3目标，其他原池与必要依赖仍须补齐；清单校验、受限池重抽或占位不能代替完整验收。
 
 TASK-47，2026-10-25。初始盘点基线 `6e8714f`，本次正式运行时接线基线 `d3369bb`。本清单冻结本轮**既有生产接线范围**，逐项自然获取、执行和实机验收仍未完成，TASK-47 保持 In Progress。已完成的 M2 第一幕通关证据保留；它不能扩张为所有内容逐项通过。
 
-Map v3、17个来源队列绑定、动态编组及 `Nodes.enter → Run.startRoomCombat` 已接入正式源码，见[地图接线](reviews/TASK-12.4-map-production.md)与[遭遇接线](reviews/TASK-12.4-encounter-runtime.md)。此前“地图候选未部署”和“medium_slimes仍是正式池阻塞”的说法是历史状态：`medium_slimes`、`large_acid`、`large_spike`现在仅为显式ID开发/回放入口，不能登记自然路线渠道。**源码接线不是逐项自然获取、平台或实机验收**，清单仍不是内容合规放行表；洗牌、奖励经济等规则差异及逐项证据由原任务继续验收。
+Map v3、17个来源队列绑定、动态编组及 `Nodes.enter → Run.startRoomCombat` 已接入正式源码，见[地图接线](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-12.4-map-production.md)与[遭遇接线](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-12.4-encounter-runtime.md)。此前“地图候选未部署”和“medium_slimes仍是正式池阻塞”的说法是历史状态：`medium_slimes`、`large_acid`、`large_spike`现在仅为显式ID开发/回放入口，不能登记自然路线渠道。**源码接线不是逐项自然获取、平台或实机验收**，清单仍不是内容合规放行表；洗牌、奖励经济等规则差异及逐项证据由原任务继续验收。
 
 机器清单：[launch-content.json](../data/release/launch-content.json)。每项的 `profile` 关联生产入口、现有本地覆盖文件、平台/实机状态和负责验收任务；这是证据账本，不是运行时放行开关。
 
@@ -221,7 +221,7 @@ Boss 固定 `guardian` / `boss_guardian`，第16层战斗、第17层独立宝箱
 | shining_light（Shining Light） | accept、leave | 有可升级牌才可接受；扣血、随机升级最多2张 |
 | golden_shrine（Golden Shrine） | pray、desecrate、leave | 祈祷100金；亵渎275金并获regret；离开 |
 
-原六事件文档是历史切片；本清单反映已合入的第七事件，不将配对/转化候选顺带纳入。受限池不是完整原版事件分布；耗尽/资格不足和严格概率差异仍由 TASK-13.1.2/12.5 承接，不通过重抽隐藏。末张移除及空牌组开战已补本地回归，见[专项证据](reviews/TASK-13.1.2-empty-permanent-deck.md)；空选牌组的表现降级和平台验收仍明确保留。
+原六事件文档是历史切片；本清单反映已合入的第七事件，不将配对/转化候选顺带纳入。受限池不是完整原版事件分布；耗尽/资格不足和严格概率差异仍由 TASK-13.1.2/12.5 承接，不通过重抽隐藏。末张移除及空牌组开战已补本地回归，见[专项证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-13.1.2-empty-permanent-deck.md)；空选牌组的表现降级和平台验收仍明确保留。
 
 ## 遗物
 

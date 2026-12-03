@@ -25,7 +25,7 @@ export function packageInventory(directory = 'build/lua') {
   if (architecture.errors.length) throw Error('Production dependency analysis failed; run check:architecture');
   for (const edge of architecture.edges) if (excludedProductionModules.includes(edge.to))
     throw Error(`Excluded production dependency: ${edge.from} -> ${edge.to}`);
-  const modules = candidateScriptFiles('src/lua', directory).map(({name, sourceFile}) => {
+  const modules = candidateScriptFiles('src/lua', directory, undefined, {releaseCandidate:true}).map(({name, sourceFile}) => {
     const bytes = readFileSync(sourceFile);
     return { name, bytes: bytes.length, sha256: hash(bytes) };
   });

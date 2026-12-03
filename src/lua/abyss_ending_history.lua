@@ -70,7 +70,7 @@ end
 local function standardSeed(run,context)
  return run.seedSource~='player' and not context.seedSet
 end
-local disabledSources={['competition-two-act']='competition-disabled',['release-three-act']='release-three-act-disabled'}
+local disabledSources={['competition-two-act']='competition-disabled'}
 local function disabledState(run)
  local source=disabledSources[run.campaignProfile]
  if source then
@@ -95,7 +95,10 @@ function M.begin(owner,run,context)
  run.endingWinEligible=standard
  -- Existing _WIN permits seeded final-act access; only recording that win is
  -- forbidden. Daily/trial (or unknown mode flags) cannot enable the ending.
- if not valid or context.isDailyRun or context.isTrial then state.unlocked=false end
+ -- release-three-act unlocks Ascension A0-A14 and records clears while keeping Act 4 locked.
+ if not valid or context.isDailyRun or context.isTrial or run.campaignProfile=='release-three-act' then
+  state.unlocked=false
+ end
  return state
 end
 function M.resume(owner,run)
@@ -107,7 +110,7 @@ function M.resume(owner,run)
  -- Older V1 saves carry no launch eligibility. Keep the run's frozen ending
  -- access while requiring recorded eligibility for a new permanent win.
  register(owner,run,run.endingWinEligible==true and run.seedSource~='player')
- state.unlocked=run.endingUnlocked==true
+ state.unlocked=run.endingUnlocked==true and run.campaignProfile~='release-three-act'
  return state
 end
 local function terminalIdentity(run,entry)

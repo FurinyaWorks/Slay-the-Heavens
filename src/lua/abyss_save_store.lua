@@ -120,23 +120,23 @@ function M.new(host)
         if resume and result.ok then resume.run,resume.payload=run,payload end
         return result
     end
-    local function restoreRunResume(data)
+    local function restoreRunResume(data,options)
         local result,payload = read('resume')
         if not result.ok then return result end
         if result.value.cleared==true then return failure('empty_slot'),payload end
-        local called,run,map = pcall(Codec.restore,data,result.value)
+        local called,run,map = pcall(Codec.restore,data,result.value,options)
         if not called then return failure('invalid_checkpoint') end
         return {ok=true,run=run,map=map},payload
     end
-    function store.restoreRunResume(data)
-        return (restoreRunResume(data))
+    function store.restoreRunResume(data,options)
+        return (restoreRunResume(data,options))
     end
     -- Title admission owns this Store instance's write/delete access. Other
     -- callers retain the unscoped operations until a host opens the slot.
-    function store.openRunResume(data,admit)
+    function store.openRunResume(data,admit,options)
         resume={}
         if not admit then return failure('resume_slot_unavailable') end
-        local saved,payload=restoreRunResume(data)
+        local saved,payload=restoreRunResume(data,options)
         if saved.ok and not admit(saved.run) then return failure('resume_slot_unavailable') end
         if saved.ok or saved.reason=='empty_slot' then
             resume={available=true,run=saved.run,payload=payload}

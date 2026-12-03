@@ -1,5 +1,5 @@
 import {officialAssetsFromReceipt,refinedReleaseMonsterArtFromReceipt} from './official-assets-profile.mjs';
-import {uiProfileFromReceipt,uiProfileSource,uiProfileModule} from './ui-profile.mjs';
+import {uiProfileFlagsFromReceipt,uiProfileSource,uiProfileModule} from './ui-profile.mjs';
 import {verifyArtFeatureReceipt,artFeaturesSource,artFeatureModule,artBuildOptionsFromReceipt} from './art-features.mjs';
 // Explicit audio audition candidate. Never imported or played automatically.
 import { readFileSync, mkdirSync, writeFileSync, copyFileSync, constants, existsSync } from 'node:fs';
@@ -25,10 +25,10 @@ if(!full)throw Error('Candidate artwork policy requires a full source receipt; u
 assertCandidateArtReceipt(full);
 officialAssetsFromReceipt(full);
 if(refinedReleaseMonsterArtFromReceipt(full))artBuildOptionsFromReceipt(full);
-const nativePageLifecycle=uiProfileFromReceipt(full);
+const uiProfileFlags=uiProfileFlagsFromReceipt(full);
 if(full.uiProfile){
  const source=readFileSync(join(dirname(resolve(sourceReceiptFile)),'payload',uiProfileModule+'.lua'),'utf8');
- if(source!==packNativeScript(uiProfileModule,uiProfileSource(nativePageLifecycle),full.nativeScriptStorage?.profile)||createHash('sha256').update(source).digest('hex')!==full.moduleDigests?.[uiProfileModule])throw Error('Full candidate UI profile configuration mismatch');
+ if(source!==packNativeScript(uiProfileModule,uiProfileSource(uiProfileFlags),full.nativeScriptStorage?.profile)||createHash('sha256').update(source).digest('hex')!==full.moduleDigests?.[uiProfileModule])throw Error('Full candidate UI profile configuration mismatch');
 }
 if (full && (full.candidate?.sha256 !== baseSha256 || typeof full.buildId !== 'string' || !full.buildId))
   throw new Error('Full candidate receipt does not match the audio base/build');

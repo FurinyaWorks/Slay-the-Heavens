@@ -4,7 +4,7 @@
 
 测试文件：`F:\New folder\.artifacts\handoff-20261023-61425e4\abyss-playtest-61425e4.gil`。
 
-固定代码`61425e472baea87a72685237e370d21897ba9f56`，SHA256 `af2e1060c40d1eb9e6f9f2a017384c2cd590bf1867178d2d829984da9ac8b5cc`。完整检查通过；32模块逐byte同源，1590控件/max50，22节点结算图已编译、写副本、挂载并完整载荷匹配；静态0错误/17既有警告。[结构化证据](evidence/offline-candidate-61425e4.json)。官方导入、当前副本实机与音频仍未测试，BGM在此副本关闭。
+固定代码`61425e472baea87a72685237e370d21897ba9f56`，SHA256 `af2e1060c40d1eb9e6f9f2a017384c2cd590bf1867178d2d829984da9ac8b5cc`。完整检查通过；32模块逐byte同源，1590控件/max50，22节点结算图已编译、写副本、挂载并完整载荷匹配；静态0错误/17既有警告。[结构化证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/offline-candidate-61425e4.json)。官方导入、当前副本实机与音频仍未测试，BGM在此副本关闭。
 
 ## 第一轮最小测试
 

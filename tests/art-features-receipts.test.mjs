@@ -41,7 +41,7 @@ test('audit selects enabled sources without consulting current optional drawings
  const audit=await import('../scripts/audit-native-candidate.mjs');
  assert.equal(typeof audit.auditAssetInputs,'function');
  assert.deepEqual(audit.auditAssetInputs({artFeatures:artFeatureReceipt({})}).paths,[]);
- assert.deepEqual(audit.auditAssetInputs({artFeatures:artFeatureReceipt({cards:true}),officialPortraits:portraitReceipt({...off,cards:true}),readyCardArt:{enabled:true}}).paths,['art/cards/traveler-geo','art/lowpoly-select/select-lowpoly.json']);
+ assert.deepEqual(audit.auditAssetInputs({artFeatures:artFeatureReceipt({cards:true}),officialPortraits:portraitReceipt({...off,cards:true}),readyCardArt:{enabled:true}}).paths,['art/cards/traveler-geo','docs/legal/assets.json','art/lowpoly-select/select-lowpoly.json']);
  const registry={path:'/other/build/checkout/art/frozen.json',sha256:'a'.repeat(64),bytes:100},source={path:'/other/build/checkout/art/cleave/native-art.lua',sha256:'b'.repeat(64),bytes:200};
  const receipt={artFeatures:artFeatureReceipt({cards:true}),officialPortraits:portraitReceipt({...off,cards:true}),nativeCardArt:{registry,hosts:['battlePanel/card1'],inputs:[source,registry]},inputs:[{...source,path:'art/cleave/native-art.lua'},{...registry,path:'art/frozen.json'}]};
  assert.deepEqual(audit.auditAssetInputs(receipt).paths,['art/lowpoly-select/select-lowpoly.json','art/cleave/native-art.lua','art/frozen.json']);

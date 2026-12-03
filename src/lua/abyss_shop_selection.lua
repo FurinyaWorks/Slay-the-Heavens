@@ -114,8 +114,8 @@ function M.new(owner, root, options, refreshSelection)
     end
     function state:clear()
         if self.resetOutside then self.resetOutside() end
-        local repaint=self.selected~=nil or self.focus~=nil or self.dirty
-        self.selected, self.focus = nil, nil
+        local repaint=self.selected~=nil or self.focus~=nil or self.readOnlyPotion~=nil or self.dirty
+        self.selected, self.focus, self.readOnlyPotion = nil, nil, nil
         if repaint then self.dirty=true;self:paint(1) end
     end
     function state:retire()
@@ -128,11 +128,14 @@ function M.new(owner, root, options, refreshSelection)
         if self.resetOutside then self.resetOutside() end
         self.dirty,self.repaint=true,true
         self.entries = {}
-        self.focus = nil
+        self.focus, self.readOnlyPotion = nil, nil
         if self.selected and (not observe(self.selected) or self.selected.purchasable and owner.run.gold < self.selected.price) then self.selected = nil end
     end
     function state.inspectable(_self,category,offer)
         return mobile() and category=='relics' and not offer.sold and not offer.unavailable
+    end
+    function state:tracksReadOnlyPotion(category,poor)
+        return poor and category=='potions' and mobile()
     end
     local function callbacks(key,identity)
         local revision=state.revision
@@ -171,7 +174,7 @@ function M.new(owner, root, options, refreshSelection)
     function state:refresh(action)
         if self.resetOutside then self.resetOutside() end
         self.revision=self.revision+1
-        self.focus,self.dirty=nil,true
+        self.focus,self.readOnlyPotion,self.dirty=nil,nil,true
         for key,quote in pairs(self.entries) do
             local prior=owner.actions[key]
             local invoke,ownsQuote=callbacks(key,quote.identity)
@@ -208,6 +211,25 @@ function M.new(owner, root, options, refreshSelection)
         local q = self.entries[key]
         -- Insufficient funds must not prevent reading a card or item.
         if q and not q.offer.sold and not q.offer.unavailable then self.focus = key;self.dirty=true end
+    end
+    local function readOnlyQuote(key)
+        local quote = state.entries[key]
+        if mobile() and owner.shopOpen and quote and quote.category=='potions' and not quote.purchasable
+            and observe(quote) and owner.run.gold < quote.price then return quote end
+    end
+    function state:beginReadOnlyPotion(key)
+        local quote = readOnlyQuote(key)
+        if not quote then return end
+        self.selected = nil -- the warning render will clear the previous confirmation
+        return quote
+    end
+    function state:previewUnaffordablePotion(pressed)
+        -- Rendering rebinds the slot. The original offer, id and price must still own it.
+        if not observe(pressed) then return end
+        local quote = readOnlyQuote(pressed.key)
+        if not quote then return end
+        self.readOnlyPotion, self.dirty = quote, true
+        self:paint(0)
     end
     function state:exit(key) if self.focus == key then self.focus = nil;self.dirty=true end end
     function state:isSelected(key) return self.selected and self.selected.key == key end
@@ -266,7 +288,7 @@ function M.new(owner, root, options, refreshSelection)
         for i, x in ipairs(L.columns) do
             moving=paintCard(i,x,focused,amount,self.repaint) or moving
         end
-        local q = focused and self.entries[focused]
+        local q = focused and self.entries[focused] or self.readOnlyPotion
         local detail=q and q.category~='cards' and q or nil
         -- The paint cache tracks the quote identity without owning its run.
         local identity=detail and detail.identity
@@ -284,6 +306,10 @@ function M.new(owner, root, options, refreshSelection)
         if not owner.visible or owner.mode ~= 'main' or not owner.run.nodeFlow
             or owner.run.nodeFlow.type ~= 'shop' then self:clear();return end
         if self.focus and not current(self.entries[self.focus]) then self.focus = nil;self.dirty=true end
+        local potion = self.readOnlyPotion
+        if potion and (not mobile() or not current(potion) or owner.run.gold >= potion.price) then
+            self.readOnlyPotion, self.dirty = nil, true
+        end
         self:paint(dt)
     end
     return state

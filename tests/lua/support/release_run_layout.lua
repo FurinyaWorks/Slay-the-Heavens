@@ -19,9 +19,10 @@ local function contains(outer,inner)
     return math.abs(outer.x-inner.x)+inner.w/2<=outer.w/2+.01
         and math.abs(outer.y-inner.y)+inner.h/2<=outer.h/2+.01
 end
-local function target(picture,path)
+local function target(picture,path,pixelsPerPoint)
     local hit=picture.at(path)
-    assert(hit.w/3>=44 and hit.h/3>=44,path..' below 44pt')
+    pixelsPerPoint=pixelsPerPoint or 3
+    assert(hit.w/pixelsPerPoint>=44 and hit.h/pixelsPerPoint>=44,path..' below 44pt')
     return hit
 end
 local function reachable(picture,path)
@@ -33,6 +34,9 @@ local function reachable(picture,path)
 end
 local function openingChoices(host,picture,screen,count,mobile)
     local bubble=picture.at(opening..'/bubble')
+    local k=screen[2]/720
+    -- Use the approved iPhone geometry as the reference for the 720px projection.
+    local pixelsPerPoint=3*k/scale
     local prior=bubble
     for i=1,4 do
         local base=opening..'/option'..i
@@ -44,7 +48,7 @@ local function openingChoices(host,picture,screen,count,mobile)
             local stageLeft=(screen[1]-screen[2]*1280/720)/2
             assert(hit.x-hit.w/2>=stageLeft and hit.x+hit.w/2<screen[1]/2+screen[2]/10,'Neow row not grouped on the left')
             local bottom=screen[2]+hit.y-hit.h/2
-            local required=mobile and 21*3 or 20*screen[2]/720
+            local required=mobile and 21*pixelsPerPoint or 20*k
             assert(bottom>=required,'Neow bottom clearance is '..bottom..'px')
             assert(above(prior,hit),'Neow options overlap the speech bubble or each other')
             if i==1 then
@@ -58,10 +62,45 @@ local function openingChoices(host,picture,screen,count,mobile)
             assert(contains(hit,picture.at(base..'/stsNeowChrome')),'Neow button face exceeds its touch bounds')
             -- A full em per codepoint overestimates mixed CJK/ASCII text width.
             assert(utf8.len(copy)*21*screen[2]/720<=text.w,'Neow caption cannot fit at readable size: '..copy)
-            if mobile then target(picture,path)end
+            if mobile then
+                target(picture,path,pixelsPerPoint)
+                local face=picture.at(base..'/stsNeowChrome')
+                local extension=i<count and 6 or 0
+                local oldHeight=Theme.officialAssets.mobileRunHud.hit*k
+                local oldBottom=face.y-oldHeight/2
+                near(hit.h,oldHeight+extension*k,'Neow receiver height')
+                near(hit.y+hit.h/2,face.y+oldHeight/2,'Neow original upper edge')
+                local function checkPoint(y,expected)
+                    local options={}
+                    for _,receiver in ipairs(picture.hits(hit.x,y))do
+                        if receiver.path:match('^/nodePanel/eventView/option%d+/hit$') then
+                            options[#options+1]=receiver.path
+                        end
+                    end
+                    assert(#options==(expected and 1 or 0) and options[1]==expected,
+                        'unexpected Neow receiver: '..table.concat(options,', '))
+                end
+                for _,fraction in ipairs({-.49,0,.49})do
+                    checkPoint(face.y+oldHeight*fraction,path)
+                end
+                if extension>0 then
+                    local y=oldBottom-3*k
+                    checkPoint(y,path)
+                    picture.dispatch(hit.x,y,90+i,path,{'down'})
+                    checkPoint(y,path)
+                    picture.dispatch(hit.x,y,90+i,path,{'exit'})
+                    assert(host.run.nodeFlow.event.stage=='neow_blessing')
+                end
+                checkPoint(oldBottom-(extension+1)*k,nil)
+            end
             reachable(picture,path)
             prior=hit
         end
+    end
+    if mobile and count>1 then
+        local bottom=screen[2]+prior.y-prior.h/2
+        print(('HUD_GEOMETRY Neow %dx%d choices=%d last-bottom=%.3fpx minimum=%.3fpx')
+            :format(screen[1],screen[2],count,bottom,21*pixelsPerPoint))
     end
 end
 
@@ -86,10 +125,13 @@ local function heading(picture,base,title,expected,reference)
     return paper
 end
 
-if mode=='opening-layout' then
-    for _,mobile in ipairs({true,false})do
+if mode=='opening-layout' or mode=='opening-compact-layout' then
+    local compact=mode=='opening-compact-layout'
+    for _,mobile in ipairs(compact and {true} or {true,false})do
         for _,history in ipairs({0,1})do
-            local host,_,picture,screen=H.create(mobile,{readNeowHistory=function()return {bossCount=history}end})
+            local host,_,picture,screen=H.create(mobile,{
+                readNeowHistory=function()return {bossCount=history}end,
+            },compact and {1560,720} or nil)
             assert(host.run.nodeFlow.event.stage=='neow_intro')
             openingChoices(host,picture,screen,1,mobile)
             H.click(picture,opening..'/option1/hit',1)

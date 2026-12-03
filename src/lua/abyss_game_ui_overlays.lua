@@ -17,9 +17,9 @@ local function deckBlocked(self)
         or self.potionUI.visible or not self.run or self.battleUI.busy or self.settlementBusy or self.settlementRequested
 end
 
-function M.productionCompendium(data,presentation)
+function M.productionCompendium(data,presentation,platform)
     return function(_)
-            return require('abyss_compendium_catalog').new(data,presentation)
+            return require('abyss_compendium_catalog').new(data,presentation,{ineffaCharacter=platform and platform.ineffaCharacter==true})
         end
 end
 
@@ -56,7 +56,8 @@ end
 
 function M.inCombat(self)
     return function()
-            return self.mode=="battle" and self.run~=nil and self.run.phase=="combat"
+            return self.mode=="battle" and self.run~=nil
+                and (self.run.phase=="combat" or RunHud.displayBattle(self,self.run)~=nil)
         end
 end
 
@@ -73,7 +74,8 @@ function M.resourceHint(self,canManagePotions)
     return function(kind)
             if self.potionUI.visible or not canManagePotions(self.run) then return false end
             local run=self.run
-            local hp,gold=RunHud.resourceText(run)
+            local battle=RunHud.displayBattle(self,run)
+            local hp,gold=RunHud.resourceText(run,battle and battle.player)
             local title=kind=='hp' and '生命' or '金币'
             local text=kind=='hp' and ('当前生命 '..hp..'。\n生命归零即本局失败；战斗之间不会自动回满。')
                 or ('当前金币 '..gold..'。\n可在商店购买卡牌、遗物、药水，或支付移除卡牌等服务。')

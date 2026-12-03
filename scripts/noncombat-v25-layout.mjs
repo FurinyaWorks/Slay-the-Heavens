@@ -29,7 +29,7 @@ function positionRunMenu(panel,theme){
  for(const name of ['map','abandon','dismissHint'])child(panel,name).visible=false;
 }
 
-export function applyOfficialNoncombatLayout(layout,theme){
+export function applyOfficialNoncombatLayout(layout,theme,{ineffaCharacter=false}={}){
  const stage=child(layout,'stage')??layout;
  const menu=child(stage,'menuPanel');
  if(!menu||!child(stage,'characterPanel')||child(child(menu,'v25MainMenu'),'sts1TitleLogo'))return layout;
@@ -59,8 +59,8 @@ export function applyOfficialNoncombatLayout(layout,theme){
  const figure=child(child(panel,'details'),'officialSelectionFigure');
  if(figure){figure.position=[270,-20];figure.size=[133,133];figure.scale=[1,1];}
  child(child(panel,'details'),'portraitNote').visible=false;
- panel.children=panel.children.filter(n=>n.name!=='lumineSelectionBackground');
- characterSelectionComposition(panel,theme);
+ panel.children=panel.children.filter(n=>n.name!=='lumineSelectionBackground'&&n.name!=='ineffaSelectionForeground');
+ characterSelectionComposition(panel,theme,{ineffaCharacter});
  const roots=parts(stage);
  const legacy=child(stage,'prologuePanel');
  if(legacy)roots.splice(roots.indexOf(legacy),1);

@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {mediaFiles,mediaByPath,mediaPointer,validateMediaIndex} from './ci-media-lfs.mjs';
+import {historicalEvidencePath} from './ci-comparison-blobs.mjs';
 const sha=/^[0-9a-f]{40}$/;
 const pointerBlob=row=>{const value=mediaPointer(row);return createHash('sha1').update(`blob ${value.length}\0`).update(value).digest('hex');};
 function git(root,args,input){
@@ -29,7 +30,8 @@ function attributes(root,paths,args,attribute){
 export function checkWhitespace({root=process.cwd(),base,head}={}){
  assert(sha.test(base)&&sha.test(head),'exact whitespace comparison SHAs');assert.equal(git(root,['rev-parse','HEAD']).trim(),head,'exact current whitespace HEAD');
  const before=tree(root,base),after=tree(root,head);validateMediaBases(before,after);validateMediaIndex(root);
- const paths=[...new Set([...before.keys(),...after.keys(),...git(root,['ls-files','-z']).split('\0').filter(Boolean)])].sort();
+ const paths=[...new Set([...before.keys(),...after.keys(),...git(root,['ls-files','-z']).split('\0').filter(Boolean)])]
+  .filter(path=>after.has(path)||!before.has(path)||!historicalEvidencePath(path)).sort();
  for(const args of [[],['--cached']]){
   const attrs=attributes(root,paths,args,'ci-immutable-media');
   for(let i=0;i<paths.length;i++)assert(mediaByPath.has(paths[i])?attrs[i]==='set':['unspecified','unset'].includes(attrs[i]),'exact media-only attribute scope: '+paths[i]);
@@ -40,9 +42,10 @@ export function checkWhitespace({root=process.cwd(),base,head}={}){
   const row=mediaFiles[i],prior=before.get(row.path);
   if(prior&&prior.oid!==pointerBlob(row))assert(['unspecified','unset'].includes(oldDiff[i]),'old media was never forced text: '+row.path);
  }
- // Exclusion is equivalent only after the path-specific binary and complete
- // pointer checks above. All original text/rename whitespace semantics remain.
- git(root,['diff','--check',base,head,'--','.',':(exclude,attr:ci-immutable-media)']);
+ // Archive deletions introduce no lines. Disable rename matching for that
+ // comparison so Git can check every added line without reading deleted blobs.
+ const retired=[...before.keys()].some(path=>!after.has(path)&&historicalEvidencePath(path));
+ git(root,['diff','--check',...(retired?['--no-renames','--diff-filter=ACMTUXB']:[]),base,head,'--','.',':(exclude,attr:ci-immutable-media)']);
  return {status:'pass',base,head,authenticatedBinaryPaths:mediaFiles.length};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){try{assert.equal(process.argv.length,4);console.log(JSON.stringify(checkWhitespace({base:process.argv[2],head:process.argv[3]})));}catch(error){console.error(error.message);process.exitCode=1;}}

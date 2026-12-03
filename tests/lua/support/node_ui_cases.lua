@@ -250,7 +250,11 @@ test("shop relic row shows sourced effect text and buys through Nodes", function
     while ui.relicPage > 1 do assert(click("shopView/relicPrevious")) end
     assert(click("shopView/relic3") and ui.run.gold==10000)
     assert(click("confirm") and ui.run.relics[#ui.run.relics] == first.id and ui.run.gold == 10000 - first.price)
-    assert(tile.children.veil.visible and get("shopView/relicPrice3").children.value.text == "已售出")
+    if Theme.layout.nativeNode.shop.referenceBareGoods then
+        assert(not tile.children.veil.visible and not tile.children.icon.visible and get("shopView/relicPrice3").children.value.text == "已售出")
+    else
+        assert(tile.children.veil.visible and get("shopView/relicPrice3").children.value.text == "已售出")
+    end
     if #node.relics > 3 then
         assert(click("shopView/relicNext") and ui.relicPage == 2)
         assert(get("shopView/relic1").children.name.text == (function()
@@ -456,10 +460,10 @@ test("Cleric options show sourced costs, disabled reasons and the healing result
     local heal = get("eventView/option1").children.description.text
     assert(heal == "支付 35 金币，回复 20 点生命（生命 10 → 30）")
     local purify = get("eventView/option2")
-    assert(purify.children.disabled.visible and purify.children.description.text == "金币不足（需要 50，现有 35）")
+    assert(purify.children.disabled.visible and purify.children.description.text == "移除一张卡牌（还差 15 金币）")
     local before = Combat.copy(ui.run)
     assert(not click("eventView/option2")) same(ui.run, before)
-    assert(get("notice").text == "金币不足（需要 50，现有 35）")
+    assert(get("notice").text == "移除一张卡牌（还差 15 金币）")
     assert(click("eventView/option1")) assert(ui.run.gold == 0 and ui.run.hp == 30 and ui.run.phase == "map")
     assert(get("eventView/body").text:find("支付 35 金币，回复 20 点生命（生命 10 → 30）", 1, true))
     assert(not shown("eventView/option1") and get("confirm").children.label.text == "继续")

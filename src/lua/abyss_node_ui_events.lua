@@ -10,7 +10,7 @@ local C = Theme.color
 local kinds = { camp = "营地", shop = "商店", event = "未知事件", treasure = "宝箱",ending_proceed='真结局' }
 -- Keep legacy Act1 pointer ownership unchanged; only the new state machines join.
 local addedStaged={dead_adventurer=true,designer=true,face_trader=true,knowing_skull=true,nloth=true}
-local function stagedEvent(id)return addedStaged[id] or id=='match_game' or id=='neow' or id=='mysterious_sphere' or id=='mind_bloom' or Act2Events.ids[id]end
+local function stagedEvent(id)return addedStaged[id] or id=='match_game' or id=='neow' or id=='mysterious_sphere' or id=='mind_bloom' or id=='secret_portal' or Act2Events.ids[id]end
 local events = {
     designer={name='设计师'},face_trader={name='换脸商'},knowing_skull={name='智者头骨'},nloth={name='恩洛斯'},
     dead_adventurer={name='冒险者遗骸'},colosseum={name='竞技场'},masked_bandits={name='蒙面强盗'},
@@ -24,10 +24,12 @@ local events = {
     traveling_merchant={name='行路商贩'},
     back_to_basics={name='古老文字'},
     the_library={name='图书馆'},
+    nest={name='巢穴'},
     tomb_red_mask={name='红面具领主之墓',body='面具守护着陵墓中的财宝。',leave='你离开了陵墓。'},
     sensory_stone={name='追忆石碑',body='石中封存着记忆。',leave='你离开了石头。'},
     mind_bloom={name='心灵绽放',body='意识在高塔深处展开。',leave='你离开了这片意识。'},
     mysterious_sphere={name='神秘球体',body='密闭的球形容器中传来机关运转声。',leave='你离开了容器。'},
+    secret_portal={name='秘密传送门',body='一面微光流转的传送门出现在石壁之上。它似乎能将你直接送往本幕首领所在之处。',leave='你转身离开了传送门。'},
     winding_halls={name='迷途回廊',body='曲折通道等待着你的选择。',leave='你离开了通道。'},
     moai_head={name='巨像之首',body='石像上的符文隐约发亮。',leave='你离开了巨像。'},
     falling={name='坠落',body='落石正在崩塌。你必须在手中的卡牌之间作出取舍。',leave='你重新站稳，继续赶路。'},
@@ -145,14 +147,18 @@ local function clearCompactBody(event, frames)
     local resized = math.max(0, math.min(height, top - optionTop + drop))
     if resized ~= height or top ~= authoredTop then place(body, {x, top - resized / 2, width, resized}) end
 end
-local function sizeOptionInput(box, w, h, neow, mobile)
-    for _, part in ipairs({ 'border', 'hit' }) do
-        local control = box:GetChild(part)
-        if control then control:SetSizeDelta(w, h) end
-    end
+local function sizeOptionInput(box, w, h, neow, mobile, extendDown)
+    local border = box:GetChild('border')
+    if border then border:SetSizeDelta(w, h) end
+    local hit = box:GetChild('hit')
+    if not hit then return end
+    local hitHeight = h
     if neow and NEOW.stsChoice then
-        box:GetChild('hit'):SetSizeDelta(w, mobile and mobile.hit or math.max(h, NEOW.stsChoice.hitHeight))
+        hitHeight = mobile and mobile.hit or math.max(h, NEOW.stsChoice.hitHeight)
     end
+    local y = -extendDown / 2
+    if (hit.anchoredPositionY or 0) ~= y then hit:SetAnchoredPosition(0, y) end
+    hit:SetSizeDelta(w, hitHeight + extendDown)
 end
 
 local function neowFrame(mobile)
@@ -205,9 +211,10 @@ local function positionEventOptionChrome(box,w,h)
         end
     end
 end
-local function placeOptions(event, neow, rows, mobile)
+local function placeOptions(event, neow, rows, mobile, blessing)
     local o = layout.event.options
     local count = math.min(#rows, OPTIONS)
+    local extendDown = blessing and mobile and NEOW.stsChoice and (count == 2 or count == 4) and 6 or 0
     if neow then placeNeowDialog(event,count,mobile) end
     local frames = layout.event.reference and not neow and compactFrames(rows, o.title[3])
     if frames then clearCompactBody(event, frames) end
@@ -226,7 +233,8 @@ local function placeOptions(event, neow, rows, mobile)
                 place(box:GetChild('description'), o.description)
             end
             box:SetSizeDelta(w, h)
-            sizeOptionInput(box, w, h, neow, mobile)
+            -- Keep the last blessing target above the device's bottom inset.
+            sizeOptionInput(box, w, h, neow, mobile, i < count and extendDown or 0)
             for _, part in ipairs({ 'normal', 'disabled', 'hover', 'pressed', 'selected' }) do
                 local c = box:GetChild(part); if c then c:SetSizeDelta(w - 4, h - 4) end
             end
@@ -599,7 +607,7 @@ function M.install(ctx)
                                 or ("支付 " .. info.healCost .. " 金币；生命已满，不会回复")) }
                         local purifyOk = gold >= info.removeCost and deckOk
                         rows[2] = { title = "［净化］", enabled = purifyOk, handler = purify(info.removeCost),
-                            description = gold < info.removeCost and need(info.removeCost) or
+                            description = gold < info.removeCost and ("移除一张卡牌（还差 " .. (info.removeCost - gold) .. " 金币）") or
                             (deckOk and ("支付 " .. info.removeCost .. " 金币，从牌组移除一张卡牌") or "没有可移除的卡牌") }
                     end
                     buildClericOptions()
@@ -615,7 +623,10 @@ function M.install(ctx)
             end
         end
         buildEventRows()
-        if NEOW then placeOptions(event, id == 'neow', rows, ctx.options.mobileRunHud) end
+        if NEOW then
+            local blessing = not result and id == 'neow' and node.event.stage == 'neow_blessing'
+            placeOptions(event, id == 'neow', rows, ctx.options.mobileRunHud, blessing)
+        end
         for i = 1, OPTIONS do
             local row, box = rows[i], event:GetChild("option" .. i)
             ctx.show(box, row)

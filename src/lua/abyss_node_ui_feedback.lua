@@ -115,12 +115,24 @@ local function referenceCamp(ctx,box,paint)
         and paint:tint(paint:child(box,'hover'),box==rest and reference.restHover or reference.forgeHover)
 end
 
-local function referenceShop(box,look,hover,paint)
+local function selectedShopGoods(ctx,box,paint)
+    local chosen=ctx.shopSelection and ctx.shopSelection.selected
+    if not chosen or chosen.category~='relics' and chosen.category~='potions' then return false end
+    local name=(chosen.category=='relics' and 'relic' or 'potion')..chosen.slot
+    local shop=paint:page('shopView')
+    if not shop then return false end
+    local target=paint:child(shop,name) or paint:child(paint:child(shop,'goods'),name)
+    return target==box
+end
+
+local function referenceShop(ctx,box,look,hover,paint)
     if layout.shop.referenceBareGoods and paint:child(box,'v25BareGoods') then
         for _,state in ipairs({'normal','hover','pressed','disabled','selected'})do
             if not paint:show(paint:child(box,state),false) then return false end
         end
-        if not paint:show(paint:child(box,'v25GoodsFocus'),hover or look.selected==true) then return false end
+        local selected=selectedShopGoods(ctx,box,paint)
+        if not paint:current(box) then return false end
+        if not paint:show(paint:child(box,'v25GoodsFocus'),hover or look.selected==true or selected) then return false end
     end
     if layout.shop.referenceRemovalBorder then
         local shop=paint:page('shopView')
@@ -147,9 +159,8 @@ local function referenceChrome(ctx,box,look,hover,paint)
             or not paint:tint(paint:child(box,'border'),hover and reference.hoverBorder or reference.border) then return false end
     end
     local buttons=layout.referenceButtons
-    if not buttons then return paint:current() end
-    return referenceCaption(ctx,box,look,buttons,paint)
-        and referenceCamp(ctx,box,paint) and referenceShop(box,look,hover,paint)
+    if buttons and not referenceCaption(ctx,box,look,buttons,paint) then return false end
+    return referenceCamp(ctx,box,paint) and referenceShop(ctx,box,look,hover,paint)
 end
 
 local function paintButtonLabel(box,look,pressed,paint)

@@ -90,7 +90,7 @@ function M.new(root, data, presentation, clickEvent, platform)
     local neowHistory=NeowHistory.new(platform.readNeowHistory)
     local endingHistory=EndingHistory.new({read=platform.readEndingHistory,write=platform.writeEndingHistory})
     -- Read-only Production data service; no navigation or eager catalogue build.
-    self.productionCompendium = Overlays.productionCompendium(data,presentation)
+    self.productionCompendium = Overlays.productionCompendium(data,presentation,platform)
     installPageReveal(self,platform,owner,clickEvent,root)
     local visualQuality=require('abyss_visual_quality').install(self,platform)
     local newSeed = platform.newSeed or function() return require("abyss_new_run_seed").next() end
@@ -101,7 +101,7 @@ function M.new(root, data, presentation, clickEvent, platform)
     local exitPanel, exitEntry = child("exitPanel"), child("exitEntry")
     local runMenu = child("runMenu")
     local characterPanel = child("characterPanel")
-    self.characterSelection=CharacterSelect.new(data,presentation,platform.campaignProfile or platform.characterProfile,endingHistory.ascension)
+    self.characterSelection=CharacterSelect.new(data,presentation,platform.campaignProfile or platform.characterProfile,endingHistory.ascension,{ineffaCharacter=platform.ineffaCharacter==true})
     self.fastMode=false
     self.setFastMode = Overlays.setFastMode(self)
     local openingCovered = Overlays.openingCovered(self)

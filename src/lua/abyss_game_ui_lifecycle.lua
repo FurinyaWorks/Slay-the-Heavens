@@ -121,9 +121,13 @@ local function updateSelection(self,platform,dt)
     if not motion or not self.characterOpen or self.deckUI.visible then return end
     local info=self.characterSelection.info
     local portraits=platform.portraits
-    if info and info.id=='ironclad' and portraits and portraits.status then
-        local selection=portraits:status().selection
-        motion:syncNative(info.id,selection~=nil and (selection.shown==true or selection.phase=='ready'))
+    if info and portraits and portraits.status then
+        local has=portraits.hasSelection and portraits:hasSelection(info.id) or (not portraits.hasSelection and info.id=='ironclad')
+        if has then
+            local selection=portraits:status().selection
+            motion:syncNative(info.id,selection~=nil and (selection.id==nil and info.id=='ironclad' or selection.id==info.id)
+                and (selection.shown==true or selection.phase=='ready'))
+        end
     end
     motion:update(dt)
 end

@@ -2,13 +2,16 @@ import {refinedMonsterTierNames,monsterPowerTemplateName,monsterActorBindingModu
 import {normalizeArtFeatures,artFeatureBuildArgs,artBuildOptionsFromReceipt} from './art-features.mjs';
 import {portraitRuntimeInputs,portraitModule} from './official-portraits.mjs';
 import {lightweightInputs} from './lightweight-2d-profile.mjs';
-import {uiProfileFromReceipt} from './ui-profile.mjs';
+import {uiProfileFromReceipt,uiProfileFlagsFromReceipt} from './ui-profile.mjs';
+import {cardQualityBindingModule, validateQualityMaterials} from './card-quality-templates.mjs';
 import {prepareAuditV25CardInputs} from './v25-card-audit-inputs.mjs';
 import {prepareAuditV25UiMasks} from './v25-ui-mask-audit-inputs.mjs';
 import {loadNativeUiEncoder} from './native-ui-encoder.mjs';
 import {embeddedScripts} from './native-script-inventory.mjs';
 import {deckBrowserTemplateName,deckBrowserBindingModule,deckBrowserBindingSource,deckBrowserParts} from './deck-ui-layout.mjs';
 import {readyArtImageTemplate,readyArtGroupTemplate} from './art/ready-card-runtime.mjs';
+import {convertedArtInventoryPath} from './art/converted-card-data.mjs';
+import {transparentCardIconsPath,defectTransparentCardIconsPath} from './art/transparent-card-icons.mjs';
 import {selectionHalfTemplate} from './lumine-selection-background.mjs';
 import {backgroundInputs, backgroundModule, backgroundTemplate} from './official-background.mjs';
 // Local offline tools only. Never calls a save mutation, import or playtest API.
@@ -38,9 +41,72 @@ export function auditPortraitTemplateBindings(receipt,templates,{sourceSha,candi
   return {image,container,...(half?{half}:{})};
 }
 
+export function auditReadyCardTemplateBindings(receipt,templates,{sourceSha,candidateHash,officialAssets=false}={}){
+  const single=name=>{const rows=templates.filter(row=>row?.template?.name===name);return rows.length===1?rows[0]:undefined;};
+  const image=single(readyArtImageTemplate),group=single(readyArtGroupTemplate);
+  if(receipt?.sourceCommit!==sourceSha||receipt?.candidate?.sha256!==candidateHash
+    ||!Number.isSafeInteger(image?.templateIndex)||image.templateIndex<=0
+    ||!Number.isSafeInteger(group?.templateIndex)||group.templateIndex<=0||image.templateIndex===group.templateIndex
+    ||image.templateIndex!==receipt?.readyCardArt?.imageTemplateIndex
+    ||group.templateIndex!==receipt?.readyCardArt?.containerTemplateIndex)
+    throw Error('Ready artwork requires matching same-candidate binding and templates');
+  const half=officialAssets?single(selectionHalfTemplate):undefined;
+  if(officialAssets&&(!Number.isSafeInteger(half?.templateIndex)||half.templateIndex<=0
+    ||half.templateIndex===image.templateIndex||half.templateIndex===group.templateIndex
+    ||half.templateIndex!==receipt?.readyCardArt?.halfImageTemplateIndex
+    ||templates.filter(row=>row?.templateIndex===half.templateIndex).length!==1))
+    throw Error('Official transparent card icons require matching unique same-candidate half-triangle template binding');
+  return {image,group,...(half?{half}:{})};
+}
+
+const hasCardQuality = receipt => Object.hasOwn(receipt ?? {}, 'cardQuality');
+
+export function auditCardQualityBinding(receipt, {quality, toLua, templates, browserQuality, readbacks, readTemplate}) {
+  // The native candidate writer replaces the placeholder emitted by buildUI.
+  const enabled = hasCardQuality(receipt);
+  let tiers = false, browser;
+  const runtimeTemplates = [];
+  if (enabled) {
+    const names = [...new Set([...quality.qualityNames, ...Object.values(browserQuality ?? {}).flat().map(part => part.name)])];
+    const indices = receipt.cardQuality?.templateIndices;
+    if (!indices || typeof indices !== 'object' || Array.isArray(indices)
+      || Object.keys(indices).length !== names.length || names.some(name => !Object.hasOwn(indices, name)))
+      throw Error('Card quality receipt differs from the pinned template inventory');
+
+    // The producer checks each material ID against every registered template.
+    const byName = new Map(readbacks.filter(row => row?.template?.name).map(row => [row.template.name, row]));
+    const occupied = templates.map(({name}) => {
+      const row = byName.get(name) ?? readTemplate(name);
+      if (row?.template?.name !== name) throw Error('Missing native template readback: ' + name);
+      byName.set(name, row);
+      return row.templateIndex;
+    });
+    for (const name of names) {
+      const row = byName.get(name);
+      if (!row || row.templateIndex !== indices[name])
+        throw Error('Card quality template index differs from native readback: ' + name);
+      runtimeTemplates.push(row);
+    }
+    tiers = quality.bindCardQuality(indices, occupied, templates);
+    browser = quality.bindBrowserQuality(browserQuality, indices, occupied, templates);
+  }
+  return {source: 'return ' + toLua({enabled, tiers, ...(browser && {browser})}) + '\n', runtimeTemplates};
+}
+
 export function auditUiBuildArgs(receipt,{registryPath,deferExperimentalInventory=false,v25CardAssetsPath,v25UiMasksPath}={}) {
   const options=receipt===undefined?{artFeatures:normalizeArtFeatures()}:artBuildOptionsFromReceipt(receipt,{deferExperimentalInventory});
-  return ['scripts/build-ui.mjs',...artFeatureBuildArgs(options.artFeatures),...(options.officialAssets?['--official-assets']:[]),...(options.refinedReleaseMonsterArt?['--refined-release-monsters']:[]),...(options.v25UiMasks?[`--v25-ui-masks=${v25UiMasksPath??options.v25UiMasks}`]:[]),...(options.v25CardAssets?[`--v25-card-assets=${v25CardAssetsPath??options.v25CardAssets}`]:[]),...(options.v25BattleChrome?['--v25-battle-chrome']:[]),...(uiProfileFromReceipt(receipt)?['--native-page-lifecycle']:[]),...(options.lightweight2d?['--lightweight-2d']:[]),...(options.legacyCardFrames?['--legacy-card-frames']:[]),...(options.nativeCardArt?
+  const uiFlags=uiProfileFlagsFromReceipt(receipt);
+  if (hasCardQuality(receipt)) {
+    const qualityOptions = {
+      ...options, qualityMaterials: true, nativePageLifecycle: uiFlags.nativePageLifecycle,
+      ...(uiFlags.ineffaCharacter ? {ineffaCharacter: true} : {}),
+      workKey: receipt.release?.workKey,
+    };
+    validateQualityMaterials({...qualityOptions, releaseCandidate: Boolean(receipt.release?.notesSha256)});
+    const build = "import {buildUI} from './scripts/build-ui.mjs'; buildUI(undefined, undefined, JSON.parse(process.argv[1]));";
+    return ['--input-type=module', '-e', build, JSON.stringify(qualityOptions)];
+  }
+  return ['scripts/build-ui.mjs',...artFeatureBuildArgs(options.artFeatures),...(options.officialAssets?['--official-assets']:[]),...(options.refinedReleaseMonsterArt?['--refined-release-monsters']:[]),...(options.v25UiMasks?[`--v25-ui-masks=${v25UiMasksPath??options.v25UiMasks}`]:[]),...(options.v25CardAssets?[`--v25-card-assets=${v25CardAssetsPath??options.v25CardAssets}`]:[]),...(options.v25BattleChrome?['--v25-battle-chrome']:[]),...(uiFlags.nativePageLifecycle?['--native-page-lifecycle']:[]),...(uiFlags.ineffaCharacter?['--feature=ineffa-character=true']:[]),...(options.lightweight2d?['--lightweight-2d']:[]),...(options.legacyCardFrames?['--legacy-card-frames']:[]),...(options.nativeCardArt?
     [`--native-card-art-registry=${registryPath??options.nativeCardArt.registry}`,...options.nativeCardArt.hosts.map(host=>`--native-card-art-host=${host}`)]:[])];
 }
 
@@ -58,8 +124,11 @@ export function auditAssetInputs(receipt,{deferExperimentalInventory=false}={}) 
   }
   const registryPath=options.nativeCardArt?portable.get(receipt.nativeCardArt.registry.path):undefined;
   if(options.nativeCardArt&&!registryPath)throw Error('Static registry lacks portable source provenance');
-  return {paths:[...(flags.monsters?receipt.nativeMonsterArt.inputs.map(row=>row.path):[]),...(flags.menuBackground?backgroundInputs:[]),...(flags.cards&&!options.nativeCardArt?['art/cards/traveler-geo']:[]),
-    ...portraitRuntimeInputs(flags),...(options.lightweight2d?lightweightInputs:[]),...portable.values()],registryPath,portable};
+  const portraitFlags=options.officialAssets?{...flags,cards:false}:flags;
+  const ineffaCharacter=Boolean(options.ineffaCharacter);
+  const officialCardPaths=ineffaCharacter?[transparentCardIconsPath,defectTransparentCardIconsPath]:[transparentCardIconsPath];
+  return {paths:[...(flags.monsters?receipt.nativeMonsterArt.inputs.map(row=>row.path):[]),...(flags.menuBackground?backgroundInputs:[]),...(flags.cards&&!options.nativeCardArt?(options.officialAssets?officialCardPaths:['art/cards/traveler-geo',convertedArtInventoryPath]):[]),
+    ...portraitRuntimeInputs({...portraitFlags,ineffaCharacter}),...(options.lightweight2d?lightweightInputs:[]),...portable.values()],registryPath,portable};
 }
 export function prepareAuditStaticRegistry(snapshot,receipt,selection) {
   if(!selection.registryPath)return;
@@ -187,7 +256,10 @@ export async function auditNativeCandidate(options) {
     const { candidateScriptFiles } = await import(pathToFileURL(join(snapshot, 'scripts/native-candidate-scripts.mjs')));
     // Reproduce the actual producer's module recipe at the pinned source epoch.
     const {generatedRuntimeModules}=await import(pathToFileURL(join(snapshot,'scripts/build-native-candidate.mjs')));
-    const deployment = candidateScriptFiles(join(snapshot, 'src/lua'), join(snapshot, 'build/lua'),Object.keys(generatedRuntimeModules));
+    const releaseCandidate = Boolean(buildReceipt?.release?.notesSha256);
+    const qualityMaterials = hasCardQuality(buildReceipt);
+    const deployment = candidateScriptFiles(join(snapshot, 'src/lua'), join(snapshot, 'build/lua'),
+      Object.keys(generatedRuntimeModules), {releaseCandidate, qualityMaterials});
     const uiBgmParameter = deployment.find(script => script.name === 'abyss_ui')?.variables?.find(variable => variable.name === 'nativeBgmEnabled');
     if(flags.menuBackground) {
       if(buildReceipt?.sourceCommit!==sourceSha || buildReceipt?.candidate?.sha256!==before
@@ -198,19 +270,19 @@ export async function auditNativeCandidate(options) {
     }
     const sharedReceipt=dynamicCards?buildReceipt?.readyCardArt:flags.cards||portraits?buildReceipt?.officialPortraits:buildReceipt?.officialBackground;
     if((flags.cards||portraits||flags.menuBackground)&&(runtimeTemplates[0]?.templateIndex!==sharedReceipt?.imageTemplateIndex||runtimeTemplates[1]?.templateIndex!==sharedReceipt?.containerTemplateIndex))throw Error('Artwork requires matching shared template binding');
+    const portraitFlags=artOptions.officialAssets?{...flags,cards:false}:flags;
     if(dynamicCards) {
-      if(buildReceipt?.sourceCommit!==sourceSha||buildReceipt?.candidate?.sha256!==before
-        ||runtimeTemplates?.[0]?.templateIndex!==buildReceipt?.readyCardArt?.imageTemplateIndex
-        ||runtimeTemplates?.[1]?.templateIndex!==buildReceipt?.readyCardArt?.containerTemplateIndex)
-        throw Error('Ready artwork requires matching same-candidate binding and templates');
+      const readyBindings=auditReadyCardTemplateBindings(buildReceipt,runtimeTemplates,{sourceSha,candidateHash:before,
+        officialAssets:artOptions.officialAssets});
       const {bindReadyArtTemplates}=await import(pathToFileURL(join(snapshot,'scripts/art/ready-card-runtime.mjs')));
-      bindReadyArtTemplates(join(snapshot,'build/lua'),{image:runtimeTemplates[0],group:runtimeTemplates[1]},{enabled:buildReceipt.readyCardArt.enabled});
+      bindReadyArtTemplates(join(snapshot,'build/lua'),readyBindings,{enabled:buildReceipt.readyCardArt.enabled,
+        requireHalf:artOptions.officialAssets});
     }
-    if(portraits||flags.cards||flags.menuBackground) {
+    if(portraits||portraitFlags.cards||flags.menuBackground) {
       const portraitBindings=auditPortraitTemplateBindings(buildReceipt,runtimeTemplates,{sourceSha,candidateHash:before,
         officialAssets:artOptions.officialAssets,selectionAvatar:flags.selectionAvatar});
       const {bindPortraitTemplates}=await import(pathToFileURL(join(snapshot,'scripts/official-portraits.mjs')));
-      bindPortraitTemplates(join(snapshot,'build/lua'),portraitBindings,{root:snapshot,...flags,v25BattleChrome:artOptions.v25BattleChrome,officialAssets:artOptions.officialAssets});
+      bindPortraitTemplates(join(snapshot,'build/lua'),portraitBindings,{root:snapshot,...portraitFlags,v25BattleChrome:artOptions.v25BattleChrome,officialAssets:artOptions.officialAssets,ineffaCharacter:Boolean(artOptions.ineffaCharacter)});
     }
     if(!deployment.some(module=>module.name===monsterActorBindingModule))throw Error('Missing monster actor runtime binding');
     {
@@ -266,6 +338,27 @@ export async function auditNativeCandidate(options) {
         throw Error('Deck browser chunk identities differ from native readback');
       writeFileSync(browserBinding.sourceFile,deckBrowserBindingSource(browser.templateIndex,parts));
     }
+    const generated = join(snapshot, 'build/lua');
+    const expectedTemplates = JSON.parse(readFileSync(join(generated, 'game-ui-templates.json'), 'utf8'));
+    const qualityBinding = deployment.find(({name}) => name === cardQualityBindingModule);
+    let qualityTemplates = [];
+    if (qualityBinding) {
+      const quality = await import(pathToFileURL(join(snapshot, 'scripts/card-quality-templates.mjs')));
+      const {toLua} = await import(pathToFileURL(join(snapshot, 'scripts/build-lua-data.mjs')));
+      const manifest = join(generated, quality.browserQualityManifest);
+      const binding = auditCardQualityBinding(buildReceipt, {
+        quality, toLua, templates: expectedTemplates,
+        browserQuality: hasCardQuality(buildReceipt) && existsSync(manifest)
+          ? JSON.parse(readFileSync(manifest, 'utf8')) : undefined,
+        readbacks: [template, background, ...runtimeTemplates],
+        readTemplate: name => getClientUi({mapPath, template: name}),
+      });
+      writeFileSync(qualityBinding.sourceFile, binding.source);
+      qualityTemplates = binding.runtimeTemplates;
+      for (const row of qualityTemplates) runtimeTemplates.push(save(row.template.name + '.json', row));
+    } else if (hasCardQuality(buildReceipt)) {
+      throw Error('Card quality receipt requires the pinned candidate binding module');
+    }
     const storageProfile=buildReceipt?.nativeScriptStorage?.profile;
     const pack=storageProfile
       ? (await import(pathToFileURL(join(snapshot,'scripts/native-script-storage.mjs')))).packNativeScript
@@ -275,7 +368,6 @@ export async function auditNativeCandidate(options) {
       return { name, source: name === 'abyss_ui' ? candidateEntrySource(source, buildReceipt, before) : source };
     });
     const expectedUi = JSON.parse(readFileSync(join(snapshot, 'build/lua/game-ui.json'), 'utf8'));
-    const expectedTemplates = JSON.parse(readFileSync(join(snapshot, 'build/lua/game-ui-templates.json'), 'utf8'));
     const expectedTemplate = expectedTemplates.find(template => template.name === 'AbyssDeckCard');
     const expectedRuntimeTemplates=runtimeNames.map(name=>({
       template:expectedTemplates.find(row=>row.name===name),templateIndex:name===deckBrowserTemplateName?buildReceipt.deckBrowser.templateIndex:buildReceipt?.deckBrowser?.parts?.find(part=>part.name===name)?.templateIndex??buildReceipt?.v25CardAssets?.templateIndices[name]??buildReceipt?.v25UiMasks?.templateIndices[name]??(name===monsterPowerTemplateName?buildReceipt?.monsterActors?.powerTemplateIndex:
@@ -283,6 +375,10 @@ export async function auditNativeCandidate(options) {
         buildReceipt?.officialPortraits?.selectionHalfImageTemplateIndex:name===readyArtImageTemplate?
         buildReceipt?.v25TextureRuntime?.imageTemplateIndex??sharedReceipt?.imageTemplateIndex:
         buildReceipt?.v25TextureRuntime?.containerTemplateIndex??sharedReceipt?.containerTemplateIndex??buildReceipt?.monsterActors?.containerTemplateIndex))}));
+    for (const {template: {name}} of qualityTemplates) expectedRuntimeTemplates.push({
+      template: expectedTemplates.find(row => row.name === name),
+      templateIndex: buildReceipt.cardQuality.templateIndices[name],
+    });
     const expectedBackgroundTemplate = expectedTemplates.find(template => template.name === backgroundTemplate);
     const expectedBackground = expectedBackgroundTemplate ? {template:expectedBackgroundTemplate,
       templateIndex:buildReceipt?.officialBackground?.templateIndex} : undefined;

@@ -20,6 +20,7 @@ local OVERSHOOT, SWELL = 1 / 3, 1 / 6
 -- Theme hit-stop belongs to the independent VFX clock, never the action gate.
 local DAMAGE_DURATION, AREA_DURATION, POST_ATTACK_WAIT = 0.1, 0.25, 0.1
 local skipDamageWait = {brilliance = true, flechettes = true, barrage = true}
+local areaOps = {damageAll = true, whirlwind = true, reaperDamage = true, blizzardDamage = true}
 -- These pinned red-card use() methods queue one DamageAction first. Cards with
 -- pre-hit VFX/waits, area/random or repeated hits are deliberately excluded.
 local immediateSingleDamage={strike=true,bash=true,anger=true,pommel_strike=true,headbutt=true}
@@ -53,7 +54,7 @@ end
 local function classifyContext(entry,d,catalog)
     local area = false
     if entry.kind == "play" then
-        for _, effect in ipairs(catalog.cards[d.cardId].effects) do area = area or effect.op == "damageAll" end
+        for _, effect in ipairs(catalog.cards[d.cardId].effects) do area = area or areaOps[effect.op] == true end
     end
     local context = {kind = entry.kind, area = area, cardId = d.cardId, hits = {}}
     local skill=skillContext(entry,catalog)
@@ -176,20 +177,23 @@ local function setActive(control, active)
 end
 local contactStyle = {heavy='slash_heavy', melee='slash_light', projectile='lightning', poison='dark', dot='dark'}
 local cardImpact = {bash='blunt', bludgeon='blunt', cold_snap='frost', ball_lightning='lightning', doom_and_gloom='dark'}
-local function pooledContact(vfx, d, style, x, y, broken)
+local function pooledContact(vfx, d, kind, style, x, y, broken)
     local damage, blocked = d.amount or 0, d.blocked or 0
+    local blockedOnly = damage == 0 and blocked > 0
+    local lethal = kind == 'damage' and style.lethal == true
     local cardId = style.context and style.context.cardId
     local impact = contactStyle[d.effectType] or d.effectType or cardImpact[cardId] or contactStyle[style.family] or 'slash_light'
+    local opts = {baseStop = style.stop or 0, lethal = lethal, blockedOnly = blockedOnly}
     if damage + blocked > 0 then
         vfx:spawnImpact(x, y, impact)
-        vfx:shake(damage + blocked, broken)
+        vfx:shake(damage, broken, opts)
     end
     if broken then vfx:spawnBlockBreak(x, y) end
     if style.form == 'area' and style.hit == 1 then vfx:spawnAoe(impact) end
     if damage > 0 then vfx:spawnNumber(x, y, '-' .. n(damage), 'hp_damage') end
     if broken then vfx:spawnNumber(x, y + S.l, '破防!', 'block_broken')
     elseif blocked > 0 then vfx:spawnNumber(x, y + S.l, '格挡', 'block_absorbed') end
-    return CombatVfx.hitstop(damage + blocked, broken)
+    return CombatVfx.hitstop(damage, broken, opts)
 end
 function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
     local self = { busy = false, fastMode = false, effects = {}, deaths = {}, dying = {}, poses = {}, escaping = {}, escaped = {}, slotOwners = {}, tints = {} }
@@ -206,7 +210,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         if hurts(kind) then
             -- Absorption records that block was present, even if a preceding reaction frame shows zero.
             local broken = (d.blocked or 0) > 0 and a.block == 0
-            return pooledContact(vfx, d, style, x, y, broken), true
+            return pooledContact(vfx, d, kind, style, x, y, broken), true
         end
         if kind == 'heal' or kind == 'block' then
             vfx:spawnNumber(x, y, '+' .. n(d.amount), kind == 'heal' and 'heal' or 'block_gain')
@@ -356,8 +360,8 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         local targetsEnemy, area, attack = false, false, false
         for _, effect in ipairs(definition.effects) do
             targetsEnemy = targetsEnemy or effect.op == "damage" or effect.op == "damageEqualToBlock" or effect.op == "applyStatus"
-            area = area or effect.op == "damageAll" or effect.op == "applyStatusAll"
-            attack = attack or effect.op == "damage" or effect.op == "damageEqualToBlock" or effect.op == "damageAll"
+            area = area or areaOps[effect.op] == true or effect.op == "applyStatusAll"
+            attack = attack or effect.op == "damage" or effect.op == "damageEqualToBlock" or areaOps[effect.op] == true
         end
         return targetsEnemy,area,attack
     end
@@ -579,14 +583,19 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
             end
         end
     end
-    local function startContactDeaths(old,nextView)
+    local function startContactDeaths(old,nextView,entry)
         -- AbstractMonster.damage calls die at lethal contact, before the action wait.
         -- Compare only frames already presented, never the future committed battle.
+        local splitParent=entry and entry.kind=='enemy_split' and type(entry.detail)=='table' and entry.detail.enemy or nil
+        if splitParent then
+            self.deaths[splitParent]=true
+            self.dying[splitParent],self.effects[splitParent],self.poses[splitParent],self.tints[splitParent]=nil,nil,nil,nil
+        end
         local priorActors,started={},{}
         for _,unit in ipairs(old.enemies) do priorActors[unit.id]=unit end
         for _,unit in ipairs(nextView.enemies) do
             local prior=priorActors[unit.id]
-            if prior and Actors.isPresent(prior) and unit.hp<=0 and not Actors.isPresent(unit) and not self.deaths[unit.id] then
+            if unit.id~=splitParent and prior and Actors.isPresent(prior) and unit.hp<=0 and not Actors.isPresent(unit) and not self.deaths[unit.id] then
                 startMonsterDeath(unit.id)
                 started[#started+1]=unit.id
             end
@@ -601,7 +610,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         local landing = self.current and self.current.kind == "play" and entry.kind ~= "play"
         if entry.kind == "enemy_escape" and not self.escaping[entry.detail.enemy] and not self.escaped[entry.detail.enemy] then self.escaping[entry.detail.enemy] = Escape.start()end
         self.shadow, self.current, self.style, self.elapsed = nextView, entry, style, 0
-        local contactDeaths=startContactDeaths(old,nextView)
+        local contactDeaths=startContactDeaths(old,nextView,entry)
         self.cardFlow:sync(old,nextView,entry.kind)
         self.cardFlow:update(0,self.battle.catalog,self.presentation,self.fastMode)
         hideOverlay(landing or next(self.cardFlow.inPlay)~=nil)
@@ -690,11 +699,12 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
     end
     local function recordFrameDeaths(cursor,entry)
         if entry.frame then
+            local splitParent = entry.kind == "enemy_split" and type(entry.detail) == "table" and entry.detail.enemy or nil
             local priorActors = {}
             for _, a in ipairs(cursor.previous.enemies) do priorActors[a.id] = a end
             for _, a in ipairs(entry.frame.enemies) do
                 local prior = priorActors[a.id]
-                if prior and Actors.isPresent(prior)and a.hp <= 0 and not Actors.isPresent(a)then cursor.pending[#cursor.pending + 1] = a.id end
+                if a.id ~= splitParent and prior and Actors.isPresent(prior) and a.hp <= 0 and not Actors.isPresent(a) then cursor.pending[#cursor.pending + 1] = a.id end
             end
             cursor.previous = entry.frame
         end
@@ -703,7 +713,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         if entry.kind ~= "damage" then flushDeaths(cursor) end
         if entry.kind == "play" then
             cursor.area = false
-            for _, effect in ipairs(battle.catalog.cards[entry.detail.cardId].effects) do cursor.area = cursor.area or effect.op == "damageAll" end
+            for _, effect in ipairs(battle.catalog.cards[entry.detail.cardId].effects) do cursor.area = cursor.area or areaOps[effect.op] == true end
             -- Bludgeon.use queues zero-wait VFX, WaitAction(0.8), then damage.
             -- This is a presentation wait; committed core events stay untouched.
             cursor.preDamageWait = entry.detail.cardId == "bludgeon" and 0.8 or nil

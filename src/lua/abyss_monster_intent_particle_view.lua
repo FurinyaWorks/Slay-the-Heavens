@@ -85,6 +85,9 @@ function M.new(platform,picture,tint)
    local d=type(event.detail)=='table' and event.detail or {}
    if event.kind=='player_turn' then for _,state in pairs(self.states)do createIntent(state)end
    elseif event.kind=='intent' and self.states[d.enemy]then Particles.flashIntent(self.states[d.enemy])
+   elseif event.kind=='enemy_spawn' and self.states[d.enemy]then createIntent(self.states[d.enemy])
+   elseif event.kind=='enemy_split' and type(d.children)=='table' then
+    for _,childId in ipairs(d.children)do if self.states[childId]then createIntent(self.states[childId])end end
    elseif self.states[d.enemy] and (event.kind=='enemy_interrupt' or event.kind=='enemy_wake' and d.reason=='hp_loss' or event.kind=='enemy_mode' and d.mode=='defense')then
     createIntent(self.states[d.enemy])
    end
@@ -94,12 +97,13 @@ function M.new(platform,picture,tint)
   assert(not self.engineDestroyed,'monster intent view engine destroyed')
   local entering=self.battle~=battle
   if entering then self:clear();self.battle=battle end
-  local firstShow=viewActive~=false and battle~=nil and not self.shown
+  local visible=viewActive~=false and battle~=nil
+  local firstShow=visible and not self.shown
   if firstShow and #rows>0 then self.shown=true end
   local wanted={}
   for _,row in ipairs(rows)do
    wanted[row.id]=true
-   if not self.states[row.id]then local state=Particles.newActor();state.displayed=Displayed.new();if firstShow then createIntent(state)end;self.states[row.id]=state end
+   if not self.states[row.id]then local state=Particles.newActor();state.displayed=Displayed.new();if visible then createIntent(state)end;self.states[row.id]=state end
   end
   if viewActive~=false then for id in pairs(self.states)do if not wanted[id]then self.states[id]=nil end end end
   observe(event)

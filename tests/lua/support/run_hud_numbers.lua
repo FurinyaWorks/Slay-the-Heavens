@@ -36,6 +36,10 @@ for _,value in ipairs(values)do
     if delta>=0 then Run.gainGold(run,delta) else run.gold=value end
     host:refresh()
     local cash=expectText(picture,'/mapPanel/resources/gold',string.format('%.0f',value),scale,screen)
+    if value==limit then
+        assert(cash.w/scale>=#tostring(limit)*.6*18+12,'ten-digit gold needs four units beyond the text allowance')
+        assert(H.nonOverlap(cash,picture.at('/mapPanel/resources/goldIcon')),'gold text frame overlaps its icon')
+    end
     local nextSlot=picture.at('/potionEntry/slot1/hit')
     assert(H.nonOverlap(cash,nextSlot),'gold text frame overlaps first potion target')
 end

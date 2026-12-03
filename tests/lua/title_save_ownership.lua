@@ -45,7 +45,7 @@ local function host(account,profile)
     local root=F.Viewport.apply(F.control({children=F.Layout}),1280,720)
     local attempts={}
     local ui=F.GameUI.new(root,F.Data,F.Presentation,'click',{
-        campaign=true,campaignProfile=profile,runResumeStore=resumeStore,
+        campaign=true,campaignProfile=profile,ineffaCharacter=profile=='release-three-act',runResumeStore=resumeStore,
         imageSource='static',color=function(r,g,b,a)return {r=r,g=g,b=b,a=a}end,
         newSeed=function()return 42 end,
         onRunCheckpoint=function(reason,run,map)

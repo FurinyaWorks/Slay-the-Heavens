@@ -22,6 +22,10 @@ const chapter = Object.freeze({sceneHost:'chapterBattleScene', sceneSlots:249, s
       [chapterSceneSource]:'926e26a5f5be388cbd55f4fbded8ba06908eb1059a2f5d8c65dd51f0079b3b54',
       [chapterGeometrySource]:'045cc18864a9593f5aeb45490299a70d549934149b162d296510635adbaa32cf',
     }),
+    Object.freeze({
+      [chapterSceneSource]:'00ec77b0e8b8c171269e4ce086747a6a7bbbca471d1d8380f37500e781daafe9',
+      [chapterGeometrySource]:'76c333b7e74f4d7b8777ded08d8af2317683bd6055b7c1c56945ac80be53abe8',
+    }),
   ])});
 
 export function performanceLayout(version) {

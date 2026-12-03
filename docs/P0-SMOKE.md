@@ -33,17 +33,17 @@
 
 2026-10-24 M2已验收并归档：正常17层通关保持本轮原生日志，失败结算和退出复用各自冻结候选的既有实测；用户本轮明确确认重开与重新挑战已亲测，本地退出/结算/重置60组和布局3项复验通过。详见[M2验收](M2-CLOSEOUT-20261024.md)。下文“失败/重开仍缺”是人工确认补齐前的历史状态，不改写旧自动日志覆盖范围。后续候选和最终RC继续按各自版本取证。
 
-2026-10-24 M2新增：固定源522e547的显式正常数值自动测试副本已在官方1843完成17层、Boss宝箱Sozu和正式胜利结算。bd08本轮4032打印、ready和266成功动作完整，新25号日志在工具真正离开官方结算后延迟落盘；原runner logFile:null历史保留。见[M2证据](evidence/m2-live-20261024/README.md)。失败/重开/重新挑战仍缺，后续独立居中选牌组合不冒用旧候选截图。退出必须验证画面实际离开和新日志存在，不能只依据发送计数或left-playtest步骤。
+2026-10-24 M2新增：固定源522e547的显式正常数值自动测试副本已在官方1843完成17层、Boss宝箱Sozu和正式胜利结算。bd08本轮4032打印、ready和266成功动作完整，新25号日志在工具真正离开官方结算后延迟落盘；原runner logFile:null历史保留。见[M2证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m2-live-20261024/README.md)。失败/重开/重新挑战仍缺，后续独立居中选牌组合不冒用旧候选截图。退出必须验证画面实际离开和新日志存在，不能只依据发送计数或left-playtest步骤。
 
-任务沿用 TASK-3（构建、导入、最小闭环）、TASK-5（真实第一幕回归）、TASK-17（Boss正式结算）。用户2026-10-24已授权实机验收，固定5165候选导入1073741838；完整最小战斗和奖励回图run9bb0abe3、独立主动退出run8f623503已取证。[当前报告](M1-LIVE-ACCEPTANCE.md)与[原图/日志/读回](evidence/m1-live-5165a78.json)分别保留900秒自动中断与真正主动结算，M1整体仍未完成。游戏 GUI/MCP 由主 Agent 独占；保持 `MILIASTRA_ALLOW_LIVE_WRITE=0`，不发布。以下各节为按固定源保留的历史记录，不代表当前仍未导入。
+任务沿用 TASK-3（构建、导入、最小闭环）、TASK-5（真实第一幕回归）、TASK-17（Boss正式结算）。用户2026-10-24已授权实机验收，固定5165候选导入1073741838；完整最小战斗和奖励回图run9bb0abe3、独立主动退出run8f623503已取证。[当前报告](M1-LIVE-ACCEPTANCE.md)与[原图/日志/读回](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/m1-live-5165a78.json)分别保留900秒自动中断与真正主动结算，M1整体仍未完成。游戏 GUI/MCP 由主 Agent 独占；保持 `MILIASTRA_ALLOW_LIVE_WRITE=0`，不发布。以下各节为按固定源保留的历史记录，不代表当前仍未导入。
 
 ## 当前规则与BGM离线候选（未导入/试玩）
 
-新增显式离线图载荷审计已实际复核`11b901f`副本：完整NodeGraph按同SHA重新编译、内存重注入后匹配，双方decode/encode均无损；只排除明列布局坐标，原candidate hash未变。报告根`.artifacts/graph-payload-audit-11b901f/graph-payload-audit.json`及其SHA已补[同源证据](evidence/offline-candidate-11b901f.json)。这在原只读源/UI/挂载审计之外单独补证，不认证图外信号定义、stage/prefab、编译器语义或实机。
+新增显式离线图载荷审计已实际复核`11b901f`副本：完整NodeGraph按同SHA重新编译、内存重注入后匹配，双方decode/encode均无损；只排除明列布局坐标，原candidate hash未变。报告根`.artifacts/graph-payload-audit-11b901f/graph-payload-audit.json`及其SHA已补[同源证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/offline-candidate-11b901f.json)。这在原只读源/UI/挂载审计之外单独补证，不认证图外信号定义、stage/prefab、编译器语义或实机。
 
 PR102当前head`0c3fd84a46f9feca6436f78ef69665a9249072f6`的[Quality双作业](https://github.com/CHNISam/Slay-the-Abyss/actions/runs/39932782189)已SUCCESS，squash合入`601474649373c85dd4daad8650a7d01bf3c37b3b`。同时保留PR101新增的真实牌/合法路线诊断，生产`src/data/scripts`与PR102 head相同；副本仍按实际构建源`11b901f`标记，不能用后续squash号替换。
 
-第二批最新普通副本：`.artifacts/continued-rules-11b901f/wmvkrqkgh-0/working.gil`，固定源`11b901f8b4ff0c91762ee6e2e46affcc88dc033a`，SHA256 `4f5de8f2ae0c1bfec4a86963cf77ec44cf99a2ad8b6dcb1c420254732560c70b`。已含Acid/Spike/Fat/Sneaky抽样和死后排队选招/减益；30模块逐byte同源、1590树/max50、六列模板、22节点结算stage启用、BGM双参数false、静态0error17warning。首次构建d3源因普通manifest漏BGM参数真实失败，补注册false后新目录重建成功，保留原失败响应。[结构化证据](evidence/offline-candidate-11b901f.json)和根`.artifacts/continued-rules-11b901f-audit`保留全部hash/读回。规则源d3e9d76完整check exit0（JS643/528pass115skip、全部Lua、Python15pass1skip），参数/审计增量15专项过；最终head CI另记。Dazed/Sentry/Artifact不在此副本，未导入/试玩/试听，发布关口未通过。下列139/cf固定候选不含本批修正。
+第二批最新普通副本：`.artifacts/continued-rules-11b901f/wmvkrqkgh-0/working.gil`，固定源`11b901f8b4ff0c91762ee6e2e46affcc88dc033a`，SHA256 `4f5de8f2ae0c1bfec4a86963cf77ec44cf99a2ad8b6dcb1c420254732560c70b`。已含Acid/Spike/Fat/Sneaky抽样和死后排队选招/减益；30模块逐byte同源、1590树/max50、六列模板、22节点结算stage启用、BGM双参数false、静态0error17warning。首次构建d3源因普通manifest漏BGM参数真实失败，补注册false后新目录重建成功，保留原失败响应。[结构化证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/offline-candidate-11b901f.json)和根`.artifacts/continued-rules-11b901f-audit`保留全部hash/读回。规则源d3e9d76完整check exit0（JS643/528pass115skip、全部Lua、Python15pass1skip），参数/审计增量15专项过；最终head CI另记。Dazed/Sentry/Artifact不在此副本，未导入/试玩/试听，发布关口未通过。下列139/cf固定候选不含本批修正。
 
 PR99默认关闭的原生BGM候选已合`1182814`；PR100规则批已合`14979df`。两PR当前head的两个Quality作业均SUCCESS。规则完整组合在源`139de94`实际运行`npm run check`退出0：JS603项（488通过/115既有条件skip）、全部Lua、Python16项（1个既有权限skip）。合入独立BGM代码后图/打包6项、BGM/宿主5组通过，最终`cf6969e`的[Quality](https://github.com/CHNISam/Slay-the-Abyss/actions/runs/39926170680)全绿；`cf6969e`与squash合入`14979df`源码树已实际确认相同。
 
@@ -52,7 +52,7 @@ PR99默认关闭的原生BGM候选已合`1182814`；PR100规则批已合`14979df
 | `.artifacts/continued-batch-139de94/wmvkpu9f0-0/working.gil` | `139de949b173c8343d628ce6ba036097a9ff954e` / `a3dc885af8a42ec1c51ce529809c3a27d2ba75e8909bd42abfec9cb828e6b90f` | 28模块同源；1590树节点/max50；六列模板；22节点结算图stage启用；静态0错误/17警告 |
 | `.artifacts/continued-bgm-cf6969e/wmvkq4e3z-0/working.gil` | `cf6969e768a6102a726948742dd327642043c2ab` / `474516d219689b1e2355023427b2cb74ade1c4f8f6ddf39504ea7730fe516eee` | 29模块同源；同UI/模板；22节点结算与83节点BGM图均stage启用；脚本BGM参数双记录均true；静态0错误/17警告 |
 
-真实MCP编译/写副本完成后，另一agent独立从固定git源重建五个生成模块并读回gil。生成模块逐byte相同；源码允许Git LF与工作树CRLF换行差异，规范化后全文一致，原始hash分别保留。UI和模板逐name/kind/子顺序同源匹配；1590是控件树计数，1592包含两个界面壳节点，初版审计误混口径的更正也已留档。详细证据：[规则](evidence/offline-candidate-139de94.json)、[BGM](evidence/offline-bgm-candidate-cf6969e.json)，原始响应和验证脚本在对应`.artifacts`目录。
+真实MCP编译/写副本完成后，另一agent独立从固定git源重建五个生成模块并读回gil。生成模块逐byte相同；源码允许Git LF与工作树CRLF换行差异，规范化后全文一致，原始hash分别保留。UI和模板逐name/kind/子顺序同源匹配；1590是控件树计数，1592包含两个界面壳节点，初版审计误混口径的更正也已留档。详细证据：[规则](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/offline-candidate-139de94.json)、[BGM](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/offline-bgm-candidate-cf6969e.json)，原始响应和验证脚本在对应`.artifacts`目录。
 
 底图hash前后仍为`6e82decfb9b113310ba97c0cad5cf541288c0cada5cb52644a0dd8785004a432`，BGM叠加也未改变规则输入副本。17条静态警告分别为16条已定位的项目自定义方法名称识别及1条尚未生产接线的unknown reducer，不是运行正常证据。没有官方导入、客户端ready/本轮游戏日志、真实操作或音频录像；六条BGM曲目均未试听。默认完整游戏构建仍不启用BGM，专用试听命令见[NATIVE_BGM](NATIVE_BGM.md)。
 
@@ -62,7 +62,7 @@ PR99默认关闭的原生BGM候选已合`1182814`；PR100规则批已合`14979df
 
 真实构建源`085f499418e0d3eb7a8a556893c389222af487b6`，在ec455f6全部规则/UI/打包修复之上加入PR93：跨战斗重置失效目标与选择，同一战斗刷新仍保留有效选择。原20块宿主UI回归与新增首点回归共21块逐字保留，拆为15+6，Node双进程及LORE检查通过；默认每脚本15秒未变。历史完整本机check属于ec455f6，当前完整门禁以本修复PR最终head的Quality为准，不混用源SHA。
 
-实际副本`.artifacts/offline-sprint-085f499/abyss-sprint-offline.gil`，SHA256 `b22a876a752d923fa3211dedbeceace74548dfb0ba3acc98590b8243c937b95a`。真实读回26模块/0error/17warning、1590控件/max50、38按钮状态层、六列牌库和22节点启用结算图；无测试向量。正式底图hash保持`6e82decfb9b113310ba97c0cad5cf541288c0cada5cb52644a0dd8785004a432`，liveWrite=0。[结构化证据](evidence/offline-candidate-085f499.json)区分当前副本/定向测试与历史全检。未开原神、官方导入或实机，所有上述未完成关口仍保留。
+实际副本`.artifacts/offline-sprint-085f499/abyss-sprint-offline.gil`，SHA256 `b22a876a752d923fa3211dedbeceace74548dfb0ba3acc98590b8243c937b95a`。真实读回26模块/0error/17warning、1590控件/max50、38按钮状态层、六列牌库和22节点启用结算图；无测试向量。正式底图hash保持`6e82decfb9b113310ba97c0cad5cf541288c0cada5cb52644a0dd8785004a432`，liveWrite=0。[结构化证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/offline-candidate-085f499.json)区分当前副本/定向测试与历史全检。未开原神、官方导入或实机，所有上述未完成关口仍保留。
 
 ## 历史规则与按钮候选（ec455f6，未导入/试玩）
 
@@ -70,7 +70,7 @@ PR99默认关闭的原生BGM候选已合`1182814`；PR100规则批已合`14979df
 
 完整`npm run check`退出0：JS584项=469通过/115个Windows符号链接权限skip，全部Lua通过，Python15通过/1权限skip。新增101个symlink skip来自PR84，不计入已覆盖的通过项。Boss奖励保留128种子及全部断言，拆分为四个默认15秒预算的真实Lua脚本；CI失败与后续修复记录在对应PR。
 
-后续CI在`game_ui.lua`整文件15秒预算超时，没有断言失败；同源本机完整检查通过。原20组宿主UI回归拆为14组主流程+6组牌库，全部202条块内断言和9条helper断言原样保留，每例仍新建真实控件树，默认15秒预算未改。两脚本实测4.656/1.913秒，Node入口运行两份并合并全部LORE文案检查；[逐例迁移审计](evidence/game-ui-split-audit.json)记录原/新20块相同SHA。随后同步的PR93新增跨战斗首次点牌回归也保留，因此当前实际计数为15+6共21组。ec455f6副本早于PR93，不能用该副本声称新增点牌修复已平台验收；最终远端CI以PR当前完整head为准。
+后续CI在`game_ui.lua`整文件15秒预算超时，没有断言失败；同源本机完整检查通过。原20组宿主UI回归拆为14组主流程+6组牌库，全部202条块内断言和9条helper断言原样保留，每例仍新建真实控件树，默认15秒预算未改。两脚本实测4.656/1.913秒，Node入口运行两份并合并全部LORE文案检查；[逐例迁移审计](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/game-ui-split-audit.json)记录原/新20块相同SHA。随后同步的PR93新增跨战斗首次点牌回归也保留，因此当前实际计数为15+6共21组。ec455f6副本早于PR93，不能用该副本声称新增点牌修复已平台验收；最终远端CI以PR当前完整head为准。
 
 中间源54e8eef曾真实装入测试生成的`sts1_unknown_vectors.lua`，为27模块/18warning。构建器现只选5个明确的生成运行时模块，全部源模块保留，工具写入前拒绝缺失或同名；新副本为26模块/0错误/17warning，已不含测试向量。17warning分为16条既有跨模块自定义方法，以及1条未接生产的`abyss_unknown`未挂载提示，不能说警告为0或问号分派已实现。
 
@@ -78,7 +78,7 @@ PR99默认关闭的原生BGM候选已合`1182814`；PR100规则批已合`14979df
 - SHA256：`a4f90ebb7230201989e89fbb270a98ec601c8f05861fd078bf81617453ffb9bc`。
 - UI1590控件、最大50直接子；19个框式按钮各增加hover/pressed层（38层），六列牌库与22节点结算图启用挂载真实读回。
 - 正式底图SHA256前后均为`6e82decfb9b113310ba97c0cad5cf541288c0cada5cb52644a0dd8785004a432`；liveWrite=0。
-- [结构化证据](evidence/offline-candidate-ec455f6.json)保留源SHA、完整检查统计/日志hash、模块检查、UI/模板/图读回和副本hash。
+- [结构化证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/offline-candidate-ec455f6.json)保留源SHA、完整检查统计/日志hash、模块检查、UI/模板/图读回和副本hash。
 
 没有开原神、官方导入、设备预览、听验或真实平台试玩。原版独立RNG/拓扑/问号分派、Weak轮末justApplied调度、Boss第17层遗物箱、TASK2物理配置及胜利正式结算等仍未完成；原版地图Golden0/12与10000结构种子0通过的严格失败报告在W1文档，普通CI与副本成功不能替代。
 
@@ -92,7 +92,7 @@ PR99默认关闭的原生BGM候选已合`1182814`；PR100规则批已合`14979df
 - 实际UI1552控件，最大50直接子；六列牌库模板和22节点启用结算图均真读回，ABYSS_WIN/LOSE监听引用存在。
 - 17个节点遮罩实际读回等价RGB`#0f1117`+0.8透明度，无重复乘alpha；源主题颜色未改。
 - 独立内存重注入得到相同字节；正式底图SHA256前后保持`6e82decfb9b113310ba97c0cad5cf541288c0cada5cb52644a0dd8785004a432`，liveWrite=0。
-- 交接副本：`.artifacts/offline-ui-7013641/abyss-ui-offline.gil`，SHA256 `60ca982ef78f3e095b1c572f2f414bc5e32e8cd0a26e10eea8a323d328c43517`。结构化记录见[新版UI候选证据](evidence/offline-candidate-7013641.json)。
+- 交接副本：`.artifacts/offline-ui-7013641/abyss-ui-offline.gil`，SHA256 `60ca982ef78f3e095b1c572f2f414bc5e32e8cd0a26e10eea8a323d328c43517`。结构化记录见[新版UI候选证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/offline-candidate-7013641.json)。
 
 没有启动原神、调用playtest、官方导入或发布。节点hover/pressed/按下缩放仍有P2缺口；原生字体/图库/滚动和多设备仍待实机。TASK2物理配置、Boss17宝箱/完整第一幕/胜利正式结算等规则与平台关口保留，不能用这个构建关闭。
 
@@ -109,7 +109,7 @@ PR99默认关闭的原生BGM候选已合`1182814`；PR100规则批已合`14979df
 
 独立复核直接解析实际gil：24份模块源文逐份相等；重跑客户端检查并追溯15条warning的真实自定义方法定义；模板/网格/挂载与正式原件hash均核实。另在内存把本轮编译main.gia重注入构建器保存的原件，结果与实际候选逐字节一致，验证编译→写副本链。
 
-结构化证据见[本批候选记录](evidence/offline-candidate-022f22c.json)。未调用playtest、未开原神、未写正式存档、未官方导入。本候选不补足TASK2物理场景/镜头出生、不实现Boss17宝箱事务，也不能替代TASK3.2/3/11.1/12.3或M3/M4实机AC。
+结构化证据见[本批候选记录](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/offline-candidate-022f22c.json)。未调用playtest、未开原神、未写正式存档、未官方导入。本候选不补足TASK2物理场景/镜头出生、不实现Boss17宝箱事务，也不能替代TASK3.2/3/11.1/12.3或M3/M4实机AC。
 
 ## 上一离线候选（be5093f，未导入/试玩）
 
@@ -118,7 +118,7 @@ PR99默认关闭的原生BGM候选已合`1182814`；PR100规则批已合`14979df
 - 客户端静态检查非空21模块：0错误、12警告。警告为跨模块控制器方法的静态识别限制，未据此宣称游戏运行无错误。
 - 实际副本读回1178控件，最大50直接子；菜单/地图/战斗/节点面板及`abyss_ui`根脚本绑定存在。
 - 服务端结算图真实编译写入：22节点、编辑计数72，启用挂载到关卡实体。编译/挂载不等于官方胜利结算实测。
-- 候选 SHA256：`3e450284ff5b8096ea5836a1e12639ff702775e301788cf6e40b39e57e1ecb6a`。路径、完整检查列表及原始输出定位见 [结构化证据](evidence/offline-candidate-be5093f.json)，工作区 `.artifacts/m1-offline-be5093f/`。
+- 候选 SHA256：`3e450284ff5b8096ea5836a1e12639ff702775e301788cf6e40b39e57e1ecb6a`。路径、完整检查列表及原始输出定位见 [结构化证据](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/evidence/offline-candidate-be5093f.json)，工作区 `.artifacts/m1-offline-be5093f/`。
 
 **本轮官方导入：未执行；原神/沙箱试玩：未执行。** 物理场景/镜头出生等TASK-2、TASK-3.2导入与TASK-3实机仍分别保留，不能用本构建记录替代。以下各版历史现场证据继续保留，不能与这个新候选混用。
 

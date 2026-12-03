@@ -1,7 +1,39 @@
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {bands} from './v25-character-layout.mjs';
 import {roundedPresetButton} from './native-rounded-button.mjs';
 // Positions measured in the 1280x720 Slay the Spire character-screen reference.
 // Data and input controls remain owned by the existing selection controller.
+const ineffaSlotIconSha='5d25cfd8229851f4eb649b14e475ecfb9d67b305c8e67d685f33ecc9f8d8133b';
+let cachedIneffaSlotIcon;
+function ineffaSlotIconGeometry(){
+ if(cachedIneffaSlotIcon)return structuredClone(cachedIneffaSlotIcon);
+ const raw=readFileSync(new URL('../art/characters/defect-ineffa/slot/ineffa-slot-icon.json',import.meta.url),'utf8').replaceAll('\r\n','\n');
+ if(createHash('sha256').update(raw).digest('hex')!==ineffaSlotIconSha)throw Error('Approved Ineffa slot icon data changed');
+ const data=JSON.parse(raw);
+ if(data.width!==96||data.height!==96||data.count!==84||!Array.isArray(data.rows)||data.rows.length!==84
+  ||data.rows.some(r=>!Array.isArray(r)||r.length!==21||r.some(n=>typeof n!=='number'||!Number.isFinite(n))
+   ||![100001,100002,100003].includes(r[0])||(r[20]!==0&&r[20]!==1)))
+  throw Error('Invalid approved Ineffa slot icon geometry');
+ const hex=(r,g,b)=>'#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+ const images=data.rows.map((row,index)=>{
+  const [image,x,y,rw,rh,px,py,,,,,sx,sy,rz,r,g,b,a,rx,ry,masked]=row;
+  const node={name:'facet'+index,kind:'image',position:[x,y],size:[rw,rh],image,colour:hex(r,g,b),
+   focusable:false,raycastTarget:false};
+  if(px!==.5||py!==.5)node.pivot=[px,py];
+  if(sx!==1||sy!==1)node.scale=[sx,sy];
+  if(rx!==0||ry!==0)node.rotation=[rx,ry,rz];
+  else if(rz!==0)node.rotation=rz;
+  if(a!==255)node.opacity=a/255;
+  if(masked===1)node.fill={shape:'horizontal',from:'right',amount:.5};
+  return node;
+ });
+ cachedIneffaSlotIcon={name:'ineffaSlotIcon',kind:'container',position:[0,0],size:[96,96],scale:[84/96,84/96],
+  children:Array.from({length:Math.ceil(images.length/60)},(_,idx)=>({
+   name:'part'+idx,kind:'container',size:[96,96],children:images.slice(idx*60,idx*60+60),
+  }))};
+ return structuredClone(cachedIneffaSlotIcon);
+}
 
 const children=n=>n.children??n.controls??[];
 const child=(n,name)=>children(n).find(c=>c.name===name);
@@ -23,7 +55,7 @@ export function styleCharacterFlag(button,key,theme){
   label.position=[0,0];label.text.minFontSize=24;
  }
 }
-export function characterSelectionComposition(panel,theme){
+export function characterSelectionComposition(panel,theme,{ineffaCharacter=false}={}){
  panel.children=panel.children.filter(n=>n.name!=='deckView');
  for(const name of ['v25HeadingEmblem','v25HeadingDivider','v25HeadingRule'])child(panel,name).visible=false;
  const title=child(panel,'title');
@@ -73,15 +105,55 @@ export function characterSelectionComposition(panel,theme){
     [0,-9,8,9],[0,-16,5,7]].map(([px,py,sw,sh],j)=>({name:'line'+j,kind:'image',image:theme.image.rect,position:[px,py],size:[sw,sh],colour:'#394C4A'}))};
   locked.position=[x+i*t.roster.step-640,360-y];locked.size=[w,h];
   const dark=n=>{if(n.colour)n.colour='#394C4A';for(const part of children(n))dark(part);};dark(lock);
-  locked.children=[stone('stone'),lock];
+  if(i===1&&ineffaCharacter===true){
+   const defectGold=surface('selection',w+8,h+8,t.colour.selected,theme);
+   defectGold.visible=false;
+   const defectEmblem={name:'defectEmblem',kind:'container',size:[w,h],visible:false,children:[
+    ineffaSlotIconGeometry(),
+   ]};
+   locked.children=[defectGold,stone('stone'),lock,defectEmblem];
+  }else{
+   locked.children=[stone('stone'),lock];
+  }
  }
- // Retain the original input owner over the decorative slot, without its old face.
+ // Retain the original input owners over the decorative slots, without their old faces.
  const traveler=child(panel,'traveler');traveler.position=[...selected.position];traveler.size=[w,h];
  child(traveler,'hit').size=[w,h];
  for(const state of children(child(traveler,'hit')))for(const part of children(state))part.visible=false;
  child(traveler,'selected').visible=false;
  const avatar=child(traveler,'officialAvatar');if(avatar)avatar.visible=false;
+ const elements=child(panel,'elements'),defectSlot=child(roster,'locked1'),defectButton=elements&&child(elements,'element3');
+ if(defectButton&&defectSlot){
+  defectButton.position=[...defectSlot.position];defectButton.size=[w,h];
+  child(defectButton,'hit').size=[w,h];
+  for(const state of children(child(defectButton,'hit')))for(const part of children(state))part.visible=false;
+  child(defectButton,'selected').visible=false;
+ }
+ const ascensionControl=child(panel,'ascensionControl');
+ if(ascensionControl){
+  ascensionControl.position=[-110,-316];
+  const label=child(ascensionControl,'ascensionLabel');
+  if(label)Object.assign(label.text,{fontSize:16,minFontSize:16,colour:'#E8C75C',outline:true,outlineColour:'#171311',outlineOpacity:.9});
+  for(const name of ['ascensionPrev','ascensionNext']){
+   const btn=child(ascensionControl,name);
+   if(btn)roundedPresetButton(child(btn,'hit'),theme,'secondary',{fontSize:16});
+  }
+ }
+ const seedControl=child(panel,'seedControl');
+ if(seedControl){
+  seedControl.position=[205,-316];
+  const label=child(seedControl,'seedLabel');
+  if(label)Object.assign(label.text,{fontSize:16,minFontSize:16,colour:'#F3EFDA',outline:true,outlineColour:'#171311',outlineOpacity:.9});
+  const clear=child(seedControl,'seedClear');
+  if(clear)roundedPresetButton(child(clear,'hit'),theme,'secondary',{fontSize:16});
+ }
  for(const name of ['cancel','confirm'])styleCharacterFlag(child(panel,name),name,theme);
- // Same existing native portrait controller; a bottom-most, dedicated host.
+ // Same existing native portrait controller; Lumine opaque backdrop sits behind v25Background,
+ // while Ineffa's transparent foreground sits directly after v25Background and before details/roster/buttons.
+ panel.children=panel.children.filter(n=>n.name!=='lumineSelectionBackground'&&n.name!=='ineffaSelectionForeground');
  panel.children.unshift({name:'lumineSelectionBackground',kind:'container',position:[0,0],size:[1280,720],visible:false,children:[]});
+ if(ineffaCharacter===true){
+  const bgIndex=panel.children.findIndex(n=>n.name==='v25Background');
+  panel.children.splice(bgIndex>=0?bgIndex+1:1,0,{name:'ineffaSelectionForeground',kind:'container',position:[0,0],size:[1280,720],visible:false,children:[]});
+ }
 }

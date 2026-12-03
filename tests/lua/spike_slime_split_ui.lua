@@ -27,8 +27,8 @@ tap('enemy1',10);local detail=inspectDetails(ui,panel);assert(detail:find('å½“å‰
 local heldParent=monsterControl(panel,'enemy1'):GetChild('hit')
 emit('enemy1','down',11)
 tap('endTurn',12)
-local deaths=0;for _,e in ipairs(ui.feedback.queue or {})do if e.kind=='death' then deaths=deaths+1;assert(e.detail.target==parent.id,'shifted child must not be mistaken for dead parent')end end
-assert(deaths==1,'exactly the original parent fades')
+local deaths=0;for _,e in ipairs(ui.feedback.queue or {})do if e.kind=='death' then deaths=deaths+1 end end
+assert(deaths==0 and not ui.feedback.dying[parent.id],'split parent must not trigger death fade')
 drain()
 dofile('tests/lua/support/monster_death_fixture.lua')(host,ui,parent.id)
 assert(#s.enemies==3 and s.enemies[2]==parent,'source insertion order')

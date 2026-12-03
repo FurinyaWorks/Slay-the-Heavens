@@ -1,6 +1,6 @@
 # 蓝衣束缚者：A0 生命与复合攻击切片
 
-后续选招生产切片已实现本文当时保留的随机首动、40边界与连续限制，见[2026-10-23专项账本](../reviews/TASK-15-blue-slaver-ai.md)。以下为本动作切片的历史证据，原版随机流、Weak共享时序与平台验收仍保留。
+后续选招生产切片已实现本文当时保留的随机首动、40边界与连续限制，见[2026-10-23专项账本](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/archive/pre-lightweight-2026-12-02/docs/reviews/TASK-15-blue-slaver-ai.md)。以下为本动作切片的历史证据，原版随机流、Weak共享时序与平台验收仍保留。
 
 2026-10-23。依赖 PR86 固定头 `0d0e0e0e67b9cd94e7f492f2d6b49374c444c9a4`，保留迟缓小魔、石颚兽、潜行小魔与遭遇测试修正。复用 TASK-15，不改变 @Codex 负责人、任务状态或全池/平台验收。
 

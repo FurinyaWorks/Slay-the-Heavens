@@ -246,9 +246,10 @@ end
 local function acceptsResume(platform,data,run)
     local profile=platform.campaignProfile or 'full-source'
     local role=run.character or run.data.characterId or 'ironclad'
+    local opts={ineffaCharacter=platform.ineffaCharacter==true}
     return run.campaign==true and run.phase=='map' and run.campaignProfile==profile
-        and CharacterSelect.allowed(platform.campaignProfile or platform.characterProfile or profile,role)
-        and require('abyss_run_admission').accepts(data,{campaignProfile=profile,character=role})
+        and CharacterSelect.allowed(platform.campaignProfile or platform.characterProfile or profile,role,opts)
+        and require('abyss_run_admission').accepts(data,{campaignProfile=profile,character=role,ineffaCharacter=opts.ineffaCharacter})
 end
 
 function M.restoreFromStore(self,data,presentation,platform,endingHistory)
@@ -258,7 +259,7 @@ function M.restoreFromStore(self,data,presentation,platform,endingHistory)
     if platform.campaign==true and not platform.isDailyRun and not platform.isTrial then
         admit=function(run)return acceptsResume(platform,data,run)end
     end
-    local saved=store.openRunResume(data,admit)
+    local saved=store.openRunResume(data,admit,{ineffaCharacter=platform.ineffaCharacter==true})
     if not saved.ok then return end
     local run=saved.run
     local runPresentation=require('abyss_character_presentation').prepare(presentation,run.data)
@@ -290,6 +291,7 @@ function M.beginRun(platform,data,self,newSeed,presentation,endingHistory,neowHi
             if platform.campaign == true then
                 selection.experimental, selection.campaign = true, true
                 selection.campaignProfile=platform.campaignProfile
+                selection.ineffaCharacter=platform.ineffaCharacter==true
             end
             if not require('abyss_run_admission').accepts(data,selection)then return false,'competition_character_unavailable'end
             self.openingPrepared=1 -- Selection admitted.

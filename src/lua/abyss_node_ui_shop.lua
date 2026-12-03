@@ -148,7 +148,7 @@ function M.install(ctx)
         ctx.self.shopBusy,ctx.self.shopOpen=nil,false
         local selection=ctx.shopSelection
         if selection.resetOutside then selection.resetOutside() end
-        selection.entries,selection.selected,selection.focus={},nil,nil
+        selection.entries,selection.selected,selection.focus,selection.readOnlyPotion={},nil,nil,nil
         ctx.invalidateShopVisuals()
     end
     function ctx.shopBackRetiring() return closing end

@@ -230,7 +230,7 @@ local function controller(host, data, display, templates, options)
         if #r==21 then
             -- The shared white template has no mask/fill by default. Fall back
             -- to explicit initialization when the native clone cannot confirm it.
-            if fixedSelectionTemplate and r[21]~=1 and usesUnmaskedDefaults(c) then return end
+            if r[21]~=1 and usesUnmaskedDefaults(c) then return end
             c.enableMask=r[21]==1;check(token)
             if r[21]==1 then call(token,c,'SetFillHorizontal',Enum.ImageFillHorizontalType.Right,.5)
             else call(token,c,'SetFillUnused')end
@@ -463,12 +463,13 @@ local function controller(host, data, display, templates, options)
     function self.destroy(_)generation=generation+1;phase='destroyed';pending=false;created={};idlePages={};resetGroups()end
     return self
 end
-local function activeTargets(mode,characterOpen,stopped,character,preloadSelection)
+local function activeTargets(mode,characterOpen,stopped,character,preloadSelection,hasSelection,hasBattle)
     if stopped then return {}end
     local choosing=characterOpen==true
     local warm=preloadSelection==true and mode=='menu' and not choosing
-    local selection=warm or choosing and character=='ironclad'
-    return {avatar=choosing or warm,battle=mode=='battle' and character=='ironclad',selection=selection,cardFan=selection,
+    local selection=warm or choosing and (hasSelection and hasSelection(character) or not hasSelection and character=='ironclad')
+    local battleWanted=mode=='battle' and (hasBattle and hasBattle(character) or not hasBattle and character=='ironclad')
+    return {avatar=choosing or warm,battle=battleWanted,selection=selection,cardFan=selection,
         selectScene=choosing or warm,battleScene=mode=='battle',menuScene=mode=='menu' and not choosing}
 end
 local function selectionFigure(Asset,official,profile)
@@ -476,11 +477,12 @@ local function selectionFigure(Asset,official,profile)
                 or profile and Asset.battle133 or lowpoly(Asset.lowpolyHero) and Asset.lowpolyHero or Asset.selection133 or Asset.battle133
 end
 local function officialSelections(Asset)
-    local entries={{id='ironclad',host='lumineSelectionBackground',drawing=selectionFigure(Asset,true)}}
+    local entries={{id='ironclad',host='lumineSelectionBackground',opaqueBackdrop=true,drawing=selectionFigure(Asset,true)}}
     for _,entry in ipairs(Asset.selectionVariants or {})do
-        assert(#entries<4 and type(entry.id)=='string' and type(entry.host)=='string'
+        assert(#entries<4 and type(entry.id)=='string' and entry.id~='' and type(entry.host)=='string' and entry.host~=''
+            and (entry.opaqueBackdrop==nil or type(entry.opaqueBackdrop)=='boolean')
             and lowpoly(entry.drawing) and entry.drawing.runtimeV2 and entry.drawing.cache,'invalid selection variant')
-        entries[#entries+1]=entry
+        entries[#entries+1]={id=entry.id,host=entry.host,opaqueBackdrop=entry.opaqueBackdrop~=false,drawing=entry.drawing}
     end
     return entries
 end
@@ -496,6 +498,16 @@ local function battleFigure(Asset,official)
         and drawing.jsonSha256=='a0c792109a74f71be0a52d9a59f39828e1d4818ce8d1bba915606b984d89f831',
         'unexpected native Lumine drawing identity')
     return drawing
+end
+local function officialBattles(Asset)
+    local entries={{id='ironclad',drawing=battleFigure(Asset,true)}}
+    for _,entry in ipairs(Asset.battleVariants or {})do
+        assert(#entries<4 and type(entry.id)=='string' and entry.id~=''
+            and lowpoly(entry.drawing) and entry.drawing.width==133 and entry.drawing.height==133
+            and entry.drawing.runtimeV2 and entry.drawing.cache,'invalid battle variant')
+        entries[#entries+1]={id=entry.id,drawing=entry.drawing}
+    end
+    return entries
 end
 -- cardTemplates: ready-card image/container template indices, used when only the cards flag is on.
 local function requiredPortrait(row,scope,wanted,mode,official)
@@ -513,10 +525,17 @@ end
 local function enabled(flags,key)
     return type(flags)=='table' and flags[key]==true
 end
-local function selectionFallback(panel,details,official)
-    if official and details:GetChild('infoMotion') then return {details:GetChild('portraits')} end
-    return official and {panel:GetChild('v25Background'),details:GetChild('portraits')}
-        or {details:GetChild('portraits'):GetChild('traveler_ironclad')}
+local function selectionFallback(panel,details,official,opaqueBackdrop)
+    local portraits=details and details:GetChild('portraits')
+    if official and (opaqueBackdrop==false or details and details:GetChild('infoMotion')) then
+        return portraits and {portraits} or {}
+    end
+    if official then
+        local out={panel:GetChild('v25Background')}
+        if portraits then out[#out+1]=portraits end
+        return out
+    end
+    return {portraits:GetChild('traveler_ironclad')}
 end
 local function fallbackControls(row)
     return (row.name~='selection' or row.active or row.restoreOnPause)and row.fallback or {}
@@ -548,6 +567,7 @@ function M.new(stage,report,flags,cardTemplates)
     if not anyPortrait(selecting,fighting,carding,landing) then return nil end
     local avatar,battle,selection,details,rows=nil,nil,nil,nil,{}
     local selections,selectionRow,activeSelection={},nil,nil
+    local battleHost,battleRow,battleDrawings,activeBattleId=nil,nil,{},nil
     local residentSelection,retireSelectionAfter
     local result,resultHost,resultRow,resultOutcome
     local templates=portraitTemplates(Asset,cardTemplates)
@@ -568,16 +588,22 @@ function M.new(stage,report,flags,cardTemplates)
         local entries=officialSelections(Asset)
         local seenHosts={}
         for _,entry in ipairs(entries)do
-            local container=assert(panel:GetChild(entry.host),'missing approved selection background host')
-            local host=container:GetChild('figure') or container
-            assert(not selections[entry.id] and not seenHosts[host],'duplicate selection variant')
-            seenHosts[host]=true
-            local adapter=controller(host,entry.drawing,1280,Asset,{fixedSelectionTemplate=true,
-                ownerEpoch=function()return epoch end,retryFailedOnPause=true})
-            selections[entry.id]={name='selection',adapter=adapter,fallback=selectionFallback(panel,details,true),
-                active=false,restoreOnPause=true,progressive=true,loading=details:GetChild('portraitLoading')}
+            local container=panel:GetChild(entry.host)
+            if entry.id=='ironclad' then assert(container,'missing approved selection background host') end
+            if container then
+                local host=container:GetChild('figure') or container
+                assert(not selections[entry.id] and not seenHosts[host],'duplicate selection variant')
+                seenHosts[host]=true
+                local adapter=controller(host,entry.drawing,1280,Asset,{fixedSelectionTemplate=true,
+                    ownerEpoch=function()return epoch end,retryFailedOnPause=true})
+                selections[entry.id]={name='selection',id=entry.id,opaqueBackdrop=entry.opaqueBackdrop,
+                    adapter=adapter,fallback=selectionFallback(panel,details,true,entry.opaqueBackdrop),
+                    active=false,restoreOnPause=true,progressive=true,loading=details:GetChild('portraitLoading')}
+            end
         end
-        for _,entry in ipairs(entries)do rows[#rows+1]=selections[entry.id]end
+        for _,entry in ipairs(entries)do
+            if selections[entry.id] then rows[#rows+1]=selections[entry.id] end
+        end
         selectionRow=selections.ironclad;selection=selectionRow.adapter
     end
     local function prepareSelectionFigure(panel)
@@ -625,18 +651,34 @@ function M.new(stage,report,flags,cardTemplates)
         end
     end
     local battleDrawing
+    local function createBattleController(drawing)
+        return controller(battleHost,drawing,profile and profile.battleDisplay or official and theme.layout.player.portrait or 400/3,Asset,
+            {retryFailedOnPause=true,position=profile and profile.battlePosition or official and theme.officialAssets.battlePortraitPosition,
+                nativeLifecycle=profile~=nil,ownerEpoch=function()return epoch end})
+    end
     local function prepareBattle()
         if fighting then
-            battleDrawing=battleFigure(Asset,official)
             local hero=assert(stage:GetChild('battlePanel'):GetChild('hero'))
-            battle=controller(hero:GetChild('officialFigure'),battleDrawing,profile and profile.battleDisplay or official and theme.layout.player.portrait or 400/3,Asset,
-                {retryFailedOnPause=true,position=profile and profile.battlePosition or official and theme.officialAssets.battlePortraitPosition,
-                    nativeLifecycle=profile~=nil,ownerEpoch=function()return epoch end})
+            battleHost=hero:GetChild('officialFigure')
+            if official then
+                local entries=officialBattles(Asset)
+                for _,entry in ipairs(entries)do
+                    assert(not battleDrawings[entry.id],'duplicate battle variant')
+                    battleDrawings[entry.id]=entry.drawing
+                end
+                battleDrawing=battleDrawings.ironclad
+            else
+                battleDrawing=battleFigure(Asset,false)
+                battleDrawings.ironclad=battleDrawing
+            end
+            activeBattleId='ironclad'
+            battle=createBattleController(battleDrawing)
             -- UnitView deliberately hides the shipped geometric player placeholder.
             -- Publication failure or pause must not override that presentation policy.
             local icon=require('abyss_theme').icon.player
-            rows[#rows+1]={name='battle',adapter=battle,fallback={hero:GetChild('portrait')},active=false,
+            battleRow={name='battle',adapter=battle,fallback={hero:GetChild('portrait')},active=false,
                 fallbackVisible=not(type(icon)=='table' and icon.status=='placeholder')}
+            rows[#rows+1]=battleRow
         end
     end
     prepareLanding()
@@ -754,10 +796,23 @@ function M.new(stage,report,flags,cardTemplates)
         end
         painting=false
     end
+    function self.hasSelection(_,id)
+        if type(id)~='string' then return false end
+        if official then return selections[id]~=nil end
+        return selection~=nil and id=='ironclad'
+    end
     function self.status(_)
-        local adapter=activeSelection and activeSelection.adapter or selection
+        local selRow=activeSelection or selectionRow
+        local selAdapter=selRow and selRow.adapter or selection
+        local selStatus=selAdapter and selAdapter:status()
+        if selStatus then
+            selStatus.id=selRow and selRow.id or 'ironclad'
+            if selRow and selRow.opaqueBackdrop~=nil then selStatus.opaqueBackdrop=selRow.opaqueBackdrop end
+        end
+        local battleStatus=battle and battle:status() or {phase='disabled',owned=0}
+        if battle then battleStatus.id=activeBattleId or 'ironclad' end
         return {avatar=avatar and avatar:status() or {phase='disabled',owned=0},
-            battle=battle and battle:status() or {phase='disabled',owned=0},selection=adapter and adapter:status(),
+            battle=battleStatus,selection=selStatus,
             result=result and result:status(),batchSize=SELECTION_BUILD_LIMIT}
     end
     local function resultCurrent(token)
@@ -794,8 +849,16 @@ function M.new(stage,report,flags,cardTemplates)
             end
         return accepted
     end
+    local function hasSelectionTarget(id)
+        if official then return selections[id]~=nil end
+        return id=='ironclad'
+    end
+    local function hasBattleTarget(id)
+        if official then return battleDrawings[id]~=nil end
+        return id=='ironclad'
+    end
     local function presentationTargets(mode,characterOpen,stopped,character,preloadSelection)
-        local wanted=activeTargets(mode,characterOpen,stopped,character,preloadSelection)
+        local wanted=activeTargets(mode,characterOpen,stopped,character,preloadSelection,hasSelectionTarget,hasBattleTarget)
         for _,row in ipairs(rows)do
             if official and row.name=='avatar' then
                 local symbol=row.symbolOwner and row.symbolOwner.visible~=false
@@ -874,6 +937,20 @@ function M.new(stage,report,flags,cardTemplates)
         if not characterOpen or stopped then return nil end
         return selections[character] or selections[retainedCharacter]
     end
+    local function syncBattleVariant(wanted,character,token)
+        if not (official and battleRow and wanted.battle) then return true end
+        local drawing=battleDrawings[character]
+        if not drawing or activeBattleId==character then return true end
+        battleRow.active=false
+        local released=battle:release()
+        if epoch~=token or destroyed or pendingSync then return false end
+        if not released then return false end
+        activeBattleId=character
+        battle=createBattleController(drawing)
+        battleRow.adapter=battle
+        battleRow.lastPhase=nil
+        return true
+    end
     function self.sync(_,mode,characterOpen,stopped,character,preloadSelection,retainedCharacter)
         if destroyed then return false end
         if busy then
@@ -885,9 +962,10 @@ function M.new(stage,report,flags,cardTemplates)
         -- The official title has a separate post-admission warm worker.
         if profile or official then preloadSelection=false end
         local wanted=presentationTargets(mode,characterOpen,stopped,character,preloadSelection)
-        if characterOpen and not stopped and retainedCharacter=='ironclad' then wanted.selection=true end
+        if characterOpen and not stopped and hasSelectionTarget(retainedCharacter) then wanted.selection=true end
         syncSelected(selectedRow(characterOpen,stopped,character,retainedCharacter),token)
-        local accepted=epoch==token and syncRows(wanted,mode,stopped,token)
+        local switched=epoch==token and syncBattleVariant(wanted,character,token)
+        local accepted=switched and epoch==token and syncRows(wanted,mode,stopped,token)
         syncSelectionRetirement(mode,characterOpen,retainedCharacter,token)
         if not pendingSync then paint()end
         finishSync()
@@ -903,6 +981,9 @@ function M.new(stage,report,flags,cardTemplates)
         local wanted=presentationTargets(mode,characterOpen,false,character,false)
         for _,row in ipairs(rows)do
             if requiredPortrait(row,scope,wanted,mode,official) then
+                if official and row.name=='battle' and wanted.battle and activeBattleId~=character then
+                    return false,nil,'battle:switching'
+                end
                 local ready,reason,progress=portraitReadiness(row,mode,resultOutcome)
                 if not ready then return false,reason,progress end
             end

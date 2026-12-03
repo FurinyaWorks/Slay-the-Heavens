@@ -19,7 +19,7 @@ for _,case in ipairs(${toLua(read('room-roll-vectors').cases)}) do
  end
 end
 for _,v in ipairs(${toLua(read('eligibility-vectors').cases)}) do
- assert(P.isEligible(v.id,{act=1,floor=v.floor,gold=v.gold or 0,cursed=v.isCursed,hp=80,relicCount=1,elapsedSeconds=0})==v.eligible,v.id)
+ assert(P.isEligible(v.id,{act=v.act or 1,floor=v.floor,gold=v.gold or 0,cursed=v.isCursed,hp=v.hp or 80,maxHp=v.maxHp or 80,hasGoldenIdol=v.hasGoldenIdol,row=v.row,mapRows=v.mapRows,relicCount=v.relicCount or 1,elapsedSeconds=v.elapsedSeconds or 0})==v.eligible,v.id)
 end
 for _,v in ipairs(${toLua(read('event-pool-vectors').cases)}) do
  local p={mode='full',act=v.act_available and {'The Cleric'} or {},shrine=v.rare_available and {'Purifier'} or {},once={}}

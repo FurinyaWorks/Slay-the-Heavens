@@ -174,39 +174,44 @@ end)
 
 -- Search only test input stream positions. Production performs one source draw,
 -- never reweights, retries or drops unsupported entries to find Beggar.
-local function sourceDraw(counter)
+local function sourceDraw(counter,gold)
  local rng=R.atCounter(base.eventSeed,counter);local nextRng=R.cloneState(rng)
  local chances=Unknown.newPc();local kind=Unknown.advancePc(chances,R.randomFloat(nextRng),{})
  if kind~='event' then return nil end
- return Pool.draw(Pool.new('full',false,2),{floor=18,gold=100,act=2,hp=80,relicCount=0,elapsedSeconds=0,cursed=false},
+ return Pool.draw(Pool.new('full',false,2),{floor=18,row=0,mapRows=15,gold=gold or 100,act=2,hp=80,maxHp=80,hasGoldenIdol=false,relicCount=0,elapsedSeconds=0,cursed=false},
   R.atCounter(base.eventSeed,nextRng.counter))
 end
 
 test('Actual full-pool source draw reaches Beggar without altering the 13-entry source pool',function()
  local expected={'TravelingMerchant','Back to Basics','Beggar','Colosseum','Cursed Tome','Augmenter','Forgotten Altar','Ghosts','Masked Bandits','Nest','The Library','The Mausoleum','Vampires'}
  same(Pool.new('full',false,2).act,expected)
+ eq(Pool.isEligible('Beggar',{act=2,floor=18,row=0,mapRows=15,gold=74}),false)
+ eq(Pool.isEligible('Beggar',{act=2,floor=18,row=0,mapRows=15,gold=75}),true)
  local counter
- for n=0,63 do if sourceDraw(n)=='Beggar' then counter=n;break end end
+ for n=0,63 do if sourceDraw(n,100)=='Beggar' then counter=n;break end end
  assert(counter,'bounded full-pool Beggar input missing')
- local r,m,id=fixture(nil,100,true);r.eventRng=R.atCounter(r.eventSeed,counter)
+ local poor,poorMap,poorId=fixture(nil,74,true);poor.eventRng=R.atCounter(poor.eventSeed,counter)
+ assert(Nodes.enter(poor,poorMap,poorId));assert(poor.nodeFlow.event.originalId~='Beggar')
+ local r,m,id=fixture(nil,75,true);r.eventRng=R.atCounter(r.eventSeed,counter)
  assert(Nodes.enter(r,m,id));eq(r.nodeFlow.event.id,'beggar');eq(r.nodeFlow.event.originalId,'Beggar')
  eq(#r.unknown.pools.act,12);eq(#r.unknown.pools.shrine,6);eq(#r.unknown.pools.once,13)
  eq(r.eventRng.counter,counter+1);eq(r.nodeFlow.selectionRng.counter,counter+3)
  local p=Pool.new('restricted-seven');eq(#p.act+#p.shrine+#p.once,7)
 end)
 
-test('Unsupported full-pool content fails closed with no reroll, depletion, map or RNG commit',function()
+test('Unsupported full-pool content fails closed with no depletion, map or RNG commit',function()
  local counter,originalId
  for n=0,63 do local id=sourceDraw(n);if id then counter,originalId=n,id;break end end
  assert(counter,'bounded source event input missing')
  local r,m,id=fixture(nil,100,true);r.eventRng=R.atCounter(r.eventSeed,counter)
+ r.unknown.pools={mode='full',act={originalId},shrine={},once={}}
  local before,map=snapshot(r),C.copy(m);local flow,deck,pools=r.nodeFlow,r.deck,r.unknown.pools
- -- Synthetic missing-route injection: every legal event remains mapped in
- -- production. Restore even when an assertion fails; never shrink/reroll pools.
+ -- Production Pool.draw requires a content mapping (e.g. excluding SecretPortal)
+ -- so an unmapped-only pool fails closed with zero state/map/RNG mutation.
  local saved=Pool.contentId[originalId];assert(saved,'known source event must be implemented')
  Pool.contentId[originalId]=nil
  local passed,failure=pcall(function()
-  local ok,why=Nodes.enter(r,m,id);eq(ok,false);eq(why,'event_not_implemented')
+  local ok,why=Nodes.enter(r,m,id);eq(ok,false);eq(why,'event_pool_exhausted')
   same(r,before);same(m,map);eq(r.nodeFlow,flow);eq(r.deck,deck);eq(r.unknown.pools,pools)
  end)
  Pool.contentId[originalId]=saved

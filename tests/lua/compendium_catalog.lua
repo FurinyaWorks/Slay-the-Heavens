@@ -24,26 +24,43 @@ math.random=function()error('compendium must not invoke math.random')end
 math.randomseed=function()error('compendium must not reseed randomness')end
 local ok,C=pcall(require,'abyss_compendium_catalog')
 assert(ok,'missing standalone compendium provider')
-local catalog=C.new(D,P)
-assert(catalog.character=='ironclad' and catalog.campaignProfile=='competition-two-act')
+local offCatalog=C.new(D,P)
+assert(offCatalog.character=='ironclad' and offCatalog.campaignProfile=='release-three-act' and offCatalog.ineffaCharacter==false)
 local function indexed(list)local out={};for _,e in ipairs(list)do assert(not out[e.id]);out[e.id]=e end;return out end
+local offCards,offRelics,offPotions=indexed(offCatalog:list('cards')),indexed(offCatalog:list('relics')),indexed(offCatalog:list('potions'))
+assert(#offCatalog:list('cards')==356 and #offCatalog:list('relics')==150 and #offCatalog:list('potions')==33,
+ 'default formal compendium (ineffaCharacter=false) must exclude Ineffa-exclusive starters, relics and potions')
+assert(offCards.strike and offCards.bash and offCards.apotheosis and offCards.blade_dance and offCards.master_reality)
+assert(not offCards.strike_blue and not offCards.defend_blue and not offCards.zap and not offCards.dualcast)
+assert(offRelics.burning_blood and not offRelics.cracked_core and not offRelics.data_disk and not offRelics.frozen_core)
+assert(offPotions.blood_potion and not offPotions.focus_potion and not offPotions.potion_of_capacity and not offPotions.essence_of_darkness)
+
+local catalog=C.new(D,P,{ineffaCharacter=true})
+assert(catalog.character=='ironclad' and catalog.campaignProfile=='release-three-act' and catalog.ineffaCharacter==true)
 local cards=indexed(catalog:list('cards'))
-assert(cards.strike and cards.bash and cards.apotheosis and cards.blade_dance and cards.master_reality,
- 'production must retain cross-color cards obtainable through Prismatic Shard')
-assert(not cards.strike_green and not cards.neutralize and not cards.zap and not cards.eruption,
+assert(cards.strike and cards.bash and cards.zap and cards.dualcast and cards.strike_blue and cards.defend_blue
+ and cards.apotheosis and cards.blade_dance and cards.master_reality,
+ 'ineffaCharacter=true production must retain ironclad + defect starters and cross-color cards obtainable through Prismatic Shard')
+assert(not cards.strike_green and not cards.neutralize and not cards.eruption,
  'closed classes must not expose their exclusive starter cards')
 assert(cards.shiv and cards.beta and cards.omega,'legal cross-color generated dependencies remain inspectable')
 for _,id in ipairs({'apparition','bite','jax','ritual_dagger','necronomicurse','curse_of_the_bell',
  'normality','regret','dazed','slimed','wound','burn','void'})do
  assert(cards[id],'missing event/curse/status dependency '..id)
 end
-assert(#catalog:list('cards')==356 and #catalog:list('relics')==149,'review Production scope when content changes')
+assert(#catalog:list('cards')==360 and #catalog:list('relics')==159,'review Production scope when content changes')
 local potions=indexed(catalog:list('potions'))
-assert(#catalog:list('potions')==33 and potions.blood_potion and potions.fairy_in_a_bottle)
-assert(not potions.poison_potion and not potions.focus_potion and not potions.ambrosia)
+assert(#catalog:list('potions')==36 and potions.blood_potion and potions.focus_potion and potions.potion_of_capacity
+ and potions.essence_of_darkness and potions.fairy_in_a_bottle)
+assert(not potions.poison_potion and not potions.ambrosia)
 local relics=indexed(catalog:list('relics'))
-assert(relics.burning_blood and relics.prismatic_shard and relics.necronomicon and relics.bloody_idol)
-assert(not relics.mark_of_bloom and not relics.snake_skull and not relics.data_disk and not relics.damaru)
+assert(relics.burning_blood and relics.cracked_core and relics.mark_of_bloom
+ and relics.prismatic_shard and relics.necronomicon and relics.bloody_idol)
+for _,id in ipairs({'data_disk','symbiotic_virus','gold_plated_cables','emotion_chip',
+ 'runic_capacitor','inserter','frozen_core','nuclear_battery'})do
+ assert(relics[id],'missing defect class relic '..id)
+end
+assert(not relics.snake_skull and not relics.damaru)
 for _,kind in ipairs({'cards','potions','relics'})do
  for _,entry in ipairs(catalog:list(kind))do
   assert(entry.name:find('[\128-\255]'),'missing Chinese '..kind..' name '..entry.id)
@@ -62,7 +79,7 @@ assert(base.definition.effects[1].value==6 and upgraded.definition.effects[1].va
 assert(not base.upgraded and upgraded.upgraded and upgraded.text~=base.text)
 assert(catalog:card('searing_blow',true).definition.effects[1].value==16)
 assert(catalog:card('wound',true)==nil,'unupgradeable cards must not invent an upgrade')
-assert(catalog:card('strike_green')==nil and catalog:detail('potions','focus_potion')==nil)
+assert(catalog:card('strike_green')==nil and catalog:detail('potions','poison_potion')==nil)
 base.definition.effects[1].value=999;cards.strike.name='mutated'
 assert(catalog:card('strike').definition.effects[1].value==6)
 local copy=catalog:list('relics');copy[1].text='mutated'

@@ -131,6 +131,29 @@ function collectorPaintSlots(gallery, theme) {
   return slots;
 }
 
+// Fit an additional chapter scene monotonically into the existing shared slot
+// pool by renderer family (basic shape vs stretch), leaving gaps undefined so
+// runtime hides them without allocating new controls or converting slot types.
+export function fitSceneToSlots(paintSlots, sceneImages) {
+  const fitted = new Array(paintSlots.length).fill(undefined);
+  let slotIndex = 0;
+  for (let imageIndex = 0; imageIndex < sceneImages.length; imageIndex++) {
+    const image = sceneImages[imageIndex];
+    const basic = isBasicShape(image);
+    while (slotIndex < paintSlots.length) {
+      const [first, second] = paintSlots[slotIndex];
+      const slotImage = first ?? second;
+      if (isBasicShape(slotImage) === basic) break;
+      slotIndex++;
+    }
+    if (slotIndex >= paintSlots.length) {
+      throw Error(`Chapter scene image ${imageIndex} (${image.name}) cannot fit existing ${paintSlots.length}-slot pool`);
+    }
+    fitted[slotIndex++] = image;
+  }
+  return fitted;
+}
+
 export function chapterBattleScenes(theme) {
   const scenes = [candidateBattleScene(1, theme), candidateBattleScene(2, theme)];
   const paintSlots = sharedPaintSlots(images(scenes[0]), images(scenes[1]));
@@ -140,7 +163,7 @@ export function chapterBattleScenes(theme) {
     throw Error('Chapter scene exceeds existing background control budget');
 
   // Act I is authored at build time and requires no runtime setter burst at
-  // startup. All slots are pre-sized once; the other act reuses those slots.
+  // startup. All slots are pre-sized once; the other acts reuse those slots.
   const batches = Array.from({length: batchCount}, (_, batch) => ({
     name: 'paintBatch' + (batch + 1), kind: 'container', position: [0, 0], size: [paintWidth, sceneHeight],
     children: Array.from({length: Math.min(batchSize, slotCount - batch * batchSize)}, (_, offset) => {
@@ -153,7 +176,16 @@ export function chapterBattleScenes(theme) {
   }));
   const scene = {...scenes[0], name: chapterBattleSceneHost, children: batches};
   const [actOne, gallery] = [0, 1].map(act => paintSlots.map(pair => pair[act]));
-  return {scene, rows: [actOne, gallery, collectorPaintSlots(gallery, theme)].map(paintRows), slotCount, batchSize};
+  const actThree = fitSceneToSlots(paintSlots, images(candidateBattleScene(3, theme)));
+  // Use a 1-indexed Lua array ([false, false, act3]) so toLua emits integer
+  // keys (data.actRows[3]) rather than string keys (data.actRows["3"]).
+  return {
+    scene,
+    rows: [actOne, gallery, collectorPaintSlots(gallery, theme)].map(paintRows),
+    actRows: [false, false, paintRows(actThree)],
+    slotCount,
+    batchSize,
+  };
 }
 
 export function applyChapterBattleScene(layout, chapterScenes, theme) {

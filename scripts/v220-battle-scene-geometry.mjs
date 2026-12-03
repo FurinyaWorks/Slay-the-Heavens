@@ -180,6 +180,74 @@ function jadeAqueductGallery() {
   ];
 }
 
+function beyondCelestialRuins() {
+  const steps = [[234, 386, 78], [278, 354, 72], [326, 322, 68], [374, 290, 62], [420, 260, 56]];
+  return [
+    ['Depth', [
+      rect('BeyondAbyssSky', left, 0, paintWidth, sceneHeight, '#1E1C2E'),
+      rect('BeyondHorizonBand', left, 92, paintWidth, 354, '#2A2640'),
+      light('CelestialDomeGlow', [386, 54, 520, 396], '#736D9E', .24),
+      poly('RingArcUpperWest', [[432, 146], [516, 102], [534, 118], [452, 160]], '#3A3554'),
+      line('RingArcUpperWestEdge', [[434, 147], [516, 103]], '#8D84B0', 2, .28),
+      poly('RingArcUpperEast', [[744, 98], [842, 134], [826, 150], [732, 115]], '#383352'),
+      line('RingArcUpperEastEdge', [[744, 99], [840, 135]], '#8D84B0', 2, .26),
+      poly('RingArcLowerWest', [[346, 224], [386, 174], [404, 188], [366, 238]], '#342F4D'),
+      poly('RingArcLowerEast', [[878, 172], [924, 218], [906, 234], [862, 186]], '#332E4B'),
+      poly('FarWestFloatingCliff', [[146, 228], [244, 194], [344, 218], [312, 286], [176, 304]], '#2E2A45'),
+      poly('FarCenterAbyssSpire', [[506, 404], [546, 198], [588, 176], [622, 226], [610, 412]], '#322D4B'),
+      poly('FarEastFloatingCliff', [[776, 224], [886, 196], [998, 226], [964, 316], [802, 326]], '#2F2B46'),
+      poly('FarEastCliffShade', [[802, 326], [964, 316], [938, 356], [826, 360]], '#242038'),
+      poly('FarAbyssHorizonRidge', [[248, 438], [342, 376], [472, 394], [648, 362], [818, 392], [1068, 438]], '#342F4C'),
+      poly('TiltedMonolithWest', [[374, 352], [408, 146], [446, 154], [416, 360]], '#3B3556'),
+      line('TiltedMonolithWestEdge', [[410, 150], [380, 346]], '#847BA8', 2, .3),
+      poly('TiltedMonolithEast', [[716, 148], [752, 138], [786, 344], [748, 352]], '#393353'),
+      line('TiltedMonolithEastEdge', [[749, 142], [780, 340]], '#847BA8', 2, .28),
+      poly('FloatingShardWest', [[296, 144], [326, 128], [342, 158], [312, 174]], '#3F395C'),
+      poly('FloatingShardEast', [[844, 108], [872, 92], [890, 118], [860, 136]], '#3D3759'),
+    ]],
+    ['Ruins', [
+      poly('WestAbyssFlank', [[left, 0], [92, 0], [64, 198], [86, 440], [left, 440]], '#2F2940'),
+      poly('WestBrokenPillar', [[78, 438], [84, 88], [136, 68], [188, 106], [184, 438]], '#423B54'),
+      poly('WestPillarLitFace', [[144, 436], [148, 86], [186, 108], [182, 436]], '#554C6B'),
+      line('WestPillarInlay', [[156, 124], [154, 404]], '#9B8FB8', 2, .42),
+      line('WestPillarGoldTrim', [[132, 168], [130, 376]], '#BBA47A', 2, .36),
+      rect('WestPillarPlinth', 62, 418, 144, 21, '#39324A'),
+      poly('WestFracturedArch', [[172, 134], [342, 106], [428, 124], [398, 164], [176, 178]], '#4B4362'),
+      poly('WestArchUnderside', [[176, 178], [398, 164], [386, 180], [178, 192]], '#302A42'),
+      line('WestArchInlay', [[186, 150], [336, 126], [402, 140]], '#BBA47A', 2, .38),
+      poly('EastAbyssFlank', [[1204, 0], [right, 0], [right, 440], [1192, 440], [1224, 216]], '#2E283E'),
+      poly('EastOuterPillar', [[1114, 438], [1118, 62], [1174, 38], [1222, 76], [1218, 438]], '#423B54'),
+      poly('EastOuterLitFace', [[1116, 436], [1120, 66], [1156, 52], [1152, 436]], '#554C6B'),
+      line('EastOuterInlay', [[1144, 96], [1142, 404]], '#9B8FB8', 2, .4),
+      poly('EastInnerStump', [[998, 438], [1004, 266], [1046, 248], [1078, 274], [1074, 438]], '#48405D'),
+      poly('EastInnerStumpCap', [[1004, 266], [1046, 248], [1078, 274], [1040, 286]], '#5C5374'),
+      poly('EastHangingArchShard', [[902, 126], [1074, 108], [1096, 146], [924, 160]], '#4D4564'),
+      line('EastArchGoldLine', [[924, 140], [1068, 126]], '#BBA47A', 2, .36),
+      rect('EastPillarPlinth', 984, 418, 250, 21, '#383249'),
+      ...steps.flatMap(([x, y, w], index) => [
+        rect('FloatingStep' + index, x, y, w, 12, '#4E4665'),
+        rect('FloatingStepShade' + index, x + 4, y + 12, w - 8, 6, '#2D283E'),
+        ...(index < 3 ? [line('FloatingStepTrim' + index, [[x + 4, y + 2], [x + w - 4, y + 2]], '#9B8FB8', 2, .34)] : []),
+      ]),
+      rect('CenterAltarDais', 516, 415, 248, 24, '#3E3751'),
+      rect('CenterAltarStep', 556, 401, 168, 15, '#4D4563'),
+      poly('LeftRuneStele', [[478, 418], [486, 294], [510, 274], [534, 298], [528, 418]], '#453E59'),
+      poly('RightRuneStele', [[746, 418], [752, 280], [778, 260], [804, 286], [798, 418]], '#433C56'),
+      line('LeftSteleRune', [[498, 322], [510, 306], [520, 324], [508, 352]], '#9B8FB8', 2, .44),
+      line('RightSteleRune', [[764, 312], [776, 294], [788, 314], [776, 342]], '#BBA47A', 2, .42),
+      light('AltarCelestialGlow', [544, 274, 192, 168], '#9B8FB8', .22),
+      poly('AltarKeystone', [[620, 384], [614, 312], [640, 282], [666, 312], [660, 384]], '#554C6B'),
+      poly('AltarKeystoneFace', [[638, 380], [634, 314], [648, 298], [656, 378]], '#685E80'),
+      line('AltarSigilOuter', [[626, 336], [640, 316], [654, 336], [640, 358], [626, 336]], '#BBA47A', 2, .56),
+      line('AltarSigilCore', [[634, 336], [640, 326], [646, 336]], '#9B8FB8', 2, .54),
+      rect('AltarRim', 574, 396, 132, 6, '#6B6282'),
+      rect('AltarGoldBand', 588, 407, 104, 3, '#BBA47A', .48),
+      fade('AbyssCanopy', [left, 0, paintWidth, 148], '#171526', 'top'),
+    ]],
+    ['Paving', floor(437, ['#474157', '#524B63', '#2B2738', '#6B6380', '#5C5470', '#3E394D'])],
+  ];
+}
+
 export function collectorThrone(theme) {
   // The Collector's wardrobe reaches screen y≈275 at its source offset.
   // Rest the matte's contact ellipse on the seat and root the plinth in the paving.
@@ -201,8 +269,10 @@ const group = (name, children) =>
 // nativeShape uses a 676-unit design frame. Align its top with the top of
 // the 720-unit gameplay frame, including the area behind the HUD.
 export function candidateBattleScene(act, theme, {contactTrial = false} = {}) {
-  const authored = act === 1 ? basaltSealApproach() : act === 2 ? jadeAqueductGallery() : null;
-  if (!authored) throw Error('Expected act 1 or 2');
+  const authored = act === 1 ? basaltSealApproach()
+    : act === 2 ? jadeAqueductGallery()
+    : act === 3 ? beyondCelestialRuins() : null;
+  if (!authored) throw Error('Expected act 1, 2 or 3');
   if (contactTrial) authored.at(-1)[1].push(light('MeasuredHeroContact',
     [277, groundY - 4, 86, 10], '#18151A', .2));
   const layers = authored.map(([name, shapes]) => {

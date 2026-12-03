@@ -55,32 +55,108 @@ function lantern(image, x, y, name) {
   ], [x, y]);
 }
 
-function seatedVendor(x, y) {
+function seatedVendor(x, y, image) {
+  const vendorSize = [188, 196];
+  const travelPack = group('travelPack', [
+    oval('packShadow', 50, -34, 52, 20, '#162925', { opacity: .65 }),
+    oval('packBody', 48, -16, 46, 54, '#5A3A29', { rotation: 11 }),
+    art('packDepth', 51, -20, 44, 48, 106095, '#2A1813', { rotation: 11, opacity: .48 }),
+    oval('packRoll', 44, 10, 40, 15, '#9E7B4C', { rotation: -14 }),
+    line('packRollCord', 36, 15, 42, 4, 2, '#5E3D26'),
+    line('packStrap', 34, -2, 60, -28, 4, '#362118'),
+    rect('packBuckle', 47, -15, 7, 7, '#D8B46A', { rotation: -45 }),
+    rect('packCharm', 65, -26, 4, 15, '#B74B38', { rotation: 8 }),
+  ], [0, 0], vendorSize);
+
+  const sideLantern = group('sideLantern', [
+    line('poleShaft', -46, -44, -62, 18, 3, '#5E402B'),
+    line('poleHook', -62, 18, -56, 13, 3, '#7C583B'),
+    art('lanternHalo', -58, -8, 106, 106, image.glow, '#F7B554', { opacity: .52 }),
+    rect('lanternCord', -58, 9, 2, 10, '#A87A45'),
+    oval('lanternCap', -58, 4, 19, 6, '#4B3328'),
+    oval('lanternBody', -58, -9, 23, 27, '#EA9B42'),
+    oval('lanternCore', -58, -8, 12, 17, '#FFE9A8', { opacity: .92 }),
+    rect('lanternRib', -58, -9, 2, 24, '#8A4829'),
+    oval('lanternBase', -58, -22, 17, 5, '#4B3328'),
+    rect('lanternTassel', -58, -30, 3, 12, '#BE4B37'),
+  ], [0, 0], vendorSize);
+
+  const seatAndLegs = group('seatAndLegs', [
+    oval('cushionRim', 1, -46, 118, 30, '#B99257'),
+    oval('cushionSeat', 1, -44, 108, 25, '#964538'),
+    oval('cushionLight', -12, -40, 56, 11, '#B8624D', { opacity: .55 }),
+    oval('foldedLeftLeg', -25, -35, 80, 35, '#1F4145', { rotation: -22 }),
+    oval('leftKneeLight', -32, -29, 44, 14, '#366867', { rotation: -22, opacity: .65 }),
+    oval('foldedRightLeg', 29, -37, 82, 32, '#2A5354', { rotation: 18 }),
+    oval('farBoot', 35, -51, 31, 14, '#2A2323', { rotation: 7 }),
+    oval('nearBoot', -23, -51, 34, 13, '#44352D', { rotation: -11 }),
+    oval('nearBootTrim', -33, -49, 12, 5, '#9E8156', { rotation: -11 }),
+  ], [0, 0], vendorSize);
+
+  const robe = group('robe', [
+    slope('coatShadow', [[-40, 30], [27, 33], [46, -27], [18, -39], [-46, -27]], '#1D4241'),
+    slope('coat', [[-37, 29], [24, 32], [43, -25], [17, -37], [-43, -25]], '#2F6562'),
+    slope('coatLight', [[-34, 26], [-5, 28], [-12, -22], [-41, -25]], '#49877A'),
+    ...[[ -14, 12 ], [ -16, -2 ], [ -18, -16 ]].map(([dx, dy], i) =>
+      art(`coatDamask${i}`, dx, dy, 10, 10, image.diamond, '#A58E5A', { opacity: .42 })),
+    oval('farSleeve', 34, 2, 26, 56, '#214D4B', { rotation: 20 }),
+    rect('farCuff', 29, -18, 22, 6, '#B89259', { rotation: 20 }),
+    oval('nearSleeve', -37, 1, 29, 55, '#3E7D74', { rotation: -28 }),
+    rect('nearCuff', -29, -17, 24, 6, '#D3AE6E', { rotation: -28 }),
+    slope('underRobe', [[-20, 29], [14, 30], [4, 7], [-9, 12]], '#DECAA0'),
+    line('collarOuter', -25, 28, 10, 6, 9, '#D8B16D'),
+    line('collarInner', 18, 30, 5, 6, 7, '#643C2E'),
+    line('lapelGold', -22, 26, 9, 7, 2, '#F0D594'),
+    line('sash', -29, -19, 28, -24, 9, '#9C4838'),
+    line('sashGold', -28, -18, 27, -23, 2, '#DFBC73'),
+    rect('jadeCord', -2, -27, 3, 12, '#B04133'),
+    oval('jadePendant', -2, -35, 13, 13, '#5AA88D'),
+    oval('jadeInner', -2, -35, 6, 6, '#A3E4C6'),
+    oval('jadeBead', -2, -26, 5, 5, '#E9C878'),
+    oval('farHand', 26, -20, 17, 13, '#BD8760', { rotation: 13 }),
+    oval('nearHand', -23, -18, 19, 13, '#F1BC88', { rotation: -15 }),
+  ], [0, 0], vendorSize);
+
+  const head = group('head', [
+    rect('neck', -7, 28, 14, 12, '#BC855E'),
+    oval('hairBack', -3, 44, 48, 54, '#2D211D'),
+    oval('hairRim', 8, 46, 18, 34, '#5E473C', { rotation: -8, opacity: .62 }),
+    oval('faceShadow', -9, 41, 36, 42, '#BF8961'),
+    oval('face', -11, 42, 34, 40, '#E3AE82'),
+    oval('cheekLight', -19, 39, 14, 16, '#F5CBA0', { opacity: .48 }),
+    oval('nose', -26, 40, 9, 8, '#EEBF90'),
+    rect('eyeNear', -22, 43, 6, 2, '#3A2520', { rotation: -12 }),
+    rect('eyeFar', -12, 44, 5, 2, '#3A2520', { rotation: 8 }),
+    rect('browNear', -21, 47, 8, 2, '#4E3129', { rotation: 11 }),
+    rect('browFar', -12, 48, 6, 2, '#4E3129', { rotation: -6 }),
+    oval('mustache', -17, 33, 18, 6, '#5A4539', { rotation: -5 }),
+    oval('beard', -10, 27, 27, 17, '#5F4B3E', { rotation: -6 }),
+    oval('beardHighlight', -14, 27, 14, 8, '#937F6C', { rotation: -6, opacity: .68 }),
+  ], [0, 0], vendorSize);
+
+  const douli = group('douli', [
+    oval('hatCastShadow', -9, 51, 50, 11, '#261A16', { rotation: 6, opacity: .52 }),
+    oval('hatBrim', -6, 56, 98, 15, '#5D3C28', { rotation: 6 }),
+    art('strawCrown', -5, 72, 84, 39, 100003, '#C79650', { rotation: 6 }),
+    slope('strawCrownLit', [[-7, 90], [-42, 57], [-11, 58]], '#E2B66E'),
+    slope('strawCrownShade', [[-7, 90], [-11, 58], [34, 62]], '#9A6D39'),
+    oval('hatWeaveUpper', -6, 75, 42, 6, '#7E542E', { rotation: 6, opacity: .55 }),
+    oval('hatWeaveMid', -6, 67, 66, 7, '#7A512D', { rotation: 6, opacity: .5 }),
+    oval('hatWeaveLight', -7, 63, 78, 5, '#EED394', { rotation: 6, opacity: .48 }),
+    oval('hatRim', -6, 60, 96, 8, '#EBC57B', { rotation: 6 }),
+    oval('hatFinial', -7, 89, 14, 7, '#6D4728', { rotation: 6 }),
+  ], [0, 0], vendorSize);
+
   return group('vendor', [
-    oval('contactShadow', 1, -49, 139, 24, '#17302C', { opacity: .8 }),
-    oval('seat', 1, -43, 105, 27, '#AD614B'),
-    oval('foldedLeftLeg', -25, -34, 78, 35, '#25484B', { rotation: -23 }),
-    oval('foldedRightLeg', 29, -36, 82, 32, '#315C5C', { rotation: 19 }),
-    oval('farBoot', 34, -50, 30, 14, '#302A2A', { rotation: 7 }),
-    oval('nearBoot', -22, -50, 33, 13, '#4B3B33', { rotation: -11 }),
-    slope('coat', [[-36, 29], [23, 32], [42, -25], [17, -37], [-43, -25]], '#36706D'),
-    slope('coatLight', [[-32, 25], [-6, 27], [-13, -20], [-41, -25]], '#4D8B7D'),
-    oval('farSleeve', 33, 3, 25, 55, '#245451', { rotation: 20 }),
-    oval('nearSleeve', -37, 1, 28, 54, '#428279', { rotation: -29 }),
-    line('collar', -24, 27, 10, 7, 9, '#E1BC7F'),
-    line('lapel', 19, 29, 5, 6, 7, '#785343'),
-    line('sash', -27, -19, 26, -24, 8, '#AA5945'),
-    oval('farHand', 26, -20, 17, 13, '#BE8861', { rotation: 13 }),
-    oval('nearHand', -23, -18, 19, 13, '#F3BD89', { rotation: -15 }),
-    oval('hair', -5, 43, 46, 53, '#3A2C28'),
-    oval('face', -11, 42, 34, 41, '#E0AB7F'),
-    oval('nose', -26, 40, 9, 8, '#EABB8B'),
-    rect('brow', -20, 46, 9, 2, '#51332D', { rotation: 10 }),
-    oval('beard', -10, 28, 26, 16, '#6A5546', { rotation: -6 }),
-    art('strawCrown', -6, 69, 62, 34, 100003, '#D3A55F', { rotation: 7 }),
-    oval('hatBrim', -7, 56, 87, 13, '#724C37', { rotation: 7 }),
-    oval('hatRim', -6, 60, 84, 8, '#E5BE78', { rotation: 7 }),
-  ], [x, y], [148, 176]);
+    oval('contactShadow', 2, -52, 166, 28, '#132623', { opacity: .82 }),
+    art('warmGlow', -18, -10, 164, 150, image.glow, '#F3AE52', { opacity: .22 }),
+    travelPack,
+    sideLantern,
+    seatAndLegs,
+    robe,
+    head,
+    douli,
+  ], [x, y], vendorSize);
 }
 
 export function shopRoom(theme) {
@@ -111,7 +187,7 @@ export function shopRoom(theme) {
     art('rolledParchment', 104, -208, 39, 27, image.scroll, '#E3C891', { rotation: -14 }),
     art('sealedJar', 324, -185, 40, 52, icon.potion.energy_potion, '#E8C887'),
     art('foldedCards', 373, -211, 36, 34, icon.deck.id ?? icon.deck, '#DDD3A8', { rotation: 14 }),
-    seatedVendor(x, y),
+    seatedVendor(x, y, image),
     rect('actionPlate', x, -250, 146, 40, '#243C39'),
     rect('actionRule', x, -230, 146, 2, '#B99E65'),
     text('shopPrompt', [x, -250, 140, 40], '查看商品', 17, '#F6E4B4'),

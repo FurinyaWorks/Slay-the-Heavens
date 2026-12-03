@@ -142,11 +142,13 @@ local function check(tier)
     assert(card.visible and card:GetChild('hit')==hit)
     assert(next(hit.listeners))
 end
-check('history')
-assert(not quality:applyTier('A') and quality.pending=='A')
+check('A')
+assert(quality.current=='A','quality must start on its real mounted tier instead of nil/history')
+assert(not quality:applyTier('B') and quality.pending=='B')
 host.exitOpen=true
 local prior={}
-for _,tier in ipairs({'A','B','C','A'})do
+for _,tier in ipairs({'B','C','A'})do
+    prior={}
     for root in pairs(live)do prior[root]=true end
     assert(quality:applyTier(tier) and quality.current==tier)
     check(tier)

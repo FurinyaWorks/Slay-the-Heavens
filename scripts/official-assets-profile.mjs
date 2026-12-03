@@ -1,14 +1,18 @@
+import {transparentCardIconsProfile} from './art/transparent-card-icons.mjs';
 // Approved native art and layout, with its own fixed artwork inventory.
 export const officialAssetsProfile = 'official-assets-battle-v2';
 export const officialAssetFlags = Object.freeze({cards:false,menuBackground:false,selectionAvatar:true,battlePortrait:true,monsters:false});
 export const refinedReleaseOfficialAssetsProfile = 'official-assets-battle-v3';
 export const refinedReleaseOfficialAssetFlags = Object.freeze({...officialAssetFlags,monsters:true});
-export function officialAssetFlagsFor({refinedReleaseMonsterArt=false}={}) {
- return refinedReleaseMonsterArt?refinedReleaseOfficialAssetFlags:officialAssetFlags;
+export function officialAssetFlagsFor({refinedReleaseMonsterArt=false,cards=false}={}) {
+ if(typeof cards!=='boolean')throw Error('Official assets cards flag must be an explicit boolean');
+ const base=refinedReleaseMonsterArt?refinedReleaseOfficialAssetFlags:officialAssetFlags;
+ return cards?Object.freeze({...base,cards:true}):base;
 }
-export function matchesOfficialAssetFlags(artFeatures,options) {
- const flags=officialAssetFlagsFor(options);
- return Object.entries(artFeatures).every(([key,value])=>Object.hasOwn(flags,key)&&value===flags[key]);
+export function matchesOfficialAssetFlags(artFeatures={},options={}) {
+ const cards=Object.hasOwn(options,'cards')?options.cards:artFeatures?.cards===true;
+ const flags=officialAssetFlagsFor({...options,cards});
+ return Object.entries(artFeatures??{}).every(([key,value])=>Object.hasOwn(flags,key)&&value===flags[key]);
 }
 export function validateOfficialAssets(options={}) {
  const {officialAssets=false,lightweight2d=false,v25BattleChrome=false,
@@ -21,7 +25,7 @@ export function validateOfficialAssets(options={}) {
   ||nativeCardArt!==undefined||readyCardArt===true||performanceArt||componentWidgets||prepare)
   throw Error('Official assets require a separate candidate without other art profiles');
  if(!matchesOfficialAssetFlags(artFeatures,{refinedReleaseMonsterArt}))
-  throw Error(refinedReleaseMonsterArt?'Official refined release assets require the approved artwork flags':'Official assets preserve the existing Traveler portraits and disable custom cards, monsters and scenery');
+  throw Error(refinedReleaseMonsterArt?'Official refined release assets require the approved artwork flags':'Official assets preserve the existing Traveler portraits and disable custom scenery and non-refined monsters');
  return true;
 }
 export function officialAssetsArgs(argv){
@@ -52,11 +56,17 @@ export function officialAssetsFromReceipt(receipt){
  const value=receipt?.officialAssetsProfile,refinedReleaseMonsterArt=refinedReleaseMonsterArtFromReceipt(receipt);
  if(value===undefined)return false;
  if(![officialAssetsProfile,refinedReleaseOfficialAssetsProfile,'official-assets-first-v1'].includes(value))throw Error('Invalid official assets profile receipt');
- validateOfficialAssets({officialAssets:true,refinedReleaseMonsterArt,artFeatures:receipt.artFeatures?.flags,
-  lightweight2d:receipt.experimentalProfile!==undefined,v25BattleChrome:receipt.experimentalBattleChrome!==undefined,
-  v25CardAssets:receipt.v25CardAssets,v25UiMasks:receipt.v25UiMasks,nativeCardArt:receipt.nativeCardArt,
-  readyCardArt:receipt.readyCardArt?.enabled===true});
  const flags=receipt.artFeatures?.flags;
- if(!flags||Object.entries(officialAssetFlagsFor({refinedReleaseMonsterArt})).some(([key,value])=>flags[key]!==value))throw Error('Official assets receipt has different artwork flags');
+ const cardsEnabled=flags?.cards===true;
+ if(cardsEnabled){
+  if(receipt.readyCardArt?.enabled!==true||receipt.readyCardArt?.renderProfile!==transparentCardIconsProfile)
+   throw Error('Official assets require transparent 120x82 card icons; legacy 144x64 card art cannot be mixed');
+ }else if(receipt.readyCardArt?.enabled===true){
+  throw Error('Official assets receipt has conflicting card artwork payload');
+ }
+ validateOfficialAssets({officialAssets:true,refinedReleaseMonsterArt,artFeatures:flags,
+  lightweight2d:receipt.experimentalProfile!==undefined,v25BattleChrome:receipt.experimentalBattleChrome!==undefined,
+  v25CardAssets:receipt.v25CardAssets,v25UiMasks:receipt.v25UiMasks,nativeCardArt:receipt.nativeCardArt});
+ if(!flags||Object.entries(officialAssetFlagsFor({refinedReleaseMonsterArt,cards:cardsEnabled})).some(([key,value])=>flags[key]!==value))throw Error('Official assets receipt has different artwork flags');
  return true;
 }

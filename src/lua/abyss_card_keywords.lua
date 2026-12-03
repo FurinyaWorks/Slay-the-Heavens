@@ -5,7 +5,10 @@ local traits={
     {'ethereal','虚无','回合结束时若仍在手中，将被消耗。'},
     {'innate','先天','战斗开始时优先出现在起始手牌中。','固有'},
     {'selfRetain','保留','回合结束时不弃掉这张牌。'},
+    {'scry','占卜','查看抽牌堆顶指定数量的牌，可以弃掉其中任意张。'},
 }
+local indirectScryCards={nirvana=true,weave=true,foresight=true}
+local focusCards={defragment=true,consume=true,reprogram=true,hyperbeam=true}
 local function addTip(results,text,name,body,alias)
     local first,last=text:find(name,1,true)
     if not first and alias then first,last=text:find(alias,1,true) end
@@ -17,6 +20,7 @@ local function effectKeywords(effects,ids)
         if effect.status then ids[effect.status]=true end
         if effect.kind then ids[effect.kind]=true end
         if effect.op=='gainDevotion' then ids.devotion=true end
+        if effect.op=='scry' then ids.scry=true end
         if effect.op=='exhaustRandom' or effect.mode=='exhaust_random' or effect.mode=='exhaust_choose' then ids.exhaust=true end
         if effect["then"] then effectKeywords(effect["then"],ids) end
     end
@@ -37,6 +41,13 @@ function M.cardTips(statuses,definition,upgraded,text)
     local ids={}
     for _,id in ipairs(commonKeywords)do ids[id]=true end
     effectKeywords(definition.effects or {},ids)
+    if indirectScryCards[definition.id] then ids.scry=true end
+    if focusCards[definition.id] then ids.focus=true end
+    if definition.id=='biased_cognition' then ids.focus,ids.bias=true,true end
+    if definition.id=='equilibrium' then
+        ids.ethereal=true
+        addTip(matches,text,'保留','回合结束时将所有非虚无手牌留在手中。')
+    end
     traitTips(matches,text,definition,ids)
     if definition.cost==-2 then
         local alias=text:find('无法打出',1,true) and '无法打出' or '不可打出'

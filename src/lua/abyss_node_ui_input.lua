@@ -139,6 +139,13 @@ function M.install(ctx)
 
     local function bindControl(key)
         local name = key
+        local chest = name=='treasureView/chest'
+        local function closedBossChest()
+            local run=ctx.self.run
+            local flow=run and run.nodeFlow
+            if flow and flow.roomKind=='boss_treasure' and flow.chest and not flow.chest.opened then return flow end
+        end
+        local shopPotion = name:match('^shopView/potion%d+$')
         local box = ctx.path(name)
         local hit = box:GetChild("hit")
         ctx.actionInputs[name] = {box=box,hit=hit}
@@ -168,7 +175,9 @@ function M.install(ctx)
                 return false, "swiped"
             end
             local function releasedActionOwned()
-                if input and (input.observed or ctx.shopPointerOpened and name:match('^shopView/')) then
+                local observed=input and input.observed
+                if input and (observed and (not chest or observed==closedBossChest())
+                    or ctx.shopPointerOpened and name:match('^shopView/')) then
                     local gesture = input.released
                     local touch = event and event.touchId
                     -- Click follows Up. Keep its original action until consumption, not
@@ -245,7 +254,9 @@ function M.install(ctx)
                         local gesture = {touch=event and event.touchId, action=visibleAction()}
                         input.active[touchKey(event)] = gesture
                         if not available() or ctx.buttonPress then
-                            if gesture.action and gesture.action.observe then gesture.action = nil end
+                            local action = gesture.action
+                            local inspect = shopPotion and action and action.poor and not ctx.buttonPress
+                            if action and action.observe and not inspect then gesture.action = nil end
                             return
                         end
                         ctx.buttonPress = {box=box,touch=event and event.touchId}
@@ -279,7 +290,36 @@ function M.install(ctx)
 
             end
         end
-        bindFramedInput()
+        local function bindChestInput()
+            local cursor=ctx.cursor
+            if not cursor or not cursor.CursorDown or not cursor.CursorUp then return end
+            input={active={},box=box}
+            -- NodeUI clears active and released presses when the modal covers this page.
+            ctx.buttonInputs[box]=input
+            ctx.listen(hit,cursor.CursorDown,function(event)
+                local flow=closedBossChest()
+                if not flow then return end
+                input.observed,input.released=flow,nil
+                local gesture={touch=event and event.touchId}
+                input.active[touchKey(event)]=gesture
+                local action=ctx.self.actions[name]
+                if action and action.enabled and ctx.current() and not Pointer.blocked(ctx.options)
+                    and ctx.observeAction(action) then gesture.action=action end
+            end)
+            ctx.listen(hit,cursor.CursorUp,function(event)
+                local touch=touchKey(event)
+                local gesture=input.active[touch]
+                input.active[touch]=nil
+                if gesture then input.released=gesture end
+            end)
+            local function cancel(event)
+                input.active[touchKey(event)]=nil
+                clearInspectedRelease(input,event)
+            end
+            if cursor.CursorExit then ctx.listen(hit,cursor.CursorExit,cancel) end
+            if cursor.CursorEndDrag then ctx.listen(hit,cursor.CursorEndDrag,cancel) end
+        end
+        if chest then bindChestInput() else bindFramedInput() end
         local function bindRoomGestures()
             if ctx.self.swipeEnabled and ctx.rows[name] then
                 local row = ctx.rows[name]
@@ -288,7 +328,7 @@ function M.install(ctx)
                 if ctx.cursor.CursorEndDrag then ctx.listen(hit, ctx.cursor.CursorEndDrag, ctx.swipeUp) end
             end
             local function bindRoomHover()
-                if name:match('^shopView/card%d+$') or name:match('^shopView/relic%d+$') or name:match('^shopView/potion%d+$') then
+                if name:match('^shopView/card%d+$') or name:match('^shopView/relic%d+$') or shopPotion then
                     if ctx.cursor and ctx.cursor.CursorEnter then ctx.listen(hit,ctx.cursor.CursorEnter,function()ctx.shopSelection:enter(name)end) end
                     if ctx.cursor and ctx.cursor.CursorExit then ctx.listen(hit,ctx.cursor.CursorExit,function()ctx.shopSelection:exit(name)end) end
                 end

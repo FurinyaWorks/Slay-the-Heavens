@@ -2,6 +2,7 @@ local Materials=require('abyss_title_material')
 local M={}
 local specs={
     {'AbyssNodeShopRoom','shopRoom'},{'AbyssNodeShopCloth','shopView','v25ShopCloth'},
+    {'AbyssNodeCampScene','campView','v25CampScene'},
     {'AbyssNodeNeowFigure','eventView','neowFigure'},{'AbyssNodeTreasureField','treasureView','v25TreasureField'},
     {'AbyssNodeTreasureClosed','treasureView','closed'},{'AbyssNodeTreasureOpen','treasureView','open'},
     {'AbyssNodeTreasurePaper','treasureView','v25RewardPaper'},
@@ -27,8 +28,11 @@ function M.new(root,port)
             end
         end
     end
-    function scenery.clear(_)
-        for _,slot in ipairs(slots)do assert(slot.owner:release(),'room scenery retirement failed') end
+    function scenery.clear(_,bestEffort)
+        for _,slot in ipairs(slots)do
+            if bestEffort then pcall(slot.owner.release,slot.owner)
+            else assert(slot.owner:release(),'room scenery retirement failed') end
+        end
     end
     return scenery
 end

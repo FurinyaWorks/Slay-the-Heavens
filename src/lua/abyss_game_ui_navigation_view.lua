@@ -76,16 +76,26 @@ local function compact(menu,routeEnabled,mainEnabled)
         c:SetSizeDelta(R.panel[3]-inset,R.panel[4]-gap-inset)
     end
 end
+local function qualityStatusText(quality)
+    if not quality then return '' end
+    if quality.switching then return '正在切换画质…' end
+    if quality.pending then return '操作结束后应用画质' end
+    if quality.lastError then
+        return quality.current and '画质切换失败，已保持原档位' or '画质切换失败，当前未生效'
+    end
+    if not quality.current then return '画质未生效' end
+    return ''
+end
 local function paintQuality(self,menu)
     local quality=self.visualQuality
     local picker=menu:GetChild('qualityPreference')
     if not picker then return end
     picker:SetVisible(quality~=nil)
     local status=menu:GetChild('qualityStatus')
-    status.text=quality and quality.pending and '操作结束后应用画质' or ''
+    status.text=qualityStatusText(quality)
     status:SetVisible(status.text~='')
     if not quality or not menu.visible then return end
-    local tier=quality.current or 'A'
+    local tier=not quality.switching and quality.current or nil
     for _,name in ipairs({'A','B','C'})do
         local art=picker:GetChild(name):GetChild('art')
         art:GetChild('selected'):SetVisible(tier==name)
@@ -116,8 +126,8 @@ local function showQuality(menu,minimal,quality)
     local button=menu:GetChild('qualityPreference')
     if not button then return end
     local status=menu:GetChild('qualityStatus')
-    button:SetVisible(not not quality)
-    if not quality or not menu.visible then
+    button:SetVisible(not not (quality and type(quality.label)=='function'))
+    if not quality or not menu.visible or type(quality.label)~='function' then
         if status then status:SetVisible(false) end
         return
     end

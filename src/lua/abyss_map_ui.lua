@@ -307,6 +307,22 @@ function M.new(root, map, onChoose, clickEvent, options)
         for _,node in ipairs(v.nodes)do node.available=enabled[node.id]==true end
         return v
     end
+    local function portalBossFloor(owner, chapter)
+        if not owner or not chapter or owner.floor >= chapter.camp then return nil end
+        local nodes = available(owner)
+        if #nodes == 1 and nodes[1].type == 'boss' then return nodes[1].floor end
+    end
+    local function portalBossNode(current, chapter)
+        if not current or not chapter or current.floor >= chapter.camp then return nil end
+        local found
+        for _, node in ipairs(current.nodes) do
+            if node.available then
+                if found or node.type ~= 'boss' then return nil end
+                found = node
+            end
+        end
+        return found
+    end
     local function inputCovered()return options.inputCovered and options.inputCovered()end
     local colour = options.color or Color
     local imageSource = options.imageSource or (Enum and Enum.ImageSource.StaticReference)
@@ -322,7 +338,8 @@ function M.new(root, map, onChoose, clickEvent, options)
     local self = { root = root, map = map, visible = map ~= nil, navigationEnabled = view and atStart(view) or false,
         scroll = 0, slots = {}, time = 0, breathing = {}, roomFx = {}, stage = stage, panel = panel,
         embedded = embedded, scale = 1, chapter = initialChapter, observedMap = map, observedContext = view,
-        observedNodeId = view and view.currentNodeId, observedFloor = view and view.floor }
+        observedNodeId = view and view.currentNodeId, observedFloor = view and view.floor,
+        observedPortal = map and (portalBossFloor(map, initialChapter) ~= nil) or false }
     local function currentBossName()
         return options.bossName and options.bossName(self.map)
     end
@@ -420,7 +437,9 @@ function M.new(root, map, onChoose, clickEvent, options)
         self:cancelReturnReveal()
         self.observedNodeId, self.observedFloor = current.currentNodeId, current.floor
         self.navigationEnabled, self.time = atStart(current), 0
-        self.scroll = clamp(floorY(self.chapter, current.floor, bossLift()) - Layout.focusY, 0, scrollLimit(self.chapter))
+        local portalFloor = portalBossFloor(self.map, self.chapter)
+        self.observedPortal = portalFloor ~= nil
+        self.scroll = clamp(floorY(self.chapter, portalFloor or current.floor, bossLift()) - Layout.focusY, 0, scrollLimit(self.chapter))
         return true
     end
     local function paintRouteDashes(control, firstDash, sourceId, targetId, route, width, ink, active)
@@ -502,7 +521,7 @@ function M.new(root, map, onChoose, clickEvent, options)
             (current.floor == chapter.boss and (self.navigationEnabled
                 and (chapter.terminal == 'boss_treasure' and "首领奖励已处理 · 即将前往宝箱" or "首领奖励已处理 · 请前往终点")
                 or "已抵达首领 · 请完成首领战斗与奖励") or
-            (self.navigationEnabled and "" or "请先完成当前节点")
+            (self.navigationEnabled and (portalBossNode(current, chapter) and "秘密传送门已开启 · 请直接前往本幕首领" or "") or "请先完成当前节点")
             ))
     end
     local function paintMapHeader(current, chapter, active)
@@ -553,7 +572,7 @@ function M.new(root, map, onChoose, clickEvent, options)
     end
     local function finishVisibleRoom(i, node, fx, icon, fit, size, active)
         M.paintRoom(fx, active); if not active() then return false end
-        icon:SetAnchoredPosition(0,node.hasEmeraldKey and Theme.layout.map.emeraldIconY or 0)
+        icon:SetAnchoredPosition(0,node.hasEmeraldKey and Theme.layout.map.emeraldIconY or 0); if not active() then return false end
         child(fx.box,'emeraldLabel'):SetVisible(node.hasEmeraldKey==true); if not active() then return false end
         local hit = child(fx.box, "hit")
         local hitVisible=boss.placeHit(hit,fx,fit,size); if not active() then return false end
@@ -565,8 +584,8 @@ function M.new(root, map, onChoose, clickEvent, options)
         return true
     end
     local function paintVisibleRoom(i, node, fx, floor, bossName, fit, active)
-        local box, state, size = fx.box, fx.state, fx.size
-        box:SetAnchoredPosition(fx.x, fx.y); box:SetSizeDelta(size, size); box.localScaleX, box.localScaleY = 1, 1
+        local box, state, size = fx.box, fx.state, fx.size; box:SetAnchoredPosition(fx.x, fx.y); if not active() then return false end
+        box:SetSizeDelta(size, size); if not active() then return false end; box.localScaleY = 1; if not active() then return false end; box.localScaleX = 1
         local icon = child(box, "icon")
         if state ~= "available" then fx.alpha = 1 end
         if not active() or not paintRoomRing(box,state,fx,fit,active) then return false end
@@ -744,7 +763,9 @@ function M.new(root, map, onChoose, clickEvent, options)
         local epoch, ownerMap, current = renderEpoch, self.map, entryContext(self.map)
         observeMap(current)
         if not sameState(epoch, ownerMap) then return false, self.map and "map_hidden" or "map_unbound" end
-        local floor = self.chapter.terminal == 'boss_treasure' and math.min(current.floor, self.chapter.boss) or current.floor
+        local portalFloor = portalBossFloor(self.map, self.chapter)
+        self.observedPortal = portalFloor ~= nil
+        local floor = portalFloor or (self.chapter.terminal == 'boss_treasure' and math.min(current.floor, self.chapter.boss) or current.floor)
         local target = floorY(self.chapter,floor,bossLift()) - Layout.focusY
         if animated then return animateScrollTo(target) end
         return self:setScroll(target, deferRender)
@@ -763,11 +784,17 @@ function M.new(root, map, onChoose, clickEvent, options)
         local current = entryContext(self.map)
         observeMap(current); if not sameState(epoch, ownerMap) then return end
         self.observedNodeId, self.observedFloor = current.currentNodeId, current.floor
-        self.navigationEnabled = enabled self:render()
+        self.navigationEnabled = enabled
+        if enabled and portalBossFloor(self.map, self.chapter) and not self.observedPortal then
+            self:focusCurrent(false)
+            return
+        end
+        self:render()
     end
     local function atPaintedPosition()
         return self.map==self.observedMap and sameContext(self.map,self.observedContext)
             and self.map.floor==self.observedFloor and self.map.currentNodeId==self.observedNodeId
+            and (portalBossFloor(self.map, self.chapter) ~= nil) == self.observedPortal
     end
     function self.setVisible(_, visible, retainPage, retainPosition, renderByHost)
         assert(type(visible) == "boolean", "map visibility must be boolean")
@@ -785,7 +812,7 @@ function M.new(root, map, onChoose, clickEvent, options)
     function self.retireMap(_)
         renderEpoch = renderEpoch + 1
         self.map,self.observedMap,self.observedContext=nil,nil,nil
-        self.observedNodeId,self.observedFloor,self.entryError=nil,nil,nil
+        self.observedNodeId,self.observedFloor,self.entryError,self.observedPortal=nil,nil,nil,false
         self.navigationEnabled,self.slots,self.breathing,self.activeFx=false,{},{},{}
         self:setVisible(false)
     end

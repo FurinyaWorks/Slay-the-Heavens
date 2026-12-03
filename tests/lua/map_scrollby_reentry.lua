@@ -396,12 +396,16 @@ case('normal visible scrolling, modal backdrop retention, and reopen after close
     assert(Map.view(h2.map).floor == 1)
 end)
 
+local positionHost, positionRoot, positionPanel
 case('closeExit from route positioning prevents the stale route size write', function()
-    local h, _, mapPanel = openBattleRoutePreview()
+    positionHost, positionRoot, positionPanel = openBattleRoutePreview()
+    local h, mapPanel = positionHost, positionPanel
     local closed, stale = false, 0
+    local original = {}
     for i = 1, Layout.maxEdges do
         local edge = F.mapControl(mapPanel, 'edge' .. i)
         local position, size = edge.SetAnchoredPosition, edge.SetSizeDelta
+        original[edge] = {position, size}
         edge.SetAnchoredPosition = function(self, x, y)
             position(self, x, y)
             if not closed and h.routeOpen then
@@ -417,6 +421,123 @@ case('closeExit from route positioning prevents the stale route size write', fun
     h.mapUI:scrollBy(120)
     assert(closed and not h.routeOpen and not h.mapUI.visible and not mapPanel.visible)
     assert(stale == 0, 'stale route size writes after closeExit: ' .. stale)
+    for edge, methods in pairs(original) do
+        edge.SetAnchoredPosition, edge.SetSizeDelta = methods[1], methods[2]
+    end
+end)
+
+-- Reuse the route test's Host to stay within the Lua runner's default heap budget.
+case('first room setters stop stale geometry after closeExit and reopen', function()
+    local h, r, mapPanel = positionHost, positionRoot, positionPanel
+    local mapUI = h.mapUI
+    assert(h:openMenu() and tap(hit(r, 'runMenu', 'map'), 2) and h.routeOpen)
+
+    local first, observed, trigger, touchId, before, stale
+    local inCallback, reopened
+    local function record(kind)
+        if not first or inCallback or not before then return end
+        local counts = reopened and stale or before
+        if counts[kind] then counts[kind] = counts[kind] + 1 end
+        if kind ~= trigger or reopened then return end
+
+        inCallback = true
+        assert(mapUI.scroll == 120)
+        assert(h:closeExit() and not h.routeOpen and not mapUI.visible and not mapPanel.visible)
+        assert(h:openMenu() and tap(hit(r, 'runMenu', 'map'), touchId) and h.routeOpen)
+        assert(mapUI:setScroll(480) and mapUI.scroll == 480)
+        inCallback, reopened = false, true
+    end
+
+    local function observeGeometry(box)
+        local icon, label = box:GetChild('icon'), box:GetChild('emeraldLabel')
+        local anchor, visible = icon.SetAnchoredPosition, label.SetVisible
+        icon.SetAnchoredPosition = function(self, ...)
+            local result = anchor(self, ...)
+            record('iconAnchor')
+            return result
+        end
+        label.SetVisible = function(self, ...)
+            local result = visible(self, ...)
+            record('label')
+            return result
+        end
+
+        local size = box.SetSizeDelta
+        box.SetSizeDelta = function(self, ...)
+            local result = size(self, ...)
+            record('size')
+            return result
+        end
+
+        -- Virtual fields let the Host fixture observe even same-value assignments.
+        local native, proxy = getmetatable(box), {}
+        for key, value in pairs(native) do proxy[key] = value end
+        local scale = { localScaleX = box.localScaleX, localScaleY = box.localScaleY }
+        rawset(box, 'localScaleX', nil)
+        rawset(box, 'localScaleY', nil)
+        proxy.__index = function(self, key)
+            if key == 'localScaleX' or key == 'localScaleY' then return scale[key] end
+            return native.__index(self, key)
+        end
+        proxy.__newindex = function(self, key, value)
+            if key ~= 'localScaleX' and key ~= 'localScaleY' then
+                return native.__newindex(self, key, value)
+            end
+            scale[key] = value
+            record(key)
+        end
+        setmetatable(box, proxy)
+    end
+
+    for i = 1, Layout.maxNodes do
+        local box = F.mapControl(mapPanel, 'node' .. i)
+        local position = box.SetAnchoredPosition
+        box.SetAnchoredPosition = function(self, x, y)
+            position(self, x, y)
+            if first or not before then return end
+            first = self
+            if observed then
+                assert(self == observed, 'all trials must use the same first room')
+            else
+                observed = self
+                observeGeometry(self)
+            end
+            record('position')
+        end
+    end
+
+    local function geometry(counts)
+        return ('%d/%d/%d'):format(counts.size, counts.localScaleX, counts.localScaleY)
+    end
+
+    local failures = {}
+    for index, kind in ipairs({'normal', 'position', 'size', 'localScaleY', 'localScaleX', 'iconAnchor'}) do
+        before = nil
+        assert(mapUI:setScroll(0) and mapUI.scroll == 0)
+        trigger, touchId, first, reopened = kind, index + 2, nil, false
+        before = {size=0, localScaleX=0, localScaleY=0, label=0}
+        stale = {size=0, localScaleX=0, localScaleY=0, label=0}
+        assert(mapUI:scrollBy(120))
+        local reentry = kind ~= 'normal'
+        assert(first and h.routeOpen and mapUI.visible and mapPanel.visible and reopened == reentry)
+        assert(mapUI.scroll == (reentry and 480 or 120))
+        local writes, staleWrites = geometry(before), geometry(stale)
+        print(('MAP_ROOM_SETTERS %s before=%s stale=%s scroll=%d'):format(kind, writes, staleWrites, mapUI.scroll))
+        print(('MAP_ROOM_LABEL %s before=%d stale=%d'):format(kind, before.label, stale.label))
+        if stale.label ~= 0 then failures[#failures+1] = kind .. ' label=' .. stale.label end
+        if kind == 'normal' then
+            assert(before.label == 1, 'normal first room must write the label once')
+            assert(writes == '1/1/1', 'normal first room geometry writes: ' .. writes)
+        elseif kind == 'iconAnchor' then
+            assert(writes == '1/1/1' and before.label == 0, 'icon must anchor after room geometry and before label')
+        elseif kind == 'localScaleY' then
+            assert(before.localScaleY == 1 and before.localScaleX == 0, 'scale X must follow scale Y')
+        elseif kind == 'localScaleX' then
+            assert(before.localScaleX == 1 and before.localScaleY == 1, 'scale Y must precede scale X reentry')
+        end
+        if staleWrites ~= '0/0/0' then failures[#failures+1] = kind .. '=' .. staleWrites end
+    end
+    assert(#failures == 0, 'stale first room geometry writes after reopen: ' .. table.concat(failures, ', '))
 end)
 
 print('MAP_SCROLLBY_REENTRY_PASS ' .. cases)

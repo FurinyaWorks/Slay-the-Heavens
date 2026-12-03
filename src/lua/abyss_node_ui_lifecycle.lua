@@ -21,14 +21,18 @@ local reasons = {
 }
 -- Keep legacy Act1 pointer ownership unchanged; only the new state machines join.
 local addedStaged={dead_adventurer=true,designer=true,face_trader=true,knowing_skull=true,nloth=true}
-local function stagedEvent(id)return addedStaged[id] or id=='match_game' or id=='neow' or id=='mysterious_sphere' or id=='mind_bloom' or Act2Events.ids[id]end
+local function stagedEvent(id)return addedStaged[id] or id=='match_game' or id=='neow' or id=='mysterious_sphere' or id=='mind_bloom' or id=='secret_portal' or Act2Events.ids[id]end
 local M = {}
 
 -- Installs the lifecycle responsibility on one node UI instance.
 function M.install(ctx)
+    local function clearScenery(bestEffort)
+        if ctx.scenery and ctx.root.alive~=false then ctx.scenery:clear(bestEffort) end
+    end
+
     local function clearMaterials()
         if ctx.materials then ctx.materials:clear() end
-        if ctx.scenery and ctx.root.alive~=false then ctx.scenery:clear() end
+        clearScenery()
     end
 
     function ctx.self:onEngineDestroy()
@@ -47,7 +51,8 @@ function M.install(ctx)
         ctx.campUI:onEngineDestroy()
         ctx.roomMotion.active,self.presentationBusy=nil,nil
         ctx.retireShop()
-        if ctx.materials or ctx.scenery then pcall(clearMaterials) end
+        if ctx.materials then pcall(ctx.materials.clear,ctx.materials,true) end
+        pcall(clearScenery,true)
         ctx.materials,ctx.scenery,ctx.materialFaces=nil,nil,{}
     end
 
@@ -117,8 +122,8 @@ function M.install(ctx)
         if ctx.options.enhancedRooms or remount or stagedVisibleEvent(node) or node.type == 'shop' then self:render() end
     end
 
-    local function hidePage(retainPage)
-        if not ctx.resetButtons() then return false end
+    local function hidePage(retainPage,onlyActive)
+        if not ctx.resetButtons(onlyActive) then return false end
         ctx.shopSelection:clear();ctx.roomMotion:cancel();ctx.cancelShop(false)
         if not retainPage then
             ctx.invalidateShopVisuals()
@@ -129,11 +134,14 @@ function M.install(ctx)
         return ctx.nativeAlive()
     end
 
-    function ctx.self:setVisible(value,retainPage,renderByHost)
+    function ctx.self:setVisible(value,retainPage,renderByHost,skipHiddenButtonPaint)
         assert(type(value) == "boolean", "node visibility must be boolean")
         if not ctx.nativeAlive() then self:onEngineDestroy();return false,'panel_hidden' end
         if value and not self.run then return false, "node_unbound" end
-        if not value and not hidePage(retainPage) then return false,'panel_hidden' end
+        if not value then
+            local onlyActive = skipHiddenButtonPaint and not retainPage and self.visible == false and ctx.root.visible == false
+            if not hidePage(retainPage,onlyActive) then return false,'panel_hidden' end
+        end
         local wasVisible = self.visible
         if not value then self.pendingGeneration=(self.pendingGeneration or 0)+1 end
         -- Retaining the covered page must never keep its input controller live.
@@ -299,8 +307,21 @@ function M.install(ctx)
         local entry = self.actions[key] or ctx.campUI:action(key)
         if not entry then return false, "unavailable_action" end
         if not entry.enabled then
+            local potion, epoch
+            if entry.poor and entry.observe and key:match('^shopView/potion%d+$') then
+                if not ctx.observeAction(entry) then return false, 'stale_action' end
+                potion = ctx.shopSelection:beginReadOnlyPotion(key)
+                if not potion then return false, 'stale_action' end
+                epoch = ctx.shopEpoch
+            end
             if entry.poor then ctx.merchant:react("poor") end
-            if entry.reason then self.notice, self.failed = entry.reason, true self:render() end
+            if entry.reason then
+                self.notice, self.failed = entry.reason, true
+                self:render()
+                if potion and ctx.shopEpoch == epoch and ctx.nativeAlive() then
+                    ctx.shopSelection:previewUnaffordablePotion(potion)
+                end
+            end
             return false, "unavailable_action"
         end
         return entry.handler()

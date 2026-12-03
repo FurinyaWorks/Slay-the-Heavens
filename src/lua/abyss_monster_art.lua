@@ -89,9 +89,23 @@ local function replayPose(state,box,colour)
  if pose then M.pose(box,pose.x,pose.y,pose.sx,pose.sy,pose.tone,pose.alpha)
  else M.pose(box,0,0,1,1,{r=colour.r,g=colour.g,b=colour.b},1)end
 end
+local function actorForm(actor,data)
+ if not actor then return nil end
+ local id=actor.definitionId
+ if id=='guardian' then return actor.aiPhase=='defense' and 'defense' or 'offense' end
+ if id=='awakened_one' then
+  if actor.halfDead then return 'half_dead' end
+  return actor.awakenedForm==2 and 'form2' or 'form1'
+ end
+ if id=='darkling' then return actor.halfDead and 'half_dead' or 'alive' end
+ if id=='byrd' then return ByrdTrial.isGrounded(actor,data) and 'grounded' or 'airborne' end
+ if id=='lagavulin' then return actor.asleep and 'asleep' or 'awake' end
+ return nil
+end
 local function assetFor(data,actor)
  local definitionId=actor.definitionId
- local identity=data.bindings and data.bindings[definitionId]
+ local form=actorForm(actor,data)
+ local identity=data.bindings and ((form and data.bindings[definitionId..'_'..form]) or data.bindings[definitionId])
  local legacy=data.asset
  local asset=data.assets and data.assets[identity] or (legacy and definitionId==legacy.enemyId and legacy)
  if asset and ByrdTrial.isGrounded(actor,data)then return ByrdTrial.art(asset)end
@@ -114,7 +128,7 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
   self.engineDestroyed=true
   local owner=actorBox or self.box
   if owner then bindings[owner]=nil;owners[owner]=nil end
-  self.box,self.asset,self.actorId,self.selectedAsset,self.poseState=nil,nil,nil,nil,nil
+  self.box,self.asset,self.actorId,self.actorForm,self.selectedAsset,self.poseState=nil,nil,nil,nil,nil,nil
   self.aimOpacity=nil
   clearTintCache(self)
   self.root,self.samples,self.sampleScale=nil,nil,nil
@@ -131,21 +145,21 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
   end
   CardDisplay.clearNativeArt(self.host)
   self.root:SetVisible(false)
-  self.box,self.asset,self.actorId,self.selectedAsset=nil,nil,nil,nil
+  self.box,self.asset,self.actorId,self.actorForm,self.selectedAsset=nil,nil,nil,nil,nil
   self.samples,self.sampleScale=nil,nil
  end
  function view:select(rows)
   assert(not self.engineDestroyed,'monster art engine destroyed')
-  local wanted,wantedId,wantedAsset
+  local wanted,wantedId,wantedAsset,wantedForm
   if self.root and self.data.enabled and self.platform.nativeMonsterArtEnabled~=false then
    for slot,entry in ipairs(rows)do
     local asset=assetFor(self.data,entry.actor)
-    if asset and (not poolIndex or slot==poolIndex)then wanted,wantedId,wantedAsset=actorBox or stage:GetChild('enemy'..slot),entry.id,asset;break end
+    if asset and (not poolIndex or slot==poolIndex)then wanted,wantedId,wantedAsset,wantedForm=actorBox or stage:GetChild('enemy'..slot),entry.id,asset,actorForm(entry.actor,self.data);break end
    end
   end
-  if wanted~=self.box or wantedId~=self.actorId or wantedAsset~=self.selectedAsset then
+  if wanted~=self.box or wantedId~=self.actorId or wantedAsset~=self.selectedAsset or wantedForm~=self.actorForm then
    self:clear()
-   self.box,self.actorId=wanted,wantedId
+   self.box,self.actorId,self.actorForm=wanted,wantedId,wantedForm
    retainByrdSamplePool(self,wantedAsset)
   end
   self.selectedAsset=wantedAsset
@@ -159,7 +173,7 @@ local function newPool(stage,platform,data,poolIndex,actorBox)
   if box~=self.box then return useFallback(self,box,colour) end
   self.asset=self.selectedAsset or self.data.asset
   local fallback=box:GetChild('portrait')
-  local ok=CardDisplay.writeNativeArt(self.host,{id=self.asset.enemyId},self.asset,self.platform,fallback)
+  local ok=CardDisplay.writeNativeArt(self.host,{id=self.asset.cardId or self.asset.enemyId},self.asset,self.platform,fallback)
   if not ok then bindings[box]=nil;clearTintCache(self);self.root:SetVisible(false);return useFallback(self,box,colour) end
   self.x,self.y=actorBox and 0 or x,actorBox and 0 or y
   local pool=self.samples or self.root:GetChild('monsterSamples')

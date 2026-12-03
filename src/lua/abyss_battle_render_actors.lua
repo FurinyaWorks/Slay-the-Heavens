@@ -113,17 +113,26 @@ local function paintEnemyHealthTarget(box,enemy,geometry)
         hpHit:SetVisible(Actors.isPresent(enemy))
     end
 end
-local function hideEscapingHud(owner,box,id)
-    if not owner.feedback.escaping[id] then return end
+local exitingHudParts={'hit','hpBorder','hpTrack','hpGhost','hpFill','hp','blockEdge','blockIcon','block','name','statusRow','intentIcon','intentBadge','intentExtra','intent','intentHit','damagePreview'}
+local function hideExitingHud(host,box)
     local hp=box:GetChild('hpHit')
     if hp then hp:SetVisible(false) end
-    for _,name in ipairs({'hpBorder','hpTrack','hpGhost','hpFill','hp','blockEdge','blockIcon','block','name','statusRow','intentIcon','intentBadge','intentExtra','intent','intentHit'})do
+    if host and host.paintTargets then host.paintTargets(box,false) end
+    for _,name in ipairs(exitingHudParts)do
         local control=box:GetChild(name)
         intentVisibilities[control]=nil
         local ok,why=pcall(control.SetVisible,control,false)
         intentVisibilities[control]=nil
         if not ok then error(why,0) end
     end
+end
+local function hideEscapingHud(owner,host,box,id)
+    if not owner.feedback.escaping[id] then return end
+    hideExitingHud(host,box)
+end
+local function hideDyingHud(owner,host,box,id)
+    if not owner.feedback.dying[id] then return end
+    hideExitingHud(host,box)
 end
 
 local function paintTargetTone(host,tint,box,enemy,x,y,portrait,dim)
@@ -300,31 +309,39 @@ function M.install(owner, ownership, host, dependencies)
             enemyIntentAllowed(enemy,frame.battle),host.monsterIntentParticles:alpha(enemy.id))
         host.monsterIntentParticles:paint(box,enemy.id,geometry,enemyIntentAllowed(enemy,frame.battle))
     end
+    local function liveEnemyById(battle,id)
+        for index,unit in ipairs(battle and battle.enemies or {})do
+            if unit.id==id then return unit,index end
+        end
+    end
     local function updateEnemyIntents(dt)
         local battle=owner.displayBattle or owner.run and owner.run.combat
         if not battle or not owner.active then return end
         -- The surface manager owns live handles. Feedback rows may still include
         -- a death whose independently clocked surface has already retired.
         for _,entry in ipairs(owner.feedback.enemyRows or {})do
-            local actor=entry.actor
+            local actor,index=liveEnemyById(battle,entry.id)
+            if not actor then actor,index=entry.actor,entry.index end
             local box=host.monsterSurfaces:find(entry.id)
             if box then
-            local face=enemyIntentFace({battle=battle,enemyPlayback=owner.feedback.busy},actor,entry.index)
-            local g=enemyGeometry(actor)
-            local dying,escaping=owner.feedback.dying[entry.id],owner.feedback.escaping[entry.id]
-            host.monsterIntentParticles:update(entry.id,dt,face,g,dying,escaping)
-            renderEnemyIntent(box,face,g.portrait,g,enemyIntentAllowed(actor,battle),
-                host.monsterIntentParticles:alpha(entry.id))
-            host.monsterIntentParticles:paint(box,entry.id,g,enemyIntentAllowed(actor,battle) and face.sourceEnum~='NONE')
+                if battle.enemies[index]==actor and host.monsterIntentParticles.states[entry.id] then
+                    local face=enemyIntentFace({battle=battle,enemyPlayback=owner.feedback.busy},actor,index)
+                    local g=enemyGeometry(actor)
+                    local dying,escaping=owner.feedback.dying[entry.id],owner.feedback.escaping[entry.id]
+                    host.monsterIntentParticles:update(entry.id,dt,face,g,dying,escaping)
+                    renderEnemyIntent(box,face,g.portrait,g,enemyIntentAllowed(actor,battle),
+                        host.monsterIntentParticles:alpha(entry.id))
+                    host.monsterIntentParticles:paint(box,entry.id,g,enemyIntentAllowed(actor,battle) and face.sourceEnum~='NONE')
+                end
             else
                 assert(not Actors.isPresent(actor),'active monster intent surface missing: '..entry.id)
             end
         end
     end
-    local function nameBlocked(actor)
+    local function nameBlocked(actor,battle)
         if owner.feedback.dying[actor.id] or owner.feedback.escaping[actor.id] then return true end
         if not owner.gesture then return false end
-        local battle=owner.run and owner.run.combat
+        battle=battle or owner.run and owner.run.combat
         for _,card in ipairs(battle and battle.hand or {})do
             if card.uid==owner.selected then return not needsTarget(battle,card)end
         end
@@ -332,18 +349,20 @@ function M.install(owner, ownership, host, dependencies)
     end
     local function updateEnemyNames(dt)
         local battle=owner.run and owner.run.combat
+        local viewBattle=owner.displayBattle or battle
         if ownership.nameBattle~=battle or not ownership.nameStates then ownership.nameBattle=battle;ownership.nameStates={}end
         local x,y
         if host.platform.cursorPosition then x,y=dependencies.point({GetUIPos=host.platform.cursorPosition})end
         local wanted={}
         host.monsterSurfaces:each(function(box,_,entry)
-            local id,actor=entry.id,entry.actor;wanted[id]=true
+            local id=entry.id;wanted[id]=true
+            local actor=liveEnemyById(viewBattle,id) or entry.actor
             local state=ownership.nameStates[id] or {timer=0,alpha=0}
             ownership.nameStates[id]=state
             local g=enemyGeometry(actor)
             local hovered=x and y and EnemyView.contains(g,x,y)
             local offset
-            state.timer,state.alpha,offset=EnemyView.nameStep(state.timer,state.alpha,dt,hovered,nameBlocked(actor),1)
+            state.timer,state.alpha,offset=EnemyView.nameStep(state.timer,state.alpha,dt,hovered,nameBlocked(actor,viewBattle),1)
             local name=box:GetChild('name');showEnemyName(name,owner.active and offset~=nil and state.alpha>0)
             if offset then
                 name:SetAnchoredPosition(g.nameX-(box:GetChild('portrait').x or 0),g.nameY+offset*g.sourceScale)
@@ -389,7 +408,8 @@ function M.install(owner, ownership, host, dependencies)
         for _,entry in ipairs(rows)do
             local box=assert(host.monsterSurfaces:find(entry.id))
             renderEnemySlot(frame,box,entry,aim)
-            hideEscapingHud(owner,box,entry.id)
+            hideEscapingHud(owner,host,box,entry.id)
+            hideDyingHud(owner,host,box,entry.id)
             box:SetVisible(true)
         end
         updateEnemyNames(0)
@@ -467,13 +487,29 @@ function M.install(owner, ownership, host, dependencies)
             if accepted then potionCaptions[caption]={shown=shown,text=text} end
         end
     end
+    local function snapshotPotion(frame, index)
+        local inv = frame.battle and frame.battle.potionInventory
+        if not (owner.displayBattle and frame.battle == owner.displayBattle and inv) then return nil, false end
+        local id = inv[index]
+        if not id then return nil, true end
+        local cached = frame.potions[index]
+        if cached and cached.id == id then return cached, true end
+        for _, def in ipairs(owner.data.potions.potions) do
+            if def.id == id then
+                return {slot = index, id = id, name = def.name, targetPolicy = def.targetPolicy,
+                    needTarget = def.targetPolicy == 'enemy_one', effects = def.effects}, true
+            end
+        end
+        return {slot = index, id = id, name = id, effects = {}}, true
+    end
     local function renderPotions(frame)
         -- Fixed physical slots prevent a queued second click moving to another item.
         bindPotionSlots(frame)
         for i = 1, L.battlePotions.count do
             local visible = frame.fighting and i <= frame.potionCapacity
             dependencies.show("potion" .. i, visible)
-            local item = boundPotion(frame, i)
+            local item, fromSnapshot = snapshotPotion(frame, i)
+            if not fromSnapshot then item = boundPotion(frame, i) end
             dependencies.button("potion" .. i, visible and frame.active and item ~= nil, false,
                 item and potionText(item, frame.battle) or "空药水槽")
             dependencies.show("potionHelp" .. i, false)
