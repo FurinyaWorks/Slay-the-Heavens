@@ -1,0 +1,128 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {buildUI} from '../scripts/build-ui.mjs';
+import {buildLuaData,luaString,toLua} from '../scripts/build-lua-data.mjs';
+import {nativeAudioBuildArgs} from '../scripts/build-native-audio-game.mjs';
+import {bindOverlayPager,overlayPagerNames} from '../scripts/deck-ui-layout.mjs';
+import {runLua} from '../scripts/test-lua.mjs';
+
+const child=(node,name)=>(node.children??node.controls).find(control=>control.name===name);
+const count=node=>1+(node.children??[]).reduce((total,control)=>total+count(control),0);
+
+test('deck and relic pagers lease only passive native artwork on unchanged native receivers',t=>{
+  const generated=mkdtempSync(join(tmpdir(),'overlay-pager-art-'));
+  t.after(()=>rmSync(generated,{recursive:true,force:true}));
+  const {options}=nativeAudioBuildArgs(['base.gil','--work-key=offline-candidate']);
+  buildUI(generated,undefined,{...options,experimentalCharacters:false});
+  buildLuaData('data',join(generated,'abyss_data.lua'));
+  const layout=JSON.parse(readFileSync(join(generated,'game-ui.json'),'utf8'));
+  const templates=JSON.parse(readFileSync(join(generated,'game-ui-templates.json'),'utf8'));
+  const binding=bindOverlayPager(name=>{
+    const index=templates.findIndex(t=>t.name===name);
+    assert(overlayPagerNames.includes(name)&&index>=0);
+    assert.equal(count(templates[index]),15);
+    return {name,templateIndex:index+1,nodes:15};
+  });
+  for(const name of ['deckPanel','relicPanel']){
+    assert.equal(binding[name].length,8);
+    for(const {path} of binding[name]){
+      const stage=child(layout,'stage');
+      const receiver=path.slice(0,3).reduce(child,stage);
+      const shell=path.reduce(child,stage);
+      assert.equal(receiver.kind,'presetButton');
+      assert.equal(receiver.states[path[3]],path[3]);
+      assert.deepEqual(shell.children,[]);
+    }
+  }
+  const entry=join(generated,'overlay-pager-art.lua');
+  writeFileSync(entry,`
+package.path=${luaString(generated+'/?.lua;')}..package.path
+local F=dofile('tests/lua/support/game_ui_fixture.lua')
+local Grid=require('abyss_deck_grid')
+local Deck=require('abyss_deck_ui')
+local Relics=require('abyss_relic_view_ui')
+local stage=F.control({children=F.Layout}):GetChild('stage')
+local deckPanel,relicPanel=stage:GetChild('deckPanel'),stage:GetChild('relicPanel')
+local binding=${toLua(binding)}
+local live,created,peak=0,0,0
+local hold,fail,teardown,retired
+local function create(_,mount,name)
+    assert(#mount:GetChildren()==0,'duplicate active paint')
+    if fail then return end
+    local control=F.control(assert(F.Templates[name]),mount)
+    mount.children[name]=control
+    live,created=live+1,created+1;peak=math.max(peak,live)
+    if teardown then teardown() end
+    return control
+end
+local function destroy(control)
+    if retired then error('native destroy after engine retirement') end
+    if hold then return false end
+    control.parent.children[control.name]=nil
+    if control.alive then F.destroyControl(control);live=live-1 end
+    return true
+end
+local pager=Grid.newOverlayPager(stage,binding,create,destroy)
+local platform={overlayPager=pager,deckBrowser=F.deckBrowser(),imageSource='static',
+    color=function(r,g,b,a)return{r=r,g=g,b=b,a=a}end,
+    mobileRunHud={relicBar=F.Theme.officialAssets.battleRelicBar,hit=44},
+    keyEvents={KeyboardCraftspersonKey38Down='left',KeyboardCraftspersonKey39Down='right'},
+    cursorEvents={CursorDown='down',CursorUp='up'}}
+local deck=Deck.new(deckPanel,F.Presentation,'click',platform,function()return false end)
+local relics=Relics.new(relicPanel,stage:GetChild('relicBar'),'click',platform,function()return''end,function()end,function()end)
+local run=require('abyss_run').new(F.Data,42)
+while #run.deck<11 do
+    local item=F.Combat.copy(run.deck[1]);item.uid=100+#run.deck
+    run.deck[#run.deck+1]=item
+end
+run.relics={'burning_blood','frozen_eye'}
+local function settle()
+    for _=1,90 do deck:update(.016);if not deck.pendingGrid then break end end
+    assert(not deck.pendingGrid and not deck.prepareError,deck.prepareError)
+end
+local function look(panel,visible)
+    for _,group in ipairs(binding[panel])do
+        local mount=stage
+        for _,name in ipairs(group.path)do mount=assert(mount:GetChild(name))end
+        local children=mount:GetChildren()
+        assert(#children==(visible and 1 or 0),mount.name)
+        if visible then assert(children[1].name==group.parts[1].name)end
+    end
+end
+assert(live==0 and created==0)
+fail=true;assert(not deck:open(run) and live==0 and not deck.visible)
+fail=false;assert(deck:open(run) and live==8)
+settle();look('deckPanel',true);look('relicPanel',false)
+local deckButton=deckPanel:GetChild('next'):GetChild('hit')
+assert(deckButton.sizeDeltaX==200 and deckButton.sizeDeltaY==48)
+assert(deckPanel.keyListeners.right() and deck.pageIndex==2);settle()
+assert(deckPanel.keyListeners.left() and deck.pageIndex==1);settle()
+assert(not relics:open(run,1) and live==8 and created==8)
+hold=true;assert(deck:close() and live==8 and not deckButton.click())
+assert(not relics:open(run,1) and live==8 and created==8)
+hold=false;pager:service(.25);assert(live==0)
+assert(relics:open(run,1) and live==8 and created==16)
+look('deckPanel',false);look('relicPanel',true)
+local relicButton=relicPanel:GetChild('next'):GetChild('hit')
+assert(relicButton.sizeDeltaX==180 and relicButton.sizeDeltaY==84)
+assert(relicButton:GetChild('pressed'):GetChild('label').text=='下一页')
+local press={touchId=8}
+relicButton.listeners.down(press);relicButton.listeners.up(press)
+assert(relicButton.click(press) and relics.selectedIndex==2)
+assert(relics:close() and live==0 and not relicButton.click(press))
+assert(deck:open(run) and live==8 and deckPanel:GetChild('next'):GetChild('hit')==deckButton)
+assert(deck:close() and live==0 and peak==8)
+teardown=function()retired=true;pager:abandon();F.destroyControl(stage)end
+assert(not deck:open(run))
+pager:service(.25)
+assert(retired and pager:release())
+print('OVERLAY_PAGER_ART_PASS')
+`);
+  const result=runLua(entry);
+  assert.ifError(result.error);
+  assert.equal(result.status,0,result.stdout+result.stderr);
+  assert.match(result.stdout,/OVERLAY_PAGER_ART_PASS/);
+});

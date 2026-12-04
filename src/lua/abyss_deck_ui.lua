@@ -549,9 +549,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         self.savedPage,self.masterSort=nil,nil
         if pool then pool:release() end
     end
-    function self.releaseBrowser()
-        if pool then pool:release() end
-    end
+    function self.releaseBrowser() NativeGrid.releaseBrowser(platform,pool) end
     function self.onEngineDestroy()
         browsePreview.clear(self)
         if pool then pool:release(true) end
@@ -722,7 +720,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         for _,state in ipairs({'normal','hover','pressed','disabled'}) do close:GetChild(state):GetChild('label').text=self.optional and '跳过' or self.multiple and '确认选择' or '关闭' end
     end
     function self.open(_, run, choice, onPick, pileKind)
-        if self.visible then return false end
+        if not NativeGrid.canOpenDeck(self,platform,pool,choice) then return false end
         resetPileReturn()
         self.openSession=self.openSession+1
         self.generation = self.generation + 1
@@ -877,6 +875,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if self.relicView then self.relicView:close();self.relicView=nil end
         details:SetVisible(false);detailHit:SetVisible(false)
         root:SetVisible(false);liveFaces(CardDisplay.clearNativeArt)
+        NativeGrid.releasePager(platform,'deckPanel')
         if not self.paged then grid:RefreshItems(0, function() end) end
         self.paged,self.prepareError=nil,nil
         if pileGrid then pileGrid:SetVisible(false) end

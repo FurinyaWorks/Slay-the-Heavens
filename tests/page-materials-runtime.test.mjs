@@ -35,6 +35,7 @@ test('the default native package keeps opt-in page material owners staged', () =
   assert.deepEqual(edges.filter(({from, to}) => staged.has(to) && !staged.has(from))
     .map(({from,to}) => [from,to]).sort(), [
     ['abyss_card_quality_factory', 'abyss_node_ui_materials'],
+    ['abyss_deck_grid', 'abyss_title_material'],
     ['abyss_potion_popup_material', 'abyss_material_mount'],
     ['abyss_ui', 'abyss_choice_material'],
     ['abyss_ui', 'abyss_exit_dialog_material'],

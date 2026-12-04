@@ -1,5 +1,6 @@
 import {nodeRoomSceneryNames} from './node-ui-layout.mjs';
 import {toLua} from './build-lua-data.mjs';
+import {bindOverlayPager,overlayPagerNames} from './deck-ui-layout.mjs';
 import {mapRoomTemplate,mapRoomGroupSizes,prepareMapRooms} from './map-ui-layout.mjs';
 import {choiceActionRoles,choiceActionStates,choiceActionTemplateName,prepareChoiceActionMaterials} from './character-ui-layout.mjs';
 import {potionPopupTemplate} from './potion-popup-material.mjs';
@@ -148,7 +149,7 @@ export function pageMaterialNames(templates){
   const choice=Object.keys(choiceActionRoles).flatMap(role=>choiceActionStates.map(state=>choiceActionTemplateName(role,state)));
   return [...titleMaterialNames(templates),...templates.filter(t=>t.name.startsWith(chapterScenePrefix)||isRunMenuMaterial(t.name)||isMenuActionMaterial(t.name)||isExitDialogMaterial(t.name)||
     [relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,mapRoomTemplate,potionPopupTemplate,
-      ...Object.values(rewardFaceTemplateNames),...nodeRoomSceneryNames,...choice].includes(t.name)).map(t=>t.name)];
+      ...Object.values(rewardFaceTemplateNames),...nodeRoomSceneryNames,...choice,...overlayPagerNames].includes(t.name)).map(t=>t.name)];
 }
 export function bindPageMaterials(indices,occupied,templates){
   function part(name){
@@ -161,6 +162,7 @@ export function bindPageMaterials(indices,occupied,templates){
   return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:part(rewardBagTemplate),powerTip:part(powerTipTemplate),relicShape:part(relicShapeTemplate),
     ...(templates.some(t=>t.name===rewardFaceTemplateNames.normal)?{rewardFaces:Object.fromEntries(
       Object.entries(rewardFaceTemplateNames).map(([state,name])=>[state,part(name)]))}:{}),
+    ...(templates.some(t=>overlayPagerNames.includes(t.name))?{overlayPager:bindOverlayPager(part)}:{}),
     ...(chapter.length?{chapterScene:{path:chapterScenePath,parts:Array.from({length:5},(_,i)=>part(chapterScenePrefix+(i+1)))}}:{}),
     choice:Object.entries(choiceActionRoles).map(([role,buttons])=>({role,
       groups:buttons.flatMap(button=>choiceActionStates.map(state=>({

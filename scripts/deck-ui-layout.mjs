@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { nativeControls, nativeTheme } from './native-ui-theme.mjs';
 import { cardFaceChildren } from './card-face.mjs';
 import {battlePileChrome,battlePileReturn} from './official-battle-pile-chrome.mjs';
@@ -14,6 +15,34 @@ export const deckBrowserParts = [
   ...[0,1,2].map(i=>({name:'AbyssDeckBrowserFrame'+i,path:[...chromePath,'frame','batch'+i]})),
 ];
 const atPath = (root,path) => path.reduce((parent,name)=>parent.children.find(child=>child.name===name),root);
+
+const pagerPanels = ['deckPanel','relicPanel'];
+const pagerRoles = ['previous','next'];
+const pagerStates = ['normal','hover','pressed','disabled'];
+const pagerArt = state => 'AbyssOverlayPager' + state[0].toUpperCase() + state.slice(1);
+export const overlayPagerNames = pagerStates.map(pagerArt);
+const pagerArtPath = (panel,role,state) => [panel,role,'hit',state,'roundedButton'];
+
+export function prepareOverlayPager(stage,templates) {
+  const materials=new Map();
+  const mounts=[];
+  for(const panel of pagerPanels)for(const role of pagerRoles)for(const state of pagerStates){
+    const artwork=atPath(stage,pagerArtPath(panel,role,state));
+    const name=pagerArt(state), material={...artwork,name};
+    if(artwork.kind!=='container'||!artwork.children?.length)throw Error('Missing pager artwork: '+panel+'/'+role+'/'+state);
+    if(!materials.has(name))materials.set(name,material);
+    else if(!isDeepStrictEqual(material,materials.get(name)))throw Error('Pager artwork differs: '+panel+'/'+role+'/'+state);
+    mounts.push(artwork);
+  }
+  for(const mount of mounts)mount.children=[];
+  templates.push(...materials.values());
+}
+
+export function bindOverlayPager(part) {
+  return Object.fromEntries(pagerPanels.map(panel=>[panel,
+    pagerRoles.flatMap(role=>pagerStates.map(state=>({path:pagerArtPath(panel,role,state),parts:[part(pagerArt(state))]}))),
+  ]));
+}
 
 export function removeLegacyDeckSort(layout) {
   const deck = atPath({children: layout.controls}, ['stage', 'deckPanel']);

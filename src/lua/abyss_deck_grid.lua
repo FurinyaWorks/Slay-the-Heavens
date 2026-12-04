@@ -6,6 +6,65 @@ local Theme=require('abyss_theme')
 local typeNames={attack='攻击',skill='技能',power='能力',status='状态',curse='诅咒'}
 local M={typeNames=typeNames}
 
+function M.newOverlayPager(stage,binding,instantiate,destroy)
+    if not binding then return end
+    local Batches=require('abyss_title_material')
+    local owner={}
+    local function abandoned()return owner.dead end
+    function owner:release(page)
+        if page and self.page~=page then return true end
+        self.page=nil
+        if self.busy then return false end
+        if self.material and not self.material:release() then return false end
+        self.material=nil
+        return true
+    end
+    local function attach(page)
+        local batches=Batches.new(stage,{groups=binding[page]},instantiate,destroy,abandoned)
+        if owner.dead or owner.page~=page then return false end
+        owner.material=batches
+        batches:request(true)
+        for _=1,8 do
+            batches:step()
+            if owner.dead or owner.page~=page then return false end
+            if batches:ready() then return true end
+        end
+        return false
+    end
+    function owner:open(page)
+        if self.dead or self.busy or self.page or not self:release() or self.dead then return false end
+        self.page,self.busy=page,true
+        local ok,ready=pcall(attach,page)
+        self.busy=false
+        if ok and ready then return true end
+        self:release()
+        return false
+    end
+    function owner:service(dt)
+        if self.page or not self.material then return end
+        self.elapsed=(self.elapsed or 0)+dt
+        if self.elapsed>=.25 then self.elapsed=0;self:release() end
+    end
+    function owner:abandon()
+        self.dead,self.page=true,nil
+        if self.material then self.material:abandon();self.material=nil end
+    end
+    return owner
+end
+
+function M.canOpenDeck(deck,platform,pool,choice)
+    local pager=platform.overlayPager
+    return not deck.visible and (not pager or not pool or choice~=nil or pager:open('deckPanel'))
+end
+function M.releasePager(platform,page)
+    local pager=platform.overlayPager
+    if pager then pager:release(page) end
+end
+function M.releaseBrowser(platform,pool)
+    if pool then pool:release() end
+    M.releasePager(platform)
+end
+
 function M.textFitter(platform)
     if platform.deckBrowser or Theme.presentationProfile=='official-assets-first' then
         return CardDisplay.newTextFitter()
