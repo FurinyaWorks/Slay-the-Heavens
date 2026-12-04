@@ -2,7 +2,6 @@ local F=dofile('tests/lua/support/game_ui_fixture.lua')
 local Run=require('abyss_run')
 local GameUI=require('abyss_game_ui')
 local binding=require('abyss_page_material_binding')
-F.Theme.pageMaterialBinding=binding
 local canvas=F.control({children=F.Layout})
 local actors=F.monsterActors()
 package.loaded.abyss_art_features={schemaVersion=2,flags={
@@ -14,6 +13,7 @@ end
 for _,part in ipairs({binding.powerTip,binding.rewardBag,binding.relicShape}) do
     templates[part.templateIndex]=part.name
 end
+for _,part in pairs(binding.roomScenery) do templates[part.templateIndex]=part.name end
 local host,serial,engineRetired,onRetire=nil,0,false,nil
 local originalNew=GameUI.new
 GameUI.new=function(...) host=originalNew(...);return host end
@@ -61,6 +61,12 @@ assert(host:selectCharacter('traveler'));finishReveal()
 assert(host:selectElement('ironclad'));finishReveal()
 assert(host:confirmCharacter());finishReveal()
 assert(#title:GetChildren()==0,'departed title retained material')
+local nodePanel=root:GetChild('nodePanel')
+local neow=nodePanel:GetChild('eventView'):GetChild('neowFigure'):GetChild('roomMaterial')
+local figure=assert(neow:GetChildren()[1],'production entry did not mount Neow scenery')
+assert(figure.name=='AbyssNodeNeowFigure')
+host.nodeUI:retireRun()
+assert(not figure.alive and #neow:GetChildren()==0,'retired room retained Neow scenery')
 
 host.run.phase,host.run.floor='map',1
 assert(Run.startCombat(host.run,'raven_adept_solo'))

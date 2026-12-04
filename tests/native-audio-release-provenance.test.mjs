@@ -328,7 +328,7 @@ test('direct quality APIs enforce profile dependencies before build work and pac
   }
   assert.equal(existsSync(output), false);
 
-  const {candidateScriptFiles, qualityPageMaterialModules, unwiredPageMaterialModules, stagedPageMaterialModules} = await import('../scripts/native-candidate-scripts.mjs');
+  const {candidateScriptFiles, qualityPageMaterialModules, stagedPageMaterialModules} = await import('../scripts/native-candidate-scripts.mjs');
   const {checkArchitecture} = await import('../scripts/check-architecture.mjs');
   const architecture = checkArchitecture();
   const reachable = new Set();
@@ -342,7 +342,6 @@ test('direct quality APIs enforce profile dependencies before build work and pac
   for (const mod of stagedPageMaterialModules) assert.equal(offNames.has(mod), false, 'quality off excludes ' + mod);
   const onNames = new Set(candidateScriptFiles('src/lua', 'build/lua', [], {releaseCandidate:true, qualityMaterials:true}).map(r => r.name));
   for (const mod of qualityPageMaterialModules) assert.equal(onNames.has(mod), true, 'quality on includes wired ' + mod);
-  for (const mod of unwiredPageMaterialModules) assert.equal(onNames.has(mod), false, 'quality on excludes unwired ' + mod);
   assert.equal(onNames.has('abyss_save_store'), false, 'releaseCandidate still excludes development save modules');
   for (const [label, set] of [['qualityMaterials=false', offNames], ['qualityMaterials=true', onNames]]) {
     const unreferenced = [...set].filter(name => !reachable.has(name));

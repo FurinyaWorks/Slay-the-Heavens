@@ -4,6 +4,7 @@ import {portraitRuntimeInputs,portraitModule} from './official-portraits.mjs';
 import {lightweightInputs} from './lightweight-2d-profile.mjs';
 import {uiProfileFromReceipt,uiProfileFlagsFromReceipt} from './ui-profile.mjs';
 import {cardQualityBindingModule, validateQualityMaterials} from './card-quality-templates.mjs';
+import {pageMaterialBindingModule} from './page-material-templates.mjs';
 import {prepareAuditV25CardInputs} from './v25-card-audit-inputs.mjs';
 import {prepareAuditV25UiMasks} from './v25-ui-mask-audit-inputs.mjs';
 import {loadNativeUiEncoder} from './native-ui-encoder.mjs';
@@ -341,6 +342,15 @@ export async function auditNativeCandidate(options) {
     const generated = join(snapshot, 'build/lua');
     const expectedTemplates = JSON.parse(readFileSync(join(generated, 'game-ui-templates.json'), 'utf8'));
     const qualityBinding = deployment.find(({name}) => name === cardQualityBindingModule);
+    const pageBinding = deployment.find(({name}) => name === pageMaterialBindingModule);
+    const templateReadbacks = new Map([template, background, ...runtimeTemplates]
+      .filter(row => row?.template?.name).map(row => [row.template.name, row]));
+    const readTemplate = name => {
+      if (!templateReadbacks.has(name)) {
+        templateReadbacks.set(name, getClientUi({mapPath, template: name}));
+      }
+      return templateReadbacks.get(name);
+    };
     let qualityTemplates = [];
     if (qualityBinding) {
       const quality = await import(pathToFileURL(join(snapshot, 'scripts/card-quality-templates.mjs')));
@@ -351,13 +361,31 @@ export async function auditNativeCandidate(options) {
         browserQuality: hasCardQuality(buildReceipt) && existsSync(manifest)
           ? JSON.parse(readFileSync(manifest, 'utf8')) : undefined,
         readbacks: [template, background, ...runtimeTemplates],
-        readTemplate: name => getClientUi({mapPath, template: name}),
+        readTemplate,
       });
       writeFileSync(qualityBinding.sourceFile, binding.source);
       qualityTemplates = binding.runtimeTemplates;
       for (const row of qualityTemplates) runtimeTemplates.push(save(row.template.name + '.json', row));
     } else if (hasCardQuality(buildReceipt)) {
       throw Error('Card quality receipt requires the pinned candidate binding module');
+    }
+    const expectedPageTemplates = [];
+    if (pageBinding) {
+      const page = await import(pathToFileURL(join(snapshot, 'scripts/page-material-templates.mjs')));
+      const occupied = expectedTemplates.map(({name}) => {
+        const row = readTemplate(name);
+        if (row?.template?.name !== name) throw Error('Missing native template readback: ' + name);
+        return row.templateIndex;
+      });
+      const indices = Object.fromEntries(page.pageMaterialNames(expectedTemplates).map(name => {
+        const row = readTemplate(name);
+        runtimeTemplates.push(save(name + '.json', row));
+        expectedPageTemplates.push({
+          template: expectedTemplates.find(template => template.name === name), templateIndex: row.templateIndex,
+        });
+        return [name, row.templateIndex];
+      }));
+      writeFileSync(pageBinding.sourceFile, page.pageMaterialBindingSource(page.bindPageMaterials(indices, occupied, expectedTemplates)));
     }
     const storageProfile=buildReceipt?.nativeScriptStorage?.profile;
     const pack=storageProfile
@@ -379,6 +407,7 @@ export async function auditNativeCandidate(options) {
       template: expectedTemplates.find(row => row.name === name),
       templateIndex: buildReceipt.cardQuality.templateIndices[name],
     });
+    expectedRuntimeTemplates.push(...expectedPageTemplates);
     const expectedBackgroundTemplate = expectedTemplates.find(template => template.name === backgroundTemplate);
     const expectedBackground = expectedBackgroundTemplate ? {template:expectedBackgroundTemplate,
       templateIndex:buildReceipt?.officialBackground?.templateIndex} : undefined;

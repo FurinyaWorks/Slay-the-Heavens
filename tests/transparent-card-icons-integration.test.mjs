@@ -48,6 +48,8 @@ import { applyOfficialAssets, officialAssetsTheme } from '../scripts/official-as
 import { assertOfficialRunContracts } from '../scripts/official-run-layout.mjs';
 import { chapterBattleScenes } from '../scripts/v220-chapter-battle-scenes.mjs';
 import { prepareCardQuality } from '../scripts/card-quality-templates.mjs';
+import { bindPageMaterials, pageMaterialBindingSource } from '../scripts/page-material-templates.mjs';
+import { packNativeScript } from '../scripts/native-script-storage.mjs';
 
 function makeTempDir(t, prefix) {
   const dir = mkdtempSync(join(tmpdir(), prefix));
@@ -583,6 +585,7 @@ test('MCP-mock official v3 + qualityMaterials + transparent cards build produces
   const outDir = mkdtempSync(join(outRoot, 'transparent-cand-'));
   t.after(() => rmSync(outDir, { recursive: true, force: true }));
 
+  const registeredTemplates = new Map();
   function makeMockClient() {
     let nextId = 1001;
     const scripts = new Map();
@@ -595,6 +598,7 @@ test('MCP-mock official v3 + qualityMaterials + transparent cards build produces
         if (name === 'scene_add_client_template') {
           const id = templateIds.get(args.template.name) ?? nextId++;
           templateIds.set(args.template.name, id);
+          registeredTemplates.set(args.template.name, id);
           return { structuredContent: { mapPath: args.mapPath, templateIndex: id } };
         }
         if (name === 'scene_list_client_scripts') {
@@ -650,6 +654,18 @@ test('MCP-mock official v3 + qualityMaterials + transparent cards build produces
     artFeatures: { cards: true },
     client: makeMockClient(),
   });
+
+  const workspace = dirname(receiptOn.mapPath);
+  const templates = JSON.parse(readFileSync(join(workspace, 'generated', 'game-ui-templates.json'), 'utf8'));
+  const binding = bindPageMaterials(Object.fromEntries(registeredTemplates), [...registeredTemplates.values()], templates);
+  assert.equal(Object.keys(binding.roomScenery).length, 8);
+  assert.equal(readFileSync(join(workspace, 'generated', 'abyss_page_material_binding.lua'), 'utf8'),
+    pageMaterialBindingSource(binding));
+  const modules = receiptOn.productionManifest.modules.map(module => module.name);
+  assert.ok(modules.includes('abyss_page_material_binding'));
+  assert.ok(modules.includes('abyss_node_ui_scenery'));
+  assert.equal(readFileSync(join(workspace, 'payload', 'abyss_page_material_binding.lua'), 'utf8'),
+    packNativeScript('abyss_page_material_binding', pageMaterialBindingSource(binding), receiptOn.nativeScriptStorage.profile));
 
   assert.equal(receiptOn.officialAssetsProfile, refinedReleaseOfficialAssetsProfile);
   assert.equal(receiptOn.refinedReleaseMonsterArt, true);
