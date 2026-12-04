@@ -7,6 +7,7 @@ import {buildUI} from '../scripts/build-ui.mjs';
 import {buildLuaData,luaString,toLua} from '../scripts/build-lua-data.mjs';
 import {nativeAudioBuildArgs} from '../scripts/build-native-audio-game.mjs';
 import {bindOverlayPager,overlayPagerNames} from '../scripts/deck-ui-layout.mjs';
+import {bindCardQuality} from '../scripts/card-quality-templates.mjs';
 import {runLua} from '../scripts/test-lua.mjs';
 
 const child=(node,name)=>(node.children??node.controls).find(control=>control.name===name);
@@ -20,6 +21,8 @@ test('deck and relic pagers lease only passive native artwork on unchanged nativ
   buildLuaData('data',join(generated,'abyss_data.lua'));
   const layout=JSON.parse(readFileSync(join(generated,'game-ui.json'),'utf8'));
   const templates=JSON.parse(readFileSync(join(generated,'game-ui-templates.json'),'utf8'));
+  const indices=Object.fromEntries(templates.map(({name},index)=>[name,index+1]));
+  const quality=bindCardQuality(indices,Object.values(indices),templates);
   const binding=bindOverlayPager(name=>{
     const index=templates.findIndex(t=>t.name===name);
     assert(overlayPagerNames.includes(name)&&index>=0);
@@ -78,7 +81,11 @@ local function destroy(control)
     return true
 end
 local pager=Grid.newOverlayPager(stage,binding,create,destroy)
-local platform={overlayPager=pager,deckBrowser=F.deckBrowser(),imageSource='static',
+local browser=F.deckBrowser()
+local Quality=require('abyss_card_quality_factory')
+local quality=Quality.new(stage,function(_,parent,name)return browser.create(parent,{name=name})end,
+    browser.destroy,${toLua(quality)})
+local platform={overlayPager=pager,deckBrowser=browser,imageSource='static',
     color=function(r,g,b,a)return{r=r,g=g,b=b,a=a}end,
     mobileRunHud={relicBar=F.Theme.officialAssets.battleRelicBar,hit=44},
     keyEvents={KeyboardCraftspersonKey38Down='left',KeyboardCraftspersonKey39Down='right'},
