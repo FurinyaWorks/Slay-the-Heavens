@@ -901,9 +901,7 @@ local function refreshOpenPotions(potions, canManagePotions)
 end
 
 local function beginRefresh(self,platform,refreshForeground)
-    if platform.titleMaterial then
-        platform.titleMaterial:request(self.mode=='menu' and not self.characterOpen and not self.easterEggOpen)
-    end
+    if not MenuView.requestTitle(self,platform) then return false end
     local entry=self.nodeEntry
     if entry and entry.committedGeneration and (self.run~=entry.run or self.map~=entry.map or self.sessionPaused)then
         self.nodeEntry=nil

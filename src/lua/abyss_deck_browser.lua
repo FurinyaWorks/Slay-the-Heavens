@@ -87,7 +87,18 @@ local function entryAlive(entry)
     return true
 end
 
+local function titleRootRetired(pool,root)
+    if pool.dead then return true end
+    local ok,alive=pcall(function()return root.alive end)
+    return pool.dead or ok and alive==false
+end
+
 local function remove(pool,entry,engineDestroyed)
+    if entry.titleRetiring then
+        if titleRootRetired(pool,entry.root) then return true end
+        pcall(pool.factory.destroy,entry.root)
+        return titleRootRetired(pool,entry.root)
+    end
     return engineDestroyed or entry.root.alive==false or pool.factory.destroy(entry.root)~=false
 end
 
@@ -320,14 +331,44 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
         pool.retired={}
         for _,entry in ipairs(retired) do retire(pool,entry) end
     end
-    function pool:release(engineDestroyed)
+    local function titleDebt()
+        if pool.titleBusy then return true end
+        for _,entry in ipairs(pool.retired)do if entry.titleRetiring then return true end end
+        return false
+    end
+    local function keepTitleUntilDead(entries)
+        for _,entry in ipairs(entries)do entry.titleRetiring=true end
+    end
+    function pool:release(engineDestroyed,atTitle)
         if engineDestroyed then self.job=nil;self.dead=true
-        else self:cancel() end
+        elseif not atTitle then self:cancel() end
         local entries,incomplete=self.entries,self.incomplete
         self.entries,self.incomplete={},nil
+        if atTitle then
+            keepTitleUntilDead(entries)
+            keepTitleUntilDead(self.retired)
+            if incomplete then incomplete.titleRetiring=true end
+        end
         retryRetired()
         if incomplete then retire(self,incomplete) end
         for _,entry in ipairs(entries) do retire(self,entry) end
+    end
+    function pool:releaseForTitle()
+        if self.dead or self.job or self.titleBusy or self.stepping or self.changing>0 then return false end
+        self.titleBusy=true
+        local ok,reason=pcall(self.release,self,false,true)
+        self.titleBusy=false
+        if not ok then error(reason,0) end
+        return true
+    end
+    function pool:serviceTitleRetirement(dt)
+        if self.dead or self.titleBusy or not titleDebt() then return end
+        if type(dt)~='number' or not (dt>=0 and dt<math.huge) then return end
+        self.titleElapsed=(self.titleElapsed or 0)+dt
+        if self.titleElapsed<.25 then return end
+        self.titleElapsed,self.titleBusy=0,true
+        retryRetired()
+        self.titleBusy=false
     end
     local function syncQuality()
         local quality=pool.quality
@@ -341,6 +382,7 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
     end
     function pool:request(cards)
         if self.dead then return end
+        if titleDebt() then self.job={waitingForTitle=cards};return end
         local parts,tier=syncQuality()
         local revision=self:cancel()
         if self.revision~=revision or self.dead then return end
@@ -359,9 +401,15 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
         end
         self.job={parts=parts or self.factory.parts,tier=tier,cards=cards,models={},priorModels=priorModels,slots={},next=1,yielded=false,ready=#cards==0}
     end
-    function pool:step()
+    local function nextJob(self)
         local job=self.job
         if self.stepping or self.changing>0 or not job or job.ready or job.error then return end
+        if not job.waitingForTitle then return job end
+        if not titleDebt() then self:request(job.waitingForTitle) end
+    end
+    function pool:step()
+        local job=nextJob(self)
+        if not job then return end
         if not job.yielded then job.yielded=true;return end
         local clock=self.factory.clock or os.clock
         local start=clock()
@@ -399,6 +447,16 @@ function M.new(container,factory,platform,click,startY,model,paint,pick)
         self.stepping=false
     end
     return pool
+end
+
+function M.titleResidency(pool,deck)
+    local released
+    return function(_,host,dt)
+        if not pool then return end
+        pool:serviceTitleRetirement(dt)
+        if not (host.sessionPaused and host.mode=='menu') then released=false
+        elseif not released and not deck.visible then released=pool:releaseForTitle() end
+    end
 end
 
 function M.bindPileReturn(deck, button, platform, cursor, clickEvent, revision)
