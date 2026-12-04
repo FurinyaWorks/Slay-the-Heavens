@@ -96,7 +96,7 @@ function M.new(panel, platform, paintInfo)
     end
 
     local motion = {}
-    function motion.show(_, info, native, fallbackPortrait)
+    function motion.show(_, info, native, fallbackPortrait, ascension)
         if not showing then
             showing, paused = true, false
             cancelOffset, confirmOffset, alpha, darken = -buttonTravel, buttonTravel, 0, .8
@@ -105,16 +105,26 @@ function M.new(panel, platform, paintInfo)
             cancel:SetVisible(true)
             paintBackground()
         end
-        if not info or selected and selected.key == info.id then return end
+        if not info then return end
+        if selected and selected.key == info.id then
+            if selected.ascension~=ascension then
+                paintInfo(selected.control,info,ascension,true)
+                selected.ascension=ascension
+            end
+            return
+        end
         local row = byKey[info.id]
         if not row then
             for _, available in ipairs(rows) do if not available.key then row = available;break end end
             assert(row, 'no free character detail panel')
             row.key, byKey[info.id] = info.id, row
-            paintInfo(row.control, info)
+            paintInfo(row.control,info,ascension)
             row.control:SetAnchoredPosition(row.x, 0)
             row.control:SetVisible(true)
+        elseif row.ascension~=ascension then
+            paintInfo(row.control,info,ascension,true)
         end
+        row.ascension=ascension
         row.control:SetAsLastSibling()
         local old = selected
         selected, nativeSelected, portrait = row, native, not native and fallbackPortrait or nil
