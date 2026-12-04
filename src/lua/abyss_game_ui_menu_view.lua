@@ -223,6 +223,20 @@ function M.present(ctx)
     require('abyss_game_ui_navigation_view').title(self,menu,outcome,V25)
     pose(ctx)
 end
+function M.serviceTitleBrowser(self,dt)
+    local deck=self.deckUI
+    if deck and deck.serviceTitleResidency then deck:serviceTitleResidency(self,dt) end
+end
+
+function M.requestTitle(self,platform)
+    M.serviceTitleBrowser(self,0)
+    if self.disabled then return false end
+    if platform.titleMaterial then
+        platform.titleMaterial:request(self.mode=='menu' and not self.characterOpen and not self.easterEggOpen)
+    end
+    return not self.disabled
+end
+
 function M.animate(ctx, dt)
     V25.animateMenu(ctx,dt)
     local self=ctx.owner

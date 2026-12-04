@@ -549,9 +549,8 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         self.savedPage,self.masterSort=nil,nil
         if pool then pool:release() end
     end
-    function self.releaseBrowser()
-        if pool then pool:release() end
-    end
+    function self.releaseBrowser() if pool then pool:release() end end
+    self.serviceTitleResidency=Browser.titleResidency(pool,self)
     function self.onEngineDestroy()
         browsePreview.clear(self)
         if pool then pool:release(true) end

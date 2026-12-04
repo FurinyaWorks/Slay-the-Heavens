@@ -504,6 +504,10 @@ local function servicePotionPopup(dt)
     local popup=materials and materials.potionPopupMaterial
     if popup then popup.service(dt) end
 end
+local function serviceTitleDeck(dt)
+    if view and not view.disabled then view.deckUI:serviceTitleResidency(view,dt) end
+    return view and not view.disabled
+end
 function OnUpdate(dt)
     local cleaning=serviceQualityCleanup(dt)
     if serviceMaterialCleanup(dt) or cleaning then return end
@@ -512,7 +516,7 @@ function OnUpdate(dt)
         servicePotionPopup(dt)
         local frameStarted=portraits and view.mode=='menu' and os.clock()
         serviceInteractiveMaterials(dt)
-        if not view then return end
+        if not serviceTitleDeck(dt) then return end
         local width, height = game.GetUICanvasSize()
         if width ~= canvasWidth or height ~= canvasHeight then
             local _, _, viewport = Viewport.apply(script.object, width, height, mobileCanvas())
