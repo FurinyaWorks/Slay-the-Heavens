@@ -49,6 +49,7 @@ end
 -- Installs the input responsibility on one node UI instance.
 local function roomTarget(key)
     if key:match('^treasureView/') then return 'treasure' end
+    if key:match('^shopView/') then return 'shop' end
     if key:match('^pickerView/forgeGrid/card%d+$') then return 'match' end
 end
 

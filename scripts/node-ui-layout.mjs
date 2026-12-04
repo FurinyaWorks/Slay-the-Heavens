@@ -319,7 +319,8 @@ const nodeScenery = [
 ];
 const treasureContent = 'AbyssTreasureRoomContent';
 const matchContent = 'AbyssNodeMatchBoardContent';
-export const nodeRoomSceneryNames = [...nodeScenery.map(([name]) => name), treasureContent, matchContent];
+const shopContent = 'AbyssNodeShopShelfContent';
+export const nodeRoomSceneryNames = [...nodeScenery.map(([name]) => name), treasureContent, matchContent, shopContent];
 
 export function prepareNodeRoomScenery(layout, templates) {
   const child = (node, name) => (node.controls ?? node.children).find(item => item.name === name);
@@ -358,4 +359,9 @@ export function prepareNodeRoomScenery(layout, templates) {
     throw Error('Invalid native Match board shell');
   templates.push({name:matchContent,kind:'container',position:[0,0],size:[...match.size],children:match.children});
   match.children = [];
+  const shop = child(panel,'shopView');
+  if (shop.children[0]?.name !== 'v25ShopCloth' || shop.children.length !== 20 ||
+      templates.some(template => template.name === shopContent)) throw Error('Invalid native shop shelf shell');
+  templates.push({name:shopContent,kind:'container',position:[0,0],size:[...shop.size],children:shop.children.slice(1)});
+  shop.children = shop.children.slice(0,1);
 }

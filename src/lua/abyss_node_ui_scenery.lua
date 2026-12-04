@@ -9,8 +9,16 @@ local specs={
 }
 local treasureName='AbyssTreasureRoomContent'
 local matchName='AbyssNodeMatchBoardContent'
+local shopName='AbyssNodeShopShelfContent'
 local matchRoles={}
 for i=1,12 do matchRoles[i]='card'..i end
+local shopRoles={'previous','next','page'}
+for i=1,7 do
+    shopRoles[#shopRoles+1]='card'..i
+    shopRoles[#shopRoles+1]='price'..i
+end
+shopRoles[#shopRoles+1]='goods'
+shopRoles[#shopRoles+1]='detail'
 local treasureRoles={'v25TreasureField','glow','closed','open','chest','hint','reward','take','previous','next',
     'v25RewardPaper','page','bossDescription','rewardItem1','rewardItem2','rewardItem3','rewardItem4','burst'}
 local geometry={'anchoredPositionX','anchoredPositionY','sizeDeltaX','sizeDeltaY','anchorMinX','anchorMinY',
@@ -23,7 +31,7 @@ local function dead(root)
 end
 local function same(a,b) return a and b and (a==b or a.id~=nil and a.id==b.id) end
 
-local function roomContent(shell,port,binding,roles,fixedRole,artSpecs)
+local function roomContent(shell,port,binding,roles,fixedRole,artSpecs,offset)
     local owner={}
     local roots,scenes={},{}
     local awaitingHolder
@@ -129,9 +137,10 @@ local function roomContent(shell,port,binding,roles,fixedRole,artSpecs)
             if math.abs(control[property]-value)>.001 then control[property]=value;building() end
             assert(math.abs(control[property]-value)<=.001,'room transform rejected '..property)
         end
-        local moved=control:SetSiblingIndex(index-1)
+        local order=index-1+(offset or 0)
+        local moved=control:SetSiblingIndex(order)
         building()
-        assert(moved and control:GetSiblingIndex()==index-1,'room content order rejected')
+        assert(moved and control:GetSiblingIndex()==order,'room content order rejected')
     end
     local function build()
         shell:SetVisible(false)
@@ -223,6 +232,12 @@ function M.new(root,port)
         local room=assert(root:GetChild('pickerView'):GetChild('forgeGrid'))
         assert(not room:GetChild('card1'),'Match roles already present before mount')
         scenery.match=roomContent(room,port,match,matchRoles)
+    end
+    local shop=port.templates[shopName]
+    if shop then
+        local room=assert(root:GetChild('shopView'))
+        assert(not room:GetChild('card1'),'shop shelf already present before mount')
+        scenery.shop=roomContent(room,port,shop,shopRoles,'v25ShopCloth',nil,1)
     end
     for i,spec in ipairs(specs)do
         local tpl=(not treasure or i<5) and port.templates[spec[1]]

@@ -13,6 +13,7 @@ local reparent,registerOrder,detach = dofile('tests/lua/support/treasure_room_na
 local pending,stageFailure,allocations = {},nil,0
 local roomOrder,roomDestroys,matchAllocations=nil,0,0
 local deferHolder
+local shopAllocations=0
 
 local function materializeFill(control)
     if control.kind=='image' then
@@ -33,6 +34,10 @@ local function create(_, mount, name)
     elseif name=='AbyssNodeMatchBoardContent' then
         matchAllocations=matchAllocations+1
         registerOrder(mount,{})
+        reparent(root,F.Templates[name])
+    elseif name=='AbyssNodeShopShelfContent' then
+        shopAllocations=shopAllocations+1
+        registerOrder(mount,{'v25ShopCloth'})
         reparent(root,F.Templates[name])
     end
     if deferHolder==name then stageFailure=root;deferHolder=nil end
@@ -288,6 +293,65 @@ do
 end
 
 do
+    local ui,panel,_,id=node('shop',nil,true)
+    local shelf=panel:GetChild('shopView')
+    local preview=panel:GetChild('shopRoom')
+    assert(#shelf:GetChildren()==1 and shopAllocations==0 and #preview:GetChild('roomMaterial'):GetChildren()==0)
+    ui.run.gold=999
+    assert(F.Nodes.enter(ui.run,ui.map,id))
+    ui:setVisible(true,nil,true)
+    deferHolder='AbyssNodeShopShelfContent'
+    assert(ui:render()==false and not ui:presentationReady())
+    assert(#shelf:GetChildren()==20 and shopAllocations==1 and not shelf.visible)
+    local card=assert(shelf:GetChild('card1'))
+    local holder=assert(stageFailure)
+    assert(pending[holder] and #holder:GetChildren()==0)
+    ui:prepare(.25)
+    assert(not ui:presentationReady() and shopAllocations==1)
+    stageFailure=nil
+    ui:prepare(.25)
+    assert(ui:presentationReady() and not holder.alive and shelf:GetChild('card1')==card)
+    assert(card.parent==shelf and card:GetSiblingIndex()==4)
+    local backdrop=rootAt(preview,'roomMaterial')
+    assert(ui:press('merchant/talk'))
+    advanceShop(ui)
+    assert(shelf.visible and card.visible and card:GetChild('name').text~='')
+    local cloth=rootAt(shelf:GetChild('v25ShopCloth'),'roomMaterial')
+    local hit=card:GetChild('hit')
+    local before,price,deck=ui.run.gold,ui.run.nodeFlow.cards[1].price,#ui.run.deck
+    assert(hit.click())
+    assert(ui:press('confirm'))
+    assert(ui.run.gold==before-price and #ui.run.deck==deck+1 and ui.run.nodeFlow.cards[1].sold)
+    assert(ui:press('back'))
+    advanceShop(ui)
+    assert(not shelf.visible and preview.visible and rootAt(preview,'roomMaterial')==backdrop)
+    assert(not cloth.alive and card.alive and shopAllocations==1)
+    assert(ui:press('merchant/talk'))
+    advanceShop(ui)
+    assert(shelf.visible and shopAllocations==1 and shelf:GetChild('card1')==card and not hit.click())
+    stageFailure=card
+    assert(ui:press('shopView/removal'))
+    assert(panel:GetChild('pickerView').visible and not shelf.visible and pending[card])
+    assert(ui:press('back'))
+    assert(not ui:presentationReady() and shopAllocations==1 and not shelf.visible)
+    stageFailure=nil
+    ui:prepare(.25)
+    assert(ui:presentationReady() and shelf.visible and shopAllocations==2 and not card.alive)
+    local fresh=assert(shelf:GetChild('card1'))
+    assert(fresh~=card and not hit.click())
+    ui:setVisible(false,true)
+    assert(fresh.alive and shopAllocations==2)
+    ui:setVisible(false)
+    assert(not fresh.alive and not backdrop.alive and #shelf:GetChildren()==1 and not shelf.visible)
+    ui:setVisible(true,nil,true)
+    ui:render()
+    assert(shelf.visible and shopAllocations==3 and shelf:GetChild('card1')~=fresh)
+    assert(ui.run.gold==before-price and #ui.run.deck==deck+1 and ui.run.nodeFlow.cards[1].sold)
+    ui:retireRun()
+    assert(#shelf:GetChildren()==1 and not shelf.visible)
+end
+
+do
     local ui,panel,quality=node('shop','A')
     local scenery=panel:GetChild('shopRoom')
     local backdrop=rootAt(scenery,'roomMaterial')
@@ -401,6 +465,9 @@ do
     local root=stage()
     local platform=options()
     platform.titleMaterial=Title.new(root,materials,create,destroy)
+    if materials.potionPopup then
+        platform.potionPopupMaterial=require('abyss_potion_popup_material').new(materials.potionPopup,create,destroy)
+    end
     local ui=F.GameUI.new(root,F.Data,F.Presentation,'click',platform)
     local logo=root:GetChild('menuPanel'):GetChild('v25MainMenu'):GetChild('sts1TitleLogo')
     assert(not logo.visible,'title must wait for publication')
