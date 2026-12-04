@@ -48,7 +48,9 @@ test('launch dual-class 3-act slimming reduces packed Lua and refined monster te
   const losslessRefined = packBundle(refinedDir, 'lossless-lua-v2');
 
   assert.equal(nativeScriptStorageProfile, 'competition-lua-v4');
-  assert.equal(v4Refined.scripts.length, 390);
+  assert.equal(v4Refined.scripts.length, 404);
+  assert(v4Refined.packed.has('abyss_selection_portrait_lifecycle'));
+  assert(!launchStubbedModules.includes('abyss_selection_portrait_lifecycle'));
   // Same-profile savings: v3 -> v4 module stubs + AST pruning (>280KB) + lowCostArt.enemy theme trim (~37KB) = >315KB total
   const luaSavedStubAndPrune = v3Refined.packedBytes - v4Refined.packedBytes;
   const themeEnemyArtSaved = Buffer.byteLength(v3Legacy.packed.get('abyss_theme')) - Buffer.byteLength(v4Refined.packed.get('abyss_theme'));
@@ -309,7 +311,7 @@ end
 `);
   });
 
-  await t.test('packed native entry starts the competition-two-act host', () => {
+  await t.test('packed native entry starts the release-three-act host', () => {
     const uiPath = luaString(join(slimRuntimeDir, 'abyss_ui.lua').replaceAll('\\', '/'));
     const fixtureModules = ['abyss_ui_layout', 'abyss_ui_templates'].map(name =>
       `package.preload.${name} = assert(loadfile(${luaString(join(generatedDir, `${name}.lua`).replaceAll('\\', '/'))}))`);
@@ -325,7 +327,7 @@ local GameUI = require('abyss_game_ui')
 local new = GameUI.new
 local host
 GameUI.new = function(root, data, presentation, click, platform)
-  assert(platform.campaign and platform.campaignProfile == 'competition-two-act')
+  assert(platform.campaign and platform.campaignProfile == 'release-three-act')
   host = new(root, data, presentation, click, platform)
   return host
 end

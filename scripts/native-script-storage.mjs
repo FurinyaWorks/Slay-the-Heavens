@@ -8,6 +8,10 @@ const legacyProfile='lossless-lua-v1';
 const losslessProfile='lossless-lua-v2';
 const competitionV3Profile='competition-lua-v3';
 export const nativeScriptStorageProfile='competition-lua-v4';
+const artworkNumericAliases=new Map([
+ ['abyss_traveler_portrait_assets','ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
+ ['abyss_theme','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'],
+]);
 const options={luaVersion:'5.3',encodingMode:'pseudo-latin1',comments:false};
 const dataModules=new Set(['abyss_data','abyss_original_v4_data','abyss_theme','abyss_presentation','abyss_narrative']);
 const latin=source=>Buffer.from(source,'utf8').toString('latin1');
@@ -58,7 +62,7 @@ const schema=node=>node.fields.length>0&&node.fields.length<=32&&node.fields.eve
  &&new Set(node.fields.map(keyName)).size===node.fields.length?JSON.stringify(node.fields.map(keyName)):null;
 const keywords=new Set('and break do else elseif end false for function goto if in local nil not or repeat return then true until while'.split(' '));
 const stringKey=(value,bare)=>bare&&/^[A-Za-z_][A-Za-z0-9_]*$/.test(value)&&!keywords.has(value)?value:'['+quote(value)+']';
-function compactLiteral(root,extended){
+function compactLiteral(root,extended,aliasNames){
  const schemas=new Map(),numbers=new Map();
  const numericSource=node=>extended?compactDecimal(node.raw):node.raw;
  function scan(node){
@@ -78,8 +82,8 @@ function compactLiteral(root,extended){
  // Alias only frequently recurring immutable numbers. Each table constructor
  // still evaluates its own fields without a parser, loop or decoder in Lua.
  const numericCost=([raw,count])=>(raw.length-1)*count-raw.length-3;
- const repeated=[...numbers].filter(row=>numericCost(row)>8).sort((a,b)=>numericCost(b)-numericCost(a)).slice(0,8);
- const aliases=new Map(repeated.map(([raw],i)=>[raw,'ABCDEFGH'[i]]));
+ const repeated=[...numbers].filter(row=>numericCost(row)>8).sort((a,b)=>numericCost(b)-numericCost(a)).slice(0,aliasNames.length);
+ const aliases=new Map(repeated.map(([raw],i)=>[raw,aliasNames[i]]));
  const constants=aliases.size?'local '+[...aliases.values()].join(',')+'='+[...aliases.keys()].join(',')+'\n':'';
  const selected=[...schemas.entries()].filter(([,row])=>row.count>1&&row.keys.join('').length*(row.count-1)>60);
  const ids=new Map(selected.map(([key],index)=>[key,index+1]));
@@ -128,7 +132,10 @@ export function packNativeScript(name,source,profile){
  if(generated&&statement?.type==='ReturnStatement'&&statement.arguments.length===1&&literal(statement.arguments[0],extended)){
   const prepared=launchSlim?pruneLaunchLiteral(name,statement.arguments[0]):{root:statement.arguments[0],pruned:false};
   pruned=prepared.pruned;
-  const candidate=compactLiteral(prepared.root,extended);
+  // Artwork rows share many exact colour and primitive numbers. Use more
+  // one-character locals for these generated launch modules.
+  const aliasNames=(launchSlim&&artworkNumericAliases.get(name))||'ABCDEFGH';
+  const candidate=compactLiteral(prepared.root,extended,aliasNames);
   if(pruned||Buffer.byteLength(candidate)<Buffer.byteLength(result))result=candidate;
  }
  lua.parse(latin(result),options);
