@@ -16,6 +16,24 @@ const material=node=>{
  return copy;
 };
 
+test('quality HUD keeps the official paint, hit and counter owners without their obsolete backing controls',()=>{
+ const old=layout(),current=layout(true);
+ const states=entry=>child(child(entry,'open'),'hit').children;
+ const count=node=>1+(node.children??[]).reduce((sum,part)=>sum+count(part),0);
+ for(const [entry,keep,saved]of [['deckEntry',['count','label','officialBattleHud'],52],['exitEntry',['label','officialBattleHud'],20]]){
+  const prior=child(old,entry),after=child(current,entry);
+  assert.equal(count(prior)-count(after),saved);
+  for(const [i,state] of states(after).entries()){
+   const original=states(prior)[i];
+   assert.deepEqual(state,{...original,children:original.children.filter(part=>keep.includes(part.name))});
+  }
+ }
+ const original=child(old,'relicBar'),bar=child(current,'relicBar');
+ assert.equal(count(original)-count(bar),84);
+ assert.deepEqual(bar,{...original,children:original.children.filter(part=>part.name!=='tray').map(part=>
+  /^slot\d+$/.test(part.name)?{...part,children:part.children.filter(art=>!['rim','face','more'].includes(art.name))}:part)});
+});
+
 test('every run page mounts the complete battle resource component, preserving writer handles',()=>{
  const tree=layout(),battle=child(tree,'battlePanel');
  for(const pageName of ['mapPanel','nodePanel']){
