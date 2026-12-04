@@ -321,8 +321,9 @@ const treasureContent = 'AbyssTreasureRoomContent';
 const matchContent = 'AbyssNodeMatchBoardContent';
 const shopContent = 'AbyssNodeShopShelfContent';
 const pickerContent = 'AbyssNodePickerContent';
+const eventArtContent = 'AbyssNodeEventArtContent';
 const fixedPicker = new Set(['forgeShade','forgeFit','forgeScroll','forgePrompt','page','label','hint','forgeGrid','matchRetry']);
-export const nodeRoomSceneryNames = [...nodeScenery.map(([name]) => name), treasureContent, matchContent, shopContent, pickerContent];
+export const nodeRoomSceneryNames = [...nodeScenery.map(([name]) => name), treasureContent, matchContent, shopContent, pickerContent, eventArtContent];
 
 export function prepareNodeRoomScenery(layout, templates) {
   const child = (node, name) => (node.controls ?? node.children).find(item => item.name === name);
@@ -372,4 +373,10 @@ export function prepareNodeRoomScenery(layout, templates) {
   templates.push({name:pickerContent,kind:'container',position:[0,0],size:[...picker.size],
     children:picker.children.filter(control=>!fixedPicker.has(control.name))});
   picker.children = picker.children.filter(control=>fixedPicker.has(control.name));
+  const art = child(child(panel,'eventView'),'artArt');
+  if (art.children.length !== 60 || art.children.some((shape, i) => shape.kind !== 'image' ||
+      shape.name !== 'shape' + i || shape.visible !== false) ||
+      templates.some(template => template.name === eventArtContent)) throw Error('Invalid native event art pool');
+  templates.push({name:eventArtContent,kind:'container',position:[0,0],size:[...art.size],children:art.children});
+  art.children=[];
 }

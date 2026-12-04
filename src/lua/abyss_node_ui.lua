@@ -81,6 +81,25 @@ local function installMaterials(ctx)
             ctx.scenery=nil
         end
     end
+    function ctx.syncEventArtwork(eventId)
+        ctx.eventArtUnavailable=nil
+        local mount=ctx.eventArtMount
+        if not mount then return true end
+        local art=Theme.lowCostArt and Theme.lowCostArt.event
+        if not eventId or not art or not art.assets[eventId] then
+            mount:release()
+            return ctx.nativeAlive()
+        end
+        local ready,pending=mount:prepare()
+        if not ctx.nativeAlive() then return false end
+        if ready then return true end
+        if not pending then
+            ctx.eventArtUnavailable=true
+            return true
+        end
+        ctx.roomProjectionPending=mount
+        return false
+    end
     -- The opt-in host supplies factories for its imported template bindings.
     function ctx.self.bindMaterials(_,ports)
         if ports.nodeCardMaterials and not ctx.materials then ctx.bindCardMaterials(ports.nodeCardMaterials) end
@@ -89,6 +108,7 @@ local function installMaterials(ctx)
             if ok then
                 ctx.scenery=scenery
                 ctx.treasureMount,ctx.matchMount,ctx.shopMount,ctx.pickerMount=scenery.treasure,scenery.match,scenery.shop,scenery.picker
+                ctx.eventArtMount=scenery.eventArt
             elseif ctx.treasureDeferred or ctx.matchDeferred or ctx.shopDeferred or ctx.pickerDeferred then error(scenery,0) end
         end
     end
@@ -283,7 +303,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
     end
 
     local mounts={treasureView=ctx.syncTreasureMount,matchBoard=ctx.syncMatchMount,shopView=ctx.syncShopMount,pickerView=ctx.syncPickerMount}
-    local function syncRoomContent(screen,matchBoard)
+    local function syncRoomContent(screen,matchBoard,eventId)
         local desired=matchBoard and 'matchBoard' or screen
         -- Both decks use the picker shell, so never publish one while native
         -- controls from the other still own an unacknowledged attachment.
@@ -300,6 +320,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         for scope,mount in pairs(mounts)do if scope~=desired then mount(false) end end
         local mount=mounts[desired]
         ctx.roomProjectionPending=nil
+        if not ctx.syncEventArtwork(desired=='eventView' and eventId) then return false end
         if not mount then return true end
         local ready,reason,pending=mount(true)
         ctx.roomProjectionPending=pending
@@ -308,12 +329,16 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         error(reason or 'room content mount failed',0)
     end
 
+    local function roomEventId(node,result)
+        return node and node.event and node.event.id or result and result.eventId
+    end
+
     function ctx.renderNodePage(view,node,result,active)
         local screen,hint=ctx.nodeScreen(view,node,result,active)
         local recallSource,treasureSource
         local matchBoard = active and MatchUI.isBoard(node.event)
         if ctx.materials then ctx.materials:switch(matchBoard and 'matchBoard' or screen) end
-        if not syncRoomContent(screen,matchBoard) then return end
+        if not syncRoomContent(screen,matchBoard,roomEventId(node,result)) then return end
         prepareNodePage(screen,node,active,matchBoard)
         if matchBoard then hint=ctx.renderMatch(view,node)
         elseif screen == "shopView" then hint = ctx.renderShop(view, node)
@@ -458,6 +483,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         ctx.syncMatchMount(false)
         ctx.syncShopMount(false)
         ctx.syncPickerMount(false)
+        ctx.syncEventArtwork(false)
         ctx.campUI:hide()
         ctx.clearUnusedNativeArt(previousArt)
         ctx.syncScenery()
@@ -491,6 +517,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         local view = projectNode(self)
         local node,result,active = prepareRoomView(self,view)
         local screen,hint,recallSource,treasureSource=ctx.renderNodePage(view,node,result,active)
+        if not ctx.nativeAlive() then return false,'panel_hidden' end
         if ctx.roomProjectionPending then return false,'room_content_pending' end
         ctx.refreshNodeNotice(node,active,hint,screen)
         local back, confirm = ctx.child("back"), ctx.child("confirm")

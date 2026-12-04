@@ -1,4 +1,6 @@
 local Materials=require('abyss_title_material')
+local Mount=require('abyss_material_mount')
+local Art=require('abyss_lowcost_art')
 local M={}
 local specs={
     {'AbyssNodeShopRoom','shopRoom'},{'AbyssNodeShopCloth','shopView','v25ShopCloth'},
@@ -11,6 +13,7 @@ local treasureName='AbyssTreasureRoomContent'
 local matchName='AbyssNodeMatchBoardContent'
 local shopName='AbyssNodeShopShelfContent'
 local pickerName='AbyssNodePickerContent'
+local eventArtName='AbyssNodeEventArtContent'
 local pickerRoles={'previous','next','card1','card2','card3','card4','card5','card6','before','after','target','arrow','empty'}
 local pickerOrder={4,5,7,8,9,10,11,12,13,14,15,16,19}
 local pickerFixed={forgeShade=true,forgeFit=true,forgeScroll=true,forgePrompt=true,page=true,
@@ -224,6 +227,109 @@ local function roomContent(shell,port,binding,roles,fixedRole,artSpecs,offset)
     end
     return owner
 end
+local function passiveEventArt(root,port,part)
+    local icon=assert(root:GetChild('art'))
+    local host=assert(root:GetChild('artArt'))
+    local owner,roots={},{}
+    local attempted,prepared,retiring,busy,abandoned,elapsed=false,false,false,false,false,0
+    local failed
+    local function check()
+        assert(not abandoned,'event art owner abandoned')
+    end
+    local function checkPreparation()
+        check()
+        assert(not retiring,'event art preparation was retired')
+    end
+    local function inspect()
+        checkPreparation()
+        local attached=host:GetChildren()
+        checkPreparation()
+        local canvas=roots[1]
+        local live=canvas.alive
+        checkPreparation()
+        assert(live~=false,'event art native root disappeared during preparation')
+        if live~=true or #attached==0 then return false end
+        assert(#attached==1 and Mount.contains(attached,canvas,checkPreparation),'event art host identity changed')
+        local children=canvas:GetChildren()
+        checkPreparation()
+        -- Creation can succeed before the engine makes every child readable.
+        if #children<part.nodes-1 then return false end
+        assert(#children==part.nodes-1,'invalid event art node count')
+        local seen={}
+        for _,child in ipairs(children)do
+            local name=child.name
+            checkPreparation()
+            local live=child.alive
+            local index=type(name)=='string' and tonumber(name:match('^shape(%d+)$'))
+            checkPreparation()
+            assert(index and index<part.nodes-1 and not seen[index],'invalid event shape role')
+            if live~=true then return false end
+            seen[index]=true
+        end
+        return true
+    end
+    function owner:pending() return not abandoned and not failed and (busy or retiring or attempted and not prepared) end
+    local function retire()
+        if abandoned or not attempted and not busy then return true end
+        prepared,retiring=false,true
+        if busy then return false end
+        busy=true
+        local ok,clean=pcall(function()
+            Art.hide(icon,false)
+            check()
+            -- Keep detached handles until native liveness explicitly confirms deletion.
+            local released=Mount.retire(roots,{host},port.destroy,nil,check)
+            if not released then return false end
+            local children=host:GetChildren()
+            check()
+            return #children==0
+        end)
+        busy=false
+        if abandoned then return true end
+        retiring=not(ok and clean)
+        attempted=retiring
+        return not retiring
+    end
+    function owner:release()
+        failed=false
+        return retire()
+    end
+    function owner:prepare()
+        if abandoned or failed then return false end
+        if retiring or busy then return false,true end
+        if prepared then return true end
+        busy=true
+        local ok,ready=pcall(function()
+            if not attempted then
+                attempted=true
+                local canvas=port.instantiate(part.templateIndex,host,part.name)
+                check()
+                roots[1]=assert(canvas,'event art create refused')
+            end
+            return inspect()
+        end)
+        busy=false
+        if abandoned then return false end
+        if retiring then retire();return false,true end
+        if not ok then failed=true;retire();return false end
+        prepared=ready
+        return ready,not ready
+    end
+    function owner:service(dt)
+        if abandoned or busy then return end
+        if retiring then
+            elapsed=elapsed+(dt or 0)
+            if elapsed>=.25 then elapsed=0;retire() end
+        elseif attempted and not prepared then
+            self:prepare()
+        end
+    end
+    function owner:abandon()
+        abandoned,roots=true,{}
+    end
+    return owner
+end
+
 function M.new(root,port)
     if not port or not port.templates then return {sync=function()end,clear=function()end} end
     local scenery,slots={},{}
@@ -251,6 +357,8 @@ function M.new(root,port)
         assert(not room:GetChild('card1'),'picker roles already present before mount')
         scenery.picker=roomContent(room,port,picker,pickerRoles,pickerFixed,nil,pickerOrder)
     end
+    local eventArt=port.templates[eventArtName]
+    if eventArt then scenery.eventArt=passiveEventArt(assert(root:GetChild('eventView')),port,eventArt) end
     for i,spec in ipairs(specs)do
         local tpl=(not treasure or i<5) and port.templates[spec[1]]
         if tpl then

@@ -263,6 +263,11 @@ function M.resetArt(event)
     if artOwners[event] == owner then icon:SetVisible(false) end
 end
 
+local function paintEventArtwork(ctx, icon, id)
+    if ctx.eventArtUnavailable then return false end
+    return Art.paint(icon, 'event', id, layout.event.art[3], ctx.options)
+end
+
 local function renderEventArt(ctx, event, id)
     local reference = layout.event.reference
     if not reference then return end
@@ -284,7 +289,7 @@ local function renderEventArt(ctx, event, id)
     end
     ctx.tint(icon, reference.figureInk)
     if eventArt and artOwners[event] == owner
-        and not Art.paint(icon, 'event', id, layout.event.art[3], ctx.options)
+        and not paintEventArtwork(ctx, icon, id)
         and artOwners[event] == owner then ctx.show(icon, true) end
 end
 
