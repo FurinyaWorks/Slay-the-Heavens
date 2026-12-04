@@ -31,7 +31,7 @@ export async function prepareProductionInputs(directory) {
   assert(options.officialAssets && options.refinedReleaseMonsterArt && options.nativePageLifecycle,
     'Production performance requires the refined native audio build preset');
   buildLuaData('data', join(directory, 'abyss_data.lua'));
-  buildUI(directory, undefined, options);
+  buildUI(directory, undefined, {...options, experimentalCharacters: false});
 
   // The generator leaves template IDs unbound until import. Use the same binding
   // writers with local IDs, backed by the actual generated template definitions.
