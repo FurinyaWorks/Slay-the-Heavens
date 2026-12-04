@@ -132,6 +132,7 @@
     "abyss_choice_material": "ui",
     "abyss_run_menu_material": "ui",
     "abyss_menu_action_material": "ui",
+    "abyss_exit_dialog_material": "ui",
     "abyss_corruption": "core",
     "abyss_defect_cards": "core",
     "abyss_defect_engine_cards": "core",

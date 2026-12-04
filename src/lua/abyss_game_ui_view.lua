@@ -635,6 +635,13 @@ function M.refreshForeground(characterPanel,self,platform,exitEntry,exitEntryVis
     local official=Theme.presentationProfile=='official-assets-first'
     local hud=official and Theme.officialAssets.battleHud
     local refreshRunMenu=require('abyss_game_ui_run_menu_view').new(self,platform,runMenu,canViewRoute,official)
+    local exitMaterial=platform.exitDialogMaterial
+    if exitMaterial then
+        local covered=platform.pointerBlocked
+        platform.pointerBlocked=function()
+            return exitMaterial:blocked(exitDialogOwnsForeground()) or covered and covered()
+        end
+    end
     local utilitiesReady=false
     local routeLabels={}
     local function routeCaption(back)
@@ -702,11 +709,14 @@ function M.refreshForeground(characterPanel,self,platform,exitEntry,exitEntryVis
             -- above every page, including an in-flight battle presentation.
             exitEntry:SetVisible(exitEntryVisible())
             if not self.deckUI.visible then exitEntry:SetAsLastSibling() end
-            exitPanel:SetVisible(exitDialogOwnsForeground())
+            local showExit=exitDialogOwnsForeground()
+            if not exitMaterial then exitPanel:SetVisible(showExit)
+            elseif not showExit then exitMaterial:present(false) end
             if refreshRunMenu()==false then return end
             paintRouteBack()
             showRoute(self,child,platform.mapEdgePool)
-            refreshExitDialog()
+            if not exitMaterial then refreshExitDialog()
+            elseif showExit then exitMaterial:present(true,refreshExitDialog) end
         end
 end
 

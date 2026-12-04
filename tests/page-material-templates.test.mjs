@@ -48,7 +48,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const browserManifest = JSON.parse(read(browserQualityManifest));
   for (const path of paths) assert.deepEqual(children(mount(enabled.layout, path)), [], path.join('/'));
   assert.equal(disabled.templates.length, 16);
-  assert.equal(enabled.templates.length, 128);
+  assert.equal(enabled.templates.length, 135);
   const registrations = enabled.templates.map((part, i) => [part.name, i + 1]);
   const indices = Object.fromEntries(registrations);
   const occupied = registrations.map(([, index]) => index);
@@ -182,6 +182,22 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
       .map(({name,kind,visible})=>[name,kind,visible]),[['border','image',false],['plate','image',false]]);
     assert.deepEqual(next.children.map(({name})=>name),['roundedButton','label']);
   }
+  assert.equal(binding.exitDialog.groups.length,8);
+  assert.equal(new Set(binding.exitDialog.groups.map(({parts})=>parts[0].templateIndex)).size,7);
+  const beforeExit = mount(disabled.layout,['exitPanel']);
+  const afterExit = mount(enabled.layout,['exitPanel']);
+  assert.equal(count(beforeExit)-count(afterExit),128);
+  for(const {path,parts:[part],waitForChildren} of binding.exitDialog.groups){
+    assert.equal(waitForChildren,true);
+    const original=mount(disabled.layout,path);
+    const shell=mount(enabled.layout,path);
+    const face=mount(enabled.layout,path.slice(0,-1));
+    assert.deepEqual(shell,{...original,children:[]});
+    assert.deepEqual(enabled.templates.find(({name})=>name===part.name),{...original,name:part.name});
+    assert.deepEqual(face.children,[shell,child(mount(disabled.layout,path.slice(0,-1)),'label')]);
+    assert.equal(part.nodes,15);
+  }
+  assert.deepEqual(mount(disabled.layout,['exitEntry']),mount(enabled.layout,['exitEntry']));
   const pickerPath=['nodePanel','pickerView'];
   const picker=mount(enabled.layout,pickerPath);
   const oldPicker=mount(disabled.layout,pickerPath);
@@ -214,7 +230,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   assert.equal(count(mount(disabled.layout,vista))-count(mount(enabled.layout,vista)),23);
   assert.deepEqual(child(mount(enabled.layout,vista),'seal'),child(mount(disabled.layout,vista),'seal'));
   assert.equal(pageMaterialNames(enabled.templates).length,
-    72 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
+    79 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),
     /Invalid native page material binding AbyssRewardGoldBag/);
   const staticControls = [disabled, enabled].map(build => count(build.layout) - 1);
@@ -256,4 +272,12 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const menuResult=runLua(menuLauncher,{timeout:120000});
   assert.equal(menuResult.status,0,menuResult.stdout+menuResult.stderr);
   t.diagnostic(menuResult.stdout.trim());
+  const exitLauncher=join(dir,'exit-dialog-material.lua');
+  writeFileSync(exitLauncher,[
+    `package.path=${luaString(dir.replaceAll('\\', '/')+'/?.lua;')}..package.path`,
+    `assert(loadfile('tests/lua/support/exit_dialog_material.lua'))(${toLua(binding.exitDialog)},${toLua(binding.runMenu)},${toLua(binding.potionPopup)})`,
+  ].join('\n'));
+  const exitResult=runLua(exitLauncher,{timeout:90000});
+  assert.equal(exitResult.status,0,exitResult.stdout+exitResult.stderr);
+  t.diagnostic(exitResult.stdout.trim());
 });
