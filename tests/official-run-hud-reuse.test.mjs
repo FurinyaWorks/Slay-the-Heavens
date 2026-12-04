@@ -5,8 +5,9 @@ import {nativeTheme} from '../scripts/native-ui-theme.mjs';
 import {applyOfficialAssets,officialAssetsTheme} from '../scripts/official-assets-layout.mjs';
 
 const child=(node,name)=>(node?.children??node?.controls??[]).find(n=>n.name===name);
-function layout(){
+function layout(qualityMaterials=false){
  const tree=gameLayout(),theme=officialAssetsTheme(nativeTheme);
+ if(qualityMaterials)theme.qualityMaterials=true;
  applyOfficialAssets([tree],theme);return tree;
 }
 const material=node=>{
@@ -64,6 +65,30 @@ test('blessing, map and reward potion slots mount the same final battle faces in
    for(const name of ['emptyShell','filledShell','fireShell','selectedShell','bottle']){
     assert.deepEqual(child(slot,name),child(reference,name),state+'/'+i+'/'+name);
    }
+  }
+ }
+});
+
+test('production potion inventory preserves bottle rendering and drops dormant battle artwork',()=>{
+ const tree=layout(true),battle=child(tree,'battlePanel'),entry=child(tree,'potionEntry');
+ const management=child(child(entry,'open'),'hit');
+ const count=node=>1+(node.children??[]).reduce((sum,part)=>sum+count(part),0);
+ for(const state of ['normal','hover','pressed','disabled']){
+  const host=child(management,state);
+  for(let i=1;i<=5;i++){
+   const button=child(battle,'potion'+i)??child(child(battle,'potionHelp'),'potion'+i);
+   const reference=child(button,state),slot=child(host,'slot'+i);
+   assert.deepEqual(slot.scale,reference.scale);
+   assert.deepEqual(slot.size,reference.size);
+   assert.deepEqual(child(slot,'bottle'),child(reference,'bottle'));
+   const empty=child(reference,'emptyShell');
+   assert.deepEqual(child(slot,'emptyShell'),{...empty,children:[child(empty,'dashes')]});
+   for(const name of ['selectedShell','filledShell','fireShell']){
+    const shell=child(reference,name);
+    assert.deepEqual(child(slot,name),{...shell,children:[]});
+   }
+   assert.equal(count(reference)-count(slot),8);
+   assert.equal(child(child(entry,'slot'+i),'hit').kind,'cursorArea');
   }
  }
 });
