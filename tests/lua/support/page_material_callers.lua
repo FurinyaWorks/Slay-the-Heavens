@@ -13,7 +13,7 @@ local reparent,registerOrder,detach = dofile('tests/lua/support/treasure_room_na
 local pending,stageFailure,allocations = {},nil,0
 local roomOrder,roomDestroys,matchAllocations=nil,0,0
 local deferHolder
-local shopAllocations=0
+local shopAllocations,pickerAllocations=0,0
 
 local function materializeFill(control)
     if control.kind=='image' then
@@ -38,6 +38,10 @@ local function create(_, mount, name)
     elseif name=='AbyssNodeShopShelfContent' then
         shopAllocations=shopAllocations+1
         registerOrder(mount,{'v25ShopCloth'})
+        reparent(root,F.Templates[name])
+    elseif name=='AbyssNodePickerContent' then
+        pickerAllocations=pickerAllocations+1
+        registerOrder(mount,{'forgeShade','forgeFit','forgeScroll','forgePrompt','page','label','hint','forgeGrid','matchRetry'})
         reparent(root,F.Templates[name])
     end
     if deferHolder==name then stageFailure=root;deferHolder=nil end
@@ -286,9 +290,29 @@ do
     fail='unknown'
     ui:update(.25)
     assert(pending[reopened] and reopened.alive==nil and #run.deck==deck+5)
+    ui:retireRun()
+    local pickRun,pickMap=H.selecting({{uid=7,cardId='strike',inBottleFlame=true},
+        {uid=8,cardId='defend',upgraded=true},{uid=9,cardId='parasite'},{uid=10,cardId='Necronomicurse'}})
+    pickRun.hp,pickRun.maxHp=80,80
+    ui.run,ui.map=pickRun,pickMap
+    local prior=pickerAllocations
+    ui:setVisible(true,nil,true)
+    local picker=panel:GetChild('pickerView')
+    assert(ui:render()==false and not ui:presentationReady() and not picker.visible and pickerAllocations==prior)
     fail,stageFailure=nil,nil
-    ui:update(.25)
+    ui:prepare(.25)
     assert(not reopened.alive and #grid:GetChildren()==0 and #run.deck==deck+5)
+    assert(ui:presentationReady() and picker.visible and pickerAllocations==prior+1)
+    local roles={previous=4,next=5,card1=7,card2=8,card3=9,card4=10,card5=11,card6=12,
+        before=13,after=14,target=15,arrow=16,empty=19}
+    for name,order in pairs(roles)do
+        local role=assert(picker:GetChild(name),name)
+        assert(role.parent==picker and role:GetSiblingIndex()==order,name)
+    end
+    assert(picker:GetChild('card2'):GetChild('hit').click() and ui.selected==9)
+    assert(ui:press('confirm'))
+    assert(pickRun.gold==25 and pickRun.hp==77 and #pickRun.deck==3 and pickRun.nodeFlow.event.removedUid==9)
+    assert(not picker.visible and #picker:GetChildren()==9)
     ui:retireRun()
 end
 
@@ -380,8 +404,11 @@ end
 
 do
     local ui,panel,quality=node('camp','C')
-    assert(ui:press('campView/forge'))
     local picker=panel:GetChild('pickerView')
+    local prior=pickerAllocations
+    assert(#picker:GetChildren()==9 and not picker.visible)
+    assert(ui:press('campView/forge'))
+    assert(pickerAllocations==prior+1 and picker.visible and #picker:GetChildren()==22)
     local grid=picker:GetChild('forgeFit')
     if not grid.items[0] then grid=picker:GetChild('forgeScroll') end
     local cell=assert(grid.items[0])
@@ -397,6 +424,16 @@ do
     assert(chrome.name=='AbyssCardQualityAChrome' and preview.name=='AbyssCardQualityAChrome')
     assert(ui:press('back'))
     assert(not preview.alive,'leaving the preview should free its fixed face')
+    assert(pickerAllocations==prior+1 and picker.visible)
+    assert(ui:press('pickerView/forgeScroll/card1'))
+    local selected=assert(ui.selected)
+    assert(ui:press('confirm'))
+    assert(ui.run.nodeFlow.campChoice=='upgrade')
+    local upgraded
+    for _,card in ipairs(ui.run.deck)do
+        if card.uid==selected then upgraded=card.upgraded;break end
+    end
+    assert(upgraded,'confirm must upgrade the selected UID')
     local late=grid.refreshCallback
     ui:onEngineDestroy()
     late(cell,0)
