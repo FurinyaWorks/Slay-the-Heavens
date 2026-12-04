@@ -11,6 +11,7 @@ export const nativeScriptStorageProfile='competition-lua-v4';
 const artworkNumericAliases=new Map([
  ['abyss_traveler_portrait_assets','ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
  ['abyss_theme','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'],
+ ['abyss_ready_card_assets','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'],
 ]);
 const options={luaVersion:'5.3',encodingMode:'pseudo-latin1',comments:false};
 const dataModules=new Set(['abyss_data','abyss_original_v4_data','abyss_theme','abyss_presentation','abyss_narrative']);
@@ -125,7 +126,8 @@ export function packNativeScript(name,source,profile){
  }else if(profile===competitionV3Profile&&name==='abyss_original_v4_data'){
   return 'error("Original V4 is unavailable in the competition campaign")\n';
  }
- const generated=dataModules.has(name)||extended&&name==='abyss_traveler_portrait_assets';
+ const artworkAliases=launchSlim?artworkNumericAliases.get(name):undefined;
+ const generated=artworkAliases!==undefined||dataModules.has(name)||extended&&name==='abyss_traveler_portrait_assets';
  const ast=lua.parse(latin(source),options),compact=compactCode(source,extended&&generated,lua);
  let result=compact,pruned=false;
  const statement=ast.body.length===1&&ast.body[0];
@@ -134,8 +136,7 @@ export function packNativeScript(name,source,profile){
   pruned=prepared.pruned;
   // Artwork rows share many exact colour and primitive numbers. Use more
   // one-character locals for these generated launch modules.
-  const aliasNames=(launchSlim&&artworkNumericAliases.get(name))||'ABCDEFGH';
-  const candidate=compactLiteral(prepared.root,extended,aliasNames);
+  const candidate=compactLiteral(prepared.root,extended,artworkAliases??'ABCDEFGH');
   if(pruned||Buffer.byteLength(candidate)<Buffer.byteLength(result))result=candidate;
  }
  lua.parse(latin(result),options);
