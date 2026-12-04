@@ -8,6 +8,7 @@ import {buildLuaData,luaString,toLua} from '../scripts/build-lua-data.mjs';
 import {nativeAudioBuildArgs} from '../scripts/build-native-audio-game.mjs';
 import {bindOverlayPager,overlayPagerNames} from '../scripts/deck-ui-layout.mjs';
 import {bindCardQuality} from '../scripts/card-quality-templates.mjs';
+import {bindPageMaterials} from '../scripts/page-material-templates.mjs';
 import {runLua} from '../scripts/test-lua.mjs';
 
 const child=(node,name)=>(node.children??node.controls).find(control=>control.name===name);
@@ -23,12 +24,22 @@ test('deck and relic pagers lease only passive native artwork on unchanged nativ
   const templates=JSON.parse(readFileSync(join(generated,'game-ui-templates.json'),'utf8'));
   const indices=Object.fromEntries(templates.map(({name},index)=>[name,index+1]));
   const quality={tiers:bindCardQuality(indices,Object.values(indices),templates)};
+  function pageBinding(definitions) {
+    const ids=Object.fromEntries(definitions.map(({name},index)=>[name,index+1]));
+    return bindPageMaterials(ids,Object.values(ids),definitions).overlayPager;
+  }
+  const older=templates.filter(({name})=>!name.startsWith('AbyssOverlayRelicClose'));
+  assert.equal(pageBinding(older).relicPanel.length,8);
+  assert.throws(()=>pageBinding(templates.filter(({name})=>name!=='AbyssOverlayRelicCloseHover')),
+    /Invalid native page material binding AbyssOverlayRelicCloseHover/);
+  const registered=pageBinding(templates);
   const binding=bindOverlayPager(name=>{
     const index=templates.findIndex(t=>t.name===name);
     assert(overlayPagerNames.includes(name)&&index>=0);
     assert.equal(count(templates[index]),15);
     return {name,templateIndex:index+1,nodes:15};
   });
+  assert.deepEqual(registered,binding);
   for(const name of ['deckPanel','relicPanel']){
     assert.equal(binding[name].length,name==='relicPanel'?12:8);
     for(const {path} of binding[name]){

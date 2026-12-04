@@ -37,9 +37,11 @@ export function prepareOverlayPager(stage,templates) {
   templates.push(...materials.values());
 }
 
-export function bindOverlayPager(part) {
+export function bindOverlayPager(part,available=overlayPagerNames) {
+  const relicClose=pagerStates.some(state=>available.includes(pagerArt('close',state)));
   return Object.fromEntries(Object.entries(pagerRoles).map(([panel,roles])=>[panel,
-    roles.flatMap(role=>pagerStates.map(state=>({path:pagerArtPath(panel,role,state),waitForChildren:true,parts:[part(pagerArt(role,state))]}))),
+    roles.filter(role=>role!=='close'||relicClose)
+      .flatMap(role=>pagerStates.map(state=>({path:pagerArtPath(panel,role,state),waitForChildren:true,parts:[part(pagerArt(role,state))]}))),
   ]));
 }
 
