@@ -17,6 +17,15 @@ local function retireQuality()
     qualityFactory=nil
     return true
 end
+local function releaseMenuMaterials()
+    local settings=materials.runMenuMaterial
+    local settingsReleased=not settings or settings:release()
+    local menuActions=materials.menuActionMaterial
+    local actionsReleased=not menuActions or menuActions:release()
+    local exitDialog=materials.exitDialogMaterial
+    local exitReleased=not exitDialog or exitDialog:release()
+    return settingsReleased and actionsReleased and exitReleased
+end
 local function releaseMaterials()
     local map = materials.mapEdgePool
     local ok, released = true, true
@@ -28,12 +37,9 @@ local function releaseMaterials()
     local choiceReleased = not choice or choice:release()
     local popup=materials.potionPopupMaterial
     local potionReleased=not popup or popup.releaseAll()
-    local settings = materials.runMenuMaterial
-    local settingsReleased = not settings or settings:release()
-    local menuActions = materials.menuActionMaterial
-    local menuActionsReleased = not menuActions or menuActions:release()
+    local menuReleased=releaseMenuMaterials()
     local other = require('abyss_game_ui_lifecycle').releasePageMaterials(materials)
-    return ok and released and chapterOk and chapterReleased and choiceReleased and potionReleased and settingsReleased and menuActionsReleased and other
+    return ok and released and chapterOk and chapterReleased and choiceReleased and potionReleased and menuReleased and other
 end
 local function failed(phase, reason)
     -- The independent server music graph survives a disabled Lua UI. Retire
@@ -247,6 +253,7 @@ local function mountPageMaterials(stage,theme,instantiate,destroy)
     materials.choiceMaterial=require('abyss_choice_material').new(stage,binding.choice,create,destroy)
     materials.runMenuMaterial=require('abyss_run_menu_material').new(stage,binding.runMenu,create,destroy)
     materials.menuActionMaterial=require('abyss_menu_action_material').new(stage,binding.menuActions,create,destroy)
+    materials.exitDialogMaterial=require('abyss_exit_dialog_material').new(stage,binding.exitDialog,create,destroy)
     local scenery=require('abyss_node_ui_scenery')
     local port={templates=binding.roomScenery,instantiate=create,destroy=destroy}
     materials.nodeRoomScenery=function(root) return scenery.new(root,port) end
@@ -255,9 +262,11 @@ local function mountPageMaterials(stage,theme,instantiate,destroy)
         materials.mapEdgePool=require('abyss_map_edge_pool').new(panel,binding.mapEdge,create,destroy)
     end
 end
-local function bindPotionDisable()
+local function bindInteractiveMaterialDisable()
     local popup=materials and materials.potionPopupMaterial
     if popup then popup.bindDisable(view) end
+    local exitDialog=materials and materials.exitDialogMaterial
+    if exitDialog then exitDialog:bindDisable(view) end
 end
 local function staticPresentation(presentation,cards)
     -- Suppress legacy native art without changing the cached presentation.
@@ -433,7 +442,7 @@ function OnStart()
                 return true
             end }
         view = GameUI.new(stage, Data, Presentation, Enum.CursorEventType.CursorClick, setmetatable(platform,{__index=materials}))
-        bindPotionDisable()
+        bindInteractiveMaterialDisable()
         view:resize(width, height, viewport)
         canvasWidth, canvasHeight = width, height
         script:EnableUpdate(true)
@@ -517,6 +526,11 @@ end
 local function serviceInteractiveMaterials(dt)
     local choice=materials and materials.choiceMaterial
     if choice then choice:service(dt) end
+    local exitDialog=materials and materials.exitDialogMaterial
+    local exitState=exitDialog and exitDialog:update(dt)
+    if exitState=='failed' then view:closeExit()
+    elseif exitState=='refresh' then view:refresh() end
+    if not view then return end
     local settings=materials and materials.runMenuMaterial
     if not settings then return end
     local state=settings:update(dt)
@@ -586,7 +600,7 @@ function OnUpdate(dt)
     if not ok then failed("update", reason) end
 end
 
-function OnDestroy()
+local function abandonInteractiveMaterials()
     local menuActions=currentMenuActions()
     if menuActions then menuActions:abandon() end
     local popup=materials and materials.potionPopupMaterial
@@ -595,6 +609,11 @@ function OnDestroy()
     if settings then settings:abandon() end
     local reward=materials and materials.rewardMaterial
     if reward then reward:abandon() end
+    local exitDialog=materials and materials.exitDialogMaterial
+    if exitDialog then exitDialog:abandon() end
+end
+function OnDestroy()
+    abandonInteractiveMaterials()
     materials,materialCleanupElapsed=nil,nil
     fatalMusic=nil -- Engine teardown only forgets ownership; no native signals.
     pcall(function()require('abyss_card_skin').destroySurface()end)
