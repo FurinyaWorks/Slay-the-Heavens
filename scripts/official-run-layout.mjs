@@ -63,6 +63,9 @@ export function finishOfficialComposition(trees){
  assertOfficialRunContracts(trees);
  for(const tree of trees)composed.add(tree);
 }
+function retainPresetLabels(button){
+ for(const state of button.children)state.children=[required(state,'label')];
+}
 function roundRunActions(host,theme){
  const panels={
   deckPanel:{close:'secondary',upgradePreview:'secondary',previous:'secondary',next:'secondary',
@@ -81,7 +84,7 @@ function roundRunActions(host,theme){
   // Official settings leaves these actions hidden. The legacy input binder
   // still installs their receivers, so retain the presets and their states.
   if(control.visible!==false)throw Error('Official settings action can render: '+name);
-  for(const state of required(control,'hit').children)state.children=[required(state,'label')];
+  retainPresetLabels(required(control,'hit'));
  }
  const deck=required(host,'deckPanel');
  for(const [name,frame] of Object.entries(theme.layout.deckView.browser.footer)){
@@ -116,12 +119,19 @@ function composeSettings(host,theme){
   art.children.unshift(roundedButtonMaterial('roundedButton',option.size,[c.line,c.panelRaised],options),highlight);
  }
 }
-function roundBattleActions(battle,theme){
+function roundBattleActions(battle,theme,embedded){
  const popup=required(required(battle,'potionHelp'),'potionPopup');
  roundedPresetButton(required(popup,'use'),theme,'primary');
  roundedPresetButton(required(popup,'discard'),theme,'danger');
  roundedPresetButton(required(battle,'skip'),theme,'secondary');
- roundedPresetButton(required(battle,'start'),theme,'primary');
+ const start=required(battle,'start');
+ roundedPresetButton(start,theme,'primary');
+ if(embedded&&theme.qualityMaterials){
+  // Only standalone combat can open a run. The embedded renderer still
+  // writes the hidden preset captions, so preserve those label handles.
+  start.visible=false;
+  retainPresetLabels(start);
+ }
 }
 
 export function composeOfficialRun(tree,theme,{ineffaCharacter=false}={}){
@@ -143,7 +153,8 @@ export function composeOfficialRun(tree,theme,{ineffaCharacter=false}={}){
  if(kind!=='template'){
   applyV25RewardLayout(tree,theme);
   applyStsRewardRows(tree,theme);
-  roundBattleActions(kind==='run'?required(stage(tree),'battlePanel'):stage(tree),theme);
+  const embedded=kind==='run';
+  roundBattleActions(embedded?required(stage(tree),'battlePanel'):stage(tree),theme,embedded);
  }
  if(kind==='run')officialRunChrome(tree,theme);
 }
