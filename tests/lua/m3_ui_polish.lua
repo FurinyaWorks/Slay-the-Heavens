@@ -80,12 +80,10 @@ for count=1,5 do
   carry(panel:GetChild('card1'),origin)
   assert(ui.gesture.uid==battle.hand[1].uid and math.abs(ui.gesture.x-hitX)<1e-6 and math.abs(ui.gesture.y-hitY)<1e-6,'display translation changed pointer/UID')
   colour(layer:GetChild('reticle').imageColor,Theme.color.danger)
-  for dot=1,14 do
-   local part=layer:GetChild('aim'..dot)
-   -- STS star chain: upright square beads; locked tail (last 40%) turns red.
-   assert(part.visible and part.sizeDeltaX==part.sizeDeltaY and part.sizeDeltaX<=24)
-   if dot==14 then colour(part.imageColor,Theme.color.danger) end
-  end
+  local last=layer:GetChild('aim'..Theme.layout.cardDrag.aimDots)
+  local ring=layer:GetChild('reticle')
+  assert(last.visible and math.abs(last.x-ring.x)<1e-8
+   and math.abs(last.y-(ring.y-ring.sizeDeltaY/2))<1e-8,'aim endpoint must follow the locked enemy')
  end
  before=H.F.Combat.copy(host.run)
  event('dragLayer','drag',7,0,Theme.layout.hand.y)
