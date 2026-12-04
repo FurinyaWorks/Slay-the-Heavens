@@ -82,16 +82,21 @@ local function installMaterials(ctx)
         end
     end
     function ctx.syncEventArtwork(eventId)
+        ctx.eventArtUnavailable=nil
         local mount=ctx.eventArtMount
         if not mount then return true end
         local art=Theme.lowCostArt and Theme.lowCostArt.event
         if not eventId or not art or not art.assets[eventId] then
             mount:release()
+            return ctx.nativeAlive()
+        end
+        local ready,pending=mount:prepare()
+        if not ctx.nativeAlive() then return false end
+        if ready then return true end
+        if not pending then
+            ctx.eventArtUnavailable=true
             return true
         end
-        local ready,reason,pending=mount:prepare()
-        if ready then return true end
-        if not pending then error(reason or 'event artwork mount failed',0) end
         ctx.roomProjectionPending=mount
         return false
     end
@@ -512,6 +517,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         local view = projectNode(self)
         local node,result,active = prepareRoomView(self,view)
         local screen,hint,recallSource,treasureSource=ctx.renderNodePage(view,node,result,active)
+        if not ctx.nativeAlive() then return false,'panel_hidden' end
         if ctx.roomProjectionPending then return false,'room_content_pending' end
         ctx.refreshNodeNotice(node,active,hint,screen)
         local back, confirm = ctx.child("back"), ctx.child("confirm")

@@ -14,7 +14,7 @@ local pending,stageFailure,allocations = {},nil,0
 local roomOrder,roomDestroys,matchAllocations=nil,0,0
 local deferHolder
 local shopAllocations,pickerAllocations,eventArtAllocations=0,0,0
-local deferEventChildren,eventChildren
+local deferEventChildren,eventChildren,createEventHook
 
 local function materializeFill(control)
     if control.kind=='image' then
@@ -53,6 +53,7 @@ local function create(_, mount, name)
         end
         mount.children['material'..serial]=nil
         mount.children[name]=root
+        if createEventHook then createEventHook() end
     end
     if deferHolder==name then stageFailure=root;deferHolder=nil end
     return root
@@ -512,8 +513,23 @@ do
     local nextCanvas=assert(pool:GetChild('AbyssNodeEventArtContent'))
     assert(ui:presentationReady() and not canvas.alive and eventArtAllocations==previousAllocations+2)
     assert(nextCanvas~=canvas and art.ownsPortrait(icon))
-    ui:retireRun()
+    ui:setVisible(false)
     assert(not nextCanvas.alive and #pool:GetChildren()==0)
+    deferEventChildren=true
+    ui:setVisible(true,nil,true)
+    ui:render()
+    local malformed=assert(pool:GetChild('AbyssNodeEventArtContent'))
+    malformed.children,eventChildren=assert(eventChildren),nil
+    malformed:GetChild('shape0').name='unrecognized-shape'
+    ui:prepare(.25)
+    assert(ui:presentationReady() and shown('eventView/art') and not art.ownsPortrait(icon) and not malformed.alive)
+    assert(click('eventView/option1'),'fallback illustration keeps event actions available')
+    ui:setVisible(false)
+    ui:setVisible(true,nil,true)
+    createEventHook=function() ui:onEngineDestroy() end
+    local ok,reason=ui:render()
+    createEventHook=nil
+    assert(not ok and reason=='panel_hidden')
 end
 
 do

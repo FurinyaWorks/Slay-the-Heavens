@@ -232,7 +232,7 @@ local function passiveEventArt(root,port,part)
     local host=assert(root:GetChild('artArt'))
     local owner,roots={},{}
     local attempted,prepared,retiring,busy,abandoned,elapsed=false,false,false,false,false,0
-    local failure
+    local failed
     local function check()
         assert(not abandoned,'event art owner abandoned')
     end
@@ -268,8 +268,8 @@ local function passiveEventArt(root,port,part)
         end
         return true
     end
-    function owner:pending() return not abandoned and (busy or retiring or attempted and not prepared) end
-    function owner:release()
+    function owner:pending() return not abandoned and not failed and (busy or retiring or attempted and not prepared) end
+    local function retire()
         if abandoned or not attempted and not busy then return true end
         prepared,retiring=false,true
         if busy then return false end
@@ -290,14 +290,13 @@ local function passiveEventArt(root,port,part)
         attempted=retiring
         return not retiring
     end
+    function owner:release()
+        failed=false
+        return retire()
+    end
     function owner:prepare()
-        if abandoned then return false end
-        if failure then
-            local reason=failure
-            failure=nil
-            return false,reason
-        end
-        if retiring or busy then return false,nil,true end
+        if abandoned or failed then return false end
+        if retiring or busy then return false,true end
         if prepared then return true end
         busy=true
         local ok,ready=pcall(function()
@@ -311,20 +310,18 @@ local function passiveEventArt(root,port,part)
         end)
         busy=false
         if abandoned then return false end
-        if retiring then self:release();return false,nil,true end
-        if not ok then self:release();return false,ready end
+        if retiring then retire();return false,true end
+        if not ok then failed=true;retire();return false end
         prepared=ready
-        return ready,nil,not ready
+        return ready,not ready
     end
     function owner:service(dt)
         if abandoned or busy then return end
         if retiring then
             elapsed=elapsed+(dt or 0)
-            if elapsed>=.25 then elapsed=0;self:release() end
+            if elapsed>=.25 then elapsed=0;retire() end
         elseif attempted and not prepared then
-            local _,reason=self:prepare()
-            -- Let the next projection report a failed native contract.
-            failure=reason
+            self:prepare()
         end
     end
     function owner:abandon()

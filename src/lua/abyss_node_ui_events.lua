@@ -284,7 +284,7 @@ local function renderEventArt(ctx, event, id)
     end
     ctx.tint(icon, reference.figureInk)
     if eventArt and artOwners[event] == owner
-        and not Art.paint(icon, 'event', id, layout.event.art[3], ctx.options)
+        and (ctx.eventArtUnavailable or not Art.paint(icon, 'event', id, layout.event.art[3], ctx.options))
         and artOwners[event] == owner then ctx.show(icon, true) end
 end
 
