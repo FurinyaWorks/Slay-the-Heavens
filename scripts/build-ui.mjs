@@ -19,7 +19,7 @@ import { resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { toLua } from './build-lua-data.mjs';
 import { battleLayout, enemyPowerTemplate } from './ui-layout.mjs';
-import { attachEntranceLayers } from './ui-entrance-layout.mjs';
+import { attachEntranceLayers, trimReleaseSelection } from './ui-entrance-layout.mjs';
 import { gameLayout } from './game-ui-layout.mjs';
 import { withViewport, anchorBattlePeriphery } from './viewport-layout.mjs';
 import { buildUiTheme } from './build-ui-theme.mjs';
@@ -240,6 +240,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   const browser=templates.find(t=>t.name==='AbyssBattlePileCard');
   let browserVariants;
   if(qualityMaterials){
+    if(options.experimentalCharacters===false)trimReleaseSelection(stage,ineffaCharacter);
     removeLegacyDeckSort(layout);
     templates.push(...prepareCardQuality(layout,theme));
     prepareNodeCardMaterials(layout,templates);
