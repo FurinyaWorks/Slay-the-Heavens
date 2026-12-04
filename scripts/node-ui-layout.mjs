@@ -318,7 +318,8 @@ const nodeScenery = [
   ['AbyssNodeTreasurePaper', ['treasureView', 'v25RewardPaper']],
 ];
 const treasureContent = 'AbyssTreasureRoomContent';
-export const nodeRoomSceneryNames = [...nodeScenery.map(([name]) => name), treasureContent];
+const matchContent = 'AbyssNodeMatchBoardContent';
+export const nodeRoomSceneryNames = [...nodeScenery.map(([name]) => name), treasureContent, matchContent];
 
 export function prepareNodeRoomScenery(layout, templates) {
   const child = (node, name) => (node.controls ?? node.children).find(item => item.name === name);
@@ -352,4 +353,9 @@ export function prepareNodeRoomScenery(layout, templates) {
   templates.push({name:treasureContent,kind:'container',position:[0,0],size:[...treasure.size],
     children:treasure.children.slice(0,-1)});
   treasure.children = [details];
+  const match = child(child(panel,'pickerView'),'forgeGrid');
+  if (match.children.length !== 12 || templates.some(template => template.name === matchContent))
+    throw Error('Invalid native Match board shell');
+  templates.push({name:matchContent,kind:'container',position:[0,0],size:[...match.size],children:match.children});
+  match.children = [];
 }

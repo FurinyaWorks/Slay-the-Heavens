@@ -39,6 +39,7 @@ function M.install(ctx)
         if self.destroyed then return end
         self.destroyed,self.visible=true,false
         if ctx.treasureMount then ctx.treasureMount:abandon() end
+        if ctx.matchMount then ctx.matchMount:abandon() end
         ctx.retireActions()
         ctx.retireFeedback()
         ctx.retireMatch()
@@ -54,7 +55,7 @@ function M.install(ctx)
         ctx.retireShop()
         if ctx.materials then pcall(ctx.materials.clear,ctx.materials,true) end
         pcall(clearScenery,true)
-        ctx.materials,ctx.scenery,ctx.materialFaces=nil,nil,{}
+        ctx.materials,ctx.scenery,ctx.materialFaces,ctx.roomProjectionPending=nil,nil,{},nil
     end
 
     local function stagedVisibleEvent(node)
@@ -75,11 +76,16 @@ function M.install(ctx)
         end
     end
 
-    function ctx.self.prepare(_,dt)
+    function ctx.self.prepare(self,dt)
         if not ctx.nativeAlive() then return end
         -- Resource/skin work may run behind the publication cover. Match clocks,
         -- input holds and room/merchant timelines start only after publication.
-        if ctx.treasureMount and ctx.treasureMount.service then ctx.treasureMount:service(dt) end
+        if ctx.treasureMount then ctx.treasureMount:service(dt) end
+        if not ctx.nativeAlive() then return end
+        if ctx.matchMount then ctx.matchMount:service(dt) end
+        if not ctx.nativeAlive() then return end
+        if ctx.roomProjectionPending and not ctx.roomProjectionPending:pending() and self.visible then self:render() end
+        if not ctx.nativeAlive() then return end
         ctx.campUI:update()
         ctx.prepareShop()
         for box in pairs(ctx.skinFaces)do CardSkin.tick(box,dt)end
@@ -133,6 +139,8 @@ function M.install(ctx)
             for box in pairs(ctx.artFaces)do CardDisplay.clearNativeArt(box)end;ctx.artFaces={}
             clearMaterials()
             ctx.syncTreasureMount(false)
+            ctx.syncMatchMount(false,true)
+            ctx.roomProjectionPending=nil
         end
         return ctx.nativeAlive()
     end

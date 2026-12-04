@@ -87,10 +87,18 @@ function M.install(ctx)
   ctx.matchEpoch=ctx.matchEpoch+1
   ctx.matchClock,ctx.matchRetry=nil,nil
  end
- function ctx.resetMatch()
+ function ctx.resetMatch(preserve)
+  local retry=ctx.matchRetry
   ctx.retireMatch()
+  if preserve and retry then
+   -- A native remount must not automatically retry a rejected game transaction.
+   -- Only the matching immutable run/map/event/token can consume this marker.
+   ctx.matchRetry={run=retry.run,map=retry.map,flow=retry.flow,event=retry.event,token=retry.token}
+  end
   local picker=ctx.child('pickerView');local grid=picker:GetChild('forgeGrid')
-  for i=1,12 do local box=grid:GetChild('card'..i);ctx.show(box:GetChild('matchBack'),false);restoreFace(box)end
+  if not ctx.matchDeferred or active then
+   for i=1,12 do local box=grid:GetChild('card'..i);ctx.show(box:GetChild('matchBack'),false);restoreFace(box)end
+  end
   masks={}
   ctx.show(picker:GetChild('matchRetry'),false)
   if active then

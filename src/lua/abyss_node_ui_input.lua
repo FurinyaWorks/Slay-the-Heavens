@@ -47,7 +47,10 @@ local function isStaleTouchShopConfirm(ctx,name,event)
 end
 
 -- Installs the input responsibility on one node UI instance.
-local function treasureTarget(key) return key:match('^treasureView/')~=nil end
+local function roomTarget(key)
+    if key:match('^treasureView/') then return 'treasure' end
+    if key:match('^pickerView/forgeGrid/card%d+$') then return 'match' end
+end
 
 function M.install(ctx)
     local function buildInputTargets()
@@ -379,18 +382,21 @@ function M.install(ctx)
     end
     ctx.shopSelection:bindOutside(ctx.child('shopDismiss'),ctx.clickEvent,ctx.cursor,ctx.options)
     for _, key in ipairs(ctx.targets) do
-        if not ctx.treasureDeferred or not treasureTarget(key) then bindControl(key) end
+        local room=roomTarget(key)
+        if not room or not ctx[room..'Deferred'] then bindControl(key) end
     end
-    function ctx.bindTreasureTargets()
-        for _,key in ipairs(ctx.targets) do if treasureTarget(key) then bindControl(key) end end
+    function ctx.bindRoomTargets(room)
+        for _,key in ipairs(ctx.targets) do if roomTarget(key)==room then bindControl(key) end end
     end
-    function ctx.retireTreasureTargets()
+    function ctx.retireRoomTargets(room)
         for _,key in ipairs(ctx.targets) do
-            local binding=treasureTarget(key) and ctx.actionInputs[key]
+            local binding=roomTarget(key)==room and ctx.actionInputs[key]
             if binding then
                 ctx.actionInputs[key],ctx.buttonInputs[binding.box]=nil,nil
                 ctx.dispatch[binding.hit],ctx.pointerInputs[binding.hit]=nil,nil
                 ctx.forgetButton(binding.box)
+                ctx.retireAction(ctx.self.actions[key])
+                ctx.self.actions[key]=nil
             end
         end
     end

@@ -88,34 +88,35 @@ local function installMaterials(ctx)
             local ok,scenery=pcall(ports.nodeRoomScenery,ctx.root)
             if ok then
                 ctx.scenery=scenery
-                ctx.treasureMount=scenery.treasure
-            elseif ctx.treasureDeferred then error(scenery,0) end
+                ctx.treasureMount,ctx.matchMount=scenery.treasure,scenery.match
+            elseif ctx.treasureDeferred or ctx.matchDeferred then error(scenery,0) end
         end
     end
 end
 
-local function installTreasureMount(ctx)
-    function ctx.syncTreasureMount(wanted)
-        local mount=ctx.treasureMount
-        if not mount then return not wanted or not ctx.treasureDeferred end
+local function roomMount(ctx,name,deferred,beforeRelease)
+    local bound=false
+    return function(wanted,preserve)
+        local mount=ctx[name..'Mount']
+        if not mount then return not wanted or not deferred end
         if not wanted then
-            if ctx.treasureBound then
-                ctx.roomMotion:cancel()
-                ctx.retireTreasureTargets()
-                ctx.treasureBound=false
+            if bound then
+                beforeRelease(preserve)
+                ctx.retireRoomTargets(name)
+                bound=false
             end
             return mount:release()
         end
-        if ctx.treasureBound then return true end
-        local ready,reason=mount:prepare()
-        if not ready then return false,reason end
-        local ok,reason=pcall(ctx.bindTreasureTargets)
+        if bound then return true end
+        local ready,reason,pending=mount:prepare()
+        if not ready then return false,reason,pending and mount or nil end
+        local ok,failure=pcall(ctx.bindRoomTargets,name)
         if not ok then
-            ctx.retireTreasureTargets()
+            ctx.retireRoomTargets(name)
             mount:release()
-            error(reason,0)
+            error(failure,0)
         end
-        ctx.treasureBound=true
+        bound=true
         return true
     end
 end
@@ -166,8 +167,10 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
     end
 
     ctx.treasureDeferred=not ctx.child('treasureView'):GetChild('chest')
+    ctx.matchDeferred=not ctx.child('pickerView'):GetChild('forgeGrid'):GetChild('card1')
     installMaterials(ctx)
-    installTreasureMount(ctx)
+    ctx.syncTreasureMount=roomMount(ctx,'treasure',ctx.treasureDeferred,function()ctx.roomMotion:cancel()end)
+    ctx.syncMatchMount=roomMount(ctx,'match',ctx.matchDeferred,function(preserve)ctx.resetMatch(preserve)end)
     require("abyss_node_ui_feedback").install(ctx)
 
     require("abyss_node_ui_faces").install(ctx)
@@ -271,13 +274,29 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         if not matchBoard then ctx.resetMatch() end
     end
 
+    local function syncRoomContent(screen,matchBoard)
+        local retire,mount=ctx.syncTreasureMount,ctx.syncMatchMount
+        local wanted=true
+        if not matchBoard then
+            retire,mount=mount,retire
+            wanted=screen=='treasureView'
+        end
+        -- A retired room is hidden immediately. Its native acknowledgement
+        -- can arrive after the new result is visible and accepting input.
+        retire(false)
+        local ready,reason,pending=mount(wanted)
+        ctx.roomProjectionPending=pending
+        if not wanted or ready then return true end
+        if pending then return false end
+        error(reason or 'room content mount failed',0)
+    end
+
     function ctx.renderNodePage(view,node,result,active)
         local screen,hint=ctx.nodeScreen(view,node,result,active)
-        local ready,reason=ctx.syncTreasureMount(screen=='treasureView')
-        assert(ready,reason or 'treasure view mount pending')
         local recallSource,treasureSource
         local matchBoard = active and MatchUI.isBoard(node.event)
         if ctx.materials then ctx.materials:switch(matchBoard and 'matchBoard' or screen) end
+        if not syncRoomContent(screen,matchBoard) then return end
         prepareNodePage(screen,node,active,matchBoard)
         if matchBoard then hint=ctx.renderMatch(view,node)
         elseif screen == "shopView" then hint = ctx.renderShop(view, node)
@@ -416,21 +435,17 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
 
     local function showPendingRelic(previousArt)
         if not ctx.renderRelicPending() then return false end
-        assert(ctx.syncTreasureMount(false),'treasure view retirement pending')
+        ctx.roomProjectionPending=nil
+        if ctx.materials then ctx.materials:switch('eventView') end
+        ctx.syncTreasureMount(false)
+        ctx.syncMatchMount(false)
         ctx.campUI:hide()
         ctx.clearUnusedNativeArt(previousArt)
         ctx.syncScenery()
         return true
     end
 
-    function ctx.self:render()
-        if not ctx.nativeAlive() then return false,'panel_hidden' end
-        if not self.run then ctx.root:SetVisible(false);return false, "node_unbound" end
-        if reuseShopRender(self) then return end
-        local previousArt,why=beginNodeRender(self)
-        if not previousArt then return false,why end
-        if showPendingRelic(previousArt) then return true end
-        local view = projectNode(self)
+    local function prepareRoomView(self,view)
         local node = view.node
         ctx.syncNodeIdentity(node)
         ctx.syncShop()
@@ -444,7 +459,20 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         ctx.syncEventCards(node,active)
         if not active or node.type ~= 'shop' or self.mode ~= 'main' then ctx.shopSelection:clear() end
         ctx.renderTopBar(node)
+        return node,result,active
+    end
+
+    function ctx.self:render()
+        if not ctx.nativeAlive() then return false,'panel_hidden' end
+        if not self.run then ctx.root:SetVisible(false);return false, "node_unbound" end
+        if reuseShopRender(self) then return end
+        local previousArt,why=beginNodeRender(self)
+        if not previousArt then return false,why end
+        if showPendingRelic(previousArt) then return true end
+        local view = projectNode(self)
+        local node,result,active = prepareRoomView(self,view)
         local screen,hint,recallSource,treasureSource=ctx.renderNodePage(view,node,result,active)
+        if ctx.roomProjectionPending then return false,'room_content_pending' end
         ctx.refreshNodeNotice(node,active,hint,screen)
         local back, confirm = ctx.child("back"), ctx.child("confirm")
         local backLabel,confirmLabel,confirmOk,confirmFn,skipRestReward,recallObserve
@@ -457,6 +485,8 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         ctx.roomMotion:paint()
         ctx.paintShop()
     end
+
+    function ctx.self:presentationReady() return not ctx.roomProjectionPending end
 
     require('abyss_relic_pending_ui').install(ctx,Run)
 
