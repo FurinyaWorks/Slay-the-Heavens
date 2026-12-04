@@ -48,6 +48,8 @@ npm run verify:actor-alpha -- <capture.json> <mask-locators.json> <new-report.js
 
 ### 版本提案、候选与平台确认
 
+主仓 Actions 当前暂停了 Release proposal。使用下列托管步骤前，先按[工程验证与集成](CI.md#手动版本提案与-release-元数据)确认入口状态。
+
 1. 按[现有分支通道](BRANCH_LIFECYCLE.md)筹备发布。常规批次用 Actions → **Release proposal (manual only)** → `propose` 手动准备版本 PR。审阅相对上一工程版本的实际交付差异，并同步版本文件和玩家文案。若只发补丁，使用只含目标修复的现有 release/hotfix 通道，按上一正式工程版本升 PATCH。develop 的其他功能不进入补丁批次。Release Please 根据提交类型给出草案，维护者按实际兼容性校对。切换标签命名期间，首次草案从发布线分叉处扫描，可能包含此前已交付的回流提交，按实际候选差异剔除。若上一个工程 Tag 的构建提交不在 develop 祖先链上，Release Please 的扫描范围可能偏大。用 `git diff <上一工程Tag> <候选SHA>` 重核实际交付差异，并修正草案版本和文案。手动归档完成后，如对应提案仍有 `autorelease: pending` 标签，把它换成 `autorelease: tagged`，免得下一提案被旧提案阻塞。
 2. 完成冻结、完整 CI、GIL build、同包正式性能及平台和设备验收。将不可移动的注释 Tag `engine-v<工程版本>` 指向实际生成最终 GIL 的源码提交。之后的 master 合并提交即使具有同一源码树，也沿用构建 SHA。旧 `v*` 与归档 Tag 保留，Release Please 提案仍跳过 Tag 和 Release 创建。
 3. 用该工程 Tag 开 GitHub Release 草稿。在主仓 `develop` 运行 **Release proposal (manual only)** 的 `prepare`，输入工程 Tag、上一工程版本、最终附件名称、构建源码 SHA、GIL SHA-256 及正式工件数字 ID `gil_artifact_id`。将 Summary 的完整元数据块放入草稿，复核 `commit`、`artifact.sha256` 及 `artifact.actions_id`。

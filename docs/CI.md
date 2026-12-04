@@ -2,7 +2,7 @@
 
 ## 日常验证
 
-从最新主仓 `develop` 切隔离短分支，在 Codex Cloud、Dot VM 等环境按[影响范围](CI-FAST.md)完成必要验证。文档与治理配置按需做静态、工作流接线或相关合同测试。产品改动验证实际构建、关联回归和必要的离线模拟。跨模块、高风险和正式发布按实际风险扩大范围。Quick feedback、Quality、Licenses 和性能诊断保留手动入口，已有等价证据可直接引用。
+从最新主仓 `develop` 切隔离短分支，在 Codex Cloud、Dot VM 等环境按[影响范围](CI-FAST.md)完成必要验证。文档与治理配置按需做静态、工作流接线或相关合同测试。产品改动验证实际构建、关联回归和必要的离线模拟。跨模块、高风险和正式发布按实际风险扩大范围。本地选测见上文。Quality、Licenses 和性能诊断保留手动入口，已有等价证据可直接引用。
 
 ## 核心分支原生保护
 
@@ -17,7 +17,7 @@
 
 ## 手动版本提案与 Release 元数据
 
-现有 [Release proposal](../.github/workflows/release-proposal.yml) 的 `propose` 仍只生成提案 PR，并跳过 GitHub Release。手动 `prepare` / `verify` 使用只读权限，从已有工程 Tag、候选构建回执给出的 SHA 和 Release 附件生成或校验元数据。结果见 Actions Summary。草稿可由有权访问草稿的维护者用相同脚本校验。入口与平台确认步骤见[发布操作单](PUBLISHING.md#双版本号与发布记录)。
+[Release proposal](../.github/workflows/release-proposal.yml) 当前在主仓 Actions 暂停。以下是恢复后的既有入口。`propose` 只生成提案 PR，并跳过 GitHub Release。手动 `prepare` / `verify` 使用只读权限，从已有工程 Tag、候选构建回执给出的 SHA 和 Release 附件生成或校验元数据。结果见 Actions Summary。草稿可由有权访问草稿的维护者用相同脚本校验。入口与平台确认步骤见[发布操作单](PUBLISHING.md#双版本号与发布记录)。
 
 Release Plan 沿用现有[版本规划](versions/GOVERNANCE.md#release-准入)。冻结时人工对账必交付任务、依赖和已合 PR、批准设计版本、验收证据、发布范围及冻结源码 SHA。缺项保持待补，按既有发布门禁复核。
 
@@ -35,7 +35,7 @@ Release 或 Hotfix 合入 `master` 后，从最新 `develop` 创建短分支，�
 
 Quality 的图片准备与执行共用 `ci-shards.mjs` 计划；独立 LFS 工具仍保留原生 Node 分片诊断接口。只在实际承载 `reviewed-traveler-geo-assets.test.mjs` 的一个 Windows 分片及一个 POSIX 分片准备六图；Licenses 全 inventory 审计另准备一次。新增测试文件会移动分片，选择器不固定分片编号；原生 Node CLI 前后插入探针验证一致。presentation 没有这些图片依赖，不额外拉取。
 
-checkout 默认 skip-smudge。仅显式 `git lfs pull --include=<六精确路径> --exclude=`，不使用 `fetch --all`、目录通配或历史全量拉取；git-lfs 3.6.1 的 pull 只扫描当前引用/index，不读取 fetchRecentAlways 的历史抓取设置。测试同时覆盖被扩大的 recent 配置和缺失的非目标对象。
+只做代码任务时用 `GIT_LFS_SKIP_SMUDGE=1` 检出。需要这些素材时仅显式 `git lfs pull --include=<六精确路径> --exclude=`，不使用 `fetch --all`、目录通配或历史全量拉取；git-lfs 3.6.1 的 pull 只扫描当前引用/index，不读取 fetchRecentAlways 的历史抓取设置。测试同时覆盖被扩大的 recent 配置和缺失的非目标对象。
 
 使用既有 `github.token` 的只读权限，认证只放 Git 子进程环境，清除原 token 环境项且不回显 Git stderr/headers；不持久保存凭据，不增加工作流写权限。干净runner所需LFS filter仅用本次Git命令的`-c`设置，不修改持久Git配置。沿用本地 `.git/lfs/objects` 缓存及 npm/pip 现有缓存，不新增大型远程 cache。对象已在本地则不重新下载；缺失对象、超预算、OID 变化、错误内容均失败，不静默跳过。
 
@@ -53,7 +53,7 @@ GitHub 托管 Full 的 JS 分片可将文件划为两组，在隔离的检出内
 
 同一SHA的Full因临时runner故障失败时，保存日志、定位原因后可用GitHub原生`gh run rerun <run-id> --failed`只重跑失败作业；已有证据验证器按同run、同SHA、每个作业最新执行验证，保留前次成功作业。当前比较基线与实际受验组合也必须相同，基线推进后旧组合不能借用。业务失败必须修复，新SHA仍重新执行完整验证；不自动循环重试，不将旧失败记为成功。Fast 仍要求当前 attempt 完整双平台。
 
-两项required汇总使用`!cancelled()`：普通失败或跳过依赖仍进入原严格shell断言，整轮被取消则不再排队执行汇总，避免旧run占着同PR并发组阻塞新候选。取消没有成功资格。已卡住的历史运行在核对精确过期HEAD并保留证据后，可用GitHub原生force-cancel清理，不反复取消或重跑业务。
+Quality 的 Fast/Full 汇总使用`!cancelled()`：普通失败或跳过依赖仍进入原严格shell断言，整轮被取消则不再排队执行汇总，避免旧run占着同PR并发组阻塞新候选。取消没有成功资格。已卡住的历史运行在核对精确过期HEAD并保留证据后，可用GitHub原生force-cancel清理，不反复取消或重跑业务。
 
 
 ## 既有媒体的精确 LFS 存储与完整比较

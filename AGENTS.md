@@ -13,7 +13,7 @@
 | 安装 | Node.js ≥22，正式工具链用 24.18.0。运行 `npm ci --ignore-scripts`；需要 Python/Pillow 或 Luacheck 时见[工具链](docs/TOOLCHAIN.md#工具任务索引)。 |
 | 文档、配置、接线 | `git diff --check <BASE> HEAD`、`npm run check:guidance`，并运行改动入口相关的定向检查。 |
 | Lua 构建与定向回归 | `npm run build:data`、`npm run build:ui`；运行 `node --test tests/<相关文件>.test.mjs`。用 `npm run test:related -- --plan --base <BASE>` 查看选测和准备步骤。离线模拟可在生成数据和 UI 后运行 `node scripts/map-ui-layout.mjs` 和 `node scripts/test-lua.mjs tests/lua/<相关夹具>.lua`，媒体相关夹具按[选测说明](docs/CI-FAST.md)准备实际素材。 |
-| 架构、语法与风险扩大 | 按改动选用 `npm run check:syntax`、`npm run check:architecture`、`npm run setup:lua-static`、`npm run check:engineering`，有依据时执行 `npm run check`。 |
+| 架构、语法与风险扩大 | Lua 改动按[质量棘轮](docs/ENGINEERING_QUALITY.md#增量质量棘轮)用实际 BASE/HEAD 验增量；按风险选用语法、架构或工程检查。 |
 
 ## 合入与发布
 

@@ -68,21 +68,21 @@ CLI只有可选基线文件路径供独立比对，无自动刷新基线、忽�
 
 工具能发现数值与结构变化，不能机器证明拆分有业务意义、规则等价或平台体验合格；这些仍由职责审查与相应回归证明。
 
-## 增量质量棘轮（本分支候选）
+## 增量质量棘轮
 
 新代码相对**当前被测 Git 基线 SHA**执行额外准入，不重写既有冻结观察快照，也不让已有高 CC/大 SCC 阻塞无关 PR。
 
 - 新 Lua 函数（含匿名、嵌套和初始化块）：CC ≤15；已有函数原本 CC>15 时不可进一步增长。新 Lua 模块 ≤1000 物理行；已超限旧模块不可继续增长。既有更严专项门禁保持。
 - 依赖图仍复用原 AST/SCC 算法并包含延迟 require：不得产生新 SCC、扩大旧 SCC，或增加旧 SCC 内部唯一依赖对总数。拆环和减少耦合可通过；数值不能证明职责拆分有意义。
 - 只对 Git diff 中改动的 Lua 文件重新测量两侧 CC；全量依赖图复用现有扫描器。代码未涉及 Lua 时直接跳过 Luacheck，减少不必要的 CI 开销。两侧完整源码从精确 Git 提交树和 blob 批量读取；架构与 Luacheck 配置从候选 HEAD 读取，不以工作树、暂存区或未跟踪文件替代，不读取历史 build 报告。
-- Fast 在 Linux 受影响测试前执行；Full 在 Windows 首个 rules 分片执行（不增加作业）。均使用当前 PR 目标 SHA、Merge Queue base SHA 或 develop push 前 SHA；基线缺失/源码缺测/工具身份错误按失败处理。产物：`build/quality-ratchet.json`。
-- 本地复查：`node scripts/check-quality-ratchet.mjs --base <40位目标提交SHA>`，先运行 `npm run setup:lua-static`。不允许通过刷新冻结基线、放宽测量器、把新增大函数挪到非扫描目录来绕过。
+- 发布 PR 的 Quality Fast 在 Linux 运行；Quality Full 在 Windows 首个 rules 分片运行，比较基线取发布 PR 目标 SHA、显式指定的手动 Full 基线或 master push 的前一 SHA。缺比较基线的手动 Full 不执行增量比较。产物为 `build/quality-ratchet.json`。
+- 日常 develop PR 涉及 Lua 时，在已提交的实际候选运行 `node scripts/check-quality-ratchet.mjs --base <40位目标提交SHA>`，先运行 `npm run setup:lua-static`。架构配置改动另运行 `npm run check:architecture` 验证规则与依赖。保持冻结基线、测量器和扫描范围。
 - 函数身份复用同一 AST 的可选结构上下文与内容指纹：同文件、已匹配父函数下先匹配未变内容，每份旧额度只使用一次；只允许双方原本唯一的上下文继承编辑后的额度。注册目标/事件参数、表与分支归属及参数位置不同不能共用旧债；歧义不按序号兜底。跨文件移动、改名及改变归属视为新函数，须≤15。已提交生成Lua采用同一规则，未提交build输出不参与。默认既有量测字段不变。
 - 这个增量规则只阻止新债，不冒称全部旧债已清零；仍须独立评审确认业务职责与行为等价。
 
-独立评审、真实 Fast/Full GitHub 运行、队列和合后 push 验证必须基于最终精确 HEAD，当前分支不得凭本地单测直接合并。
+日常 PR 按[现行合入规约](CI.md#日常-pr-合入)记录实际 BASE、HEAD、候选树、影响范围验证、独立复审及合后核验。发布验收遵循[候选提测流程](CI-FAST.md#候选提测与打回重测)。
 
-精确提交输入修复见 [前轮记录](backlog-details/M7-QUALITY-RATCHET-HEAD-20261111.md)；随后匿名身份及历史库存修复见 [本轮收口](backlog-details/M7-QUALITY-RATCHET-CLOSEOUT-20261111.md)。本地源码通过不构成最终 Hosted/原生队列准入通过。
+精确提交输入修复见 [前轮记录](backlog-details/M7-QUALITY-RATCHET-HEAD-20261111.md)；随后匿名身份及历史库存修复见 [本轮收口](backlog-details/M7-QUALITY-RATCHET-CLOSEOUT-20261111.md)。
 
 ## Lua 实际行覆盖与 CRAP
 

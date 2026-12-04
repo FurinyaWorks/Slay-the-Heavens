@@ -134,7 +134,7 @@ function M.new(owner, root, options, refreshSelection)
     function state.inspectable(_self,category,offer)
         return mobile() and category=='relics' and not offer.sold and not offer.unavailable
     end
-    function state:tracksReadOnlyPotion(category,poor)
+    function state.tracksReadOnlyPotion(_self,category,poor)
         return poor and category=='potions' and mobile()
     end
     local function callbacks(key,identity)
