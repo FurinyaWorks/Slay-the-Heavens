@@ -63,7 +63,7 @@ end
 -- Keep each control's values private while sharing the observation machinery.
 local function clearFill(control) control.fill=nil end
 local function setFill(control,side,amount)
- assert(side=='right' and amount==.5,'invalid chapter scene fill')
+ assert(side=='right' and amount==.5,'invalid native image fill')
  control.fill={side,amount}
 end
 
@@ -71,11 +71,10 @@ return function(control,counts,lookups,spec)
  counts.methods=counts.methods or {};counts.properties=counts.properties or {}
  local original=getmetatable(control);local fields={}
  for k,v in pairs(control)do fields[k]=v end
- -- Imported chapter slots expose their static image getter and mask methods
- -- from construction. Provide them before counting runtime calls and writes.
  local chapterSlot=lookups and spec and spec.kind=='image' and spec.name:match('^paintSlot%d+$')~=nil
- if chapterSlot then
-  fields.imageId=assert(spec.image)
+ -- Imported images expose their authored image and mask methods at creation.
+ if lookups and spec and spec.kind=='image' then
+  fields.imageId=spec.image
   fields.SetFillUnused,fields.SetFillHorizontal=clearFill,setFill
  end
  for k in pairs(fields)do rawset(control,k,nil)end

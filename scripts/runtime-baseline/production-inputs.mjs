@@ -16,12 +16,16 @@ export async function prepareProductionInputs(directory) {
   const modules = [
     'build-lua-data', 'build-ui', 'build-native-audio-game', 'official-portraits',
     'monster-art', 'refined-release-monsters', 'deck-ui-layout',
+    'card-quality-templates', 'page-material-templates', 'art/ready-card-runtime',
   ];
   const [
     {buildLuaData, toLua}, {buildUI}, {nativeAudioBuildArgs}, {bindPortraitTemplates},
     {bindMonsterActorTemplates, monsterActorTiers},
     {prepareRefinedReleaseMonsterArt, refinedReleaseMonsterRegistry},
     {deckBrowserBindingSource, deckBrowserParts, deckBrowserTemplateName},
+    {bindCardQuality, bindBrowserQuality, browserQualityManifest, cardQualityBindingSource},
+    {bindPageMaterials, pageMaterialBindingSource},
+    {bindReadyArtTemplates},
   ] = await Promise.all(modules.map(name => import(pathToFileURL(resolve('scripts', name + '.mjs')))));
   const {options} = nativeAudioBuildArgs(['offline.gil', '--work-key=offline-performance']);
   assert(options.officialAssets && options.refinedReleaseMonsterArt && options.nativePageLifecycle,
@@ -31,7 +35,8 @@ export async function prepareProductionInputs(directory) {
 
   // The generator leaves template IDs unbound until import. Use the same binding
   // writers with local IDs, backed by the actual generated template definitions.
-  const names = JSON.parse(readFileSync(join(directory, 'game-ui-templates.json'), 'utf8')).map(({name}) => name);
+  const templates = JSON.parse(readFileSync(join(directory, 'game-ui-templates.json'), 'utf8'));
+  const names = templates.map(({name}) => name);
   const indices = new Map(names.map((name, i) => [name, i + 1]));
   const binding = name => ({templateIndex: assertIndex(name)});
   function assertIndex(name) {
@@ -46,10 +51,21 @@ export async function prepareProductionInputs(directory) {
     templateIndexByDefinition: Object.fromEntries(Object.entries(templateByDefinition)
       .map(([definition, name]) => [definition, assertIndex(name)])),
   });
-  bindPortraitTemplates(directory, {
-    image: binding('AbyssReadyCardImage'), container: binding('AbyssReadyCardGroup'),
-    half: binding('AbyssSelectionHalfTriangle'),
-  }, {...options.artFeatures, officialAssets: options.officialAssets});
+  const image = binding('AbyssReadyCardImage');
+  const group = binding('AbyssReadyCardGroup');
+  const half = binding('AbyssSelectionHalfTriangle');
+  bindPortraitTemplates(directory, {image, container: group, half},
+    {...options.artFeatures, cards: false, officialAssets: true});
+  if (options.artFeatures.cards) bindReadyArtTemplates(directory, {image, group, half}, {requireHalf: true});
+  if (options.qualityMaterials) {
+    const byName = Object.fromEntries(indices);
+    const occupied = [...indices.values()];
+    const browser = JSON.parse(readFileSync(join(directory, browserQualityManifest), 'utf8'));
+    writeFileSync(join(directory, 'abyss_page_material_binding.lua'),
+      pageMaterialBindingSource(bindPageMaterials(byName, occupied, templates)));
+    writeFileSync(join(directory, 'abyss_card_quality_binding.lua'), cardQualityBindingSource(
+      bindCardQuality(byName, occupied, templates), bindBrowserQuality(browser, byName, occupied, templates)));
+  }
   writeFileSync(join(directory, 'abyss_deck_browser_binding.lua'), deckBrowserBindingSource(
     assertIndex(deckBrowserTemplateName), deckBrowserParts.map(part => ({...part, templateIndex: assertIndex(part.name)}))));
   writeFileSync(join(directory, 'performance_templates.lua'), 'return ' + toLua(names) + '\n');

@@ -51,10 +51,6 @@ local function start()
             if index==browser.templateIndex then deckRoots=deckRoots+1 end
             if index==portraits.imagePrefabId or index==portraits.containerPrefabId or index==portraits.selectionHalfImagePrefabId then
                 bindActive(box)
-                if box.kind=='image' then
-                    function box:SetFillUnused() self.fill=nil end
-                    function box:SetFillHorizontal(side,amount) self.fill={side,amount} end
-                end
             end
             return box
         end,
