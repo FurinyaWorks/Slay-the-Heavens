@@ -48,7 +48,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const browserManifest = JSON.parse(read(browserQualityManifest));
   for (const path of paths) assert.deepEqual(children(mount(enabled.layout, path)), [], path.join('/'));
   assert.equal(disabled.templates.length, 16);
-  assert.equal(enabled.templates.length, 112);
+  assert.equal(enabled.templates.length, 116);
   const registrations = enabled.templates.map((part, i) => [part.name, i + 1]);
   const indices = Object.fromEntries(registrations);
   const occupied = registrations.map(([, index]) => index);
@@ -71,6 +71,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   assert.equal(Object.hasOwn(indices, 'AbyssQualityADeckBrowserFrame1'), false);
   const binding = bindPageMaterials(indices, occupied, enabled.templates);
   assert.equal(binding.potionPopup.nodes, 162);
+  assert.deepEqual(Object.values(binding.rewardFaces).map(part=>part.nodes), [7,7,7,7]);
   assert.deepEqual(binding.groups.map(group => group.parts.length), [18, 11]);
   assert.deepEqual(binding.chapterScene.path, ['battlePanel', 'chapterBattleScene']);
   assert.deepEqual(binding.chapterScene.parts.map(part => part.nodes), [61, 61, 61, 61, 11]);
@@ -180,7 +181,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   assert.deepEqual(picker.children.map(row=>row.name),oldPicker.children.filter((_,i)=>!movedIndexes.includes(i)).map(row=>row.name));
   assert.equal(binding.roomScenery.AbyssNodePickerContent.nodes,359);
   assert.equal(pageMaterialNames(enabled.templates).length,
-    57 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
+    61 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),
     /Invalid native page material binding AbyssRewardGoldBag/);
   const staticControls = [disabled, enabled].map(build => count(build.layout) - 1);

@@ -232,7 +232,7 @@ local function mountPageMaterials(stage,theme,instantiate,destroy)
     end
     materials.powerTipMaterial=require('abyss_power_tip_material').new(stage,binding.powerTip,create,destroy)
     materials.relicShapes=require('abyss_relic_shapes').new(binding.relicShape,create,destroy)
-    materials.rewardMaterial=require('abyss_reward_material').new(stage,binding.rewardBag,create,destroy,materials.relicShapes)
+    materials.rewardMaterial=require('abyss_reward_material').new(stage,binding.rewardBag,create,destroy,materials.relicShapes,binding.rewardFaces)
     materials.choiceMaterial=require('abyss_choice_material').new(stage,binding.choice,create,destroy)
     materials.runMenuMaterial=require('abyss_run_menu_material').new(stage,binding.runMenu,create,destroy)
     local scenery=require('abyss_node_ui_scenery')
@@ -491,6 +491,17 @@ local function serviceMapEdges(intent,gate,reveal,dt)
     end
     return intent
 end
+local function serviceRewards(owner,gate,reveal,dt)
+    local material=materials and materials.rewardMaterial
+    local changed=material and material:service(dt)
+    if view~=owner or owner.disabled then return false end
+    if changed and owner.mode=='battle' then
+        local ok,reason=pcall(refreshPreparedPage,gate,reveal)
+        if view~=owner or owner.disabled then return false end
+        if not ok then error(reason,0) end
+    end
+    return true
+end
 local function serviceInteractiveMaterials(dt)
     local choice=materials and materials.choiceMaterial
     if choice then choice:service(dt) end
@@ -521,6 +532,7 @@ function OnUpdate(dt)
         end
         local reveal=require('abyss_page_reveal')
         local gate=view.pageReveal
+        if not serviceRewards(view,gate,reveal,dt) then return end
         local intent=serviceMapEdges(reveal.intent(view),gate,reveal,dt)
         if gate then
             local departing,changed,repaint=gate:advanceDeparture(intent,dt)
@@ -557,6 +569,8 @@ function OnDestroy()
     if popup then popup.abandon() end
     local settings=materials and materials.runMenuMaterial
     if settings then settings:abandon() end
+    local reward=materials and materials.rewardMaterial
+    if reward then reward:abandon() end
     materials,materialCleanupElapsed=nil,nil
     fatalMusic=nil -- Engine teardown only forgets ownership; no native signals.
     pcall(function()require('abyss_card_skin').destroySurface()end)

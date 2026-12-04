@@ -51,7 +51,7 @@ function M.install(owner, _ownership, host, dependencies)
         dependencies.prepareRenderPotions(frame)
         dependencies.renderStartControls(frame)
         dependencies.rewardNavigation(frame)
-        dependencies.renderRewardRows(frame)
+        if dependencies.renderRewardRows(frame)==false then return end
         dependencies.renderRewardButtons(frame)
         dependencies.renderPotionReward(frame)
         dependencies.renderRewardStage(frame)

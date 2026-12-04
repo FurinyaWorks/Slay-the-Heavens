@@ -4,6 +4,7 @@ import {mapRoomTemplate,mapRoomGroupSizes,prepareMapRooms} from './map-ui-layout
 import {choiceActionRoles,choiceActionStates,choiceActionTemplateName,prepareChoiceActionMaterials} from './character-ui-layout.mjs';
 import {potionPopupTemplate} from './potion-popup-material.mjs';
 import {bindRunMenuMaterials,isRunMenuMaterial,prepareRunMenuMaterials} from './run-menu-materials.mjs';
+import {prepareBattleRewardFaces,rewardFaceTemplateNames} from './battle-reward-face-material.mjs';
 
 export const pageMaterialBindingModule='abyss_page_material_binding';
 const groups=[
@@ -105,6 +106,7 @@ export function prepareRewardMaterials(layout,templates){
     }
   }
   templates.push(material);
+  prepareBattleRewardFaces(battle,templates);
   const layer=child(child(battle,'statusInfo'),'powerTips');
   const tips=layer.children.map((tip,i)=>{
     if(tip.name!=='tip'+(i+1))throw Error('Unexpected battle power tip order');
@@ -141,7 +143,8 @@ export function prepareRelicShapes(layout,templates){
 export function pageMaterialNames(templates){
   const choice=Object.keys(choiceActionRoles).flatMap(role=>choiceActionStates.map(state=>choiceActionTemplateName(role,state)));
   return [...titleMaterialNames(templates),...templates.filter(t=>t.name.startsWith(chapterScenePrefix)||isRunMenuMaterial(t.name)||
-    [relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,mapRoomTemplate,potionPopupTemplate,...nodeRoomSceneryNames,...choice].includes(t.name)).map(t=>t.name)];
+    [relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,mapRoomTemplate,potionPopupTemplate,
+      ...Object.values(rewardFaceTemplateNames),...nodeRoomSceneryNames,...choice].includes(t.name)).map(t=>t.name)];
 }
 export function bindPageMaterials(indices,occupied,templates){
   function part(name){
@@ -152,6 +155,8 @@ export function bindPageMaterials(indices,occupied,templates){
   }
   const chapter=templates.filter(t=>t.name.startsWith(chapterScenePrefix));
   return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:part(rewardBagTemplate),powerTip:part(powerTipTemplate),relicShape:part(relicShapeTemplate),
+    ...(templates.some(t=>t.name===rewardFaceTemplateNames.normal)?{rewardFaces:Object.fromEntries(
+      Object.entries(rewardFaceTemplateNames).map(([state,name])=>[state,part(name)]))}:{}),
     ...(chapter.length?{chapterScene:{path:chapterScenePath,parts:Array.from({length:5},(_,i)=>part(chapterScenePrefix+(i+1)))}}:{}),
     choice:Object.entries(choiceActionRoles).map(([role,buttons])=>({role,
       groups:buttons.flatMap(button=>choiceActionStates.map(state=>({

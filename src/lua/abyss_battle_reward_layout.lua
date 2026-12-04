@@ -6,7 +6,7 @@ local rowFaces=setmetatable({},{__mode='k'})
 local materials=setmetatable({},{__mode='k'})
 local materialRows={'goldReward','stolenGold','relicReward1','relicReward2'}
 function M.bindMaterial(panel,battle,material)
- if material then materials[panel:GetChild('rewardList')]={battle=battle,material=material} end
+ if material then materials[panel:GetChild('rewardList')]={battle=battle,material=material,ready={}} end
 end
 local names={'goldReward','stolenGold','relicReward1','relicReward2','emeraldKeyReward','claimPotion','cardReward'}
 local rowNames={};for _,name in ipairs(names)do rowNames[name]=true end
@@ -54,7 +54,8 @@ function M.paintButton(name,part,state,run,platform,tint,ink)
  if not rowNames[name]then return false end
  local cached=rowFaces[part]
  if not cached then
-  cached={parts=part:GetChild('stsRewardFace'):GetChildren(),icon=part:GetChild('rewardIcon')};rowFaces[part]=cached
+  local leased=platform.rewardMaterial and platform.rewardMaterial.faceLeases
+  cached={parts=not leased and part:GetChild('stsRewardFace'):GetChildren() or {},icon=part:GetChild('rewardIcon')};rowFaces[part]=cached
  end
  local tone=token[state]or token.normal
  if cached.tone~=tone then for _,image in ipairs(cached.parts)do tint(image,tone)end;cached.tone=tone end
@@ -132,12 +133,13 @@ local function paintMaterials(binding,visible,listing,revision)
  if show~=binding.show then
   if not show and not binding.show then return end
   binding.show=show
+  if not show and material.faceLeases then binding.ready={} end
   material:setPage(show)
  end
  if not show then return end
- for _,name in ipairs(materialRows)do
+ for _,name in ipairs(material.faceLeases and names or materialRows)do
   if binding.battle.rewardRender~=revision or not binding.battle.active then return end
-  material:setRow(name,not not visible[name])
+  binding.ready[name]=material:setRow(name,not not visible[name])~=false
  end
 end
 local function syncMaterials(binding,visible,listing,revision)
@@ -159,6 +161,23 @@ local function sizeFrame(box,stage,owner)
  if border then size(border,stage[3],stage[4],owner) end
  if plate then size(plate,stage[3]-Theme.space.border*2,stage[4]-Theme.space.border*2,owner) end
 end
+local function prepareFaces(binding,visible,frame,revision)
+ if not binding or not binding.material.faceLeases then return true end
+ syncMaterials(binding,visible,frame.listing,revision)
+ return not binding.material.abandoned() and binding.battle.rewardRender==revision,binding.ready
+end
+local function showRows(child,visible,layout,ready)
+ local row=0
+ for _,name in ipairs(names)do
+  local control=child(name)
+  local shown=not not visible[name]
+  control:SetVisible(shown and (not ready or ready[name]==true))
+  if shown then
+   control:SetAnchoredPosition(layout.rowOrigin[1],layout.rowOrigin[2]-row*layout.rowStep)
+   row=row+1
+  end
+ end
+end
 function M.render(frame,child,sizeOwner,mobileLayouts)
  local visible=visibleRewards(frame)
  local count=0;for _,name in ipairs(names)do if visible[name]then count=count+1 end end
@@ -168,6 +187,8 @@ function M.render(frame,child,sizeOwner,mobileLayouts)
  local box=child('rewardList');local stage=layout.stage
  local binding=materials[box]
  local revision=binding and binding.battle.rewardRender
+ local current,ready=prepareFaces(binding,visible,frame,revision)
+ if not current then return false end
  box:SetAnchoredPosition(stage[1],stage[2]);size(box,stage[3],stage[4],sizeOwner)
  positionHost(box,layout)
  sizeFrame(box,stage,sizeOwner)
@@ -180,21 +201,14 @@ function M.render(frame,child,sizeOwner,mobileLayouts)
   size(control,pos[3],pos[4],sizeOwner)
   if paper and name=='title' then paper:SetAnchoredPosition(x,y) end
  end
- local row=0
- for _,name in ipairs(names)do
-  local control=child(name);control:SetVisible(not not visible[name])
-  if visible[name]then
-   control:SetAnchoredPosition(layout.rowOrigin[1],layout.rowOrigin[2]-row*layout.rowStep)
-   row=row+1
-  end
- end
+ showRows(child,visible,layout,ready)
  if frame.manual then child('continue'):SetAnchoredPosition(layout.continue[1],layout.continue[2])end
  local caption=child('potionReward');local position=layout.potionLabel
  caption:SetVisible(frame.pendingPotion==true)
  caption:SetAnchoredPosition(position[1],position[2]);size(caption,position[3],position[4],sizeOwner)
  frame.rewardRows=count
  frame.rewardLayout=layout
- syncMaterials(binding,visible,frame.listing,revision)
+ if not ready then syncMaterials(binding,visible,frame.listing,revision) end
 end
 
 function M.banner(dependencies,mobile)
