@@ -1,5 +1,5 @@
--- 7e40d2d battle.js approved SVG translated to pooled native image primitives.
--- Dashed path is arc-length sampled, fixed-phase, red, 7 px; never 14 stars.
+-- Historical preview of the SVG from 7e40d2d, using pooled native images.
+-- This experiment samples a fixed-phase red dashed path by arc length.
 local M={}
 function M.geometry(sx,sy,ex,ey)
  local a={sx=sx,sy=sy,ex=ex,ey=ey,cx=sx+.25*(ex-sx),cy=math.max(sy+150,ey+50),color=0xffd84b50,width=7,dash=12,gap=9,segments={}}

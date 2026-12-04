@@ -17,7 +17,17 @@
 
 以上声明证明接口存在，**未证明**跨控件拖动时 `CursorDrag`、`CursorUp`、`CursorEndDrag` 的具体派发顺序或捕获语义，也未证明手机触摸与桌面等价。因此同时监听起始卡牌和可见拖动捕获层的拖动/抬起/结束事件，按同一个触点与手势去重；这仍需实机核对，不能用模拟回调替代。
 
-## 当前行为
+## 当前正式瞄准
+
+正式候选使用 `official-assets-first`。固定控件池由 [战斗 HUD 组装](../../scripts/official-battle-hud.mjs)生成，[共用绘制器](../../src/lua/abyss_battle_aim_arrow.lua)消费目标判定结果。当前尾迹是沿二次曲线排列的原生圆点，末端是独立复合箭头。自由瞄准为白色，箭尖跟随指针。锁敌后变红，箭尖指向敌人命中中心，并有缩放反馈。兼容配置继续使用菱形轨迹和圆环。正式药水采用点击选瓶、确认使用、点击目标的顺序。
+
+Steam 发行预告片约 1:03.3 可见有间隔、随曲线方向旋转的红色分段，分段朝箭头端变大，末端为更大的独立箭头，敌人四角有黄色锁定标记。该镜头只覆盖锁敌和出牌，原版自由瞄准的颜色与锁定动画时序仍待连续实录。涉及原版保真的产品裁决，应引用可追溯的原版实机画面及 Owner 最新决定。[Steam 发行预告片](https://store.steampowered.com/app/646570/Slay_the_Spire/#app_gameplay_trailer) · [Lagavulin 实机画面](https://articles-img.sftcdn.net/auto-mapping-folder/sites/3/2018/07/slay-the-spire-attack.png) · [The Champ 实机画面，第 26 页](https://www.cs.cornell.edu/courses/cs5152/2026sp/lectures/lecture15/slides-15.pdf#page=26)
+
+[2026-10-29 的 Owner 记录](ui-canvas/README.md#瞄准连线拖牌--药水共用)要求恢复更早的菱形轨迹。其后先后实现过[星点链](https://github.com/FurinyaWorks/Slay-the-Heavens/commit/e7098ac3d82357c250db432878f7947def7ad5bd)和[连续弧线](https://github.com/FurinyaWorks/Slay-the-Heavens/commit/fb1ce50de05843191ba402c5fc1dc3efb182b17a)。[集成提交 7adc71b6](https://github.com/FurinyaWorks/Slay-the-Heavens/commit/7adc71b6)恢复了兼容星点渲染，同时引入了一条注释，称连续箭杆真机表现较差，本次在相关提交和集成 PR 中未找到带候选身份的原始对照验收。此说法保持未核实。[独立虚线预览](../../experiments/native-ui-preview/battle/approved_arrow.lua)记录另一次历史实验。[#629](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/629) 留存的是后来的触屏箭尖定位及模拟器验收。
+
+测试检查有效目标、自由瞄准、箭尖方向和终点、固定池与取消清理。正式画面对照和实体设备以实际构建候选验收。
+
+## 2026-10-23 至 24 日 TASK-30 离线行为
 
 - 按下后保留普通点击语义，移动达到共享主题中的 8 个设计单位才进入跟手状态。以实际画布大小及 stage 缩放将左下原点坐标换成中心原点坐标，宽屏留边也参与换算。
 - 无目标牌依据 `Combat.canPlay(uid, nil)` 判定。指针在主题 `cardDrag.playArea` 内松手即提交一次 `Run.play`；无需落在角色上。不在有效区域内，即使之前越过金线也取消。防御、能力、群攻共用入口，不按牌名硬编码。

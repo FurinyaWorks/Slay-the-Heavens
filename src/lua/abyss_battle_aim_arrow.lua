@@ -1,10 +1,8 @@
 -- Paint the existing pooled aim controls; no input or card state ownership.
--- Pan 2026-10-31: restore the star-chain TargetArrow (e7098ac) over the dense
--- continuous shaft (fb1ce50) — the dense line tested worse on device.
 local Theme=require("abyss_theme")
 local D,C=Theme.layout.cardDrag,Theme.color
 local M={}
-local function originalArrow(layer,aiming,sx,sy,ex,ey,enemy,tint,lock)
+local function renderOfficialArrow(layer,aiming,sx,sy,ex,ey,enemy,tint,lock)
     local style=Theme.officialAssets.battleAim
     local n=D.aimDots
     local cx,cy=sx-(ex-sx)/4,ey+(ey-sy)/2
@@ -34,12 +32,9 @@ local function originalArrow(layer,aiming,sx,sy,ex,ey,enemy,tint,lock)
     head.localRotationZ=angle*180/math.pi
     tint(head:GetChild('tip'),colour);tint(head:GetChild('stem'),colour)
 end
--- STS TargetArrow behaviour: the dot chain flows along a quadratic Bezier toward
--- the target (phase advances with dt), the last dot pins to the end point, and the
--- control point sits behind the start / above the end (aimBend) for a soft arc.
 function M.render(layer, aiming, sx, sy, ex, fy, enemy, tint, phase, lock)
     if Theme.presentationProfile=='official-assets-first' then
-        return originalArrow(layer,aiming,sx,sy,ex,fy,enemy,tint,lock)
+        return renderOfficialArrow(layer,aiming,sx,sy,ex,fy,enemy,tint,lock)
     end
     phase = phase or 1
     local n = D.aimDots
@@ -54,8 +49,7 @@ function M.render(layer, aiming, sx, sy, ex, fy, enemy, tint, phase, lock)
             local size = D.aimDot[1] + (D.aimDot[2]-D.aimDot[1])*t
             dot:SetAnchoredPosition(u*u*sx + 2*u*t*cx + t*t*ex, u*u*sy + 2*u*t*cy + t*t*fy)
             dot:SetSizeDelta(size, size)
-            -- Light polish: stars stay upright (no leftover rotation from the shaft
-            -- variant); gold trail whose tail turns red once an enemy is locked.
+            -- Compatibility trail: gold with a red tail on enemy lock.
             dot.localRotationZ = 0
             tint(dot, (enemy and t > 0.6) and C.danger or C.goldBright)
         end
