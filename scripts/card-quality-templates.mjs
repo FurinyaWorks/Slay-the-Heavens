@@ -18,6 +18,11 @@ export function validateQualityMaterials({qualityMaterials = false,
 }
 
 const child=(node,name)=>(node.children??node.controls).find(c=>c.name===name);
+const legacyHandDecorations=new Set([
+  'shadow','plate','roundShadow','roundFrame','roundBody','skin','roleRing','roleMark',
+  'typeEdge','typeTag','tagEdge','tagBody','nativeCardBody','nativeRibbon',
+  'artWell','nativeBannerRight','nameBand',
+]);
 function emptyMounts(face,materialRoles){
   for(const role of materialRoles){
     const mount=child(face,role);
@@ -42,7 +47,17 @@ export function prepareCardQuality(layout,theme) {
         size:[...material.size],children:material.children});
     }
   }
-  for(let i=1;i<=10;i++)emptyMounts(child(battle,'card'+i),roles);
+  for(let i=1;i<=10;i++){
+    const face=child(battle,'card'+i);
+    emptyMounts(face,roles);
+    // Hand rendering acquires its reference material before publishing the face.
+    // Retain the semantic controls and live handles used by the shared card writers.
+    face.children=face.children.filter(control=>{
+      if(!legacyHandDecorations.has(control.name))return true;
+      if(control.visible!==false)throw Error('Cannot retire visible hand decoration '+face.name+'/'+control.name);
+      return false;
+    });
+  }
   const focus=child(child(child(stage,'deckPanel'),'cardFocus'),'face');
   emptyMounts(focus,roles.slice(0,2));
   return templates;

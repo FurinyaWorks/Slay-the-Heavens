@@ -136,18 +136,28 @@ test('prepareCardQuality, prepareNodeCardMaterials and prepareNodeRoomScenery wo
   const templates = JSON.parse(readFileSync(join(dir, 'game-ui-templates.json'), 'utf8'));
   const theme = JSON.parse(readFileSync(join(dir, 'official-assets-theme.json'), 'utf8'));
   const beforeControls = count(layout);
+  const stage = child(layout, 'stage');
+  const battle = child(stage, 'battlePanel');
+  const handBefore = Array.from({length: 10}, (_, i) => structuredClone(child(battle, 'card' + (i + 1))));
 
   const qualityTemplates = prepareCardQuality(layout, theme);
   assert.deepEqual(qualityTemplates.map(entry => entry.name), qualityNames);
   assert.deepEqual(Object.keys(theme.officialAssets.stsCardReference.geometryByTier), qualityTiers.slice(1));
   templates.push(...qualityTemplates);
 
-  const stage = child(layout, 'stage');
-  const battle = child(stage, 'battlePanel');
   for (let i = 1; i <= 10; i++) {
     const face = child(battle, 'card' + i);
-    for (const role of ['stsReferenceBack', 'stsReferenceChrome', 'nativePlayableRim']) {
+    const before = handBefore[i - 1];
+    const mounts = ['stsReferenceBack', 'stsReferenceChrome', 'nativePlayableRim'];
+    for (const role of mounts) {
       assert.deepEqual(child(face, role).children, [], `battlePanel/card${i}/${role} should be emptied`);
+      child(before, role).children = [];
+    }
+    assert.equal(count(before) - count(face), 18, `battlePanel/card${i} legacy decoration nodes`);
+    assert.deepEqual(face.children.filter(control => control.visible !== false),
+      before.children.filter(control => control.visible !== false));
+    for (const role of ['hit', 'glow', 'blockedVeil', 'costHalo', 'costDirection']) {
+      assert.deepEqual(child(face, role), child(before, role), `battlePanel/card${i}/${role}`);
     }
   }
   const focus = child(child(child(stage, 'deckPanel'), 'cardFocus'), 'face');
