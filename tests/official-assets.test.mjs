@@ -22,6 +22,7 @@ import {gameBuildArgs} from '../scripts/build-game.mjs';
 import {styleEvent,styleShop,styleCamp} from '../scripts/v25-node-layout.mjs';
 import {applyOfficialNeowLayout} from '../scripts/noncombat-neow-layout.mjs';
 import {applyOfficialNoncombatLayout} from '../scripts/noncombat-v25-layout.mjs';
+import {roundedButtonMaterial} from '../scripts/native-rounded-button.mjs';
 import {assertOfficialRunContracts} from '../scripts/official-run-layout.mjs';
 import {buildStsSharedCardChrome,geoCardReferenceTokens} from '../scripts/sts-card-reference-profile.mjs';
 const children=node=>node.controls??node.children??[];
@@ -533,8 +534,14 @@ test('audio wrapper forwards the explicit official profile and lifecycle without
 test('official selection leaves the portrait unobscured and exit retains the live button owner',()=>{
  const layout=gameLayout(),theme=officialAssetsTheme(nativeTheme);
  const panel=child(layout,'characterPanel'),details=child(panel,'details');
- const hit=child(child(child(layout,'runMenu'),'mainMenu'),'hit');
- applyOfficialNoncombatLayout(layout,theme);
+ const menu=child(layout,'runMenu');
+ const buttons=[
+  [panel,'cancel',[180,60],'返回','v25Flag','danger'],
+  [panel,'confirm',[180,60],'开始挑战','v25Flag','primary'],
+  [menu,'mainMenu',[180,60],'返回主菜单','roundedButton','secondary'],
+  [menu,'quit',[152,48],'退出游戏','roundedButton','secondary'],
+ ].map(([owner,name,size,label,face,role])=>({owner,name,size,label,face,role,hit:child(child(owner,name),'hit')}));
+ applyOfficialAssets([layout],theme);
  assert.equal(child(details,'informationBoard'),undefined,'the left copy must not shade the portrait');
  for(const name of ['deckTitle','deckSummary','deckOpen'])assert.equal(child(details,name),undefined);
  for(const name of ['name','stats','gold','v25Story','relic','relicText']){
@@ -543,21 +550,32 @@ test('official selection leaves the portrait unobscured and exit retains the liv
   assert.equal(control.text.outline,true,name);
  }
  assert.equal(child(panel,'scrim').visible,false);
- assert.strictEqual(child(child(child(layout,'runMenu'),'mainMenu'),'hit'),hit);
- assert.deepEqual(hit.size,[180,60]);
- assert.equal(hit.kind,'presetButton');
- assert.deepEqual(Object.keys(hit.states),['normal','hover','pressed','disabled']);
- const back=child(child(panel,'cancel'),'hit');
- const confirm=child(child(panel,'confirm'),'hit');
- for(const button of [hit,back,confirm])for(const state of children(button)){
+ const states=['normal','hover','pressed','disabled'];
+ const material=theme.officialAssets.actionButton;
+ const assertHiddenBacking=(state,path)=>{
   const legacy=children(state).filter(part=>['officialButtonBacking','border','plate'].includes(part.name));
-  assert(legacy.length>0,'official composition must exercise the existing backing');
-  assert(legacy.every(part=>part.visible===false),'legacy backing is visible through the rounded corners');
+  assert(legacy.length>0,'official composition must exercise the existing backing: '+path);
+  assert(legacy.every(part=>part.visible===false),'legacy backing is visible through the rounded corners: '+path);
+ };
+ for(const {owner,name,size,label,face,role,hit} of buttons){
+  const path=owner.name+'/'+name;
+  assert.strictEqual(child(child(owner,name),'hit'),hit,path);
+  assert.deepEqual(hit.size,size,path);
+  assert.equal(hit.kind,'presetButton',path);
+  assert.deepEqual(Object.keys(hit.states),states,path);
+  assert.deepEqual(children(hit).map(state=>state.name),states,path);
+  for(const state of children(hit)){
+   const statePath=path+'/'+state.name;
+   assertHiddenBacking(state,statePath);
+   const colours=state.name==='disabled'?material.disabled:material[role][state.name];
+   assert.deepEqual(child(state,face),roundedButtonMaterial(face,size,colours,{material,images:theme.image}),statePath);
+   assert.equal(child(state,'label').text.content,label,statePath);
+  }
  }
- for(const state of children(hit)){
-  assert.deepEqual(child(state,'v25Flag'),child(child(back,state.name),'v25Flag'));
-  assert.equal(child(state,'label').text.content,'退出游戏');
- }
+ const exposed=structuredClone(child(buttons.find(button=>button.name==='quit').hit,'normal'));
+ child(exposed,'border').visible=true;
+ assert.throws(()=>assertHiddenBacking(exposed,'runMenu/quit/normal'),
+  /legacy backing is visible through the rounded corners: runMenu\/quit\/normal/);
 });
 
 test('official run pages use one three-step floor marker just after the potion slots',()=>{
