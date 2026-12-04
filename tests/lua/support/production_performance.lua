@@ -14,7 +14,7 @@ local function bindActive(control)
         F.setEngineActive(self,value)
     end
 end
-local host,deckRoots,serial
+local host,deckRoots,serial,settingsOwner
 local function start()
     deckRoots,serial=0,0
     local canvas=F.control({children=F.Layout})
@@ -31,6 +31,7 @@ local function start()
         assert(platform.portraits and platform.nativePageLifecycle and platform.deckBrowser
             and platform.characterProfile=='production','formal profile fell back')
         host=new(root,data,presentation,event,platform)
+        settingsOwner=platform.runMenuMaterial
         return host
     end
     script={object=canvas,GetParam=function(_,name)return name=='nativeBgmEnabled' end,
@@ -129,7 +130,18 @@ local function leasedRoomHit(button)
     return hit
 end
 
+local function waitSettings()
+    local menu=stage:GetChild('runMenu')
+    for frame=0,120 do
+        assert(script.updating and not host.disabled and host.exitOpen and host.menuOpen,
+            'Settings dismissed or stopped before publication')
+        if menu.visible and (not settingsOwner or not settingsOwner:blocked(true)) then return end
+        if frame<120 then OnUpdate(1/60) end
+    end
+    error('Settings did not become interactive within 120 frames')
+end
 local function click(panel,button)
+    if panel=='runMenu' then waitSettings() end
     local hit=panel=='mapPanel' and leasedRoomHit(button)
     local accepted
     if hit then accepted=hit.click()
