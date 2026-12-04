@@ -12,8 +12,61 @@ local data = require("abyss_data")
 local Presentation = require("abyss_presentation")
 local Layout = require("abyss_ui_layout")
 local Theme = require("abyss_theme")
+local Display = require("abyss_card_display")
 local Narrative = require("abyss_narrative")
 local C = Theme.color
+local CLOSING_PUNCT={['，']=true,['。']=true,['、']=true,['；']=true,['：']=true,['）']=true,['」']=true,['！']=true,['？']=true,['》']=true,['』']=true,['】']=true,['”']=true,['’']=true,['％']=true,['↑']=true,['↓']=true,[',']=true,['.']=true,[')']=true,[';']=true,[':']=true,['!']=true,['?']=true,['%']=true}
+local OPENING_PUNCT={['（']=true,['「']=true,['《']=true,['『']=true,['【']=true,['“']=true,['‘']=true,['(']=true}
+local function richChars(s)
+    local out,color,i,n={},'',1,#s
+    while i<=n do
+        if s:byte(i)==60 then
+            local stop=s:find('>',i,true)
+            if stop then
+                local tag=s:sub(i,stop)
+                if tag=='</color>' then color='' elseif tag:find('^<color=') then color=tag end
+                i=stop+1
+            else out[#out+1]={'<',color};i=i+1 end
+        else local ch=s:match('[%z\1-\127\194-\244][\128-\191]*',i);out[#out+1]={ch,color};i=i+#ch end
+    end
+    return out
+end
+local function assertWrappedBody(controlNode,expected,tag)
+    local actual=controlNode.text
+    assert(not actual:find('<[^>]*\n[^>]*>'),tag..': broken rich tag across newline')
+    local opens,closes=0,0
+    for _ in actual:gmatch('<color=#[0-9A-Fa-f]+>') do opens=opens+1 end
+    for _ in actual:gmatch('</color>') do closes=closes+1 end
+    assert(opens==closes,tag..': mismatched color tags')
+    for span in actual:gmatch('<color=#[0-9A-Fa-f]+>.-</color>') do assert(not span:find('\n',1,true),tag..': newline inside color span') end
+    local plain,lines,start=actual:gsub('<[^>]+>',''),{},1
+    while true do
+        local nl=plain:find('\n',start,true)
+        lines[#lines+1]=nl and plain:sub(start,nl-1) or plain:sub(start)
+        if not nl then break end
+        start=nl+1
+    end
+    for idx,ln in ipairs(lines) do
+        assert(not ln:find('^ ') and not ln:find(' $'),tag..': leading/trailing space on line '..idx)
+        local first,last
+        for ch in ln:gmatch('[%z\1-\127\194-\244][\128-\191]*') do if not first then first=ch end;last=ch end
+        if idx>1 and first then assert(not CLOSING_PUNCT[first],tag..': orphan line-start punctuation '..first) end
+        if idx<#lines and last then assert(not OPENING_PUNCT[last],tag..': trailing opening punctuation '..last) end
+    end
+    local a,e,ai,ei=richChars(actual),richChars(expected),1,1
+    while ei<=#e do
+        local ec=e[ei][1]
+        if ec=='\n' then assert(ai<=#a and a[ai][1]=='\n',tag..': missing explicit newline');ai,ei=ai+1,ei+1
+        elseif ec==' ' then
+            while ei<#e and e[ei+1][1]==' ' do ei=ei+1 end
+            if ai==1 or a[ai-1][1]=='\n' or ei==#e or e[ei+1][1]=='\n' then ei=ei+1
+            else assert(ai<=#a and (a[ai][1]==' ' or a[ai][1]=='\n'),tag..': dropped inline space');ai,ei=ai+1,ei+1 end
+        elseif ai<=#a and a[ai][1]=='\n' and ai>1 and a[ai-1][1]~='\n' then ai=ai+1
+        else assert(ai<=#a and a[ai][1]==ec and a[ai][2]==e[ei][2],tag..': body mutated');ai,ei=ai+1,ei+1 end
+    end
+    assert(ai==#a+1,tag..': trailing characters in wrapped body')
+    assert(actual==Display.wrapBody(expected,controlNode.sizeDeltaX,controlNode.fontSize),tag..': wrapped body diverges from Display.wrapBody')
+end
 local SourceTreasure=dofile('tests/lua/support/source_treasure_claims.lua')
 local cursorEvents = { CursorEnter="enter", CursorExit="exit", CursorDown="down", CursorUp="up", CursorEndDrag="endDrag" }
 local count = 0
@@ -182,7 +235,8 @@ test("shop shelf shows five colored and two implemented colorless cards without 
         local display, definition = expectedPresentation[offer.id], nil
         for _, card in ipairs(ui.run.data.cards.cards) do if card.id == offer.id then definition = card end end
         assert(box.children.name.text:gsub('\n',' ') == display.name and not box.children.name.text:find("金币", 1, true))
-        assert(box.children.cost.text == tostring(display.cost) and box.children.description.text == display.text)
+        assert(box.children.cost.text == tostring(display.cost))
+        assertWrappedBody(box.children.description, display.text, "shop card " .. offer.id)
         assert(box.children["art_" .. definition.type].visible and is(box.children.border.imageColor, C.rarity[definition.rarity]))
         assert(get("shopView/price" .. i).children.value.text == tostring(offer.price))
         assert(is(get("shopView/price" .. i).children.value.fontColor, C.goldBright) and not box.children.veil.visible)
@@ -399,9 +453,10 @@ test("forge previews the real before/after card and commits only the confirmed u
     local old, new = get("pickerView/before"), get("pickerView/after")
     assert(shown("pickerView/before") and shown("pickerView/after") and shown("pickerView/arrow"))
     assert(plainCardTitle(old.children.name.text):gsub('\n',' ') == display.name and old.children.cost.text == tostring(display.cost))
-    assert(old.children.description.text == display.text)
+    assertWrappedBody(old.children.description, display.text, "forge before " .. id)
     assert(plainCardTitle(new.children.name.text):gsub('\n',' ') == display.name .. "＋" and is(new.children.name.fontColor, Theme.cardSkin.text.title))
-    assert(new.children.cost.text == tostring(display.upgradeCost) and new.children.description.text == display.upgradeText)
+    assert(new.children.cost.text == tostring(display.upgradeCost))
+    assertWrappedBody(new.children.description, display.upgradeText, "forge after " .. id)
     assert(is(new.children.costDisc.imageColor, Theme.cardSkin.costTone.down))
     assert(get("pickerView/hint").text == "费用 " .. display.cost .. " → " .. display.upgradeCost)
     assert(click("back") and shown("campView")) same(ui.run, before)

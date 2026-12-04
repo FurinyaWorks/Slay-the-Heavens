@@ -365,9 +365,11 @@ test('A4 combined full-screen card budget accounting across both 75-card packs a
   const ineffa = loadDefectTransparentCardIconsPack();
   assert.equal(geo.pack.cardCount, 75);
   assert.equal(ineffa.pack.cardCount, 75);
-  assert(geo.maxShapes <= 59 && ineffa.maxShapes <= 54);
+  assert(geo.maxShapes <= 56 && ineffa.maxShapes <= 54);
   const peakArtControlsPer10Hand = 10 * (Math.max(geo.maxShapes, ineffa.maxShapes) + 1);
-  assert.equal(peakArtControlsPer10Hand, 600);
+  assert.equal(peakArtControlsPer10Hand, 10 * (geo.maxShapes + 1));
+  assert.equal(peakArtControlsPer10Hand, 570);
+  assert(peakArtControlsPer10Hand <= 600);
 
   // Verify Ineffa preallocated orb arc count stays separate (52 controls) without double-counting
   const layout = gameLayout();

@@ -111,10 +111,11 @@ test('75 transparent 120x82 Traveler Geo card icons match data/cards.json 1:1 wi
   counts.sort((a, b) => a - b);
   assert.deepEqual(types, { attack: 32, skill: 29, power: 14 });
   assert.equal(counts[0], 22);
-  assert.equal(counts[Math.floor(counts.length / 2)], 39);
-  assert.equal(maxShapes, 59);
-  assert.equal(totalShapes, 2919);
-  assert.equal(totalMasked, 924);
+  assert.equal(counts[Math.floor(counts.length / 2)], 38);
+  assert.equal(maxShapes, 56);
+  assert(maxShapes <= 60, `maxShapes must remain within 60-control budget, got ${maxShapes}`);
+  assert.equal(totalShapes, 2809);
+  assert.equal(totalMasked, 534);
   assert(bytes < 426 * 1024, `pack must remain lightweight (<426KB), got ${bytes}`);
 
   // Tamper negative controls
@@ -216,9 +217,9 @@ test('A2 profile decoupling: --art-cards=true preserves officialAssets v3, 42 re
       transparentForeground: true,
       assetCount: 75,
       maxLivePools: 10,
-      maxShapesPerPool: 59,
+      maxShapesPerPool: 56,
       maxGroupsPerPool: 1,
-      peakDynamicControls: 600,
+      peakDynamicControls: 570,
       imageTemplateIndex: 1001,
       containerTemplateIndex: 1002,
       halfImageTemplateIndex: 1003,
@@ -386,8 +387,9 @@ test('official v3 + qualityMaterials card layout diff (cards=false vs cards=true
   assert.deepEqual(inv.canvas, [120, 82]);
   assert.equal(inv.transparentForeground, true);
   assert.equal(inv.assetCount, 75);
-  assert.equal(inv.maxShapesPerPool, 59);
-  assert.equal(inv.peakDynamicControls, 600);
+  assert.equal(inv.maxShapesPerPool, 56);
+  assert.equal(inv.peakDynamicControls, 570);
+  assert(inv.peakDynamicControls <= 600);
   assert.throws(() => bindReadyArtTemplates(dir, { image: { templateIndex: 41 }, group: { templateIndex: 73 } }, { requireHalf: true }), /half-triangle/);
   assert.throws(() => bindReadyArtTemplates(dir, { image: { templateIndex: 41 }, group: { templateIndex: 73 }, half: { templateIndex: 41 } }, { requireHalf: true }), /differ/);
   bindReadyArtTemplates(dir, { image: { templateIndex: 41 }, group: { templateIndex: 73 }, half: { templateIndex: 99 } }, { enabled: true, requireHalf: true });
@@ -533,7 +535,7 @@ for idx, id in ipairs(ids) do
   Display.clearNativeArt(box, box:GetChild('art'))
   assert(Runtime.status().livePools == 0, 'pool leak after release: ' .. id)
 end
-assert(totalRendered == 2919 and totalMasked == 924, 'total primitive mismatch')
+assert(totalRendered == 2809 and totalMasked == 534, 'total primitive mismatch')
 
 -- Aspect-ratio preservation when hosted inside a legacy 144x64 container (no stretching!)
 local legacyBox = makeFace(144, 64)
@@ -571,7 +573,7 @@ print('TRANSPARENT_75_RUNTIME_PASS cards=75 shapes=' .. totalRendered .. ' maske
 `);
   const result = runLua(luaPath, { timeout: 30000 });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /TRANSPARENT_75_RUNTIME_PASS cards=75 shapes=2919 masked=924/);
+  assert.match(result.stdout, /TRANSPARENT_75_RUNTIME_PASS cards=75 shapes=2809 masked=534/);
 });
 
 test('MCP-mock official v3 + qualityMaterials + transparent cards build produces a valid receipt passing all verifiers (when portrait LFS media is materialized)', async t => {
@@ -682,8 +684,9 @@ test('MCP-mock official v3 + qualityMaterials + transparent cards build produces
   assert.deepEqual(receiptOn.readyCardArt.canvas, [120, 82]);
   assert.equal(receiptOn.readyCardArt.transparentForeground, true);
   assert.equal(receiptOn.readyCardArt.assetCount, 75);
-  assert.equal(receiptOn.readyCardArt.maxShapesPerPool, 59);
-  assert.equal(receiptOn.readyCardArt.peakDynamicControls, 600);
+  assert.equal(receiptOn.readyCardArt.maxShapesPerPool, 56);
+  assert.equal(receiptOn.readyCardArt.peakDynamicControls, 570);
+  assert(receiptOn.readyCardArt.peakDynamicControls <= 600);
   assert.equal(receiptOn.readyCardArt.halfImageTemplateIndex, receiptOn.officialPortraits.selectionHalfImageTemplateIndex);
   assert.deepEqual(receiptOn.readyCardArt.inputs.map(r => r.path), [transparentCardIconsPath]);
 
@@ -831,8 +834,9 @@ test('multi-character transparent pack provenance parameterization, cross-pack z
   const inv = readyArtRuntimeInventory(outDir);
   assert.equal(inv.renderProfile, transparentCardIconsProfile);
   assert.equal(inv.assetCount, 150);
-  assert.equal(inv.maxShapesPerPool, 59);
-  assert.equal(inv.peakDynamicControls, 600);
+  assert.equal(inv.maxShapesPerPool, 56);
+  assert.equal(inv.peakDynamicControls, 570);
+  assert(inv.peakDynamicControls <= 600);
 
   // Negative control: cross-pack duplicate geometrySha256 must fail closed
   const dupPack = buildSyntheticDefectPack(defectRoster, { duplicateGeometryFrom: travelerPack.cards.strike });

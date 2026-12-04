@@ -270,11 +270,16 @@ for _,op in ipairs({'barrageDamage','bowlingBash','ftlDamage','heelHook','nextBl
     'watcherFinalRagnarok','watcherFinalExpungerHits','watcherFinalLessonLearned','watcherFinalSpiritShield'}) do eligible[op]=true end
 -- Conservative visible-glyph budget. Native autoSize does not guarantee that
 -- a dynamically replaced long name fits its original one-line heading.
+local function charUnit(ch)
+    if #ch>1 then return 1 end
+    if ch=='%' then return .95 end
+    if ch:match('[ilI.,:;! ]') then return .35 end
+    if ch:match('[MW]') then return .9 end
+    return .65
+end
 local function units(text)
     local n=0
-    for ch in text:gmatch('[%z\1-\127\194-\244][\128-\191]*') do
-        n=n+(#ch>1 and 1 or ch:match('[ilI.,:;! ]') and .35 or ch:match('[MW]') and .9 or .65)
-    end
+    for ch in text:gmatch('[%z\1-\127\194-\244][\128-\191]*') do n=n+charUnit(ch) end
     return n
 end
 -- Mirror native wrapping: Latin/digit runs break only at spaces, closing CJK
@@ -282,8 +287,8 @@ end
 -- Treating every glyph as a free break point under-counted lines, so long
 -- dynamic bodies (e.g. 格挡反击「（当前 N 点）」) passed fit and were clipped.
 local closing={['，']=1,['。']=1,['、']=1,['；']=1,['：']=1,['）']=1,['」']=1,['！']=1,['？']=1,['》']=1,['』']=1,
-    ['】']=1,['”']=1,['’']=1,['％']=1,
-    [',']=1,['.']=1,[')']=1,[';']=1,[':']=1,['!']=1,['?']=1}
+    ['】']=1,['”']=1,['’']=1,['％']=1,['↑']=1,['↓']=1,
+    [',']=1,['.']=1,[')']=1,[';']=1,[':']=1,['!']=1,['?']=1,['%']=1}
 local opening={['（']=1,['「']=1,['《']=1,['『']=1,['【']=1,['“']=1,['‘']=1,['(']=1}
 local function atoms(text)
     local out,glue={},false
@@ -292,11 +297,88 @@ local function atoms(text)
         local last=out[#out]
         if ch=='\n' or ch==' ' then out[#out+1]=ch;glue=false
         elseif type(last)=='table' and (glue or closing[ch] or word and last.word) then
-            last.text=last.text..ch;last.word=word and last.word;glue=opening[ch]~=nil
+            last.text=last.text..ch;last.word=word;glue=opening[ch]~=nil
         else out[#out+1]={text=ch,word=word};glue=opening[ch]~=nil end
     end
     return out
 end
+local function appendRichChar(out,pending,glue,ch)
+    local word=#ch==1 and ch:match('[%w%+%-%%]')
+    if ch=='\n' or ch==' ' then
+        out[#out+1]=ch
+        return pending,false
+    end
+    local last=out[#out]
+    if type(last)=='table' and (glue or closing[ch] or word and last.word) then
+        last.raw=last.raw..pending..ch
+        last.width=last.width+charUnit(ch)
+        last.word=word
+        return '',opening[ch]~=nil
+    end
+    out[#out+1]={raw=pending..ch,width=charUnit(ch),word=word}
+    return '',opening[ch]~=nil
+end
+local function attachClosingTag(out,tag)
+    for i=#out,1,-1 do
+        if type(out[i])=='table' then out[i].raw=out[i].raw..tag;return true end
+    end
+    return false
+end
+local function richAtoms(text)
+    local out,pending,glue,pos,len={},'',false,1,#text
+    while pos<=len do
+        if text:byte(pos)==60 then
+            local stop=text:find('>',pos,true)
+            if stop then
+                local tag=text:sub(pos,stop)
+                if not (tag:sub(1,2)=='</' and attachClosingTag(out,tag)) then pending=pending..tag end
+                pos=stop+1
+            else
+                pending,glue=appendRichChar(out,pending,glue,'<');pos=pos+1
+            end
+        else
+            local ch=text:match('[%z\1-\127\194-\244][\128-\191]*',pos)
+            pending,glue=appendRichChar(out,pending,glue,ch);pos=pos+#ch
+        end
+    end
+    if pending~='' and not attachClosingTag(out,pending) then out[#out+1]={raw=pending,width=0} end
+    return out
+end
+local function updateColor(openTag,chunk)
+    for tag in chunk:gmatch('<[^>]+>') do
+        if tag=='</color>' then openTag=nil
+        elseif tag:find('^<color=') then openTag=tag end
+    end
+    return openTag
+end
+local function appendBreak(out,openTag)
+    out[#out+1]=openTag and ('</color>\n'..openTag) or '\n'
+end
+local function wrapBodyText(text,width,font)
+    local pieces=richAtoms(text)
+    local out,used,openTag,space={},0,nil,false
+    for _,atom in ipairs(pieces) do
+        if atom=='\n' then
+            appendBreak(out,openTag);used,space=0,false
+        elseif atom==' ' then
+            if used>0 then space=true end
+        else
+            local advance=atom.width*font
+            local gap=space and .35*font or 0
+            if used>0 and used+gap+advance>width then
+                appendBreak(out,openTag);used,space=0,false
+            elseif space then
+                out[#out+1]=' ';used,space=used+gap,false
+            end
+            out[#out+1]=atom.raw
+            openTag=updateColor(openTag,atom.raw)
+            while advance>width do advance=advance-width end
+            used=used+advance
+        end
+    end
+    return table.concat(out)
+end
+M.wrapBody=wrapBodyText
 local function lines(pieces,width,font)
     local count,used=1,0
     for _,atom in ipairs(pieces) do
@@ -558,10 +640,10 @@ local function focusedFit(text,box,fitText)
     local fit=fitText or M.fit
     return fit(text,math.floor(Theme.font.card*scale),box[1]*scale,box[2]*scale,reading.lineScale,1)
 end
-local function publishBodyText(control,text,font,fits,scale,owns)
+local function publishBodyText(control,text,font,fits,width,scale,owns)
     control.adaptiveFontSize=false
     if not controlCurrent(owns,control) then return false end
-    control.text=fits and text or '查看卡牌'
+    control.text=fits and wrapBodyText(text,width,font) or '查看卡牌'
     if not controlCurrent(owns,control) then return false end
     control.fontSize=font
     if not controlCurrent(owns,control) then return false end
@@ -583,7 +665,7 @@ local function publishBody(control,text,face,fitText,referenceParts,focus,owns)
     if reference then referenceBodyFrame(face,reference,compact or 0,referenceParts,owns)
     elseif face then bodyFrame(face,compact or false,owns)end
     if not controlCurrent(owns,control) then return false,false end
-    if not publishBodyText(control,text,font,fits,scale,owns) then return false,false end
+    if not publishBodyText(control,text,font,fits,box[1]*scale,scale,owns) then return false,false end
     return fits,placed
 end
 function M.writeBody(control,text,face,fitText,referenceParts,owns)

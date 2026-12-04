@@ -57,9 +57,9 @@
     },
     "stsCardReference": {
       "typography":{"title":14,"cost":18,"type":8,"body":12},
-      "character": {"outer":"#594537","bevel":"#A18150","light":"#F5E2B9","shade":"#806345","body":"#3B2E26"},
+      "character": {"outer":"#594537","bevel":"#80643F","light":"#F5E2B9","shade":"#74593E","body":"#3B2E26"},
       "rarity": {"common":{"frame":"#959595","frameHighlight":"#BABABA","frameShadow":"#777777","frameSeam":"#3E3E3E","plaque":"#CECECE","plaqueHighlight":"#D4D4D4","banner":"#9E9E9E","bannerFold":"#848484","bannerHighlight":"#A8A8A8","ink":"#F4F1E8"}},
-      "cost": {"rim":"#4E371D","light":"#E4BB68","ink":"#FFF5DE"},
+      "cost": {"rim":"#332010","light":"#F0A646","ink":"#FFF5DE"},
       "classProfiles": {
         "ineffa": {
           "body": {"outer":"#304A60","bevel":"#9BB6C9","light":"#DCEBF3","shade":"#46647B","body":"#1E2C3A"},
@@ -191,7 +191,7 @@
       "curse":{"outerBevel":"#1D1D1D","paperBevel":"#343A40","recessShadow":"#150215","innerWell":"#1D1D1D","topCatchlight":"#3B3B3B","leftCatchlight":"#3B3B3B","bottomShade":"#150215","artWell":"#343A40"}
     },
     "battleCardBannerTint": "#A4A4A3",
-    "battleBannerByRarity": {"basic":"#A4A4A3","common":"#A4A4A3","uncommon":"#7FB8F2","rare":"#F6D68C","curse":"#A4A4A3"},
+    "battleBannerByRarity": {"basic":"#A4A4A3","common":"#A4A4A3","uncommon":"#7FB8F2","rare":"#D8B96B","curse":"#A4A4A3"},
     "battleCardTitleInk": "#F2EADB",
     "battleCostInk": "#FFF8D8",
     "battleCostRingOpacity": 0.3,
@@ -395,7 +395,7 @@
       "path": "#77707A",
       "pathTaken": "#FFD88A"
     },
-    "geo": "#F0B850",
+    "geo": "#D98528",
     "geoDeep": "#A8732A",
     "vista": {
       "sky": "#0B0E15",
@@ -3659,10 +3659,10 @@
         "#7FB8F2"
       ],
       "rare": [
-        "#D4A54A",
-        "#B8862E",
-        "#7A5516",
-        "#F6D68C"
+        "#DFBA66",
+        "#B38634",
+        "#6E4E18",
+        "#F5E2AA"
       ],
       "curse": [
         "#6B4A44",

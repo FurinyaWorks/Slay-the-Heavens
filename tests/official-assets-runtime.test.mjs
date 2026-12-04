@@ -29,6 +29,57 @@ local function sameColour(actual,expected,label)
   assert(actual and (actual[key]or actual[i])==(expected[key]or expected[i]or 255),label..' '..key)
  end
 end
+local CLOSING_PUNCT={['，']=true,['。']=true,['、']=true,['；']=true,['：']=true,['）']=true,['」']=true,['！']=true,['？']=true,['》']=true,['』']=true,['】']=true,['”']=true,['’']=true,['％']=true,['↑']=true,['↓']=true,[',']=true,['.']=true,[')']=true,[';']=true,[':']=true,['!']=true,['?']=true,['%']=true}
+local OPENING_PUNCT={['（']=true,['「']=true,['《']=true,['『']=true,['【']=true,['“']=true,['‘']=true,['(']=true}
+local function richChars(s)
+ local out,color,i,n={},'',1,#s
+ while i<=n do
+  if s:byte(i)==60 then
+   local stop=s:find('>',i,true)
+   if stop then
+    local tag=s:sub(i,stop)
+    if tag=='</color>' then color='' elseif tag:find('^<color=') then color=tag end
+    i=stop+1
+   else out[#out+1]={'<',color};i=i+1 end
+  else local ch=s:match('[%z\\1-\\127\\194-\\244][\\128-\\191]*',i);out[#out+1]={ch,color};i=i+#ch end
+ end
+ return out
+end
+local function assertWrappedBody(actual,expected,width,font,tag)
+ assert(not actual:find('<[^>]*\\n[^>]*>'),tag..': broken rich tag across newline')
+ local opens,closes=0,0
+ for _ in actual:gmatch('<color=#[0-9A-Fa-f]+>') do opens=opens+1 end
+ for _ in actual:gmatch('</color>') do closes=closes+1 end
+ assert(opens==closes,tag..': mismatched color tags')
+ for span in actual:gmatch('<color=#[0-9A-Fa-f]+>.-</color>') do assert(not span:find('\\n',1,true),tag..': newline inside color span') end
+ local plainText,lines,start=actual:gsub('<[^>]+>',''),{},1
+ while true do
+  local nl=plainText:find('\\n',start,true)
+  lines[#lines+1]=nl and plainText:sub(start,nl-1) or plainText:sub(start)
+  if not nl then break end
+  start=nl+1
+ end
+ for i,ln in ipairs(lines) do
+  assert(not ln:find('^ ') and not ln:find(' $'),tag..': leading/trailing space on line '..i)
+  local first,last
+  for ch in ln:gmatch('[%z\\1-\\127\\194-\\244][\\128-\\191]*') do if not first then first=ch end;last=ch end
+  if i>1 and first then assert(not CLOSING_PUNCT[first],tag..': orphan line-start punctuation '..first) end
+  if i<#lines and last then assert(not OPENING_PUNCT[last],tag..': trailing opening punctuation '..last) end
+ end
+ local a,e,ai,ei=richChars(actual),richChars(expected),1,1
+ while ei<=#e do
+  local ec=e[ei][1]
+  if ec=='\\n' then assert(ai<=#a and a[ai][1]=='\\n',tag..': missing explicit newline');ai,ei=ai+1,ei+1
+  elseif ec==' ' then
+   while ei<#e and e[ei+1][1]==' ' do ei=ei+1 end
+   if ai==1 or a[ai-1][1]=='\\n' or ei==#e or e[ei+1][1]=='\\n' then ei=ei+1
+   else assert(ai<=#a and (a[ai][1]==' ' or a[ai][1]=='\\n'),tag..': dropped inline space');ai,ei=ai+1,ei+1 end
+  elseif ai<=#a and a[ai][1]=='\\n' and ai>1 and a[ai-1][1]~='\\n' then ai=ai+1
+  else assert(ai<=#a and a[ai][1]==ec and a[ai][2]==e[ei][2],tag..': body mutated');ai,ei=ai+1,ei+1 end
+ end
+ assert(ai==#a+1,tag..': trailing characters in wrapped body')
+ assert(actual==require('abyss_card_display').wrapBody(expected,width,font),tag..': wrapped body diverges from Display.wrapBody')
+end
 `;
 function runOfficial(t,body,marker,overrides={},official=true,buildOptions={}){
  const root=resolve('.artifacts/test-tmp');mkdirSync(root,{recursive:true});
@@ -801,8 +852,8 @@ local card=battle:GetChild('card1')
 local label=card:GetChild('label')
 local text=require('abyss_card_display')
 local expected='造成6点伤害。手牌、抽牌堆和弃牌堆中每有一张『剑势』系列牌，基础伤害增加3点。'
-assert(label.text==expected,'upgraded long reward body lost the approved full wording: '..label.text)
-local font,fits=text.fitBody(label.text,{label.sizeDeltaX,label.sizeDeltaY})
+assertWrappedBody(label.text,expected,label.sizeDeltaX,label.fontSize,'upgraded_long_reward_body')
+local font,fits=text.fitBody(expected,{label.sizeDeltaX,label.sizeDeltaY})
 assert(fits and not text.bodyOverflows(label),'upgraded long reward body overflowed')
 assert(label.fontSize==font and label.fontSize>=F.Theme.font.minimum and not label.adaptiveFontSize,
  'upgraded long reward body lost its measured font')
@@ -1430,7 +1481,8 @@ local function permanent()
  assert(grid.items[1]:GetChild('face'):GetChild('cost').text=='X')
  for i=2,3 do
   local face=grid.items[i]:GetChild('face')
-  assert(plain(face:GetChild('label').text)==plain(i==2 and F.Presentation.rampage.upgradeText or F.Presentation.rampage.text))
+  local lbl=face:GetChild('label')
+  assertWrappedBody(lbl.text,i==2 and F.Presentation.rampage.upgradeText or F.Presentation.rampage.text,lbl.sizeDeltaX,lbl.fontSize,'permanent_rampage_'..i)
   assert(scopes[face]=='deck','permanent presentation must keep its deck surface owner')
   for _,name in ipairs({'nativePlayableRim','glow','costHalo'})do assert(not face:GetChild(name).visible)end
  end

@@ -22,13 +22,65 @@ local function geometry(face,body,id)
  assert(body.y+body.sizeDeltaY/2<=typeBottom-1,id..': body overlaps actual type glyph')
  assert(body.y-body.sizeDeltaY/2>=-F.Theme.layout.card.size[2]/2+F.Theme.space.border,id..': body leaves inner frame')
 end
+local CLOSING_PUNCT={['，']=true,['。']=true,['、']=true,['；']=true,['：']=true,['）']=true,['」']=true,['！']=true,['？']=true,['》']=true,['』']=true,['】']=true,['”']=true,['’']=true,['％']=true,['↑']=true,['↓']=true,[',']=true,['.']=true,[')']=true,[';']=true,[':']=true,['!']=true,['?']=true,['%']=true}
+local OPENING_PUNCT={['（']=true,['「']=true,['《']=true,['『']=true,['【']=true,['“']=true,['‘']=true,['(']=true}
+local function richChars(s)
+ local out,color,i,n={},'',1,#s
+ while i<=n do
+  if s:byte(i)==60 then
+   local stop=s:find('>',i,true)
+   if stop then
+    local tag=s:sub(i,stop)
+    if tag=='</color>' then color='' elseif tag:find('^<color=') then color=tag end
+    i=stop+1
+   else out[#out+1]={'<',color};i=i+1 end
+  else local ch=s:match('[%z\1-\127\194-\244][\128-\191]*',i);out[#out+1]={ch,color};i=i+#ch end
+ end
+ return out
+end
+local function assertWrappedBody(actual,expected,width,font,tag)
+ assert(not actual:find('<[^>]*\n[^>]*>'),tag..': broken rich tag across newline')
+ local opens,closes=0,0
+ for _ in actual:gmatch('<color=#[0-9A-Fa-f]+>') do opens=opens+1 end
+ for _ in actual:gmatch('</color>') do closes=closes+1 end
+ assert(opens==closes,tag..': mismatched color tags')
+ for span in actual:gmatch('<color=#[0-9A-Fa-f]+>.-</color>') do assert(not span:find('\n',1,true),tag..': newline inside color span') end
+ local plain,lines,start=actual:gsub('<[^>]+>',''),{},1
+ while true do
+  local nl=plain:find('\n',start,true)
+  lines[#lines+1]=nl and plain:sub(start,nl-1) or plain:sub(start)
+  if not nl then break end
+  start=nl+1
+ end
+ for idx,ln in ipairs(lines) do
+  assert(not ln:find('^ ') and not ln:find(' $'),tag..': leading/trailing space on line '..idx)
+  local first,last
+  for ch in ln:gmatch('[%z\1-\127\194-\244][\128-\191]*') do if not first then first=ch end;last=ch end
+  if idx>1 and first then assert(not CLOSING_PUNCT[first],tag..': orphan line-start punctuation '..first) end
+  if idx<#lines and last then assert(not OPENING_PUNCT[last],tag..': trailing opening punctuation '..last) end
+ end
+ local a,e,ai,ei=richChars(actual),richChars(expected),1,1
+ while ei<=#e do
+  local ec=e[ei][1]
+  if ec=='\n' then assert(ai<=#a and a[ai][1]=='\n',tag..': missing explicit newline');ai,ei=ai+1,ei+1
+  elseif ec==' ' then
+   while ei<#e and e[ei+1][1]==' ' do ei=ei+1 end
+   if ai==1 or a[ai-1][1]=='\n' or ei==#e or e[ei+1][1]=='\n' then ei=ei+1
+   else assert(ai<=#a and (a[ai][1]==' ' or a[ai][1]=='\n'),tag..': dropped inline space');ai,ei=ai+1,ei+1 end
+  elseif ai<=#a and a[ai][1]=='\n' and ai>1 and a[ai-1][1]~='\n' then ai=ai+1
+  else assert(ai<=#a and a[ai][1]==ec and a[ai][2]==e[ei][2],tag..': body mutated');ai,ei=ai+1,ei+1 end
+ end
+ assert(ai==#a+1,tag..': trailing characters in wrapped body')
+ assert(actual==Display.wrapBody(expected,width,font),tag..': wrapped body diverges from Display.wrapBody')
+end
 local compact,total=0,0
 for _,raw in ipairs(Card.cards)do if raw.role=='RD' then for _,up in ipairs({false,true})do
  local text=Display.permanentText({},{originalV4=raw},{upgraded=up})
  for i,face in ipairs(faces)do
   local body=face:GetChild(i==3 and 'description' or 'label')
   assert(Display.writeBody(body,text,face),raw.id)
-  assert(body.fontSize>=14 and body.text==text)
+  assert(body.fontSize>=14)
+  assertWrappedBody(body.text,text,body.sizeDeltaX,body.fontSize,raw.id..' context '..i)
   assert(body.sizeDeltaX==132 and (body.sizeDeltaY==92 or body.sizeDeltaY==116))
   geometry(face,body,raw.id..' context '..i)
   if body.sizeDeltaY==116 then
@@ -130,14 +182,21 @@ do
  local function actual()
   local sum=0;for _,e in ipairs(F.Combat.cardPreview(live.combat,instance,1))do sum=sum+(e.actual or 0)end;return sum
  end
+ local label=panel:GetChild('card1'):GetChild('label')
+ local def,pres=F.Combat.cardDefinition(live.combat,instance),view.presentation[instance.cardId]
  F.Combat.addStatus(live.combat.player,'strength',3);view:render()
- local text=panel:GetChild('card1'):GetChild('label').text
- assert(text:find(tostring(actual())..'↑',1,true) and text:find('<color=',1,true))
+ local expected=Display.combatText(pres,def,instance,F.Combat.cardPreview(live.combat,instance,1),live.combat,1)
+ assertWrappedBody(label.text,expected,label.sizeDeltaX,label.fontSize,'aim_strength')
+ assert(label.text:find(tostring(actual())..'↑',1,true) and label.text:find('<color=',1,true))
  F.Combat.addStatus(live.combat.player,'weak',1);view:render()
- text=panel:GetChild('card1'):GetChild('label').text:gsub('<[^>]+>','')
+ expected=Display.combatText(pres,def,instance,F.Combat.cardPreview(live.combat,instance,1),live.combat,1)
+ assertWrappedBody(label.text,expected,label.sizeDeltaX,label.fontSize,'aim_weak')
+ local text=label.text:gsub('<[^>]+>',''):gsub('\n','')
  assert(text:find('扣血'..actual(),1,true))
  F.Combat.addStatus(live.combat.enemies[1],'vulnerable',1);view:render()
- text=panel:GetChild('card1'):GetChild('label').text:gsub('<[^>]+>','')
+ expected=Display.combatText(pres,def,instance,F.Combat.cardPreview(live.combat,instance,1),live.combat,1)
+ assertWrappedBody(label.text,expected,label.sizeDeltaX,label.fontSize,'aim_vulnerable')
+ text=label.text:gsub('<[^>]+>',''):gsub('\n','')
  assert(text:find('扣血'..actual(),1,true))
  assert(live.combat.energy==3 and live.combat.enemies[1].hp==live.combat.enemies[1].maxHp,'read-only aiming changed combat')
 end
