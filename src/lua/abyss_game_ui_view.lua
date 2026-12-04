@@ -36,14 +36,18 @@ function M.animate(menuView)
     return function(_,dt) MenuView.animate(menuView,dt) end
 end
 
+local function retryChapterLease(self,material,updates)
+    local nextUpdate,retired=ChapterBattleScene.retryRelease(material,updates)
+    if retired and self.mode=='battle' then self:refresh() end
+    return nextUpdate
+end
+
 function M.paintArtLoading(platform,menu,self,characterPanel)
     local menuLoading,characterLoading,originalCharacterHint
     local chapterRetry=0
     return function(_)
             if platform.titleMaterial then platform.titleMaterial:step() end
-            local retired
-            chapterRetry,retired=ChapterBattleScene.retryRelease(platform.chapterMaterial,chapterRetry)
-            if retired and self.mode=='battle' then self:refresh() end
+            chapterRetry=retryChapterLease(self,platform.chapterMaterial,chapterRetry)
             if Theme.presentationProfile=='official-assets-first' then return end
             local bg=platform.background and platform.background:status()
             local portraits=platform.portraits and platform.portraits:status()
