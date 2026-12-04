@@ -1,5 +1,6 @@
 import {nodeRoomSceneryNames} from './node-ui-layout.mjs';
 import {toLua} from './build-lua-data.mjs';
+import {mapRoomTemplate,mapRoomGroupSizes,prepareMapRooms} from './map-ui-layout.mjs';
 
 export const pageMaterialBindingModule='abyss_page_material_binding';
 const groups=[
@@ -69,6 +70,7 @@ export function prepareMapEdges(layout,templates){
     group.children.splice(first,capacity,{name:'edgePool',kind:'container',size:group.size,position:[0,0],children:[]});
   }
   templates.push(edge);
+  prepareMapRooms(map,templates);
 }
 export function prepareRewardMaterials(layout,templates){
   const battle=child(child(layout,'stage'),'battlePanel');
@@ -117,7 +119,7 @@ export function prepareRelicShapes(layout,templates){
   templates.push(shape);
 }
 export function pageMaterialNames(templates){
-  return [...titleMaterialNames(templates),...templates.filter(t=>[relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,...nodeRoomSceneryNames].includes(t.name)).map(t=>t.name)];
+  return [...titleMaterialNames(templates),...templates.filter(t=>[relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,mapRoomTemplate,...nodeRoomSceneryNames].includes(t.name)).map(t=>t.name)];
 }
 export function bindPageMaterials(indices,occupied,templates){
   function part(name){
@@ -127,7 +129,9 @@ export function bindPageMaterials(indices,occupied,templates){
     return {name,templateIndex,nodes:count(template)};
   }
   return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:part(rewardBagTemplate),powerTip:part(powerTipTemplate),relicShape:part(relicShapeTemplate),
-    ...(templates.some(t=>t.name===mapEdgeTemplate)?{mapEdge:{...part(mapEdgeTemplate),groupSizes:mapEdgeGroupSizes}}:{}),
+    ...(templates.some(t=>t.name===mapEdgeTemplate)?{mapEdge:{...part(mapEdgeTemplate),groupSizes:mapEdgeGroupSizes,
+      ...(templates.some(t=>t.name===mapRoomTemplate)?{room:{...part(mapRoomTemplate),groupSizes:mapRoomGroupSizes,firstGroup:3,hostName:'roomPool'}}:{}),
+    }}:{}),
     roomScenery:Object.fromEntries(nodeRoomSceneryNames.map(name=>[name,part(name)]))};
 }
 export const pageMaterialBindingSource=materials=>'-- Candidate-local passive page materials.\nreturn '+toLua({enabled:!!materials,...(materials??{groups:false})})+'\n';
