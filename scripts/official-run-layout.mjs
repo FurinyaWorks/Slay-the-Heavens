@@ -10,6 +10,7 @@ import {roundedButtonMaterial,roundedActionStates,roundedFramedButton,roundedPre
 import {monsterActorTierNames,monsterActorTemplateName} from './monster-art.mjs';
 import {applyStsRewardRows} from './sts-reward-row-layout.mjs';
 import {trimDormantBattleHud} from './battle-hud-residency.mjs';
+import {trimDormantRunHud} from './run-hud-residency.mjs';
 
 const parts=node=>node?.children??node?.controls??[];
 const child=(node,name)=>parts(node).find(part=>part.name===name);
@@ -162,7 +163,10 @@ export function composeOfficialRun(tree,theme,{ineffaCharacter=false}={}){
  }
  if(kind==='run'){
   officialRunChrome(tree,theme);
-  if(theme.qualityMaterials)trimDormantBattleHud(required(stage(tree),'battlePanel'),theme.layout.battlePotions.count);
+  if(theme.qualityMaterials){
+   trimDormantBattleHud(required(stage(tree),'battlePanel'),theme.layout.battlePotions.count);
+   trimDormantRunHud(stage(tree));
+  }
  }
 }
 

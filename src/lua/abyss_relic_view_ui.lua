@@ -363,6 +363,10 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         if not self.visible or self:pages()<2 then return false end
         self.page=(self.page-1+step)%self:pages()+1;self:render();return true
     end
+    local function showOptionalPart(parent,name,visible)
+        local part=parent:GetChild(name)
+        if part then part:SetVisible(visible) end
+    end
     local function paintBarCell(i,index,relics,run,width,displayCounters)
         local slot=bar:GetChild('slot'..i)
         slot:SetVisible(index~=false)
@@ -372,8 +376,8 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         hit:SetSizeDelta(hitSize,platform.mobileRunHud and hitSize or 44)
         slot:SetSizeDelta(hitSize,hitSize)
         hit:SetAnchoredPosition(0,0)
-        for _,name in ipairs({'rim','face'})do slot:GetChild(name):SetVisible(not official)end
-        slot:GetChild('more'):SetVisible(false)
+        for _,name in ipairs({'rim','face'})do showOptionalPart(slot,name,not official) end
+        showOptionalPart(slot,'more',false)
         icon:SetVisible(index~=false)
         if index then M.paint(icon,relics[index],style.icon,platform,run,nil,'bar')else releaseArt(icon)end
         paintCounter(slot,run,index and relics[index] or nil,official,width,displayCounters)
@@ -441,7 +445,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
             if not visible or not run then return end
         end
         if deferHiddenPaint and not visible then return end
-        bar:GetChild('tray'):SetVisible(false)
+        showOptionalPart(bar,'tray',false)
         renderBar(run,displayCounters)
     end
     -- A pooled slot can represent a different relic after a page/room change.
