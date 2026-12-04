@@ -38,6 +38,7 @@ test('the default native package keeps opt-in page material owners staged', () =
     ['abyss_potion_popup_material', 'abyss_material_mount'],
     ['abyss_ui', 'abyss_choice_material'],
     ['abyss_ui', 'abyss_map_edge_pool'],
+    ['abyss_ui', 'abyss_menu_action_material'],
     ['abyss_ui', 'abyss_node_ui_scenery'], ['abyss_ui', 'abyss_power_tip_material'], ['abyss_ui', 'abyss_relic_shapes'],
     ['abyss_ui', 'abyss_reward_material'], ['abyss_ui', 'abyss_run_menu_material'],
     ['abyss_ui', 'abyss_title_material'],

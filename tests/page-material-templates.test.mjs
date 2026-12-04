@@ -48,7 +48,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const browserManifest = JSON.parse(read(browserQualityManifest));
   for (const path of paths) assert.deepEqual(children(mount(enabled.layout, path)), [], path.join('/'));
   assert.equal(disabled.templates.length, 16);
-  assert.equal(enabled.templates.length, 117);
+  assert.equal(enabled.templates.length, 128);
   const registrations = enabled.templates.map((part, i) => [part.name, i + 1]);
   const indices = Object.fromEntries(registrations);
   const occupied = registrations.map(([, index]) => index);
@@ -187,8 +187,24 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   assert.deepEqual(art.children,[]);
   assert.deepEqual(artTemplate.children,oldArt.children);
   assert.equal(binding.roomScenery.AbyssNodeEventArtContent.nodes,61);
+  assert.deepEqual(binding.menuActions.map(({role,groups})=>[role,groups.length]),
+    [['title',6],['resume',3],['outcome',8]]);
+  let titleSaved=0;
+  for(const {path,parts:[part],paintVisibility} of binding.menuActions.flatMap(({groups})=>groups)){
+    const original=mount(disabled.layout,path),shell=mount(enabled.layout,path);
+    const artwork=enabled.templates.find(({name})=>name===part.name);
+    assert.equal(paintVisibility,false);
+    assert.deepEqual(shell,{...original,children:[]});
+    if(path.includes('v25MenuFace'))assert.deepEqual(artwork.children,original.children);
+    else assert.deepEqual({...artwork,name:'roundedButton'},original.children[0]);
+    titleSaved+=count(original)-count(shell);
+  }
+  assert.equal(titleSaved,336);
+  const vista=['menuPanel','vista'];
+  assert.equal(count(mount(disabled.layout,vista))-count(mount(enabled.layout,vista)),23);
+  assert.deepEqual(child(mount(enabled.layout,vista),'seal'),child(mount(disabled.layout,vista),'seal'));
   assert.equal(pageMaterialNames(enabled.templates).length,
-    61 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
+    72 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),
     /Invalid native page material binding AbyssRewardGoldBag/);
   const staticControls = [disabled, enabled].map(build => count(build.layout) - 1);
@@ -222,4 +238,12 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const settingsResult=runLua(settingsLauncher,{timeout:90000});
   assert.equal(settingsResult.status,0,settingsResult.stdout+settingsResult.stderr);
   t.diagnostic(settingsResult.stdout.trim());
+  const menuLauncher=join(dir,'menu-action-material.lua');
+  writeFileSync(menuLauncher,[
+    `package.path=${luaString(dir.replaceAll('\\\\', '/')+'/?.lua;')}..package.path`,
+    `assert(loadfile('tests/lua/support/menu_action_material.lua'))(${toLua(binding.menuActions)},${toLua(binding.potionPopup)})`,
+  ].join('\n'));
+  const menuResult=runLua(menuLauncher,{timeout:120000});
+  assert.equal(menuResult.status,0,menuResult.stdout+menuResult.stderr);
+  t.diagnostic(menuResult.stdout.trim());
 });
