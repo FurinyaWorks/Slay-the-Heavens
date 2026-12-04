@@ -84,6 +84,11 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
     local preview=platform.cardBrowsePreview or BrowsePreview.disabled
     local grid=root:GetChild("cards")
     local list
+    local material=platform.choiceMaterial
+    local function actionReady()
+        if not material then return true end
+        return material:ready()
+    end
     local gestures=setmetatable({}, {__mode='k'})
     local function alive() return not view.destroyed and root.alive~=false end
     local function invalidate()
@@ -319,6 +324,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         if self.destroyed then return end
         self.destroyed=true
         retire(self)
+        if material then material:abandon() end
         if list then list:onEngineDestroy() end
         preview.clear(self)
     end
@@ -331,6 +337,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         if not owns() then return visible end
         if list then list:close() end
         if owns() and not self.visible then root:SetVisible(false) end
+        if material and owns() then material:release() end
         return visible
     end
     local function publishContext(run,kind,choice,cards)
@@ -349,6 +356,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
     local function showChoice()
         local owns=renderOwner()
         view.visible=true
+        if material then material:request(view.context.kind) end
         root:SetVisible(true)
         if not owns() then return view.visible end
         root:SetAsLastSibling()
@@ -379,10 +387,14 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
     end
     function view:update(dt)
         if not alive() then return end
+        if material then material:step() end
+        if not alive() then return end
         if list and self.visible and root.active~=false then list:update() end
         if alive() then preview.update(self,dt) end
     end
     function view.presentationReady(_)
+        local ready,reason,count=actionReady()
+        if not ready then return false,reason,count end
         if not list then return true end
         return list:ready(layout.rows)
     end
@@ -400,6 +412,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
     end
     function view:select(slot)
         if not fresh() then return false,"stale_choice" end
+        if not actionReady() then return false,"choice_preparing" end
         local maxSlot=list and #self.cards or PAGE_SIZE
         if type(slot)~="number" or slot%1~=0 or slot<1 or slot>maxSlot then return false,"invalid_choice_slot" end
         local card=self.cards[(self.page-1)*PAGE_SIZE+slot]
@@ -438,7 +451,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
     end
     function view:confirm()
         if not fresh() then return false,"stale_choice" end
-        if list and not self:presentationReady() then return false,"choice_preparing" end
+        if not self:presentationReady() then return false,"choice_preparing" end
         if not countAllowed() then return false,"invalid_choice_count" end
         local context=self.context
         local uids={};for i,uid in ipairs(self.selected) do uids[i]=uid end
@@ -463,6 +476,7 @@ function M.new(root,presentation,clickEvent,platform,onConfirm)
         local function enabled()
             local binding=current and current()
             return alive() and hit.alive~=false and view.visible and not view.confirming and hit.raycastTarget~=false
+                and actionReady()
                 and (not current or binding and binding.context==view.context)
         end
         local gesture={}

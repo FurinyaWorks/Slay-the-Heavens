@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {buildUI, assertNativeUiCapacity} from '../scripts/build-ui.mjs';
 import {bindBrowserQuality, browserQualityManifest, cardQualityBindingSource} from '../scripts/card-quality-templates.mjs';
-import {luaString,toLua} from '../scripts/build-lua-data.mjs';
+import {buildLuaData,luaString,toLua} from '../scripts/build-lua-data.mjs';
 import {bindPageMaterials, pageMaterialNames} from '../scripts/page-material-templates.mjs';
 import {runLua} from '../scripts/test-lua.mjs';
 
@@ -37,16 +37,16 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
     for (const tree of [layout, battle, ...templates]) assertNativeUiCapacity(tree);
     return {layout, battle, templates};
   }
-  const enabled = build({qualityMaterials: true});
-  assert.ok(existsSync(join(dir, browserQualityManifest)));
-  const browserManifest = JSON.parse(read(browserQualityManifest));
-  for (const path of paths) assert.deepEqual(children(mount(enabled.layout, path)), [], path.join('/'));
   const disabled = build();
   assert.equal(existsSync(join(dir, browserQualityManifest)), false);
   for (const path of paths) assert.ok(children(mount(disabled.layout, path)).length, path.join('/'));
   assert.deepEqual(pageMaterialNames(disabled.templates), []);
+  const enabled = build({qualityMaterials: true});
+  assert.ok(existsSync(join(dir, browserQualityManifest)));
+  const browserManifest = JSON.parse(read(browserQualityManifest));
+  for (const path of paths) assert.deepEqual(children(mount(enabled.layout, path)), [], path.join('/'));
   assert.equal(disabled.templates.length, 16);
-  assert.equal(enabled.templates.length, 86);
+  assert.equal(enabled.templates.length, 94);
   const registrations = enabled.templates.map((part, i) => [part.name, i + 1]);
   const indices = Object.fromEntries(registrations);
   const occupied = registrations.map(([, index]) => index);
@@ -135,8 +135,10 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
     assert.deepEqual(restored,original,part.name);
   }
   assert.equal(binding.roomScenery.AbyssTreasureRoomContent.nodes,409);
+  assert.deepEqual(binding.choice.map(({role,groups})=>[role,groups.length]),[['confirm',4],['potion',8]]);
+  assert.equal(new Set(binding.choice.flatMap(({groups})=>groups.map(g=>g.parts[0].templateIndex))).size,8);
   assert.equal(pageMaterialNames(enabled.templates).length,
-    34 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
+    42 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),
     /Invalid native page material binding AbyssRewardGoldBag/);
   const staticControls = [disabled, enabled].map(build => count(build.layout) - 1);
@@ -146,6 +148,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const launcher = join(dir, 'map-edge-pool.lua');
   const maps = [disabled, enabled].map(({layout})=>mount(layout,['mapPanel']));
   const template = enabled.templates.find(part=>part.name==='AbyssMapEdge');
+  buildLuaData('data',join(dir,'abyss_data.lua'));
   writeFileSync(launcher, [
     `package.path=${luaString(dir.replaceAll('\\', '/')+'/?.lua;')}..package.path`,
     `assert(loadfile('tests/lua/support/map_edge_pool.lua'))(${toLua(maps)},${toLua(template)},${toLua(roomTemplate)},${toLua(binding.mapEdge)})`,
@@ -153,4 +156,12 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const result = runLua(launcher,{timeout:75000});
   assert.equal(result.status,0,result.stdout+result.stderr);
   t.diagnostic(result.stdout.trim());
+  const choiceLauncher=join(dir,'choice-action-material.lua');
+  writeFileSync(choiceLauncher,[
+    `package.path=${luaString(dir.replaceAll('\\\\', '/')+'/?.lua;')}..package.path`,
+    `assert(loadfile('tests/lua/support/choice_action_material.lua'))(${toLua(binding.choice)})`,
+  ].join('\n'));
+  const choiceResult=runLua(choiceLauncher,{timeout:75000});
+  assert.equal(choiceResult.status,0,choiceResult.stdout+choiceResult.stderr);
+  t.diagnostic(choiceResult.stdout.trim());
 });

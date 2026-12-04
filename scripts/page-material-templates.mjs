@@ -1,6 +1,7 @@
 import {nodeRoomSceneryNames} from './node-ui-layout.mjs';
 import {toLua} from './build-lua-data.mjs';
 import {mapRoomTemplate,mapRoomGroupSizes,prepareMapRooms} from './map-ui-layout.mjs';
+import {choiceActionRoles,choiceActionStates,choiceActionTemplateName,prepareChoiceActionMaterials} from './character-ui-layout.mjs';
 
 export const pageMaterialBindingModule='abyss_page_material_binding';
 const groups=[
@@ -110,7 +111,7 @@ export function prepareRewardMaterials(layout,templates){
   if(tips.length!==48||tips.some(tip=>JSON.stringify(tip)!==JSON.stringify(tips[0])))throw Error('Nonuniform authored power tips');
   templates.push(tips[0]);
   layer.children=[];
-
+  prepareChoiceActionMaterials(child(layout,'stage'),templates);
 }
 export function prepareRelicShapes(layout,templates){
   const stage=child(layout,'stage');
@@ -135,8 +136,9 @@ export function prepareRelicShapes(layout,templates){
   templates.push(shape);
 }
 export function pageMaterialNames(templates){
+  const choice=Object.keys(choiceActionRoles).flatMap(role=>choiceActionStates.map(state=>choiceActionTemplateName(role,state)));
   return [...titleMaterialNames(templates),...templates.filter(t=>t.name.startsWith(chapterScenePrefix)||
-    [relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,mapRoomTemplate,...nodeRoomSceneryNames].includes(t.name)).map(t=>t.name)];
+    [relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,mapRoomTemplate,...nodeRoomSceneryNames,...choice].includes(t.name)).map(t=>t.name)];
 }
 export function bindPageMaterials(indices,occupied,templates){
   function part(name){
@@ -148,6 +150,11 @@ export function bindPageMaterials(indices,occupied,templates){
   const chapter=templates.filter(t=>t.name.startsWith(chapterScenePrefix));
   return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:part(rewardBagTemplate),powerTip:part(powerTipTemplate),relicShape:part(relicShapeTemplate),
     ...(chapter.length?{chapterScene:{path:chapterScenePath,parts:Array.from({length:5},(_,i)=>part(chapterScenePrefix+(i+1)))}}:{}),
+    choice:Object.entries(choiceActionRoles).map(([role,buttons])=>({role,
+      groups:buttons.flatMap(button=>choiceActionStates.map(state=>({
+        path:['choicePanel',button,'hit',state,'roundedButtonMount'],parts:[part(choiceActionTemplateName(role,state))],
+      }))),
+    })),
     ...(templates.some(t=>t.name===mapEdgeTemplate)?{mapEdge:{...part(mapEdgeTemplate),groupSizes:mapEdgeGroupSizes,
       ...(templates.some(t=>t.name===mapRoomTemplate)?{room:{...part(mapRoomTemplate),groupSizes:mapRoomGroupSizes,firstGroup:3,hostName:'roomPool'}}:{}),
     }}:{}),
