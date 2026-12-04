@@ -43,7 +43,33 @@ export function bindTitleMaterials(indices,occupied,templates){
 export const relicShapeTemplate='AbyssRelicArtShape';
 export const powerTipTemplate='AbyssBattlePowerTip';
 export const rewardBagTemplate='AbyssRewardGoldBag';
+const mapEdgeTemplate='AbyssMapEdge';
+const mapEdgeGroupSizes=[36,50,40];
 export const rewardStates=['normal','hover','pressed','disabled'];
+
+export function prepareMapEdges(layout,templates){
+  const map=child(child(layout,'stage'),'mapPanel');
+  let edge,slot=0;
+  const groups=mapEdgeGroupSizes.map((capacity,index)=>{
+    const group=child(map,'mapGroup'+(index+1));
+    const children=group.children;
+    const first=children.findIndex(control=>/^edge\d+$/.test(control.name));
+    const batch=children.slice(first,first+capacity);
+    if(first<0||batch.length!==capacity||children.filter(control=>/^edge\d+$/.test(control.name)).length!==capacity)
+      throw Error('Unexpected map edge layer capacity: '+group.name);
+    for(const control of batch){
+      if(control.name!=='edge'+(++slot))throw Error('Unexpected map edge order: '+control.name);
+      const candidate={...control,name:mapEdgeTemplate};
+      edge??=candidate;
+      if(JSON.stringify(candidate)!==JSON.stringify(edge))throw Error('Map edge template differs at '+control.name);
+    }
+    return {group,first,capacity};
+  });
+  for(const {group,first,capacity} of groups){
+    group.children.splice(first,capacity,{name:'edgePool',kind:'container',size:group.size,position:[0,0],children:[]});
+  }
+  templates.push(edge);
+}
 export function prepareRewardMaterials(layout,templates){
   const battle=child(child(layout,'stage'),'battlePanel');
   let material;
@@ -91,7 +117,7 @@ export function prepareRelicShapes(layout,templates){
   templates.push(shape);
 }
 export function pageMaterialNames(templates){
-  return [...titleMaterialNames(templates),...templates.filter(t=>[relicShapeTemplate,rewardBagTemplate,powerTipTemplate,...nodeRoomSceneryNames].includes(t.name)).map(t=>t.name)];
+  return [...titleMaterialNames(templates),...templates.filter(t=>[relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,...nodeRoomSceneryNames].includes(t.name)).map(t=>t.name)];
 }
 export function bindPageMaterials(indices,occupied,templates){
   function part(name){
@@ -101,6 +127,7 @@ export function bindPageMaterials(indices,occupied,templates){
     return {name,templateIndex,nodes:count(template)};
   }
   return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:part(rewardBagTemplate),powerTip:part(powerTipTemplate),relicShape:part(relicShapeTemplate),
+    ...(templates.some(t=>t.name===mapEdgeTemplate)?{mapEdge:{...part(mapEdgeTemplate),groupSizes:mapEdgeGroupSizes}}:{}),
     roomScenery:Object.fromEntries(nodeRoomSceneryNames.map(name=>[name,part(name)]))};
 }
 export const pageMaterialBindingSource=materials=>'-- Candidate-local passive page materials.\nreturn '+toLua({enabled:!!materials,...(materials??{groups:false})})+'\n';

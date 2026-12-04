@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {buildUI, assertNativeUiCapacity} from '../scripts/build-ui.mjs';
 import {bindBrowserQuality, browserQualityManifest, cardQualityBindingSource} from '../scripts/card-quality-templates.mjs';
+import {luaString,toLua} from '../scripts/build-lua-data.mjs';
 import {bindPageMaterials, pageMaterialNames} from '../scripts/page-material-templates.mjs';
+import {runLua} from '../scripts/test-lua.mjs';
 
 const children = node => node.children ?? node.controls ?? [];
 const child = (node, name) => children(node).find(part => part.name === name);
@@ -43,7 +45,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   for (const path of paths) assert.ok(children(mount(disabled.layout, path)).length, path.join('/'));
   assert.deepEqual(pageMaterialNames(disabled.templates), []);
   assert.equal(disabled.templates.length, 16);
-  assert.equal(enabled.templates.length, 78);
+  assert.equal(enabled.templates.length, 79);
   const registrations = enabled.templates.map((part, i) => [part.name, i + 1]);
   const indices = Object.fromEntries(registrations);
   const occupied = registrations.map(([, index]) => index);
@@ -67,15 +69,43 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const binding = bindPageMaterials(indices, occupied, enabled.templates);
   assert.deepEqual(binding.groups.map(group => group.parts.length), [18, 11]);
   assert.equal(binding.relicShape.nodes, 1);
+  assert.deepEqual(binding.mapEdge, {name:'AbyssMapEdge',templateIndex:indices.AbyssMapEdge,nodes:9,groupSizes:[36,50,40]});
+  const {name: edgeName, ...shape} = enabled.templates.find(part=>part.name==='AbyssMapEdge');
+  assert.equal(edgeName,'AbyssMapEdge');
+  let savedMapEdges = 0;
+  for (const [i,capacity] of binding.mapEdge.groupSizes.entries()) {
+    const path=['mapPanel','mapGroup'+(i+1)];
+    const oldGroup=children(mount(disabled.layout,path));
+    const newGroup=children(mount(enabled.layout,path));
+    assert.equal(oldGroup.filter(control=>/^edge\d+$/.test(control.name)).length,capacity);
+    const start=oldGroup.findIndex(control=>/^edge\d+$/.test(control.name));
+    assert.equal(newGroup.findIndex(control=>control.name==='edgePool'),start);
+    assert.deepEqual(newGroup[start].children,[]);
+    assert.deepEqual(newGroup.slice(0,start),oldGroup.slice(0,start));
+    assert.deepEqual(newGroup.slice(start+1),oldGroup.slice(start+capacity));
+    savedMapEdges += count(mount(disabled.layout,path)) - count(mount(enabled.layout,path));
+    for (const {name,...part} of oldGroup.slice(start,start+capacity)) assert.deepEqual(part,shape,name);
+  }
+  assert.equal(savedMapEdges,1131);
   assert.deepEqual(Object.keys(binding.roomScenery).sort(), [
     'AbyssNodeCampScene', 'AbyssNodeNeowFigure', 'AbyssNodeShopCloth', 'AbyssNodeShopRoom',
     'AbyssNodeTreasureClosed', 'AbyssNodeTreasureField', 'AbyssNodeTreasureOpen', 'AbyssNodeTreasurePaper',
   ]);
-  assert.equal(pageMaterialNames(enabled.templates).length, 32 + Object.keys(binding.roomScenery).length);
+  assert.equal(pageMaterialNames(enabled.templates).length, 33 + Object.keys(binding.roomScenery).length);
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),
     /Invalid native page material binding AbyssRewardGoldBag/);
   const staticControls = [disabled, enabled].map(build => count(build.layout) - 1);
-  assert.deepEqual(staticControls, [26923, 12721]);
+  assert.equal(staticControls[0],26919);
   assert.ok(staticControls[0] - staticControls[1] > 13000, 'quality materials must trim over 13,000 permanent controls');
   t.diagnostic(`Static game controls ${staticControls.join(' → ')}. Standalone battle controls ${[disabled, enabled].map(build => count(build.battle) - 1).join(' → ')}.`);
+  const launcher = join(dir, 'map-edge-pool.lua');
+  const maps = [disabled, enabled].map(({layout})=>mount(layout,['mapPanel']));
+  const template = enabled.templates.find(part=>part.name==='AbyssMapEdge');
+  writeFileSync(launcher, [
+    `package.path=${luaString(dir.replaceAll('\\', '/')+'/?.lua;')}..package.path`,
+    `assert(loadfile('tests/lua/support/map_edge_pool.lua'))(${toLua(maps)},${toLua(template)},${toLua(binding.mapEdge)})`,
+  ].join('\n'));
+  const result = runLua(launcher,{timeout:75000});
+  assert.equal(result.status,0,result.stdout+result.stderr);
+  t.diagnostic(result.stdout.trim());
 });

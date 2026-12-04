@@ -2,7 +2,7 @@ import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './r
 import {validateOfficialAssets,candidateAssetsArgs,officialAssetFlagsFor} from './official-assets-profile.mjs';
 import {applyOfficialAssets,officialAssetsTheme} from './official-assets-layout.mjs';
 import {prepareNodeCardMaterials,prepareNodeRoomScenery} from './node-ui-layout.mjs';
-import {pageMaterialBindingModule,prepareTitleMaterials,prepareRewardMaterials,prepareRelicShapes,pageMaterialBindingSource} from './page-material-templates.mjs';
+import {pageMaterialBindingModule,prepareMapEdges,prepareTitleMaterials,prepareRewardMaterials,prepareRelicShapes,pageMaterialBindingSource} from './page-material-templates.mjs';
 import {cardQualityBindingModule,prepareCardQuality,cardQualityBindingSource,browserQualityManifest,validateQualityMaterials} from './card-quality-templates.mjs';
 import {qualityBrowserTemplates} from './deck-ui-layout.mjs';
 import {chapterBattleScenes} from './v220-chapter-battle-scenes.mjs';
@@ -243,6 +243,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
     templates.push(...prepareCardQuality(layout,theme));
     prepareNodeCardMaterials(layout,templates);
     prepareNodeRoomScenery(layout,templates);
+    prepareMapEdges(layout,templates);
     prepareTitleMaterials(layout,templates);
     prepareRewardMaterials(layout,templates);
     prepareRelicShapes(layout,templates);

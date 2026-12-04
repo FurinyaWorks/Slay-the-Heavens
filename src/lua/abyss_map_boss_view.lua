@@ -1,4 +1,4 @@
--- Native presentation for fitted Boss art and route strokes. The map owner
+-- Native presentation for fitted Boss art, route strokes and map reveal. The map owner
 -- supplies its viewport and world positions and retains navigation state.
 local Layout = require('abyss_map_layout')
 local Theme = require('abyss_theme')
@@ -66,6 +66,47 @@ function M.overlaps(v,fx,radius)
     local r=math.max(Layout.bossInk.size/2,radius or 0)
     local x,y=fx.x,fx.y
     return x+r>v.left and x-r<v.right and y+r>v.bottom and y-r<v.top
+end
+
+function M.returnReveal(panel,colour)
+    local shade,initialAlpha
+    local remaining,alpha,owner
+    local function paint(value)
+        if alpha==value then return end
+        alpha=value
+        shade.imageColor=colour(0,0,0,value)
+    end
+    local function cancel()
+        if not remaining then return end
+        remaining,alpha,owner=nil,nil,nil
+        if shade.alive~=false then shade:SetVisible(false) end
+    end
+    local function start()
+        if not shade or shade.alive==false then
+            local paper=panel:GetChild('v25MapPaper')
+            local background=paper or panel:GetChild('mapGroup1')
+            shade=background and background:GetChild('mapReturnShade')
+            -- Start the V25 parchment near #3F3F3A over its dark room backdrop.
+            initialAlpha=paper and 144 or 64
+        end
+        if not shade or shade.alive==false then return false end
+        local ticket={}
+        owner,remaining=ticket,1
+        paint(initialAlpha)
+        if owner~=ticket then return false end
+        shade:SetVisible(true)
+        if not owner and shade.alive~=false then shade:SetVisible(false) end
+        return owner==ticket
+    end
+    local function update(dt)
+        if not remaining or dt<=0 then return end
+        -- DungeonMap fades toward 1 with fadeLerpSnap. Track its complement.
+        -- Limit unusually large frame deltas so the paper cannot flash to full.
+        remaining=remaining*(1-12*math.min(dt,1/30))
+        if remaining<.01 then cancel()
+        else paint(math.floor(initialAlpha*remaining+.5)) end
+    end
+    return start,update,cancel
 end
 
 function M.new(panel,viewport,colour,imageSource,roomSeed)

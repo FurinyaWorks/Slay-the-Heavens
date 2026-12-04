@@ -435,9 +435,10 @@ function M.refreshPageVisibility(menu,self,suspendBattle,child,refreshMapResourc
             local mapRoute=child('mapPanel'):GetChild('mapRoute')
             if mapRoute then mapRoute:SetVisible(false) end
         end
-        self.mapUI:setVisible(onMap and not deckOpen and not blocked,onMap,true,true)
+        local retainMap=onMap or self.routeOpen
+        self.mapUI:setVisible(onMap and not deckOpen and not blocked,retainMap,true,true)
         if self.sessionPaused and self.mapUI.navigationEnabled then self.mapUI:setNavigationEnabled(false) end
-        child("mapPanel"):SetVisible(onMap)
+        child("mapPanel"):SetVisible(retainMap==true)
         refreshMapResources(run,RunHud.displayBattle(self,run))
     end
     local function coveredPaintCheck(run,battle,pass)
@@ -607,12 +608,13 @@ local function positionUtility(control,values,mobile,deck)
     if mobile then hit:SetSizeDelta(mobile.hit,mobile.hit) end
     return hit
 end
-local function showRoute(self,child)
+local function showRoute(self,child,mapEdges)
     if not self.routeOpen then return end
     self.mapUI.map = self.map
     self.mapUI:setVisible(true,false,true,true)
     self.mapUI:setNavigationEnabled(false)
     local mapPanel=child('mapPanel')
+    if mapEdges and not mapEdges:ready() then mapPanel:SetVisible(false);return end
     local mapRoute=mapPanel:GetChild('mapRoute')
     local visible=not self.menuOpen and not self.deckUI.visible and not self.potionUI.visible
     if mapRoute then mapRoute:SetVisible(visible) end
@@ -706,7 +708,7 @@ function M.refreshForeground(characterPanel,self,platform,exitEntry,exitEntryVis
             require('abyss_game_ui_navigation_view').runMenu(self,runMenu,canViewRoute(),self.visualQuality)
             if runMenu.visible then runMenu:SetAsLastSibling() end
             paintRouteBack()
-            showRoute(self,child)
+            showRoute(self,child,platform.mapEdgePool)
             refreshExitDialog()
         end
 end
@@ -921,6 +923,7 @@ end
 
 local function bindPageMaterials(self,platform)
     if platform.nodeCardMaterials or platform.nodeRoomScenery then self.nodeUI:bindMaterials(platform) end
+    if platform.mapEdgePool then self.mapUI:bindEdgePool(platform.mapEdgePool) end
     if not platform.titleMaterial and not platform.relicShapes then return end
     local disable,engineDestroy=self.disable,self.onEngineDestroy
     local function release()

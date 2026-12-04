@@ -17,6 +17,13 @@ local function retireQuality()
     qualityFactory=nil
     return true
 end
+local function releaseMaterials()
+    local map = materials.mapEdgePool
+    local ok, released = true, true
+    if map then ok, released = pcall(map.release,map) end
+    local other = require('abyss_game_ui_lifecycle').releasePageMaterials(materials)
+    return ok and released and other
+end
 local function failed(phase, reason)
     -- The independent server music graph survives a disabled Lua UI. Retire
     -- this live signal port before cleanup; failure must never retry it.
@@ -33,7 +40,7 @@ local function failed(phase, reason)
         if cleaned then view=nil else print('ABYSS_UI cleanup_failed '..tostring(why))end
     end
     if not retireQuality() then qualityCleanupElapsed=0 end
-    if materials and not require('abyss_game_ui_lifecycle').releasePageMaterials(materials) then
+    if materials and not releaseMaterials() then
         materialCleanupElapsed=0
     end
     script:EnableUpdate(qualityCleanupElapsed~=nil or materialCleanupElapsed~=nil)
@@ -139,7 +146,12 @@ local function backgroundReady(page)
     end
     return true
 end
+local function mapEdgesReady(page)
+    local routes=materials and materials.mapEdgePool
+    return page~='mapPanel' or not routes or routes:ready()
+end
 local function presentationReady(intent)
+    if not mapEdgesReady(intent.page) then return false,nil,'map-edges:pending' end
     local prepared,why,progress=preparedArtOwners(intent.page)
     if not prepared then return false,why,'component:'..tostring(progress) end
     local portraitsReady,portraitReason,portraitCursor=portraitReady(intent)
@@ -200,6 +212,10 @@ local function mountPageMaterials(stage,theme,instantiate,destroy)
     local scenery=require('abyss_node_ui_scenery')
     local port={templates=binding.roomScenery,instantiate=create,destroy=destroy}
     materials.nodeRoomScenery=function(root) return scenery.new(root,port) end
+    if binding.mapEdge then
+        local panel=assert(stage:GetChild('mapPanel'),'missing map edge panel')
+        materials.mapEdgePool=require('abyss_map_edge_pool').new(panel,binding.mapEdge,create,destroy)
+    end
 end
 local function staticPresentation(presentation,cards)
     -- Suppress legacy native art without changing the cached presentation.
@@ -429,12 +445,20 @@ local function serviceMaterialCleanup(dt)
     materialCleanupElapsed=materialCleanupElapsed+(tonumber(dt) or 0)
     if materialCleanupElapsed>=.25 then
         materialCleanupElapsed=0
-        if require('abyss_game_ui_lifecycle').releasePageMaterials(materials) then
+        if releaseMaterials() then
             materialCleanupElapsed=nil
             if qualityCleanupElapsed==nil then script:EnableUpdate(false) end
         end
     end
     return true
+end
+local function serviceMapEdges(intent,gate,reveal,dt)
+    local routes=materials and materials.mapEdgePool
+    if routes and routes:service(dt) and intent.page=='mapPanel' then
+        refreshPreparedPage(gate,reveal)
+        return reveal.intent(view)
+    end
+    return intent
 end
 function OnUpdate(dt)
     local cleaning=serviceQualityCleanup(dt)
@@ -450,7 +474,7 @@ function OnUpdate(dt)
         end
         local reveal=require('abyss_page_reveal')
         local gate=view.pageReveal
-        local intent=reveal.intent(view)
+        local intent=serviceMapEdges(reveal.intent(view),gate,reveal,dt)
         if gate then
             local departing,changed,repaint=gate:advanceDeparture(intent,dt)
             if departing then
