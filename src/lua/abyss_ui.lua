@@ -189,15 +189,17 @@ local function mountCardQuality(stage,destroy)
 end
 local function mountPageMaterials(stage,theme,instantiate,destroy)
     if not theme.qualityMaterials then return end
-    -- The candidate supplies native template indices with the generated theme.
-    local binding=theme.pageMaterialBinding
-    if not binding or not binding.enabled then return end
+    local binding=require('abyss_page_material_binding')
+    assert(binding.enabled and binding.roomScenery,'missing native page material binding')
     local create=componentBridge and componentBridge.instantiateBusiness or instantiate
     materials={}
     materials.titleMaterial=require('abyss_title_material').new(stage,binding,create,destroy)
     materials.powerTipMaterial=require('abyss_power_tip_material').new(stage,binding.powerTip,create,destroy)
     materials.relicShapes=require('abyss_relic_shapes').new(binding.relicShape,create,destroy)
     materials.rewardMaterial=require('abyss_reward_material').new(stage,binding.rewardBag,create,destroy,materials.relicShapes)
+    local scenery=require('abyss_node_ui_scenery')
+    local port={templates=binding.roomScenery,instantiate=create,destroy=destroy}
+    materials.nodeRoomScenery=function(root) return scenery.new(root,port) end
 end
 local function staticPresentation(presentation,cards)
     -- Suppress legacy native art without changing the cached presentation.
