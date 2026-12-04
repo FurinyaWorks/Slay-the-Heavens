@@ -16,19 +16,18 @@ export const deckBrowserParts = [
 ];
 const atPath = (root,path) => path.reduce((parent,name)=>parent.children.find(child=>child.name===name),root);
 
-const pagerPanels = ['deckPanel','relicPanel'];
-const pagerRoles = ['previous','next'];
+const pagerRoles = {deckPanel:['previous','next'],relicPanel:['previous','next','close']};
 const pagerStates = ['normal','hover','pressed','disabled'];
-const pagerArt = state => 'AbyssOverlayPager' + state[0].toUpperCase() + state.slice(1);
-export const overlayPagerNames = pagerStates.map(pagerArt);
+const pagerArt = (role,state) => (role==='close'?'AbyssOverlayRelicClose':'AbyssOverlayPager') + state[0].toUpperCase() + state.slice(1);
+export const overlayPagerNames = ['previous','close'].flatMap(role=>pagerStates.map(state=>pagerArt(role,state)));
 const pagerArtPath = (panel,role,state) => [panel,role,'hit',state,'roundedButton'];
 
 export function prepareOverlayPager(stage,templates) {
   const materials=new Map();
   const mounts=[];
-  for(const panel of pagerPanels)for(const role of pagerRoles)for(const state of pagerStates){
+  for(const [panel,roles] of Object.entries(pagerRoles))for(const role of roles)for(const state of pagerStates){
     const artwork=atPath(stage,pagerArtPath(panel,role,state));
-    const name=pagerArt(state), material={...artwork,name};
+    const name=pagerArt(role,state), material={...artwork,name};
     if(artwork.kind!=='container'||!artwork.children?.length)throw Error('Missing pager artwork: '+panel+'/'+role+'/'+state);
     if(!materials.has(name))materials.set(name,material);
     else if(!isDeepStrictEqual(material,materials.get(name)))throw Error('Pager artwork differs: '+panel+'/'+role+'/'+state);
@@ -39,8 +38,8 @@ export function prepareOverlayPager(stage,templates) {
 }
 
 export function bindOverlayPager(part) {
-  return Object.fromEntries(pagerPanels.map(panel=>[panel,
-    pagerRoles.flatMap(role=>pagerStates.map(state=>({path:pagerArtPath(panel,role,state),waitForChildren:true,parts:[part(pagerArt(state))]}))),
+  return Object.fromEntries(Object.entries(pagerRoles).map(([panel,roles])=>[panel,
+    roles.flatMap(role=>pagerStates.map(state=>({path:pagerArtPath(panel,role,state),waitForChildren:true,parts:[part(pagerArt(role,state))]}))),
   ]));
 }
 

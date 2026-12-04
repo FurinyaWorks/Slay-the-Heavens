@@ -30,7 +30,7 @@ test('deck and relic pagers lease only passive native artwork on unchanged nativ
     return {name,templateIndex:index+1,nodes:15};
   });
   for(const name of ['deckPanel','relicPanel']){
-    assert.equal(binding[name].length,8);
+    assert.equal(binding[name].length,name==='relicPanel'?12:8);
     for(const {path} of binding[name]){
       const stage=child(layout,'stage');
       const receiver=path.slice(0,3).reduce(child,stage);
@@ -105,7 +105,9 @@ local platform={overlayPager=pager,deckBrowser=browser,imageSource='static',imag
     keyEvents={KeyboardCraftspersonKey38Down='left',KeyboardCraftspersonKey39Down='right'},
     cursorEvents={CursorDown='down',CursorUp='up'}}
 local deck=Deck.new(deckPanel,F.Presentation,'click',platform,function()return false end)
-local relics=Relics.new(relicPanel,stage:GetChild('relicBar'),'click',platform,function()return''end,function()end,function()end)
+local relics
+relics=Relics.new(relicPanel,stage:GetChild('relicBar'),'click',platform,function()return''end,
+    function()return relics:close()end,function()end)
 local run=require('abyss_run').new(F.Data,42)
 while #run.deck<11 do
     local item=F.Combat.copy(run.deck[1]);item.uid=100+#run.deck
@@ -137,7 +139,7 @@ assert(not relics:open(run,1) and live==8 and created==8)
 hold=true;assert(deck:close() and live==8 and not deckButton.click())
 assert(not relics:open(run,1) and live==8 and created==8)
 hold=false;pager:service(.25);assert(live==0)
-assert(relics:open(run,1) and live==8 and created==16)
+assert(relics:open(run,1) and live==12 and created==20)
 look('deckPanel',false);look('relicPanel',true)
 local relicButton=relicPanel:GetChild('next'):GetChild('hit')
 assert(relicButton.sizeDeltaX==180 and relicButton.sizeDeltaY==84)
@@ -145,18 +147,24 @@ assert(relicButton:GetChild('pressed'):GetChild('label').text=='下一页')
 local press={touchId=8}
 relicButton.listeners.down(press);relicButton.listeners.up(press)
 assert(relicButton.click(press) and relics.selectedIndex==2)
+local closeButton=relicPanel:GetChild('close'):GetChild('hit')
+assert(closeButton.sizeDeltaX==96 and closeButton.sizeDeltaY==84)
+assert(closeButton:GetChild('normal'):GetChild('label').text=='关闭')
 local setRelicVisible,rejectHide=relicPanel.SetVisible,true
 function relicPanel:SetVisible(value)
     if not value and rejectHide then return false end
     return setRelicVisible(self,value)
 end
-assert(relics:close() and relicPanel.visible and live==8 and not relicButton.click(press))
+local closeTouch={touchId=9}
+closeButton.listeners.down(closeTouch);closeButton.listeners.up(closeTouch)
+assert(closeButton.click(closeTouch) and relicPanel.visible and live==12)
+assert(not relicButton.click(press) and not closeButton.click(closeTouch))
 pager:service(.25)
-assert(relicPanel.visible and live==8 and not deck:open(run),'rejected hide removed current art or admitted another lease')
+assert(relicPanel.visible and live==12 and not deck:open(run),'rejected hide removed current art or admitted another lease')
 rejectHide=false;pager:service(.25)
-assert(not relicPanel.visible and live==0)
+assert(not relicPanel.visible and live==0 and not closeButton.click(closeTouch))
 assert(deck:open(run) and live==8 and deckPanel:GetChild('next'):GetChild('hit')==deckButton)
-assert(deck:close() and live==0 and peak==8)
+assert(deck:close() and live==0 and peak==12)
 
 -- The same physical deck shell is also the card/power reader and mandatory
 -- card choice. A declined older close may no longer hide those new owners.
@@ -228,7 +236,10 @@ local host={run=run,deckUI=deck,relicUI=relics,mode='map',potionUI={},
     battleUI={},characterSelection={},refresh=function()refreshed=refreshed+1 end}
 host.openDeck=Overlays.openDeck(function()return false end,host)
 host.openRelics=Overlays.openRelics(host,function()return false end,platform)
+host.mode='menu'
 local prior=created
+assert(not host:openRelics(1) and created==prior,'title opened an out-of-run relic lease')
+host.mode='map'
 delay=true
 assert(host:openDeck() and not deck.visible and not deckPanel.visible and created==prior+1)
 assert(not host:openRelics(1) and not host:openDeck(),'a second action replaced the pending owner')
@@ -255,7 +266,7 @@ finish();pager:service(.016)
 assert(not relics.visible and live==0 and refreshed==1,'deferred click changed its relic identity')
 delay=true;assert(host:openRelics(2) and not relics.visible)
 finish();pager:service(.016)
-assert(relics.visible and relics.selectedIndex==2 and refreshed==2 and live==8 and peak==8)
+assert(relics.visible and relics.selectedIndex==2 and refreshed==2 and live==12 and peak==12)
 assert(deck:close() and live==0)
 
 local callbackPager=Grid.newOverlayPager(stage,binding,create,destroy)
