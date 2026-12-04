@@ -14,26 +14,26 @@ end
 function M.newOverlayPager(stage,binding,instantiate,destroy)
     if not binding then return end
     local Batches=require('abyss_title_material')
-    local owner={}
+    local owner={closingPages={}}
     local function abandoned()return owner.dead end
     local function hidden(panel)
         local ok,visible=pcall(function()return panel.visible end)
         return owner.dead or ok and visible==false
     end
-    local function settleHide(panel,retry)
+    local function settleHide(panel)
         if owner.hiding then return false end
         owner.hiding=true
         local confirmed=hidden(panel)
-        if not confirmed and retry~=false then
+        if not confirmed then
             pcall(function()panel:SetVisible(false)end)
             confirmed=owner.dead or hidden(panel)
         end
         owner.hiding=nil
         return confirmed
     end
-    function owner:release(page,retryHide)
+    function owner:release(page)
         if page and self.page~=page then return true end
-        if self.closing and not settleHide(self.closing,retryHide) then return false end
+        if self.closing and not settleHide(self.closing) then return false end
         self.page,self.ready,self.action,self.closing=nil,nil,nil,nil
         if self.busy then return false end
         if self.material and not self.material:release() then return false end
@@ -41,9 +41,21 @@ function M.newOverlayPager(stage,binding,instantiate,destroy)
         return true
     end
     function owner:close(page,panel)
-        if self.page~=page then return true end
+        if self.dead then return true end
+        if self.page~=page then return panel:SetVisible(false) end
         self.closing,self.elapsed=panel,0
-        return self:release(page,false)
+        return self:release(page)
+    end
+    function owner:guardClose(page,close)
+        return function()
+            if owner.dead or owner.closingPages[page] then return false end
+            owner.closingPages[page]=true
+            local ok,result=pcall(close)
+            owner.closingPages[page]=nil
+            if owner.dead then return false end
+            if not ok then error(result,0) end
+            return result
+        end
     end
     local function advance(page)
         for _=1,8 do
@@ -71,12 +83,13 @@ function M.newOverlayPager(stage,binding,instantiate,destroy)
         return ready
     end
     local function start(page,request)
-        if owner.dead or owner.busy or owner.page or not owner:release() or owner.dead then return false end
+        if owner.dead or owner.busy or owner.page or owner.closingPages[page] or not owner:release() or owner.dead then return false end
         owner.page,owner.action=page,request
         return step(attach,page)
     end
     function owner:reclaim(page)
         if self.dead then return false end
+        if self.closingPages[page] then self.repaint=true;return false end
         if self.page~=page then return true end
         if self.busy or self.hiding then self.repaint=true;return false end
         self.closing=nil
@@ -84,6 +97,7 @@ function M.newOverlayPager(stage,binding,instantiate,destroy)
         return not self.dead
     end
     function owner:open(page)
+        if self.closingPages[page] then return false end
         if self.page==page then return self.ready==true and not self.closing end
         local ready=start(page)
         if ready==nil then self:release(page) end
@@ -137,7 +151,7 @@ end
 
 function M.reclaimDeck(deck,platform)
     local pager=platform.overlayPager
-    return not deck.visible and (not pager or pager:reclaim('deckPanel'))
+    return not deck.visible and (not pager or pager:reclaim('deckPanel')) and not deck.visible
 end
 function M.canOpenDeck(deck,platform,pool,choice)
     if not pool or choice~=nil then return M.reclaimDeck(deck,platform) end
@@ -146,7 +160,9 @@ function M.canOpenDeck(deck,platform,pool,choice)
 end
 function M.closePager(platform,page,panel)
     local pager=platform.overlayPager
-    if pager then pager:close(page,panel) end
+    if not pager then panel:SetVisible(false);return true end
+    pager:close(page,panel)
+    return not pager.dead
 end
 function M.releaseBrowser(platform,pool)
     if pool then pool:release() end

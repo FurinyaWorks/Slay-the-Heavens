@@ -847,7 +847,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if onChanged then onChanged() end
         return true
     end
-    function self.close(_)
+    local function close()
         if not self.visible then return false end
         browsePreview.clear(self)
         if self.paged then
@@ -873,8 +873,8 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         upgradePreview:SetVisible(false)
         if self.relicView then self.relicView:close();self.relicView=nil end
         details:SetVisible(false);detailHit:SetVisible(false)
-        root:SetVisible(false);liveFaces(CardDisplay.clearNativeArt)
-        NativeGrid.closePager(platform,'deckPanel',root)
+        if not NativeGrid.closePager(platform,'deckPanel',root) then return true end
+        liveFaces(CardDisplay.clearNativeArt)
         if not self.paged then grid:RefreshItems(0, function() end) end
         self.paged,self.prepareError=nil,nil
         if pileGrid then pileGrid:SetVisible(false) end
@@ -889,6 +889,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         liveFaces()
         return true
     end
+    self.close=self.overlayPager and self.overlayPager:guardClose('deckPanel',close) or close
     local previewHit=upgradePreview:GetChild('hit')
     previewHit:AddCursorEventListener(clickEvent,function()
         if Pointer.blocked(platform)then return false end

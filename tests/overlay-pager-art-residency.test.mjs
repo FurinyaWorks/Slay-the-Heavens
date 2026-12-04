@@ -183,6 +183,20 @@ assert(mandatory())
 pager:service(.25)
 assert(deck.choiceToken==77 and deckPanel.visible and live==8)
 closeDirect()
+assert(deck:open(run))
+rejectDeck=true
+local calls=0
+duringHide=function()
+    calls=calls+1
+    assert(not mandatory(),'first native hide admitted a new mandatory owner')
+end
+assert(deck:close() and calls==1 and deckPanel.visible and live==8)
+duringHide=nil
+assert(pager:service(0),'first native hide must schedule mandatory recovery')
+assert(mandatory())
+pager:service(.25)
+assert(deck.choiceToken==77 and deckPanel.visible and live==8)
+closeDirect()
 run.combat=nil
 
 -- The native root is accepted before its child enumeration and parent
