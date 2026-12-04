@@ -11,10 +11,10 @@ local Pointer = require('abyss_pointer_input')
 local Browser = require('abyss_deck_browser')
 local NativeArt = require('abyss_card_art_runtime')
 local BrowsePreview=require('abyss_card_browse_preview')
-local pileNames = {draw="抽牌堆",discard="弃牌堆",exhaust="消耗堆"}
 local rarityOrder = {basic=1,special=2,common=3,uncommon=4,rare=5,curse=6}
 local noPlayPreview = {}
 local NativeGrid = require('abyss_deck_grid')
+local pileNames = NativeGrid.pileNames
 local typeNames = NativeGrid.typeNames
 -- ClientUIGridScrollerControl: current item size/spacing, top/bottom padding,
 -- fixed columns and viewport determine visible rows, including clipped edges.
@@ -122,7 +122,7 @@ local function permanentOrChoiceCards(run,choice)
 end
 
 function M.new(root, presentation, clickEvent, platform, onClose)
-    local self = { root = root, visible = false, generation = 0, openSession=0,contentRevision=0,bindings={} }
+    local self = { root = root, visible = false, generation = 0, openSession=0,contentRevision=0,bindings={},overlayPager=platform.overlayPager }
     local onChanged=platform.deckChanged
     local browserFit=NativeGrid.textFitter(platform)
     function self.setPresentation(_, value)
@@ -264,7 +264,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         return true
     end
     function self.inspectText(_,run,title,raw)
-        if self.visible then return false end
+        if not NativeGrid.reclaimDeck(self,platform) then return false end
         self.visible,self.run,self.detailOnly=true,run,true
         self.generation=self.generation+1;root:SetVisible(true);root:SetAsLastSibling()
         root:GetChild('close'):SetVisible(true)
@@ -478,7 +478,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         return true
     end
     function self.openCardFocus(_,run,read,current)
-        if self.visible then return false end
+        if not NativeGrid.reclaimDeck(self,platform) then return false end
         local reward=read.reward
         local instance=reward and {uid=1,cardId=reward.cardId,upgraded=reward.upgraded} or read.battle.hand[read.slot]
         self.visible,self.run,self.catalog=true,run,read.battle.catalog
@@ -549,9 +549,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         self.savedPage,self.masterSort=nil,nil
         if pool then pool:release() end
     end
-    function self.releaseBrowser()
-        if pool then pool:release() end
-    end
+    function self.releaseBrowser() NativeGrid.releaseBrowser(platform,pool) end
     function self.onEngineDestroy()
         browsePreview.clear(self)
         if pool then pool:release(true) end
@@ -722,7 +720,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         for _,state in ipairs({'normal','hover','pressed','disabled'}) do close:GetChild(state):GetChild('label').text=self.optional and '跳过' or self.multiple and '确认选择' or '关闭' end
     end
     function self.open(_, run, choice, onPick, pileKind)
-        if self.visible then return false end
+        if not NativeGrid.canOpenDeck(self,platform,pool,choice) then return false end
         resetPileReturn()
         self.openSession=self.openSession+1
         self.generation = self.generation + 1
@@ -779,8 +777,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         return ok,reason
     end
     function self.openPile(_, run, kind)
-        if not pileNames[kind] or not run or run.phase~="combat" or not run.combat
-            or run.combat.phase~="player" or type(run.combat[kind])~="table" then return false end
+        if not NativeGrid.validPile(run,kind) then return false end
         return self:open(run,nil,nil,kind)
     end
     local function paintGrid(cards,catalog,base,generation)
@@ -850,7 +847,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if onChanged then onChanged() end
         return true
     end
-    function self.close(_)
+    local function close()
         if not self.visible then return false end
         browsePreview.clear(self)
         if self.paged then
@@ -876,7 +873,8 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         upgradePreview:SetVisible(false)
         if self.relicView then self.relicView:close();self.relicView=nil end
         details:SetVisible(false);detailHit:SetVisible(false)
-        root:SetVisible(false);liveFaces(CardDisplay.clearNativeArt)
+        if not NativeGrid.closePager(platform,'deckPanel',root) then return true end
+        liveFaces(CardDisplay.clearNativeArt)
         if not self.paged then grid:RefreshItems(0, function() end) end
         self.paged,self.prepareError=nil,nil
         if pileGrid then pileGrid:SetVisible(false) end
@@ -891,6 +889,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         liveFaces()
         return true
     end
+    self.close=NativeGrid.guardClose(platform,'deckPanel',close)
     local previewHit=upgradePreview:GetChild('hit')
     previewHit:AddCursorEventListener(clickEvent,function()
         if Pointer.blocked(platform)then return false end

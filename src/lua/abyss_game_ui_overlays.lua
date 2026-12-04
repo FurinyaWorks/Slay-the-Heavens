@@ -1,6 +1,7 @@
 local RunHud=require('abyss_run_hud')
 local PageReveal=require('abyss_page_reveal')
 local Navigation=require('abyss_game_ui_navigation')
+local DeckGrid=require('abyss_deck_grid')
 local M = {}
 local function fastOverlaysBlocked(self)
     return self.mode~='menu' or self.characterOpen or self.exitOpen and not self.routeOpen or self.menuOpen
@@ -107,6 +108,8 @@ function M.openExit(self,owner)
             self.exitOpen, self.exitError = true, nil
             Navigation.cancelNodeEntry(self)
             self.battleUI.selected = nil
+            local pager=self.deckUI and self.deckUI.overlayPager
+            if pager then pager:validate() end
             self:refresh()
             return true
         end
@@ -118,6 +121,8 @@ function M.openMenu(self,owner)
             owner.exitGeneration = owner.exitGeneration + 1
             self.exitOpen, self.menuOpen, self.exitError = true, true, nil
             Navigation.cancelNodeEntry(self)
+            local pager=self.deckUI and self.deckUI.overlayPager
+            if pager then pager:validate() end
             self:refresh()
             return true
         end
@@ -166,39 +171,80 @@ local function openCardFocus(self,read)
     end
     return current() and self.deckUI:openCardFocus(self.run,read,current)
 end
+local function preparePager(self,page,allowed,open)
+    local deck=self.deckUI
+    local pager=deck.overlayPager
+    if not pager then return open() end
+    local gate=self.pageReveal
+    local run,generation,epoch=self.run,deck.generation,gate and gate.epoch
+    local battle=run and run.combat
+    local phase,room,turn=run and run.phase,run and run.roomGeneration,battle and battle.turn
+    local character=self.characterSelection.info
+    local mode,route=self.mode,self.routeOpen
+    return pager:prepare(page,function()
+        return not deck.visible and deck.generation==generation and self.run==run and self.mode==mode and self.routeOpen==route
+            and self.characterSelection.info==character and (not gate or gate.epoch==epoch)
+            and (not run or run.phase==phase and run.roomGeneration==room and run.combat==battle)
+            and (not battle or battle.turn==turn) and allowed()
+    end,open)
+end
 function M.openDeck(openingCovered,self)
+    local function allowed()return canOpenDeck(openingCovered,self)end
     return function(_,pileKind,read)
-            if not canOpenDeck(openingCovered,self) then return false end
+        if not allowed() then return false end
+        if not read and pileKind and not (self.mode=='battle' and DeckGrid.validPile(self.run,pileKind)) then return false end
+        local function open()
             if read then
                 if not openCardFocus(self,read) then return false end
             elseif pileKind then
                 if self.mode~='battle' or not self.deckUI:openPile(self.run,pileKind)then return false end
             elseif not self.deckUI:open(self.run)then return false end
-            self.battleUI.selected = nil
+            self.battleUI.selected=nil
             self:refresh()
             return true
         end
+        if read then return open() end
+        return preparePager(self,'deckPanel',allowed,open)
+    end
 end
 
 function M.openStarterDeck(openingCovered,self,platform,owner)
-    return function(_)
-            if openingCovered() or self.disabled or not self.characterOpen or self.starting or self.exitOpen and not self.routeOpen or self.menuOpen
-                or self.settlementRequested or self.settlementBusy or self.deckUI.visible or not self.characterSelection.info then return false end
-            PageReveal.registerSource(platform,'deckPanel')
-            local ok,reason=self.deckUI:openPreview(self.characterSelection.info)
-            if not ok then return false,reason end
-            owner.exitGeneration=owner.exitGeneration+1;owner.menuGeneration=owner.menuGeneration+1
-            self.characterSelection.deckOpen=true;self:refresh();return true
-        end
+    local function allowed()
+        return not (openingCovered() or self.disabled or not self.characterOpen or self.starting
+            or self.exitOpen and not self.routeOpen or self.menuOpen or self.settlementRequested
+            or self.settlementBusy or self.deckUI.visible or not self.characterSelection.info)
+    end
+    local function open()
+        PageReveal.registerSource(platform,'deckPanel')
+        local ok,reason=self.deckUI:openPreview(self.characterSelection.info)
+        if not ok then return false,reason end
+        owner.exitGeneration=owner.exitGeneration+1;owner.menuGeneration=owner.menuGeneration+1
+        self.characterSelection.deckOpen=true;self:refresh();return true
+    end
+    return function()
+        if not allowed() then return false end
+        return preparePager(self,'deckPanel',allowed,open)
+    end
 end
 function M.openRelics(self,openingCovered,platform)
+    local function allowed()
+        return not self.deckUI.visible and canOpenDeck(openingCovered,self)
+    end
     return function(_,index)
-            if self.deckUI.visible or not canOpenDeck(openingCovered,self) then return false end
+        if not allowed() then return false end
+        local relics=self.run.relics
+        if #relics==0 or index~=nil and (type(index)~='number' or not relics[index]) then return false end
+        local selected=relics[index or 1]
+        local function sameRelic()
+            return allowed() and self.run.relics==relics and relics[index or 1]==selected
+        end
+        return preparePager(self,'relicPanel',sameRelic,function()
             PageReveal.registerSource(platform,'deckPanel')
             if not self.deckUI:inspectRelics(self.run,self.relicUI,index) then return false end
             self.battleUI.selected=nil
             self:refresh();return true
-        end
+        end)
+    end
 end
 
 function M.closeDeck(self)

@@ -172,6 +172,7 @@ end
 local function perPage()return #Theme.layout.relicView.rows*#Theme.layout.relicView.columns end
 function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
     local self={root=root,bar=bar,visible=false,page=1,barPage=1,detailGeneration=0}
+    local pager=platform.overlayPager
     local official=Theme.presentationProfile=='official-assets-first'
     self.localPanel=official
     local baseBar=Theme.layout.relicView.bar
@@ -332,6 +333,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
     function self.open(_,run,index)
         if self.visible or not run or #run.relics==0 then return false end
         if index~=nil and (type(index)~='number' or not run.relics[index]) then return false end
+        if pager and not pager:open('relicPanel') then return false end
         self:resetBarHover()
         self.detailGeneration=self.detailGeneration+1
         self.visible,self.run=true,run
@@ -340,15 +342,17 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         root:SetVisible(true);root:SetAsLastSibling()
         self:render();return true
     end
-    function self.close(_)
+    local function close()
         if not self.visible then return false end
         self:resetBarHover()
         self.detailGeneration=self.detailGeneration+1
         self.visible,self.run,self.rows,self.selectedIndex,self.selected=false,nil,nil,nil,nil
         setShapeRegion(platform.relicShapes,'single',false)
         setShapeRegion(platform.relicShapes,'rows',false)
-        root:SetVisible(false);return true
+        if pager then pager:close('relicPanel',root) else root:SetVisible(false) end
+        return true
     end
+    self.close=pager and pager:guardClose('relicPanel',close) or close
     function self.turn(_,step)
         if self.visible and self.selectedIndex then
             local target=self.selectedIndex+step

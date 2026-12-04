@@ -17,14 +17,24 @@ local function retireQuality()
     qualityFactory=nil
     return true
 end
-local function releaseMenuMaterials()
-    local settings=materials.runMenuMaterial
+local function releaseMenuMaterials(active)
+    local settings=active.runMenuMaterial
     local settingsReleased=not settings or settings:release()
-    local menuActions=materials.menuActionMaterial
+    local menuActions=active.menuActionMaterial
     local actionsReleased=not menuActions or menuActions:release()
-    local exitDialog=materials.exitDialogMaterial
+    local exitDialog=active.exitDialogMaterial
     local exitReleased=not exitDialog or exitDialog:release()
     return settingsReleased and actionsReleased and exitReleased
+end
+local function releasePageOwners(active)
+    if not active then return true end
+    local menuReleased=releaseMenuMaterials(active)
+    if materials~=active then return true end
+    local pager=active.overlayPager
+    local pagerReleased=not pager or pager:release()
+    if materials~=active then return true end
+    local other=require('abyss_game_ui_lifecycle').releasePageMaterials(active)
+    return menuReleased and pagerReleased and other
 end
 local function releaseMaterials()
     local map = materials.mapEdgePool
@@ -37,9 +47,8 @@ local function releaseMaterials()
     local choiceReleased = not choice or choice:release()
     local popup=materials.potionPopupMaterial
     local potionReleased=not popup or popup.releaseAll()
-    local menuReleased=releaseMenuMaterials()
-    local other = require('abyss_game_ui_lifecycle').releasePageMaterials(materials)
-    return ok and released and chapterOk and chapterReleased and choiceReleased and potionReleased and menuReleased and other
+    local ownersReleased=releasePageOwners(materials)
+    return ok and released and chapterOk and chapterReleased and choiceReleased and potionReleased and ownersReleased
 end
 local function failed(phase, reason)
     -- The independent server music graph survives a disabled Lua UI. Retire
@@ -254,6 +263,7 @@ local function mountPageMaterials(stage,theme,instantiate,destroy)
     materials.runMenuMaterial=require('abyss_run_menu_material').new(stage,binding.runMenu,create,destroy)
     materials.menuActionMaterial=require('abyss_menu_action_material').new(stage,binding.menuActions,create,destroy)
     materials.exitDialogMaterial=require('abyss_exit_dialog_material').new(stage,binding.exitDialog,create,destroy)
+    materials.overlayPager=require('abyss_deck_grid').newOverlayPager(stage,binding.overlayPager,create,destroy)
     local scenery=require('abyss_node_ui_scenery')
     local port={templates=binding.roomScenery,instantiate=create,destroy=destroy}
     materials.nodeRoomScenery=function(root) return scenery.new(root,port) end
@@ -537,6 +547,22 @@ local function serviceInteractiveMaterials(dt)
     if state=='failed' then view:closeExit()
     elseif state=='ready' or state=='hide' then view:refresh() end
 end
+local function serviceOverlayPager(dt)
+    local current=view
+    if not current or current.disabled then return false end
+    local pager=materials and materials.overlayPager
+    local repaint=pager and pager:service(dt)
+    if repaint and view==current and not current.disabled then
+        local ok,reason=pcall(current.refresh,current)
+        if not ok and view==current and not current.disabled then error(reason,0) end
+    end
+    return view==current and not current.disabled
+end
+
+local function abandonOverlayPager()
+    local pager=materials and materials.overlayPager
+    if pager then pager:abandon() end
+end
 local function servicePotionPopup(dt)
     local popup=materials and materials.potionPopupMaterial
     if popup then popup.service(dt) end
@@ -564,7 +590,7 @@ function OnUpdate(dt)
         local frameStarted=portraits and view.mode=='menu' and os.clock()
         serviceInteractiveMaterials(dt)
         serviceMenuActions(dt)
-        if not view then return end
+        if not serviceOverlayPager(dt) then return end
         updateCanvas()
         local reveal=require('abyss_page_reveal')
         local gate=view.pageReveal
@@ -601,6 +627,7 @@ function OnUpdate(dt)
 end
 
 local function abandonInteractiveMaterials()
+    abandonOverlayPager()
     local menuActions=currentMenuActions()
     if menuActions then menuActions:abandon() end
     local popup=materials and materials.potionPopupMaterial

@@ -4,7 +4,175 @@ local PageReveal=require('abyss_page_reveal')
 local Theme=require('abyss_theme')
 
 local typeNames={attack='攻击',skill='技能',power='能力',status='状态',curse='诅咒'}
-local M={typeNames=typeNames}
+local M={typeNames=typeNames,pileNames={draw='抽牌堆',discard='弃牌堆',exhaust='消耗堆'}}
+
+function M.validPile(run,kind)
+    local battle=run and run.combat
+    return M.pileNames[kind] and battle and run.phase=='combat' and battle.phase=='player' and type(battle[kind])=='table'
+end
+
+function M.newOverlayPager(stage,binding,instantiate,destroy)
+    if not binding then return end
+    local Batches=require('abyss_title_material')
+    local owner={closingPages={}}
+    local function abandoned()return owner.dead end
+    local function hidden(panel)
+        local ok,visible=pcall(function()return panel.visible end)
+        return owner.dead or ok and visible==false
+    end
+    local function settleHide(panel)
+        if owner.hiding then return false end
+        owner.hiding=true
+        local confirmed=hidden(panel)
+        if not confirmed then
+            pcall(function()panel:SetVisible(false)end)
+            confirmed=owner.dead or hidden(panel)
+        end
+        owner.hiding=nil
+        return confirmed
+    end
+    function owner:release(page)
+        if page and self.page~=page then return true end
+        if self.closing and not settleHide(self.closing) then return false end
+        self.page,self.ready,self.action,self.closing=nil,nil,nil,nil
+        if self.busy then return false end
+        if self.material and not self.material:release() then return false end
+        self.material=nil
+        return true
+    end
+    function owner:close(page,panel)
+        if self.dead then return true end
+        if self.page~=page then return panel:SetVisible(false) end
+        self.closing,self.elapsed=panel,0
+        return self:release(page)
+    end
+    function owner:guardClose(page,close)
+        return function()
+            if owner.dead or owner.closingPages[page] then return false end
+            owner.closingPages[page]=true
+            local ok,result=pcall(close)
+            owner.closingPages[page]=nil
+            if owner.dead then return false end
+            if not ok then error(result,0) end
+            return result
+        end
+    end
+    local function advance(page)
+        for _=1,8 do
+            owner.material:step()
+            if owner.dead or owner.page~=page then return false end
+            local ready,reason,_,pending=owner.material:ready()
+            if ready then owner.ready=true;return true end
+            if reason then return false end
+            if pending then return nil end
+        end
+        return false
+    end
+    local function attach(page)
+        local batches=Batches.new(stage,{groups=binding[page]},instantiate,destroy,abandoned)
+        if owner.dead or owner.page~=page then return false end
+        owner.material=batches
+        batches:request(true)
+        return advance(page)
+    end
+    local function step(work,page)
+        owner.busy=true
+        local ok,ready=pcall(work,page)
+        owner.busy=false
+        if not ok or ready==false then owner:release();return false end
+        return ready
+    end
+    local function start(page,request)
+        if owner.dead or owner.busy or owner.page or owner.closingPages[page] or not owner:release() or owner.dead then return false end
+        owner.page,owner.action=page,request
+        return step(attach,page)
+    end
+    function owner:reclaim(page)
+        if self.dead then return false end
+        if self.closingPages[page] then self.repaint=true;return false end
+        if self.page~=page then return true end
+        if self.busy or self.hiding then self.repaint=true;return false end
+        self.closing=nil
+        if self.action then self:release(page) end
+        return not self.dead
+    end
+    function owner:open(page)
+        if self.closingPages[page] then return false end
+        if self.page==page then return self.ready==true and not self.closing end
+        local ready=start(page)
+        if ready==nil then self:release(page) end
+        return ready
+    end
+    local function publish(request)
+        owner.action=nil
+        local ok,accepted,reason=pcall(function()
+            return request.current() and request.open()
+        end)
+        if owner.dead then return false end
+        if not ok or not accepted then owner:release(request.page) end
+        if not ok then error(accepted,0) end
+        return accepted,reason
+    end
+    function owner:prepare(page,current,open)
+        if self.action or self.page or self.busy or self.dead then return false end
+        local request={page=page,current=current,open=open,elapsed=0}
+        local ready=start(page,request)
+        if ready==nil then return true end
+        if ready then return publish(request) end
+        self.action=nil
+        return false
+    end
+    function owner:validate()
+        local request=self.action
+        if request and not request.current() then self:release(request.page) end
+    end
+    function owner:service(dt)
+        if type(dt)~='number' or not (dt>=0 and dt<math.huge) then return end
+        self:validate()
+        local request=self.action
+        if request then
+            request.elapsed=request.elapsed+dt
+            if request.elapsed>=1 then self:release(request.page)
+            elseif step(advance,request.page) then publish(request) end
+        elseif self.closing or not self.page and self.material then
+            self.elapsed=(self.elapsed or 0)+dt
+            if self.elapsed>=.25 then self.elapsed=0;self:release() end
+        end
+        local repaint=self.repaint
+        self.repaint=nil
+        return repaint and not self.dead
+    end
+    function owner:abandon()
+        self.dead,self.page,self.action,self.closing,self.repaint=true,nil,nil,nil,nil
+        if self.material then self.material:abandon();self.material=nil end
+    end
+    return owner
+end
+
+function M.reclaimDeck(deck,platform)
+    local pager=platform.overlayPager
+    return not deck.visible and (not pager or pager:reclaim('deckPanel')) and not deck.visible
+end
+function M.canOpenDeck(deck,platform,pool,choice)
+    if not pool or choice~=nil then return M.reclaimDeck(deck,platform) end
+    local pager=platform.overlayPager
+    return not deck.visible and (not pager or pager:open('deckPanel'))
+end
+function M.guardClose(platform,page,close)
+    local pager=platform.overlayPager
+    return pager and pager:guardClose(page,close) or close
+end
+function M.closePager(platform,page,panel)
+    local pager=platform.overlayPager
+    if not pager then panel:SetVisible(false);return true end
+    pager:close(page,panel)
+    return not pager.dead
+end
+function M.releaseBrowser(platform,pool)
+    if pool then pool:release() end
+    local pager=platform.overlayPager
+    if pager then pager:release() end
+end
 
 function M.textFitter(platform)
     if platform.deckBrowser or Theme.presentationProfile=='official-assets-first' then
