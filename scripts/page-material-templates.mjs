@@ -159,10 +159,11 @@ export function bindPageMaterials(indices,occupied,templates){
     return {name,templateIndex,nodes:count(template)};
   }
   const chapter=templates.filter(t=>t.name.startsWith(chapterScenePrefix));
+  const pager=templates.filter(t=>overlayPagerNames.includes(t.name)).map(t=>t.name);
   return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:part(rewardBagTemplate),powerTip:part(powerTipTemplate),relicShape:part(relicShapeTemplate),
     ...(templates.some(t=>t.name===rewardFaceTemplateNames.normal)?{rewardFaces:Object.fromEntries(
       Object.entries(rewardFaceTemplateNames).map(([state,name])=>[state,part(name)]))}:{}),
-    ...(templates.some(t=>overlayPagerNames.includes(t.name))?{overlayPager:bindOverlayPager(part)}:{}),
+    ...(pager.length?{overlayPager:bindOverlayPager(part,pager)}:{}),
     ...(chapter.length?{chapterScene:{path:chapterScenePath,parts:Array.from({length:5},(_,i)=>part(chapterScenePrefix+(i+1)))}}:{}),
     choice:Object.entries(choiceActionRoles).map(([role,buttons])=>({role,
       groups:buttons.flatMap(button=>choiceActionStates.map(state=>({
