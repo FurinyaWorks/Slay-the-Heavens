@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-12-04 12:21'
-updated_date: '2026-12-04 12:59'
+updated_date: '2026-12-04 14:55'
 labels: []
 dependencies: []
 references:
@@ -68,4 +68,17 @@ Wave 1 本轮进度（目标 develop；该阶段 AC 仍待验证）。
 独立宝箱原型 42b45768afe74400c60077499bcb47daed3478d7 在 Host 冷态节省 408 S；实际原生 reparent、画面和销毁回执待证。下一动作是在挂载 API 与包体预算内，把宝箱接入现有 room owner，仍按固定定义和运行两个账本，避让 #1306。
 
 续记：#1373 实际合入 c3159d157c1567cf48a91afd29c75e06ebb382dc，候选树 0c6dbb69cdbd54b2964253b6e2794f082163979e。两份有声 GIL 均用原始包内 413 Lua 和 79 模板完成离线 Host 回放，模型计数与组合源码实测一致。卡图单模块回写诊断的 GIL 为 16,708,630/17,139,190 B，Lua 总量 4,500,334/4,857,421 B，最大脚本均为 480,174 B。
+
+### Wave 1 续作交接
+
+- 当前 `develop` 产品候选为 `4398793cc41b5aa760fc3f1e875f0c5227971878`，树 `00d55845af27838c6fb6441403e7b9353601f933`。正式 profile 生成的定义 S/T/D 为默认 **4,736/7,888/12,624**，显式双职业 **4,945/7,888/12,833**。两档各 143 模板，最大直接子节点 60。S 在生成和以下原生读回口径均满足 5,000。 [当前源码](https://github.com/FurinyaWorks/Slay-the-Heavens/tree/4398793cc41b5aa760fc3f1e875f0c5227971878)
+- 同源正式有声 GIL 两档构建、原生读回及离线静态检查通过。均为 419 份 Lua、最大脚本 480,174 B、143 个模板、最大直子 60、静态 0 错误及 658 警告。项目 S 含 2 个原生包装控件，各档另有 14 个引擎内置控件单列。证据为各档 `audio/candidate.json`、`native-readback-final.json` 及汇总 `task120-threshold-readback/checkpoint-summary.json`。
+  - 默认 S/T/D **4,738/7,888/12,626**，GIL **14,447,125 B**，包内 Lua **4,567,687 B**。buildId `204cb0e9-6305-4de9-aa26-cddae363970f`，SHA-256 `8b7ce662983d9845f15de650ff9b279583e8d35595e5c16ee359e6317bb70e27`，payload `4b9d83eb794e064e35229d42acf80d922e0d63cb06939908d4160838b0c9df70`。
+  - 显式双职业 S/T/D **4,947/7,888/12,835**，GIL **14,970,428 B**，包内 Lua **4,924,774 B**。buildId `90c79523-b760-4b10-94b1-88d69619b7e4`，SHA-256 `bda1d4cfc9b30af7e7adac8c921a7475511242d53c7c1e4a45cae39f72abb634`，payload `34b869d6120859d75f4aa3815218101a7b7929443e1783539d79f31613882714`。
+  - 上述 SHA-256 对应的两份 GIL 均已用包内布局和 Lua 通过离线 Host 六档回放。默认 A/B/C 模型峰值 9,266/9,047/8,596，双职业 9,511/9,292/8,841。各档与同源 Host 计数一致，创建与确认销毁配平，结束存活 0。证据为 `task120-threshold-readback/checkpoint-packed-matrix.json`。
+- 较早的有声 GIL 双档检查点固定在 `1e8617d816f04039ea63ea8be695e4508c2a15df`。默认包 14,805,503 B，包内 Lua 4,528,777 B，buildId `dc3cea9b-ed57-40ef-9b41-ff049c84bda9`，SHA-256 `f4f4d24eccf3e74af373fbadd44f5e8804750dfd5a1f8755c553643d32151e19`。双职业包 15,337,766 B，包内 Lua 4,885,864 B，buildId `e8c51d79-74d1-4eab-a835-481b2072be3a`，SHA-256 `ad254a31991be1a01fb635b57e9f0395eb7ba152945e155966863b6ef5e8367e`。两包均为 417 份 Lua 和 112 模板。用各包内容跑 seed 42 的 B 档 Host，默认岩主峰值 9,847、创建/确认销毁各 26,063，双职业伊涅芙峰值 10,104、创建/确认销毁各 26,821，均退出归零。 [检查点源码](https://github.com/FurinyaWorks/Slay-the-Heavens/tree/1e8617d816f04039ea63ea8be695e4508c2a15df)
+- 独立源码 Host 检查点 `90d4d7a922fda4895e3dcd7e47713d92b06e3f1d` 已跑默认和双职业 A/B/C 六臂及双职业 B 交替选角重入，共七臂，均退出归零。之后 #1398（`e61e3c8ebb5beff4381b5b480a51cec92834c167`）给 Host 夹具补 Settings 发布等待。以下另列 `4398793` 的最终源码 Host。 [源码检查点](https://github.com/FurinyaWorks/Slay-the-Heavens/tree/90d4d7a922fda4895e3dcd7e47713d92b06e3f1d) · [夹具修复](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1398)
+- 当前 `4398793` 的 seed 42 源码生成 Host 矩阵六档及双职业 B 重入均通过。默认岩主 A/B/C 的模型峰值为 9,266/9,047/8,596，双职业伊涅芙为 9,511/9,292/8,841。双职业 B 重入为 9,292。七臂创建与确认销毁配平，结束存活 0。与 `90d4d7a` 同路六臂相比，每臂模型原生方法调用增加 4,976–5,302，属性写入增加 2,744–2,814。官方设备延迟仍待测。证据为 `verification-quality-matrix/bundle-4398793/replayed-matrix.json`、`identity.txt` 和逐臂事件账。
+- WriteScope 承接现有 Builder 分工，以已合 PR 的文件清单和各片精确提交为准。合并范围与 #1306 保护范围核对无交集。借鉴 SAP 的递归计数、作用域和保留控件记账方法，续作只迁移证据字段。SAP 资产、布局、玩法与容量预算留在原项目。#1394 牌库关闭后退回标题的驻留优化保持 HOLD，Host 首次重开牌库由 8 增至 46 个模型帧，等同输入的重开就绪表现验证后再恢复该片。 [保护范围](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1306) · [留置切片](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1394)
+- 接续由当前 Builder 维护此任务。Gate 2 的实际原生 P 为 `UNKNOWN`。官方容量/导入/负载、PC 与实体手机交互和官方画面对照均 `not_run`。原验收保留未勾。对最终同一份有声包补原生分配与确认销毁事件账，完成合法最大同屏、五轮跨页及 A→B→C→A、冷启动、切页及输入延迟，并记录官方画面对照。 [官方验收流程](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/4398793cc41b5aa760fc3f1e875f0c5227971878/docs/PLATFORM_LOAD.md)
 <!-- SECTION:NOTES:END -->
