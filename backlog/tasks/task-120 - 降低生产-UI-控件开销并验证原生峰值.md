@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-12-04 12:21'
-updated_date: '2026-12-04 14:55'
+updated_date: '2026-12-04 15:10'
 labels: []
 dependencies: []
 references:
@@ -81,4 +81,12 @@ Wave 1 本轮进度（目标 develop；该阶段 AC 仍待验证）。
 - 当前 `4398793` 的 seed 42 源码生成 Host 矩阵六档及双职业 B 重入均通过。默认岩主 A/B/C 的模型峰值为 9,266/9,047/8,596，双职业伊涅芙为 9,511/9,292/8,841。双职业 B 重入为 9,292。七臂创建与确认销毁配平，结束存活 0。与 `90d4d7a` 同路六臂相比，每臂模型原生方法调用增加 4,976–5,302，属性写入增加 2,744–2,814。官方设备延迟仍待测。证据为 `verification-quality-matrix/bundle-4398793/replayed-matrix.json`、`identity.txt` 和逐臂事件账。
 - WriteScope 承接现有 Builder 分工，以已合 PR 的文件清单和各片精确提交为准。合并范围与 #1306 保护范围核对无交集。借鉴 SAP 的递归计数、作用域和保留控件记账方法，续作只迁移证据字段。SAP 资产、布局、玩法与容量预算留在原项目。#1394 牌库关闭后退回标题的驻留优化保持 HOLD，Host 首次重开牌库由 8 增至 46 个模型帧，等同输入的重开就绪表现验证后再恢复该片。 [保护范围](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1306) · [留置切片](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1394)
 - 接续由当前 Builder 维护此任务。Gate 2 的实际原生 P 为 `UNKNOWN`。官方容量/导入/负载、PC 与实体手机交互和官方画面对照均 `not_run`。原验收保留未勾。对最终同一份有声包补原生分配与确认销毁事件账，完成合法最大同屏、五轮跨页及 A→B→C→A、冷启动、切页及输入延迟，并记录官方画面对照。 [官方验收流程](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/4398793cc41b5aa760fc3f1e875f0c5227971878/docs/PLATFORM_LOAD.md)
+
+### Wave 2 续作证据
+
+- 五轮离线 Host 复用 `4398793cc41b5aa760fc3f1e875f0c5227971878` 两份最终有声 GIL 的读回模块与定义。默认 SHA-256 `8b7ce662983d9845f15de650ff9b279583e8d35595e5c16ee359e6317bb70e27`，双职业 SHA-256 `bda1d4cfc9b30af7e7adac8c921a7475511242d53c7c1e4a45cae39f72abb634`。组件测试夹具在 seed 42 的连接图上注入交替房型、固定遭遇与十张牌，并提供战斗结束输入。两档通过五轮战斗→奖励→地图→商店→战斗和 A→B→C→A，模型峰值 8,251/8,495，暖态 A 五轮与回切稳定为 8,075/8,319，创建与确认销毁配平，两个退出点均归零。每档第三轮注入两次 Destroy 拒绝，之后确认释放，31 个读点无脱树活体。证据为 `work/task120-wave2-lifecycle/{summary.json,default-events.json,dual-events.json}`。
+- #1405 合入 `13b7ad62c6a36d12570527fb7853f993c31fab3f`。注入父挂接读回延迟时，标记范围的 `GetChildren` 由 97 降至 38，少 59 次。两臂均 12 个 Host 调度帧发布，控件事件顺序、模型峰值和退出归零一致。该差额只对应这一条离线故障路径。证据为 `work/passive-readback-pilot/comparison.json`。 [PR #1405](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1405)
+- #1406 合入 `6d6dbc46c19882a9e69ddfe74c46d0f00db3f053`。两档各少 156 个布局常驻定义，模板数和 T 一致。配对的双职业 A 档源码 Host 冷启动峰值 6,924→6,768，十牌 6,954→6,798，暂停续战 9,256→9,100。三阶段均少 156。证据为 `work/noncombat-wave2-evidence/dual-A-composed{,-base}.events.json`。 [PR #1406](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1406)
+- #1407 合入 `818767288bfb1356276bfa76f428ce56dbe10b81`，树 `c0ec3bf66660f181839c2b596182122674dbe3a8`。CP1 只减空模板节点，S 持平，两档 T 各减 9，模板登记仍为 143。生产形状十牌 Host 的 A/B/C 租赁各少 50/20/20 个模型节点。当前合入源码生成的 S/T/D 为默认 **4,580/7,879/12,459**，显式双职业 **4,789/7,879/12,668**，最大直接子节点 60。证据为 `work/cp1-empty-evidence/combined-comparison.json`。 [PR #1407](https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1407)
+- 当前已验证的两份最终有声 GIL 仍绑定 `4398793`。#1405–#1407 的合入源码尚未完整再打包并重跑上述两档。上述为指定夹具的模型与静态证据。原生 P 仍为 `UNKNOWN`，正式路线、设备时延、官方容量/负载及画面仍待验，现有验收保持未勾选。
 <!-- SECTION:NOTES:END -->
