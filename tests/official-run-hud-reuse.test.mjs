@@ -87,8 +87,35 @@ test('production potion inventory preserves bottle rendering and drops dormant b
     const shell=child(reference,name);
     assert.deepEqual(child(slot,name),{...shell,children:[]});
    }
-   assert.equal(count(reference)-count(slot),8);
+   assert.equal(count(reference)-count(slot),6);
    assert.equal(child(child(entry,'slot'+i),'hit').kind,'cursorArea');
+  }
+ }
+});
+
+test('formal battle potion and reward roots keep their painted parts and state/input handles',()=>{
+ const battle=child(layout(true),'battlePanel'),potions=child(battle,'potionHelp');
+ for(let slot=1;slot<=5;slot++){
+  const help=child(potions,'potionHelp'+slot);
+  const button=child(battle,'potion'+slot)??child(potions,'potion'+slot);
+  assert.equal(help.visible,false);
+  assert.equal(help.kind,'presetButton');assert.equal(button.kind,'presetButton');
+  for(const name of ['normal','hover','pressed','disabled']){
+   const state=child(button,name),helpState=child(help,name);
+   assert.deepEqual(helpState.children.map(part=>part.name),['plate','label']);
+   assert.equal(child(state,'border'),undefined);
+   assert.ok(child(state,'plate')&&child(state,'label')&&child(state,'bottle'));
+   assert.deepEqual(child(state,'emptyShell').children.map(part=>part.name),['dashes']);
+   assert.ok(child(child(child(state,'emptyShell'),'dashes'),'bottleShadow'));
+  }
+ }
+ for(const name of ['goldReward','stolenGold','claimPotion','cardReward','relicReward1','relicReward2','emeraldKeyReward','continue','skip']){
+  const button=child(battle,name)??child(potions,name);
+  assert.equal(button.kind,'presetButton');
+  for(const state of button.children){
+   const material=name==='continue'?'v25Flag':name==='skip'?'roundedButton':'stsRewardFace';
+   assert.ok(child(state,material)&&child(state,'label'));
+   for(const retired of ['border','plate','v25StateChrome'])assert.equal(child(state,retired),undefined);
   }
  }
 });
