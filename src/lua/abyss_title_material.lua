@@ -27,8 +27,9 @@ function M.new(stage,binding,instantiate,destroy,isAbandoned)
         end
         assert(#mount:GetChildren()==0,'title mount must be exclusively owned')
         check()
-        visible(mount,false,check)
-        local slot={mount=mount,roots={}}
+        local paintVisibility=group.paintVisibility~=false
+        if paintVisibility then visible(mount,false,check) end
+        local slot={mount=mount,roots={},paintVisibility=paintVisibility}
         groups[#groups+1]=slot
         for _,part in ipairs(group.parts)do jobs[#jobs+1]={slot=slot,part=part}end
     end
@@ -36,7 +37,7 @@ function M.new(stage,binding,instantiate,destroy,isAbandoned)
         owner.published=false
         local clean=true
         for _,slot in ipairs(groups)do
-            local ok=pcall(visible,slot.mount,false,check)
+            local ok=not slot.paintVisibility or pcall(visible,slot.mount,false,check)
             check()
             clean=Mount.retire(slot.roots,{slot.mount},destroy,nil,check) and ok and clean
             clean=#slot.mount:GetChildren()==0 and clean
@@ -88,7 +89,7 @@ function M.new(stage,binding,instantiate,destroy,isAbandoned)
                 assert(root.alive~=false,'retired title batch before reveal')
                 check()
             end
-            visible(slot.mount,true,check)
+            if slot.paintVisibility then visible(slot.mount,true,check) end
             if owner.generation~=ticket then return end
         end
         owner.published=true

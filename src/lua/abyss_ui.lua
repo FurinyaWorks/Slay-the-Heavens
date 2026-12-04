@@ -28,8 +28,10 @@ local function releaseMaterials()
     local choiceReleased = not choice or choice:release()
     local popup=materials.potionPopupMaterial
     local potionReleased=not popup or popup.releaseAll()
+    local settings = materials.runMenuMaterial
+    local settingsReleased = not settings or settings:release()
     local other = require('abyss_game_ui_lifecycle').releasePageMaterials(materials)
-    return ok and released and chapterOk and chapterReleased and choiceReleased and potionReleased and other
+    return ok and released and chapterOk and chapterReleased and choiceReleased and potionReleased and settingsReleased and other
 end
 local function failed(phase, reason)
     -- The independent server music graph survives a disabled Lua UI. Retire
@@ -54,7 +56,7 @@ local function failed(phase, reason)
     pcall(function()
         local stage = script.object:GetChild("stage")
         for _, name in ipairs({"battlePanel", "mapPanel", "nodePanel", "deckEntry", "deckPanel",
-            "characterPanel", "choicePanel", "potionPanel", "potionEntry", "prologuePanel", "exitPanel", "exitEntry", "combatRewards", "victoryEasterEgg"}) do
+            "characterPanel", "choicePanel", "potionPanel", "potionEntry", "prologuePanel", "exitPanel", "exitEntry", "runMenu", "combatRewards", "victoryEasterEgg"}) do
             local panel=stage:GetChild(name)
             if panel then panel:SetVisible(false) end
         end
@@ -232,6 +234,7 @@ local function mountPageMaterials(stage,theme,instantiate,destroy)
     materials.relicShapes=require('abyss_relic_shapes').new(binding.relicShape,create,destroy)
     materials.rewardMaterial=require('abyss_reward_material').new(stage,binding.rewardBag,create,destroy,materials.relicShapes)
     materials.choiceMaterial=require('abyss_choice_material').new(stage,binding.choice,create,destroy)
+    materials.runMenuMaterial=require('abyss_run_menu_material').new(stage,binding.runMenu,create,destroy)
     local scenery=require('abyss_node_ui_scenery')
     local port={templates=binding.roomScenery,instantiate=create,destroy=destroy}
     materials.nodeRoomScenery=function(root) return scenery.new(root,port) end
@@ -488,9 +491,14 @@ local function serviceMapEdges(intent,gate,reveal,dt)
     end
     return intent
 end
-local function serviceChoiceMaterial(dt)
+local function serviceInteractiveMaterials(dt)
     local choice=materials and materials.choiceMaterial
     if choice then choice:service(dt) end
+    local settings=materials and materials.runMenuMaterial
+    if not settings then return end
+    local state=settings:update(dt)
+    if state=='failed' then view:closeExit()
+    elseif state=='ready' or state=='hide' then view:refresh() end
 end
 local function servicePotionPopup(dt)
     local popup=materials and materials.potionPopupMaterial
@@ -503,7 +511,8 @@ function OnUpdate(dt)
     local ok, reason = pcall(function()
         servicePotionPopup(dt)
         local frameStarted=portraits and view.mode=='menu' and os.clock()
-        serviceChoiceMaterial(dt)
+        serviceInteractiveMaterials(dt)
+        if not view then return end
         local width, height = game.GetUICanvasSize()
         if width ~= canvasWidth or height ~= canvasHeight then
             local _, _, viewport = Viewport.apply(script.object, width, height, mobileCanvas())
@@ -546,6 +555,8 @@ end
 function OnDestroy()
     local popup=materials and materials.potionPopupMaterial
     if popup then popup.abandon() end
+    local settings=materials and materials.runMenuMaterial
+    if settings then settings:abandon() end
     materials,materialCleanupElapsed=nil,nil
     fatalMusic=nil -- Engine teardown only forgets ownership; no native signals.
     pcall(function()require('abyss_card_skin').destroySurface()end)
