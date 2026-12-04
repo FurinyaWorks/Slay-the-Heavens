@@ -22,7 +22,7 @@ test('deck and relic pagers lease only passive native artwork on unchanged nativ
   const layout=JSON.parse(readFileSync(join(generated,'game-ui.json'),'utf8'));
   const templates=JSON.parse(readFileSync(join(generated,'game-ui-templates.json'),'utf8'));
   const indices=Object.fromEntries(templates.map(({name},index)=>[name,index+1]));
-  const quality=bindCardQuality(indices,Object.values(indices),templates);
+  const quality={tiers:bindCardQuality(indices,Object.values(indices),templates)};
   const binding=bindOverlayPager(name=>{
     const index=templates.findIndex(t=>t.name===name);
     assert(overlayPagerNames.includes(name)&&index>=0);
@@ -85,6 +85,7 @@ local browser=F.deckBrowser()
 local Quality=require('abyss_card_quality_factory')
 local quality=Quality.new(stage,function(_,parent,name)return browser.create(parent,{name=name})end,
     browser.destroy,${toLua(quality)})
+assert(quality.currentTier()=='A')
 local platform={overlayPager=pager,deckBrowser=browser,imageSource='static',
     color=function(r,g,b,a)return{r=r,g=g,b=b,a=a}end,
     mobileRunHud={relicBar=F.Theme.officialAssets.battleRelicBar,hit=44},
