@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const moduleName = 'abyss_traveler_portrait_assets';
 const lua = require.resolve('fengari-node-cli/src/lua-cli.js');
 
-function assertExactValues(directory, name, packed, subject) {
+function assertExactValues(directory, name, packed, subject, expectedCount) {
   const storage = join(directory, 'packed.lua');
   const exactValues = join(directory, 'exact-values.lua');
   writeFileSync(storage, packed);
@@ -36,8 +36,18 @@ local function compare(a,b,path)
   end
 end
 compare(expected,actual,arg[3])
+if arg[4] then
+    local count=0
+    for id, asset in pairs(actual) do
+        assert(asset.cardId==id and asset.count==#asset.rows, 'invalid ready card: ' .. id)
+        count=count+1
+    end
+    assert(count==tonumber(arg[4]), 'unexpected ready card count: ' .. count)
+end
 `);
-  const result = spawnSync(process.execPath, [lua, exactValues, join(directory, name + '.lua'), storage, subject],
+  const args = [lua, exactValues, join(directory, name + '.lua'), storage, subject];
+  if (expectedCount !== undefined) args.push(String(expectedCount));
+  const result = spawnSync(process.execPath, args,
     { encoding: 'utf8', timeout: 90_000 });
   assert.equal(result.status, 0, result.error?.message ?? result.stderr);
 }
@@ -78,3 +88,24 @@ test('production artwork theme storage preserves every loaded value and leaves o
   assert(Buffer.byteLength(eightAliases) - Buffer.byteLength(packed) >= 7_000);
   assertExactValues(directory, name, packed, 'theme');
 });
+
+for (const ineffaCharacter of [false, true]) {
+  test(`production ready card storage preserves every loaded asset (${ineffaCharacter ? 'dual' : 'default'})`, t => {
+    const directory = mkdtempSync(join(tmpdir(), 'abyss-ready-card-storage-'));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    buildUI(directory, undefined, {
+      officialAssets: true, refinedReleaseMonsterArt: true, nativePageLifecycle: true,
+      qualityMaterials: true, artFeatures: { cards: true }, ineffaCharacter,
+    });
+    const name = 'abyss_ready_card_assets';
+    const unoptimizedName = 'ready_card_reference';
+    const source = readFileSync(join(directory, name + '.lua'), 'utf8');
+    const packed = packNativeScript(name, source, nativeScriptStorageProfile);
+    const before = packNativeScript(unoptimizedName, source, nativeScriptStorageProfile);
+    assert(Buffer.byteLength(before) - Buffer.byteLength(packed) >= (ineffaCharacter ? 150_000 : 75_000));
+    for (const profile of [undefined, 'lossless-lua-v1', 'lossless-lua-v2', 'competition-lua-v3']) {
+      assert.equal(packNativeScript(name, source, profile), packNativeScript(unoptimizedName, source, profile));
+    }
+    assertExactValues(directory, name, packed, 'ready card', ineffaCharacter ? 150 : 75);
+  });
+}
