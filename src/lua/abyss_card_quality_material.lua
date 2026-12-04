@@ -34,17 +34,31 @@ local function paint(pool,rows,platform,tones,kindChanged)
         end
     end
 end
+local function materialKind(definition)
+    if definition.type=='status' or definition.type=='curse' then return definition.type end
+    if definition.color=='blue' then return 'ineffa' end
+    if definition.color=='colorless' then return 'colorless' end
+    return 'geo'
+end
+local function resolvePortraitTone(ref,theme,definition,kind,material)
+    local profile=ref.classProfiles and ref.classProfiles[material]
+    if profile and profile.artWells and profile.artWells[kind] then return profile.artWells[kind] end
+    local neutral=theme.officialAssets.battleCardBodyMaterials[definition.type]
+    return neutral and neutral.artWell or theme.cardSkin.artWells[kind]
+end
 function M.paint(state,definition,platform,theme)
     local geometry=state.geometry
     local kind=geometry.wellProfiles[definition.type] and definition.type or 'skill'
     local rarity=definition.rarity or 'common'
-    if state.qualityKind==kind and state.qualityRarity==rarity and state.qualityType==definition.type then return end
-    local colours=theme.officialAssets.stsCardReference.rarity
-    local r=colours[rarity] or colours.common
-    local neutral=theme.officialAssets.battleCardBodyMaterials[definition.type]
-    local tones={frame=r.frame,frameShadow=r.frameShadow,frameHighlight=r.frameHighlight or r.frame,portrait=neutral and neutral.artWell or theme.cardSkin.artWells[kind]}
+    local material=materialKind(definition)
+    if state.qualityKind==kind and state.qualityRarity==rarity
+        and state.qualityType==definition.type and state.qualityMaterial==material then return end
+    local ref=theme.officialAssets.stsCardReference
+    local r=ref.rarity[rarity] or ref.rarity.common
+    local portrait=resolvePortraitTone(ref,theme,definition,kind,material)
+    local tones={frame=r.frame,frameShadow=r.frameShadow,frameHighlight=r.frameHighlight or r.frame,portrait=portrait}
     local changed=state.qualityKind~=kind
-    state.qualityKind,state.qualityRarity,state.qualityType=nil,nil,nil
+    state.qualityKind,state.qualityRarity,state.qualityType,state.qualityMaterial=nil,nil,nil,nil
     local ok,err=pcall(function()
         set(state.wellGroup,'SetVisible',false)
         set(state.frameGroup,'SetVisible',false)
@@ -58,6 +72,6 @@ function M.paint(state,definition,platform,theme)
         pcall(state.frameGroup.SetVisible,state.frameGroup,false)
         error(err,0)
     end
-    state.qualityKind,state.qualityRarity,state.qualityType=kind,rarity,definition.type
+    state.qualityKind,state.qualityRarity,state.qualityType,state.qualityMaterial=kind,rarity,definition.type,material
 end
 return M

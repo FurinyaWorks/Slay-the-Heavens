@@ -518,10 +518,19 @@ export async function buildNativeCandidateFromToolchain(options) {
     return receipt;
 }
 export function qualityMaterialsArgs(argv) {
-  const flag='--quality-materials';
-  const count=argv.filter(arg=>arg===flag).length;
-  if(count>1)throw Error('Duplicate quality materials option');
-  return {args:argv.filter(arg=>arg!==flag),options:count?{qualityMaterials:true}:{}};
+  const args=[];
+  let explicit;
+  for(const arg of argv){
+    let value;
+    if(arg==='--quality-materials'||arg==='--quality-materials=true')value=true;
+    else if(arg==='--no-quality-materials'||arg==='--quality-materials=false')value=false;
+    else if(arg.startsWith('--quality-materials')||arg.startsWith('--no-quality-materials'))
+      throw Error('Invalid quality materials option');
+    else {args.push(arg);continue;}
+    if(explicit!==undefined)throw Error('Duplicate quality materials option');
+    explicit=value;
+  }
+  return {args,explicit,options:explicit===true?{qualityMaterials:true}:{}};
 }
 
 export function nativeCandidateBuildArgs(argv) {
@@ -543,17 +552,23 @@ export function nativeCandidateBuildArgs(argv) {
   const nativePageLifecycle=explicitLifecycle?profile.nativePageLifecycle:officialAssets;
   const ineffaCharacter=profile.ineffaCharacter;
   if(ineffaCharacter)validateUiProfileOptions({...options,officialAssets,refinedReleaseMonsterArt,nativePageLifecycle,ineffaCharacter,lightweight2d,v25BattleChrome:chrome.v25BattleChrome});
-  validateQualityMaterials({...quality.options, ...options, officialAssets, nativePageLifecycle, refinedReleaseMonsterArt});
-  const artFeatures=officialAssets?features.artFeatures:withCandidateArtDefaults(features.artFeatures,
-    {cardsDecided:native.nativeCardArt!==undefined||native.readyCardArt!==undefined});
-  return {baseMap,output,paths,options:{...options,...quality.options,officialAssets,refinedReleaseMonsterArt,nativePageLifecycle,...(ineffaCharacter?{ineffaCharacter:true}:{}),playtest,lightweight2d,
+  const formalDefault=officialAssets&&refinedReleaseMonsterArt&&nativePageLifecycle;
+  const qualityMaterials=quality.explicit!==undefined?quality.explicit:formalDefault;
+  const qualityOption=qualityMaterials?{qualityMaterials:true}:{};
+  validateQualityMaterials({...qualityOption, ...options, officialAssets, nativePageLifecycle, refinedReleaseMonsterArt});
+  const cardsDecided=Object.hasOwn(features.artFeatures,'cards')||native.nativeCardArt!==undefined||native.readyCardArt!==undefined;
+  const formalCards=officialAssets&&refinedReleaseMonsterArt&&!cardsDecided;
+  const artFeatures=officialAssets
+    ?(formalCards?{...features.artFeatures,cards:true}:features.artFeatures)
+    :withCandidateArtDefaults(features.artFeatures,{cardsDecided});
+  return {baseMap,output,paths,options:{...options,...qualityOption,officialAssets,refinedReleaseMonsterArt,nativePageLifecycle,...(ineffaCharacter?{ineffaCharacter:true}:{}),playtest,lightweight2d,
     legacyCardFrames,v25BattleChrome:chrome.v25BattleChrome,v25CardAssets:chrome.v25CardAssets,
     v25UiMasks:chrome.v25UiMasks,artFeatures,nativeCardArt:native.nativeCardArt,readyCardArt:native.readyCardArt}};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const {baseMap,output,paths,options}=nativeCandidateBuildArgs(process.argv.slice(2));
-    if(!baseMap||paths.length>2)throw new Error('Usage: node scripts/build-native-candidate.mjs <base.gil> [output-directory] [--playtest] [--release-candidate] [--work-key=alpha-test] [--art-version=legacy | --official-assets] [--quality-materials] [--native-card-art-registry=<file> --native-card-art-count=0|1|5|10 | --native-card-art-host=<host>]');
+    if(!baseMap||paths.length>2)throw new Error('Usage: node scripts/build-native-candidate.mjs <base.gil> [output-directory] [--playtest] [--release-candidate] [--work-key=alpha-test] [--art-version=legacy | --official-assets] [--quality-materials | --no-quality-materials] [--native-card-art-registry=<file> --native-card-art-count=0|1|5|10 | --native-card-art-host=<host>]');
     const receipt=await buildNativeCandidateFromToolchain({baseMap,output,...options});
     console.log(`Candidate receipt: ${receipt.receiptPath}\nStatic check passed. Official import/gameplay require separate evidence.`);
   }catch(error){console.error(error.message);process.exitCode=1;}

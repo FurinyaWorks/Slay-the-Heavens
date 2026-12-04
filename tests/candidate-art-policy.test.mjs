@@ -63,7 +63,7 @@ test('policy allows disabled cards without disabling independent portrait featur
   assert.throws(()=>assertCandidateArtReceipt({artFeatures:artFeatureReceipt({cards:false}),...extra},{root}),/payload conflicts/);
 });
 
-test('live repository policy unblocks opt-in card art while default and official-asset RC profiles keep cards off',t=>{
+test('live repository policy enables cards and quality materials on formal v3 default while v2 official-assets and explicit --art-cards=false keep cards off',t=>{
  const livePolicy=JSON.parse(readFileSync(resolve('data/release/candidate-art-policy.json'),'utf8'));
  assert.equal(livePolicy.schemaVersion,1);
  assert.equal(Object.hasOwn(livePolicy.disabledFeatures,'cards'),false);
@@ -72,9 +72,19 @@ test('live repository policy unblocks opt-in card art while default and official
  const defaultCandidate=nativeCandidateBuildArgs(['missing.gil']).options;
  const defaultAudio=nativeAudioBuildArgs(['missing.gil']).options;
  assert.equal(defaultCandidate.officialAssets,true);
- assert.equal(defaultCandidate.artFeatures.cards,undefined);
+ assert.equal(defaultCandidate.artFeatures.cards,true);
+ assert.equal(defaultCandidate.qualityMaterials,true);
  assert.equal(defaultAudio.officialAssets,true);
- assert.equal(defaultAudio.artFeatures.cards,false);
+ assert.equal(defaultAudio.artFeatures.cards,true);
+ assert.equal(defaultAudio.qualityMaterials,true);
+ const v2Candidate=nativeCandidateBuildArgs(['missing.gil','--official-assets']).options;
+ const v2Audio=nativeAudioBuildArgs(['missing.gil','--official-assets']).options;
+ assert.equal(v2Candidate.artFeatures.cards,undefined);
+ assert.equal(v2Audio.artFeatures.cards,false);
+ const optOutCandidate=nativeCandidateBuildArgs(['missing.gil','--art-cards=false']).options;
+ const optOutAudio=nativeAudioBuildArgs(['missing.gil','--art-cards=false']).options;
+ assert.equal(optOutCandidate.artFeatures.cards,false);
+ assert.equal(optOutAudio.artFeatures.cards,false);
  const optInCandidate=nativeCandidateBuildArgs(['missing.gil','--art-cards=true']).options;
  const optInAudio=nativeAudioBuildArgs(['missing.gil','--art-cards=true']).options;
  assert.equal(optInCandidate.officialAssets,true);

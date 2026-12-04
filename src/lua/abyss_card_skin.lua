@@ -162,6 +162,12 @@ local function discoverReferenceBody(state,back)
         end
     end
 end
+local function referenceMaterialKind(definition)
+    if definition.type=='status' or definition.type=='curse' then return definition.type end
+    if definition.color=='blue' then return 'ineffa' end
+    if definition.color=='colorless' then return 'colorless' end
+    return 'geo'
+end
 local function referenceState(box,root,templateKind,parts)
     box=Roots.cacheKey(box)
     local state=referenceStates[box]
@@ -169,7 +175,7 @@ local function referenceState(box,root,templateKind,parts)
     state={root=root,geometry=browserGeometry[box] or geometryOf(root),groups={},materials={},wells={},banner={front={},fold={}},bodyMaterials={},frameParts={}}
     if templateKind then
         -- Read-only browser faces start with the generated common Geo materials.
-        state.rarity,state.bodyKind,state.wellKind='common','geo',templateKind
+        state.rarity,state.bodyKind,state.costKind,state.wellKind='common','geo','geo',templateKind..':geo'
     end
     -- One discovery per face. Future types reuse the cached controls.
     local back=parts and parts.AbyssDeckBrowserBack or Roots.get(box,'stsReferenceBack')
@@ -179,25 +185,57 @@ local function referenceState(box,root,templateKind,parts)
     discoverReferenceBody(state,back)
     local banner=parts and parts.AbyssDeckBrowserBanner or root:GetChild('banner')
     for _,part in ipairs(banner:GetChildren())do collectReferenceLeaves(part,state.banner[part.name:match('^front')and'front'or'fold'])end
-    state.cost=box:GetChild('stsReferenceCost'):GetChild('costMaterial')
+    local costRoot=box:GetChild('stsReferenceCost'):GetChild('costMaterial')
+    state.cost=costRoot
+    state.costParts={rim=costRoot:GetChild('rim'),field=costRoot:GetChild('field'),light=costRoot:GetChild('light')}
     referenceStates[box]=state;return state
 end
-local function referenceBody(state,definition,tint)
-    local kind=(definition.type=='status'or definition.type=='curse')and definition.type or'geo'
-    if state.bodyKind==kind then return end
-    local tokens=Theme.officialAssets.stsCardReference
-    local neutral=kind~='geo'and Theme.officialAssets.battleCardBodyMaterials[kind]
-    local colours=neutral and{outer=neutral.outerBevel,shade=neutral.paperBevel,body=neutral.innerWell,bevel=neutral.leftCatchlight}or tokens.character
-    for key,parts in pairs(state.bodyMaterials)do for _,part in ipairs(parts)do tint(part,colours[key])end end
-    state.bodyKind=kind
+local function skinCurrent(look,control)
+    return not look or not look.owns or look.owns() and control.alive~=false
 end
-local function referencePortrait(state,definition,tint)
-    if state.wellKind==definition.type then return end
+local function resolveBodyColours(kind)
     local tokens=Theme.officialAssets.stsCardReference
+    local profile=tokens.classProfiles and tokens.classProfiles[kind]
+    if profile and profile.body then return profile.body end
+    local neutral=(kind=='status'or kind=='curse')and Theme.officialAssets.battleCardBodyMaterials[kind]
+    if neutral then return {outer=neutral.outerBevel,shade=neutral.paperBevel,body=neutral.innerWell,bevel=neutral.leftCatchlight} end
+    return tokens.character
+end
+local function referenceBody(state,definition,tint,look,box)
+    local kind=referenceMaterialKind(definition)
+    if state.bodyKind==kind then return end
+    state.bodyKind=nil
+    local colours=resolveBodyColours(kind)
+    for key,parts in pairs(state.bodyMaterials)do for _,part in ipairs(parts)do tint(part,colours[key])end end
+    if skinCurrent(look,box) then state.bodyKind=kind end
+end
+local function referenceCost(state,definition,tint,look,box)
+    local kind=referenceMaterialKind(definition)
+    if state.costKind==kind then return end
+    state.costKind=nil
+    local tokens=Theme.officialAssets.stsCardReference
+    local profile=tokens.classProfiles and tokens.classProfiles[kind]
+    local palette=profile and profile.cost or tokens.cost
+    tint(state.costParts.rim,palette.rim)
+    tint(state.costParts.field,palette.face)
+    tint(state.costParts.light,palette.light)
+    if skinCurrent(look,box) then state.costKind=kind end
+end
+local function resolvePortraitColour(definition,kind,material)
+    local tokens=Theme.officialAssets.stsCardReference
+    local profile=tokens.classProfiles and tokens.classProfiles[material]
+    if profile and profile.artWells and profile.artWells[kind] then return profile.artWells[kind] end
     local neutral=Theme.officialAssets.battleCardBodyMaterials[definition.type]
-    local colour=neutral and neutral.artWell or config.artWells and config.artWells[state.kind]or tokens.portrait
+    return neutral and neutral.artWell or config.artWells and config.artWells[kind]or tokens.portrait
+end
+local function referencePortrait(state,definition,tint,look,box)
+    local material=referenceMaterialKind(definition)
+    local cacheKey=definition.type..':'..material
+    if state.wellKind==cacheKey then return end
+    state.wellKind=nil
+    local colour=resolvePortraitColour(definition,state.kind,material)
     for _,part in ipairs(state.wells[state.kind])do tint(part,colour)end
-    state.wellKind=definition.type
+    if skinCurrent(look,box) then state.wellKind=cacheKey end
 end
 local function referenceBanner(box,definition,tint,root,templateKind,browserParts)
     local state=referenceState(box,root,templateKind,browserParts)
@@ -331,9 +369,6 @@ local function neutralBattleMaterial(definition)
     if Theme.presentationProfile~='official-assets-first' then return end
     if definition.type~='status' and definition.type~='curse' then return end
     return Theme.officialAssets.battleCardBodyMaterials[definition.type]
-end
-local function skinCurrent(look,control)
-    return not look or not look.owns or look.owns() and control.alive~=false
 end
 local function setActive(control,active)
     if control and control.alive~=false and type(control.SetActive)=='function' and control.active~=active then
@@ -590,9 +625,11 @@ local function applyReference(box,definition,platform,look,accent,tint,reference
         referenceKind(state,definition,look.templateKind,look.templateMaterials)
     end
     if not skinCurrent(look,box) then return end
-    referenceBody(state,definition,tint)
+    referenceBody(state,definition,tint,look,box)
     if not skinCurrent(look,box) then return end
-    if not state.geometry.wellProfiles then referencePortrait(state,definition,tint) end
+    referenceCost(state,definition,tint,look,box)
+    if not skinCurrent(look,box) then return end
+    if not state.geometry.wellProfiles then referencePortrait(state,definition,tint,look,box) end
     if not skinCurrent(look,box) then return end
     if not costs(box,definition,look,accent,platform,tint,false) then return end
     referenceInk(box,platform)

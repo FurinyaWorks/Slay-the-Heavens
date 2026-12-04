@@ -7,6 +7,9 @@ import {buildLuaData, luaString, toLua} from '../scripts/build-lua-data.mjs';
 import {buildUI} from '../scripts/build-ui.mjs';
 import {nativeAudioBuildArgs} from '../scripts/build-native-audio-game.mjs';
 import {bindPortraitTemplates} from '../scripts/official-portraits.mjs';
+import {bindCardQuality, cardQualityBindingSource} from '../scripts/card-quality-templates.mjs';
+import {bindPageMaterials, pageMaterialBindingSource} from '../scripts/page-material-templates.mjs';
+import {bindReadyArtTemplates} from '../scripts/art/ready-card-runtime.mjs';
 import {refinedReleaseMonsterIds} from '../scripts/refined-release-monsters.mjs';
 import {runLua} from '../scripts/test-lua.mjs';
 
@@ -16,12 +19,26 @@ test('formal cold startup publishes an operable menu within its lifecycle and de
   const directory = mkdtempSync(join(tmpdir(), 'abyss-formal-startup-'));
   t.after(() => rmSync(directory, {recursive: true, force: true}));
   const {options} = nativeAudioBuildArgs(['source.gil']);
-  assert.equal(options.officialAssets && options.nativePageLifecycle && options.refinedReleaseMonsterArt, true);
+  assert.equal(options.officialAssets && options.nativePageLifecycle && options.refinedReleaseMonsterArt &&
+    options.artFeatures?.cards === true && options.qualityMaterials === true, true);
   buildLuaData('data', join(directory, 'abyss_data.lua'));
   buildUI(directory, undefined, options);
   bindPortraitTemplates(directory, {
     image: {templateIndex: 101}, container: {templateIndex: 102}, half: {templateIndex: 103},
   }, {...options.artFeatures, officialAssets: options.officialAssets});
+  bindReadyArtTemplates(directory, {
+    image: {templateIndex: 104}, group: {templateIndex: 105}, half: {templateIndex: 106},
+  }, {enabled: true, requireHalf: true});
+  const templates = JSON.parse(readFileSync(join(directory, 'game-ui-templates.json'), 'utf8'));
+  const indices = Object.fromEntries(templates.map((template, index) => [template.name, 200 + index]));
+  const occupied = Object.values(indices);
+  const cardQuality = bindCardQuality(indices, occupied, templates);
+  writeFileSync(join(directory, 'abyss_card_quality_binding.lua'), cardQualityBindingSource(cardQuality));
+  writeFileSync(join(directory, 'abyss_page_material_binding.lua'),
+    pageMaterialBindingSource(bindPageMaterials(indices, occupied, templates)));
+  const templateSpecs = Object.fromEntries(templates.map((template, index) => [200 + index, template]));
+  writeFileSync(join(directory, 'startup_templates.lua'), 'return ' + toLua(templateSpecs));
+  const cardBootstrapIndices = Object.fromEntries(Object.values(cardQuality).flat().map(part => [part.templateIndex, true]));
   const modules = readdirSync(directory).filter(name => name.endsWith('.lua')).map(name => name.slice(0, -4));
   const entry = join(directory, 'entry.lua');
   function start(device, width, source) {
@@ -34,6 +51,7 @@ ABYSS_STARTUP_DEVICE = ${luaString(device)}
 ABYSS_STARTUP_WIDTH = ${width}
 ABYSS_STARTUP_SOURCE = ${luaString(source.replaceAll('\\', '/'))}
 ABYSS_EXPECTED_MONSTER_ART_IDS = ${toLua(refinedReleaseMonsterIds)}
+ABYSS_CARD_QUALITY_BOOTSTRAP_INDICES = ${toLua(cardBootstrapIndices)}
 dofile(${luaString(fixture)})
 `);
     return runLua(entry);

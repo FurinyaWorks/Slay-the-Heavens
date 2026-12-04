@@ -151,7 +151,9 @@ test('A2 profile decoupling: --art-cards=true preserves officialAssets v3, 42 re
   assert.equal(validateOfficialAssets({ officialAssets: true, refinedReleaseMonsterArt: true, artFeatures: { cards: true } }), true);
 
   for (const [label, argv, expected] of [
-    ['default cards-on', ['base.gil', '--art-cards=true'], { officialAssets: true, refinedReleaseMonsterArt: true, nativePageLifecycle: true, cards: true, qualityMaterials: undefined }],
+    ['formal default', ['base.gil'], { officialAssets: true, refinedReleaseMonsterArt: true, nativePageLifecycle: true, cards: true, qualityMaterials: true }],
+    ['default cards-on', ['base.gil', '--art-cards=true'], { officialAssets: true, refinedReleaseMonsterArt: true, nativePageLifecycle: true, cards: true, qualityMaterials: true }],
+    ['cards-on + no-quality-materials', ['base.gil', '--art-cards=true', '--no-quality-materials'], { officialAssets: true, refinedReleaseMonsterArt: true, nativePageLifecycle: true, cards: true, qualityMaterials: undefined }],
     ['cards-on + quality-materials', ['base.gil', '--art-cards=true', '--quality-materials'], { officialAssets: true, refinedReleaseMonsterArt: true, nativePageLifecycle: true, cards: true, qualityMaterials: true }],
     ['official-assets + cards-on', ['base.gil', '--official-assets', '--art-cards=true'], { officialAssets: true, refinedReleaseMonsterArt: false, nativePageLifecycle: true, cards: true, qualityMaterials: undefined }],
     ['refined-release-monsters + cards-on + quality', ['base.gil', '--refined-release-monsters', '--art-cards=true', '--quality-materials'], { officialAssets: true, refinedReleaseMonsterArt: true, nativePageLifecycle: true, cards: true, qualityMaterials: true }],

@@ -38,13 +38,19 @@ export function nativeAudioBuildArgs(argv) {
   const ineffaCharacter=profile.ineffaCharacter;
   const refinedOptions=refinedReleaseMonsterArt?{refinedReleaseMonsterArt:true}:{};
   if(ineffaCharacter)validateUiProfileOptions({...parsed.options,officialAssets,...refinedOptions,nativePageLifecycle,ineffaCharacter});
-  validateQualityMaterials({...quality.options, ...parsed.options, officialAssets, nativePageLifecycle, refinedReleaseMonsterArt});
+  const formalDefault=officialAssets&&refinedReleaseMonsterArt&&nativePageLifecycle;
+  const qualityMaterials=quality.explicit!==undefined?quality.explicit:formalDefault;
+  const qualityOption=qualityMaterials?{qualityMaterials:true}:{};
+  validateQualityMaterials({...qualityOption, ...parsed.options, officialAssets, nativePageLifecycle, refinedReleaseMonsterArt});
   if(officialAssets)validateOfficialAssets({...parsed.options,officialAssets,...refinedOptions,artFeatures:features.artFeatures,nativeCardArt:art.nativeCardArt,readyCardArt:art.readyCardArt});
-  return { ...parsed, options: { ...parsed.options, ...quality.options,
+  const cardsDecided=Object.hasOwn(features.artFeatures,'cards')||art.nativeCardArt!==undefined||art.readyCardArt!==undefined;
+  const formalCards=officialAssets&&refinedReleaseMonsterArt&&!cardsDecided;
+  const cards=formalCards?true:features.artFeatures.cards===true;
+  return { ...parsed, options: { ...parsed.options, ...qualityOption,
     ...(officialAssets?{officialAssets:true}:{}),...refinedOptions,
     ...(nativePageLifecycle||(explicitLifecycle&&officialAssets)?{nativePageLifecycle}:{}),
     ...(ineffaCharacter?{ineffaCharacter:true}:{}),
-    artFeatures:resolveArtFeatures({artFeatures:officialAssets?officialAssetFlagsFor({...refinedOptions,cards:features.artFeatures.cards===true}):withCandidateArtDefaults(features.artFeatures,{cardsDecided:art.nativeCardArt!==undefined||art.readyCardArt!==undefined}),nativeCardArt:art.nativeCardArt,readyCardArt:art.readyCardArt}),
+    artFeatures:resolveArtFeatures({artFeatures:officialAssets?officialAssetFlagsFor({...refinedOptions,cards}):withCandidateArtDefaults(features.artFeatures,{cardsDecided}),nativeCardArt:art.nativeCardArt,readyCardArt:art.readyCardArt}),
     ...(explicit&&!officialAssets ? {nativeCardArt:art.nativeCardArt ?? {count:0}} : {}),
     ...(art.readyCardArt===false ? {readyCardArt:false} : {}) } };
 }
@@ -146,7 +152,7 @@ export async function buildNativeAudioGame({ baseMap, output, root = process.cwd
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const { paths, options } = nativeAudioBuildArgs(process.argv.slice(2));
-    if (!paths[0] || paths.length > 2) throw new Error('Usage: npm run build:native -- <base.gil> [new-output-directory] [--release-candidate] [--work-key=alpha-test] [--art-version=legacy | --official-assets] [--refined-release-monsters] [--quality-materials] [--no-ready-card-art | --native-card-art-count=0 | --native-card-art-registry=<file> --native-card-art-count=1|5|10 | --native-card-art-host=<host>]');
+    if (!paths[0] || paths.length > 2) throw new Error('Usage: npm run build:native -- <base.gil> [new-output-directory] [--release-candidate] [--work-key=alpha-test] [--art-version=legacy | --official-assets] [--refined-release-monsters] [--quality-materials | --no-quality-materials] [--no-ready-card-art | --native-card-art-count=0 | --native-card-art-registry=<file> --native-card-art-count=1|5|10 | --native-card-art-host=<host>]');
     const receipt = await buildNativeAudioGame({ baseMap: paths[0], output: paths[1], ...options });
     console.log(`Complete game with native music: ${receipt.receiptPath}`);
   } catch (error) { console.error(error.message); process.exitCode = 1; }

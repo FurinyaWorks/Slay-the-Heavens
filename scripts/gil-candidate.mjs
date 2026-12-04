@@ -11,6 +11,8 @@ import { assertFullMatches, verifyGilArtifact } from './runtime-baseline/release
 import { githubRequest } from './release-ci.mjs';
 import { hostedGilReceipt } from './hosted-gil-receipt.mjs';
 import { downloadLegacyGilArchive, legacyGilArchive, resolveLegacyPublishedBaseline, supportsPublishedGilSeed } from './runtime-baseline/published-baseline.mjs';
+import { transparentCardIconsProfile } from './art/transparent-card-icons.mjs';
+import { qualityNames } from './card-quality-templates.mjs';
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const artifactFiles = ['candidate.gil', 'candidate.json', 'manifest.json'];
@@ -191,7 +193,8 @@ async function assets() {
     requireGate(supportsPublishedGilSeed(json(join(root, 'package.json')).version),
       `Source version must be newer than the published GIL seed ${legacyGilArchive.release}.`);
   const { options } = nativeAudioBuildArgs([]);
-  requireGate(options.officialAssets && options.refinedReleaseMonsterArt && options.nativePageLifecycle,
+  requireGate(options.officialAssets && options.refinedReleaseMonsterArt && options.nativePageLifecycle &&
+    options.artFeatures?.cards === true && options.qualityMaterials === true && !options.ineffaCharacter,
     'This source does not have the approved default production preset.');
   const files = sourceInputs(root, options).map(row => relative(root, resolve(root, row.path)).replaceAll('\\', '/'))
     .map(path => mediaByPath.get(path)).filter(Boolean);
@@ -217,10 +220,21 @@ async function assets() {
 }
 
 export function verifyReceipts({ full, audio, fullReceipt, fullGil, finalGil, sourceSha, baseSha256, workKey, version }) {
+  const validQuality = row => {
+    const indices = row.cardQuality?.templateIndices;
+    if (!indices || typeof indices !== 'object' || Array.isArray(indices)) return false;
+    const values = Object.values(indices);
+    return qualityNames.every(name => Object.hasOwn(indices, name)) &&
+      values.every(index => Number.isSafeInteger(index) && index > 0) &&
+      new Set(values).size === values.length;
+  };
   requireGate(uuid.test(full.buildId) && audio.buildId === full.buildId && digest.test(full.payloadDigest) &&
     audio.payloadDigest === full.payloadDigest && [full, audio].every(row => row.sourceCommit === sourceSha &&
       row.sourceDirty === false && row.liveWriteEnabled === false && row.release?.workKey === workKey &&
       row.officialAssetsProfile === profile && row.uiProfile?.nativePageLifecycle === true &&
+      !row.uiProfile?.ineffaCharacter && row.artFeatures?.flags?.cards === true &&
+      row.readyCardArt?.enabled === true && row.readyCardArt?.renderProfile === transparentCardIconsProfile &&
+      row.readyCardArt?.assetCount === 75 && validQuality(row) &&
       row.nativeMonsterArt?.assetCount === 42 && row.nativeMonsterArt?.bindingCount === 42 &&
       row.toolchainIdentity?.sourceSha256 === encoderSha256), 'Candidate source, production preset or toolchain receipt mismatch.');
   requireGate(version ? [full, audio].every(row => row.release.version === version &&
