@@ -65,6 +65,7 @@ function M.newOverlayPager(stage,binding,instantiate,destroy)
         local ok,accepted,reason=pcall(function()
             return request.current() and request.open()
         end)
+        if owner.dead then return false end
         if not ok or not accepted then owner:release(request.page) end
         if not ok then error(accepted,0) end
         return accepted,reason

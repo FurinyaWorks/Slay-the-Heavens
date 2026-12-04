@@ -234,7 +234,11 @@ function M.openRelics(self,openingCovered,platform)
         if not allowed() then return false end
         local relics=self.run.relics
         if #relics==0 or index~=nil and (type(index)~='number' or not relics[index]) then return false end
-        return preparePager(self,'relicPanel',allowed,function()
+        local selected=relics[index or 1]
+        local function sameRelic()
+            return allowed() and self.run.relics==relics and relics[index or 1]==selected
+        end
+        return preparePager(self,'relicPanel',sameRelic,function()
             PageReveal.registerSource(platform,'deckPanel')
             if not self.deckUI:inspectRelics(self.run,self.relicUI,index) then return false end
             self.battleUI.selected=nil

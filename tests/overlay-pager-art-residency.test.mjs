@@ -158,9 +158,29 @@ finish();pager:service(.016)
 assert(not deck.visible and live==0 and refreshed==1,'new battle intent inherited old deck request')
 host.mode='map'
 delay=true;assert(host:openRelics(2) and not relics.visible)
+run.relics[2]='vajra'
+finish();pager:service(.016)
+assert(not relics.visible and live==0 and refreshed==1,'deferred click changed its relic identity')
+delay=true;assert(host:openRelics(2) and not relics.visible)
 finish();pager:service(.016)
 assert(relics.visible and relics.selectedIndex==2 and refreshed==2 and live==8 and peak==8)
 assert(deck:close() and live==0)
+
+local callbackPager=Grid.newOverlayPager(stage,binding,create,destroy)
+delay=true
+assert(callbackPager:prepare('deckPanel',function()return true end,function()
+    callbackPager:abandon()
+    error('refresh aborted by native teardown')
+end))
+finish();callbackPager:service(.016)
+assert(callbackPager.dead and callbackPager:release())
+-- The test engine owns and destroys the abandoned callback's native controls.
+for _,group in ipairs(binding.deckPanel)do
+    local mount=stage
+    for _,name in ipairs(group.path)do mount=mount:GetChild(name) end
+    for _,control in ipairs(mount:GetChildren())do destroy(control) end
+end
+assert(live==0)
 teardown=function()retired=true;pager:abandon();F.destroyControl(stage)end
 assert(not deck:open(run))
 pager:service(.25)
