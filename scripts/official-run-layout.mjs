@@ -67,10 +67,13 @@ function retainPresetLabels(button){
  for(const state of button.children)state.children=[required(state,'label')];
 }
 function roundRunActions(host,theme){
+ const choice=required(host,'choicePanel');
+ const gridPaging=theme.qualityMaterials&&child(choice,'cards');
+ if(gridPaging)choice.children=parts(choice).filter(control=>!['before','after'].includes(control.name));
  const panels={
   deckPanel:{close:'secondary',upgradePreview:'secondary',previous:'secondary',next:'secondary',
    sortoriginal:'secondary',sorttype:'secondary',sortcost:'secondary'},
-  choicePanel:{before:'secondary',after:'secondary',confirm:'primary',
+  choicePanel:{...(!gridPaging&&{before:'secondary',after:'secondary'}),confirm:'primary',
    ...(theme.layout.combatChoice.viewport&&{option1:'secondary',option2:'secondary'})},
   relicPanel:{close:'secondary',previous:'secondary',next:'secondary'},
   runMenu:{resume:'primary',mainMenu:'secondary',map:'secondary',abandon:'danger',quit:'secondary'},
