@@ -24,13 +24,18 @@ for (const officialAssets of [false, true]) {
     }
     const preloads = readdirSync(out).filter(name => name.endsWith('.lua')).map(name =>
       `package.preload[${luaString(name.slice(0, -4))}]=assert(loadfile(${luaString(join(out,name).replaceAll('\\','/'))}))`);
-    const script = ["package.path='src/lua/?.lua;'..package.path", ...preloads,
-      "dofile('tests/lua/support/forethought_selection.lua')"].join('\n');
-    const result = spawnSync(process.execPath, [require.resolve('fengari-node-cli/src/lua-cli.js'), '-e', script], {
-      encoding: 'utf8', timeout: 90000, maxBuffer: 2 * 1024 * 1024,
-      env: { ...process.env, LUA_INIT: '', LUA_INIT_5_3: '' },
-    });
-    assert.equal(result.status, 0, result.stdout + result.stderr + String(result.error ?? ''));
-    assert.match(result.stdout, /FORETHOUGHT_SELECTION_HOST_PASS/);
+    for (const scenario of ['selection', 'anonymous', 'paired', 'exit', 'reopen']) {
+      const script = [
+        "package.path='src/lua/?.lua;'..package.path", ...preloads,
+        `FORETHOUGHT_HOST_CASE=${luaString(scenario)}`,
+        "dofile('tests/lua/support/forethought_selection.lua')",
+      ].join('\n');
+      const result = spawnSync(process.execPath, [require.resolve('fengari-node-cli/src/lua-cli.js'), '-e', script], {
+        encoding: 'utf8', timeout: 90000, maxBuffer: 2 * 1024 * 1024,
+        env: { ...process.env, LUA_INIT: '', LUA_INIT_5_3: '' },
+      });
+      assert.equal(result.status, 0, `${scenario}: ${result.stdout}${result.stderr}${result.error ?? result.signal ?? ''}`);
+      assert.match(result.stdout, /FORETHOUGHT_SELECTION_HOST_PASS/);
+    }
   });
 }
