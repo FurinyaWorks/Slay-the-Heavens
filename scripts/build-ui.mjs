@@ -3,6 +3,7 @@ import {validateOfficialAssets,candidateAssetsArgs,officialAssetFlagsFor} from '
 import {applyOfficialAssets,officialAssetsTheme} from './official-assets-layout.mjs';
 import {prepareNodeCardMaterials,prepareNodeRoomScenery} from './node-ui-layout.mjs';
 import {pageMaterialBindingModule,prepareChapterMaterials,prepareMapEdges,prepareTitleMaterials,prepareRewardMaterials,prepareRelicShapes,pageMaterialBindingSource} from './page-material-templates.mjs';
+import {preparePotionPopupMaterial} from './potion-popup-material.mjs';
 import {cardQualityBindingModule,prepareCardQuality,cardQualityBindingSource,browserQualityManifest,validateQualityMaterials} from './card-quality-templates.mjs';
 import {qualityBrowserTemplates} from './deck-ui-layout.mjs';
 import {chapterBattleScenes} from './v220-chapter-battle-scenes.mjs';
@@ -250,6 +251,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
     prepareRewardMaterials(layout,templates);
     prepareRelicShapes(layout,templates);
     prepareChapterMaterials(layout,templates);
+    preparePotionPopupMaterial(layout,templates);
     browserVariants=qualityBrowserTemplates(browser,theme);
     templates.push(...browserVariants.templates);
   }

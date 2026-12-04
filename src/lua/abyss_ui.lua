@@ -26,8 +26,10 @@ local function releaseMaterials()
     if chapter then chapterOk,chapterReleased=pcall(chapter.release,chapter) end
     local choice = materials.choiceMaterial
     local choiceReleased = not choice or choice:release()
+    local popup=materials.potionPopupMaterial
+    local potionReleased=not popup or popup.releaseAll()
     local other = require('abyss_game_ui_lifecycle').releasePageMaterials(materials)
-    return ok and released and chapterOk and chapterReleased and choiceReleased and other
+    return ok and released and chapterOk and chapterReleased and choiceReleased and potionReleased and other
 end
 local function failed(phase, reason)
     -- The independent server music graph survives a disabled Lua UI. Retire
@@ -223,6 +225,9 @@ local function mountPageMaterials(stage,theme,instantiate,destroy)
         materials.chapterMaterial=require('abyss_title_material').new(stage,{groups={binding.chapterScene}},create,destroy)
         materials.chapterMaterial.parts=binding.chapterScene.parts
     end
+    if binding.potionPopup then
+        materials.potionPopupMaterial=require('abyss_potion_popup_material').new(binding.potionPopup,create,destroy)
+    end
     materials.powerTipMaterial=require('abyss_power_tip_material').new(stage,binding.powerTip,create,destroy)
     materials.relicShapes=require('abyss_relic_shapes').new(binding.relicShape,create,destroy)
     materials.rewardMaterial=require('abyss_reward_material').new(stage,binding.rewardBag,create,destroy,materials.relicShapes)
@@ -234,6 +239,10 @@ local function mountPageMaterials(stage,theme,instantiate,destroy)
         local panel=assert(stage:GetChild('mapPanel'),'missing map edge panel')
         materials.mapEdgePool=require('abyss_map_edge_pool').new(panel,binding.mapEdge,create,destroy)
     end
+end
+local function bindPotionDisable()
+    local popup=materials and materials.potionPopupMaterial
+    if popup then popup.bindDisable(view) end
 end
 local function staticPresentation(presentation,cards)
     -- Suppress legacy native art without changing the cached presentation.
@@ -409,6 +418,7 @@ function OnStart()
                 return true
             end }
         view = GameUI.new(stage, Data, Presentation, Enum.CursorEventType.CursorClick, setmetatable(platform,{__index=materials}))
+        bindPotionDisable()
         view:resize(width, height, viewport)
         canvasWidth, canvasHeight = width, height
         script:EnableUpdate(true)
@@ -482,11 +492,16 @@ local function serviceChoiceMaterial(dt)
     local choice=materials and materials.choiceMaterial
     if choice then choice:service(dt) end
 end
+local function servicePotionPopup(dt)
+    local popup=materials and materials.potionPopupMaterial
+    if popup then popup.service(dt) end
+end
 function OnUpdate(dt)
     local cleaning=serviceQualityCleanup(dt)
     if serviceMaterialCleanup(dt) or cleaning then return end
     if not view or view.disabled then return end
     local ok, reason = pcall(function()
+        servicePotionPopup(dt)
         local frameStarted=portraits and view.mode=='menu' and os.clock()
         serviceChoiceMaterial(dt)
         local width, height = game.GetUICanvasSize()
@@ -529,6 +544,8 @@ function OnUpdate(dt)
 end
 
 function OnDestroy()
+    local popup=materials and materials.potionPopupMaterial
+    if popup then popup.abandon() end
     materials,materialCleanupElapsed=nil,nil
     fatalMusic=nil -- Engine teardown only forgets ownership; no native signals.
     pcall(function()require('abyss_card_skin').destroySurface()end)
