@@ -40,6 +40,17 @@ export function prepareCardQuality(layout,theme) {
     const geometry=reference.geometryByTier[tier]??reference.geometry;
     const variant={...theme,officialAssets:{...theme.officialAssets,stsCardReference:{...reference,geometry}}};
     const layers=buildCardQualityLayers(variant);
+    if(tier!=='history'){
+      // The material reader visits only batches covered by frameCapacity.
+      const frame=child(layers.stsReferenceChrome,'frame');
+      frame.children=frame.children.filter(batch=>batch.children.length>0);
+    }
+    if(tier==='A'){
+      // Quality glow animates the painted outer edge itself. The legacy
+      // pulse placeholders have no artwork or quality-glow readers.
+      const rim=layers.nativePlayableRim;
+      rim.children=rim.children.filter(pulse=>pulse.children.length>0);
+    }
     for(const role of roles){
       const material=layers[role];
       // The fixed host supplies the original transform. Only its children move.
