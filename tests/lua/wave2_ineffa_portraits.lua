@@ -434,6 +434,11 @@ do
     local prevClock = os.clock
     os.clock = function() return 0 end
 
+    local CharacterSelect = require('abyss_character_select')
+    local default = CharacterSelect.new(Data, Presentation, 'release-three-act')
+    assert(default:allowsCharacter('traveler') and default:allowsElement('ironclad'))
+    assert(not default:allowsCharacter('silent') and not default:allowsElement('defect'))
+
     local PageReveal = require('abyss_page_reveal')
     local portraits = assert(Portraits.new(stage, nil, { selectionAvatar = true, battlePortrait = true }))
     local platform = {
@@ -444,6 +449,7 @@ do
         color = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end,
         now = function() return 1000 end,
         nativePageLifecycle = false,
+        campaignProfile = 'release-three-act',
         ineffaCharacter = true,
         presentationReady = function(intent)
             return portraits:readyForPage(intent.mode, intent.characterOpen, intent.character, intent.page)
@@ -505,6 +511,16 @@ do
     assert(portraits:status().selection.id == 'ironclad' and lumineHost.visible and not ineffaHost.visible,
         'GameUI switch back from defect to ironclad must restore Lumine and hide Ineffa')
     assert(not landscape.visible and not shade.visible)
+
+    -- Both visual lanes must accept rapid legal changes while the old lane is still moving.
+    assert(ui.characterSelection:allowsElement('defect') and not ui.characterSelection:allowsCharacter('silent'))
+    for _ = 1, 12 do
+        assert(ui:selectElement('defect'))
+        stepFrame(1 / 60)
+        assert(ui:selectElement('ironclad'))
+        stepFrame(1 / 60)
+    end
+    assert(ui.characterSelection.info.id == 'ironclad')
 
     -- Switch to Ineffa, confirm run & enter combat -> builds Ineffa 499-primitive battle portrait
     assert(ui:selectElement('defect'))

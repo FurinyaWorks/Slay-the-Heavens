@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
@@ -49,7 +49,7 @@ import {
   refinedReleaseOfficialAssetFlags,
   officialAssetFlagsFor,
 } from '../scripts/official-assets-profile.mjs';
-import { sourceInputs } from '../scripts/build-native-candidate.mjs';
+import { buildNativeCandidate, sourceInputs } from '../scripts/build-native-candidate.mjs';
 import { auditAssetInputs } from '../scripts/audit-native-candidate.mjs';
 import { candidateScriptFiles, qualityPageMaterialModules } from '../scripts/native-candidate-scripts.mjs';
 import { refinedReleaseMonsterRegistry } from '../scripts/refined-release-monsters.mjs';
@@ -66,6 +66,46 @@ function makeTempDir(t, prefix) {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
+
+test('native quality candidates build two exact selection detail lanes with or without Ineffa', async t => {
+  const root = resolve('.artifacts', 'test-tmp');
+  mkdirSync(root, { recursive: true });
+  const work = mkdtempSync(join(root, 'selection-lanes-'));
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  const baseMap = join(work, 'base.gil');
+  writeFileSync(baseMap, 'selection generation probe');
+  const stopBeforeMcp = new Error('selection generation inspected before native writing');
+  const formal = {
+    officialAssets: true, refinedReleaseMonsterArt: true, nativePageLifecycle: true,
+    qualityMaterials: true, artFeatures: { cards: true },
+  };
+  const count = node => 1 + children(node).reduce((total, nested) => total + count(nested), 0);
+  for (const ineffaCharacter of [false, true]) {
+    const options = { ...formal, ineffaCharacter };
+    await assert.rejects(buildNativeCandidate({
+      ...options, baseMap, output: join(work, String(ineffaCharacter)),
+      createClient(workspace) {
+        const layout = JSON.parse(readFileSync(join(workspace, 'generated', 'game-ui.json'), 'utf8'));
+        const page = child(child(layout, 'stage'), 'characterPanel');
+        const lanes = children(child(child(page, 'details'), 'infoMotion'));
+        assert.deepEqual(lanes.map(lane => lane.name), ['info1', 'info2']);
+        assert.equal(Boolean(child(page, 'ineffaSelectionForeground')), ineffaCharacter);
+
+        const experimental = join(work, 'experimental-' + ineffaCharacter);
+        buildUI(experimental, undefined, { ...options, experimentalCharacters: true });
+        const oldLayout = JSON.parse(readFileSync(join(experimental, 'game-ui.json'), 'utf8'));
+        const oldPage = child(child(oldLayout, 'stage'), 'characterPanel');
+        const oldLanes = child(child(oldPage, 'details'), 'infoMotion');
+        assert.equal(children(oldLanes).length, 8);
+        assert.deepEqual(lanes, children(oldLanes).slice(0, 2));
+        oldLanes.children = oldLanes.children.slice(0, 2);
+        assert.deepEqual(page, oldPage);
+        assert.equal(6 * count(lanes[0]), 672);
+        throw stopBeforeMcp;
+      },
+    }), reason => reason === stopBeforeMcp);
+  }
+});
 
 test('character selection composition isolates Ineffa art when OFF (default) and mounts foreground + 84-primitive slot icon when ON', () => {
   // OFF path (default formal build): ZERO ineffaSelectionForeground, ZERO ineffaSlotIcon, slot 2 renders lock only
