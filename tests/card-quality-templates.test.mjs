@@ -178,6 +178,14 @@ test('prepareCardQuality, prepareNodeCardMaterials and prepareNodeRoomScenery wo
   const stage = child(layout, 'stage');
   const battle = child(stage, 'battlePanel');
   const handBefore = Array.from({length: 10}, (_, i) => structuredClone(child(battle, 'card' + (i + 1))));
+  const nodePanel = child(stage, 'nodePanel');
+  const roomCardMounts = (node, path) => {
+    if (node.name === 'stsReferenceBack' || node.name === 'stsReferenceChrome') return [{path, node}];
+    return (node.children ?? []).flatMap(item => roomCardMounts(item, `${path}/${item.name}`));
+  };
+  const authoredMounts = roomCardMounts(nodePanel, 'nodePanel');
+  assert.equal(authoredMounts.length, 52);
+  for (const {path, node} of authoredMounts) assert.ok(node.children.length > 0, path);
 
   const qualityTemplates = prepareCardQuality(layout, theme);
   assert.deepEqual(qualityTemplates.map(entry => entry.name), qualityNames);
@@ -206,17 +214,28 @@ test('prepareCardQuality, prepareNodeCardMaterials and prepareNodeRoomScenery wo
   prepareNodeCardMaterials(layout, templates);
   prepareNodeRoomScenery(layout, templates);
 
-  const nodePanel = child(stage, 'nodePanel');
-  const emptiedNodeMounts = [];
-  const walkNode = (node, path) => {
-    if (node.name === 'stsReferenceBack' || node.name === 'stsReferenceChrome') {
-      assert.deepEqual(node.children, [], path);
-      emptiedNodeMounts.push(path);
-    }
-    for (const item of node.children ?? []) walkNode(item, `${path}/${item.name}`);
-  };
-  walkNode(nodePanel, 'nodePanel');
-  assert(emptiedNodeMounts.length >= 50, `expected >= 50 room card mounts, got ${emptiedNodeMounts.length}`);
+  const demandRooms = [
+    ['AbyssNodeMatchBoardContent', ['pickerView', 'forgeGrid'], 24],
+    ['AbyssNodePickerContent', ['pickerView'], 12],
+    ['AbyssNodeShopShelfContent', ['shopView'], 14],
+  ];
+  const fixedMounts = roomCardMounts(nodePanel, 'nodePanel');
+  assert.deepEqual(fixedMounts.map(({path}) => path), [
+    'nodePanel/eventView/previewCard/stsReferenceBack',
+    'nodePanel/eventView/previewCard/stsReferenceChrome',
+  ]);
+  const packedMounts = demandRooms.flatMap(([name, path, expected]) => {
+    const definition = templates.find(entry => entry.name === name);
+    assert.ok(definition && nodeRoomSceneryNames.includes(name), name);
+    assert.equal(roomCardMounts(path.reduce(child, nodePanel), path.join('/')).length, 0, name);
+    const mounts = roomCardMounts(definition, ['nodePanel', ...path].join('/'));
+    assert.equal(mounts.length, expected, name);
+    return mounts;
+  });
+  const emptiedMounts = [...fixedMounts, ...packedMounts];
+  const sortedPaths = mounts => mounts.map(({path}) => path).sort();
+  assert.deepEqual(sortedPaths(emptiedMounts), sortedPaths(authoredMounts));
+  for (const {path, node} of emptiedMounts) assert.deepEqual(node.children, [], path);
 
   const forge = templates.find(entry => entry.name === 'AbyssForgeCard');
   assert.deepEqual(child(forge, 'stsReferenceBack').children, []);
