@@ -294,6 +294,7 @@ test('production chapter-scene lease reuses the authored paint batches and relea
   writeFileSync(entry,`
 local Scene=require('abyss_chapter_battle_scene')
 local Title=require('abyss_title_material')
+local Reveal=require('abyss_page_reveal')
 local data=dofile(${toLua(join(dir,'abyss_chapter_battle_scene_data.lua'))})
 local binding=${toLua(chapterScene)}
 local authored=${toLua(actual)}
@@ -309,6 +310,7 @@ local function control(spec)
         local result={};for _,child in pairs(self.children)do result[#result+1]=child end;return result
     end
     function c:SetVisible(value) assert(self.alive);self.visible=value end
+    function c:SetAsLastSibling() assert(self.alive) end
     function c:SetImage(_,image)
         assert(self.alive);self.imageId=image
         if queuedClose then queuedClose=nil;assert(swap()==false) end
@@ -350,12 +352,20 @@ end
 failDestroy=true
 assert(not swap() and #mount:GetChildren()==5 and not mount.visible)
 assert(not swap(2) and not material.wanted and material.dirty and #mount:GetChildren()==5)
+local covered,reason,progress=Scene.ready(material)
+assert(covered==false and reason==nil and progress=='chapter:waiting')
+local cover=control({name='cover'})
+local gate=Reveal.new(cover,function()return Scene.ready(material)end)
+local intent={page='battlePanel',mode='battle',phase='combat'}
+assert(not gate:step(intent,1/60) and cover.visible and gate.state=='preparing' and gate.error==nil)
 local retries,released=Scene.retryRelease(material,14)
 assert(retries==0 and not released and not material.wanted and material.dirty)
 failDestroy=nil
 retries,released=Scene.retryRelease(material,14)
 assert(retries==0 and released and not material.dirty and #mount:GetChildren()==0)
+assert(not gate:step(intent,1/60) and cover.visible and gate.state=='preparing')
 assert(swap(3) and #mount:GetChildren()==5)
+assert(not gate:step(intent,1/60) and gate:step(intent,1/60) and not cover.visible and gate.state=='visible')
 queuedClose=true
 assert(swap(2) and #mount:GetChildren()==0 and not mount.visible)
 assert(swap(1) and mount.visible and #mount:GetChildren()==5)

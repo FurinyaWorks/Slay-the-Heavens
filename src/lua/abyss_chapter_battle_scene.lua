@@ -1,5 +1,11 @@
 local M = {}
 
+function M.ready(material)
+    if not material.wanted then return false,nil,'chapter:waiting' end
+    local ready,reason,cursor=material:ready()
+    return ready,reason,'chapter:'..tostring(cursor)
+end
+
 function M.retryRelease(material,updates)
     if not material or material.wanted or not material.dirty then return 0 end
     if updates<14 then return updates+1 end

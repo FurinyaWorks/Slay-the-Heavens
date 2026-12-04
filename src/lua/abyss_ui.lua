@@ -143,8 +143,7 @@ end
 local function backgroundReady(page)
     local chapter=materials and materials.chapterMaterial
     if page=='battlePanel' and chapter then
-        local ready,reason,cursor=chapter:ready()
-        return ready,reason,'chapter:'..tostring(cursor)
+        return require('abyss_chapter_battle_scene').ready(chapter)
     end
     if not background or page~='menuPanel' then return true end
     local state=background:status()
