@@ -483,8 +483,31 @@ do
     local preview=get('eventView/previewCard')
     local chrome=rootAt(preview,'stsReferenceChrome')
     assert(shown('eventView/previewCard') and chrome.name=='AbyssCardQualityBChrome')
+    local function copy()
+        local result={}
+        for _,name in ipairs({'name','type','cost','description'})do result[#result+1]=preview:GetChild(name).text end
+        return table.concat(result,'|')
+    end
+    local expected=copy()
     hit:emit('exit',1)
     assert(not chrome.alive)
+    for _,tier in ipairs({'A','C'})do
+        assert(quality.stop() and quality.release() and quality.create(tier) and quality.readback(tier) and quality.resume())
+        ui:render()
+        hit:emit('enter',1)
+        local material=rootAt(preview,'stsReferenceChrome')
+        assert(shown('eventView/previewCard') and copy()==expected and material.name=='AbyssCardQuality'..tier..'Chrome')
+        hit:emit('exit',1)
+        assert(not material.alive)
+    end
+    assert(quality.stop())
+    ui:render()
+    hit:emit('enter',1)
+    assert(shown('eventView/previewCard') and #preview:GetChild('stsReferenceChrome'):GetChildren()==0)
+    assert(copy()==expected and not preview:GetChild('artPlate').visible and preview:GetChild('art_attack').visible)
+    hit:emit('exit',1)
+    assert(not shown('eventView/previewCard'))
+    assert(quality.release() and quality.create('B') and quality.readback('B') and quality.resume())
     ui:setVisible(false,true)
     assert(canvas.alive and pool:GetChild('AbyssNodeEventArtContent')==canvas)
     local native=getmetatable(canvas)
