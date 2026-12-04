@@ -113,6 +113,10 @@ local function selectionCanDraw(self)
         and not self.settlementBusy and not self.settlementRequested and not self.sessionPaused
         and not (self.pageReveal and self.pageReveal:covered())
 end
+local function selectionPortraitReady(selection,info)
+    return selection~=nil and (selection.id==nil and info.id=='ironclad' or selection.id==info.id)
+        and (selection.shown==true or selection.phase=='ready')
+end
 local function updateSelection(self,platform,dt)
     local motion=self.selectionMotion
     if not motion or not self.characterOpen or self.deckUI.visible then return end
@@ -122,8 +126,7 @@ local function updateSelection(self,platform,dt)
         local has=portraits.hasSelection and portraits:hasSelection(info.id) or (not portraits.hasSelection and info.id=='ironclad')
         if has then
             local selection=portraits:status().selection
-            motion:syncNative(info.id,selection~=nil and (selection.id==nil and info.id=='ironclad' or selection.id==info.id)
-                and (selection.shown==true or selection.phase=='ready'))
+            motion:syncNative(info.id,selectionPortraitReady(selection,info))
         end
     end
     motion:update(dt)

@@ -377,17 +377,7 @@ function M.new(controller, ui)
         return ready
     end
 
-    local function paintFocus(binding,q,selected)
-        if not q then return end
-        if q.category=='relics' or q.category=='potions' then
-            local tile=ui.product((q.category=='relics' and 'relic' or 'potion')..q.slot)
-            if tile and ui.live(tile) and bound==binding and self.actions==binding.actions then
-                local availability=offerState(q.offer)
-                state(tile,availability.enabled or selection:inspectable(q.category,q.offer))
-            end
-            return
-        end
-        if q.category~='cards' then return end
+    local function paintCardFocus(binding,q,selected)
         local face=cardFaces[q.slot]
         local box,definition=face.box,face.definition
         local function slotCurrent()
@@ -400,6 +390,20 @@ function M.new(controller, ui)
             end
         end
         if slotCurrent() then selectedCards[q.slot]=selected end
+    end
+
+    local function paintFocus(binding,q,selected)
+        if not q then return end
+        if q.category=='relics' or q.category=='potions' then
+            local tile=ui.product((q.category=='relics' and 'relic' or 'potion')..q.slot)
+            if tile and ui.live(tile) and bound==binding and self.actions==binding.actions then
+                local availability=offerState(q.offer)
+                state(tile,availability.enabled or selection:inspectable(q.category,q.offer))
+            end
+            return
+        end
+        if q.category~='cards' then return end
+        paintCardFocus(binding,q,selected)
     end
 
     local function refreshFocus(previous)

@@ -211,10 +211,14 @@ local function positionEventOptionChrome(box,w,h)
         end
     end
 end
+local function blessingHitExtension(mobile, blessing, count)
+    return blessing and mobile and NEOW.stsChoice and (count == 2 or count == 4) and 6 or 0
+end
+
 local function placeOptions(event, neow, rows, mobile, blessing)
     local o = layout.event.options
     local count = math.min(#rows, OPTIONS)
-    local extendDown = blessing and mobile and NEOW.stsChoice and (count == 2 or count == 4) and 6 or 0
+    local extendDown = blessingHitExtension(mobile, blessing, count)
     if neow then placeNeowDialog(event,count,mobile) end
     local frames = layout.event.reference and not neow and compactFrames(rows, o.title[3])
     if frames then clearCompactBody(event, frames) end

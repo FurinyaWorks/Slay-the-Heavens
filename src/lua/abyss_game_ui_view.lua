@@ -268,6 +268,50 @@ local function copyCounters(source)
     return out
 end
 
+local function battleHudOverlayBlocked(self)
+    return self.easterEggOpen or self.exitOpen or self.settlementRequested or self.settlementBusy
+        or self.characterOpen or (self.choiceUI and self.choiceUI.visible) or (self.prologue and self.prologue:covering()) or false
+end
+
+local function battleHudPresentation(self,run)
+    local official=Theme.presentationProfile=='official-assets-first'
+    local inMenu=self.sessionPaused or self.mode=='menu' or self.mode=='defeat' or self.mode=='victory'
+    local deckOpen=self.deckUI and self.deckUI.visible==true
+    local potionOpen=self.potionUI and self.potionUI.visible==true
+    local hudVisible=showsUtilities(self,run,inMenu,deckOpen,battleHudOverlayBlocked(self))
+    local visible=official and RunHud.visible(self) or (hudVisible and (not potionOpen or self.potionUI.localPanel==true))
+    local blocked=official and RunHud.blocked(self) or potionOpen or self.battleUI.busy
+    return visible,blocked
+end
+
+local function syncPlaybackRelics(self,synced,run,battle,visible,blocked)
+    if not (self.relicUI and battle and battle.relicCounters) then return end
+    local counters=battle.relicCounters
+    local bar=self.relicUI.bar
+    local barShown=bar and bar.visible==true
+    local relicDirty=synced.run~=run or synced.relics~=run.relics or synced.relicCount~=#run.relics
+        or synced.visible~=visible or synced.blocked~=blocked or barShown~=visible
+        or self.relicUI.barRun~=run or self.relicUI.barCounters==nil
+        or not sameCounters(synced.counters,counters)
+    if relicDirty then
+        self.relicUI:refreshBar(run,visible,blocked,false,counters)
+        synced.run,synced.relics,synced.relicCount=run,run.relics,#run.relics
+        synced.visible,synced.blocked,synced.counters=visible,blocked,copyCounters(counters)
+    end
+end
+
+local function syncPlaybackDeckCount(self,synced,run,battle)
+    if not (battle and battle.masterDeckCount~=nil) then return end
+    local deckHit=self.root:GetChild('deckEntry'):GetChild('open'):GetChild('hit')
+    local normal=deckHit:GetChild('normal')
+    local expected=number(battle.masterDeckCount)
+    if synced.deckRun~=run or synced.deckCount~=battle.masterDeckCount
+        or (normal and normal:GetChild('count').text~=expected) then
+        paintDeckCount(deckHit,run,battle.masterDeckCount)
+        synced.deckRun,synced.deckCount=run,battle.masterDeckCount
+    end
+end
+
 function M.bindHudInput(self,platform,owner)
     platform.previewingRoute=function()return self.routeOpen==true end
     platform.hudAlive=function()return not self.disabled end
@@ -278,39 +322,9 @@ function M.bindHudInput(self,platform,owner)
     platform.syncBattleHud=function(run,battle)
         if self.disabled or not run or self.run~=run or self.battleUI.displayBattle~=battle then return end
         if self.deckUI and self.deckUI.visible and self.deckUI.browserShell then return end
-        local official=Theme.presentationProfile=='official-assets-first'
-        local inMenu=self.sessionPaused or self.mode=='menu' or self.mode=='defeat' or self.mode=='victory'
-        local deckOpen=self.deckUI and self.deckUI.visible==true
-        local potionOpen=self.potionUI and self.potionUI.visible==true
-        local overlayBlocked=self.easterEggOpen or self.exitOpen or self.settlementRequested or self.settlementBusy
-            or self.characterOpen or (self.choiceUI and self.choiceUI.visible) or (self.prologue and self.prologue:covering()) or false
-        local hudVisible=showsUtilities(self,run,inMenu,deckOpen,overlayBlocked)
-        local visible=official and RunHud.visible(self) or (hudVisible and (not potionOpen or self.potionUI.localPanel==true))
-        local blocked=official and RunHud.blocked(self) or potionOpen or self.battleUI.busy
-        if self.relicUI and battle and battle.relicCounters then
-            local counters=battle.relicCounters
-            local bar=self.relicUI.bar
-            local barShown=bar and bar.visible==true
-            local relicDirty=synced.run~=run or synced.relics~=run.relics or synced.relicCount~=#run.relics
-                or synced.visible~=visible or synced.blocked~=blocked or barShown~=visible
-                or self.relicUI.barRun~=run or self.relicUI.barCounters==nil
-                or not sameCounters(synced.counters,counters)
-            if relicDirty then
-                self.relicUI:refreshBar(run,visible,blocked,false,counters)
-                synced.run,synced.relics,synced.relicCount=run,run.relics,#run.relics
-                synced.visible,synced.blocked,synced.counters=visible,blocked,copyCounters(counters)
-            end
-        end
-        if battle and battle.masterDeckCount~=nil then
-            local deckHit=self.root:GetChild('deckEntry'):GetChild('open'):GetChild('hit')
-            local normal=deckHit:GetChild('normal')
-            local expected=number(battle.masterDeckCount)
-            if synced.deckRun~=run or synced.deckCount~=battle.masterDeckCount
-                or (normal and normal:GetChild('count').text~=expected) then
-                paintDeckCount(deckHit,run,battle.masterDeckCount)
-                synced.deckRun,synced.deckCount=run,battle.masterDeckCount
-            end
-        end
+        local visible,blocked=battleHudPresentation(self,run)
+        syncPlaybackRelics(self,synced,run,battle,visible,blocked)
+        syncPlaybackDeckCount(self,synced,run,battle)
     end
 end
 local function refreshRelicCount(control,run)
@@ -813,6 +827,11 @@ local function revealPainted(self,run,battle,render)
         and view.active and view.viewRun==run and view.viewBattle==battle and view.rewardScreen=='list'
         and view.rewardRender==render and view.completedRender==render
 end
+local function hasRetainedPortrait(portraits,retained)
+    return retained~=nil and portraits~=nil
+        and (portraits.hasSelection and portraits:hasSelection(retained) or (not portraits.hasSelection and retained=='ironclad'))
+end
+
 local function publishCharacter(self,platform,syncPortraits,retained)
     local motion=self.selectionMotion
     if not motion then return end
@@ -825,10 +844,7 @@ local function publishCharacter(self,platform,syncPortraits,retained)
     PageReveal.registerSource(platform,'characterPanel')
     local panel=self.root:GetChild('characterPanel')
     local info=self.characterSelection.info
-    local portraits=platform.portraits
-    local retainedHasNative=retained~=nil and portraits~=nil
-        and (portraits.hasSelection and portraits:hasSelection(retained) or (not portraits.hasSelection and retained=='ironclad'))
-    if retainedHasNative and (not info or info.id~=retained) then syncPortraits() end
+    if hasRetainedPortrait(platform.portraits,retained) and (not info or info.id~=retained) then syncPortraits() end
     CharacterView.render(panel,self.characterSelection,platform,true,motion)
 end
 

@@ -211,6 +211,9 @@ function M.install(owner, _ownership, host, dependencies)
         local floor=flow and flow.floor and " · 第"..tostring(flow.floor).."层" or ""
         dependencies.label("title",kind..floor..suffix)
     end
+    local function battleEnergyPerTurn(battle)
+        return battle and battle.rules and battle.rules.player and battle.rules.player.energyPerTurn
+    end
     local function renderEnergy(frame)
         local battle = frame.battle
         local exhausted = battle and #battle.exhaust or 0
@@ -219,8 +222,7 @@ function M.install(owner, _ownership, host, dependencies)
         -- beside the shared deck button read as a second draw pile.
         dependencies.show("exhaustIcon", frame.fighting == true and exhausted > 0)
         dependencies.show("exhaust", frame.fighting == true and exhausted > 0)
-        local energyPerTurn = battle and battle.rules and battle.rules.player and battle.rules.player.energyPerTurn
-            or owner.data.rules.player.energyPerTurn
+        local energyPerTurn = battleEnergyPerTurn(battle) or owner.data.rules.player.energyPerTurn
         local value = number(battle and battle.energy or 0) .. "/" .. number(energyPerTurn)
         dependencies.label("energy", value)
         local charged = battle and battle.energy > 0

@@ -78,6 +78,19 @@ local function validMap(p)
         and type(map.visited)=='table' and map.currentNodeId==(map.path[#map.path] or false)
         and validPortalJump(p,map)
 end
+local function restoreRng(run,p)
+    for _, name in ipairs(streams) do
+        local snap = p.rngCounters[name]
+        assert(type(snap)=='table' and (snap.counter==nil or natural(snap.counter)))
+        run[name] = Random.restore(snap)
+    end
+    for name, rng in pairs(p.rngCounters.shopRng) do
+        assert(type(rng)=='table' and (rng.counter==nil or natural(rng.counter)))
+        run.shopRng = run.shopRng or {}
+        run.shopRng[name] = Random.restore(rng)
+    end
+end
+
 function M.valid(p)
     if not validIdentity(p) or not validMap(p) or not validInventory(p) then return false end
     for _, key in ipairs({'floor','hp','maxHp','gold'}) do
@@ -153,16 +166,7 @@ function M.restore(data,p,options)
     for _, key in ipairs(continuation) do
         if state[key]~=nil then run[key] = state[key] end
     end
-    for _, name in ipairs(streams) do
-        local snap = p.rngCounters[name]
-        assert(type(snap)=='table' and (snap.counter==nil or natural(snap.counter)))
-        run[name] = Random.restore(snap)
-    end
-    for name, rng in pairs(p.rngCounters.shopRng) do
-        assert(type(rng)=='table' and (rng.counter==nil or natural(rng.counter)))
-        run.shopRng = run.shopRng or {}
-        run.shopRng[name] = Random.restore(rng)
-    end
+    restoreRng(run,p)
     run.encounters = Encounters.restore(state.encounters)
     assert((run.encounters.act or 1)==run.act and run.encounters.rawSeed==run.runSeed)
     if run.relicPool then run.relicPool = Relics.restore(state.relicPool,run.relicPool.catalog) end
