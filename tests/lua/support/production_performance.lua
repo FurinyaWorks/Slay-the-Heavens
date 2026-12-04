@@ -112,8 +112,27 @@ assert(coldDecoded==0,'FORMAL_EAGER_MONSTERS '..coldDecoded..'/'..total)
 assert(coldLookups<=6,'FORMAL_MAP_LOOKUPS '..coldLookups)
 if not BASELINE_ACT2 then mark('cold-start') end
 
+local function leasedRoomHit(button)
+    local slot=tonumber(button:match('^node(%d+)$'))
+    local roomId=slot and host.mapUI.slots[slot]
+    local room=roomId and host.mapUI.roomFx[roomId]
+    local box=room and room.box
+    if not box or box.name==button then return end
+    local hit=assert(box:GetChild('hit'),'leased map room is missing its hit area')
+    local control=hit
+    while control do
+        assert(control.visible,'leased map hit area is hidden')
+        control=control.parent
+    end
+    assert(hit.raycastTarget and hit.click,'leased map room does not accept input')
+    return hit
+end
+
 local function click(panel,button)
-    local accepted=F.click(stage,panel,button)
+    local hit=panel=='mapPanel' and leasedRoomHit(button)
+    local accepted
+    if hit then accepted=hit.click()
+    else accepted=F.click(stage,panel,button) end
     assert(accepted,'native input rejected: '..panel..'/'..button)
     return settle()
 end

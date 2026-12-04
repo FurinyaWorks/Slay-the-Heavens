@@ -100,6 +100,12 @@ function Control:AddCursorEventListener(event, fn) NativeContract.listener(event
     self.listeners[event] = fn
     if event == "click" then self.click = fn end
 end
+function Control:RemoveCursorEventListener(event, fn)
+    if engineAlive[self]==false or not self.listeners or self.listeners[event]~=fn then return false end
+    self.listeners[event]=nil
+    if event=='click' then self.click=nil end
+    return true
+end
 function Control:AddKeyEventListener(event, fn) NativeContract.listener(event,fn);
     self.keyListeners = self.keyListeners or {}
     assert(not self.keyListeners[event], 'duplicate key listener')
