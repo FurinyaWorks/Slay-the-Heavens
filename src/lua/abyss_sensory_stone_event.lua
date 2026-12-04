@@ -58,8 +58,8 @@ function M.options(run,event)
  if event.stage=='intro'then return {row('continue','继续','查看记忆的代价。')}end
  if event.stage=='choice'then return {
   row('one','记忆1','获得1组无色卡牌奖励，不失去生命。'),
-  row('two','记忆2','获得2组无色卡牌奖励，然后失去5点生命（HP_LOSS）。'),
-  row('three','记忆3','获得3组无色卡牌奖励，然后失去10点生命（HP_LOSS）。')}
+  row('two','记忆2','获得2组无色卡牌奖励，然后失去5点生命。'),
+  row('three','记忆3','获得3组无色卡牌奖励，然后失去10点生命。')}
  end
  if event.stage=='result'then return {row('leave','离开','返回路线，放弃尚未领取的奖励。')}end
  local out={}
