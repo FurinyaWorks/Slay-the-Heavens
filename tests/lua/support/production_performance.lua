@@ -47,7 +47,8 @@ local function start()
             local name=assert(templateNames[index],'unbound native template')
             local box=F.control(assert(templates[name]),parent)
             serial=serial+1
-            parent.children['performanceClone'..serial]=box
+            local key=parent.children[name] and 'performanceClone'..serial or name
+            parent.children[key]=box
             if index==browser.templateIndex then deckRoots=deckRoots+1 end
             if index==portraits.imagePrefabId or index==portraits.containerPrefabId or index==portraits.selectionHalfImagePrefabId then
                 bindActive(box)
@@ -192,10 +193,22 @@ local function assertAct2Scene(scene)
     local chapter=assert(package.loaded.abyss_chapter_battle_scene_data,'Act II art did not load')
     local rows=assert(chapter.rows[2])
     local visible=0
+    local batches=scene.children
+    local materials=package.loaded.abyss_page_material_binding
+    local parts=materials and materials.chapterScene and materials.chapterScene.parts
+    if parts then
+        batches={}
+        for _,child in pairs(scene.children)do
+            assert(not batches[child.name],'duplicate native chapter batch '..child.name)
+            batches[child.name]=child
+        end
+    end
     for first=1,chapter.slotCount,chapter.batchSize do
         -- Inspect the Host fixture state without including audit-only lookups
         -- in the newly painted scene's native operation counts.
-        local batch=assert(scene.children['paintBatch'..(1+math.floor((first-1)/chapter.batchSize))])
+        local batchIndex=1+math.floor((first-1)/chapter.batchSize)
+        local name=parts and assert(parts[batchIndex],'missing chapter batch binding').name or 'paintBatch'..batchIndex
+        local batch=assert(batches[name],'missing imported Act II paint batch '..name)
         for index=first,math.min(chapter.slotCount,first+chapter.batchSize-1) do
             local row=rows[index]
             local control=assert(batch.children['paintSlot'..index],'missing imported Act II paint slot '..index)

@@ -4,6 +4,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 import {toLua} from '../scripts/build-lua-data.mjs';
+import {buildUI} from '../scripts/build-ui.mjs';
+import {bindPageMaterials,pageMaterialNames} from '../scripts/page-material-templates.mjs';
 import {gameLayout} from '../scripts/game-ui-layout.mjs';
 import {applyOfficialAssets, officialAssetsTheme} from '../scripts/official-assets-layout.mjs';
 import {verifyPerformanceLayoutSource} from '../scripts/runtime-baseline/release-performance-layout.mjs';
@@ -268,4 +270,108 @@ test('release-performance-layout authenticates the updated chapter scene and geo
   const root = new URL('..', import.meta.url);
   const contract = verifyPerformanceLayoutSource('2.2.0', path => readFileSync(new URL(path, root)));
   assert.equal(contract.sceneSlots, 249);
+});
+
+test('production chapter-scene lease reuses the authored paint batches and releases them between battles', t => {
+  const dir=mkdtempSync(join(tmpdir(),'chapter-scene-lease-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  buildUI(dir,undefined,{officialAssets:true,refinedReleaseMonsterArt:true,nativePageLifecycle:true,qualityMaterials:true});
+  const templateList=JSON.parse(readFileSync(join(dir,'game-ui-templates.json'),'utf8'));
+  const layout=JSON.parse(readFileSync(join(dir,'game-ui.json'),'utf8'));
+  const stage=child(layout,'stage');
+  const mount=child(child(stage,'battlePanel'),chapterBattleSceneHost);
+  assert.deepEqual(mount.children,[]);
+  assert.equal(mount.visible,false);
+  const materialNames=pageMaterialNames(templateList);
+  const indices=Object.fromEntries(materialNames.map((name,i)=>[name,i+1]));
+  const {chapterScene}=bindPageMaterials(indices,Object.values(indices),templateList);
+  const actual=chapterScene.parts.map(part=>templateList.find(row=>row.name===part.name));
+  const {scene,rows}=chapterBattleScenes(officialAssetsTheme(nativeTheme,{includeEnemyLowCostArt:false}));
+  assert.deepEqual(actual.map((batch,i)=>({...batch,name:scene.children[i].name})),scene.children);
+  assert.equal(chapterScene.parts.reduce((sum,part)=>sum+part.nodes,0),255);
+
+  const entry=join(dir,'lease.lua');
+  writeFileSync(entry,`
+local Scene=require('abyss_chapter_battle_scene')
+local Title=require('abyss_title_material')
+local Reveal=require('abyss_page_reveal')
+local data=dofile(${toLua(join(dir,'abyss_chapter_battle_scene_data.lua'))})
+local binding=${toLua(chapterScene)}
+local authored=${toLua(actual)}
+local collector=${toLua(rows[2])}
+assert(#data.rows==2 and #data.collectorChanges>0 and #data.collectorChanges<250)
+local swap,failDestroy,failCreate,queuedClose
+local function control(spec)
+    local c={name=spec.name,visible=spec.visible~=false,imageId=spec.image,children={},alive=true}
+    for _,child in ipairs(spec.children or {})do c.children[child.name]=control(child)end
+    function c:GetChild(name)assert(self.alive);return self.children[name] end
+    function c:GetChildren()
+        assert(self.alive)
+        local result={};for _,child in pairs(self.children)do result[#result+1]=child end;return result
+    end
+    function c:SetVisible(value) assert(self.alive);self.visible=value end
+    function c:SetAsLastSibling() assert(self.alive) end
+    function c:SetImage(_,image)
+        assert(self.alive);self.imageId=image
+        if queuedClose then queuedClose=nil;assert(swap()==false) end
+    end
+    for _,name in ipairs({'SetPivot','SetLocalScale','SetLocalRotation','SetSizeDelta','SetAnchoredPosition',
+        'SetFillUnused','SetFillHorizontal'})do c[name]=function(self)assert(self.alive)end end
+    return c
+end
+local mount=control({name='chapterBattleScene',visible=false})
+local stage=control({name='stage',children={{name='battlePanel'}}})
+stage.children.battlePanel.children.chapterBattleScene=mount
+local function instantiate(index,parent,name)
+    assert(parent==mount)
+    for i,part in ipairs(binding.parts)do if part.templateIndex==index then
+        local root=control(authored[i]);parent.children[name]=root
+        if failCreate then failCreate=nil;return false end -- Attached before failing: reclaim it too.
+        return root
+    end end
+    error('bad template index')
+end
+local function retire(root)
+    if failDestroy then return false end
+    local children=root:GetChildren()
+    for _,image in ipairs(children)do image.alive=false end
+    root.alive=false;mount.children[root.name]=nil
+end
+local material=Title.new(stage,{groups={binding}},instantiate,retire)
+material.parts=binding.parts
+swap=Scene.bind(mount,{chapterMaterial=material,imageTypes={stretch=2},color=function(...)return {...}end},function()return data end)
+assert(not mount.visible and #mount:GetChildren()==0)
+failCreate=true
+assert(swap(1) and mount.visible and #mount:GetChildren()==5)
+assert(not data.rows[3])
+assert(swap('act2_collector') and #data.rows[3]==#collector)
+for i,row in ipairs(collector)do
+    local actual=data.rows[3][i]
+    if row then for j,value in ipairs(row)do assert(actual[j]==value) end else assert(actual==false) end
+end
+failDestroy=true
+assert(not swap() and #mount:GetChildren()==5 and not mount.visible)
+assert(not swap(2) and not material.wanted and material.dirty and #mount:GetChildren()==5)
+local covered,reason,progress=Scene.ready(material)
+assert(covered==false and reason==nil and progress=='chapter:waiting')
+local cover=control({name='cover'})
+local gate=Reveal.new(cover,function()return Scene.ready(material)end)
+local intent={page='battlePanel',mode='battle',phase='combat'}
+assert(not gate:step(intent,1/60) and cover.visible and gate.state=='preparing' and gate.error==nil)
+local retries,released=Scene.retryRelease(material,14)
+assert(retries==0 and not released and not material.wanted and material.dirty)
+failDestroy=nil
+retries,released=Scene.retryRelease(material,14)
+assert(retries==0 and released and not material.dirty and #mount:GetChildren()==0)
+assert(not gate:step(intent,1/60) and cover.visible and gate.state=='preparing')
+assert(swap(3) and #mount:GetChildren()==5)
+assert(not gate:step(intent,1/60) and gate:step(intent,1/60) and not cover.visible and gate.state=='visible')
+queuedClose=true
+assert(swap(2) and #mount:GetChildren()==0 and not mount.visible)
+assert(swap(1) and mount.visible and #mount:GetChildren()==5)
+print('CHAPTER_BATTLE_SCENE_LEASE_PASS')
+`,'utf8');
+  const result=runLua(entry);
+  assert.equal(result.status,0,result.stdout+result.stderr);
+  assert.match(result.stdout,/CHAPTER_BATTLE_SCENE_LEASE_PASS/);
 });

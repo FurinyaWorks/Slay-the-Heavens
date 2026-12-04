@@ -2,7 +2,7 @@ import {prepareRefinedReleaseMonsterArt,refinedReleaseMonsterRegistry} from './r
 import {validateOfficialAssets,candidateAssetsArgs,officialAssetFlagsFor} from './official-assets-profile.mjs';
 import {applyOfficialAssets,officialAssetsTheme} from './official-assets-layout.mjs';
 import {prepareNodeCardMaterials,prepareNodeRoomScenery} from './node-ui-layout.mjs';
-import {pageMaterialBindingModule,prepareMapEdges,prepareTitleMaterials,prepareRewardMaterials,prepareRelicShapes,pageMaterialBindingSource} from './page-material-templates.mjs';
+import {pageMaterialBindingModule,prepareChapterMaterials,prepareMapEdges,prepareTitleMaterials,prepareRewardMaterials,prepareRelicShapes,pageMaterialBindingSource} from './page-material-templates.mjs';
 import {cardQualityBindingModule,prepareCardQuality,cardQualityBindingSource,browserQualityManifest,validateQualityMaterials} from './card-quality-templates.mjs';
 import {qualityBrowserTemplates} from './deck-ui-layout.mjs';
 import {chapterBattleScenes} from './v220-chapter-battle-scenes.mjs';
@@ -248,6 +248,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
     prepareTitleMaterials(layout,templates);
     prepareRewardMaterials(layout,templates);
     prepareRelicShapes(layout,templates);
+    prepareChapterMaterials(layout,templates);
     browserVariants=qualityBrowserTemplates(browser,theme);
     templates.push(...browserVariants.templates);
   }
@@ -269,6 +270,11 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   if(browserVariants)writeFileSync(browserManifest,JSON.stringify(browserVariants.partsByTier));
   else rmSync(browserManifest,{force:true});
   const {scene: _chapterSceneLayout, ...chapterSceneData} = chapterScenes ?? {};
+  if(qualityMaterials){
+    const [,gallery,collector]=chapterSceneData.rows;
+    chapterSceneData.collectorChanges=collector.flatMap((row,i)=>JSON.stringify(row)===JSON.stringify(gallery[i])?[]:[[i+1,row]]);
+    chapterSceneData.rows.pop();
+  }
   writeFileSync(join(outputDirectory,'abyss_chapter_battle_scene_data.lua'),
     'return '+toLua(chapterSceneData)+'\n');
   writeFileSync(join(outputDirectory, deckBrowserBindingModule+'.lua'), deckBrowserBindingSource(0,browserParts));

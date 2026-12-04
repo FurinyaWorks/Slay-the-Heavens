@@ -36,10 +36,18 @@ function M.animate(menuView)
     return function(_,dt) MenuView.animate(menuView,dt) end
 end
 
+local function retryChapterLease(self,material,updates)
+    local nextUpdate,retired=ChapterBattleScene.retryRelease(material,updates)
+    if retired and self.mode=='battle' then self:refresh() end
+    return nextUpdate
+end
+
 function M.paintArtLoading(platform,menu,self,characterPanel)
     local menuLoading,characterLoading,originalCharacterHint
+    local chapterRetry=0
     return function(_)
             if platform.titleMaterial then platform.titleMaterial:step() end
+            chapterRetry=retryChapterLease(self,platform.chapterMaterial,chapterRetry)
             if Theme.presentationProfile=='official-assets-first' then return end
             local bg=platform.background and platform.background:status()
             local portraits=platform.portraits and platform.portraits:status()
@@ -774,8 +782,7 @@ function M.syncOfficialBattleScene(root,self,platform)
     return function(run)
             local visible=self.mode=='battle'
             if chapterScene then
-                if visible then chapterScene(battleSceneKey(run)) end
-                return
+                return chapterScene(visible and battleSceneKey(run) or nil)
             end
             local scenes=root:GetChild('officialBattleBackdrop')
             if not scenes then return end
@@ -933,6 +940,7 @@ local function bindPageMaterials(self,platform)
     end
     function self.disable(_)
         local result=disable(self)
+        if platform.chapterMaterial then assert(platform.chapterMaterial:release(),'chapter cleanup rejected') end
         release()
         return result
     end
