@@ -5,9 +5,8 @@ status: Done
 assignee:
   - Furinya
 created_date: '2026-11-06 01:46'
-updated_date: '2026-12-04 03:17'
+updated_date: '2026-12-04 03:19'
 labels:
-  - 待验
   - delivery-verify
 milestone: m-9
 dependencies: []
