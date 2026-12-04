@@ -167,10 +167,12 @@ end
 local slowWait,stallTimeout,totalTimeout=.4,4,12
 local function resetWait(gate)
     gate.wait,gate.stall,gate.progress,gate.timedOut=0,0,nil,nil
+    gate.componentPreparing=nil
 end
 local function waitForPreparation(gate,dt,progress)
     local elapsed=delta(dt)
     gate.wait=gate.wait+elapsed
+    gate.componentPreparing=type(progress)=='string' and progress:sub(1,10)=='component:'
     if progress~=nil and progress~=gate.progress then
         gate.progress=progress;gate.stall=0
     else
@@ -486,11 +488,16 @@ function M.new(cover,ready,onIntent,frames,motion)
         if not subtitle.visible then subtitle:SetVisible(true)end
         return gate.epoch==ticket
     end
+    local function shouldShowPreparationMessage(narration)
+        -- The component bridge already provides a prompt while it mounts the deck.
+        local componentPrompt=gate.localFrame and gate.intent.page=='deckPanel' and gate.componentPreparing
+        return not narration and not componentPrompt and gate.state=='preparing' and gate.wait>=slowWait
+    end
     local function paintRecoveryMessage(failed,ticket,narration,retry)
         local message=cover:GetChild('message')
         if gate.epoch~=ticket then return false end
         if not message then return true end
-        local show=failed or not narration and gate.state=='preparing' and gate.wait>=slowWait
+        local show=failed or shouldShowPreparationMessage(narration)
         local text=retry and '画面暂未准备完成，可重试。'
             or failed and '画面暂未准备完成，可返回。' or '正在准备画面…'
         if message.visible~=show then message:SetVisible(show)end
