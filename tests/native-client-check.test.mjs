@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
-import {checkScripts,checkNativeClient} from '../scripts/native-client-check.mjs';
+import {dirname,join} from 'node:path';
+import {checkScripts,checkNativeClient,loadClientTemplateReader,withBatchedClientTemplates} from '../scripts/native-client-check.mjs';
 const encode=x=>Buffer.from(JSON.stringify(x));
 const row=(id,value)=>({id,wire:2,data:value});
 const wire={container:b=>b,fields:b=>JSON.parse(b).map(f=>({...f,data:typeof f.data==='string'?Buffer.from(f.data):encode(f.data)})),
@@ -20,14 +20,66 @@ test('original checker receives complete template names, mounts, dependencies an
  const listComponents=()=>({found:[]}),listSignals=()=>({parameters:{}}),signalWords=()=>null;
  const result=checkNativeClient(args,{wire,listComponents,listSignals,signalWords,
   listInterface:()=>({clientInterfaces:[{root:{name:'root'}}],clientTemplates:[{name:'card',templateIndex:42}]}),
-  getClientUi:a=>{assert.equal(a.template,'card');return {template:{name:'card',scripts:[{name:'main',values:{health:1}}],children:[{name:'amount'}]}};},
+  readClientTemplates:(a,project)=>{assert.deepEqual(a.templateNames,['card']);return [project({name:'card',scripts:[{name:'main',values:{health:1}}],children:[{name:'amount'}]})];},
   checkClient:(actual,read)=>{assert.equal(actual,args);assert.equal(read.listComponents,listComponents);assert.equal(read.listSignals,listSignals);assert.equal(read.signalWords,signalWords);
    assert.deepEqual(read.listClientScripts(actual).scripts[0].variables,[{name:'health'}]);
    assert.deepEqual(read.listInterface(actual).clientTemplateTrees,[{name:'card',scripts:['main'],children:[{name:'amount'}]}]);return diagnostic;},
  });assert.equal(result,diagnostic);
 });
+const readerFixture=`
+export const reads={file:0,records:0,scripts:0,templates:0};
+const records=[{id:2,name:'card'},{id:3,name:'card'},{id:4,name:'unknown',unsupported:true}];
+const fs={readFileSync:()=>{reads.file++;return records;}};
+const resolve=path=>path,container=bytes=>bytes;
+const uiRecords=root=>{reads.records++;return root;};
+const clientScripts=()=>{reads.scripts++;return [];};
+const clientTemplates=records=>{reads.templates++;return records;};
+const fail=code=>{throw Object.assign(Error(code),{code});};
+export function getClientUi({mapPath,ui,template}){
+  const file=resolve(mapPath),root=container(fs.readFileSync(file)),records=uiRecords(root),byId=new Map(records.map(r=>[r.id,r]));
+  if((ui===undefined)===(template===undefined))fail('INVALID_ARGUMENT','Give ui (the name of a client interface) or template (the name of a template).');
+  const scripts=clientScripts(root),templates=clientTemplates(records);
+  const hit=templates.find(row=>row.name===template);
+  if(!hit)fail('TEMPLATE_NOT_FOUND');
+  const control=byId.get(hit.id);
+  if(control.unsupported)fail('UNSUPPORTED_CONTROL');
+  return {template:control};
+}`;
+test('batch shares only read preparation while preserving legacy decoder order, duplicate names and exceptions',async()=>{
+ const load=code=>import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+ const original=await load(readerFixture),batched=await load(withBatchedClientTemplates(readerFixture));
+ const mapPath='fixture.gil',templateNames=['card','card'];
+ const expected=templateNames.map(template=>original.getClientUi({mapPath,template}).template.id);
+ assert.deepEqual(batched.readClientTemplates({mapPath,templateNames},row=>row.id),expected);
+ assert.deepEqual(batched.reads,{file:1,records:1,scripts:1,templates:1});
+ assert.deepEqual(expected,[2,2]);
+ for(const [name,code] of [['unknown','UNSUPPORTED_CONTROL'],['missing','TEMPLATE_NOT_FOUND']]) {
+  assert.throws(()=>original.getClientUi({mapPath,template:name}),{code});
+  assert.throws(()=>batched.readClientTemplates({mapPath,templateNames:['card',name]},row=>row),{code});
+ }
+ assert.equal(withBatchedClientTemplates(readerFixture.replace('const scripts=', 'const  scripts=')),null);
+});
+test('missing hooks or a different native source preserves the legacy template check',async t=>{
+ const args=fixture(t);
+ const pinned=join(dirname(args.mapPath),'pinned.mjs');
+ const alternate=join(dirname(args.mapPath),'alternate.mjs');
+ writeFileSync(pinned,readerFixture);
+ writeFileSync(alternate,readerFixture.replace('const scripts=', 'const  scripts=')+
+  '\nexport function readClientTemplates(){throw Error("unexpected alternate batch API");}');
+ const failHook={registerHooks(){throw Error('unexpected hook failure');}};
+ await assert.rejects(loadClientTemplateReader(pinned,failHook),/unexpected hook failure/);
+ for(const reader of [await loadClientTemplateReader(pinned,{}),await loadClientTemplateReader(alternate,failHook)]) {
+  assert.equal(reader.readClientTemplates,undefined);
+  const listInterface=()=>({clientTemplates:[{name:'card'},{name:'card'}]});
+  const checkClient=(a,deps)=>deps.listInterface(a).clientTemplateTrees;
+  assert.deepEqual(checkNativeClient(args,{...reader,wire,listInterface,checkClient}),[{name:'card'},{name:'card'}]);
+  assert.deepEqual(reader.reads,{file:2,records:2,scripts:2,templates:2});
+  assert.throws(()=>checkNativeClient(args,{...reader,wire,checkClient,
+   listInterface:()=>({clientTemplates:[{name:'unknown'}]})}),{code:'UNSUPPORTED_CONTROL'});
+ }
+});
 test('map mutation and original checker exceptions are rejected',t=>{
- const args=fixture(t),dependencies={wire,listInterface:()=>({}),getClientUi:()=>({}),checkClient:()=>{throw Error('native failed');}};
+ const args=fixture(t),dependencies={wire,listInterface:()=>({}),readClientTemplates:()=>[],checkClient:()=>{throw Error('native failed');}};
  assert.throws(()=>checkNativeClient(args,dependencies),/native failed/);
  dependencies.checkClient=()=>{writeFileSync(args.mapPath,'changed');return {ok:true};};
  assert.throws(()=>checkNativeClient(args,dependencies),/client check input changed/);
