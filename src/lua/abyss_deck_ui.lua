@@ -11,10 +11,10 @@ local Pointer = require('abyss_pointer_input')
 local Browser = require('abyss_deck_browser')
 local NativeArt = require('abyss_card_art_runtime')
 local BrowsePreview=require('abyss_card_browse_preview')
-local pileNames = {draw="抽牌堆",discard="弃牌堆",exhaust="消耗堆"}
 local rarityOrder = {basic=1,special=2,common=3,uncommon=4,rare=5,curse=6}
 local noPlayPreview = {}
 local NativeGrid = require('abyss_deck_grid')
+local pileNames = NativeGrid.pileNames
 local typeNames = NativeGrid.typeNames
 -- ClientUIGridScrollerControl: current item size/spacing, top/bottom padding,
 -- fixed columns and viewport determine visible rows, including clipped edges.
@@ -777,8 +777,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         return ok,reason
     end
     function self.openPile(_, run, kind)
-        if not pileNames[kind] or not run or run.phase~="combat" or not run.combat
-            or run.combat.phase~="player" or type(run.combat[kind])~="table" then return false end
+        if not NativeGrid.validPile(run,kind) then return false end
         return self:open(run,nil,nil,kind)
     end
     local function paintGrid(cards,catalog,base,generation)

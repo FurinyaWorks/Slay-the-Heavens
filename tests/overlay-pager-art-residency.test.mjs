@@ -149,6 +149,14 @@ run.roomGeneration=(run.roomGeneration or 0)+1
 pager:service(.016)
 finish();pager:service(.016)
 assert(not relics.visible and not deck.visible and live==0 and refreshed==1,'stale room revived a pending overlay')
+prior=created
+assert(not host:openRelics(3) and not host:openDeck('draw') and created==prior,'invalid input created a lease')
+delay=true;assert(host:openDeck() and not deckPanel.visible)
+host.mode='battle'
+pager:service(.016)
+finish();pager:service(.016)
+assert(not deck.visible and live==0 and refreshed==1,'new battle intent inherited old deck request')
+host.mode='map'
 delay=true;assert(host:openRelics(2) and not relics.visible)
 finish();pager:service(.016)
 assert(relics.visible and relics.selectedIndex==2 and refreshed==2 and live==8 and peak==8)

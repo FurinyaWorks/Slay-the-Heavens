@@ -1,6 +1,7 @@
 local RunHud=require('abyss_run_hud')
 local PageReveal=require('abyss_page_reveal')
 local Navigation=require('abyss_game_ui_navigation')
+local DeckGrid=require('abyss_deck_grid')
 local M = {}
 local function fastOverlaysBlocked(self)
     return self.mode~='menu' or self.characterOpen or self.exitOpen and not self.routeOpen or self.menuOpen
@@ -107,7 +108,7 @@ function M.openExit(self,owner)
             self.exitOpen, self.exitError = true, nil
             Navigation.cancelNodeEntry(self)
             self.battleUI.selected = nil
-            local pager=self.deckUI.overlayPager
+            local pager=self.deckUI and self.deckUI.overlayPager
             if pager then pager:validate() end
             self:refresh()
             return true
@@ -120,7 +121,7 @@ function M.openMenu(self,owner)
             owner.exitGeneration = owner.exitGeneration + 1
             self.exitOpen, self.menuOpen, self.exitError = true, true, nil
             Navigation.cancelNodeEntry(self)
-            local pager=self.deckUI.overlayPager
+            local pager=self.deckUI and self.deckUI.overlayPager
             if pager then pager:validate() end
             self:refresh()
             return true
@@ -191,6 +192,7 @@ function M.openDeck(openingCovered,self)
     local function allowed()return canOpenDeck(openingCovered,self)end
     return function(_,pileKind,read)
         if not allowed() then return false end
+        if not read and pileKind and not (self.mode=='battle' and DeckGrid.validPile(self.run,pileKind)) then return false end
         local function open()
             if read then
                 if not openCardFocus(self,read) then return false end
@@ -230,6 +232,8 @@ function M.openRelics(self,openingCovered,platform)
     end
     return function(_,index)
         if not allowed() then return false end
+        local relics=self.run.relics
+        if #relics==0 or index~=nil and (type(index)~='number' or not relics[index]) then return false end
         return preparePager(self,'relicPanel',allowed,function()
             PageReveal.registerSource(platform,'deckPanel')
             if not self.deckUI:inspectRelics(self.run,self.relicUI,index) then return false end

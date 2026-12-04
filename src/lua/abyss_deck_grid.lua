@@ -4,7 +4,12 @@ local PageReveal=require('abyss_page_reveal')
 local Theme=require('abyss_theme')
 
 local typeNames={attack='攻击',skill='技能',power='能力',status='状态',curse='诅咒'}
-local M={typeNames=typeNames}
+local M={typeNames=typeNames,pileNames={draw='抽牌堆',discard='弃牌堆',exhaust='消耗堆'}}
+
+function M.validPile(run,kind)
+    local battle=run and run.combat
+    return M.pileNames[kind] and battle and run.phase=='combat' and battle.phase=='player' and type(battle[kind])=='table'
+end
 
 function M.newOverlayPager(stage,binding,instantiate,destroy)
     if not binding then return end
