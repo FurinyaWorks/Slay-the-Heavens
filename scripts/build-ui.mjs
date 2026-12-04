@@ -229,7 +229,9 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   const child = (node, name) => (node.controls ?? node.children ?? []).find(control => control.name === name);
   const stage = child(layout, 'stage') ?? layout;
   const nodePanel = child(stage, 'nodePanel');
-  attachEntranceLayers(stage, theme, officialAssets && options.experimentalCharacters === false ? 2 : 8);
+  const releaseSelection = officialAssets && options.experimentalCharacters === false;
+  const selectionLanes = releaseSelection ? (qualityMaterials && !ineffaCharacter ? 1 : 2) : 8;
+  attachEntranceLayers(stage, theme, selectionLanes);
   const picker = child(nodePanel, 'pickerView');
   const forgeCard = structuredClone(child(child(picker, 'forgeGrid'), 'card1'));
   Object.assign(forgeCard, { name: 'AbyssForgeCard', position: [0, 0], visible: true });
