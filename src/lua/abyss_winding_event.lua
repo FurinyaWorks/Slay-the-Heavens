@@ -16,8 +16,8 @@ function M.options(run,event)
  if event.stage=='result'then return {row('leave','离开','返回路线。')}end
  if event.stage~='choice'then return {}end
  return {
-  row('madness','接受 Madness','受到'..event.hpDamage..'点普通伤害，获得2张Madness。','madness'),
-  row('writhe','休息并获得 Writhe','回复'..event.healAmount..'点生命（受遗物限制），获得Writhe。','writhe'),
+  row('madness','接受','受到'..event.hpDamage..'点普通伤害，获得2张狂念。','madness'),
+  row('writhe','休息','回复'..event.healAmount..'点生命（受遗物限制），获得蜷缩。','writhe'),
   row('max_hp','减少最大生命','失去'..event.maxHpLoss..'点最大生命（'..string.format('%.0f',run.maxHp)..' → '..string.format('%.0f',math.max(1,run.maxHp-event.maxHpLoss))..'），不治疗。')}
 end
 local function obtain(run,event,id)
