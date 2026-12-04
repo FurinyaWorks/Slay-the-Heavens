@@ -1,5 +1,7 @@
 import {createRequire} from 'node:module';
-import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {performance} from 'node:perf_hooks';
 const require=createRequire(import.meta.url);
@@ -41,6 +43,21 @@ if(generated&&(sceneMode==='--act2'||expectedScene)){
 }
 const rows=[];let previous=performance.now(),before=[0,0,0,0,0];
 let beforeMethods={},beforeProperties={};
+const liveEventsPath=process.argv.find(arg=>arg.startsWith('--live-events='))?.slice('--live-events='.length);
+const liveEvents=liveEventsPath ? [] : null;
+let frame=0;
+if(liveEvents){
+ lua.lua_pushjsfunction(L,()=>{frame++;return 0;});
+ lua.lua_setglobal(L,to_luastring('BASELINE_LIVE_FRAME'));
+ lua.lua_pushjsfunction(L,state=>{
+  liveEvents.push([
+   lua.lua_toboolean(state,1)?'create':'release',lua.lua_tonumber(state,2),
+   lua.lua_tonumber(state,3),to_jsstring(lua.lua_tostring(state,4)),rows.length,frame,
+  ]);
+  return 0;
+ });
+ lua.lua_setglobal(L,to_luastring('BASELINE_LIVE_EVENT'));
+}
 function histogram(state,index){
  const result={};lua.lua_pushnil(state);
  while(lua.lua_next(state,index)!==0){
@@ -59,7 +76,12 @@ lua.lua_pushjsfunction(L,state=>{
  previous=now;before=current;beforeMethods=methods;beforeProperties=properties;return 0;
 });
 lua.lua_setglobal(L,to_luastring('BASELINE_MARK'));
-const fixture=readFileSync('tests/lua/support/game_ui_fixture.lua','utf8');
+let fixture=readFileSync('tests/lua/support/game_ui_fixture.lua','utf8');
+if(liveEvents){
+ const release='engineAlive[control]=false';
+ if(fixture.split(release).length!==2)throw Error('Host release instrumentation anchor changed');
+ fixture=fixture.replace(release,release+';ABYSS_HOST_REMOVED(control)');
+}
 const needle='return NativeContract.control(self,spec)';
 if(fixture.split(needle).length!==2)throw Error('Host instrumentation anchor changed');
 lua.lua_pushstring(L,to_luastring(fixture.replace(needle, 'local control=NativeContract.control(self,spec); ABYSS_HOST_CONTROL(control,spec); return control')));
@@ -67,5 +89,36 @@ lua.lua_setglobal(L,to_luastring('BASELINE_FIXTURE'));
 const code=readFileSync(new URL('./host.lua',import.meta.url),'utf8');
 if(lauxlib.luaL_dostring(L,to_luastring(code))!==lua.LUA_OK)throw Error(to_jsstring(lua.lua_tostring(L,-1)));
 if(runtime&&!artFeatures)throw Error('Packaged production entry did not report its live art flags');
+if(liveEvents){
+ const active=new Set();
+ let nextEvent=0,peak=0,totalCreated=0,totalReleased=0;
+ const phases=rows.map(({phase},index)=>{
+  let created=0,released=0,phasePeak=active.size;
+  while(liveEvents[nextEvent]?.[4]===index){
+   const [operation,id]=liveEvents[nextEvent++];
+   if(operation==='create'){
+    assert(!active.has(id),'repeated allocation event');
+    active.add(id);created++;
+   }else{
+    assert(active.delete(id),'release lacked a live allocation');
+    released++;
+   }
+   phasePeak=Math.max(phasePeak,active.size);
+  }
+  totalCreated+=created;totalReleased+=released;peak=Math.max(peak,phasePeak);
+  return {phase,created,released,endingLive:active.size,peak:phasePeak};
+ });
+ assert.equal(nextEvent,liveEvents.length,'allocation event missing a phase');
+ if(generated)assert.equal(active.size,0,'production Host destroyed its canvas with live controls');
+ const digest=file=>createHash('sha256').update(readFileSync(join(generated,file))).digest('hex');
+ const source=runtime??(generated&&{
+  kind:'generated-template-host',layoutSha256:digest('game-ui.json'),templateSha256:digest('game-ui-templates.json')
+ });
+ writeFileSync(liveEventsPath,JSON.stringify({
+  scope:'offline-fengari-confirmed-control-events',source:source??null,
+  fields:['operation','controlId','parentId','name','phaseEndIndex','frame'],
+  peak,totalCreated,totalReleased,endingLive:active.size,phases,events:liveEvents
+ })+'\n',{flag:'wx'});
+}
 console.log('RUNTIME_BASELINE_JSON '+JSON.stringify({rows,maxRssKiB:process.resourceUsage().maxRSS,
  ...(runtime&&{runtime,artFeatures})}));

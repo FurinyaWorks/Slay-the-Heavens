@@ -58,6 +58,13 @@ local function start()
         ServerSignal=function()return {SendSignal=function()end} end,
     }
     dofile(BASELINE_GIL and (BASELINE_GENERATED..'/abyss_ui.lua') or 'src/lua/abyss_ui.lua')
+    if BASELINE_LIVE_FRAME then
+        local update=OnUpdate
+        OnUpdate=function(...)
+            BASELINE_LIVE_FRAME()
+            return update(...)
+        end
+    end
     OnStart()
     GameUI.new=new
     assert(host and script.updating,'formal startup did not install the update callback')
