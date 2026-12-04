@@ -45,7 +45,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   for (const path of paths) assert.ok(children(mount(disabled.layout, path)).length, path.join('/'));
   assert.deepEqual(pageMaterialNames(disabled.templates), []);
   assert.equal(disabled.templates.length, 16);
-  assert.equal(enabled.templates.length, 79);
+  assert.equal(enabled.templates.length, 80);
   const registrations = enabled.templates.map((part, i) => [part.name, i + 1]);
   const indices = Object.fromEntries(registrations);
   const occupied = registrations.map(([, index]) => index);
@@ -69,7 +69,9 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const binding = bindPageMaterials(indices, occupied, enabled.templates);
   assert.deepEqual(binding.groups.map(group => group.parts.length), [18, 11]);
   assert.equal(binding.relicShape.nodes, 1);
-  assert.deepEqual(binding.mapEdge, {name:'AbyssMapEdge',templateIndex:indices.AbyssMapEdge,nodes:9,groupSizes:[36,50,40]});
+  const {room, ...routes} = binding.mapEdge;
+  assert.deepEqual(routes, {name:'AbyssMapEdge',templateIndex:indices.AbyssMapEdge,nodes:9,groupSizes:[36,50,40]});
+  assert.deepEqual(room, {name:'AbyssMapRoom',templateIndex:indices.AbyssMapRoom,nodes:7,groupSizes:[10,50,32],firstGroup:3,hostName:'roomPool'});
   const {name: edgeName, ...shape} = enabled.templates.find(part=>part.name==='AbyssMapEdge');
   assert.equal(edgeName,'AbyssMapEdge');
   let savedMapEdges = 0;
@@ -82,16 +84,38 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
     assert.equal(newGroup.findIndex(control=>control.name==='edgePool'),start);
     assert.deepEqual(newGroup[start].children,[]);
     assert.deepEqual(newGroup.slice(0,start),oldGroup.slice(0,start));
-    assert.deepEqual(newGroup.slice(start+1),oldGroup.slice(start+capacity));
-    savedMapEdges += count(mount(disabled.layout,path)) - count(mount(enabled.layout,path));
+    assert.deepEqual(newGroup.slice(start+1).filter(control=>control.name!=='roomPool'),
+      oldGroup.slice(start+capacity).filter(control=>!/^node\d+$/.test(control.name)));
+    savedMapEdges += oldGroup.slice(start,start+capacity).reduce((sum,control)=>sum+count(control),-1);
     for (const {name,...part} of oldGroup.slice(start,start+capacity)) assert.deepEqual(part,shape,name);
   }
   assert.equal(savedMapEdges,1131);
+  const roomTemplate = enabled.templates.find(part=>part.name==='AbyssMapRoom');
+  const {name: roomName, ...roomShape} = roomTemplate;
+  assert.equal(roomName,'AbyssMapRoom');
+  let savedMapRooms = 0;
+  for (const [i,capacity] of room.groupSizes.entries()) {
+    const path=['mapPanel','mapGroup'+(i+room.firstGroup)];
+    const oldGroup=children(mount(disabled.layout,path));
+    const newGroup=children(mount(enabled.layout,path));
+    const retained=oldGroup.filter(control=>!/^edge\d+$/.test(control.name));
+    const visibleLayer=newGroup.filter(control=>control.name!=='edgePool');
+    const start=retained.findIndex(control=>/^node\d+$/.test(control.name));
+    const batch=retained.slice(start,start+capacity);
+    assert.equal(retained.filter(control=>/^node\d+$/.test(control.name)).length,capacity);
+    assert.equal(visibleLayer.findIndex(control=>control.name==='roomPool'),start);
+    assert.deepEqual(visibleLayer[start].children,[]);
+    assert.deepEqual(visibleLayer.slice(0,start),retained.slice(0,start));
+    assert.deepEqual(visibleLayer.slice(start+1),retained.slice(start+capacity));
+    for (const {name,...part} of batch) assert.deepEqual(part,roomShape,name);
+    savedMapRooms += batch.reduce((sum,control)=>sum+count(control),-1);
+  }
+  assert.equal(savedMapRooms,641);
   assert.deepEqual(Object.keys(binding.roomScenery).sort(), [
     'AbyssNodeCampScene', 'AbyssNodeNeowFigure', 'AbyssNodeShopCloth', 'AbyssNodeShopRoom',
     'AbyssNodeTreasureClosed', 'AbyssNodeTreasureField', 'AbyssNodeTreasureOpen', 'AbyssNodeTreasurePaper',
   ]);
-  assert.equal(pageMaterialNames(enabled.templates).length, 33 + Object.keys(binding.roomScenery).length);
+  assert.equal(pageMaterialNames(enabled.templates).length, 34 + Object.keys(binding.roomScenery).length);
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),
     /Invalid native page material binding AbyssRewardGoldBag/);
   const staticControls = [disabled, enabled].map(build => count(build.layout) - 1);
@@ -103,7 +127,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const template = enabled.templates.find(part=>part.name==='AbyssMapEdge');
   writeFileSync(launcher, [
     `package.path=${luaString(dir.replaceAll('\\', '/')+'/?.lua;')}..package.path`,
-    `assert(loadfile('tests/lua/support/map_edge_pool.lua'))(${toLua(maps)},${toLua(template)},${toLua(binding.mapEdge)})`,
+    `assert(loadfile('tests/lua/support/map_edge_pool.lua'))(${toLua(maps)},${toLua(template)},${toLua(roomTemplate)},${toLua(binding.mapEdge)})`,
   ].join('\n'));
   const result = runLua(launcher,{timeout:75000});
   assert.equal(result.status,0,result.stdout+result.stderr);

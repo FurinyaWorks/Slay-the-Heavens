@@ -1,9 +1,62 @@
--- Native presentation for fitted Boss art, route strokes and map reveal. The map owner
+-- Native presentation for route strokes, fitted Boss art and map reveal. The map owner
 -- supplies its viewport and world positions and retains navigation state.
 local Layout = require('abyss_map_layout')
 local Theme = require('abyss_theme')
 local M = {}
 local function child(control, name) return assert(control:GetChild(name), 'missing map UI control ' .. name) end
+
+function M.trimRoute(source,target,currentNodeId,dashed,x1,y1,x2,y2,inset)
+    local r1, r2
+    if dashed then
+        local offset1, offset2
+        r1, offset1 = inset(source,currentNodeId)
+        r2, offset2 = inset(target,currentNodeId)
+        y1, y2 = y1 + offset1, y2 + offset2
+    else
+        -- Preserve the original single-line MapEdge radii.
+        local map,sts = Theme.layout.map,Layout.sts
+        r1 = source.type=="boss" and map.bossNode*sts.bossRadius or map.node*sts.srcRadius
+        r2 = target.type=="boss" and map.bossNode*sts.bossRadius or map.node*sts.dstRadius
+    end
+    local len = math.sqrt((x2-x1)^2+(y2-y1)^2)
+    local length = len-r1-r2
+    if length<=0 then return end
+    local ux,uy = (x2-x1)/len,(y2-y1)/len
+    return length,x1+ux*r1,y1+uy*r1,x2-ux*r2,y2-uy*r2
+end
+
+-- Monotone Y preserves viewport clipping; the curve is presentation-only.
+function M.routePoint(x1,y1,x2,y2,t,seed)
+    local bend=(seed%2==0 and 1 or -1)*(5+seed%6)
+    local sway=math.sin(2*math.pi*t)*math.sin(math.pi*t)*(seed%3-1)
+    return x1+(x2-x1)*t+bend*4*t*(1-t)+sway,y1+(y2-y1)*t
+end
+
+function M.paintRouteDashes(control,firstDash,sourceId,targetId,route,width,ink,active)
+    local seed=0
+    local identity=tostring(sourceId)..':'..tostring(targetId)
+    for i=1,#identity do seed=(seed*31+identity:byte(i))%997 end
+    local ux,uy=(route.x2-route.x1)/route.length,(route.y2-route.y1)/route.length
+    -- Anchor the ends and clip without shifting the dash pattern.
+    local count=math.max(1,math.min(8,math.floor(route.length/12)))
+    local intervals=count-.32
+    for i=1,8 do
+        if not active() then return false end
+        local dash=i==1 and firstDash or child(control,'routeInk'..i)
+        local first,last=math.max(route.a,(i-1)/intervals),math.min(route.b,(i-.32)/intervals)
+        dash:SetVisible(last>first)
+        if last>first and active() then
+            local sx,sy=M.routePoint(route.x1,route.y1,route.x2,route.y2,first,seed)
+            local ex,ey=M.routePoint(route.x1,route.y1,route.x2,route.y2,last,seed)
+            local cx,cy=(sx+ex)/2-route.x,(sy+ey)/2-route.y
+            dash:SetAnchoredPosition(cx*ux+cy*uy,-cx*uy+cy*ux)
+            dash:SetSizeDelta(math.sqrt((ex-sx)^2+(ey-sy)^2),width)
+            dash.localRotationZ=math.atan(ey-sy,ex-sx)*180/math.pi-control.localRotationZ
+            dash.imageColor=ink
+        end
+    end
+    return active()
+end
 
 -- STS MapEdge/MapDot: sample the centreline from the destination back,
 -- with a fixed phase and small deterministic jitter on interior strokes.

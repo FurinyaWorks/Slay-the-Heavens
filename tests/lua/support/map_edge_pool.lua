@@ -1,4 +1,4 @@
-local maps, template, binding = ...
+local maps, template, roomTemplate, binding = ...
 local Map, MapUI = require('abyss_map'), require('abyss_map_ui')
 local Layout = require('abyss_map_layout')
 local EdgePool = require('abyss_map_edge_pool')
@@ -20,6 +20,10 @@ function Control:AddCursorEventListener(event,callback)
     assert(not self.listeners[event])
     self.listeners[event]=callback
 end
+function Control:RemoveCursorEventListener(event,callback)
+    assert(self.listeners[event]==callback,'incorrect listener retirement')
+    self.listeners[event]=nil
+end
 local function control(spec,parent)
     local node=setmetatable({name=spec.name, parent=parent, alive=true, children={}, listeners={},
         x=(spec.position or {})[1],y=(spec.position or {})[2],sizeDeltaX=spec.size[1],
@@ -36,8 +40,9 @@ local function mapControl(panel,name)
 end
 
 local function ink(r,g,b,a) return table.concat({r,g,b,a}, ',') end
-local function nativeMap(seed,activeOptions)
+local function nativeMap(seed,activeOptions,onChoose)
     local root, serial, live, peak = control(maps[2]),0,0,0
+    local roomLive,roomPeak=0,0
     local lookups,groupCensuses = 0,0
     function root:GetChild(name)
         if name:match('^mapGroup%d+$') then lookups=lookups+1 end
@@ -49,10 +54,12 @@ local function nativeMap(seed,activeOptions)
     end
     local fail, deny, detach
     local pool = EdgePool.new(root,binding,function(index,parent)
-        assert(index==binding.templateIndex)
-        local control = control(template,parent)
-        serial, live = serial+1,live+1
-        peak = math.max(peak,live)
+        local room=index==binding.room.templateIndex
+        assert(room or index==binding.templateIndex)
+        local control = control(room and roomTemplate or template,parent)
+        serial = serial+1
+        if room then roomLive=roomLive+1;roomPeak=math.max(roomPeak,roomLive)
+        else live=live+1;peak=math.max(peak,live) end
         control.id = serial
         parent.children[serial] = control
         assert(#parent:GetChildren()<=50)
@@ -73,26 +80,63 @@ local function nativeMap(seed,activeOptions)
             error('native destroy detached before throwing')
         end
         control.alive=false
-        live = live-1
+        if control.name==roomTemplate.name then roomLive=roomLive-1 else live=live-1 end
         return true
     end)
     assert(lookups==0 and groupCensuses==0,'closed edge pool queried native map layers')
     local ui
-    ui = MapUI.new(root,nil,function(node) return Map.choose(ui.map,node.id) end,'click',activeOptions)
+    ui = MapUI.new(root,nil,onChoose or function(node) return Map.choose(ui.map,node.id) end,'click',activeOptions)
     ui:bindEdgePool(pool)
-    assert(live==0 and serial==0 and lookups<=6 and groupCensuses==0,'closed map allocated or re-queried routes')
+    assert(live==0 and roomLive==0 and serial==0 and lookups<=6 and groupCensuses==0,'closed map allocated or re-queried layers')
     ui.map=Map.generate(Data,seed)
     return {root=root,ui=ui,pool=pool,counts=function()return live,peak,serial end,
+        roomCounts=function()return roomLive,roomPeak end,
         fail=function(value)fail=value end,deny=function(value)deny=value end,
         detach=function(value)detach=value end,
         confirm=function(node)rawset(node,'alive',false);live=live-1 end}
 end
 
+local function occupant(ui,room)
+    for _,id in pairs(ui.slots) do
+        if ui.roomFx[id].box==room then return id end
+    end
+end
 
 local function mark(node)
     return table.concat({node.x or 0,node.y or 0,node.sizeDeltaX,node.sizeDeltaY,
         node.localRotationZ or 0,node.imageColor or ''}, '|')
 end
+
+local function visibleRooms(root,pooled,visit)
+    for i=3,5 do
+        local group=root:GetChild('mapGroup'..i)
+        local host=pooled and group:GetChild('roomPool') or group
+        for _,room in ipairs(host:GetChildren())do
+            if room.visible and (pooled or room.name:match('^node%d+$')) then visit(room) end
+        end
+    end
+end
+
+local function roomPaint(root,pooled)
+    local marks={}
+    visibleRooms(root,pooled,function(room)
+        local icon,ring,hit,label=room:GetChild('icon'),room:GetChild('ring'),room:GetChild('hit'),room:GetChild('emeraldLabel')
+        marks[#marks+1]=table.concat({mark(room), icon.visible and mark(icon)..':'..tostring(icon.image) or '',
+            ring.visible and mark(ring)..':'..tostring(ring:GetChild('outline').imageColor)..':'..tostring(ring:GetChild('brush').imageColor) or '',
+            hit.visible and mark(hit) or '', label.visible and mark(label) or ''},'/')
+    end)
+    table.sort(marks)
+    return table.concat(marks,';')
+end
+
+local function roomHit(root,reference)
+    local hit
+    visibleRooms(root,true,function(room)
+        if room.x==reference.x and room.y==reference.y then hit=room:GetChild('hit') end
+    end)
+    return assert(hit,'visible room has no native hit')
+end
+
 local function projected(root,pooled)
     local marks={}
     for i=1,3 do
@@ -134,26 +178,87 @@ for _,demo in ipairs({{42,nil},{16,170}}) do
         local y=Layout.bossTreasureMaxScroll*step/8
         assert(legacy:setScroll(y) and native.ui:setScroll(y))
         assert(projected(legacyRoot,false)==projected(native.root,true),'route geometry drift at '..y)
+        assert(roomPaint(legacyRoot,false)==roomPaint(native.root,true),'room projection drift at '..y)
         count=count+1
     end
     local live,peak,serial=native.counts()
     assert(live<Layout.maxEdges and peak<Layout.maxEdges)
+    local rooms,roomPeak=native.roomCounts()
+    assert(rooms>0 and roomPeak<Layout.maxNodes,'room pool eagerly allocated the complete map')
+    assert(legacy:setScroll(0))
     assert(native.ui:setScroll(0))
     local slot,id=next(native.ui.slots)
     assert(id and slot)
-    local hit=mapControl(native.root,'node'..slot):GetChild('hit')
+    local reference=mapControl(legacyRoot,'node'..slot)
+    local hit=roomHit(native.root,reference)
     local event={touchId=7}
     hit.listeners.down(event)
+    hit.listeners.up(event)
+    assert(native.ui:setScroll(Layout.bossTreasureMaxScroll))
+    assert(native.ui:setScroll(0))
+    assert(not hit.listeners.click(event),'stale room gesture crossed a viewport lease')
+    hit=roomHit(native.root,reference)
+    hit.listeners.down(event)
+    native.ui:render()
     hit.listeners.up(event)
     assert(hit.visible and hit.listeners.click(event),'route pool blocked an immediate node tap')
     assert(native.ui.map.currentNodeId==id)
     local coveredCount=native.counts()
+    local coveredRooms=native.roomCounts()
     native.ui:setVisible(false,true)
     assert(native.counts()==coveredCount and native.pool:ready(),'covered map lost edge material')
+    assert(native.roomCounts()==coveredRooms,'covered map lost room material')
     assert(not native.pool:service(.25) and native.counts()==coveredCount)
     native.ui:setVisible(false)
-    assert(native.counts()==0,'departed map retained live edges')
-    print('map edges seed '..seed..' viewport states '..count..' peak roots '..peak..' allocated '..serial)
+    assert(native.counts()==0 and native.roomCounts()==0,'departed map retained live controls')
+    print('map seed '..seed..' viewport states '..count..' peak edges '..peak..' peak rooms '..roomPeak..' allocated '..serial)
+end
+
+do
+    local picked
+    local opts=options()
+    opts.available=function(map) return map.nodes end
+    local native=nativeMap(42,opts,function(node) picked=node.id;return false end)
+    native.ui:setVisible(true)
+    local host=native.root:GetChild('mapGroup4'):GetChild('roomPool')
+    local room=assert(host:GetChildren()[1])
+    local hit=room:GetChild('hit')
+    local first=assert(occupant(native.ui,room))
+    local oldClick,oldDown,oldUp=hit.listeners.click,hit.listeners.down,hit.listeners.up
+    local nextId
+    for y=40,800,40 do
+        assert(native.ui:setScroll(y))
+        nextId=occupant(native.ui,room)
+        if nextId and nextId~=first then break end
+    end
+    assert(nextId and nextId~=first,'fixture did not reassign the physical room')
+    assert(hit.listeners.click~=oldClick and hit.listeners.down~=oldDown and hit.listeners.up~=oldUp)
+    assert(not oldClick() and picked==nil,'stale accessibility click reached a replacement room')
+    local event={touchId=73}
+    assert(not oldDown(event) and not oldUp(event))
+    hit.listeners.click()
+    assert(picked==nextId,'late down poisoned the fresh accessibility click')
+    picked=nil
+    hit.listeners.down(event)
+    assert(not oldUp(event) and picked==nil)
+    hit.listeners.up(event)
+    hit.listeners.click(event)
+    assert(picked==nextId,'late up consumed the fresh room gesture')
+
+    assert(native.ui:setScroll(0))
+    local repeated=assert(occupant(native.ui,room))
+    local retired=hit.listeners.click
+    picked=nil
+    native.ui.map=Map.generate(Data,42)
+    assert(not retired() and picked==nil,'old map input reached a replacement map before paint')
+    native.ui:render()
+    assert(occupant(native.ui,room)==repeated)
+    assert(hit.listeners.click~=retired)
+    assert(not retired() and picked==nil,'repeated room ID reused a previous map listener')
+    hit.listeners.down(event)
+    hit.listeners.up(event)
+    hit.listeners.click(event)
+    assert(picked==repeated,'replacement map did not publish its room listener')
 end
 
 do
@@ -192,7 +297,7 @@ do
     assert(pool:ready())
     native.deny(true)
     native.ui:setVisible(false)
-    assert(not pool:ready() and native.counts()>0)
+    assert(not pool:ready() and native.counts()>0 and native.roomCounts()>0)
     native.ui:setVisible(true)
     local shown
     local cover={SetVisible=function(_,v)shown=v end,SetAsLastSibling=function()end,GetChild=function()return nil end}
@@ -200,7 +305,7 @@ do
     local intent={page='mapPanel',mode='map',run={}}
     assert(gate:request(intent) and not gate:step(intent) and shown,'pending edge cleanup uncovered the map')
     native.deny(false)
-    assert(pool:service(.25) and native.counts()==0,'hidden retirement was not retried')
+    assert(pool:service(.25) and native.counts()==0 and native.roomCounts()==0,'hidden retirement was not retried')
     assert(not gate:step(intent) and shown,'cleanup completion published before painting')
     native.ui:render()
     assert(pool:ready() and not gate:step(intent) and shown)
