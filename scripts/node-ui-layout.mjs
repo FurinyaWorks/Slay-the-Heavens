@@ -247,6 +247,35 @@ export function nodeLayout(theme = nativeTheme) {
     controls: [{ name: 'nodePanel', kind: 'container', size: [...theme.canvas.base], children: controls }] };
 }
 
+function compactMatchCardShells(grid) {
+  // Match only paints read-only reference cards. Keep the material and art
+  // mounts, the text and cost writers, plus each independent back and hit.
+  const retired = new Set([
+    'nativePlayableRim', 'shadow', 'plate', 'roundShadow', 'roundFrame', 'roundBody', 'nativeCardBody',
+    'artWell', 'nativeBannerRight', 'nativeRibbon', 'roleRing', 'roleMark',
+  ]);
+  for (const card of grid.children) {
+    card.children = card.children.filter(part => {
+      if (!retired.has(part.name)) return true;
+      if (part.visible !== false || !['container', 'image'].includes(part.kind))
+        throw Error('Active Match card geometry ' + card.name + '/' + part.name);
+      return false;
+    });
+    // The Match owner only supplies the card instance. It never dims a face
+    // or sizes the blocked pill. Keep the root for the shared visibility write.
+    const pill = card.children.find(part => part.name === 'blockedPill');
+    if (pill?.visible !== false) throw Error('Active Match card blocked pill ' + card.name);
+    pill.children = [];
+    // When a quality material fails to mount, the compact fallback text
+    // still positions the three old art windows. Give the writer inert handles.
+    const skin = card.children.find(part => part.name === 'skin');
+    if (skin?.children?.length !== 0) throw Error('Unexpected authored Match card skin ' + card.name);
+    skin.children = ['attack', 'skill', 'power'].map(name => ({
+      name, kind: 'container', size: [0, 0], visible: false, children: [],
+    }));
+  }
+}
+
 // Room faces keep the authored sibling order and all input controls, including
 // items allocated and recycled by the native forge grid.
 export function prepareNodeCardMaterials(layout, templates) {
@@ -275,6 +304,7 @@ export function prepareNodeCardMaterials(layout, templates) {
   visit(forge);
   if (!mounts.length) throw Error('Missing fixed room card material mounts');
   for (const mount of mounts) mount.children = [];
+  compactMatchCardShells(child(child(panel, 'pickerView'), 'forgeGrid'));
 }
 
 const nodeScenery = [
