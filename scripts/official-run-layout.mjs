@@ -9,6 +9,7 @@ import {officialRunChrome} from './official-battle-hud.mjs';
 import {roundedButtonMaterial,roundedActionStates,roundedFramedButton,roundedPresetButton} from './native-rounded-button.mjs';
 import {monsterActorTierNames,monsterActorTemplateName} from './monster-art.mjs';
 import {applyStsRewardRows} from './sts-reward-row-layout.mjs';
+import {trimDormantBattleHud} from './battle-hud-residency.mjs';
 
 const parts=node=>node?.children??node?.controls??[];
 const child=(node,name)=>parts(node).find(part=>part.name===name);
@@ -159,7 +160,10 @@ export function composeOfficialRun(tree,theme,{ineffaCharacter=false}={}){
   const embedded=kind==='run';
   roundBattleActions(embedded?required(stage(tree),'battlePanel'):stage(tree),theme,embedded);
  }
- if(kind==='run')officialRunChrome(tree,theme);
+ if(kind==='run'){
+  officialRunChrome(tree,theme);
+  if(theme.qualityMaterials)trimDormantBattleHud(required(stage(tree),'battlePanel'),theme.layout.battlePotions.count);
+ }
 }
 
 const cardRoles=['nativeCardBody','nativeRibbon','nativeCostOrb','tagEdge','tagBody','stsReferenceBack','stsReferenceChrome','stsReferenceCost'];
