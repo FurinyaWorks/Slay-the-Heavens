@@ -97,46 +97,6 @@ function M.roomInk(node, state, currentFloor)
 end
 local function finite(n) return type(n) == "number" and n == n and math.abs(n) < math.huge end
 local function clamp(n, low, high) return math.max(low, math.min(high, n)) end
-local function returnReveal(panel,colour)
-    local shade,initialAlpha
-    local remaining,alpha,owner
-    local function paint(value)
-        if alpha==value then return end
-        alpha=value
-        shade.imageColor=colour(0,0,0,value)
-    end
-    local function cancel()
-        if not remaining then return end
-        remaining,alpha,owner=nil,nil,nil
-        if shade.alive~=false then shade:SetVisible(false) end
-    end
-    local function start()
-        if not shade or shade.alive==false then
-            local paper=panel:GetChild('v25MapPaper')
-            local background=paper or panel:GetChild('mapGroup1')
-            shade=background and background:GetChild('mapReturnShade')
-            -- Start the V25 parchment near #3F3F3A over its dark room backdrop.
-            initialAlpha=paper and 144 or 64
-        end
-        if not shade or shade.alive==false then return false end
-        local ticket={}
-        owner,remaining=ticket,1
-        paint(initialAlpha)
-        if owner~=ticket then return false end
-        shade:SetVisible(true)
-        if not owner and shade.alive~=false then shade:SetVisible(false) end
-        return owner==ticket
-    end
-    local function update(dt)
-        if not remaining or dt<=0 then return end
-        -- DungeonMap fades toward 1 with fadeLerpSnap. Track its complement.
-        -- Limit unusually large frame deltas so the paper cannot flash to full.
-        remaining=remaining*(1-12*math.min(dt,1/30))
-        if remaining<.01 then cancel()
-        else paint(math.floor(initialAlpha*remaining+.5)) end
-    end
-    return start,update,cancel
-end
 local function child(control, name) return assert(control:GetChild(name), "missing map UI control " .. name) end
 -- Chapter metadata is presentation context, not permission to enter new content.
 -- Legacy Act 1 intentionally has no act/firstFloor/terminalFloor fields.
@@ -350,7 +310,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         return maxScroll(chapter)+bossLift()+MapLayout.viewport.top-Layout.viewport.top
     end
     local updateReturnReveal
-    self.startReturnReveal,updateReturnReveal,self.cancelReturnReveal=returnReveal(panel,colour)
+    self.startReturnReveal,updateReturnReveal,self.cancelReturnReveal=BossMap.returnReveal(panel,colour)
     local drag, released, pointerObserved, scrollAnimation
     local renderEpoch = 0
     local function mapShown() return not self.destroyed and (self.visible or root.visible == true) and root.alive ~= false end
@@ -378,6 +338,10 @@ function M.new(root, map, onChoose, clickEvent, options)
         end
     end
     local controlCache = {}
+    local edgePool, waitingForEdges
+    function self.bindEdgePool(_, pool)
+        edgePool = pool
+    end
     -- Reuse positive group lookups while binding the imported controls.
     local initialGroups = {}
     local function at(name)
@@ -509,6 +473,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         at("title").text, at("notice").text = "", "地图章节信息无效 · 请重新启程"
         at("notice"):SetVisible(true)
         for i = 1, Layout.maxNodes do if not active() then return end; at("node" .. i):SetVisible(false) end
+        if edgePool then edgePool:finish(active); return end
         for i = 1, Layout.maxEdges do if not active() then return end; at("edge" .. i):SetVisible(false) end
     end
     local function terminalNotice(chapter, current)
@@ -538,6 +503,30 @@ function M.new(root, map, onChoose, clickEvent, options)
         if not active() then return false end
         at('notice'):SetVisible(at('notice').text~=''); return active()
     end
+    local function edgeControl(slot,node,target,bossEdge,active)
+        if not edgePool then return at("edge" .. slot) end
+        -- Match the existing painters' early vertical rejection. Horizontal
+        -- clipping and all paint decisions remain in line()/BossMap.
+        local _,y1 = worldPosition(node)
+        local _,y2 = worldPosition(target,bossEdge and Layout.bossRoute.lift or 0)
+        local padding = bossEdge and 0 or math.abs(Theme.layout.map.emeraldIconY)
+        if y2+padding < Layout.viewport.bottom+self.scroll or y1-padding > Layout.viewport.top+self.scroll then return end
+        return edgePool:lease(slot,active)
+    end
+    local function paintMapEdge(edge,node,target,current,taken,fit,used,active)
+        local bossEdge = fit and target.type=='boss'
+        local control = edgeControl(edge,node,target,bossEdge,active)
+        if not control or not active() then return used end
+        local walked = taken[node.id .. ":" .. target.id]
+        local reachable = node.id == current.currentNodeId and target.available
+        local far = M.isFar(target.floor,current.floor)
+        if bossEdge then
+            return boss.paintRoute(control,node,target,M.pathWidth(walked,reachable),
+                routeInk(walked,reachable,far),used,self.scroll,worldPosition,active)
+        end
+        line(control,node,target,walked,reachable,far,current.currentNodeId,active)
+        return used
+    end
     local function paintMapEdges(current, nodes, taken, fit, active)
         local edge, used = 0, 0
         for _, node in ipairs(current.nodes) do for _, id in ipairs(node.nextIds) do
@@ -546,17 +535,12 @@ function M.new(root, map, onChoose, clickEvent, options)
             if target.roomKind ~= 'boss_treasure' then
                 edge = edge + 1
                 assert(edge <= Layout.maxEdges, "map UI edge capacity exceeded")
-                local control=at("edge" .. edge)
-                local walked,reachable=taken[node.id .. ":" .. id],node.id == current.currentNodeId and target.available
-                local far=M.isFar(target.floor,current.floor)
-                if fit and target.type=='boss' then
-                    used=boss.paintRoute(control,node,target,M.pathWidth(walked,reachable),
-                        routeInk(walked,reachable,far),used,self.scroll,worldPosition,active)
-                else line(control,node,target,walked,reachable,far,current.currentNodeId,active) end
+                used = paintMapEdge(edge,node,target,current,taken,fit,used,active)
             end
         end end
         if not active() then return false end
         boss.finishRoutes(used, active)
+        if edgePool then return edgePool:finish(active) end
         for i = edge + 1, Layout.maxEdges do if not active() then return false end; at("edge" .. i):SetVisible(false) end
         return active()
     end
@@ -639,12 +623,18 @@ function M.new(root, map, onChoose, clickEvent, options)
         for i = 1, Layout.maxNodes do if not paintMapRoom(i,current,name,fit,active) then return false end end
         boss.finishRooms(active); return active()
     end
+    local function beginEdgePaint(active)
+        waitingForEdges = edgePool and not edgePool:begin()
+        if waitingForEdges then self.slots, self.breathing, self.activeFx = {}, {}, {} end
+        return not waitingForEdges and active()
+    end
     function self.render(_)
         if not self.map then return false, "map_unbound" end
         if not mapShown() then return false, "map_hidden" end
         renderEpoch = renderEpoch + 1
         local epoch, ownerMap, wasVisible, wasRootVisible = renderEpoch, self.map, self.visible, root.visible == true
         local function active() return renderStill(epoch, ownerMap, wasVisible, wasRootVisible) end
+        if not beginEdgePaint(active) then return false, 'map_edges_retiring' end
         local chapter = chapterFor(self.map)
         if not chapter then hideInvalidChapter(active) return end
         local current, nodes, taken = mapView(self.map), {}, {}
@@ -692,13 +682,17 @@ function M.new(root, map, onChoose, clickEvent, options)
         end
         return visibilityChanged
     end
+    local function needsRepaint()
+        return waitingForEdges or not chapterFor(self.map)
+            or self.map ~= self.observedMap or not sameContext(self.map,self.observedContext)
+    end
     function self.update(_, dt)
         if not finite(dt) or dt < 0 then return false, "invalid_delta" end
         if not self.visible or root.alive == false then return true end
         local epoch, ownerMap = renderEpoch, self.map
         updateReturnReveal(dt)
         if not updateCurrent(epoch, ownerMap) then return true end
-        if not chapterFor(self.map) or self.map ~= self.observedMap or not sameContext(self.map,self.observedContext) then
+        if needsRepaint() then
             self:render(); return true
         end
         self.time = (self.time + dt) % Layout.breathSeconds
@@ -796,6 +790,9 @@ function M.new(root, map, onChoose, clickEvent, options)
             and self.map.floor==self.observedFloor and self.map.currentNodeId==self.observedNodeId
             and (portalBossFloor(self.map, self.chapter) ~= nil) == self.observedPortal
     end
+    local function retireHiddenEdges(epoch,ownerMap,visible,retainPage)
+        if edgePool and not visible and not retainPage and sameState(epoch,ownerMap) then edgePool:release() end
+    end
     function self.setVisible(_, visible, retainPage, retainPosition, renderByHost)
         assert(type(visible) == "boolean", "map visibility must be boolean")
         if self.destroyed then return false, "map_destroyed" end
@@ -807,6 +804,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         if self.destroyed or self.map ~= ownerMap or self.visible ~= visible then return end
         -- A modal suspends navigation but retains its already mounted backdrop.
         root:SetVisible(visible or retainPage==true)
+        retireHiddenEdges(epoch,ownerMap,visible,retainPage)
         if visible and sameState(epoch, ownerMap) and self.visible and not (retainPosition and atPaintedPosition()) then self:focusCurrent(false, renderByHost) end
     end
     function self.retireMap(_)
@@ -820,6 +818,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         renderEpoch = renderEpoch + 1
         self.destroyed, self.visible, self.navigationEnabled = true, false, false
         drag, released, scrollAnimation = nil, nil, nil
+        if edgePool then edgePool:abandon() end
     end
     function self.matchesEntryContext(_,context)
         local current = self.map
