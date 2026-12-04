@@ -51,6 +51,7 @@ local function roomTarget(key)
     if key:match('^treasureView/') then return 'treasure' end
     if key:match('^shopView/') then return 'shop' end
     if key:match('^pickerView/forgeGrid/card%d+$') then return 'match' end
+    if key~='pickerView/matchRetry' and key:match('^pickerView/') then return 'picker' end
 end
 
 function M.install(ctx)

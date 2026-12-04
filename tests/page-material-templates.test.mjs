@@ -48,7 +48,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const browserManifest = JSON.parse(read(browserQualityManifest));
   for (const path of paths) assert.deepEqual(children(mount(enabled.layout, path)), [], path.join('/'));
   assert.equal(disabled.templates.length, 16);
-  assert.equal(enabled.templates.length, 111);
+  assert.equal(enabled.templates.length, 112);
   const registrations = enabled.templates.map((part, i) => [part.name, i + 1]);
   const indices = Object.fromEntries(registrations);
   const occupied = registrations.map(([, index]) => index);
@@ -118,7 +118,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   }
   assert.equal(savedMapRooms,641);
   assert.deepEqual(Object.keys(binding.roomScenery).sort(), [
-    'AbyssNodeCampScene', 'AbyssNodeMatchBoardContent', 'AbyssNodeNeowFigure', 'AbyssNodeShopCloth', 'AbyssNodeShopRoom', 'AbyssNodeShopShelfContent',
+    'AbyssNodeCampScene', 'AbyssNodeMatchBoardContent', 'AbyssNodeNeowFigure', 'AbyssNodePickerContent', 'AbyssNodeShopCloth', 'AbyssNodeShopRoom', 'AbyssNodeShopShelfContent',
     'AbyssNodeTreasureClosed', 'AbyssNodeTreasureField', 'AbyssNodeTreasureOpen', 'AbyssNodeTreasurePaper',
     'AbyssTreasureRoomContent',
   ]);
@@ -171,6 +171,14 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
       .map(({name,kind,visible})=>[name,kind,visible]),[['border','image',false],['plate','image',false]]);
     assert.deepEqual(next.children.map(({name})=>name),['roundedButton','label']);
   }
+  const pickerPath=['nodePanel','pickerView'];
+  const picker=mount(enabled.layout,pickerPath);
+  const oldPicker=mount(disabled.layout,pickerPath);
+  const pickerTemplate=enabled.templates.find(row=>row.name==='AbyssNodePickerContent');
+  const movedIndexes=[4,5,7,8,9,10,11,12,13,14,15,16,19];
+  assert.deepEqual(pickerTemplate.children.map(row=>row.name),movedIndexes.map(i=>oldPicker.children[i].name));
+  assert.deepEqual(picker.children.map(row=>row.name),oldPicker.children.filter((_,i)=>!movedIndexes.includes(i)).map(row=>row.name));
+  assert.equal(binding.roomScenery.AbyssNodePickerContent.nodes,359);
   assert.equal(pageMaterialNames(enabled.templates).length,
     57 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),

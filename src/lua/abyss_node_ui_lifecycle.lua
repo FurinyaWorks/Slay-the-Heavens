@@ -23,6 +23,7 @@ local reasons = {
 local addedStaged={dead_adventurer=true,designer=true,face_trader=true,knowing_skull=true,nloth=true}
 local function stagedEvent(id)return addedStaged[id] or id=='match_game' or id=='neow' or id=='mysterious_sphere' or id=='mind_bloom' or id=='secret_portal' or Act2Events.ids[id]end
 local M = {}
+local roomMounts={'treasureMount','matchMount','shopMount','pickerMount'}
 
 -- Installs the lifecycle responsibility on one node UI instance.
 function M.install(ctx)
@@ -38,9 +39,8 @@ function M.install(ctx)
     function ctx.self:onEngineDestroy()
         if self.destroyed then return end
         self.destroyed,self.visible=true,false
-        if ctx.treasureMount then ctx.treasureMount:abandon() end
-        if ctx.matchMount then ctx.matchMount:abandon() end
-        if ctx.shopMount then ctx.shopMount:abandon();ctx.forgetShopShelf() end
+        for _,name in ipairs(roomMounts)do if ctx[name] then ctx[name]:abandon() end end
+        if ctx.shopMount then ctx.forgetShopShelf() end
         ctx.retireActions()
         ctx.retireFeedback()
         ctx.retireMatch()
@@ -81,10 +81,10 @@ function M.install(ctx)
         if not ctx.nativeAlive() then return end
         -- Resource/skin work may run behind the publication cover. Match clocks,
         -- input holds and room/merchant timelines start only after publication.
-        if ctx.treasureMount then ctx.treasureMount:service(dt) end
-        if not ctx.nativeAlive() then return end
-        if ctx.matchMount then ctx.matchMount:service(dt) end
-        if ctx.nativeAlive() and ctx.shopMount then ctx.shopMount:service(dt) end
+        for _,name in ipairs(roomMounts)do
+            if not ctx.nativeAlive() then return end
+            if ctx[name] then ctx[name]:service(dt) end
+        end
         if not ctx.nativeAlive() then return end
         if ctx.roomProjectionPending and not ctx.roomProjectionPending:pending() and self.visible then self:render() end
         if not ctx.nativeAlive() then return end
@@ -143,6 +143,7 @@ function M.install(ctx)
             ctx.syncTreasureMount(false)
             ctx.syncMatchMount(false,true)
             ctx.syncShopMount(false)
+            ctx.syncPickerMount(false)
             ctx.roomProjectionPending=nil
         end
         return ctx.nativeAlive()

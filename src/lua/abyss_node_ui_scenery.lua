@@ -10,6 +10,11 @@ local specs={
 local treasureName='AbyssTreasureRoomContent'
 local matchName='AbyssNodeMatchBoardContent'
 local shopName='AbyssNodeShopShelfContent'
+local pickerName='AbyssNodePickerContent'
+local pickerRoles={'previous','next','card1','card2','card3','card4','card5','card6','before','after','target','arrow','empty'}
+local pickerOrder={4,5,7,8,9,10,11,12,13,14,15,16,19}
+local pickerFixed={forgeShade=true,forgeFit=true,forgeScroll=true,forgePrompt=true,page=true,
+    label=true,hint=true,forgeGrid=true,matchRetry=true}
 local matchRoles={}
 for i=1,12 do matchRoles[i]='card'..i end
 local shopRoles={'previous','next','page'}
@@ -32,6 +37,7 @@ end
 local function same(a,b) return a and b and (a==b or a.id~=nil and a.id==b.id) end
 
 local function roomContent(shell,port,binding,roles,fixedRole,artSpecs,offset)
+    local fixed=type(fixedRole)=='string' and {[fixedRole]=true} or fixedRole
     local owner={}
     local roots,scenes={},{}
     local awaitingHolder
@@ -50,7 +56,7 @@ local function roomContent(shell,port,binding,roles,fixedRole,artSpecs,offset)
         local ok,children=pcall(function()return host:GetChildren()end)
         if ok then
             for _,root in ipairs(children)do
-                if not preserve or root.name~=preserve then track(ledger,root) end
+                if not preserve or not preserve[root.name] then track(ledger,root) end
             end
         end
         return ok
@@ -94,7 +100,7 @@ local function roomContent(shell,port,binding,roles,fixedRole,artSpecs,offset)
                 cleared=retireScene(scene) and cleared
             end
             if not cleared or abandoned then return false end
-            local captured=capture(shell,roots,fixedRole)
+            local captured=capture(shell,roots,fixed)
             return drop(roots) and captured
         end)
         busy=false
@@ -137,7 +143,7 @@ local function roomContent(shell,port,binding,roles,fixedRole,artSpecs,offset)
             if math.abs(control[property]-value)>.001 then control[property]=value;building() end
             assert(math.abs(control[property]-value)<=.001,'room transform rejected '..property)
         end
-        local order=index-1+(offset or 0)
+        local order=type(offset)=='table' and offset[index] or index-1+(offset or 0)
         local moved=control:SetSiblingIndex(order)
         building()
         assert(moved and control:GetSiblingIndex()==order,'room content order rejected')
@@ -238,6 +244,12 @@ function M.new(root,port)
         local room=assert(root:GetChild('shopView'))
         assert(not room:GetChild('card1'),'shop shelf already present before mount')
         scenery.shop=roomContent(room,port,shop,shopRoles,'v25ShopCloth',nil,1)
+    end
+    local picker=port.templates[pickerName]
+    if picker then
+        local room=assert(root:GetChild('pickerView'))
+        assert(not room:GetChild('card1'),'picker roles already present before mount')
+        scenery.picker=roomContent(room,port,picker,pickerRoles,pickerFixed,nil,pickerOrder)
     end
     for i,spec in ipairs(specs)do
         local tpl=(not treasure or i<5) and port.templates[spec[1]]

@@ -88,8 +88,8 @@ local function installMaterials(ctx)
             local ok,scenery=pcall(ports.nodeRoomScenery,ctx.root)
             if ok then
                 ctx.scenery=scenery
-                ctx.treasureMount,ctx.matchMount,ctx.shopMount=scenery.treasure,scenery.match,scenery.shop
-            elseif ctx.treasureDeferred or ctx.matchDeferred or ctx.shopDeferred then error(scenery,0) end
+                ctx.treasureMount,ctx.matchMount,ctx.shopMount,ctx.pickerMount=scenery.treasure,scenery.match,scenery.shop,scenery.picker
+            elseif ctx.treasureDeferred or ctx.matchDeferred or ctx.shopDeferred or ctx.pickerDeferred then error(scenery,0) end
         end
     end
 end
@@ -101,7 +101,7 @@ local function roomMount(ctx,name,deferred,beforeRelease)
         if not mount then return not wanted or not deferred end
         if not wanted then
             if bound then
-                beforeRelease(preserve)
+                if beforeRelease then beforeRelease(preserve) end
                 ctx.retireRoomTargets(name)
                 bound=false
             end
@@ -173,10 +173,12 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
     ctx.treasureDeferred=not ctx.child('treasureView'):GetChild('chest')
     ctx.matchDeferred=not ctx.child('pickerView'):GetChild('forgeGrid'):GetChild('card1')
     ctx.shopDeferred=Theme.qualityMaterials and not ctx.child('shopView'):GetChild('card1')
+    ctx.pickerDeferred=Theme.qualityMaterials and not ctx.child('pickerView'):GetChild('card1')
     installMaterials(ctx)
     ctx.syncTreasureMount=roomMount(ctx,'treasure',ctx.treasureDeferred,function()ctx.roomMotion:cancel()end)
     ctx.syncMatchMount=roomMount(ctx,'match',ctx.matchDeferred,function(preserve)ctx.resetMatch(preserve)end)
     ctx.syncShopMount=roomMount(ctx,'shop',ctx.shopDeferred,function()ctx.retireShopShelf()end)
+    ctx.syncPickerMount=roomMount(ctx,'picker',ctx.pickerDeferred)
     require("abyss_node_ui_feedback").install(ctx)
 
     require("abyss_node_ui_faces").install(ctx)
@@ -280,9 +282,19 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         if not matchBoard then ctx.resetMatch() end
     end
 
-    local mounts={treasureView=ctx.syncTreasureMount,matchBoard=ctx.syncMatchMount,shopView=ctx.syncShopMount}
+    local mounts={treasureView=ctx.syncTreasureMount,matchBoard=ctx.syncMatchMount,shopView=ctx.syncShopMount,pickerView=ctx.syncPickerMount}
     local function syncRoomContent(screen,matchBoard)
         local desired=matchBoard and 'matchBoard' or screen
+        -- Both decks use the picker shell, so never publish one while native
+        -- controls from the other still own an unacknowledged attachment.
+        if desired=='matchBoard' and not ctx.syncPickerMount(false) then
+            ctx.roomProjectionPending=ctx.pickerMount
+            return false
+        end
+        if desired=='pickerView' and not ctx.syncMatchMount(false) then
+            ctx.roomProjectionPending=ctx.matchMount
+            return false
+        end
         -- Old room roots are hidden before mounting a new projection. Their
         -- native acknowledgement may arrive after the new result is visible.
         for scope,mount in pairs(mounts)do if scope~=desired then mount(false) end end
@@ -445,6 +457,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         ctx.syncTreasureMount(false)
         ctx.syncMatchMount(false)
         ctx.syncShopMount(false)
+        ctx.syncPickerMount(false)
         ctx.campUI:hide()
         ctx.clearUnusedNativeArt(previousArt)
         ctx.syncScenery()

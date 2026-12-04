@@ -320,7 +320,9 @@ const nodeScenery = [
 const treasureContent = 'AbyssTreasureRoomContent';
 const matchContent = 'AbyssNodeMatchBoardContent';
 const shopContent = 'AbyssNodeShopShelfContent';
-export const nodeRoomSceneryNames = [...nodeScenery.map(([name]) => name), treasureContent, matchContent, shopContent];
+const pickerContent = 'AbyssNodePickerContent';
+const fixedPicker = new Set(['forgeShade','forgeFit','forgeScroll','forgePrompt','page','label','hint','forgeGrid','matchRetry']);
+export const nodeRoomSceneryNames = [...nodeScenery.map(([name]) => name), treasureContent, matchContent, shopContent, pickerContent];
 
 export function prepareNodeRoomScenery(layout, templates) {
   const child = (node, name) => (node.controls ?? node.children).find(item => item.name === name);
@@ -354,7 +356,8 @@ export function prepareNodeRoomScenery(layout, templates) {
   templates.push({name:treasureContent,kind:'container',position:[0,0],size:[...treasure.size],
     children:treasure.children.slice(0,-1)});
   treasure.children = [details];
-  const match = child(child(panel,'pickerView'),'forgeGrid');
+  const picker = child(panel,'pickerView');
+  const match = child(picker,'forgeGrid');
   if (match.children.length !== 12 || templates.some(template => template.name === matchContent))
     throw Error('Invalid native Match board shell');
   templates.push({name:matchContent,kind:'container',position:[0,0],size:[...match.size],children:match.children});
@@ -364,4 +367,9 @@ export function prepareNodeRoomScenery(layout, templates) {
       templates.some(template => template.name === shopContent)) throw Error('Invalid native shop shelf shell');
   templates.push({name:shopContent,kind:'container',position:[0,0],size:[...shop.size],children:shop.children.slice(1)});
   shop.children = shop.children.slice(0,1);
+  if (picker.children.length !== 22 || templates.some(template => template.name === pickerContent))
+    throw Error('Invalid native picker shell');
+  templates.push({name:pickerContent,kind:'container',position:[0,0],size:[...picker.size],
+    children:picker.children.filter(control=>!fixedPicker.has(control.name))});
+  picker.children = picker.children.filter(control=>fixedPicker.has(control.name));
 }
