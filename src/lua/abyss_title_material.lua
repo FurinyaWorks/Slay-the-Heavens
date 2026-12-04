@@ -44,7 +44,7 @@ function M.new(stage,binding,instantiate,destroy,isAbandoned)
             check()
         end
         assert(clean,'native title cleanup failed readback')
-        for _,job in ipairs(jobs)do job.pending=nil end
+        for _,job in ipairs(jobs)do job.pending,job.awaitingParent=nil,nil end
         owner.cursor,owner.pending=0,nil
     end
     local function retire()
@@ -72,6 +72,11 @@ function M.new(stage,binding,instantiate,destroy,isAbandoned)
         local alive=root.alive
         check()
         assert(alive~=false,'retired title batch')
+        if job.awaitingParent then
+            local mounted=slot.mount:GetChildren()
+            check()
+            if #mounted<#slot.roots then return false end
+        end
         local nodes=count(root,check)
         assert(nodes==part.nodes or slot.waitForChildren and nodes<part.nodes,'incomplete title batch')
         local children=slot.mount:GetChildren()
@@ -80,10 +85,13 @@ function M.new(stage,binding,instantiate,destroy,isAbandoned)
         check()
         if slot.waitForChildren and (#children<#slot.roots or attached and nodes<part.nodes) then
             job.pending,owner.pending=root,true
+            -- Recheck descendants only once a complete, detached root might be
+            -- publishable. Attachment still needs a fresh check after that scan.
+            job.awaitingParent=nodes==part.nodes and #children<#slot.roots
             return false
         end
         assert(attached,'title batch parent mismatch')
-        job.pending,owner.pending=nil,nil
+        job.pending,job.awaitingParent,owner.pending=nil,nil,nil
         return true
     end
     local function prepare(ticket)

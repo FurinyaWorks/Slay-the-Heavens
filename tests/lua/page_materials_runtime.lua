@@ -46,6 +46,76 @@ function cases.title()
     assert(view.disabled and #mount.children==0 and not mount.visible)
 end
 
+function cases.delayedParent()
+    local names={'vertical','horizontal','corner-1_-1','corner-1_1','corner1_-1','corner1_1'}
+    local function setup()
+        local stage=add(nil,'stage')
+        local mount=add(stage,'paint')
+        local art,owner,reads,creates,releases=nil,nil,0,0,0
+        local beforeScan
+        local function watched(node)
+            function node:GetChildren()
+                reads=reads+1
+                if self==art and beforeScan then beforeScan() end
+                return self.children
+            end
+            return node
+        end
+        local function allocate(_,parent,name)
+            creates=creates+1
+            art=watched(add(nil,name))
+            art.parent=parent
+            for _,layer in ipairs({'rim','cloth'})do
+                local group=watched(add(art,layer))
+                for _,piece in ipairs(names)do watched(add(group,piece))end
+            end
+            return art
+        end
+        local function release(node)
+            releases=releases+1
+            return destroy(node)
+        end
+        owner=title.new(stage,{groups={{path={'paint'},waitForChildren=true,
+            parts={{templateIndex=1,nodes=15,name='roundedButton'}}}}},allocate,release)
+        owner:request(true)
+        owner:step()
+        local ready,_,_,pending=owner:ready()
+        assert(not ready and pending and reads==15 and not mount.visible)
+        return owner,mount,art,function()return reads,creates,releases end,
+            function(action)beforeScan=action end
+    end
+
+    local owner,mount,art,counters=setup()
+    for _=1,3 do owner:step()end
+    local reads,creates,releases=counters()
+    assert(reads==15 and creates==1 and releases==0 and not mount.visible)
+    mount.children[1]=art
+    owner:step()
+    assert(owner:ready() and mount.visible and counters()==30)
+    assert(owner:release() and not art.alive)
+
+    owner,mount,art,counters=setup()
+    add(art.children[1].children[1],'unexpected nested control')
+    mount.children[1]=art
+    owner:step()
+    reads,creates,releases=counters()
+    assert(not owner:ready() and not mount.visible and not art.alive and releases==1)
+
+    local intercept
+    owner,mount,art,counters,intercept=setup()
+    mount.children[1]=art
+    intercept(function() mount.children[1]=nil end)
+    owner:step()
+    assert(not owner:ready() and not mount.visible and art.alive and counters()==30)
+    assert(owner:release() and not art.alive)
+
+    owner,mount,art,counters=setup()
+    function mount:GetChildren() owner:abandon();return self.children end
+    owner:step()
+    reads,creates,releases=counters()
+    assert(reads==15 and releases==0 and art.alive)
+end
+
 function cases.scenery()
     local root=add(nil,'nodePanel')
     local specs={
