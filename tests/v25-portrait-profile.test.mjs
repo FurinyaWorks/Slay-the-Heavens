@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {gameLayout} from '../scripts/game-ui-layout.mjs';
 import {withViewport} from '../scripts/viewport-layout.mjs';
 import {nativeTheme} from '../scripts/native-ui-theme.mjs';
-import {attachOfficialPortraits} from '../scripts/official-portraits.mjs';
+import {attachOfficialPortraits,ineffaBattleNative,ineffaSelectionForeground} from '../scripts/official-portraits.mjs';
 import {toLua} from '../scripts/build-lua-data.mjs';
 import {withPortraitVm} from './helpers/portrait-runtime-vm.mjs';
 import {officialAssetsTheme} from '../scripts/official-assets-layout.mjs';
@@ -252,6 +252,95 @@ visible(nil);assert(LiveCount()==0 and not hosts.ironclad.active)
 os.clock=previousClock
 `,{runtimeV2:true,officialAssets:true});
 });
+
+for (const character of ['ironclad','defect']) {
+ test(`production ${character} battle waits for selection destruction readback`,()=>{
+  withPortraitVm(`
+Theme.qualityMaterials=true
+local character='${character}'
+local panel=stage.children.characterPanel
+panel.children.lumineSelectionBackground=tree()
+panel.children.ineffaSelectionForeground=tree()
+local host=character=='ironclad' and panel.children.lumineSelectionBackground or panel.children.ineffaSelectionForeground
+local note=tree();note.text=''
+panel.children.details=tree({portraitNote=note})
+traveler:SetVisible(false)
+${character==='defect'?`Asset.selectionVariants=${toLua([{id:'defect',host:'ineffaSelectionForeground',drawing:ineffaSelectionForeground()}])}
+Asset.battleVariants=${toLua([{id:'defect',drawing:ineffaBattleNative()}])}`:''}
+os.clock=function()return 0 end
+local portraits=Portraits.new(stage,nil,{selectionAvatar=true,battlePortrait=true})
+assert(portraits:sync('menu',true,false,character))
+for _=1,200 do
+ portraits:tick(1/60)
+ if portraits:status().selection.shown then break end
+end
+local expected=character=='ironclad' and 1628 or 1141
+assert(host.visible and LiveCount()==expected)
+local nativeDestroy=game.DestroyClientUIControl
+local delayed=controls[#controls]
+local attempts,allow=0,false
+local throws=true
+game.DestroyClientUIControl=function(c)
+ if c==delayed and not allow then
+  attempts=attempts+1
+  if character=='defect' then return false end
+  local meta=getmetatable(c)
+  local index=meta.__index
+  meta.__index=function(self,key)
+   if key=='alive' and throws then error('stale native wrapper') end
+   return index[key]
+  end
+  rawset(c,'alive',nil)
+  return true
+ end
+ return nativeDestroy(c)
+end
+local function battlePending()
+ local ready,reason=portraits:readyForPage('battle',false,character,'battlePanel')
+ assert(not ready and not reason and portraits:status().battle.owned==0)
+ local live=0
+ for _,control in ipairs(controls) do
+  if control==delayed or control.alive then live=live+1 end
+ end
+ assert(not host.visible and live==3)
+end
+assert(not portraits:sync('battle',false,false,character,false,character))
+battlePending()
+portraits:tick(.26)
+battlePending()
+if character=='ironclad' then
+ assert(attempts==1,'an acknowledged destroy was reissued after a throwing read')
+ throws=false
+ assert(delayed.alive==nil)
+ portraits:tick(.26)
+ battlePending()
+ assert(attempts==1,'an unknown readback was treated as live allocation eligibility')
+ rawset(delayed,'alive',false)
+ portraits:tick(.26)
+else
+ assert(attempts==2,'a rejected destroy was not retried')
+ assert(portraits:sync('menu',false,false,nil))
+ portraits:tick(.26)
+ battlePending()
+ assert(portraits:sync('menu',true,false,character))
+ portraits:tick(.26)
+ battlePending()
+ allow=true
+ for _=1,200 do portraits:tick(1/60);if portraits:status().selection.shown then break end end
+ assert(host.visible and LiveCount()==expected)
+ assert(portraits:sync('battle',false,false,character,false,character))
+end
+for _=1,200 do
+ portraits:tick(1/60)
+ if portraits:readyForPage('battle',false,character,'battlePanel') then break end
+end
+assert(portraits:readyForPage('battle',false,character,'battlePanel'))
+local expectedBattle=character=='ironclad' and 473 or 509
+assert(LiveCount()==expectedBattle and LiveCount()==portraits:status().battle.owned and not host.visible)
+assert(portraits:release() and LiveCount()==0)
+`,{runtimeV2:true,officialAssets:true});
+ });
+}
 
 test('a native setter can refresh the same cold selection before its first artwork publication',()=>{
  withPortraitVm(`

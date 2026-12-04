@@ -363,6 +363,7 @@
     "abyss_card_flow": "ui",
     "abyss_card_art_runtime": "ui",
     "abyss_traveler_portraits": "platform",
+    "abyss_selection_portrait_lifecycle": "platform",
     "abyss_lumine_idle": "ui",
     "abyss_traveler_portrait_assets": "ui",
     "abyss_ready_card_binding": "ui",

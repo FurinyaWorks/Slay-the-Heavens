@@ -48,7 +48,9 @@ test('launch dual-class 3-act slimming reduces packed Lua and refined monster te
   const losslessRefined = packBundle(refinedDir, 'lossless-lua-v2');
 
   assert.equal(nativeScriptStorageProfile, 'competition-lua-v4');
-  assert.equal(v4Refined.scripts.length, 390);
+  assert.equal(v4Refined.scripts.length, 391);
+  assert(v4Refined.packed.has('abyss_selection_portrait_lifecycle'));
+  assert(!launchStubbedModules.includes('abyss_selection_portrait_lifecycle'));
   // Same-profile savings: v3 -> v4 module stubs + AST pruning (>280KB) + lowCostArt.enemy theme trim (~37KB) = >315KB total
   const luaSavedStubAndPrune = v3Refined.packedBytes - v4Refined.packedBytes;
   const themeEnemyArtSaved = Buffer.byteLength(v3Legacy.packed.get('abyss_theme')) - Buffer.byteLength(v4Refined.packed.get('abyss_theme'));
