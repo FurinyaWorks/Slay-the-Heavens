@@ -101,7 +101,23 @@ test('native quality candidates keep one exact selection lane per released role'
         assert.deepEqual(lanes, children(oldLanes).slice(0, lanesForRoles.length));
         assert.equal((8 - lanesForRoles.length) * count(lanes[0]), ineffaCharacter ? 672 : 784);
         oldLanes.children = oldLanes.children.slice(0, lanesForRoles.length);
-        assert.equal(count(oldPage) - count(page), ineffaCharacter ? 134 : 151);
+        assert.equal(count(oldPage) - count(page), ineffaCharacter ? 162 : 167);
+        const transparentHits = [[page, oldPage, 'traveler', ['border', 'plate', 'well', 'bust', 'label']]];
+        if (ineffaCharacter) {
+          transparentHits.push([child(page, 'elements'), child(oldPage, 'elements'), 'element3', ['border', 'plate', 'label']]);
+        }
+        for (const [parent, oldParent, name, oldParts] of transparentHits) {
+          const hit = child(child(parent, name), 'hit');
+          const original = child(child(oldParent, name), 'hit');
+          assert.equal(hit.enabled, undefined);
+          assert.deepEqual(Object.values(hit.states), children(hit).map(state => state.name));
+          for (const state of children(original)) {
+            assert.deepEqual(children(state).map(part => part.name), oldParts);
+            assert.ok(children(state).every(part => part.visible === false));
+            state.children = children(state).filter(part => part.name === 'bust');
+          }
+          assert.deepEqual(hit, original);
+        }
         const hiddenButtons = ['character1', 'character2', 'character3', 'character4', 'element2', 'element4'];
         if (!ineffaCharacter) hiddenButtons.push('element3');
         for (const name of hiddenButtons) {
