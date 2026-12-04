@@ -141,6 +141,16 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   assert.equal(binding.roomScenery.AbyssTreasureRoomContent.nodes,409);
   assert.deepEqual(binding.choice.map(({role,groups})=>[role,groups.length]),[['confirm',4],['potion',8]]);
   assert.equal(new Set(binding.choice.flatMap(({groups})=>groups.map(g=>g.parts[0].templateIndex))).size,8);
+  const previewPath=['nodePanel','eventView','previewCard'];
+  const untrimmedPreview=mount(disabled.layout,previewPath), trimmedPreview=mount(enabled.layout,previewPath);
+  const previewChildren=trimmedPreview.children.map(({name})=>name);
+  for(const name of ['name','type','cost','description','art_attack','art_skill','art_power','stsReferenceChrome'])
+    assert.ok(previewChildren.includes(name),name);
+  for(const name of ['nativePlayableRim','shadow','nativeCardBody','artWell','roleRing'])
+    assert.ok(!previewChildren.includes(name),name);
+  assert.deepEqual(mount(enabled.layout,[...previewPath,'blockedPill']).children,[]);
+  assert.deepEqual(mount(enabled.layout,[...previewPath,'skin']).children.map(({name})=>name),['attack','skill','power']);
+  assert.ok(count(untrimmedPreview)>count(trimmedPreview));
   const matchPath=['nodePanel','pickerView','forgeGrid'];
   const match=mount(enabled.layout,matchPath);
   const matchTemplate=enabled.templates.find(row=>row.name==='AbyssNodeMatchBoardContent');
