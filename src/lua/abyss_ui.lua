@@ -21,8 +21,11 @@ local function releaseMaterials()
     local map = materials.mapEdgePool
     local ok, released = true, true
     if map then ok, released = pcall(map.release,map) end
+    local chapter=materials.chapterMaterial
+    local chapterOk, chapterReleased=true,true
+    if chapter then chapterOk,chapterReleased=pcall(chapter.release,chapter) end
     local other = require('abyss_game_ui_lifecycle').releasePageMaterials(materials)
-    return ok and released and other
+    return ok and released and chapterOk and chapterReleased and other
 end
 local function failed(phase, reason)
     -- The independent server music graph survives a disabled Lua UI. Retire
@@ -138,6 +141,11 @@ local function portraitReady(intent)
     return portraits:readyForPage(intent.mode,intent.characterOpen,intent.character,intent.page)
 end
 local function backgroundReady(page)
+    local chapter=materials and materials.chapterMaterial
+    if page=='battlePanel' and chapter then
+        local ready,reason,cursor=chapter:ready()
+        return ready,reason,'chapter:'..tostring(cursor)
+    end
     if not background or page~='menuPanel' then return true end
     local state=background:status()
     if state.phase=='failed' then return false,state.reason end
@@ -206,6 +214,10 @@ local function mountPageMaterials(stage,theme,instantiate,destroy)
     local create=componentBridge and componentBridge.instantiateBusiness or instantiate
     materials={}
     materials.titleMaterial=require('abyss_title_material').new(stage,binding,create,destroy)
+    if binding.chapterScene then
+        materials.chapterMaterial=require('abyss_title_material').new(stage,{groups={binding.chapterScene}},create,destroy)
+        materials.chapterMaterial.parts=binding.chapterScene.parts
+    end
     materials.powerTipMaterial=require('abyss_power_tip_material').new(stage,binding.powerTip,create,destroy)
     materials.relicShapes=require('abyss_relic_shapes').new(binding.relicShape,create,destroy)
     materials.rewardMaterial=require('abyss_reward_material').new(stage,binding.rewardBag,create,destroy,materials.relicShapes)

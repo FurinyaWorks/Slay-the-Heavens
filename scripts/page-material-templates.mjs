@@ -46,7 +46,23 @@ export const powerTipTemplate='AbyssBattlePowerTip';
 export const rewardBagTemplate='AbyssRewardGoldBag';
 const mapEdgeTemplate='AbyssMapEdge';
 const mapEdgeGroupSizes=[36,50,40];
+const chapterScenePrefix='AbyssChapterSceneBatch';
+const chapterScenePath=['battlePanel','chapterBattleScene'];
 export const rewardStates=['normal','hover','pressed','disabled'];
+
+export function prepareChapterMaterials(layout,templates){
+  const mount=chapterScenePath.reduce(child,child(layout,'stage'));
+  const batches=mount.children;
+  if(batches.length!==5)throw Error('Unexpected chapter scene batch count');
+  for(const [i,batch] of batches.entries()){
+    if(batch.name!=='paintBatch'+(i+1)||batch.kind!=='container'||count(batch)>61)
+      throw Error('Unexpected chapter scene paint batch '+(i+1));
+    checkVisual(batch);
+    templates.push({...batch,name:chapterScenePrefix+(i+1)});
+  }
+  mount.children=[];
+  mount.visible=false;
+}
 
 export function prepareMapEdges(layout,templates){
   const map=child(child(layout,'stage'),'mapPanel');
@@ -119,7 +135,8 @@ export function prepareRelicShapes(layout,templates){
   templates.push(shape);
 }
 export function pageMaterialNames(templates){
-  return [...titleMaterialNames(templates),...templates.filter(t=>[relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,mapRoomTemplate,...nodeRoomSceneryNames].includes(t.name)).map(t=>t.name)];
+  return [...titleMaterialNames(templates),...templates.filter(t=>t.name.startsWith(chapterScenePrefix)||
+    [relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,mapRoomTemplate,...nodeRoomSceneryNames].includes(t.name)).map(t=>t.name)];
 }
 export function bindPageMaterials(indices,occupied,templates){
   function part(name){
@@ -128,7 +145,9 @@ export function bindPageMaterials(indices,occupied,templates){
       occupied.filter(id=>id===templateIndex).length!==1)throw Error('Invalid native page material binding '+name);
     return {name,templateIndex,nodes:count(template)};
   }
+  const chapter=templates.filter(t=>t.name.startsWith(chapterScenePrefix));
   return {groups:bindTitleMaterials(indices,occupied,templates),rewardBag:part(rewardBagTemplate),powerTip:part(powerTipTemplate),relicShape:part(relicShapeTemplate),
+    ...(chapter.length?{chapterScene:{path:chapterScenePath,parts:Array.from({length:5},(_,i)=>part(chapterScenePrefix+(i+1)))}}:{}),
     ...(templates.some(t=>t.name===mapEdgeTemplate)?{mapEdge:{...part(mapEdgeTemplate),groupSizes:mapEdgeGroupSizes,
       ...(templates.some(t=>t.name===mapRoomTemplate)?{room:{...part(mapRoomTemplate),groupSizes:mapRoomGroupSizes,firstGroup:3,hostName:'roomPool'}}:{}),
     }}:{}),
