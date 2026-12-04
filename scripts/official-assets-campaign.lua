@@ -86,6 +86,62 @@ end
 local function click(key)
  action('battle:'..key,function()return F.click(root,'battlePanel',key)end)
 end
+local function clickNode(key)
+ action('node:'..key,function()return assert(F.click(root,'nodePanel',key),key)end)
+ h.nodeUI:update(2)
+end
+local function selectLibraryOffer()
+ local nodePanel=root:GetChild('nodePanel')
+ local picker=nodePanel:GetChild('pickerView')
+ assert(nodePanel.visible and picker.visible,'library picker is hidden')
+ local function visiblePage()
+  local pageLabel=picker:GetChild('page')
+  assert(pageLabel.visible,'library page indicator is hidden')
+  local page,count=pageLabel.text:match('第 (%d+)/(%d+) 页')
+  assert(page and count,'invalid library page indicator')
+  return tonumber(page),tonumber(count)
+ end
+ local function visibleCard(slot)
+  local card=picker:GetChild('card'..slot)
+  local title=card:GetChild('name')
+  if not card.visible or not title.visible then return end
+  local name=title.text:gsub('<color=#%x+>＋%d*</color>$','')
+  local id
+  for _,definition in ipairs(run.data.cards.cards)do
+   local display=F.Presentation[definition.id]
+   if (display and display.name or definition.name or definition.id)==name then
+    assert(not id,'ambiguous visible library card '..name)
+    id=definition.id
+   end
+  end
+  return assert(id,'unknown visible library card '..name),title.text
+ end
+ local page,count=visiblePage()
+ assert(page==1,'library picker did not open on page one')
+ local best
+ for expected=1,count do
+  assert(page==expected,'library page did not advance')
+  for slot=1,#F.Theme.layout.nativeNode.picker.columns do
+   local id,title=visibleCard(slot)
+   if id then
+    local score=Policy.scoreCard(run,id)
+    if not best or score>best.score then best={page=page,slot=slot,id=id,title=title,score=score}end
+   end
+  end
+  if page<count then clickNode('pickerView/next');page=visiblePage()end
+ end
+ assert(best,'library picker has no visible offers')
+ while page>best.page do
+  clickNode('pickerView/previous')
+  local previous=visiblePage()
+  assert(previous==page-1,'library page did not go back')
+  page=previous
+ end
+ local id,title=visibleCard(best.slot)
+ assert(id==best.id and title==best.title,'visible library card changed before selection')
+ clickNode('pickerView/card'..best.slot)
+ clickNode('confirm')
+end
 local function selectUID(uid)
  local n=h.nodeUI;local upgrade=n.picker=='upgrade';local forge=upgrade and n.view.node.type=='camp'
  local rows=upgrade and n.upgradeRows or n.removeRows
@@ -165,9 +221,15 @@ while run.phase~='defeat' and run.phase~='victory' and actions<2400 do
    if flow.event.id=='back_to_basics'and flow.event.stage=='intro'then selected,index=options[2],2 end
    if flow.event.id=='neow'then index=flow.event.stage=='neow_blessing'and 2 or 1;selected=options[index]end
    if not selected then for i,o in ipairs(options)do if o.enabled~=false and not o.disabled then selected,index=o,i;break end end end
-   assert(selected,'no event option');local uid=EventCards.uid(run,map,selected,Policy.scoreCard)
-   press('eventView/option'..index)
-   if h.nodeUI.mode=='picker'then assert(uid,'event picker needs UID');selectUID(uid)end
+   assert(selected,'no event option')
+   if flow.event.id=='the_library' then
+    clickNode('eventView/option'..index)
+    if run.nodeFlow.event.stage=='choose_offer' then selectLibraryOffer()end
+   else
+    local uid=EventCards.uid(run,map,selected,Policy.scoreCard)
+    press('eventView/option'..index)
+    if h.nodeUI.mode=='picker'then assert(uid,'event picker needs UID');selectUID(uid)end
+   end
   elseif flow.type=='treasure' then
    if not h.nodeUI.opened then press('treasureView/chest')
    elseif flow.roomKind=='boss_treasure' then
