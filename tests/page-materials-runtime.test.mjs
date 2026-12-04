@@ -13,6 +13,7 @@ import {runLua} from '../scripts/test-lua.mjs';
 
 const cases = {
   title: 'title publication, page switching and engine teardown dispatch',
+  delayedParent: 'complete delayed material waits without repeated descendant reads and validates again on attachment',
   scenery: 'room scenery retires the departing page before mounting the next',
   cards: 'node cards reuse, replace and recycle the correct native roots',
   nodeTeardown: 'node teardown isolates failed live roots while regular page retirement stays strict',
