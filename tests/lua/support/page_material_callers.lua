@@ -13,7 +13,8 @@ local reparent,registerOrder,detach = dofile('tests/lua/support/treasure_room_na
 local pending,stageFailure,allocations = {},nil,0
 local roomOrder,roomDestroys,matchAllocations=nil,0,0
 local deferHolder
-local shopAllocations,pickerAllocations=0,0
+local shopAllocations,pickerAllocations,eventArtAllocations=0,0,0
+local deferEventChildren,eventChildren
 
 local function materializeFill(control)
     if control.kind=='image' then
@@ -45,6 +46,11 @@ local function create(_, mount, name)
         reparent(root,F.Templates[name])
     end
     if name=='AbyssNodeEventArtContent' then
+        eventArtAllocations=eventArtAllocations+1
+        if deferEventChildren then
+            eventChildren,root.children=root.children,{}
+            deferEventChildren=false
+        end
         mount.children['material'..serial]=nil
         mount.children[name]=root
     end
@@ -447,6 +453,8 @@ end
 do
     local H=dofile('tests/helpers/act2_event_ui.lua')
     local run,map=H.fixture('nest')
+    deferEventChildren=true
+    local previousAllocations=eventArtAllocations
     local quality=CardQuality.new(stage(),create,destroy,{tiers=cardParts},nil,'B')
     local ui,get,shown,click=H.setup(run,map,{nodeCardMaterials=quality.nodeCardMaterials,imageFillRight='right',
         nodeRoomScenery=function(root)
@@ -457,6 +465,12 @@ do
     local pool=get('eventView/artArt')
     local icon=get('eventView/art')
     local canvas=assert(pool:GetChild('AbyssNodeEventArtContent'))
+    assert(#canvas:GetChildren()==0 and not ui:presentationReady() and not art.ownsPortrait(icon))
+    ui:prepare(.1)
+    assert(eventArtAllocations==previousAllocations+1 and not ui:presentationReady())
+    canvas.children,eventChildren=assert(eventChildren),nil
+    ui:prepare(.15)
+    assert(ui:presentationReady() and eventArtAllocations==previousAllocations+1)
     assert(#pool:GetChildren()==1 and #canvas:GetChildren()==60 and art.ownsPortrait(icon))
     for i,shape in ipairs(F.Theme.lowCostArt.event.assets.nest.shapes)do
         local drawn=canvas:GetChild('shape'..(i-1))
@@ -472,11 +486,31 @@ do
     assert(not chrome.alive)
     ui:setVisible(false,true)
     assert(canvas.alive and pool:GetChild('AbyssNodeEventArtContent')==canvas)
+    local native=getmetatable(canvas)
+    local unknown='throw'
+    setmetatable(canvas,{
+        __newindex=native.__newindex,
+        __index=function(control,key)
+            if pending[control] and key=='alive' and unknown then
+                if unknown=='throw' then error('native stale event artwork') end
+                return nil
+            end
+            return native.__index(control,key)
+        end,
+    })
+    stageFailure=canvas
     ui:setVisible(false)
-    assert(not canvas.alive and #pool:GetChildren()==0)
+    assert(pending[canvas] and #pool:GetChildren()==0)
     ui:setVisible(true,nil,true)
     ui:render()
+    assert(not ui:presentationReady() and eventArtAllocations==previousAllocations+1)
+    unknown='nil'
+    ui:prepare(.25)
+    assert(not ui:presentationReady() and eventArtAllocations==previousAllocations+1)
+    unknown,stageFailure=nil,nil
+    ui:prepare(.25)
     local nextCanvas=assert(pool:GetChild('AbyssNodeEventArtContent'))
+    assert(ui:presentationReady() and not canvas.alive and eventArtAllocations==previousAllocations+2)
     assert(nextCanvas~=canvas and art.ownsPortrait(icon))
     ui:retireRun()
     assert(not nextCanvas.alive and #pool:GetChildren()==0)
