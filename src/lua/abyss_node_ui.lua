@@ -88,8 +88,8 @@ local function installMaterials(ctx)
             local ok,scenery=pcall(ports.nodeRoomScenery,ctx.root)
             if ok then
                 ctx.scenery=scenery
-                ctx.treasureMount,ctx.matchMount=scenery.treasure,scenery.match
-            elseif ctx.treasureDeferred or ctx.matchDeferred then error(scenery,0) end
+                ctx.treasureMount,ctx.matchMount,ctx.shopMount=scenery.treasure,scenery.match,scenery.shop
+            elseif ctx.treasureDeferred or ctx.matchDeferred or ctx.shopDeferred then error(scenery,0) end
         end
     end
 end
@@ -110,9 +110,13 @@ local function roomMount(ctx,name,deferred,beforeRelease)
         if bound then return true end
         local ready,reason,pending=mount:prepare()
         if not ready then return false,reason,pending and mount or nil end
-        local ok,failure=pcall(ctx.bindRoomTargets,name)
+        local ok,failure=pcall(function()
+            if name=='shop' then ctx.bindShopShelf() end
+            ctx.bindRoomTargets(name)
+        end)
         if not ok then
             ctx.retireRoomTargets(name)
+            if name=='shop' then ctx.forgetShopShelf() end
             mount:release()
             error(failure,0)
         end
@@ -168,9 +172,11 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
 
     ctx.treasureDeferred=not ctx.child('treasureView'):GetChild('chest')
     ctx.matchDeferred=not ctx.child('pickerView'):GetChild('forgeGrid'):GetChild('card1')
+    ctx.shopDeferred=Theme.qualityMaterials and not ctx.child('shopView'):GetChild('card1')
     installMaterials(ctx)
     ctx.syncTreasureMount=roomMount(ctx,'treasure',ctx.treasureDeferred,function()ctx.roomMotion:cancel()end)
     ctx.syncMatchMount=roomMount(ctx,'match',ctx.matchDeferred,function(preserve)ctx.resetMatch(preserve)end)
+    ctx.syncShopMount=roomMount(ctx,'shop',ctx.shopDeferred,function()ctx.retireShopShelf()end)
     require("abyss_node_ui_feedback").install(ctx)
 
     require("abyss_node_ui_faces").install(ctx)
@@ -274,19 +280,18 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         if not matchBoard then ctx.resetMatch() end
     end
 
+    local mounts={treasureView=ctx.syncTreasureMount,matchBoard=ctx.syncMatchMount,shopView=ctx.syncShopMount}
     local function syncRoomContent(screen,matchBoard)
-        local retire,mount=ctx.syncTreasureMount,ctx.syncMatchMount
-        local wanted=true
-        if not matchBoard then
-            retire,mount=mount,retire
-            wanted=screen=='treasureView'
-        end
-        -- A retired room is hidden immediately. Its native acknowledgement
-        -- can arrive after the new result is visible and accepting input.
-        retire(false)
-        local ready,reason,pending=mount(wanted)
+        local desired=matchBoard and 'matchBoard' or screen
+        -- Old room roots are hidden before mounting a new projection. Their
+        -- native acknowledgement may arrive after the new result is visible.
+        for scope,mount in pairs(mounts)do if scope~=desired then mount(false) end end
+        local mount=mounts[desired]
+        ctx.roomProjectionPending=nil
+        if not mount then return true end
+        local ready,reason,pending=mount(true)
         ctx.roomProjectionPending=pending
-        if not wanted or ready then return true end
+        if ready then return true end
         if pending then return false end
         error(reason or 'room content mount failed',0)
     end
@@ -439,6 +444,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         if ctx.materials then ctx.materials:switch('eventView') end
         ctx.syncTreasureMount(false)
         ctx.syncMatchMount(false)
+        ctx.syncShopMount(false)
         ctx.campUI:hide()
         ctx.clearUnusedNativeArt(previousArt)
         ctx.syncScenery()

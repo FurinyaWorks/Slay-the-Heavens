@@ -52,7 +52,8 @@ function M.install(ctx)
     local panel, back, room = ctx.child('shopView'), ctx.child('back'), ctx.child('shopRoom')
     local roomMaterial = room:GetChild('roomMaterial')
     local fixedPrompt = room:GetChild('shopPrompt')
-    local shade, goods = ctx.root:GetChild('shopShade'), panel:GetChild('goods')
+    local shade = ctx.root:GetChild('shopShade')
+    local goods
     local layout = Theme.layout.nativeNode
     local shelfBack = { math.min(layout.back[1], -510), layout.back[2] }
     local buttonTravel = 400 * Motion.scale
@@ -291,10 +292,22 @@ function M.install(ctx)
         action = ctx.action, pageArrows = ctx.pageArrows,
         commit = function(...) return ctx.commit(...) end,
     })
-    cards = {}
-    for i = 1, #layout.shop.columns do
-        cards[i] = {slot = i, card = panel:GetChild('card'..i), price = panel:GetChild('price'..i)}
+    function ctx.bindShopShelf()
+        goods=panel:GetChild('goods')
+        cards={}
+        for i = 1, #layout.shop.columns do
+            cards[i] = {slot = i, card = panel:GetChild('card'..i), price = panel:GetChild('price'..i)}
+        end
     end
+    function ctx.forgetShopShelf()
+        goods,cards=nil,nil
+    end
+    function ctx.retireShopShelf()
+        ctx.cancelShop(false)
+        ctx.invalidateShopVisuals()
+        ctx.forgetShopShelf()
+    end
+    if not ctx.shopDeferred then ctx.bindShopShelf() end
     function ctx.shopFooter()
         setEntryEnabled(not ctx.self.shopOpen)
         if ctx.shopSelection.selected then return ctx.shopSelection:footer() end

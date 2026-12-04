@@ -280,7 +280,6 @@ function M.new(controller, ui)
     end
 
     local shop = ui.child('shopView')
-    local goods = shop:GetChild('goods') or shop
     local categories = {'cards', 'relics', 'potions'}
     local previousRun, previousNode, previousQuote, bound, warming
     local function quote(hasPurgeCandidates)
@@ -334,7 +333,7 @@ function M.new(controller, ui)
         for i = 1, SHOP_PAGE do renderCardSlot(view,i,paint and not warming,warming and i>=warming.nextSlot) end
         if paint then cardFooter(shop) end
         renderRemoval(node, paint)
-        renderRelics(goods, node.relics, paint)
+        renderRelics(shop:GetChild('goods') or shop, node.relics, paint)
         for i = 1, #Theme.layout.nativeNode.shop.potions.columns do
             renderPotionSlot(i, node.potions[i], paint)
         end

@@ -40,6 +40,7 @@ function M.install(ctx)
         self.destroyed,self.visible=true,false
         if ctx.treasureMount then ctx.treasureMount:abandon() end
         if ctx.matchMount then ctx.matchMount:abandon() end
+        if ctx.shopMount then ctx.shopMount:abandon();ctx.forgetShopShelf() end
         ctx.retireActions()
         ctx.retireFeedback()
         ctx.retireMatch()
@@ -83,6 +84,7 @@ function M.install(ctx)
         if ctx.treasureMount then ctx.treasureMount:service(dt) end
         if not ctx.nativeAlive() then return end
         if ctx.matchMount then ctx.matchMount:service(dt) end
+        if ctx.nativeAlive() and ctx.shopMount then ctx.shopMount:service(dt) end
         if not ctx.nativeAlive() then return end
         if ctx.roomProjectionPending and not ctx.roomProjectionPending:pending() and self.visible then self:render() end
         if not ctx.nativeAlive() then return end
@@ -140,6 +142,7 @@ function M.install(ctx)
             clearMaterials()
             ctx.syncTreasureMount(false)
             ctx.syncMatchMount(false,true)
+            ctx.syncShopMount(false)
             ctx.roomProjectionPending=nil
         end
         return ctx.nativeAlive()
