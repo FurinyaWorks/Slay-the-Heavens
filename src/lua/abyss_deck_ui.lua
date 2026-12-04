@@ -175,6 +175,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         return self.visible == true and self.browseEnabled == true and not self.detailOnly and not inDetail()
     end
     local deckSort,description,rarityTip=root:GetChild('deckSort'),root:GetChild('browserDescription'),root:GetChild('rarityTip')
+    local legacyHeading=root:GetChild('browseTitle')
     local function paintDeckSort()
         if not platform.color then return end
         local role=self.previewInfo and self.previewInfo.id or self.run.character
@@ -218,11 +219,12 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         rarityTip:SetVisible(active==true and self.pileKind=='draw' and not frozenEye(self.run))
         root:GetChild('title'):SetVisible(not sorting and not self.browserShell and not self.cardDetail)
         NativeGrid.paintPileHeading(root,self,active,pileNames)
-        local heading=root:GetChild('browseTitle')
-        local legacySort=sorting and not self.browserShell
-        heading:SetVisible(legacySort==true)
-        if legacySort then heading.text=self.listTitle end
-        paintBrowseSort(legacySort==true)
+        if legacyHeading then
+            local legacySort=sorting and not self.browserShell
+            legacyHeading:SetVisible(legacySort==true)
+            if legacySort then legacyHeading.text=self.listTitle end
+            paintBrowseSort(legacySort==true)
+        end
     end
     local function detailPage()
         root:GetChild('title').text=self.detailTitle..' · '..self.detailPage..'/'..#self.detailPages
@@ -1057,13 +1059,15 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             end
         end
     end
-    for _,mode in ipairs(browseSorts)do
-        local hit=root:GetChild('sort'..mode):GetChild('hit')
-        local action=function()return self:setSort(mode)end
-        hit:AddCursorEventListener(clickEvent,function()
-            if Pointer.blocked(platform)then return false end
-            return action()
-        end)
+    if legacyHeading then
+        for _,mode in ipairs(browseSorts)do
+            local hit=root:GetChild('sort'..mode):GetChild('hit')
+            local action=function()return self:setSort(mode)end
+            hit:AddCursorEventListener(clickEvent,function()
+                if Pointer.blocked(platform)then return false end
+                return action()
+            end)
+        end
     end
     root:SetVisible(false)
     return self
