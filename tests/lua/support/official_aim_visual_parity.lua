@@ -4,7 +4,7 @@ local T=require('abyss_theme')
 local EnemyView=require('abyss_battle_enemy_view')
 assert(T.presentationProfile=='official-assets-first','official branch must actually execute')
 local count=T.layout.cardDrag.aimDots
-assert(count==T.officialAssets.battleAim.segments)
+assert(count==16 and count==T.officialAssets.battleAim.segments,'official aim pool must use 16 nodes')
 local function near(a,b,label)assert(math.abs(a-b)<.001,(label or '')..': '..tostring(a)..' ~= '..tostring(b))end
 local function find(node,name)
  if node.name==name then return node end

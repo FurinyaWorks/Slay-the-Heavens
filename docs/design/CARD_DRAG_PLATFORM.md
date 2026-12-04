@@ -19,7 +19,7 @@
 
 ## 当前正式瞄准
 
-正式候选使用 `official-assets-first`。固定控件池由 [战斗 HUD 组装](../../scripts/official-battle-hud.mjs)生成，[共用绘制器](../../src/lua/abyss_battle_aim_arrow.lua)消费目标判定结果。当前尾迹是沿二次曲线排列的原生圆点，末端是独立复合箭头。自由瞄准为白色，箭尖跟随指针。锁敌后变红，箭尖指向敌人命中中心，并有缩放反馈。兼容配置继续使用菱形轨迹和圆环。正式药水采用点击选瓶、确认使用、点击目标的顺序。
+正式候选使用 `official-assets-first`。固定控件池由 [战斗 HUD 组装](../../scripts/official-battle-hud.mjs)生成，[共用绘制器](../../src/lua/abyss_battle_aim_arrow.lua)消费目标判定结果。固定池包含 15 个沿二次曲线排列的原生圆点和 1 个复合箭头。自由瞄准为白色，箭尖跟随指针。锁敌后变红，箭尖指向敌人命中中心，并有缩放反馈。兼容配置继续使用菱形轨迹和圆环。正式药水采用点击选瓶、确认使用、点击目标的顺序。
 
 Steam 发行预告片约 1:03.3 可见有间隔、随曲线方向旋转的红色分段，分段朝箭头端变大，末端为更大的独立箭头，敌人四角有黄色锁定标记。该镜头只覆盖锁敌和出牌，原版自由瞄准的颜色与锁定动画时序仍待连续实录。涉及原版保真的产品裁决，应引用可追溯的原版实机画面及 Owner 最新决定。[Steam 发行预告片](https://store.steampowered.com/app/646570/Slay_the_Spire/#app_gameplay_trailer) · [Lagavulin 实机画面](https://articles-img.sftcdn.net/auto-mapping-folder/sites/3/2018/07/slay-the-spire-attack.png) · [The Champ 实机画面，第 26 页](https://www.cs.cornell.edu/courses/cs5152/2026sp/lectures/lecture15/slides-15.pdf#page=26)
 
