@@ -299,8 +299,9 @@ test('150 transparent 120x82 card icons ON path (with fixed dualcast) vs 75 Geo-
   assert.deepEqual(inv150.canvas, [120, 82]);
   assert.equal(inv150.transparentForeground, true);
   assert.equal(inv150.assetCount, 150);
-  assert.equal(inv150.maxShapesPerPool, 59);
-  assert.equal(inv150.peakDynamicControls, 600);
+  assert.equal(inv150.maxShapesPerPool, 56);
+  assert.equal(inv150.peakDynamicControls, 570);
+  assert(inv150.peakDynamicControls <= 600);
 
   // OFF path (default formal): sourceInputs includes 75 Geo transparent icons and EXCLUDES Defect icons & Ineffa art
   const inputsFormalCards = sourceInputs(process.cwd(), {

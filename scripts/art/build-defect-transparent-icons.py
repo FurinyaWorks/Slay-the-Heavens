@@ -50,19 +50,28 @@ RENDER_PROFILE = "transparent-icons-120x82-v1"
 # Nod-Krai Electro Automaton (Ineffa) multi-tone Genshin skill-icon palette
 P = {
     # Deep structural shadows / bevels
+    "abyss": "#1E2530",
+    "slate_k": "#2E3947",
     "navy": "#1B2E4E",
     "indigo": "#2A2458",
     "slate_d": "#354C68",
     "teal_d": "#184F70",
     "void_d": "#3D2673",
+    "amethyst_d": "#4A3E68",
+    "amethyst": "#8E70D4",
     "crimson_d": "#78242C",
     "bronze_d": "#6E4622",
+    "copper_d": "#6B533E",
+    "copper": "#A88460",
     # Metallic automaton alloy
+    "steel_m": "#566C82",
     "steel_d": "#5C7894",
     "steel": "#94B2CA",
+    "ice_steel": "#C2D8E8",
     "steel_l": "#D8EAF6",
     "silver": "#EEF6FC",
     # Electro cyan family (signature)
+    "cyan_m": "#2E8CB2",
     "cyan_d": "#1882B8",
     "cyan": "#28B8E8",
     "cyan_b": "#5CE6FF",
@@ -91,6 +100,17 @@ P = {
     "mint_l": "#B8FCE6",
     # Pure highlights
     "white": "#F7FCFF",
+    # Wave 2 dark titanium & restrained midtone grounding swatches (S <= 0.44)
+    "obsidian": "#18202B",
+    "titanium_d": "#25303D",
+    "titanium": "#415266",
+    "steel_teal": "#4E7B8C",
+    "steel_cyan": "#74AFC4",
+    "frost_m": "#8AC4DF",
+    "lavender_m": "#9E89CC",
+    "lavender_l": "#C8B8EE",
+    "mint_m": "#62A899",
+    "crimson_m": "#9E363E",
 }
 
 DEFECT_STARTERS = [
@@ -345,6 +365,20 @@ class Canvas:
         ws = [max(0.1, thick * math.sin(math.pi * (i / segs))) for i in range(segs + 1)]
         self.bolt(pts, ws, color)
 
+    def scale_shapes(self, sx: float, sy: float | None = None, dx: float = 0.0, dy: float = 0.0) -> None:
+        """Uniformly scale and optionally recenter all shapes on this canvas (exact silhouette preserve)."""
+        if sy is None:
+            sy = sx
+        for sh in self.shapes:
+            kind = sh["kind"]
+            if kind in ("rect", "ellipse", "iso"):
+                sh["x"] = clean_num(sh["x"] * sx + dx)
+                sh["y"] = clean_num(sh["y"] * sy + dy)
+                sh["w"] = clean_num(sh["w"] * sx)
+                sh["h"] = clean_num(sh["h"] * sy)
+            elif kind in ("tri", "poly"):
+                sh["pts"] = [[clean_num(px * sx + dx), clean_num(py * sy + dy)] for px, py in sh["pts"]]
+
 
 # =============================================================================
 # 75 BESPOKE DEFECT (INEFFA) CARD ICON DEFINITIONS
@@ -370,26 +404,32 @@ def icon_strike_blue(c: Canvas) -> None:
     c.spark(-16, 18, 8.5, "cyan_b")
     c.spark(24, -14, 6.5, "gold_b")
     c.diamond(-34, -20, 4.5, 4.5, "gold_b", 32)
+    c.scale_shapes(0.87, 0.87, -1.0, -1.0)
 
 
 def icon_defend_blue(c: Canvas) -> None:
-    # Hexagonal Nod-Krai optical barrier shield
-    c.hex_poly(0, -1, 35, 36, "navy", 90)
-    c.hex_poly(0, 0, 32, 33, "steel", 90)
-    c.hex_poly(0, 0, 27, 28, "teal_d", 90)
-    c.hex_poly(0, 0, 23, 24, "cyan", 90)
-    # Upper-left specular ice-cyan facet
-    c.poly([(0, 23), (-20, 11), (-20, -4), (0, 6)], "cyan_b")
-    c.poly([(0, 23), (20, 11), (0, 6)], "frost_l")
-    # Central armored emblem diamond
-    c.diamond(0, 0, 10.5, 14, "navy")
-    c.diamond(0, 0, 8.2, 11.2, "gold_b")
-    c.diamond(0, 1.5, 4.2, 6.0, "white")
-    # Side emitter wings
+    # Compact Basic Defend: beveled dark-titanium & brushed-steel hexagonal armor shield with
+    # focused cool-cyan core emblem (tightened ~12%, eBr=0%, crisp V~0.55 pop vs dark artwell).
+    # 1. Compact dark-titanium side stabilizer brackets
     for s in (-1, 1):
-        c.poly([(s * 34, 9), (s * 44, 4), (s * 41, -7), (s * 33, -4)], "steel_l")
-        c.rect(s * 38, 0, 3.2, 10, "cyan_b", s * 10)
-    c.spark(0, 29, 5.5, "white")
+        c.poly([(s * 26, 8), (s * 36, 4), (s * 34, -6), (s * 25, -4)], "obsidian")
+        c.poly([(s * 27, 6.2), (s * 33.5, 3.2), (s * 32, -4.5), (s * 26, -3)], "steel")
+        c.rect(s * 30.5, 0, 2.4, 7.5, "cyan_b", s * 10)
+    # 2. Machined dark-titanium beveled hexagonal armor chassis (cleanly inside |y|<=31)
+    c.hex_poly(0, -0.5, 28.5, 29.5, "obsidian", 90)
+    c.hex_poly(0, 0, 25.0, 26.0, "steel", 90)
+    # Upper-left specular titanium armor bevel
+    c.poly([(0, 26), (-21.6, 13), (-21.6, -2), (0, 6)], "ice_steel")
+    c.poly([(0, 26), (-21.6, 13), (0, 12)], "white")
+    # Recessed dark armored inner hex plate
+    c.hex_poly(0, 0, 19.5, 20.5, "obsidian", 90)
+    c.hex_poly(0, 0, 16.5, 17.5, "steel_teal", 90)
+    c.poly([(0, 17.5), (-14.2, 8.8), (0, 2)], "steel_cyan")
+    # 3. Focused cool-cyan core diamond emblem
+    c.diamond(0, 0, 9.4, 12.2, "obsidian")
+    c.diamond(0, 0, 7.0, 9.4, "cyan_b")
+    c.diamond(0, 1.0, 3.6, 5.0, "white")
+    c.diamond(0, 25.5, 3.6, 3.6, "white")
 
 
 def icon_zap(c: Canvas) -> None:
@@ -431,21 +471,47 @@ def icon_dualcast(c: Canvas) -> None:
 
 
 def icon_ball_lightning(c: Canvas) -> None:
-    # Surging electric sphere streaking rightward with jagged orbiting arcs
-    # Trailing motion streaks
-    c.poly([(-54, 16), (-12, 14), (-16, 8), (-44, 11)], "cyan_d")
-    c.poly([(-56, 0), (-14, 3), (-14, -3), (-56, 0)], "cyan_b")
-    c.poly([(-48, -16), (-12, -14), (-16, -8), (-40, -11)], "cyan_d")
-    # Central high-voltage orb
-    c.orb(14, 0, 23, "indigo", "cyan_d", "cyan", "cyan_b", highlight=False)
-    c.circle(14, 0, 14.5, "cyan_b")
-    c.circle(13, 2, 9.0, "white")
-    # 3 jagged crackling exterior bolts
-    c.bolt([(6, 21), (18, 33), (32, 26), (44, 34)], [4.5, 3.2, 2.4, 0.2], "gold_b")
-    c.bolt([(34, 8), (47, 14), (54, 2)], [4.0, 2.8, 0.2], "cyan_b")
-    c.bolt([(4, -20), (18, -32), (34, -24), (46, -32)], [4.5, 3.2, 2.4, 0.2], "cyan_b")
-    c.bolt([(-6, 12), (-18, 26), (-4, 33)], [3.6, 2.6, 0.2], "white")
-    c.spark(44, -14, 6.5, "gold_b")
+    # High-contrast surging Nod-Krai electro-projectile orb grounded by dark gunmetal
+    # stabilizer collar & sleek steel slipstream (~39 prims, controlled saturation).
+    # 1. Aerodynamic gunmetal-and-steel slipstream tail (left-to-right kinetic wedges)
+    c.tri((-52, 13.5), (-8, 16.5), (-13, 8.5), "abyss")
+    c.tri((-45, 13.0), (-11, 14.2), (-14, 10.5), "steel")
+    c.tri((-54, 0), (-9, 5.2), (-9, -5.2), "abyss")
+    c.tri((-48, 0), (-11, 2.7), (-11, -2.7), "ice_steel")
+    c.tri((-49, -13.5), (-8, -16.5), (-13, -8.5), "abyss")
+    c.tri((-42, -13.0), (-11, -14.2), (-14, -10.5), "steel")
+
+    # 2. Gunmetal automaton containment collar cradling rear half of the sphere
+    c.ring_arc(14, 0, 22.8, 6.4, 104, 256, 3, "abyss")
+    c.ring_arc(14, 0, 22.8, 3.2, 108, 252, 3, "steel_m")
+    c.ring_arc(14, 0, 23.6, 1.5, 118, 206, 2, "ice_steel")
+
+    # 3. Tightly focused layered plasma-lightning sphere (clear gunmetal -> cyan -> white core)
+    c.circle(15, 0, 20.2, "abyss")
+    c.circle(15, 0, 17.0, "slate_k")
+    c.circle(15, 0, 14.0, "cyan_m")
+    c.ellipse(13.8, 1.4, 20.5, 18.8, "cyan_b", -22)
+    c.circle(14.0, 1.8, 7.2, "white")
+
+    # Rear metallic emitter mount node anchoring the mechanical silhouette
+    c.rect(-8, 0, 7.8, 12.6, "abyss")
+    c.rect(-8, 0, 4.6, 9.6, "ice_steel")
+    c.rect(-8, 0, 2.2, 4.8, "copper")
+
+    # 4. Crisp jagged directional lightning arcs (kept inside x<=52 for 0% bright edge bleed!)
+    c.line(8, 19, 20, 31, 3.4, "gold_b")
+    c.line(20, 31, 33, 24, 2.8, "gold_b")
+    c.bolt([(33, 24), (45, 31)], [2.6, 0.2], "gold_b")
+
+    c.line(33, 6, 44, 11, 3.2, "cyan_b")
+    c.bolt([(44, 11), (52, 1)], [3.0, 0.2], "cyan_b")
+
+    c.line(7, -18, 20, -30, 3.4, "cyan_b")
+    c.line(20, -30, 34, -23, 2.8, "cyan_b")
+    c.bolt([(34, -23), (46, -30)], [2.6, 0.2], "cyan_b")
+
+    c.bolt([(31, -2), (43, 1), (50, -5)], [2.2, 1.5, 0.2], "white")
+    c.spark(44, -13, 5.4, "gold_b")
 
 
 def icon_tempest(c: Canvas) -> None:
@@ -465,43 +531,60 @@ def icon_tempest(c: Canvas) -> None:
     c.bolt([(-22, 14), (-32, -2), (-22, -4), (-34, -26)], [5.2, 3.8, 3.2, 0.2], "gold_b")
     c.bolt([(24, 14), (34, 0), (24, -2), (36, -24)], [5.2, 3.8, 3.2, 0.2], "cyan_b")
     c.bolt([(0, 16), (-6, 0), (6, -4), (-2, -32)], [5.0, 3.8, 3.0, 0.2], "white")
+    c.scale_shapes(0.87, 0.87, 0.0, -1.2)
 
 
 def icon_thunder_strike(c: Canvas) -> None:
-    # Triple sky-splitting vertical thunderbolts slamming into a shockwave ring
-    # Impact ground shockwave
-    c.ellipse(0, -27, 84, 18, "indigo")
-    c.ellipse(0, -27, 68, 13, "cyan_d")
-    c.ellipse(0, -26, 44, 8, "cyan_b")
-    c.ellipse(0, -26, 20, 4.5, "white")
-    # Left, center (hero), right thunderbolts
-    c.bolt([(-34, 34), (-22, 12), (-32, 10), (-18, -22)], [6.5, 4.6, 4.2, 0.5], "cyan_b")
-    c.bolt([(34, 34), (22, 12), (32, 10), (18, -22)], [6.5, 4.6, 4.2, 0.5], "cyan_b")
-    # Hero central bolt with shadow & core
-    c.bolt([(2, 37), (-10, 10), (8, 8), (-2, -25)], [11.5, 8.5, 7.8, 1.0], "navy")
-    c.bolt([(2, 37), (-10, 10), (8, 8), (-2, -25)], [8.2, 6.0, 5.4, 0.6], "gold_b")
-    c.bolt([(2, 36), (-8, 11), (6, 9), (-1, -22)], [4.2, 3.0, 2.8, 0.3], "white")
-    # Impact debris shards
-    c.iso(-36, -16, 7, 11, "gold_b", 35)
-    c.iso(36, -16, 7, 11, "gold_b", -35)
+    # Single monumental converging white-cyan mega-thunderbolt shattering a dark-slate impact base
+    # (breaks tempest triple-bolt duplication & zero Rare-gold clash, eBrt=0%).
+    # 1. Shattered dark-slate impact crater slabs tilting outward at bottom
+    c.ellipse(0, -25.5, 76, 13.5, "obsidian")
+    c.ellipse(0, -25.0, 56, 9.0, "titanium")
+    c.poly([(-42, -26), (-26, -15), (-10, -20), (-18, -31)], "abyss")
+    c.poly([(-38, -25), (-26, -17.5), (-14, -21), (-20, -28.5)], "steel_m")
+    c.poly([(-36, -24), (-26, -18), (-18, -21)], "ice_steel")
+    c.poly([(42, -26), (26, -15), (10, -20), (18, -31)], "abyss")
+    c.poly([(38, -25), (26, -17.5), (14, -21), (20, -28.5)], "steel_m")
+    c.poly([(36, -24), (26, -18), (18, -21)], "ice_steel")
+    # Secondary flying dark-slate splinters
+    c.tri((-36, -10), (-26, -14), (-30, -4), "titanium_d")
+    c.tri((36, -10), (26, -14), (30, -4), "titanium_d")
+    # 2. Converging high-voltage side feed arcs pouring INTO the single monumental bolt
+    c.bolt([(-30, 24), (-16, 14), (-6, 11)], [3.2, 2.2, 0.2], "steel_cyan")
+    c.bolt([(32, 22), (17, 13), (6, 8)], [3.2, 2.2, 0.2], "steel_cyan")
+    # 3. Single monumental jagged mega-thunderbolt (dark gunmetal rim -> cyan -> pure white core)
+    c.bolt([(8, 30.5), (-13, 7.5), (10, 4.5), (-2, -23)], [15.0, 11.5, 10.5, 1.8], "abyss")
+    c.bolt([(8, 30.0), (-12, 8.0), (9.5, 5.0), (-1.5, -22.5)], [10.6, 8.2, 7.2, 1.0], "cyan_b")
+    c.bolt([(7.5, 29.2), (-9.5, 9.0), (7.5, 6.0), (-1.0, -20.5)], [5.0, 3.8, 3.4, 0.4], "white")
+    # 4. Crisp impact shock flash at the shattered base
+    c.ellipse(0, -22.5, 34, 6.5, "cyan_b")
+    c.spark(-1, -21.5, 11.5, "white")
+    c.diamond(-26, -4, 3.8, 6.0, "ice_steel", 32)
+    c.diamond(26, -4, 3.8, 6.0, "ice_steel", -32)
 
 
 def icon_storm(c: Canvas) -> None:
-    # Broad twin-winged storm-crest emblem radiating voltage crown
-    # Upper arched voltage crown (5 spikes)
-    for ang, h, col in [(-58, 18, "cyan_d"), (-28, 22, "cyan_b"), (0, 26, "gold_b"), (28, 22, "cyan_b"), (58, 18, "cyan_d")]:
-        r = math.radians(90 - ang)
-        c.iso(math.cos(r) * 26, -4 + math.sin(r) * 26, 8.5, h, col, -ang)
-    # Twin dark storm wings
-    for s in (-1, 1):
-        c.poly([(s * 8, 8), (s * 46, 16), (s * 52, 0), (s * 34, -14), (s * 10, -8)], "indigo")
-        c.poly([(s * 12, 5), (s * 42, 11), (s * 44, 0), (s * 28, -9), (s * 12, -5)], "cyan_d")
-        c.poly([(s * 16, 3), (s * 36, 7), (s * 32, -2), (s * 16, -2)], "cyan_b")
-    # Central storm emblem core
-    c.hex_poly(0, -4, 17, 17, "navy", 90)
-    c.hex_poly(0, -4, 13.5, 13.5, "steel_l", 90)
-    c.bolt([(3, 8), (-5, -3), (3, -4), (-4, -16)], [4.2, 3.2, 3.0, 0.3], "gold_b")
-    c.spark(0, 32, 6, "white")
+    # Dynamic swirling dark-slate thunderhead vortex discharging radial electric-cyan arcs
+    # cleanly inside the Uncommon Power circle (eBr=0%, ~46 prims, zero chestplate confusion!).
+    # 1. Swirling asymmetric dark-slate thunderhead spiral arms (curling clockwise inside r<=29)
+    c.crescent(0, 0, 23.0, 12.0, 15, 185, 4, "obsidian")
+    c.crescent(0, 0, 23.0, 12.0, 195, 365, 4, "obsidian")
+    c.ring_arc(0, 0, 22.0, 6.8, 28, 170, 4, "titanium")
+    c.ring_arc(0, 0, 22.0, 6.8, 208, 350, 4, "titanium")
+    c.ring_arc(0, 0, 23.2, 2.8, 42, 150, 3, "steel")
+    c.ring_arc(0, 0, 23.2, 2.8, 222, 330, 3, "steel_m")
+    # Inner cyclonic shear rings tightening around the storm eye
+    c.ring_arc(0, 0, 14.5, 3.2, 72, 212, 3, "steel_cyan")
+    c.ring_arc(0, 0, 14.5, 3.2, 252, 392, 3, "ice_steel")
+    # 2. Churning bright electro-cyclone eye at center
+    c.orb(0, 0, 11.2, "obsidian", "steel_teal", "cyan_b", "white")
+    c.spark(0, 0, 12.0, "white")
+    # 3. 3 asymmetric radial electric-cyan discharge bolts bursting cleanly inside Power circle (r<=30)
+    c.bolt([(8, 7), (18, 18), (25, 27)], [4.2, 2.8, 0.2], "cyan_b")
+    c.bolt([(-9, 5), (-20, 13), (-28, 20)], [4.0, 2.6, 0.2], "ice_steel")
+    c.bolt([(2, -9), (-5, -20), (-2, -29)], [4.2, 2.8, 0.2], "cyan_b")
+    c.diamond(24, -14, 3.6, 3.6, "gold_b")
+    c.diamond(-22, -16, 3.2, 3.2, "cyan_b")
 
 
 def icon_static_discharge(c: Canvas) -> None:
@@ -522,28 +605,44 @@ def icon_static_discharge(c: Canvas) -> None:
 
 
 def icon_electrodynamics(c: Canvas) -> None:
-    # Dual-pole Tesla coils bridging vivid cyan-white plasma arcs through a central sphere
-    # Base plinth
-    c.rect(0, -31, 88, 9, "navy")
-    c.rect(0, -30, 82, 5.5, "steel_d")
-    # Twin Tesla coil towers
+    # Dual-pole Tesla coils bridging multi-node cyan-white plasma arcs through a central
+    # sphere, grounded cleanly inside the circular Rare gold frame with gunmetal steel
+    # pylons and brushed bronze-copper coil rings (zero gold-frame collision).
+    # 1. Grounded stepped gunmetal steel plinth (well inside the circular Rare frame)
+    c.rect(0, -28.5, 72, 9.2, "abyss")
+    c.rect(0, -27.4, 66, 5.4, "steel_m")
+    c.rect(0, -25.2, 58, 2.0, "ice_steel")
+    # 2. Twin sculpted gunmetal steel Tesla coil pylons
     for s in (-1, 1):
-        tx = s * 33
-        c.rect(tx, -4, 11, 46, "navy")
-        c.rect(tx, -4, 7.5, 44, "steel")
-        for ry in (-18, -8, 2, 12):
-            c.rect(tx, ry, 17, 4.4, "gold_d")
-            c.rect(tx, ry + 0.6, 15, 2.4, "gold_b")
-        # Top insulator dome
-        c.orb(tx, 23, 8.5, "navy", "steel_d", "steel_l", "white")
-    # Central floating electro sphere
-    c.orb(0, 14, 11, "indigo", "cyan", "cyan_b", "white")
-    # Bridging twin plasma arcs
-    c.bolt([(-26, 22), (-14, 29), (-7, 19)], [4.2, 3.2, 3.0], "cyan_b")
-    c.bolt([(26, 22), (14, 29), (7, 19)], [4.2, 3.2, 3.0], "cyan_b")
-    c.bolt([(-26, 12), (-14, 4), (-7, 11)], [3.6, 2.8, 2.6], "white")
-    c.bolt([(26, 12), (14, 4), (7, 11)], [3.6, 2.8, 2.6], "white")
-    c.spark(0, 33, 6.5, "gold_b")
+        tx = s * 28.5
+        c.rect(tx, -4, 12.2, 42, "abyss")
+        c.rect(tx, -4, 8.0, 40, "steel_m")
+        c.rect(tx - 1.8, -4, 2.6, 38, "ice_steel")
+        # 3 crisp machined brushed-bronze insulator rings (separated from Rare champagne-gold!)
+        for ry in (-16, -5, 6):
+            c.rect(tx, ry, 16.6, 4.8, "abyss")
+            c.rect(tx, ry + 0.3, 14.2, 2.6, "copper")
+        # Top steel-slate insulator dome node
+        c.orb(tx, 19.5, 8.2, "abyss", "steel_m", "ice_steel", "white")
+    # 3. Central floating multi-node electro sphere
+    c.orb(0, 12.5, 10.8, "abyss", "teal_d", "cyan_m", "white")
+    c.circle(-1.0, 13.5, 5.4, "cyan_b")
+    c.circle(-1.5, 14.0, 2.8, "white")
+    # 4. Multi-node bridging & AoE branching plasma arcs (crisp 1-control line segments)
+    c.line(-22, 20, -12, 26, 3.6, "cyan_b")
+    c.line(-12, 26, -6, 17, 3.2, "cyan_b")
+    c.line(22, 20, 12, 26, 3.6, "cyan_b")
+    c.line(12, 26, 6, 17, 3.2, "cyan_b")
+    c.line(-22, 11, -12, 4.5, 2.6, "white")
+    c.line(-12, 4.5, -6, 10.5, 2.4, "white")
+    c.line(22, 11, 12, 4.5, 2.6, "white")
+    c.line(12, 4.5, 6, 10.5, 2.4, "white")
+    # Twin compact outward AoE arc prongs staying well inside the circular Rare frame
+    c.bolt([(-35, 22), (-42, 15)], [2.8, 0.2], "cyan_b")
+    c.bolt([(35, 22), (42, 15)], [2.8, 0.2], "cyan_b")
+    # Cool cyan-white upper focus glint (nudged down ~2px for crisp clearance below Rare title banner)
+    c.spark(0, 27.3, 5.4, "cyan_b")
+    c.rect(0, 27.3, 2.4, 2.4, "white", 45)
 
 
 def icon_chaos(c: Canvas) -> None:
@@ -566,23 +665,23 @@ def icon_chaos(c: Canvas) -> None:
 
 
 def icon_cold_snap(c: Canvas) -> None:
-    # Sharp diagonal glacial lance thrusting through bursting ice splinters
+    # Sharp diagonal glacial lance thrusting through bursting ice splinters (grounded dark-steel shadow)
     # Outer shadow + main glacial blade
     blade = [(-44, -26), (14, 18), (48, 30), (24, 2), (-30, -32)]
-    c.poly(poly_shift(blade, 2, -2), "teal_d")
-    c.poly(blade, "frost")
+    c.poly(poly_shift(blade, 2, -2), "abyss")
+    c.poly(blade, "steel_teal")
     # Crisp upper faceted ice edge
-    c.poly([(-42, -25), (14, 17), (47, 29), (4, 0)], "frost_l")
+    c.poly([(-42, -25), (14, 17), (47, 29), (4, 0)], "frost_m")
     c.poly([(-20, -12), (14, 15), (44, 28), (16, 8)], "white")
     # Bursting frost shards along slash
-    c.diamond(-14, 18, 5.5, 11, "frost_l", -30)
-    c.diamond(4, 25, 4.5, 8.5, "white", -18)
-    c.diamond(28, -14, 6, 12, "frost", 42)
-    c.diamond(12, -22, 4.5, 8.5, "frost_l", 25)
+    c.diamond(-14, 18, 5.5, 11, "steel_m", -30)
+    c.diamond(4, 25, 4.5, 8.5, "ice_steel", -18)
+    c.diamond(28, -14, 6, 12, "titanium", 42)
+    c.diamond(12, -22, 4.5, 8.5, "frost_m", 25)
     c.diamond(-34, 4, 4.5, 8, "cyan_b", -48)
     # Cross frost ring around thrust point
-    c.ring_arc(12, 8, 16, 2.8, -50, 75, 4, "white")
-    c.spark(44, 28, 7.5, "white")
+    c.ring_arc(12, 8, 16, 2.8, -50, 75, 4, "ice_steel")
+    c.spark(42.5, 26.5, 6.2, "white")
 
 
 def icon_coolheaded(c: Canvas) -> None:
@@ -661,27 +760,28 @@ def icon_blizzard(c: Canvas) -> None:
     for sx, sy, sz in shards:
         c.diamond(sx, sy, sz * 0.44, sz, "frost_l", -52)
         c.iso(sx + 1, sy + 1, sz * 0.4, sz * 0.85, "white", -52)
+    c.scale_shapes(0.86, 0.86, 0.0, 0.0)
 
 
 def icon_darkness(c: Canvas) -> None:
-    # Gravitating dark orb singularity encircled by luminous violet accretion spirals
-    c.crescent(0, 0, 32, 7.5, 20, 175, 4, "void")
-    c.crescent(0, 0, 32, 7.5, 200, 355, 4, "void")
-    c.crescent(0, 0, 30, 4.4, 30, 165, 4, "void_b")
-    c.crescent(0, 0, 30, 4.4, 210, 345, 4, "void_b")
+    # Gravitating dark orb singularity encircled by luminous violet accretion spirals (grounded obsidian core)
+    c.crescent(0, 0, 30.5, 7.5, 20, 175, 4, "abyss")
+    c.crescent(0, 0, 30.5, 7.5, 200, 355, 4, "abyss")
+    c.crescent(0, 0, 28.5, 4.4, 30, 165, 4, "lavender_m")
+    c.crescent(0, 0, 28.5, 4.4, 210, 345, 4, "lavender_m")
     # Inner tilted bright accretion ring
-    c.ring_arc(0, 0, 24, 3.6, -160, 20, 5, "void_l", rx_scale=1.25, ry_scale=0.52, tilt=-22)
+    c.ring_arc(0, 0, 24, 3.6, -160, 20, 5, "lavender_l", rx_scale=1.25, ry_scale=0.52, tilt=-22)
     # Central dark singularity sphere with radiant violet corona rim
-    c.circle(0, 0, 19.5, "void_l")
-    c.circle(0, 0, 17.5, "void_b")
-    c.circle(0, 0, 14.2, "void_d")
-    c.circle(0, 0, 10.5, "indigo")
+    c.circle(0, 0, 19.5, "lavender_l")
+    c.circle(0, 0, 17.5, "amethyst")
+    c.circle(0, 0, 14.2, "titanium_d")
+    c.circle(0, 0, 10.8, "obsidian")
     c.ellipse(-5, 5, 8.5, 4.8, "white", -35)
     # Orbiting void crystal shards
-    c.diamond(-40, 14, 5.5, 8.5, "void_b", -25)
-    c.diamond(40, -14, 5.5, 8.5, "void_b", -25)
-    c.spark(28, 24, 6.5, "void_l")
-    c.spark(-28, -24, 6.5, "void_l")
+    c.diamond(-39, 14, 5.5, 8.5, "lavender_m", -25)
+    c.diamond(39, -14, 5.5, 8.5, "lavender_m", -25)
+    c.spark(26, 22, 6.2, "lavender_l")
+    c.spark(-26, -22, 6.2, "lavender_l")
 
 
 def icon_doom_and_gloom(c: Canvas) -> None:
@@ -705,23 +805,24 @@ def icon_doom_and_gloom(c: Canvas) -> None:
     c.diamond(-42, -18, 5.5, 8.5, "void_b", 35)
     c.diamond(14, -26, 5.0, 8.0, "void_b", -30)
     c.spark(44, 22, 6.5, "void_l")
+    c.scale_shapes(0.86, 0.86, 0.0, -2.2)
 
 
 def icon_recursion(c: Canvas) -> None:
-    # Infinity / Mobius dual-loop orbit cycling an orb back into itself
+    # Infinity / Mobius dual-loop orbit cycling an orb back into itself (dark gunmetal grounding)
     # Left & right loops
-    c.ring_arc(-20, 0, 18, 5.2, 35, 325, 9, "cyan_d")
-    c.ring_arc(20, 0, 18, 5.2, -145, 145, 9, "void")
-    c.ring_arc(-20, 0, 18, 2.8, 45, 315, 8, "cyan_b")
-    c.ring_arc(20, 0, 18, 2.8, -135, 135, 8, "void_b")
+    c.ring_arc(-20, 0, 18, 5.2, 35, 325, 9, "abyss")
+    c.ring_arc(20, 0, 18, 5.2, -145, 145, 9, "abyss")
+    c.ring_arc(-20, 0, 18, 2.8, 45, 315, 8, "steel_cyan")
+    c.ring_arc(20, 0, 18, 2.8, -135, 135, 8, "lavender_m")
     # Crossing infinity center bridge
     c.line(-10, -10, 10, 10, 5.2, "cyan_b")
-    c.line(-10, 10, 10, -10, 5.2, "void_b")
+    c.line(-10, 10, 10, -10, 5.2, "amethyst")
     # Directional arrowheads on each loop
     c.arrow_head(-18, 18, 9.5, 5, "white")
-    c.arrow_head(18, -18, 9.5, 185, "void_l")
+    c.arrow_head(18, -18, 9.5, 185, "lavender_l")
     # Glowing recursive orb at center intersection
-    c.orb(0, 0, 9.5, "navy", "gold", "gold_b", "white")
+    c.orb(0, 0, 9.5, "abyss", "copper", "gold_b", "white")
 
 
 def icon_lock_on(c: Canvas) -> None:
@@ -742,22 +843,22 @@ def icon_lock_on(c: Canvas) -> None:
 
 
 def icon_reprogram(c: Canvas) -> None:
-    # Split hexagon shifting polarity: cyan circuit half vs crimson-gold physical half + swap arrows
+    # Split hexagon shifting polarity: dark-titanium/cyan circuit half vs copper-crimson physical half
     # Left half (electro cyan fading)
-    c.poly([(-4, 28), (-28, 14), (-28, -14), (-4, -28)], "navy")
-    c.poly([(-6, 24), (-24, 12), (-24, -12), (-6, -24)], "cyan_d")
-    c.rect(-15, 6, 11, 3.2, "cyan_b")
+    c.poly([(-4, 28), (-28, 14), (-28, -14), (-4, -28)], "abyss")
+    c.poly([(-6, 24), (-24, 12), (-24, -12), (-6, -24)], "titanium")
+    c.rect(-15, 6, 11, 3.2, "steel_cyan")
     c.rect(-17, -4, 9, 3.2, "cyan_b")
-    c.rect(-13, -13, 10, 3.2, "steel_l")
-    # Right half (crimson-gold surging up!)
-    c.poly([(4, 28), (28, 14), (28, -14), (4, -28)], "crimson_d")
-    c.poly([(6, 24), (24, 12), (24, -12), (6, -24)], "plasma")
-    c.poly([(6, 24), (24, 12), (24, 0), (6, 4)], "gold_b")
+    c.rect(-13, -13, 10, 3.2, "ice_steel")
+    # Right half (crimson-copper surging up!)
+    c.poly([(4, 28), (28, 14), (28, -14), (4, -28)], "abyss")
+    c.poly([(6, 24), (24, 12), (24, -12), (6, -24)], "copper_d")
+    c.poly([(6, 24), (24, 12), (24, 0), (6, 4)], "copper")
     # Vertical opposing swap arrows flanking the split
-    c.line(-40, 14, -40, -14, 4.5, "void_b")
-    c.arrow_head(-40, -18, 9.5, -90, "void_l")
-    c.line(40, -14, 40, 14, 4.5, "gold_b")
-    c.arrow_head(40, 18, 9.5, 90, "gold_l")
+    c.line(-40, 14, -40, -14, 4.5, "amethyst_d")
+    c.arrow_head(-40, -18, 9.5, -90, "lavender_l")
+    c.line(40, -14, 40, 14, 4.5, "copper")
+    c.arrow_head(40, 18, 9.5, 90, "gold_b")
     # Center glitch fracture line
     c.bolt([(0, 32), (-3, 10), (3, -10), (0, -32)], [3.2, 2.8, 2.8, 2.2], "white")
 
@@ -784,22 +885,32 @@ def icon_fusion(c: Canvas) -> None:
 
 
 def icon_meteor_strike(c: Canvas) -> None:
-    # Massive blazing meteor plunging diagonally from top-left to bottom-right
-    # Fiery comet tail plumes
-    c.poly([(-54, 34), (4, 18), (18, 4), (-22, 36)], "crimson_d")
-    c.poly([(-50, 28), (12, 8), (-4, -10), (-44, 10)], "plasma")
-    c.poly([(-42, 24), (16, 4), (4, -8), (-32, 14)], "plasma_b")
-    c.poly([(-32, 18), (16, 0), (10, -6), (-22, 12)], "gold_l")
-    # Heavy rocky molten meteor head (bottom-right)
-    c.poly([(6, 2), (24, 8), (38, -4), (34, -22), (16, -30), (2, -16)], "crimson_d")
-    c.poly([(10, 0), (24, 4), (34, -6), (30, -20), (16, -26), (6, -14)], "plasma")
-    c.poly([(14, -4), (26, -2), (30, -14), (18, -21), (10, -12)], "gold_b")
-    c.circle(21, -11, 6.2, "white")
-    # Impact shock arc at lower-right + flying embers
-    c.crescent(22, -12, 22, 3.6, -110, 20, 5, "gold_l")
-    c.diamond(-8, -24, 5, 7, "plasma_b", -35)
-    c.diamond(38, 18, 4.5, 6.5, "gold_b", 25)
-    c.diamond(-38, -8, 4, 6, "plasma", -45)
+    # Scorched dark-iron-slate faceted meteor plunging diagonally with controlled plasma-amber
+    # comet tail, pulled inward ~12% for crisp margins and eBrt=0%.
+    # 1. Controlled tapered atmospheric entry wake (outer smoke/iron -> crimson-amber -> hot inner spine)
+    c.poly([(-46, 29), (10, 14), (22, -2), (-15, 31)], "abyss")
+    c.poly([(-42, 26), (14, 10), (-2, -7), (-37, 13)], "copper_d")
+    c.poly([(-35, 22), (16, 5), (4, -7), (-27, 13)], "crimson_m")
+    c.poly([(-25, 16), (16, 1), (9, -6), (-17, 10)], "plasma")
+    c.poly([(-14, 10), (16, -2), (12, -7), (-9, 6)], "gold_b")
+    # 2. Heavy scorched dark-iron-slate faceted meteor boulder (lower-right focal mass, bold value planes!)
+    c.poly([(2, 3), (22, 9), (37, -4), (33, -22), (13, -28), (-2, -14)], "obsidian")
+    c.poly([(5, 1), (21, 6), (33, -5), (29, -19), (13, -24), (2, -12)], "titanium")
+    # Lit upper-left iron-slate rocky facets so boulder volume reads unmistakably at 60x41 & 24x24
+    c.poly([(5, 1), (21, 6), (18, -7), (2, -12)], "steel_m")
+    c.poly([(6, 1), (19, 5), (14, -4), (4, -8)], "steel")
+    c.poly([(8, 1), (17, 4), (12, -2)], "ice_steel")
+    # Glowing magma fissures & incandescent atmospheric bow-shock on leading lower-right edge
+    c.line(8, -5, 25, -13, 3.0, "plasma")
+    c.line(18, -15, 27, -6, 2.4, "gold_b")
+    c.crescent(18, -10, 20.5, 4.8, -118, 18, 4, "plasma")
+    c.crescent(18, -10, 19.6, 2.5, -104, 8, 3, "gold_l")
+    c.circle(23, -13, 3.8, "white")
+    # 3. Trailing iron-slate & amber debris fragments (strictly inside safe margins)
+    c.diamond(-10, -21, 4.8, 6.2, "steel_m", -35)
+    c.diamond(33, 15, 4.2, 5.8, "copper", 25)
+    c.diamond(-33, -5, 4.0, 5.5, "steel", -45)
+    c.spark(28, -18, 6.2, "white")
 
 
 def icon_turbo(c: Canvas) -> None:
@@ -843,23 +954,23 @@ def icon_double_energy(c: Canvas) -> None:
 
 
 def icon_aggregate(c: Canvas) -> None:
-    # 4 outer data prisms channeling converging rays into a central golden accumulator
+    # 4 outer data prisms channeling converging rays into a central golden accumulator (grounded shadows)
     corners = [(-38, 22), (38, 22), (-38, -22), (38, -22)]
     for cx, cy in corners:
         # Inward tractor beam
-        c.line(cx * 0.72, cy * 0.72, 0, 0, 4.6, "cyan_d")
-        c.line(cx * 0.68, cy * 0.68, 0, 0, 2.2, "cyan_b")
+        c.line(cx * 0.72, cy * 0.72, 0, 0, 4.6, "titanium_d")
+        c.line(cx * 0.68, cy * 0.68, 0, 0, 2.2, "steel_cyan")
         # Outer crystal node
-        c.diamond(cx, cy, 10, 10, "navy", 15)
-        c.diamond(cx, cy, 7.2, 7.2, "steel_l", 15)
-        c.diamond(cx, cy, 4.0, 4.0, "cyan_b", 15)
+        c.diamond(cx, cy, 10, 10, "abyss", 15)
+        c.diamond(cx, cy, 7.2, 7.2, "steel", 15)
+        c.diamond(cx, cy, 4.0, 4.0, "ice_steel", 15)
     # Central blazing accumulator diamond
-    c.diamond(0, 0, 20, 24, "bronze_d")
-    c.diamond(0, 0, 16, 19.5, "gold")
+    c.diamond(0, 0, 20, 24, "abyss")
+    c.diamond(0, 0, 16, 19.5, "copper")
     c.diamond(0, 0, 11, 13.5, "gold_b")
     c.diamond(0, 1, 6, 7.5, "white")
-    c.spark(0, 31, 5.5, "gold_l")
-    c.spark(0, -31, 5.5, "gold_l")
+    c.spark(0, 28.5, 5.0, "gold_l")
+    c.spark(0, -28.5, 5.0, "gold_l")
 
 
 def icon_overclock(c: Canvas) -> None:
@@ -888,94 +999,156 @@ def icon_overclock(c: Canvas) -> None:
 
 
 def icon_hyperbeam(c: Canvas) -> None:
-    # Catastrophic horizontal full-width super-laser blasting from left emitter barrel
-    # Left emitter cannon housing
-    c.poly([(-55, 22), (-26, 16), (-22, -16), (-55, -22)], "navy")
-    c.poly([(-52, 18), (-29, 13), (-26, -13), (-52, -18)], "steel")
-    c.rect(-42, 0, 14, 10, "gold_b")
-    # Expanding muzzle shockwave rings
-    c.ellipse(-20, 0, 12, 48, "cyan_b")
-    c.ellipse(-18, 0, 8, 38, "white")
-    c.ellipse(6, 0, 9, 36, "plasma_b")
-    # Massive full-width tapered energy beam
-    c.poly([(-20, 14), (56, 24), (56, -24), (-20, -14)], "crimson_d")
-    c.poly([(-20, 11), (56, 18), (56, -18), (-20, -11)], "plasma")
-    c.poly([(-20, 7), (56, 11), (56, -11), (-20, -7)], "gold_b")
-    c.poly([(-20, 3.5), (56, 5.5), (56, -5.5), (-20, -3.5)], "white")
-    # Crackling discharge streaks around beam
-    c.bolt([(-10, 22), (16, 30), (42, 26)], [3.4, 2.6, 0.3], "cyan_b")
-    c.bolt([(-10, -22), (18, -30), (44, -26)], [3.4, 2.6, 0.3], "cyan_b")
-    c.spark(48, 28, 6.0, "gold_l")
-    c.spark(48, -28, 6.0, "gold_l")
+    # Sleek dark-titanium Nod-Krai rail-emitter firing a focused tapered energy beam into a
+    # crisp plasma impact flare cleanly inside safe margins (eBrt=0%, grounded dk~30%).
+    # 1. Left angled dark-titanium twin-rail emitter housing
+    c.poly([(-48, 20), (-18, 15), (-14, -15), (-48, -20)], "obsidian")
+    c.poly([(-45, 17), (-20, 13), (-18, 4), (-45, 7)], "titanium")
+    c.poly([(-45, -17), (-20, -13), (-18, -4), (-45, -7)], "titanium_d")
+    c.poly([(-43, 15.5), (-22, 12), (-22, 9.2), (-43, 12.2)], "ice_steel")
+    # Recessed brushed-copper accelerator coils & cyan core aperture
+    c.rect(-34, 0, 18, 8.5, "abyss")
+    c.rect(-38, 0, 4.2, 11.5, "copper")
+    c.rect(-29, 0, 4.2, 11.5, "copper")
+    c.rect(-22, 0, 5.5, 9.5, "cyan_b")
+    # 2. Crisp muzzle containment ring & focus lens
+    c.ellipse(-13, 0, 9.5, 36, "abyss")
+    c.ellipse(-12.5, 0, 6.2, 31, "steel_cyan")
+    c.ellipse(-11.5, 0, 3.2, 22, "white")
+    # 3. Focused tapered super-beam terminating cleanly at x=41 (zero edge bleed!)
+    c.poly([(-12, 12.5), (37, 6.8), (44, 0), (37, -6.8), (-12, -12.5)], "abyss")
+    c.poly([(-12, 9.6), (37, 5.2), (43, 0), (37, -5.2), (-12, -9.6)], "steel_teal")
+    c.poly([(-11, 6.2), (37, 3.2), (42, 0), (37, -3.2), (-11, -6.2)], "cyan_b")
+    c.poly([(-10, 2.8), (37, 1.4), (41, 0), (37, -1.4), (-10, -2.8)], "white")
+    # 4. Mid-beam shock collar & clean plasma impact flare strictly inside safe zone (x<=51)
+    c.ellipse(12, 0, 5.8, 23, "ice_steel")
+    c.ellipse(12, 0, 2.8, 15, "white")
+    c.circle(38.5, 0, 10.5, "crimson_m")
+    c.circle(38.5, 0, 7.2, "plasma")
+    c.spark(38.5, 0, 12.5, "gold_l")
+    c.spark(38.5, 0, 7.8, "white")
+    # Controlled upper/lower ionized shear streaks (well inside |y|<=24)
+    c.bolt([(-6, 17), (16, 22), (33, 15)], [2.8, 2.0, 0.2], "steel_cyan")
+    c.bolt([(-6, -17), (16, -22), (33, -15)], [2.8, 2.0, 0.2], "steel_cyan")
 
 
 def icon_biased_cognition(c: Canvas) -> None:
-    # Split dual-tone halo/eye of artificial intellect: radiant cyan-gold left, decaying crimson-void right
-    # Left ascending radiant halo & wing
-    c.ring_arc(-2, 0, 30, 5.2, 92, 268, 7, "cyan_b")
-    c.poly([(-28, 12), (-52, 24), (-46, 4), (-30, 0)], "gold_b")
-    c.poly([(-28, -10), (-48, -20), (-44, -4), (-30, -2)], "cyan")
-    # Right fracturing dark/crimson halo shards
-    c.ring_arc(2, 0, 30, 5.2, -78, -20, 3, "void")
-    c.ring_arc(4, 2, 31, 5.0, 12, 72, 3, "plasma")
-    c.poly([(30, 16), (52, 24), (44, 6)], "plasma")
-    c.poly([(32, -8), (50, -18), (40, -24)], "void_b")
-    # Central split diamond eye
-    c.poly([(0, 24), (-22, 0), (0, -24)], "navy")
-    c.poly([(0, 20), (-18, 0), (0, -20)], "cyan_b")
-    c.poly([(0, 14), (-11, 0), (0, -14)], "gold_l")
-    c.poly([(0, 24), (22, 0), (0, -24)], "indigo")
-    c.poly([(0, 20), (18, 0), (0, -20)], "void_d")
-    c.poly([(2, 13), (12, 0), (2, -13)], "plasma")
-    # Vertical split lightning fault line
-    c.bolt([(0, 34), (-3, 10), (3, -10), (0, -34)], [3.6, 3.0, 3.0, 2.2], "white")
+    # Fractured dark-titanium neural prism with focused electric-violet power halo & clean
+    # crimson-amber decay fissure cleanly inside the Rare Power circle (eBrt=0%).
+    # 1. Outer neural halo ring (bold machined violet on left, fracturing crimson on right)
+    c.ring_arc(-1, 0, 27.0, 6.6, 96, 264, 5, "obsidian")
+    c.ring_arc(-1, 0, 27.0, 3.8, 100, 260, 5, "amethyst")
+    c.ring_arc(-1, 0, 27.8, 1.8, 118, 225, 3, "lavender_l")
+    # Fracturing right halo arcs (sheared outward with crimson-amber decay)
+    c.ring_arc(2.5, 2.0, 27.0, 6.0, 16, 76, 3, "obsidian")
+    c.ring_arc(2.5, 2.0, 27.0, 3.4, 19, 73, 3, "plasma")
+    c.ring_arc(2.5, -2.0, 27.0, 6.0, -76, -16, 3, "obsidian")
+    c.ring_arc(2.5, -2.0, 27.0, 3.4, -73, -19, 3, "lavender_m")
+    # 2. Central fractured dark-titanium neural prism (bold high-contrast left vs sheared right)
+    # Left intact prism half
+    c.poly([(-1.5, 25), (-21.5, 2), (-1.5, -25)], "obsidian")
+    c.poly([(-2.0, 21.5), (-17.5, 2), (-2.0, -21.5)], "steel_m")
+    c.poly([(-2.5, 20.5), (-16.5, 2), (-2.5, 2)], "ice_steel")
+    c.poly([(-3.0, 12.5), (-10.5, 1.5), (-3.0, -10.5)], "lavender_l")
+    # Right fractured prism half (sheared slightly right & down)
+    c.poly([(2.5, 23), (22, -1), (2.5, -25.5)], "obsidian")
+    c.poly([(3.0, 19.5), (18, -1), (3.0, -22)], "titanium_d")
+    c.poly([(3.5, 14.5), (14, -1), (3.5, -15.5)], "amethyst_d")
+    c.poly([(3.5, 9), (10.5, -1), (3.5, -10)], "crimson_m")
+    # 3. Clean glowing crimson-amber decay fissure slicing down the fracture seam
+    c.bolt([(1, 29), (-2, 9), (3, -8), (0, -29)], [4.6, 3.8, 3.6, 2.0], "plasma")
+    c.bolt([(1, 27), (-1.5, 9), (2.5, -8), (0, -26)], [2.2, 1.8, 1.8, 0.9], "gold_l")
+    c.spark(0, 1, 10.5, "white")
+    # Crisp detached decay shards cleanly inside the Power circle
+    c.tri((22, 12), (30, 16), (26, 6), "plasma")
+    c.tri((23, -10), (30, -15), (25, -18), "lavender_l")
 
 
 def icon_multi_cast(c: Canvas) -> None:
-    # Hyper-charged orb on left emitting 3 cascading expanding shockwave crescents rightward
-    c.orb(-34, 0, 15, "navy", "cyan", "cyan_b", "white")
-    # 3 nested expanding shockwave crescents
-    c.crescent(-26, 0, 30, 6.2, -62, 62, 6, "cyan_b")
-    c.crescent(-18, 0, 44, 6.6, -54, 54, 6, "gold_b")
-    c.crescent(-10, 0, 56, 6.0, -44, 44, 6, "white")
-    # Piercing energy rays shooting out
-    c.line(-18, 0, 52, 0, 3.6, "gold_l")
-    c.line(-20, 8, 44, 24, 2.6, "cyan_b")
-    c.line(-20, -8, 44, -24, 2.6, "cyan_b")
-    c.spark(48, 0, 7.5, "white")
+    # Distinct cascading crystalline prism-emitter projecting 3 staggered multi-echo orb rings
+    # (distinct from dualcast, grounded dark titanium, <= 52 prims, bold cov ~25%, eBrt=0%).
+    # 1. Cascading staggered multi-echo elliptical orb rings (4 segs each -> 30 prims total)
+    for ex, ey, rx, ry, col_rim, col_hi in [
+        (31, 5, 10.5, 25.5, "ice_steel", "white"),
+        (15, 0.5, 9.6, 21.5, "lavender_l", "white"),
+        (-1, -4, 8.6, 17.0, "cyan_b", "white"),
+    ]:
+        c.ring_arc(ex, ey, 1.0, 6.4, -76, 76, 4, "abyss", rx_scale=rx, ry_scale=ry)
+        c.ring_arc(ex, ey, 1.0, 3.8, -72, 72, 4, col_rim, rx_scale=rx, ry_scale=ry)
+        c.ring_arc(ex, ey, 1.0, 1.8, -42, 42, 2, col_hi, rx_scale=rx, ry_scale=ry)
+    # 2. Central refracted multi-echo focal beam piercing through all 3 rings
+    c.line(-22, -6, 44, 8.5, 5.2, "abyss")
+    c.line(-22, -6, 44, 8.5, 2.8, "cyan_b")
+    c.line(-20, -6, 42, 8.0, 1.3, "white")
+    # 3. Left faceted dark-titanium crystalline prism-emitter (bold diamond chassis!)
+    c.poly([(-48, -6), (-29, 17), (-11, -6), (-29, -27)], "obsidian")
+    c.poly([(-43.5, -6), (-29, 13.0), (-15.5, -6), (-29, -23.0)], "steel_m")
+    c.poly([(-42.5, -6), (-29, 12.5), (-29, -6)], "ice_steel")
+    c.diamond(-28, -6, 8.2, 11.0, "steel_teal")
+    c.diamond(-28, -6, 4.8, 6.8, "white")
+    # 4. Crisp staggered echo motes & leading diamond flare inside safe margin
+    c.diamond(45, 8.5, 6.2, 6.2, "cyan_b")
+    c.diamond(45, 8.5, 3.2, 3.2, "white")
+    c.diamond(17, 24, 4.0, 5.4, "lavender_l")
+    c.diamond(34, -20, 4.0, 5.4, "ice_steel")
 
 
 def icon_amplify(c: Canvas) -> None:
-    # Parabolic signal amplifier dish projecting nested golden-cyan resonance waves upward-right
+    # Parabolic signal amplifier dish projecting nested resonance waves upward-right
+    # (scaled in for eBrt=0%, toned top-right yellow wave rim vs Rare gold header)
     # Amplifier emitter dish (bottom-left)
-    c.poly([(-46, -24), (-20, 4), (-10, -6), (-36, -34)], "navy")
+    c.poly([(-46, -24), (-20, 4), (-10, -6), (-36, -34)], "abyss")
     c.poly([(-42, -23), (-21, -1), (-13, -8), (-34, -30)], "steel_l")
-    c.orb(-24, -14, 8, "bronze_d", "gold", "gold_b", "white")
-    # Nested expanding resonance wave arcs
+    c.orb(-24, -14, 8, "abyss", "copper", "gold_b", "white")
+    # Nested expanding resonance wave arcs (toned away from Rare gold header collision)
     c.ring_arc(-22, -12, 24, 4.4, -15, 85, 5, "cyan_b")
-    c.ring_arc(-22, -12, 38, 4.8, -12, 82, 6, "gold_b")
-    c.ring_arc(-22, -12, 52, 4.4, -8, 78, 6, "white")
+    c.ring_arc(-22, -12, 38, 4.8, -12, 82, 6, "steel_cyan")
+    c.ring_arc(-22, -12, 52, 4.4, -8, 78, 6, "ice_steel")
     # Twin boost diamond motif in upper-right
-    c.diamond(30, 20, 8.5, 11, "gold_b")
+    c.diamond(30, 20, 8.5, 11, "cyan_b")
     c.diamond(30, 20, 4.5, 6, "white")
-    c.spark(44, 4, 6.0, "cyan_b")
+    c.spark(44, 4, 6.0, "ice_steel")
+    c.scale_shapes(0.84, 0.84, -1.5, -2.5)
 
 
 def icon_fission(c: Canvas) -> None:
-    # Central fractured energy sphere cleaving into two halves with explosive radial fragments
-    # Left & right cleaved orb halves (semi-polygons)
-    c.poly([(-8, 22), (-24, 18), (-32, 0), (-24, -18), (-8, -22), (-14, -4), (-6, 6)], "navy")
-    c.poly([(-10, 18), (-22, 14), (-28, 0), (-22, -14), (-10, -18), (-15, -4), (-9, 5)], "cyan")
-    c.poly([(-12, 13), (-21, 9), (-24, 0), (-15, -4)], "cyan_b")
-    c.poly([(8, 22), (24, 18), (32, 0), (24, -18), (8, -22), (14, 4), (6, -6)], "crimson_d")
-    c.poly([(10, 18), (22, 14), (28, 0), (22, -14), (10, -18), (15, 4), (9, -5)], "plasma")
-    c.poly([(12, 13), (21, 9), (24, 0), (15, 4)], "gold_b")
-    # Explosive central energy rift
-    c.diamond(0, 0, 7.5, 28, "gold_l")
-    c.diamond(0, 0, 4.0, 20, "white")
-    # Radial ejected fragments
-    for vx, vy, col in [(-44, 16, "cyan_b"), (-44, -16, "frost_l"), (44, 16, "gold_b"), (44, -16, "plasma_b"), (0, 33, "white"), (0, -33, "gold_b")]:
-        c.diamond(vx, vy, 5.5, 5.5, col, 20)
+    # Dynamic diagonal orb-splitting trajectory: dark-metal armored hemispheres shearing apart
+    # along a 35-deg diagonal rupture with crisp core fragments erupting outward (eBr=0%, distinct from reprogram).
+    # 1. Diagonal fission shockwave trail behind the separating halves
+    c.line(-34, 21, 34, -21, 5.0, "abyss")
+    c.line(-32, 20, 32, -20, 2.2, "steel_cyan")
+    # 2. Upper-left cleaved dark-titanium orb hemisphere recoiling up-left
+    ul_outer = [(-29, 25), (-11, 27), (-2, 15), (-14, 1), (-28, -3), (-37, 11)]
+    ul_body = [(-27, 22), (-12, 24), (-5, 14), (-15, 4), (-26, 1), (-33, 12)]
+    c.poly(ul_outer, "obsidian")
+    c.poly(ul_body, "steel_m")
+    c.poly([(-27, 22), (-12, 24), (-18, 12), (-33, 12)], "ice_steel")
+    # Glowing exposed cyan reactor cross-section on inner cleaved face
+    c.poly([(-5, 14), (-15, 4), (-21, 9), (-11, 18)], "cyan_b")
+    c.poly([(-7, 13), (-14, 6), (-17, 9)], "white")
+    # 3. Lower-right cleaved dark-titanium orb hemisphere recoiling down-right
+    lr_outer = [(29, -25), (11, -27), (2, -15), (14, -1), (28, 3), (37, -11)]
+    lr_body = [(27, -22), (12, -24), (5, -14), (15, -4), (26, -1), (33, -12)]
+    c.poly(lr_outer, "obsidian")
+    c.poly(lr_body, "titanium")
+    c.poly([(27, -22), (33, -12), (22, -10), (14, -19)], "copper")
+    # Glowing exposed plasma-amber reactor cross-section on inner cleaved face
+    c.poly([(5, -14), (15, -4), (21, -9), (11, -18)], "plasma")
+    c.poly([(7, -13), (14, -6), (17, -9)], "gold_l")
+    # 4. Blazing perpendicular diagonal energy rift bursting through the split seam!
+    c.diamond(0, 0, 5.5, 29.0, "abyss", -36)
+    c.diamond(0, 0, 3.8, 25.0, "cyan_b", -36)
+    c.diamond(0, 0, 2.0, 19.0, "white", -36)
+    c.spark(0, 0, 11.5, "white")
+    # 5. Crisp dark-metal & energized core fragments erupting cleanly inside safe margins
+    for vx, vy, col_o, col_i, rot in [
+        (-42, -8, "obsidian", "cyan_b", 24),
+        (42, 8, "obsidian", "plasma", 24),
+        (16, 23, "obsidian", "ice_steel", -30),
+        (-16, -23, "obsidian", "gold_b", -30),
+    ]:
+        c.diamond(vx, vy, 5.6, 4.2, col_o, rot)
+        c.diamond(vx, vy, 3.4, 2.4, col_i, rot)
 
 
 def icon_rainbow(c: Canvas) -> None:
@@ -997,6 +1170,7 @@ def icon_rainbow(c: Canvas) -> None:
     c.iso(-4, -1, 26, 30, "frost_l")
     c.poly([(-4, 13), (-15, -14), (-3, -14)], "white")
     c.spark(-4, 26, 6.0, "gold_l")
+    c.scale_shapes(0.87, 0.87, 0.0, 0.0)
 
 
 def icon_claw(c: Canvas) -> None:
@@ -1054,19 +1228,19 @@ def icon_streamline(c: Canvas) -> None:
 
 
 def icon_sweeping_beam(c: Canvas) -> None:
-    # Wide fan-shaped sweeping laser arc pivoting from a bottom-left turret emitter
+    # Wide fan-shaped sweeping laser arc pivoting from a bottom-left turret emitter (grounded dark-titanium)
     # Sweeping wide laser cone
-    c.poly([(-38, -22), (48, 34), (52, -26)], "cyan_d")
-    c.poly([(-36, -21), (48, 24), (50, -14)], "cyan")
+    c.poly([(-38, -22), (48, 34), (52, -26)], "titanium_d")
+    c.poly([(-36, -21), (48, 24), (50, -14)], "steel_teal")
     c.poly([(-36, -21), (48, 10), (48, -4)], "cyan_b")
     c.poly([(-36, -21), (48, 3), (48, -1)], "white")
     # Sweeping arc wavefront on right edge
-    c.ring_arc(-38, -22, 86, 4.5, -4, 38, 6, "frost_l")
+    c.ring_arc(-38, -22, 86, 4.5, -4, 38, 6, "ice_steel")
     # Corner turret emitter
-    c.orb(-38, -22, 13, "navy", "steel_d", "steel_l", "white")
-    c.rect(-30, -18, 12, 7, "gold_b", 22)
+    c.orb(-38, -22, 13, "abyss", "titanium", "ice_steel", "white")
+    c.rect(-30, -18, 12, 7, "copper", 22)
     c.spark(44, 24, 6.0, "white")
-    c.spark(46, -18, 5.5, "cyan_b")
+    c.spark(46, -18, 5.5, "steel_cyan")
 
 
 def icon_beam_cell(c: Canvas) -> None:
@@ -1126,20 +1300,20 @@ def icon_sunder(c: Canvas) -> None:
 
 
 def icon_ftl(c: Canvas) -> None:
-    # Hyper-velocity arrowhead dart breaking through twin elliptical warp-rings with afterimages
+    # Hyper-velocity arrowhead dart breaking through twin elliptical warp-rings (grounded dark gunmetal)
     # Twin tilted warp rings
-    c.ring_arc(-14, 0, 26, 3.6, 0, 360, 10, "cyan_d", rx_scale=0.38, ry_scale=1.0)
-    c.ring_arc(12, 0, 32, 4.2, 0, 360, 10, "cyan_b", rx_scale=0.38, ry_scale=1.0)
+    c.ring_arc(-14, 0, 26, 3.6, 0, 360, 10, "titanium", rx_scale=0.38, ry_scale=1.0)
+    c.ring_arc(12, 0, 32, 4.2, 0, 360, 10, "steel_cyan", rx_scale=0.38, ry_scale=1.0)
     # Trailing afterimage chevrons
-    c.chevron(-36, 0, 24, 12, 4.2, 0, "void_b")
-    c.chevron(-20, 0, 28, 14, 4.8, 0, "cyan")
+    c.chevron(-36, 0, 24, 12, 4.2, 0, "amethyst_d")
+    c.chevron(-20, 0, 28, 14, 4.8, 0, "steel_teal")
     # Blazing hyper-velocity nose dart punching through on right
-    c.poly([(-4, 14), (52, 0), (-4, -14), (8, 0)], "navy")
+    c.poly([(-4, 14), (52, 0), (-4, -14), (8, 0)], "abyss")
     c.poly([(0, 10.5), (49, 0), (0, -10.5), (10, 0)], "gold_b")
     c.poly([(10, 5.5), (46, 0), (10, -5.5), (16, 0)], "white")
     # Warp streaks
-    c.rect(-24, 24, 34, 2.4, "frost_l")
-    c.rect(-24, -24, 34, 2.4, "frost_l")
+    c.rect(-24, 24, 34, 2.4, "steel_m")
+    c.rect(-24, -24, 34, 2.4, "steel_m")
 
 
 def icon_rip_and_tear(c: Canvas) -> None:
@@ -1159,6 +1333,7 @@ def icon_rip_and_tear(c: Canvas) -> None:
     c.spark(0, 0, 14, "gold_l")
     c.diamond(0, 30, 4.5, 7, "cyan_b")
     c.diamond(0, -30, 4.5, 7, "void_l")
+    c.scale_shapes(0.89, 0.89, 0.0, 0.0)
 
 
 def icon_scrape(c: Canvas) -> None:
@@ -1180,20 +1355,30 @@ def icon_scrape(c: Canvas) -> None:
 
 
 def icon_all_for_one(c: Canvas) -> None:
-    # Powerful central magnetic core pulling 4 zero-cost silver-cyan card-shards inward
-    # 4 outer angled mini-cards being pulled inward along tractor beams
-    nodes = [(-40, 20, -25), (40, 20, 25), (-40, -20, 25), (40, -20, -25)]
-    for nx, ny, rot in nodes:
-        c.line(nx * 0.68, ny * 0.68, 0, 0, 3.6, "cyan_b")
-        c.rect(nx, ny, 14, 19, "navy", rot)
-        c.rect(nx, ny, 10.5, 15, "steel_l", rot)
-        c.circle(nx, ny, 2.8, "gold_b")
-    # Central magnetic convergence crest
-    c.hex_poly(0, 0, 21, 21, "navy", 90)
-    c.hex_poly(0, 0, 17, 17, "cyan_d", 90)
-    c.orb(0, 0, 11.5, "bronze_d", "gold", "gold_b", "white")
-    c.spark(0, 29, 6.0, "white")
-    c.spark(0, -29, 6.0, "white")
+    # Sweeping dark-steel magnetic strike arc pulling 3 glowing zero-cost card chevrons inward
+    # straight into the right-side impact point (breaks aggregate twin, grounded dk~28%, eBrt=0%).
+    # 1. Sweeping asymmetric dark-titanium kinetic strike arc (left-bottom sweeping into right impact!)
+    c.crescent(-2, -14, 42, 13.0, 2, 136, 5, "obsidian")
+    c.crescent(-2, -13, 41, 8.2, 6, 132, 5, "steel_m")
+    c.crescent(-2, -12, 41, 3.6, 10, 122, 4, "ice_steel")
+    # 2. Converging magnetic pull streams drawing 3 zero-cost cards into the impact focus (22, -4)
+    cards = [(-36, 16, -24), (-38, -10, 14), (-14, -23, 38)]
+    for cx, cy, rot in cards:
+        c.line(cx + 6, cy, 22, -4, 3.6, "titanium_d")
+        c.line(cx + 6, cy, 22, -4, 1.8, "cyan_b")
+        # Compact angled zero-cost card chevron plate (crisp silver-ice face for 24x24 pop)
+        c.rect(cx, cy, 14.0, 18.0, "abyss", rot)
+        c.rect(cx, cy, 10.2, 14.2, "ice_steel", rot)
+        c.circle(cx, cy, 3.2, "abyss")
+        c.circle(cx, cy, 1.9, "cyan_b")
+    # 3. Forward kinetic impact spearhead & focal magnetic convergence burst on the right
+    c.poly([(10, 14), (48, -4), (10, -20), (18, -4)], "obsidian")
+    c.poly([(14, 10), (44, -4), (14, -16), (21, -4)], "steel_m")
+    c.poly([(17, 7.5), (42, -4), (21, -4)], "ice_steel")
+    c.circle(23, -4, 9.2, "abyss")
+    c.circle(23, -4, 6.6, "cyan_b")
+    c.spark(23, -4, 15.0, "white")
+    c.diamond(43, -4, 5.4, 3.4, "gold_b")
 
 
 def icon_compile_driver(c: Canvas) -> None:
@@ -1261,19 +1446,44 @@ def icon_melter(c: Canvas) -> None:
 
 
 def icon_core_surge(c: Canvas) -> None:
-    # Radiant automaton core reactor exploding in a 4-point golden-cyan diamond burst + artifact brackets
-    # Outer protective artifact-gold chevron brackets
+    # Dark-titanium armored reactor core bursting outward with sharp electric-cyan discharge spears
+    # (replaces flat neon S>.45=96% blotch with crisp Nod-Krai armor contrast & eBrt=0%).
+    # 1. 4 heavy dark-titanium armored blast petals opening diagonally outward from the core
     for ang in (45, 135, 225, 315):
         r = math.radians(ang)
-        c.chevron(30 * math.cos(r), 26 * math.sin(r), 18, 9, 4.2, ang, "gold_b")
-    # Radiant 4-point star-burst
-    c.diamond(0, 0, 48, 12, "cyan_d")
-    c.diamond(0, 0, 12, 36, "cyan_d")
-    c.diamond(0, 0, 42, 7.5, "cyan_b")
-    c.diamond(0, 0, 7.5, 32, "cyan_b")
-    # Central reactor core
-    c.hex_poly(0, 0, 18, 18, "navy", 90)
-    c.orb(0, 0, 13.5, "bronze_d", "gold", "gold_b", "white")
+        ca, sa = math.cos(r), math.sin(r)
+        tx, ty = -sa, ca
+        # Outer dark titanium petal polygon (2 tris) + lit silver-steel inner bevel (1 tri)
+        p_in = (13.0 * ca, 11.5 * sa)
+        p_out_l = (32.0 * ca + 10.0 * tx, 27.0 * sa + 9.0 * ty)
+        p_out_m = (37.0 * ca, 31.0 * sa)
+        p_out_r = (32.0 * ca - 10.0 * tx, 27.0 * sa - 9.0 * ty)
+        c.poly([p_in, p_out_l, p_out_m, p_out_r], "obsidian")
+        c.poly([
+            (15.5 * ca, 13.5 * sa),
+            (30.0 * ca + 7.2 * tx, 25.0 * sa + 6.4 * ty),
+            (33.5 * ca, 28.0 * sa),
+            (30.0 * ca - 7.2 * tx, 25.0 * sa - 6.4 * ty),
+        ], "steel_m")
+        c.tri(
+            (16.5 * ca, 14.5 * sa),
+            (29.0 * ca + 6.0 * tx, 24.0 * sa + 5.2 * ty),
+            (32.5 * ca, 27.0 * sa),
+            "ice_steel",
+        )
+    # 2. 4 sharp cardinal electric-cyan discharge spears piercing outward inside safe zone
+    c.diamond(0, 0, 50, 9.8, "abyss")
+    c.diamond(0, 0, 9.8, 32.5, "abyss")
+    c.diamond(0, 0, 46, 6.6, "cyan_b")
+    c.diamond(0, 0, 6.6, 30.0, "cyan_b")
+    c.diamond(0, 0, 38, 3.0, "white")
+    c.diamond(0, 0, 3.0, 24.0, "white")
+    # 3. Heavy machined hexagonal dark-titanium reactor bezel & overloaded focal heart
+    c.hex_poly(0, 0, 18.0, 18.0, "obsidian", 90)
+    c.hex_poly(0, 0, 14.5, 14.5, "steel", 90)
+    c.hex_poly(0, 0, 11.2, 11.2, "abyss", 90)
+    c.orb(0, 0, 9.0, "steel_teal", "cyan_b", "ice_steel", "white")
+    c.diamond(0, 0, 5.0, 5.0, "white")
 
 
 def icon_leap(c: Canvas) -> None:
@@ -1342,39 +1552,45 @@ def icon_charge_battery(c: Canvas) -> None:
 
 
 def icon_stack(c: Canvas) -> None:
-    # Isometric stepped tower of 4 glowing cyan-and-steel armor/data plates stacked tightly
-    for idx, (y, col_top, col_side) in enumerate([
-        (-22, "steel", "navy"),
-        (-9, "steel_l", "slate_d"),
-        (4, "cyan", "teal_d"),
-        (17, "cyan_b", "cyan_d"),
-    ]):
-        w = 40 - idx * 2.5
-        # Side thickness slab
-        c.poly([(-w, y), (0, y - 10), (w, y), (w, y - 6.5), (0, y - 16.5), (-w, y - 6.5)], col_side)
-        # Isometric diamond top face
-        c.poly([(0, y + 11), (w, y), (0, y - 10), (-w, y)], col_top)
-    # Topmost bright highlight plate glint
-    c.poly([(0, 26), (22, 17), (0, 9), (-22, 17)], "frost_l")
-    c.diamond(0, 17, 9, 4.2, "white")
-    # Ascending indicator sparks
-    c.spark(-42, 16, 5.5, "gold_b")
-    c.spark(42, 16, 5.5, "gold_b")
+    # Staggered isometric tower of 4 beveled armor plates with crisp dark-slate undersides
+    # (shrunk ~18% inside margins for eBr=0% and unmistakable stepped "Stack" silhouette).
+    layers = [
+        (-4.0, -17.5, "steel_m", "obsidian", "titanium_d"),
+        (4.5, -7.0, "steel", "obsidian", "titanium_d"),
+        (-3.5, 3.5, "ice_steel", "obsidian", "titanium"),
+        (3.5, 14.0, "steel_cyan", "abyss", "steel_teal"),
+    ]
+    w = 30.0
+    h_top = 8.4
+    thick = 5.4
+    for ox, y, col_top, col_left, col_right in layers:
+        # Left shaded & right mid-dark underside bevel slabs (2 crisp 4-pt quads = 4 tris per plate)
+        c.poly([(ox - w, y), (ox, y - h_top), (ox, y - h_top - thick), (ox - w, y - thick)], col_left)
+        c.poly([(ox, y - h_top), (ox + w, y), (ox + w, y - thick), (ox, y - h_top - thick)], col_right)
+        # Beveled isometric diamond top face
+        c.poly([(ox, y + h_top), (ox + w, y), (ox, y - h_top), (ox - w, y)], col_top)
+    # Topmost crisp cyan-white highlight plate glint
+    ox_top, y_top = 3.5, 14.0
+    c.poly([(ox_top, y_top + 6.2), (ox_top + 19, y_top), (ox_top, y_top - 6.2), (ox_top - 19, y_top)], "cyan_b")
+    c.diamond(ox_top, y_top, 9.0, 3.4, "white")
+    # Compact ascending stack indicators cleanly inside safe margins
+    c.chevron(-37, 12, 11, 5.5, 2.6, 90, "steel_cyan")
+    c.chevron(39, 12, 11, 5.5, 2.6, 90, "gold_b")
 
 
 def icon_auto_shields(c: Canvas) -> None:
-    # Twin autonomous wing-shields deploying symmetrically around a central sensor eye
+    # Twin autonomous wing-shields deploying symmetrically around a central sensor eye (grounded titanium)
     # Central sensor drone eye
-    c.hex_poly(0, 0, 14, 14, "navy", 90)
-    c.orb(0, 0, 9.5, "teal_d", "cyan", "cyan_b", "white")
+    c.hex_poly(0, 0, 14, 14, "abyss", 90)
+    c.orb(0, 0, 9.5, "abyss", "steel_teal", "cyan_b", "white")
     # Projector beams to twin wing-shields
-    c.line(-13, 0, -28, 0, 4.0, "cyan_b")
-    c.line(13, 0, 28, 0, 4.0, "cyan_b")
-    # Left & right curved wing-shields
+    c.line(-13, 0, -28, 0, 4.0, "steel_cyan")
+    c.line(13, 0, 28, 0, 4.0, "steel_cyan")
+    # Left & right curved armored wing-shields
     for s in (-1, 1):
-        c.poly([(s * 24, 24), (s * 44, 14), (s * 48, 0), (s * 44, -14), (s * 24, -24), (s * 31, 0)], "navy")
-        c.poly([(s * 28, 20), (s * 41, 12), (s * 44, 0), (s * 41, -12), (s * 28, -20), (s * 34, 0)], "steel_l")
-        c.poly([(s * 31, 14), (s * 39, 8), (s * 41, 0), (s * 39, -8), (s * 31, -14), (s * 35, 0)], "cyan_b")
+        c.poly([(s * 24, 24), (s * 44, 14), (s * 48, 0), (s * 44, -14), (s * 24, -24), (s * 31, 0)], "abyss")
+        c.poly([(s * 28, 20), (s * 41, 12), (s * 44, 0), (s * 41, -12), (s * 28, -20), (s * 34, 0)], "titanium")
+        c.poly([(s * 31, 14), (s * 39, 8), (s * 41, 0), (s * 39, -8), (s * 31, -14), (s * 35, 0)], "ice_steel")
     c.spark(0, 28, 6.0, "gold_b")
     c.spark(0, -28, 6.0, "gold_b")
 
@@ -1398,21 +1614,32 @@ def icon_reinforced_body(c: Canvas) -> None:
 
 
 def icon_force_field(c: Canvas) -> None:
-    # Faceted geodesic energy dome over a metallic emitter base pad
-    # Metallic emitter base pad
-    c.poly([(-46, -24), (46, -24), (36, -34), (-36, -34)], "navy")
-    c.rect(0, -27, 74, 5.5, "steel")
-    c.rect(0, -25, 36, 3.5, "gold_b")
-    # Geodesic domed force-barrier (outer glow + facets)
-    c.poly([(-42, -22), (-36, 6), (-18, 26), (0, 32), (18, 26), (36, 6), (42, -22)], "teal_d")
-    c.poly([(-37, -20), (-31, 4), (-16, 22), (0, 28), (16, 22), (31, 4), (37, -20)], "cyan")
-    # Bright crystalline geodesic facet grid lines
-    c.poly([(0, 28), (-16, 22), (-10, 4), (0, 8)], "frost_l")
-    c.poly([(0, 28), (16, 22), (10, 4), (0, 8)], "cyan_b")
-    c.poly([(-10, 4), (-31, 4), (-18, -16), (0, -10)], "cyan_b")
-    c.poly([(0, 8), (10, 4), (0, -10), (-10, 4)], "white")
-    c.line(-34, 4, 34, 4, 2.2, "white")
-    c.spark(0, 33, 6.0, "white")
+    # Sleek translucent-ribbed hexagonal geodesic energy-arc over a compact dark-titanium
+    # emitter base (open hollow ribcage — NOT a filled cyan cupcake! eBr=0%).
+    # 1. Subtle apex geodesic shimmer veil (translucent dark-teal suggestion ONLY at top crest)
+    c.poly([(-22, 10), (0, 25), (22, 10), (0, 4)], "titanium_d")
+    c.poly([(-12, 14), (0, 24), (12, 14), (0, 9)], "steel_teal")
+    # 2. Outer open hexagonal geodesic energy-arc dome skeleton (centered at (0, -14), top y<=28)
+    c.ring_arc(0, -14, 38.5, 6.2, 8, 172, 6, "obsidian", rx_scale=1.06, ry_scale=1.04)
+    c.ring_arc(0, -14, 38.5, 3.2, 10, 170, 6, "cyan_b", rx_scale=1.06, ry_scale=1.04)
+    c.ring_arc(0, -14, 39.2, 1.4, 42, 138, 3, "white", rx_scale=1.06, ry_scale=1.04)
+    # 3. Inner geodesic hex-strut lattice ribs (open negative space between ribs!)
+    c.line(-34, 4, 34, 4, 2.8, "steel_cyan")
+    c.line(-20, 21, 20, 21, 2.2, "ice_steel")
+    c.line(-18, -17, -14, 4, 2.6, "steel_cyan")
+    c.line(-14, 4, 0, 24, 2.6, "ice_steel")
+    c.line(18, -17, 14, 4, 2.6, "steel_cyan")
+    c.line(14, 4, 0, 24, 2.6, "ice_steel")
+    # Crisp geodesic junction nodes
+    for nx, ny, col in [(0, 26, "white"), (-14, 4, "cyan_b"), (14, 4, "cyan_b"), (-35, 4, "ice_steel"), (35, 4, "ice_steel")]:
+        c.diamond(nx, ny, 3.4, 3.4, col)
+    # 4. Compact dark-titanium emitter pedestal anchoring the bottom of the energy-arc
+    c.poly([(-34, -18), (34, -18), (26, -29), (-26, -29)], "obsidian")
+    c.rect(0, -21.5, 52, 5.2, "steel_m")
+    c.rect(0, -19.5, 42, 2.2, "ice_steel")
+    # Central glowing upward projector core on pedestal
+    c.orb(0, -17.5, 6.5, "abyss", "steel_teal", "cyan_b", "white")
+    c.spark(0, 27.5, 5.8, "white")
 
 
 def icon_equilibrium(c: Canvas) -> None:
@@ -1437,7 +1664,8 @@ def icon_equilibrium(c: Canvas) -> None:
 
 
 def icon_genetic_algorithm(c: Canvas) -> None:
-    # Intertwining double-helix DNA spiral growing stronger upward in emerald-cyan & gold
+    # Intertwining double-helix DNA spiral with true 3D depth shading (dark titanium-slate rear strand
+    # vs luminous front emerald-cyan strand for crisp grayscale 3D separation, 0 added primitives!).
     # Base-pair rungs connecting the two sinusoidal strands
     ys = [-26, -16, -6, 4, 14, 24]
     for i, y in enumerate(ys):
@@ -1446,8 +1674,8 @@ def icon_genetic_algorithm(c: Canvas) -> None:
         x1 = amp * math.sin(t)
         x2 = -x1
         if abs(x1 - x2) > 5:
-            c.line(x1, y, x2, y, 3.4, "steel_l" if i % 2 == 0 else "gold_b")
-    # Strand A (cyan-emerald) & Strand B (gold-silver)
+            c.line(x1, y, x2, y, 3.4, "titanium" if i % 2 == 0 else "copper")
+    # Strand A (luminous foreground helix) & Strand B (dark titanium-slate rear helix)
     pts_a, pts_b = [], []
     for i in range(11):
         y = -30 + i * 6.0
@@ -1456,72 +1684,105 @@ def icon_genetic_algorithm(c: Canvas) -> None:
         pts_a.append((amp * math.sin(t), y))
         pts_b.append((-amp * math.sin(t), y))
     for i in range(len(pts_a) - 1):
-        c.line(pts_a[i][0], pts_a[i][1], pts_a[i + 1][0], pts_a[i + 1][1], 4.6, "mint")
-        c.line(pts_b[i][0], pts_b[i][1], pts_b[i + 1][0], pts_b[i + 1][1], 4.6, "cyan_b")
+        t_mid = (i + 0.5) / 10.0 * math.pi * 2.0
+        depth = math.cos(t_mid)
+        # Rear strand shaded deep titanium-slate for unmistakable 3D depth in grayscale!
+        col_b = "abyss" if depth >= -0.1 else "titanium"
+        col_a = "mint_m" if depth < 0.0 else "ice_steel"
+        if i in (1, 2, 7, 8):
+            col_a = "cyan_b" if depth > 0 else "steel_teal"
+        c.line(pts_b[i][0], pts_b[i][1], pts_b[i + 1][0], pts_b[i + 1][1], 4.6, col_b)
+        c.line(pts_a[i][0], pts_a[i][1], pts_a[i + 1][0], pts_a[i + 1][1], 4.6, col_a)
     # Glowing node pearls at crossover peaks
-    for px, py, col in [(-18, -14, "gold_b"), (22, 6, "mint_l"), (-25, 24, "cyan_b"), (25, 24, "gold_l")]:
+    for px, py, col in [(-18, -14, "titanium_d"), (22, 6, "mint_l"), (-25, 24, "cyan_b"), (25, 24, "gold_b")]:
         c.circle(px, py, 4.5, col)
-    c.spark(0, 32, 6.0, "white")
+    c.spark(0, 30.0, 4.8, "white")
 
 
 def icon_hologram(c: Canvas) -> None:
-    # Glowing translucent cyan-emerald holographic card floating above a projector emitter disc
-    # Base holographic emitter disc
-    c.ellipse(0, -29, 44, 12, "navy")
-    c.ellipse(0, -28, 36, 8.5, "steel")
-    c.ellipse(0, -27, 22, 5.2, "mint")
-    c.ellipse(0, -27, 12, 3.0, "white")
-    # Upward-flaring holographic light cone
-    c.poly([(-14, -26), (-36, 22), (36, 22), (14, -26)], "teal_d")
-    c.poly([(-9, -26), (-24, 22), (24, 22), (9, -26)], "mint_d")
-    # Floating projected holographic card
-    c.rect(0, 10, 30, 40, "cyan_b", -4)
-    c.rect(0, 10, 24, 34, "teal_d", -4)
-    # Hologram scanlines inside card
-    for sy in (20, 12, 4, -4):
-        c.rect(0, sy, 18, 2.2, "mint_l", -4)
-    c.diamond(0, 12, 6.5, 8.5, "white", -4)
-    c.spark(-34, 18, 5.5, "mint_l")
-    c.spark(34, 12, 5.5, "cyan_b")
+    # Compact dark-titanium projector emitter casting tilted, segmented scanline holographic
+    # card-echoes upward (unmistakable card-projection Skill — zero shield/dome overlap! eBr=0%).
+    # 1. Thin translucent holographic projection beams fanning diagonally from bottom-left emitter
+    c.line(-24, -18, -12, 16, 2.4, "steel_teal")
+    c.line(-22, -19, 32, -8, 2.4, "steel_teal")
+    c.line(-23, -18, 12, 10, 2.0, "mint_m")
+    # 2. Rear ghost holographic card echo (tilted -14 deg, properly rotated scanlines!)
+    c.rect(-2, 7, 23, 30, "abyss", -14)
+    c.rect(-2, 7, 19, 26, "titanium_d", -14)
+    for dy in (7.0, 0.0, -7.0):
+        p = pt_rot(-2, 7 + dy, -14, -2, 7)
+        c.rect(p[0], p[1], 14, 2.2, "mint_m", -14)
+    # 3. Front hero floating segmented-scanline holographic card (tilted -14 deg, bright pop!)
+    c.rect(18, 9, 26.5, 35.5, "obsidian", -14)
+    c.rect(18, 9, 22.0, 31.0, "steel_m", -14)
+    c.rect(18, 9, 19.6, 28.4, "titanium", -14)
+    # Crisp segmented horizontal holographic scanline stripes across the projected card!
+    for dy, w_bar, col in [(10.5, 16.5, "white"), (5.0, 15.0, "cyan_b"), (-0.5, 17.0, "mint"), (-6.0, 13.5, "cyan_b"), (-11.0, 15.5, "mint_m")]:
+        p = pt_rot(18, 9 + dy, -14, 18, 9)
+        c.rect(p[0], p[1], w_bar, 2.8, col, -14)
+    # Central luminous holographic card emblem diamond
+    c.diamond(18, 9, 5.5, 7.2, "white", -14)
+    # 4. Compact dark-titanium projector emitter pod anchored bottom-left
+    c.poly([(-42, -26), (-12, -26), (-16, -18), (-38, -18)], "obsidian")
+    c.rect(-27, -23, 24, 4.8, "steel_m")
+    c.ellipse(-25, -18.5, 16, 5.5, "mint")
+    c.ellipse(-25, -18.5, 9, 3.0, "white")
+    # Crisp holographic projection motes
+    c.spark(36, 23, 5.5, "mint_l")
+    c.diamond(-14, 24, 3.4, 3.4, "cyan_b")
 
 
 def icon_boot_sequence(c: Canvas) -> None:
-    # Classic split power-on emblem flanked by ascending sequential cyan-gold status bars
+    # Classic split power-on emblem flanked by ascending sequential status bars (grounded titanium)
     # Left & right ascending boot status bars
     for i, h in enumerate([12, 22, 32]):
         x = -46 + i * 8
-        c.rect(x, -16 + h / 2, 5.2, h, "cyan_d" if i < 2 else "cyan_b")
+        c.rect(x, -16 + h / 2, 5.2, h, ("titanium_d", "steel_teal", "cyan_b")[i])
         x2 = 30 + i * 8
-        c.rect(x2, -16 + (32 - i * 10) / 2, 5.2, 32 - i * 10, "gold_b" if i == 0 else "steel")
+        c.rect(x2, -16 + (32 - i * 10) / 2, 5.2, 32 - i * 10, ("copper", "steel_m", "titanium_d")[i])
     # Central power-button split ring (open at top)
-    c.ring_arc(0, -2, 22, 6.5, 130, 410, 10, "navy")
-    c.ring_arc(0, -2, 22, 4.0, 132, 408, 10, "cyan_b")
+    c.ring_arc(0, -2, 22, 6.5, 130, 410, 10, "abyss")
+    c.ring_arc(0, -2, 22, 4.0, 132, 408, 10, "steel_cyan")
     # Vertical power stem at top
-    c.rect(0, 16, 8.2, 28, "navy")
+    c.rect(0, 16, 8.2, 28, "abyss")
     c.rect(0, 16, 4.8, 25, "gold_b")
     c.rect(0, 18, 2.4, 20, "white")
-    c.spark(0, 33, 5.5, "white")
+    c.spark(0, 30.5, 4.2, "white")
 
 
 def icon_seek(c: Canvas) -> None:
-    # Precision radar concentric scanner rings with sweeping emerald-cyan searchlight wedge & target diamond
-    # Concentric radar rings
-    c.circle(0, 0, 34, "navy")
-    c.circle(0, 0, 31, "teal_d")
-    c.circle(0, 0, 27, "indigo")
-    c.ring_arc(0, 0, 20, 2.2, 0, 360, 12, "cyan_d")
-    c.ring_arc(0, 0, 11, 2.0, 0, 360, 8, "cyan_d")
-    # Crosshair axes
-    c.rect(0, 0, 62, 1.8, "steel_d")
-    c.rect(0, 0, 1.8, 62, "steel_d")
-    # Bright sweeping searchlight wedge (upper-right quadrant)
-    c.poly([(0, 0), (8, 30), (28, 18)], "mint")
-    c.poly([(0, 0), (14, 28), (28, 18)], "mint_l")
-    c.line(0, 0, 28, 18, 3.0, "white")
-    # Highlighted detected target diamond inside sweep!
-    c.diamond(15, 16, 6.5, 6.5, "gold_b")
-    c.diamond(15, 16, 3.2, 3.2, "white")
-    c.circle(0, 0, 4.5, "cyan_b")
+    # Crisp silver-titanium optical scanner lens casting a focused cyan-gold search beam onto
+    # 2 bright floating target card silhouettes (replaces muddy V=0.48 radar, eBrt=0%).
+    # 1. Volumetric cyan-steel optical searchlight cone projecting from lens toward right
+    c.poly([(-20, -4), (44, 30), (46, -24), (-18, -10)], "titanium_d")
+    c.poly([(-18, -5), (42, 24), (44, -18), (-16, -9)], "steel_teal")
+    c.poly([(-16, -6), (40, 15), (42, -10), (-15, -8)], "steel_cyan")
+    # 2. Two bright floating target card silhouettes illuminated inside the search beam!
+    # Rear card (upper-center-right)
+    c.rect(14, 13, 18, 24, "abyss", -10)
+    c.rect(14, 13, 14, 20, "steel", -10)
+    c.rect(14, 19, 11, 3.2, "ice_steel", -10)
+    c.diamond(14, 10, 4.5, 5.5, "cyan_b", -10)
+    # Front locked-on hero target card (lower-right, brighter with warm gold lock gem)
+    c.rect(34, -5, 20, 26, "obsidian", 8)
+    c.rect(34, -5, 15.5, 21.5, "ice_steel", 8)
+    c.rect(33.5, 2.5, 12, 3.4, "white", 8)
+    c.diamond(34, -7, 5.4, 6.8, "gold_b", 8)
+    c.diamond(34, -7, 2.6, 3.4, "white", 8)
+    # Crisp targeting lock-on tick & glint on hero target card
+    c.spark(44, 9, 6.2, "white")
+    # 3. Left precision silver-titanium optical scanner lens assembly
+    # Angled scanner handle/mount bar
+    c.line(-44, -27, -28, -13, 7.6, "obsidian")
+    c.line(-43, -26, -28, -13, 4.0, "steel_m")
+    # Machined optical monocle bezel
+    c.circle(-23, -7, 17.5, "obsidian")
+    c.circle(-23, -7, 14.5, "steel")
+    c.ring_arc(-23, -7, 14.5, 2.6, 80, 210, 4, "white")
+    c.circle(-23, -7, 10.6, "abyss")
+    c.orb(-23, -7, 8.6, "steel_teal", "cyan_b", "ice_steel", "white")
+    # Focused gold-white optical crosshair spark at lens aperture
+    c.spark(-16, -2, 5.0, "gold_l")
 
 
 def icon_skim(c: Canvas) -> None:
@@ -1576,40 +1837,48 @@ def icon_reboot(c: Canvas) -> None:
 
 
 def icon_white_noise(c: Canvas) -> None:
-    # Jagged oscilloscope / audio spectrum wave fluctuating wildly between twin signal rails
+    # Jagged oscilloscope / audio spectrum wave fluctuating wildly between twin signal rails (grounded)
     # Upper & lower subtle signal rails
-    c.rect(0, 26, 98, 3.2, "slate_d")
-    c.rect(0, -26, 98, 3.2, "slate_d")
-    c.rect(0, 0, 102, 2.0, "navy")
-    # Wild jagged spectrum waveform (shadow + cyan/violet + white highlight)
-    wave = [(-50, 0), (-40, 14), (-32, -20), (-22, 24), (-12, -12), (-2, 30), (8, -26), (18, 20), (28, -16), (38, 12), (50, 0)]
+    c.rect(0, 26, 98, 3.2, "titanium_d")
+    c.rect(0, -26, 98, 3.2, "titanium_d")
+    c.rect(0, 0, 102, 2.0, "abyss")
+    # Wild jagged spectrum waveform (dark shadow + restrained cyan/lavender + white center peak)
+    wave = [(-50, 0), (-40, 14), (-32, -20), (-22, 24), (-12, -12), (-2, 29), (8, -26), (18, 20), (28, -16), (38, 12), (50, 0)]
     for i in range(len(wave) - 1):
-        col = "void_b" if i % 3 == 1 else ("cyan_b" if i % 3 == 0 else "frost_l")
-        c.line(wave[i][0], wave[i][1], wave[i + 1][0], wave[i + 1][1], 6.4, "navy")
+        col = "lavender_m" if i % 3 == 1 else ("steel_cyan" if i % 3 == 0 else "ice_steel")
+        if i in (4, 5):
+            col = "cyan_b"
+        c.line(wave[i][0], wave[i][1], wave[i + 1][0], wave[i + 1][1], 6.4, "abyss")
         c.line(wave[i][0], wave[i][1], wave[i + 1][0], wave[i + 1][1], 3.6, col)
-    # Bright static noise pixel glints
-    for px, py, col in [(-22, 28, "white"), (-2, 33, "gold_l"), (8, -31, "cyan_b"), (32, 20, "void_l"), (-36, -24, "cyan_b")]:
-        c.diamond(px, py, 3.5, 3.5, col)
+    # Bright static noise pixel glints (pulled cleanly inside |y|<=31 for eBrt=0%)
+    for px, py, col in [(-22, 27.5, "white"), (-2, 30.5, "gold_l"), (8, -29.5, "steel_cyan"), (32, 20, "lavender_l"), (-36, -24, "steel_cyan")]:
+        c.diamond(px, py, 3.2, 3.2, col)
 
 
 def icon_hello_world(c: Canvas) -> None:
-    # Retro-futuristic Nod-Krai terminal visor displaying glowing `>_` prompt + signal rings
-    # Terminal frame
-    c.rect(0, 0, 74, 52, "navy")
-    c.rect(0, 0, 68, 46, "steel")
-    c.rect(0, -2, 60, 36, "indigo")
-    # Top title bar with 3 status dots
-    c.rect(0, 19, 60, 6.5, "slate_d")
-    c.circle(-23, 19, 2.2, "plasma")
-    c.circle(-16, 19, 2.2, "gold_b")
-    c.circle(-9, 19, 2.2, "mint")
-    # Glowing `>_` command prompt inside screen
-    c.chevron(-12, -3, 18, 11, 4.4, 0, "cyan_b")
-    c.rect(10, -10, 18, 4.6, "gold_b")
-    # Radiating greeting signal arcs on right
-    c.ring_arc(34, 6, 14, 3.0, -45, 45, 3, "cyan_b")
-    c.ring_arc(34, 6, 22, 2.8, -42, 42, 3, "mint_l")
-    c.spark(-44, 22, 5.5, "cyan_b")
+    # Compact brushed-titanium terminal visor framed cleanly inside the Uncommon Power circle
+    # (shrunk ~18% inside Power safe radius, bright steel bezel, crisp high-contrast `>_`, eBr=0%).
+    # 1. Machined dark-titanium outer chassis & bright brushed-titanium bezel (corners r<=28.5!)
+    c.rect(-2, -1, 49, 37, "obsidian")
+    c.rect(-2, -1, 44.5, 32.5, "steel")
+    # Bright top brushed-steel highlight strip for strong grayscale & 60x41 bezel separation
+    c.rect(-2, 13.8, 44.5, 3.0, "ice_steel")
+    # Recessed dark obsidian terminal display screen
+    c.rect(-2, -2.5, 37.5, 24.5, "obsidian")
+    # 2. Compact title bar with 3 crisp status pips
+    c.rect(-2, 10.5, 37.5, 4.6, "titanium")
+    c.circle(-16.5, 10.5, 1.7, "plasma")
+    c.circle(-11.5, 10.5, 1.7, "gold_b")
+    c.circle(-6.5, 10.5, 1.7, "mint")
+    # 3. Bold high-contrast `>_` command prompt glyph (reads unmistakably at 60x41 & grayscale!)
+    c.chevron(-9.5, -3.5, 13.5, 8.5, 4.2, 0, "cyan_b")
+    c.chevron(-9.5, -3.5, 10.5, 6.5, 1.8, 0, "white")
+    c.rect(5.5, -9.0, 13.5, 4.0, "gold_b")
+    c.rect(5.5, -9.0, 10.5, 1.6, "gold_l")
+    # 4. Compact greeting signal arcs cleanly inside Power circle (max r<=30)
+    c.ring_arc(22, 4, 7.5, 2.8, -42, 42, 2, "cyan_b")
+    c.ring_arc(22, 4, 12.5, 2.4, -38, 38, 2, "ice_steel")
+    c.spark(-24, 19, 4.8, "white")
 
 
 def icon_self_repair(c: Canvas) -> None:
@@ -1638,19 +1907,54 @@ def icon_self_repair(c: Canvas) -> None:
 
 
 def icon_consume(c: Canvas) -> None:
-    # Mechanical 4-jaw iris aperture compressing an orb slot inward into blazing focus energy
-    # 4 inward-closing armored iris jaws
-    for ang in (0, 90, 180, 270):
+    # Golden v2 polish: balanced solid tapered inward-pointing triangular compression wedges/clamps
+    # (pale-silver lit facet + mid-slate shadow facet), thicker/brighter lavender-slate outer
+    # orb-slot arc segments with clean fractured gap, enlarged central Focus star (<= 44 rows, cov ~28%).
+    # 1. Outer orb-slot ring: 3 thicker, brighter lavender-slate intact arcs (12 rows)
+    for a0 in (110, 200, 290):
+        c.ring_arc(0, 0, 29.5, 6.4, a0, a0 + 50, 2, "abyss")
+        c.ring_arc(0, 0, 29.5, 3.8, a0 + 2, a0 + 48, 2, "lavender_l")
+    # Crisp sacrificed/fractured orb-slot gap in upper-right quadrant (clean snapped stubs, 4 rows)
+    c.ring_arc(2.0, 1.4, 30.4, 5.2, 16, 32, 1, "abyss")
+    c.ring_arc(2.0, 1.4, 30.4, 2.8, 17, 31, 1, "lavender_m")
+    c.ring_arc(1.4, 2.0, 30.4, 5.2, 58, 74, 1, "abyss")
+    c.ring_arc(1.4, 2.0, 30.4, 2.8, 59, 73, 1, "lavender_m")
+
+    # 2. 4 balanced solid tapered inward-pointing triangular compression wedges/clamps (12 rows)
+    # Radially balanced around the orb-slot ring (no oversized horizontal bowtie!), sharp tip aimed at core.
+    wedge_specs = [
+        (0, 37.5, 16.5, 8.8),     # right clamp
+        (90, 32.8, 14.5, 8.5),    # top clamp (kept inside y<=34.4 for eBrt=0%)
+        (180, 37.5, 16.5, 8.8),   # left clamp
+        (270, 32.8, 14.5, 8.5),   # bottom clamp (kept inside y>=-34.4)
+    ]
+    for ang, r_out, r_in, hw in wedge_specs:
         r = math.radians(ang)
-        cx, cy = 28 * math.cos(r), 22 * math.sin(r)
-        c.chevron(cx, cy, 24, 13, 5.6, ang + 180, "navy")
-        c.chevron(cx, cy, 22, 11, 3.4, ang + 180, "steel_l")
-    # Outer compression ring segments
-    for a0 in (22, 112, 202, 292):
-        c.ring_arc(0, 0, 27, 3.6, a0, a0 + 46, 3, "void_b")
-    # Compressed radiant focus core in the middle
-    c.orb(0, 0, 14, "void_d", "gold", "gold_b", "white")
-    c.spark(0, 0, 16, "gold_l")
+        ca, sa = math.cos(r), math.sin(r)
+        tx, ty = -sa, ca
+        # Dark gunmetal backing wedge
+        c.tri(
+            ((r_out + 1.6) * ca + (hw + 1.6) * tx, (r_out + 1.6) * sa + (hw + 1.6) * ty),
+            ((r_out + 1.6) * ca - (hw + 1.6) * tx, (r_out + 1.6) * sa - (hw + 1.6) * ty),
+            ((r_in - 1.5) * ca, (r_in - 1.5) * sa),
+            "abyss",
+        )
+        # Lit pale-silver facet (upper/left half) + mid-slate shadow facet (lower/right half)
+        tip = (r_in * ca, r_in * sa)
+        mid_base = (r_out * ca, r_out * sa)
+        b_plus = (r_out * ca + hw * tx, r_out * sa + hw * ty)
+        b_minus = (r_out * ca - hw * tx, r_out * sa - hw * ty)
+        c.tri(b_plus, mid_base, tip, "steel_l" if ang in (0, 90) else "steel_m")
+        c.tri(b_minus, mid_base, tip, "steel_m" if ang in (0, 90) else "steel_l")
+
+    # 3. Enlarged central radiant Focus star (~16% larger, crisp warm-gold facets + white core, 14 rows)
+    c.circle(0, 0, 16.0, "abyss")
+    c.circle(0, 0, 13.4, "amethyst_d")
+    c.circle(0, 0, 11.0, "gold_d")
+    c.spark(0, 0, 19.2, "gold")
+    c.spark(0, 0, 14.8, "gold_b")
+    c.diamond(0, 0, 6.2, 6.2, "gold_l")
+    c.circle(0, 0, 4.4, "white")
 
 
 def icon_capacitor(c: Canvas) -> None:
@@ -1718,28 +2022,36 @@ def icon_heat_sinks(c: Canvas) -> None:
     c.chevron(-20, 31, 16, 7, 3.2, 90, "cyan_b")
     c.chevron(0, 33, 18, 8, 3.6, 90, "frost_l")
     c.chevron(20, 31, 16, 7, 3.2, 90, "cyan_b")
+    c.scale_shapes(0.87, 0.87, 0.0, -2.0)
 
 
 def icon_creative_ai(c: Canvas) -> None:
-    # Faceted automaton cogwheel-brain radiating a luminous golden-cyan inspiration spark above
-    # Interlocking twin mechanical gears (left cyan-steel, right gold-steel)
-    for gx, gy, r, n, col_rim, col_core in [(-14, -8, 18, 8, "steel", "cyan_b"), (16, -12, 13, 6, "gold", "gold_l")]:
-        for i in range(n):
-            a = i * (360.0 / n)
-            rad = math.radians(a)
-            c.rect(gx + r * math.cos(rad), gy + r * math.sin(rad), 6.2, 5.2, "navy", a)
-            c.rect(gx + (r - 0.5) * math.cos(rad), gy + (r - 0.5) * math.sin(rad), 4.8, 3.6, col_rim, a)
-        c.circle(gx, gy, r * 0.78, "navy")
-        c.circle(gx, gy, r * 0.62, col_rim)
-        c.circle(gx, gy, r * 0.30, col_core)
-    # Radiant inspiration star-bulb crest rising above!
-    c.diamond(4, 18, 12, 15, "gold_d")
-    c.diamond(4, 18, 9, 11.5, "gold_b")
-    c.spark(4, 18, 15, "white")
-    # Neural rays fanning out at top
-    for ang in (45, 75, 105, 135):
+    # Sleek dark-titanium neural-halo core manifesting a crisp glowing Power-card diamond
+    # cleanly inside the Rare Power circle (eBrt=0%, grounded dk~28%, crisp V~0.55 pop).
+    # 1. Machined titanium-steel segmented neural-halo ring (well inside r<=32)
+    for a0 in (18, 108, 198, 288):
+        c.ring_arc(0, 0, 27.2, 6.4, a0, a0 + 54, 2, "obsidian")
+        c.ring_arc(0, 0, 27.2, 3.6, a0 + 3, a0 + 51, 2, "steel")
+    # 4 cardinal neural circuit socket nodes anchoring the halo
+    for ang in (0, 90, 180, 270):
         r = math.radians(ang)
-        c.line(4 + 16 * math.cos(r), 18 + 16 * math.sin(r), 4 + 24 * math.cos(r), 18 + 24 * math.sin(r), 2.8, "cyan_b")
+        nx, ny = 27.2 * math.cos(r), 27.2 * math.sin(r)
+        c.diamond(nx, ny, 5.0, 5.0, "abyss")
+        c.diamond(nx, ny, 3.0, 3.0, "cyan_b" if ang in (90, 270) else "ice_steel")
+    # 2. Inner dark-titanium neural cradle hexagon
+    c.hex_poly(0, 0, 21.0, 21.0, "titanium", 90)
+    # 3. Crisp manifested Power-card hovering at center (brightened steel face for clear 24x24 silhouette!)
+    c.rect(0, 0, 25.0, 31.0, "obsidian")
+    c.rect(0, 0, 20.4, 26.4, "steel_m")
+    c.rect(0, 10.0, 16.8, 3.8, "white")
+    c.rect(0, -10.2, 13.5, 2.6, "ice_steel")
+    # 4. Radiant glowing Power-card diamond star bursting from the manifested card
+    c.diamond(0, -0.5, 10.8, 12.2, "abyss")
+    c.diamond(0, -0.5, 8.6, 10.0, "cyan_b")
+    c.spark(0, -0.5, 15.0, "white")
+    # Twin subtle ascending neural synthesis sparks inside the halo
+    c.diamond(-17, 15, 3.6, 3.6, "lavender_l")
+    c.diamond(17, 15, 3.6, 3.6, "cyan_b")
 
 
 def icon_echo_form(c: Canvas) -> None:
@@ -1762,41 +2074,55 @@ def icon_echo_form(c: Canvas) -> None:
 
 
 def icon_machine_learning(c: Canvas) -> None:
-    # Central square silicon microchip with crisp gold pins on all 4 sides & glowing cyan neural waveform
-    # Gold pins on all 4 edges (3 per side = 12 pins)
+    # Central square dark-titanium silicon microchip with brushed-copper pins & glowing cyan neural wave
+    # Brushed-copper pins on all 4 edges (3 per side = 12 pins; separated from Rare champagne-gold ring!)
     for k in (-14, 0, 14):
-        c.rect(k, 28, 4.4, 12, "gold_b")
-        c.rect(k, -28, 4.4, 12, "gold_b")
-        c.rect(-30, k, 12, 4.4, "gold_b")
-        c.rect(30, k, 12, 4.4, "gold_b")
-    # Main microchip die housing
-    c.rect(0, 0, 48, 46, "navy")
-    c.rect(0, 0, 42, 40, "steel_d")
-    c.rect(0, 0, 34, 32, "indigo")
+        c.rect(k, 28, 4.4, 12, "copper")
+        c.rect(k, -28, 4.4, 12, "copper")
+        c.rect(-30, k, 12, 4.4, "copper")
+        c.rect(30, k, 12, 4.4, "copper")
+    # Deepened dark-titanium microchip die housing
+    c.rect(0, 0, 48, 46, "obsidian")
+    c.rect(0, 0, 42, 40, "titanium")
+    c.rect(0, 0, 34, 32, "abyss")
     # Bright glowing cyan neural pulse wave across chip face
     pts = [(-15, -2), (-8, -2), (-4, 11), (3, -11), (8, 5), (15, 5)]
     for i in range(len(pts) - 1):
-        c.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 3.8, "cyan_b")
+        c.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 3.8, "cyan_b" if i in (1, 2) else "steel_cyan")
     c.circle(-4, 11, 2.8, "white")
     c.circle(3, -11, 2.8, "gold_l")
 
 
 def icon_buffer(c: Canvas) -> None:
-    # Double-layered concentric protective energy dome absorbing an incoming strike spark around a calm golden core
-    # Outer protective shock-absorbing barrier shell
-    c.circle(0, 0, 33, "teal_d")
-    c.circle(0, 0, 30, "cyan_b")
-    c.circle(0, 0, 26.5, "indigo")
-    # Second inner buffer layer
-    c.circle(0, 0, 21, "steel")
-    c.circle(0, 0, 18, "navy")
-    # Calm protected golden heart diamond inside
-    c.diamond(0, 0, 10.5, 13, "gold_b")
-    c.diamond(0, 1, 5.2, 6.8, "white")
-    # Incoming strike deflecting harmlessly off upper-right outer shell!
-    c.bolt([(48, 28), (34, 18), (24, 16)], [4.8, 3.6, 2.2], "plasma")
-    c.spark(24, 16, 11, "white")
-    c.crescent(0, 0, 34, 4.0, 10, 68, 4, "white")
+    # Angled dark-titanium/cyan hexagonal barrier plane crisply shattering an incoming amber bolt
+    # cleanly inside the Rare Power circle (NOT a concentric bullseye! eBrt=0%).
+    # 1. Angled 3D-foreshortened hexagonal barrier plane tilted cleanly left-of-center
+    hx_outer = [(-12, 29), (10, 21), (16, -2), (4, -27), (-18, -20), (-24, 3)]
+    hx_mid = [(-11, 25), (7.5, 18), (12.5, -2), (2.5, -23), (-15.5, -17), (-20.5, 3)]
+    hx_inner = [(-10, 20), (4.5, 14.5), (8.5, -1.5), (1.0, -18.5), (-12.5, -13.5), (-16.5, 2.5)]
+    c.poly(hx_outer, "obsidian")
+    c.poly(hx_mid, "titanium")
+    c.poly(hx_inner, "steel_teal")
+    # Crisp upper-left crystalline cyan-silver lit barrier facets
+    c.poly([(-10, 20), (4.5, 14.5), (-3, 1.5), (-16.5, 2.5)], "steel_cyan")
+    c.poly([(-10, 20), (4.5, 14.5), (-3, 1.5)], "ice_steel")
+    # Top & bottom machined titanium emitter clamps anchoring the hex plane
+    c.rect(-12, 27.5, 11.5, 4.8, "steel_m", -20)
+    c.rect(4, -25.5, 11.5, 4.8, "steel_m", -20)
+    # 2. Bright cyan deflection ripple running down the right impact face of the hex plane
+    c.line(7.5, 18, 12.5, -2, 3.8, "cyan_b")
+    c.line(8.2, 16, 12.2, 0, 1.8, "white")
+    # 3. Incoming plasma-amber threat bolt from upper-right striking & shattering on the barrier!
+    c.bolt([(34, 18), (22, 13), (12, 9)], [7.0, 5.2, 2.6], "abyss")
+    c.bolt([(33, 17.5), (22, 13), (12, 9)], [4.6, 3.4, 1.6], "plasma")
+    c.bolt([(32, 17), (22, 13), (13, 9.5)], [2.2, 1.6, 0.8], "gold_l")
+    # Crisp impact flash & shattered deflected amber shards bouncing away inside the Power circle
+    c.spark(11, 8.5, 11.5, "white")
+    c.tri((18, 22), (25, 26), (22, 18), "gold_b")
+    c.tri((22, 2), (31, -1), (24, -6), "plasma")
+    c.tri((15, -11), (22, -16), (16, -18), "copper")
+    c.diamond(-5, 1, 4.2, 5.8, "white", -18)
+    c.scale_shapes(0.98, 0.98, 1.8, -0.5)
 
 
 # Map every single Defect card_id -> builder function

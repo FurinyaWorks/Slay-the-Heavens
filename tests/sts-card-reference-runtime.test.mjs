@@ -129,19 +129,73 @@ end
 Skin.apply(box,definition('attack','common'),api,{cost=1,baseCost=1})
 assert(outer.imageColor.r==geo.r and outer.imageColor.g==geo.g,'returning to ordinary card must restore Geo')
 currentWell('attack',Theme.cardSkin.artWells.attack)
+local CLOSING_PUNCT={['，']=true,['。']=true,['、']=true,['；']=true,['：']=true,['）']=true,['」']=true,['！']=true,['？']=true,['》']=true,['』']=true,['】']=true,['”']=true,['’']=true,['％']=true,['↑']=true,['↓']=true,[',']=true,['.']=true,[')']=true,[';']=true,[':']=true,['!']=true,['?']=true,['%']=true}
+local OPENING_PUNCT={['（']=true,['「']=true,['《']=true,['『']=true,['【']=true,['“']=true,['‘']=true,['(']=true}
+local function richChars(s)
+ local out,color,i,n={},'',1,#s
+ while i<=n do
+  if s:byte(i)==60 then
+   local stop=s:find('>',i,true)
+   if stop then
+    local tag=s:sub(i,stop)
+    if tag=='</color>' then color='' elseif tag:find('^<color=') then color=tag end
+    i=stop+1
+   else out[#out+1]={'<',color};i=i+1 end
+  else local ch=s:match('[%z\\1-\\127\\194-\\244][\\128-\\191]*',i);out[#out+1]={ch,color};i=i+#ch end
+ end
+ return out
+end
+local function assertWrappedBody(actual,expected,width,font,tag)
+ assert(not actual:find('<[^>]*\\n[^>]*>'),tag..': broken rich tag across newline')
+ local opens,closes=0,0
+ for _ in actual:gmatch('<color=#[0-9A-Fa-f]+>') do opens=opens+1 end
+ for _ in actual:gmatch('</color>') do closes=closes+1 end
+ assert(opens==closes,tag..': mismatched color tags')
+ for span in actual:gmatch('<color=#[0-9A-Fa-f]+>.-</color>') do assert(not span:find('\\n',1,true),tag..': newline inside color span') end
+ local plain,lines,start=actual:gsub('<[^>]+>',''),{},1
+ while true do
+  local nl=plain:find('\\n',start,true)
+  lines[#lines+1]=nl and plain:sub(start,nl-1) or plain:sub(start)
+  if not nl then break end
+  start=nl+1
+ end
+ for i,ln in ipairs(lines) do
+  assert(not ln:find('^ ') and not ln:find(' $'),tag..': leading/trailing space on line '..i)
+  local first,last
+  for ch in ln:gmatch('[%z\\1-\\127\\194-\\244][\\128-\\191]*') do if not first then first=ch end;last=ch end
+  if i>1 and first then assert(not CLOSING_PUNCT[first],tag..': orphan line-start punctuation '..first) end
+  if i<#lines and last then assert(not OPENING_PUNCT[last],tag..': trailing opening punctuation '..last) end
+ end
+ local a,e,ai,ei=richChars(actual),richChars(expected),1,1
+ while ei<=#e do
+  local ec=e[ei][1]
+  if ec=='\\n' then assert(ai<=#a and a[ai][1]=='\\n',tag..': missing explicit newline');ai,ei=ai+1,ei+1
+  elseif ec==' ' then
+   while ei<#e and e[ei+1][1]==' ' do ei=ei+1 end
+   if ai==1 or a[ai-1][1]=='\\n' or ei==#e or e[ei+1][1]=='\\n' then ei=ei+1
+   else assert(ai<=#a and (a[ai][1]==' ' or a[ai][1]=='\\n'),tag..': dropped inline space');ai,ei=ai+1,ei+1 end
+  elseif ai<=#a and a[ai][1]=='\\n' and ai>1 and a[ai-1][1]~='\\n' then ai=ai+1
+  else assert(ai<=#a and a[ai][1]==ec and a[ai][2]==e[ei][2],tag..': body mutated');ai,ei=ai+1,ei+1 end
+ end
+ assert(ai==#a+1,tag..': trailing characters in wrapped body')
+ assert(actual==Display.wrapBody(expected,width,font),tag..': wrapped body diverges from Display.wrapBody')
+end
 local long='造成18点伤害。手牌、抽牌堆和弃牌堆中每有一张『剑势』系列牌，基础伤害增加2点。'
 local label=box:GetChild('label')
 local geometry=Theme.officialAssets.stsCardReference.geometry
 local fits=Display.writeBody(label,long,box)
-assert(fits and label.text==long and label.fontSize>=14 and label.size[2]>geometry.body.size[2])
+assert(fits and label.fontSize>=14 and label.size[2]>geometry.body.size[2])
+assertWrappedBody(label.text,long,label.size[1],label.fontSize,'long_body')
 assert(label.position[2]-label.size[2]/2==geometry.body.position[2]-geometry.body.size[2]/2,'bottom anchor changed')
 assert(portraits.scale[2]<1 and box:GetChild('type').position[2]>geometry.type.position[2])
 local overflow=string.rep(long,3)
 assert(not Display.writeBody(label,overflow,box) and Display.bodyOverflows(label),'ordinary overflow was not detected')
-assert(Display.writeFocusedBody(label,overflow,box) and label.text==overflow and label.fontSize>=14,
+assert(Display.writeFocusedBody(label,overflow,box) and label.fontSize>=14,
  'the existing full card lost its complete rules')
+assertWrappedBody(label.text,overflow,label.size[1],label.fontSize,'focused_overflow')
 assert(not Display.writeFocusedBody(label,string.rep(long,40),box),'unbounded fixed-font overflow was published')
 assert(Display.writeBody(label,'短文',box))
+assertWrappedBody(label.text,'短文',label.size[1],label.fontSize,'short_body')
 assert(label.size[2]==geometry.body.size[2]and label.position[2]==geometry.body.position[2])
 assert(portraits.scale[2]==1 and box:GetChild('type').position[2]==geometry.type.position[2]and reads==firstReads)
 Display.writeTitle(box:GetChild('name'),'测试升级卡',true,2,box:GetChild('type'),'能力')

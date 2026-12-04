@@ -15,10 +15,69 @@ local shop=root:GetChild('nodePanel'):GetChild('shopView'):GetChild('card1')
 local hand,reward=panel:GetChild('card1'),panel:GetChild('card2')
 local fit=Display.newTextFitter()
 local bodyCount,definitions,checks=0,0,0
+local CLOSING_PUNCT={['，']=true,['。']=true,['、']=true,['；']=true,['：']=true,['）']=true,['」']=true,['！']=true,['？']=true,['》']=true,['』']=true,['】']=true,['”']=true,['’']=true,['％']=true,['↑']=true,['↓']=true,[',']=true,['.']=true,[')']=true,[';']=true,[':']=true,['!']=true,['?']=true,['%']=true}
+local OPENING_PUNCT={['（']=true,['「']=true,['《']=true,['『']=true,['【']=true,['“']=true,['‘']=true,['(']=true}
+local function richChars(s)
+    local out,color,i,n={},'',1,#s
+    while i<=n do
+        if s:byte(i)==60 then
+            local stop=s:find('>',i,true)
+            if stop then
+                local tag=s:sub(i,stop)
+                if tag=='</color>' then color='' elseif tag:find('^<color=') then color=tag end
+                i=stop+1
+            else out[#out+1]={'<',color};i=i+1 end
+        else local ch=s:match('[%z\1-\127\194-\244][\128-\191]*',i);out[#out+1]={ch,color};i=i+#ch end
+    end
+    return out
+end
+local function assertWrappedBody(actual,expected,width,font,where)
+    assert(not actual:find('<[^>]*\n[^>]*>'),where..': broken rich tag across newline')
+    local opens,closes=0,0
+    for _ in actual:gmatch('<color=#[0-9A-Fa-f]+>') do opens=opens+1 end
+    for _ in actual:gmatch('</color>') do closes=closes+1 end
+    assert(opens==closes,where..': mismatched color tags')
+    for span in actual:gmatch('<color=#[0-9A-Fa-f]+>.-</color>') do assert(not span:find('\n',1,true),where..': newline inside color span') end
+    if actual:find('\n',1,true) then
+        local plain,lines,start=actual:gsub('<[^>]+>',''),{},1
+        while true do
+            local nl=plain:find('\n',start,true)
+            lines[#lines+1]=nl and plain:sub(start,nl-1) or plain:sub(start)
+            if not nl then break end
+            start=nl+1
+        end
+        for i,ln in ipairs(lines) do
+            assert(not ln:find('^ ') and not ln:find(' $'),where..': leading/trailing space on line '..i)
+            local first,last
+            for ch in ln:gmatch('[%z\1-\127\194-\244][\128-\191]*') do if not first then first=ch end;last=ch end
+            if i>1 and first then assert(not CLOSING_PUNCT[first],where..': orphan line-start punctuation '..first) end
+            if i<#lines and last then assert(not OPENING_PUNCT[last],where..': trailing opening punctuation '..last) end
+        end
+    else
+        local plain=actual:gsub('<[^>]+>','')
+        assert(not plain:find('^ ') and not plain:find(' $'),where..': leading/trailing space')
+    end
+    if actual~=expected then
+        local a,e,ai,ei=richChars(actual),richChars(expected),1,1
+        while ei<=#e do
+            local ec=e[ei][1]
+            if ec=='\n' then assert(ai<=#a and a[ai][1]=='\n',where..': missing explicit newline');ai,ei=ai+1,ei+1
+            elseif ec==' ' then
+                while ei<#e and e[ei+1][1]==' ' do ei=ei+1 end
+                if ai==1 or a[ai-1][1]=='\n' or ei==#e or e[ei+1][1]=='\n' then ei=ei+1
+                else assert(ai<=#a and (a[ai][1]==' ' or a[ai][1]=='\n'),where..': dropped inline space');ai,ei=ai+1,ei+1 end
+            elseif ai<=#a and a[ai][1]=='\n' and ai>1 and a[ai-1][1]~='\n' then ai=ai+1
+            else assert(ai<=#a and a[ai][1]==ec and a[ai][2]==e[ei][2],where..': body mutated: '..actual..' / '..expected);ai,ei=ai+1,ei+1 end
+        end
+        assert(ai==#a+1,where..': trailing characters in wrapped body')
+    end
+    assert(actual==Display.wrapBody(expected,width,font),where..': wrapped body diverges from Display.wrapBody')
+end
 local function check(face,label,text,where,writer)
     local target=face:GetChild(label)
     local fits,placed=writer(target,text,face,fit)
-    assert(fits and placed and target.text==text and target.fontSize>=F.Theme.font.minimum,where..': '..text)
+    assert(fits and placed and target.fontSize>=F.Theme.font.minimum,where..': '..text)
+    assertWrappedBody(target.text,text,target.sizeDeltaX,target.fontSize,where)
     checks=checks+1
 end
 local function printed(definition,instance,display,tag)
