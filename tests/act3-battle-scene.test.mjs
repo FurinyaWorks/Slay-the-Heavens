@@ -349,8 +349,12 @@ for i,row in ipairs(collector)do
 end
 failDestroy=true
 assert(not swap() and #mount:GetChildren()==5 and not mount.visible)
+assert(not swap(2) and not material.wanted and material.dirty and #mount:GetChildren()==5)
+local retries,released=Scene.retryRelease(material,14)
+assert(retries==0 and not released and not material.wanted and material.dirty)
 failDestroy=nil
-assert(swap() and #mount:GetChildren()==0)
+retries,released=Scene.retryRelease(material,14)
+assert(retries==0 and released and not material.dirty and #mount:GetChildren()==0)
 assert(swap(3) and #mount:GetChildren()==5)
 queuedClose=true
 assert(swap(2) and #mount:GetChildren()==0 and not mount.visible)

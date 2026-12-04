@@ -3,8 +3,7 @@ local M = {}
 function M.retryRelease(material,updates)
     if not material or material.wanted or not material.dirty then return 0 end
     if updates<14 then return updates+1 end
-    material:release()
-    return 0
+    return 0,material:release()
 end
 
 local function isBasicShape(image)
@@ -75,6 +74,7 @@ local function resolveRows(data, key)
 end
 
 local function mountChapter(material)
+    if not material.wanted and material.dirty and not material:release() then return false end
     material:request(true)
     for _=1,6 do
         material:step()

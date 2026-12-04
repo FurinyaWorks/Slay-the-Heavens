@@ -41,7 +41,9 @@ function M.paintArtLoading(platform,menu,self,characterPanel)
     local chapterRetry=0
     return function(_)
             if platform.titleMaterial then platform.titleMaterial:step() end
-            chapterRetry=ChapterBattleScene.retryRelease(platform.chapterMaterial,chapterRetry)
+            local retired
+            chapterRetry,retired=ChapterBattleScene.retryRelease(platform.chapterMaterial,chapterRetry)
+            if retired and self.mode=='battle' then self:refresh() end
             if Theme.presentationProfile=='official-assets-first' then return end
             local bg=platform.background and platform.background:status()
             local portraits=platform.portraits and platform.portraits:status()
