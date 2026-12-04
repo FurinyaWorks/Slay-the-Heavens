@@ -195,10 +195,13 @@ local function presentResultAction(ctx,outcome)
     V25.button(start,start.visible and not ctx.owner.exitOpen and not ctx.owner.disabled)
 end
 
-function M.present(ctx)
+local function menuMode(mode)
+    return mode=='menu' or mode=='defeat' or mode=='victory'
+end
+local function paintMenu(ctx)
     local self,menu,start=ctx.owner,ctx.menu,ctx.start
     local mode,run,m=self.mode,self.run,self.motion
-    if mode~='menu' and mode~='defeat' and mode~='victory' then m.mode=nil return end
+    if not menuMode(mode) then m.mode=nil return end
     local victory,defeat=mode=='victory',mode=='defeat'
     local outcome=victory or defeat
     if m.mode~=mode then
@@ -223,9 +226,18 @@ function M.present(ctx)
     require('abyss_game_ui_navigation_view').title(self,menu,outcome,V25)
     pose(ctx)
 end
+function M.present(ctx)
+    local artwork=ctx.platform.menuActionMaterial
+    if not artwork then return paintMenu(ctx) end
+    local ticket=artwork:beginPaint(ctx.owner)
+    if ticket or not menuMode(ctx.owner.mode) then paintMenu(ctx) end
+    if ticket then artwork:publish(ticket) end
+end
 function M.animate(ctx, dt)
-    V25.animateMenu(ctx,dt)
     local self=ctx.owner
+    local artwork=ctx.platform.menuActionMaterial
+    if artwork and artwork:blocked(self) then return end
+    V25.animateMenu(ctx,dt)
     local m = self.motion
     if not m.mode then return end
     m.t = m.t + dt

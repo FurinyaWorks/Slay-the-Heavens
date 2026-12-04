@@ -13,7 +13,7 @@ export const excludedProductionModules = ['abyss_random'];
 // Wired page material owners referenced by abyss_ui when qualityMaterials is enabled.
 export const qualityPageMaterialModules = ['abyss_material_mount',
   'abyss_map_edge_pool', 'abyss_power_tip_material', 'abyss_relic_shapes', 'abyss_reward_material', 'abyss_title_material', 'abyss_node_ui_materials',
-  'abyss_node_ui_scenery', 'abyss_choice_material', 'abyss_run_menu_material'];
+  'abyss_node_ui_scenery', 'abyss_choice_material', 'abyss_run_menu_material', 'abyss_menu_action_material'];
 export const stagedPageMaterialModules = [...qualityPageMaterialModules];
 
 const developmentSaveModules = ['abyss_run_codec', 'abyss_save_store', 'abyss_save_wire'];

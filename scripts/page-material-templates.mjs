@@ -5,6 +5,7 @@ import {choiceActionRoles,choiceActionStates,choiceActionTemplateName,prepareCho
 import {potionPopupTemplate} from './potion-popup-material.mjs';
 import {bindRunMenuMaterials,isRunMenuMaterial,prepareRunMenuMaterials} from './run-menu-materials.mjs';
 import {prepareBattleRewardFaces,rewardFaceTemplateNames} from './battle-reward-face-material.mjs';
+import {bindMenuActionMaterials,isMenuActionMaterial,prepareMenuActionMaterials} from './menu-action-materials.mjs';
 
 export const pageMaterialBindingModule='abyss_page_material_binding';
 const groups=[
@@ -28,6 +29,7 @@ export function prepareTitleMaterials(layout,templates){
     }
     mount.children=[];
   }
+  prepareMenuActionMaterials(child(layout,'stage'),templates);
 }
 export function titleMaterialNames(templates){
   return templates.map(t=>t.name).filter(name=>groups.some(g=>name.startsWith(g.prefix)));
@@ -142,7 +144,7 @@ export function prepareRelicShapes(layout,templates){
 }
 export function pageMaterialNames(templates){
   const choice=Object.keys(choiceActionRoles).flatMap(role=>choiceActionStates.map(state=>choiceActionTemplateName(role,state)));
-  return [...titleMaterialNames(templates),...templates.filter(t=>t.name.startsWith(chapterScenePrefix)||isRunMenuMaterial(t.name)||
+  return [...titleMaterialNames(templates),...templates.filter(t=>t.name.startsWith(chapterScenePrefix)||isRunMenuMaterial(t.name)||isMenuActionMaterial(t.name)||
     [relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,mapRoomTemplate,potionPopupTemplate,
       ...Object.values(rewardFaceTemplateNames),...nodeRoomSceneryNames,...choice].includes(t.name)).map(t=>t.name)];
 }
@@ -165,6 +167,7 @@ export function bindPageMaterials(indices,occupied,templates){
     })),
     ...(templates.some(t=>t.name===potionPopupTemplate)?{potionPopup:part(potionPopupTemplate)}:{}),
     ...(templates.some(t=>isRunMenuMaterial(t.name))?{runMenu:bindRunMenuMaterials(part)}:{}),
+    ...(templates.some(t=>isMenuActionMaterial(t.name))?{menuActions:bindMenuActionMaterials(part)}:{}),
     ...(templates.some(t=>t.name===mapEdgeTemplate)?{mapEdge:{...part(mapEdgeTemplate),groupSizes:mapEdgeGroupSizes,
       ...(templates.some(t=>t.name===mapRoomTemplate)?{room:{...part(mapRoomTemplate),groupSizes:mapRoomGroupSizes,firstGroup:3,hostName:'roomPool'}}:{}),
     }}:{}),

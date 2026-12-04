@@ -3,7 +3,7 @@ local Batches=require('abyss_title_material')
 local M={}
 local function choiceRole(kind,role)return role=='confirm' or kind=='potion' end
 
-function M.new(stage,binding,instantiate,destroy,includes)
+function M.new(stage,binding,instantiate,destroy,includes,releaseFirst)
     if not binding then return end
     includes=includes or choiceRole
     local scopes={}
@@ -30,7 +30,21 @@ function M.new(stage,binding,instantiate,destroy,includes)
         self.kind,self.generation,self.failure=kind,self.generation+1,nil
         self.cleanup=kind==nil or self.cleanup
     end
+    local function releaseUnused(ticket)
+        local clean=true
+        for _,scope in ipairs(scopes)do
+            if owner.generation~=ticket then return false end
+            if scope.material and not wanted(scope) then
+                clean=scope.material:release() and clean
+            end
+        end
+        return clean
+    end
     local function drive(ticket)
+        if releaseFirst and not releaseUnused(ticket) then
+            if owner.generation==ticket then owner.cleanup=true end
+            return
+        end
         local clean=true
         for _,scope in ipairs(scopes)do
             if owner.generation~=ticket then return end

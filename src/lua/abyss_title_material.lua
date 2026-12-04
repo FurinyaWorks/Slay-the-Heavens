@@ -29,7 +29,7 @@ function M.new(stage,binding,instantiate,destroy,isAbandoned)
         check()
         local paintVisibility=group.paintVisibility~=false
         if paintVisibility then visible(mount,false,check) end
-        local slot={mount=mount,roots={},paintVisibility=paintVisibility}
+        local slot={mount=mount,roots={},paintVisibility=paintVisibility,waitForChildren=group.waitForChildren==true}
         groups[#groups+1]=slot
         for _,part in ipairs(group.parts)do jobs[#jobs+1]={slot=slot,part=part}end
     end
@@ -44,7 +44,8 @@ function M.new(stage,binding,instantiate,destroy,isAbandoned)
             check()
         end
         assert(clean,'native title cleanup failed readback')
-        owner.cursor=0
+        for _,job in ipairs(jobs)do job.pending=nil end
+        owner.cursor,owner.pending=0,nil
     end
     local function retire()
         owner.busy=true
@@ -62,16 +63,28 @@ function M.new(stage,binding,instantiate,destroy,isAbandoned)
     end
     local function attach(job)
         local slot,part=job.slot,job.part
-        local root=assert(instantiate(part.templateIndex,slot.mount,part.name),'title batch creation rejected')
-        check()
-        slot.roots[#slot.roots+1]=root
+        local root=job.pending
+        if not root then
+            root=assert(instantiate(part.templateIndex,slot.mount,part.name),'title batch creation rejected')
+            check()
+            slot.roots[#slot.roots+1]=root
+        end
         local alive=root.alive
         check()
-        assert(alive~=false and count(root,check)==part.nodes,'incomplete title batch')
+        assert(alive~=false,'retired title batch')
+        local nodes=count(root,check)
+        assert(nodes==part.nodes or slot.waitForChildren and nodes<part.nodes,'incomplete title batch')
         local children=slot.mount:GetChildren()
         check()
-        assert(#children==#slot.roots and Mount.contains(children,root,check),'title batch parent mismatch')
+        local attached=#children==#slot.roots and Mount.contains(children,root,check)
         check()
+        if slot.waitForChildren and (#children<#slot.roots or attached and nodes<part.nodes) then
+            job.pending,owner.pending=root,true
+            return false
+        end
+        assert(attached,'title batch parent mismatch')
+        job.pending,owner.pending=nil,nil
+        return true
     end
     local function prepare(ticket)
         for _=1,2 do
@@ -79,7 +92,8 @@ function M.new(stage,binding,instantiate,destroy,isAbandoned)
             local job=jobs[owner.cursor+1]
             if not job then break end
             owner.dirty=true
-            attach(job);owner.cursor=owner.cursor+1
+            if not attach(job) then return end
+            owner.cursor=owner.cursor+1
         end
         if owner.generation~=ticket or owner.cursor~=#jobs then return end
         for _,slot in ipairs(groups)do
@@ -110,7 +124,7 @@ function M.new(stage,binding,instantiate,destroy,isAbandoned)
     end
     function owner:ready()
         return not self.busy and not self.error and (self.published==true or not self.wanted and not self.dirty),
-            self.error,self.cursor
+            self.error,self.cursor,self.pending==true
     end
     function owner:release()
         self:request(false)
@@ -119,6 +133,7 @@ function M.new(stage,binding,instantiate,destroy,isAbandoned)
     function owner:abandon()
         self.dead=true
         self.wanted,self.published,self.dirty=false,false,false
+        self.pending=nil
         self.generation=(self.generation or 0)+1
         groups,jobs={},{}
     end

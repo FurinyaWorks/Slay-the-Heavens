@@ -30,8 +30,10 @@ local function releaseMaterials()
     local potionReleased=not popup or popup.releaseAll()
     local settings = materials.runMenuMaterial
     local settingsReleased = not settings or settings:release()
+    local menuActions = materials.menuActionMaterial
+    local menuActionsReleased = not menuActions or menuActions:release()
     local other = require('abyss_game_ui_lifecycle').releasePageMaterials(materials)
-    return ok and released and chapterOk and chapterReleased and choiceReleased and potionReleased and settingsReleased and other
+    return ok and released and chapterOk and chapterReleased and choiceReleased and potionReleased and settingsReleased and menuActionsReleased and other
 end
 local function failed(phase, reason)
     -- The independent server music graph survives a disabled Lua UI. Retire
@@ -146,12 +148,21 @@ local function portraitReady(intent)
     if not portraits or intent.page=='characterPanel' then return true end
     return portraits:readyForPage(intent.mode,intent.characterOpen,intent.character,intent.page)
 end
-local function backgroundReady(page)
+local function currentMenuActions()
+    return materials and materials.menuActionMaterial
+end
+local function pageSceneReady(page)
     local chapter=materials and materials.chapterMaterial
     if page=='battlePanel' and chapter then
         return require('abyss_chapter_battle_scene').ready(chapter)
     end
-    if not background or page~='menuPanel' then return true end
+    if page~='menuPanel' then return true end
+    local actions=currentMenuActions()
+    if actions then
+        local ready,reason,cursor=actions:ready(view)
+        if not ready then return false,reason,'menu-actions:'..tostring(cursor) end
+    end
+    if not background then return true end
     local state=background:status()
     if state.phase=='failed' then return false,state.reason end
     if state.phase~='ready' and state.phase~='disabled' then
@@ -177,7 +188,7 @@ local function presentationReady(intent)
     if intent.page=='deckPanel' and view and view.deckUI.prepareError then
         return false,view.deckUI.prepareError
     end
-    local backgroundPainted,backgroundReason,backgroundProgress=backgroundReady(intent.page)
+    local backgroundPainted,backgroundReason,backgroundProgress=pageSceneReady(intent.page)
     if not backgroundPainted then return false,backgroundReason,backgroundProgress end
     if v25Textures then
         local ready,reason,cursor=v25Textures:presentationReady(intent.page)
@@ -235,6 +246,7 @@ local function mountPageMaterials(stage,theme,instantiate,destroy)
     materials.rewardMaterial=require('abyss_reward_material').new(stage,binding.rewardBag,create,destroy,materials.relicShapes,binding.rewardFaces)
     materials.choiceMaterial=require('abyss_choice_material').new(stage,binding.choice,create,destroy)
     materials.runMenuMaterial=require('abyss_run_menu_material').new(stage,binding.runMenu,create,destroy)
+    materials.menuActionMaterial=require('abyss_menu_action_material').new(stage,binding.menuActions,create,destroy)
     local scenery=require('abyss_node_ui_scenery')
     local port={templates=binding.roomScenery,instantiate=create,destroy=destroy}
     materials.nodeRoomScenery=function(root) return scenery.new(root,port) end
@@ -522,6 +534,13 @@ local function updateCanvas()
     view:resize(width,height,viewport)
     canvasWidth,canvasHeight=width,height
 end
+local function serviceMenuActions(dt)
+    local actions=currentMenuActions()
+    if not actions or not view then return end
+    actions:service(dt)
+    local current=view
+    if current and actions:step(current) and view==current and not current.disabled then current:refresh() end
+end
 function OnUpdate(dt)
     local cleaning=serviceQualityCleanup(dt)
     if serviceMaterialCleanup(dt) or cleaning then return end
@@ -530,6 +549,7 @@ function OnUpdate(dt)
         servicePotionPopup(dt)
         local frameStarted=portraits and view.mode=='menu' and os.clock()
         serviceInteractiveMaterials(dt)
+        serviceMenuActions(dt)
         if not view then return end
         updateCanvas()
         local reveal=require('abyss_page_reveal')
@@ -567,6 +587,8 @@ function OnUpdate(dt)
 end
 
 function OnDestroy()
+    local menuActions=currentMenuActions()
+    if menuActions then menuActions:abandon() end
     local popup=materials and materials.potionPopupMaterial
     if popup then popup.abandon() end
     local settings=materials and materials.runMenuMaterial
