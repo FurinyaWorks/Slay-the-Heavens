@@ -76,6 +76,13 @@ function roundRunActions(host,theme){
  for(const [panel,actions] of Object.entries(panels))for(const [name,role] of Object.entries(actions)){
   roundedPresetButton(required(required(required(host,panel),name),'hit'),theme,role);
  }
+ if(theme.qualityMaterials)for(const name of ['map','abandon']){
+  const control=required(required(host,'runMenu'),name);
+  // Official settings leaves these actions hidden. The legacy input binder
+  // still installs their receivers, so retain the presets and their states.
+  if(control.visible!==false)throw Error('Official settings action can render: '+name);
+  for(const state of required(control,'hit').children)state.children=[required(state,'label')];
+ }
  const deck=required(host,'deckPanel');
  for(const [name,frame] of Object.entries(theme.layout.deckView.browser.footer)){
   const control=required(deck,name);
