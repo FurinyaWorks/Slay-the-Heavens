@@ -350,7 +350,7 @@ function M.new(root,bar,clickEvent,platform,describe,onClose,onSlot)
         setShapeRegion(platform.relicShapes,'single',false)
         setShapeRegion(platform.relicShapes,'rows',false)
         root:SetVisible(false)
-        if pager then pager:release('relicPanel') end
+        if pager then pager:close('relicPanel',root) end
         return true
     end
     function self.turn(_,step)

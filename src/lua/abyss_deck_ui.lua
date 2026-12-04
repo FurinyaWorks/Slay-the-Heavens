@@ -874,7 +874,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         if self.relicView then self.relicView:close();self.relicView=nil end
         details:SetVisible(false);detailHit:SetVisible(false)
         root:SetVisible(false);liveFaces(CardDisplay.clearNativeArt)
-        NativeGrid.releasePager(platform,'deckPanel')
+        NativeGrid.closePager(platform,'deckPanel',root)
         if not self.paged then grid:RefreshItems(0, function() end) end
         self.paged,self.prepareError=nil,nil
         if pileGrid then pileGrid:SetVisible(false) end

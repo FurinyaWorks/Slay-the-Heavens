@@ -16,13 +16,34 @@ function M.newOverlayPager(stage,binding,instantiate,destroy)
     local Batches=require('abyss_title_material')
     local owner={}
     local function abandoned()return owner.dead end
-    function owner:release(page)
+    local function hidden(panel)
+        local ok,visible=pcall(function()return panel.visible end)
+        return owner.dead or ok and visible==false
+    end
+    local function settleHide(panel,retry)
+        if owner.hiding then return false end
+        owner.hiding=true
+        local confirmed=hidden(panel)
+        if not confirmed and retry~=false then
+            pcall(function()panel:SetVisible(false)end)
+            confirmed=owner.dead or hidden(panel)
+        end
+        owner.hiding=nil
+        return confirmed
+    end
+    function owner:release(page,retryHide)
         if page and self.page~=page then return true end
-        self.page,self.ready,self.action=nil,nil,nil
+        if self.closing and not settleHide(self.closing,retryHide) then return false end
+        self.page,self.ready,self.action,self.closing=nil,nil,nil,nil
         if self.busy then return false end
         if self.material and not self.material:release() then return false end
         self.material=nil
         return true
+    end
+    function owner:close(page,panel)
+        if self.page~=page then return true end
+        self.closing,self.elapsed=panel,0
+        return self:release(page,false)
     end
     local function advance(page)
         for _=1,8 do
@@ -91,13 +112,13 @@ function M.newOverlayPager(stage,binding,instantiate,destroy)
             request.elapsed=request.elapsed+dt
             if request.elapsed>=1 then self:release(request.page)
             elseif step(advance,request.page) then publish(request) end
-        elseif not self.page and self.material then
+        elseif self.closing or not self.page and self.material then
             self.elapsed=(self.elapsed or 0)+dt
             if self.elapsed>=.25 then self.elapsed=0;self:release() end
         end
     end
     function owner:abandon()
-        self.dead,self.page,self.action=true,nil,nil
+        self.dead,self.page,self.action,self.closing=true,nil,nil,nil
         if self.material then self.material:abandon();self.material=nil end
     end
     return owner
@@ -107,13 +128,14 @@ function M.canOpenDeck(deck,platform,pool,choice)
     local pager=platform.overlayPager
     return not deck.visible and (not pager or not pool or choice~=nil or pager:open('deckPanel'))
 end
-function M.releasePager(platform,page)
+function M.closePager(platform,page,panel)
     local pager=platform.overlayPager
-    if pager then pager:release(page) end
+    if pager then pager:close(page,panel) end
 end
 function M.releaseBrowser(platform,pool)
     if pool then pool:release() end
-    M.releasePager(platform)
+    local pager=platform.overlayPager
+    if pager then pager:release() end
 end
 
 function M.textFitter(platform)

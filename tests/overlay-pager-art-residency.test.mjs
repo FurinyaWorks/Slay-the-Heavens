@@ -124,7 +124,16 @@ assert(relicButton:GetChild('pressed'):GetChild('label').text=='下一页')
 local press={touchId=8}
 relicButton.listeners.down(press);relicButton.listeners.up(press)
 assert(relicButton.click(press) and relics.selectedIndex==2)
-assert(relics:close() and live==0 and not relicButton.click(press))
+local setRelicVisible,rejectHide=relicPanel.SetVisible,true
+function relicPanel:SetVisible(value)
+    if not value and rejectHide then return false end
+    return setRelicVisible(self,value)
+end
+assert(relics:close() and relicPanel.visible and live==8 and not relicButton.click(press))
+pager:service(.25)
+assert(relicPanel.visible and live==8 and not deck:open(run),'rejected hide removed current art or admitted another lease')
+rejectHide=false;pager:service(.25)
+assert(not relicPanel.visible and live==0)
 assert(deck:open(run) and live==8 and deckPanel:GetChild('next'):GetChild('hit')==deckButton)
 assert(deck:close() and live==0 and peak==8)
 
