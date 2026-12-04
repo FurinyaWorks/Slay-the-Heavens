@@ -123,7 +123,7 @@ test('qualityBrowserTemplates splits tier A/B/C browser parts within per-frame n
   );
 });
 
-test('packaged CP1 removes only empty generated placeholders', () => {
+test('packaged CP1 preserves ordered paint through neutral container removal', () => {
   const theme = officialAssetsTheme(nativeTheme);
   const layout = withViewport(gameLayout(), theme);
   applyOfficialAssets([layout, deckCardTemplate(theme)], theme);
@@ -131,6 +131,7 @@ test('packaged CP1 removes only empty generated placeholders', () => {
   assert.deepEqual(qualityTemplates.map(entry => entry.name), qualityNames);
   const removed = {history: [], A: ['batch1', 'batch2', 'pulseEdge2', 'pulseEdge3', 'pulseEdge4'],
     B: ['batch1', 'batch2'], C: ['batch1', 'batch2']};
+  const lifted = {history: [], A: ['body', 'batch0', 'front'], B: ['body', 'batch0', 'front'], C: ['batch0']};
   for (const [index, tier] of qualityTiers.entries()) {
     const reference = theme.officialAssets.stsCardReference;
     const variant = {...theme, officialAssets: {...theme.officialAssets, stsCardReference: {
@@ -138,27 +139,38 @@ test('packaged CP1 removes only empty generated placeholders', () => {
     }}};
     const authored = Object.values(buildCardQualityLayers(variant));
     const removedNames = [];
-    function removeEmptyPlaceholders(node) {
+    const liftedNames = [];
+    function compareWithoutWrappers(node) {
       if (!node.children) return;
-      node.children = node.children.filter(control => {
-        if (!removed[tier].includes(control.name)) return true;
-        assert.deepEqual(control.children, []);
-        removedNames.push(control.name);
-        return false;
+      node.children = node.children.flatMap(control => {
+        if (removed[tier].includes(control.name)) {
+          assert.deepEqual(control.children, []);
+          removedNames.push(control.name);
+          return [];
+        }
+        if (lifted[tier].includes(control.name)) {
+          const {name, children, ...transform} = control;
+          assert.deepEqual({...transform, position: transform.position ?? [0, 0]},
+            {kind: 'container', size: node.size, position: [0, 0]});
+          liftedNames.push(name);
+          return name === 'front' ? children.map(part => ({...part, name: 'front_' + part.name})) : children;
+        }
+        compareWithoutWrappers(control);
+        return [control];
       });
-      node.children.forEach(removeEmptyPlaceholders);
     }
     for (const [role, root] of authored.entries()) {
-      removeEmptyPlaceholders(root);
+      compareWithoutWrappers(root);
       const packaged = qualityTemplates[index * 3 + role];
       assert.deepEqual(packaged.children, root.children, packaged.name);
     }
     assert.deepEqual(removedNames, removed[tier]);
+    assert.deepEqual(liftedNames, lifted[tier]);
   }
   const indices = Object.fromEntries(qualityNames.map((name, index) => [name, index + 1]));
   const boundTiers = bindCardQuality(indices, Object.values(indices), qualityTemplates);
   assert.deepEqual(qualityTiers.slice(1).map(tier => boundTiers[tier].reduce((sum, part) => sum + part.nodes, 0)),
-    [80, 69, 36]);
+    [77, 66, 35]);
 });
 
 test('prepareCardQuality, prepareNodeCardMaterials and prepareNodeRoomScenery work cleanly on official buildUI output', t => {

@@ -136,9 +136,9 @@ local function discoverReferenceFrame(state,frame,parts)
     state.materials.frame={}
     for first=1,capacity,50 do
         local index=math.floor((first-1)/50)
-        local batch=parts and parts['AbyssDeckBrowserFrame'..index] or frame:GetChild('batch'..index)
+        local batch=parts and parts['AbyssDeckBrowserFrame'..index] or frame:GetChild('batch'..index) or frame
         for i=first,math.min(capacity,first+49) do
-            local part=batch:GetChild('part'..i)
+            local part=assert(batch:GetChild('part'..i),'missing reference card frame part')
             state.frameParts[i]=part
             if not state.geometry.wellProfiles then state.materials.frame[i]=part end
         end
@@ -154,13 +154,14 @@ local function discoverReferenceWells(state,back)
 end
 local function discoverReferenceBody(state,back)
     local bodyKinds={bodyFit='outer',paperWell='body',topBevel='shade',leftBevel='shade',rightBevel='outer',bottomBevel='outer',innerLight='bevel',cornerBevel='bevel'}
-    local body=state.geometry.cardFaceTier=='C' and back or back:GetChild('body')
+    local body=state.geometry.cardFaceTier=='C' and back or back:GetChild('body') or back
     for _,part in ipairs(body:GetChildren())do
         if part.name~='portraits' then
             local key=assert(bodyKinds[part.name:match('^([^_]+)')])
             state.bodyMaterials[key]=state.bodyMaterials[key]or{};collectReferenceLeaves(part,state.bodyMaterials[key])
         end
     end
+    assert(state.bodyMaterials.outer,'missing reference card body')
 end
 local function referenceMaterialKind(definition)
     if definition.type=='status' or definition.type=='curse' then return definition.type end

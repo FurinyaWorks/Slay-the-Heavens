@@ -78,6 +78,7 @@ package.path=${toLua(dir.replaceAll('\\','/')+'/?.lua;src/lua/?.lua;')}..package
 local F=dofile('tests/lua/support/game_ui_fixture.lua')
 local Run=require('abyss_run')
 local Roots=require('abyss_card_quality_roots')
+local Skin=require('abyss_card_skin')
 local GameUI=require('abyss_game_ui')
 local Factory=require('abyss_card_quality_factory')
 local binding=require('abyss_card_quality_binding')
@@ -132,15 +133,20 @@ GameUI.new=function(root,data,presentation,event,platform)
 end
 local host,stage=F.fixture()
 assert(F.start(host))
+assert(Run.removeCard(host.run,host.run.deck[1].uid))
+assert(Run.obtainCard(host.run,'demon_form'))
 assert(Run.obtainRelic(host.run,'bag_of_preparation'))
 assert(Run.obtainPotion(host.run,'swift_potion'))
 assert(Run.startCombat(host.run,'raven_adept_solo'))
 assert(#host.run.combat.hand==7 and Run.usePotion(host.run,1))
 assert(#host.run.combat.hand==10)
 local uids={}
+local kinds={}
 for _,instance in ipairs(host.run.combat.hand)do
     assert(not uids[instance.uid]);uids[instance.uid]=true
+    kinds[host.run.combat.catalog.cards[instance.cardId].type]=true
 end
+assert(kinds.attack and kinds.skill and kinds.power)
 host:resize(1280,720)
 host:refresh()
 local battle=stage:GetChild('battlePanel')
@@ -153,7 +159,23 @@ local function nodes(control)
     for _,child in ipairs(control:GetChildren())do count=count+nodes(child) end
     return count
 end
-local perCard={A=80,B=69,C=36}
+local function checkPaint(face,definition)
+    local geometry=Skin.referenceGeometry(face)
+    local frame=Roots.get(face,'stsReferenceChrome'):GetChild('frame')
+    local back=Roots.get(face,'stsReferenceBack')
+    local portraits=back:GetChild('portraits')
+    local banner=Roots.get(face,'stsReferenceChrome'):GetChild('banner')
+    assert(not frame:GetChild('batch0') and not back:GetChild('body') and not banner:GetChild('front'))
+    assert(banner:GetChild('front_upper').visible and back:GetChild('paperWell').visible)
+    assert(frame.anchoredPositionY==portraits.anchoredPositionY)
+    local rows=geometry.frameProfiles[definition.type]
+    for i=1,geometry.frameCapacity do
+        local shape,part=rows[i],frame:GetChild('part'..i)
+        assert(part.visible==(shape~=nil))
+        if shape then assert(part.imageId==shape.image and part.enableMask==(shape.half==true)) end
+    end
+end
+local perCard={A=77,B=66,C=35}
 local function check(tier,limit)
     limit=limit or 10
     local active=0
@@ -168,6 +190,10 @@ local function check(tier,limit)
             active=active+size
         end
         assert(face.visible and face:GetChild('hit')==hits[i] and next(hits[i].listeners))
+        if limit==10 then
+            local state=host.run.combat
+            checkPaint(face,state.catalog.cards[state.hand[i].cardId])
+        end
     end
     assert(active==limit*perCard[tier])
     if limit==10 then print('ACTIVE_CARD_QUALITY',tier,active) end
@@ -236,7 +262,7 @@ print('LIVE_CARD_QUALITY_OK')
     {encoding:'utf8',timeout:30000});
   assert.equal(result.status,0,result.stdout+result.stderr+String(result.error??''));
   assert.match(result.stdout,/LIVE_CARD_QUALITY_OK/);
-  assert.match(result.stdout,/ACTIVE_CARD_QUALITY\s+A\s+800/);
-  assert.match(result.stdout,/ACTIVE_CARD_QUALITY\s+B\s+690/);
-  assert.match(result.stdout,/ACTIVE_CARD_QUALITY\s+C\s+360/);
+  assert.match(result.stdout,/ACTIVE_CARD_QUALITY\s+A\s+770/);
+  assert.match(result.stdout,/ACTIVE_CARD_QUALITY\s+B\s+660/);
+  assert.match(result.stdout,/ACTIVE_CARD_QUALITY\s+C\s+350/);
 });

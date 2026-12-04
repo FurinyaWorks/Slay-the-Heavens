@@ -31,6 +31,21 @@ function emptyMounts(face,materialRoles){
   }
 }
 
+function liftCardMaterial(parent,name,prefix='') {
+  const index=parent.children.findIndex(part=>part.name===name);
+  const group=parent.children[index];
+  if(!group)throw Error('Missing card material group '+parent.name+'/'+name);
+  const {name:_,kind,position=[0,0],size,children,...extra}=group;
+  // These sibling lists share a centred canvas. Retain all leaf transforms
+  // and paint order, and reject any future group state this cannot preserve.
+  if(kind!=='container'||position.length!==2||position.some(value=>value!==0)||size.length!==2||
+      size.some((value,axis)=>value!==parent.size[axis])||Object.keys(extra).length||
+      !children.length||children.some(part=>part.kind!=='image'))
+    throw Error('Cannot lift card material group '+parent.name+'/'+name);
+  const leaves=prefix?children.map(part=>({...part,name:prefix+part.name})):children;
+  parent.children.splice(index,1,...leaves);
+}
+
 export function prepareCardQuality(layout,theme) {
   const stage=child(layout,'stage'),battle=child(stage,'battlePanel');
   const reference=theme.officialAssets.stsCardReference;
@@ -41,9 +56,14 @@ export function prepareCardQuality(layout,theme) {
     const variant={...theme,officialAssets:{...theme.officialAssets,stsCardReference:{...reference,geometry}}};
     const layers=buildCardQualityLayers(variant);
     if(tier!=='history'){
-      // The material reader visits only batches covered by frameCapacity.
+      // Keep the frame that carries visibility and typography transforms.
       const frame=child(layers.stsReferenceChrome,'frame');
       frame.children=frame.children.filter(batch=>batch.children.length>0);
+      if(frame.children.length===1)liftCardMaterial(frame,'batch0');
+    }
+    if(tier==='A'||tier==='B'){
+      liftCardMaterial(layers.stsReferenceBack,'body');
+      liftCardMaterial(child(layers.stsReferenceChrome,'banner'),'front','front_');
     }
     if(tier==='A'){
       // Quality glow animates the painted outer edge itself. The legacy
