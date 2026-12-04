@@ -8,7 +8,7 @@ local Acts = require("abyss_acts")
 local Pointer = require('abyss_pointer_input')
 local Viewport = require('abyss_viewport')
 local BossMap = require('abyss_map_boss_view')
-local M = {bossRouteDashes=BossMap.bossRouteDashes, clipBossDash=BossMap.clipBossDash}
+local M = {bossRouteDashes=BossMap.bossRouteDashes, clipBossDash=BossMap.clipBossDash, routePoint=BossMap.routePoint}
 -- MapRoomNode.render sizes: glyph 128*scale, MAP_CIRCLE_5 192*(scale*.95+.2).
 function M.drawScale(fx)
     if fx.boss then
@@ -70,13 +70,6 @@ end
 function M.pathWidth(taken, reachable)
     local v = Theme.layout.map.presentation
     return taken and v.takenPathWidth or reachable and MapLayout.lineWidth or v.lockedPathWidth
-end
--- Presentation-only curve: monotone Y preserves viewport clipping; endpoints
--- and the route's narrow corridor stay fixed. Never touch the Run RNG.
-function M.routePoint(x1,y1,x2,y2,t,seed)
-    local bend=(seed%2==0 and 1 or -1)*(5+seed%6)
-    local sway=math.sin(2*math.pi*t)*math.sin(math.pi*t)*(seed%3-1)
-    return x1+(x2-x1)*t+bend*4*t*(1-t)+sway,y1+(y2-y1)*t
 end
 function M.roomInk(node, state, currentFloor)
     local palette = Theme.color.mapCanvas
@@ -163,26 +156,6 @@ local function routeInset(node, currentNodeId)
     return size * Sts.iconPerScale * scale * .45, node.hasEmeraldKey and map.emeraldIconY or 0
 end
 
-local function trimRoute(source, target, currentNodeId, dashed, x1,y1,x2,y2)
-    local r1, r2
-    if dashed then
-        local offset1, offset2
-        r1, offset1 = routeInset(source, currentNodeId)
-        r2, offset2 = routeInset(target, currentNodeId)
-        y1, y2 = y1 + offset1, y2 + offset2
-    else
-        -- The original single-line layout retains its MapEdge radii.
-        local map = Theme.layout.map
-        r1 = source.type == "boss" and map.bossNode * Sts.bossRadius or map.node * Sts.srcRadius
-        r2 = target.type == "boss" and map.bossNode * Sts.bossRadius or map.node * Sts.dstRadius
-    end
-    local len = math.sqrt((x2 - x1)^2 + (y2 - y1)^2)
-    local length = len - r1 - r2
-    if length <= 0 then return end
-    local ux, uy = (x2 - x1) / len, (y2 - y1) / len
-    return length, x1 + ux*r1, y1 + uy*r1, x2 - ux*r2, y2 - uy*r2
-end
-
 -- MathHelper.scaleLerpSnap
 local function scaleLerpSnap(value, target, dt)
     if value ~= target then
@@ -247,6 +220,13 @@ local function mapControls(root,embedded)
     if embedded then return root,nil,root end
     local stage=child(root,'stage')
     return stage,child(root,'mapBackdrop'),child(stage,'mapPanel')
+end
+local function hasRoomPool(group)
+    return group and group:GetChild('roomPool') ~= nil
+end
+local function bindStaticRooms(pooledRooms,bindRoom,at)
+    if pooledRooms then return end
+    for i = 1, MapLayout.maxNodes do bindRoom(at("node" .. i),i) end
 end
 
 -- Standalone root holds mapBackdrop + stage/mapPanel from mapLayout(). With
@@ -338,12 +318,19 @@ function M.new(root, map, onChoose, clickEvent, options)
         end
     end
     local controlCache = {}
-    local edgePool, waitingForEdges
+    local edgePool, roomPool, waitingForEdges
+    local group3 = panel:GetChild('mapGroup3')
+    local pooledRooms = hasRoomPool(group3)
+    local bindRoom
+    local function ownsRoom(lease)
+        return lease.owner==self.observedContext and self.map==self.observedMap and sameContext(self.map,self.observedContext)
+    end
     function self.bindEdgePool(_, pool)
-        edgePool = pool
+        edgePool, roomPool = pool, pool.rooms
+        if roomPool then roomPool.owns=ownsRoom end
     end
     -- Reuse positive group lookups while binding the imported controls.
-    local initialGroups = {}
+    local initialGroups = {[3]=group3}
     local function at(name)
         if controlCache[name] then return controlCache[name] end
         local i = 1
@@ -375,9 +362,8 @@ function M.new(root, map, onChoose, clickEvent, options)
     local function routeInk(taken,reachable,far)
         return taken and pathColours.taken or reachable and pathColours.next or far and pathColours.far or pathColours.future
     end
-    local function bind(name, fn)
-        local hit=child(at(name),"hit")
-        hit:AddCursorEventListener(clickEvent,function(event)
+    local function bind(listen, fn)
+        listen(clickEvent,function(event)
             if inputCovered() or Pointer.blocked(options)then return false end
             return fn(event)
         end)
@@ -406,33 +392,6 @@ function M.new(root, map, onChoose, clickEvent, options)
         self.scroll = clamp(floorY(self.chapter, portalFloor or current.floor, bossLift()) - Layout.focusY, 0, scrollLimit(self.chapter))
         return true
     end
-    local function paintRouteDashes(control, firstDash, sourceId, targetId, route, width, ink, active)
-        local seed=0
-        local identity=tostring(sourceId)..':'..tostring(targetId)
-        for i=1,#identity do seed=(seed*31+identity:byte(i))%997 end
-        local ux,uy=(route.x2-route.x1)/route.length,(route.y2-route.y1)/route.length
-        -- Keep spacing consistent on short routes and anchor a dash at
-        -- each end. Clip the resulting pattern without shifting it.
-        local count=clamp(math.floor(route.length/12),1,8)
-        local intervals=count-.32
-        for i=1,8 do
-            if not active() then return false end
-            local dash=i==1 and firstDash or child(control,'routeInk'..i)
-            local first,last=math.max(route.a,(i-1)/intervals),math.min(route.b,(i-.32)/intervals)
-            dash:SetVisible(last>first)
-            if last>first and active() then
-                local sx,sy=M.routePoint(route.x1,route.y1,route.x2,route.y2,first,seed)
-                local ex,ey=M.routePoint(route.x1,route.y1,route.x2,route.y2,last,seed)
-                local cx,cy=(sx+ex)/2-route.x,(sy+ey)/2-route.y
-                dash:SetAnchoredPosition(cx*ux+cy*uy,-cx*uy+cy*ux)
-                dash:SetSizeDelta(math.sqrt((ex-sx)^2+(ey-sy)^2),width)
-                dash.localRotationZ=math.atan(ey-sy,ex-sx)*180/math.pi-control.localRotationZ
-                dash.imageColor=ink
-            end
-        end
-        return active()
-    end
-
     local function line(control, source, target, taken, reachable, far, currentNodeId, active)
         local x1, y1 = position(source)
         local x2, y2 = position(target)
@@ -440,7 +399,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         if y2 + padding < Layout.viewport.bottom or y1 - padding > Layout.viewport.top then control:SetVisible(false) return end
         local firstDash = control:GetChild('routeInk1')
         local fullLength
-        fullLength, x1, y1, x2, y2 = trimRoute(source,target,currentNodeId,firstDash,x1,y1,x2,y2)
+        fullLength, x1, y1, x2, y2 = BossMap.trimRoute(source,target,currentNodeId,firstDash,x1,y1,x2,y2,routeInset)
         if not fullLength then control:SetVisible(false) return end
         -- Clip real graph segments to viewport, with half-stroke padding.
         -- TASK-4.13: walked > reachable > unreachable stroke weights (STS taken/available/disabled).
@@ -462,7 +421,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         control.localRotationZ = math.atan(dy, dx) * 180 / math.pi
         local ink=routeInk(taken,reachable,far)
         if firstDash then
-            paintRouteDashes(control,firstDash,source.id,target.id,
+            BossMap.paintRouteDashes(control,firstDash,source.id,target.id,
                 {x1=x1,y1=y1,x2=x2,y2=y2,length=fullLength,a=a,b=b,x=x,y=y},width,ink,active)
         else control.imageColor=ink end
     end
@@ -472,7 +431,10 @@ function M.new(root, map, onChoose, clickEvent, options)
         self.navigationEnabled, self.slots, self.breathing = false, {}, {}
         at("title").text, at("notice").text = "", "地图章节信息无效 · 请重新启程"
         at("notice"):SetVisible(true)
-        for i = 1, Layout.maxNodes do if not active() then return end; at("node" .. i):SetVisible(false) end
+        if roomPool then roomPool:finish(active)
+        else
+            for i = 1, Layout.maxNodes do if not active() then return end; at("node" .. i):SetVisible(false) end
+        end
         if edgePool then edgePool:finish(active); return end
         for i = 1, Layout.maxEdges do if not active() then return end; at("edge" .. i):SetVisible(false) end
     end
@@ -580,51 +542,68 @@ function M.new(root, map, onChoose, clickEvent, options)
         fx.colour, fx.ink = colour, M.roomInk(node, state, floor)
         return finishVisibleRoom(i, node, fx, icon, fit, size, active)
     end
-    local function roomProjection(box,node,currentNodeId,fit)
+    local function roomProjection(node,currentNodeId,fit)
         local size = node.type == "boss" and Theme.layout.map.bossNode or Theme.layout.map.node
         local x,y=worldPosition(node,fit and Layout.bossRoute.lift or 0)
         local state = roomState(node, currentNodeId)
         local fx = self.roomFx[node.id] or newRoomFx(node.id)
         self.roomFx[node.id] = fx
         if state == "current" and fx.state ~= state then fx.scale = Sts.baseScale end
-        fx.state,fx.size,fx.box,fx.x,fx.y,fx.emerald=state,size,box,x,y-self.scroll,node.hasEmeraldKey
+        fx.state,fx.size,fx.box,fx.x,fx.y,fx.emerald=state,size,nil,x,y-self.scroll,node.hasEmeraldKey
         fx.boss,fx.hovered,fx.pressed,fx.fittedRing = node.type == 'boss',false,false,fit and boss.fittedRing() or nil
         return fx
     end
-    local function projectRoom(i,box,node,current,bossName,fit,active)
-        local fx=roomProjection(box,node,current.currentNodeId,fit)
+    local function projectedRoom(node,current,fit)
+        local fx=roomProjection(node,current.currentNodeId,fit)
         local visible
         if fit then
             local circled=fx.state=='current' or fx.state=='visited'
             visible=BossMap.overlaps(Layout.viewport,fx,circled and M.roomRadius(fx))
         else visible=roomVisible(fx,Layout.viewport) end
         fx.visible=visible; self.activeFx[#self.activeFx+1]=fx
-        if visible then paintVisibleRoom(i,node,fx,current.floor,bossName,fit,active)
-        elseif fit then child(box,"icon"):SetVisible(false) end
-        return visible
+        return fx
+    end
+    local function showRoomBox(box,node,fx,fit,active)
+        if not active() then return false end
+        local visible=fx and fx.visible or false
+        if not visible then
+            if fit then child(box,"icon"):SetVisible(false);if not active() then return false end end
+            local hit=child(box,'hit')
+            if node or hit.visible then hit:SetVisible(false);if not active() then return false end end
+        end
+        box:SetVisible(visible)
+        return active()
     end
     local function paintMapRoom(i, current, bossName, bossArt, active)
         if not active() then return false end
-        local box, node = at("node" .. i), current.nodes[i]
-        local visible=false
+        local box, node = not roomPool and at("node" .. i), current.nodes[i]
+        local fx,fit
         if node and node.roomKind ~= 'boss_treasure' then
-            visible=projectRoom(i,box,node,current,bossName,node.type=='boss' and bossArt,active)
+            fit = node.type=='boss' and bossArt
+            fx = projectedRoom(node,current,fit)
+            fx.box = box
+            if fx.visible then
+                if roomPool then box=roomPool:lease(i,active,node.id,self.observedContext,bindRoom) end
+                if not box or not active() then return false end
+                fx.box = box
+                paintVisibleRoom(i,node,fx,current.floor,bossName,fit,active)
+            end
         end
-        if not active() then return false end
-        if not visible then
-            local hit = child(box, 'hit')
-            if node or hit.visible then hit:SetVisible(false); if not active() then return false end end
-        end
-        box:SetVisible(visible); return active()
+        if not box then return active() end
+        return showRoomBox(box,node,fx,fit,active)
     end
     local function paintMapRooms(current, name, fit, active)
         assert(#current.nodes <= Layout.maxNodes, "map UI node capacity exceeded")
         self.activeFx = {}; boss.beginRooms()
-        for i = 1, Layout.maxNodes do if not paintMapRoom(i,current,name,fit,active) then return false end end
-        boss.finishRooms(active); return active()
+        for i = 1, roomPool and #current.nodes or Layout.maxNodes do
+            if not paintMapRoom(i,current,name,fit,active) then return false end
+        end
+        boss.finishRooms(active)
+        if roomPool then return roomPool:finish(active) end
+        return active()
     end
     local function beginEdgePaint(active)
-        waitingForEdges = edgePool and not edgePool:begin()
+        waitingForEdges = pooledRooms and not roomPool or edgePool and not edgePool:begin()
         if waitingForEdges then self.slots, self.breathing, self.activeFx = {}, {}, {} end
         return not waitingForEdges and active()
     end
@@ -676,7 +655,7 @@ function M.new(root, map, onChoose, clickEvent, options)
             if fx.state == "available" and not self.reducedMotion then oscillate(fx, dt)
             elseif fx.state == "available" then fx.alpha, fx.scale = 1, .91
             else fx.scale = scaleLerpSnap(fx.scale, Sts.baseScale, dt) end
-            if fx.visible and (fx.state=="available" or fx.scale~=previousScale) then M.paintRoom(fx, alive) end
+            if fx.visible and fx.box and (fx.state=="available" or fx.scale~=previousScale) then M.paintRoom(fx, alive) end
             if not alive() then return false end
             if roomVisibilityChanged(fx,dt) then visibilityChanged=true end
         end
@@ -791,7 +770,13 @@ function M.new(root, map, onChoose, clickEvent, options)
             and (portalBossFloor(self.map, self.chapter) ~= nil) == self.observedPortal
     end
     local function retireHiddenEdges(epoch,ownerMap,visible,retainPage)
-        if edgePool and not visible and not retainPage and sameState(epoch,ownerMap) then edgePool:release() end
+        if edgePool and not visible and not retainPage and sameState(epoch,ownerMap) then
+            if roomPool then
+                self.slots,self.activeFx,self.breathing={},{},{}
+                for _,fx in pairs(self.roomFx) do fx.box=nil end
+            end
+            edgePool:release()
+        end
     end
     function self.setVisible(_, visible, retainPage, retainPosition, renderByHost)
         assert(type(visible) == "boolean", "map visibility must be boolean")
@@ -818,6 +803,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         renderEpoch = renderEpoch + 1
         self.destroyed, self.visible, self.navigationEnabled = true, false, false
         drag, released, scrollAnimation = nil, nil, nil
+        self.roomFx,self.activeFx,self.breathing={},{},{}
         if edgePool then edgePool:abandon() end
     end
     function self.matchesEntryContext(_,context)
@@ -883,9 +869,12 @@ function M.new(root, map, onChoose, clickEvent, options)
     local cursor = options.cursor
     local pointerInput = cursor and cursor.CursorDown and cursor.CursorUp
     local function touch(event) return event and event.touchId end
+    local function roomForSlot(slot)
+        return self.slots[type(slot)=='table' and slot.index or slot]
+    end
     local function selectionFor(slot, event)
         if not slot or not self.visible or not self.navigationEnabled then return end
-        local nodeId = self.slots[slot]
+        local nodeId = roomForSlot(slot)
         for _, node in ipairs(available(self.map)) do
             if node.id == nodeId then
                 return {slot=slot, nodeId=nodeId, map=self.map, floor=self.map.floor,
@@ -897,7 +886,7 @@ function M.new(root, map, onChoose, clickEvent, options)
         return selection and chapterFor(self.map) ~= nil and selection.slot == slot and selection.map == self.map
             and sameContext(selection.context,self.map)
             and selection.floor == self.map.floor and selection.currentNodeId == self.map.currentNodeId
-            and selection.nodeId == self.slots[slot] and self.visible and self.navigationEnabled
+            and selection.nodeId == roomForSlot(slot) and self.visible and self.navigationEnabled
     end
     local function point(event)
         if not event or type(event.GetUIPos) ~= "function" then return end
@@ -963,10 +952,10 @@ function M.new(root, map, onChoose, clickEvent, options)
             if terminal then cancelDrag() end
         end
     end
-    local function draggable(control, slot)
+    local function draggable(listen, slot)
         if not pointerInput then return end
         local function feedback(hovered,pressed)
-            local id=slot and self.slots[slot]
+            local id=slot and roomForSlot(slot)
             local fx=id and self.roomFx[id]
             if fx and fx.visible and fx.state=='available' and self.navigationEnabled then
                 fx.hovered,fx.pressed=hovered,pressed;M.paintRoom(fx)
@@ -975,21 +964,21 @@ function M.new(root, map, onChoose, clickEvent, options)
         local function feedbackOwned(event)
             return not drag or touch(event)==drag.touch and slot==drag.slot
         end
-        if cursor.CursorEnter then control:AddCursorEventListener(cursor.CursorEnter,function()
+        if cursor.CursorEnter then listen(cursor.CursorEnter,function()
             if not drag then feedback(true,false)end
         end)end
-        control:AddCursorEventListener(cursor.CursorDown, function(event)
+        listen(cursor.CursorDown, function(event)
             press(event, slot)
             if drag and feedbackOwned(event) and drag.slot==slot then feedback(false,true)end
         end)
-        if cursor.CursorDrag then control:AddCursorEventListener(cursor.CursorDrag, function(event) move(event, slot) end) end
-        control:AddCursorEventListener(cursor.CursorUp, function(event)
+        if cursor.CursorDrag then listen(cursor.CursorDrag, function(event) move(event, slot) end) end
+        listen(cursor.CursorUp, function(event)
             local owns=feedbackOwned(event);release(event, slot);if owns then feedback(false,false)end
         end)
-        if cursor.CursorExit then control:AddCursorEventListener(cursor.CursorExit, function(event)
+        if cursor.CursorExit then listen(cursor.CursorExit, function(event)
             local owns=feedbackOwned(event);cancelPointer(event, slot);if owns then feedback(false,false)end
         end) end
-        if cursor.CursorEndDrag then control:AddCursorEventListener(cursor.CursorEndDrag, function(event)
+        if cursor.CursorEndDrag then listen(cursor.CursorEndDrag, function(event)
             local owns=feedbackOwned(event);cancelPointer(event, slot, true);if owns then feedback(false,false)end
         end) end
     end
@@ -998,26 +987,35 @@ function M.new(root, map, onChoose, clickEvent, options)
         at('dragArea'):SetAnchoredPosition((v.left+v.right)/2,(v.bottom+v.top)/2)
         at('dragArea'):SetSizeDelta(v.right-v.left,v.top-v.bottom)
     end
-    draggable(at("dragArea"))
-    for i = 1, Layout.maxNodes do local slot = i bind("node" .. slot, function(event)
-        if scrollAnimation then return false,"map_scrolling" end
-        if pointerInput and (pointerObserved or touch(event) ~= nil) then
-            -- Up grants only its original map/node one Click. A foreign callback
-            -- cannot consume that grant or borrow a newer active gesture.
-            local selection = released
-            if drag or not selection or touch(event) ~= nil and touch(event) ~= selection.touch then
-                return false, "stale_gesture"
+    local function listenOn(hit)
+        return function(event,callback) return hit:AddCursorEventListener(event,callback) end
+    end
+    draggable(listenOn(at("dragArea")))
+    function bindRoom(box, slot, listen)
+        listen = listen or listenOn(child(box,"hit"))
+        bind(listen, function(event)
+            if scrollAnimation then return false,"map_scrolling" end
+            if pointerInput and (pointerObserved or touch(event) ~= nil) then
+                -- Up grants only its original map/node one Click. A foreign callback
+                -- cannot consume that grant or borrow a newer active gesture.
+                local selection = released
+                if drag or not selection or touch(event) ~= nil and touch(event) ~= selection.touch then
+                    return false, "stale_gesture"
+                end
+                if selection.slot ~= slot then return false, "stale_gesture" end
+                released = nil
+                if not validSelection(selection, slot) then return false, "stale_gesture" end
+                return self:choose(selection.nodeId)
             end
-            if selection.slot ~= slot then return false, "stale_gesture" end
-            released = nil
-            if not validSelection(selection, slot) then return false, "stale_gesture" end
-            return self:choose(selection.nodeId)
-        end
-        -- Click-only/accessibility hosts retain the existing intentional click path.
-        if self.dragged then self.dragged = false return false, "dragged" end
-        if self.slots[slot] then return self:choose(self.slots[slot]) end
-        return false, "node_outside_viewport"
-    end) draggable(child(at("node" .. slot), "hit"), slot) end
+            -- Click-only/accessibility hosts retain the existing intentional click path.
+            if self.dragged then self.dragged = false return false, "dragged" end
+            local id = roomForSlot(slot)
+            if id then return self:choose(id) end
+            return false, "node_outside_viewport"
+        end)
+        draggable(listen,slot)
+    end
+    bindStaticRooms(pooledRooms,bindRoom,at)
     self:resize(Theme.canvas.base[1], Theme.canvas.base[2])
     if map then self:focusCurrent() else root:SetVisible(false) end
     initialGroups = nil

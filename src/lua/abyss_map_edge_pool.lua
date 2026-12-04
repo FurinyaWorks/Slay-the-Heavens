@@ -17,18 +17,19 @@ local function hideAndRead(host)
     return host:GetChildren()
 end
 
-local function bindLayers(panel,sizes)
+local function bindLayers(panel,binding)
     local byName, groups = {}, {}
     for _,child in ipairs(panel:GetChildren()) do byName[child.name] = child end
-    for index,capacity in ipairs(sizes) do
-        local group = assert(byName['mapGroup' .. index], 'missing map edge layer')
-        local host = assert(group:GetChild('edgePool'), 'missing map edge host')
+    local first = binding.firstGroup or 1
+    for index,capacity in ipairs(binding.groupSizes) do
+        local group = assert(byName['mapGroup' .. (first+index-1)], 'missing map draw layer')
+        local host = assert(group:GetChild(binding.hostName or 'edgePool'), 'missing map draw host')
         groups[index] = {host=host, capacity=capacity, used=0, controls={}}
     end
     return groups
 end
 
-function M.new(panel, binding, instantiate, destroy)
+local function newPool(panel, binding, instantiate, destroy)
     local groups
     local pool = {}
     local materialized, retiring, busy = false, false, false
@@ -77,7 +78,7 @@ function M.new(panel, binding, instantiate, destroy)
 
     local function bind()
         busy = true
-        local ok, result = pcall(bindLayers,panel,binding.groupSizes)
+        local ok, result = pcall(bindLayers,panel,binding)
         busy = false
         if abandoned then return false end
         if not ok then error(result,0) end
@@ -97,7 +98,7 @@ function M.new(panel, binding, instantiate, destroy)
             if slot <= group.capacity then return group end
             slot = slot - group.capacity
         end
-        error('map edge slot exceeds authored capacity')
+        error('map draw slot exceeds authored capacity')
     end
 
     local function create(self,group,active)
@@ -105,10 +106,10 @@ function M.new(panel, binding, instantiate, destroy)
         local ok, control = pcall(function()
             local root = instantiate(binding.templateIndex,group.host)
             if abandoned then return end
-            assert(root, 'map edge allocation failed')
+            assert(root, 'map draw allocation failed')
             group.controls[group.used] = root
-            assert(root.alive ~= false, 'map edge allocation returned a dead handle')
-            assert(Mount.contains(group.host:GetChildren(),root), 'map edge attachment failed')
+            assert(root.alive ~= false, 'map draw allocation returned a dead handle')
+            assert(Mount.contains(group.host:GetChildren(),root), 'map draw attachment failed')
             return root
         end)
         busy = false
@@ -128,7 +129,7 @@ function M.new(panel, binding, instantiate, destroy)
         if busy or retiring or not active() then return nil end
         local group = sourceGroup(slot)
         group.used = group.used + 1
-        assert(group.used <= group.capacity, 'map edge layer capacity exceeded')
+        assert(group.used <= group.capacity, 'map draw layer capacity exceeded')
         local control = group.controls[group.used]
         if control and control.alive ~= false then return control end
         return create(self,group,active)
@@ -158,6 +159,92 @@ function M.new(panel, binding, instantiate, destroy)
     end
 
     return pool
+end
+
+local function roomInput(pool)
+    local begin, lease, finish = pool.begin, pool.lease, pool.finish
+    local release, abandon = pool.release, pool.abandon
+    local bound = setmetatable({},{__mode='k'})
+    local previous,pending,published = {},{},{}
+    local function unbind(box,active)
+        local entry = bound[box]
+        if not entry then return true end
+        for event,callback in pairs(entry.listeners) do
+            assert(entry.hit:RemoveCursorEventListener(event,callback)~=false,'map room listener retirement refused')
+            entry.listeners[event]=nil
+            if not active() then return false end
+        end
+        return true
+    end
+    local function bind(box,entry,install,active)
+        install(box,entry,function(event,callback)
+            if not active() then return end
+            local function currentLease(pointerEvent)
+                if published[box]~=entry or not pool.owns(entry) then return false,'stale_room_lease' end
+                return callback(pointerEvent)
+            end
+            entry.listeners[event]=currentLease
+            assert(entry.hit:AddCursorEventListener(event,currentLease)~=false,'map room listener attachment refused')
+        end)
+    end
+    function pool:begin()
+        if not begin(self) then return false end
+        previous,published,pending=published,{},{}
+        return true
+    end
+    function pool:lease(slot,active,nodeId,owner,install)
+        local box=lease(self,slot,active)
+        if not box or not active() then return end
+        local entry=previous[box]
+        if not entry or entry.index~=slot or entry.nodeId~=nodeId or entry.owner~=owner then
+            if not unbind(box,active) then return end
+            entry={index=slot,nodeId=nodeId,owner=owner,hit=assert(box:GetChild('hit')),listeners={}}
+            if not active() then return end
+            bound[box]=entry
+            bind(box,entry,install,active)
+        end
+        if not active() then return end
+        pending[box]=entry
+        return box
+    end
+    function pool:finish(active)
+        if not finish(self,active) then return false end
+        previous,published,pending={},pending,{}
+        return true
+    end
+    function pool:release()
+        previous,published,pending={},{},{}
+        return release(self)
+    end
+    function pool:abandon()
+        previous,pending,published,bound={},{},{},{}
+        abandon(self)
+    end
+    return pool
+end
+
+function M.new(panel, binding, instantiate, destroy)
+    local routes = newPool(panel,binding,instantiate,destroy)
+    if not binding.room then return routes end
+    local rooms = roomInput(newPool(panel,binding.room,instantiate,destroy))
+    local map = {rooms=rooms}
+    function map:begin() return routes:begin() and rooms:begin() end
+    function map:lease(slot,active) return routes:lease(slot,active) end
+    function map:finish(active) return routes:finish(active) end
+    function map:ready() return routes:ready() and rooms:ready() end
+    function map:release()
+        local routesReleased = routes:release()
+        return rooms:release() and routesReleased
+    end
+    function map:service(dt)
+        local routesReleased = routes:service(dt)
+        return rooms:service(dt) or routesReleased
+    end
+    function map:abandon()
+        routes:abandon()
+        rooms:abandon()
+    end
+    return map
 end
 
 return M
