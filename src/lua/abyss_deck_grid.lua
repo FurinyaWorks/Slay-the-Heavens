@@ -75,8 +75,16 @@ function M.newOverlayPager(stage,binding,instantiate,destroy)
         owner.page,owner.action=page,request
         return step(attach,page)
     end
+    function owner:reclaim(page)
+        if self.dead then return false end
+        if self.page~=page then return true end
+        if self.busy or self.hiding then self.repaint=true;return false end
+        self.closing=nil
+        if self.action then self:release(page) end
+        return not self.dead
+    end
     function owner:open(page)
-        if self.page==page then return self.ready==true end
+        if self.page==page then return self.ready==true and not self.closing end
         local ready=start(page)
         if ready==nil then self:release(page) end
         return ready
@@ -116,17 +124,25 @@ function M.newOverlayPager(stage,binding,instantiate,destroy)
             self.elapsed=(self.elapsed or 0)+dt
             if self.elapsed>=.25 then self.elapsed=0;self:release() end
         end
+        local repaint=self.repaint
+        self.repaint=nil
+        return repaint and not self.dead
     end
     function owner:abandon()
-        self.dead,self.page,self.action,self.closing=true,nil,nil,nil
+        self.dead,self.page,self.action,self.closing,self.repaint=true,nil,nil,nil,nil
         if self.material then self.material:abandon();self.material=nil end
     end
     return owner
 end
 
-function M.canOpenDeck(deck,platform,pool,choice)
+function M.reclaimDeck(deck,platform)
     local pager=platform.overlayPager
-    return not deck.visible and (not pager or not pool or choice~=nil or pager:open('deckPanel'))
+    return not deck.visible and (not pager or pager:reclaim('deckPanel'))
+end
+function M.canOpenDeck(deck,platform,pool,choice)
+    if not pool or choice~=nil then return M.reclaimDeck(deck,platform) end
+    local pager=platform.overlayPager
+    return not deck.visible and (not pager or pager:open('deckPanel'))
 end
 function M.closePager(platform,page,panel)
     local pager=platform.overlayPager

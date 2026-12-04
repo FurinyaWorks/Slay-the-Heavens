@@ -551,7 +551,11 @@ local function serviceOverlayPager(dt)
     local current=view
     if not current or current.disabled then return false end
     local pager=materials and materials.overlayPager
-    if pager then pager:service(dt) end
+    local repaint=pager and pager:service(dt)
+    if repaint and view==current and not current.disabled then
+        local ok,reason=pcall(current.refresh,current)
+        if not ok and view==current and not current.disabled then error(reason,0) end
+    end
     return view==current and not current.disabled
 end
 

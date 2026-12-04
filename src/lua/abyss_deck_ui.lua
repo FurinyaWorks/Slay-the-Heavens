@@ -264,7 +264,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         return true
     end
     function self.inspectText(_,run,title,raw)
-        if self.visible then return false end
+        if not NativeGrid.reclaimDeck(self,platform) then return false end
         self.visible,self.run,self.detailOnly=true,run,true
         self.generation=self.generation+1;root:SetVisible(true);root:SetAsLastSibling()
         root:GetChild('close'):SetVisible(true)
@@ -478,7 +478,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         return true
     end
     function self.openCardFocus(_,run,read,current)
-        if self.visible then return false end
+        if not NativeGrid.reclaimDeck(self,platform) then return false end
         local reward=read.reward
         local instance=reward and {uid=1,cardId=reward.cardId,upgraded=reward.upgraded} or read.battle.hand[read.slot]
         self.visible,self.run,self.catalog=true,run,read.battle.catalog

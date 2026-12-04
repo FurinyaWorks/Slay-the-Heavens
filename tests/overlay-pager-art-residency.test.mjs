@@ -137,6 +137,54 @@ assert(not relicPanel.visible and live==0)
 assert(deck:open(run) and live==8 and deckPanel:GetChild('next'):GetChild('hit')==deckButton)
 assert(deck:close() and live==0 and peak==8)
 
+-- The same physical deck shell is also the card/power reader and mandatory
+-- card choice. A declined older close may no longer hide those new owners.
+local setDeckVisible,rejectDeck,duringHide=deckPanel.SetVisible,false
+function deckPanel:SetVisible(value)
+    if not value and rejectDeck then
+        if duringHide then duringHide() end
+        return false
+    end
+    return setDeckVisible(self,value)
+end
+local function rejectClose()
+    assert(deck:open(run))
+    rejectDeck=true
+    assert(deck:close() and deckPanel.visible and live==8)
+end
+local function closeDirect()
+    rejectDeck=false
+    assert(deck:close() and not deckPanel.visible and live==0)
+end
+rejectClose()
+assert(deck:inspectText(run,'能力','这条规则属于新的只读面板。'))
+pager:service(.25)
+assert(deck.visible and deckPanel.visible and live==8)
+closeDirect()
+run.combat=F.Combat.new(F.Data,{enemies={'red_louse'},deck={'defend'},seed=42})
+local read={battle=run.combat,slot=1}
+rejectClose()
+assert(deck:openCardFocus(run,read,function()return true end))
+pager:service(.25)
+assert(deck.focusRead==read and deckPanel.visible and live==8)
+closeDirect()
+local choice={token=77,op='exhaust',cards={F.Combat.copy(run.deck[1])}}
+local function mandatory()return deck:open(run,choice,function()end) end
+rejectClose()
+assert(mandatory())
+pager:service(.25)
+assert(deck.choiceToken==77 and deckPanel.visible and live==8)
+closeDirect()
+rejectClose()
+duringHide=function()assert(not mandatory(),'reentrant old native setter admitted a competing root')end
+assert(pager:service(.25),'required choice needs a refresh after reentrant native setter')
+duringHide=nil
+assert(mandatory())
+pager:service(.25)
+assert(deck.choiceToken==77 and deckPanel.visible and live==8)
+closeDirect()
+run.combat=nil
+
 -- The native root is accepted before its child enumeration and parent
 -- attachment read back. Only the original action can publish it next update.
 local Overlays=require('abyss_game_ui_overlays')
