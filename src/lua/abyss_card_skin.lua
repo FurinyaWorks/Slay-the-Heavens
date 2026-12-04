@@ -213,7 +213,10 @@ local function referenceBanner(box,definition,tint,root,templateKind,browserPart
             for _,part in ipairs(parts)do tint(part,tone)end
         end
     end
-    for _,part in ipairs(state.banner.front)do tint(part,rarity.banner)end
+    for _,part in ipairs(state.banner.front)do
+        local material=part.name=='topCatchlight' and 'bannerHighlight' or part.name=='lowerSeam' and 'frameShadow' or 'banner'
+        tint(part,rarity[material] or rarity.banner)
+    end
     for _,part in ipairs(state.banner.fold)do tint(part,rarity.bannerFold)end
     state.rarity=key;return state
 end

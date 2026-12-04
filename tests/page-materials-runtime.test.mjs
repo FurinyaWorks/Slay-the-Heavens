@@ -34,6 +34,7 @@ test('the default native package keeps opt-in page material owners staged', () =
   for (const name of staged) assert.ok(nodes.includes(name), name);
   assert.deepEqual(edges.filter(({from, to}) => staged.has(to) && !staged.has(from))
     .map(({from,to}) => [from,to]).sort(), [
+    ['abyss_card_quality_factory', 'abyss_node_ui_materials'],
     ['abyss_ui', 'abyss_power_tip_material'], ['abyss_ui', 'abyss_relic_shapes'],
     ['abyss_ui', 'abyss_reward_material'], ['abyss_ui', 'abyss_title_material'],
   ]);
@@ -51,7 +52,7 @@ test('opt-in caller ports mount and retire the generated node, shop, camp, relic
   writeFileSync(launcher, [
     `package.path=${luaString(dir.replaceAll('\\', '/') + '/?.lua;')}..package.path`,
     `local materials=${toLua(bindPageMaterials(indices, occupied, templates))}`,
-    `local cards=${toLua(bindCardQuality(indices, occupied, templates).history.slice(0, 2))}`,
+    `local cards=${toLua(bindCardQuality(indices, occupied, templates))}`,
     "assert(loadfile('tests/lua/support/page_material_callers.lua'))(materials,cards)",
   ].join('\n'));
   const result = runLua(launcher, {timeout: 30000});

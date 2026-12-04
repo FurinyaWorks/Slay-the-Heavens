@@ -11,9 +11,9 @@ export const generatedModules = [deckBrowserBindingModule, cardQualityBindingMod
 export const excludedProductionModules = ['abyss_random'];
 // Wired page material owners referenced by abyss_ui when qualityMaterials is enabled.
 export const qualityPageMaterialModules = ['abyss_material_mount',
-  'abyss_power_tip_material', 'abyss_relic_shapes', 'abyss_reward_material', 'abyss_title_material'];
+  'abyss_power_tip_material', 'abyss_relic_shapes', 'abyss_reward_material', 'abyss_title_material', 'abyss_node_ui_materials'];
 // Node room material owners remain staged until their runtime caller is wired in abyss_ui.
-export const unwiredPageMaterialModules = ['abyss_node_ui_materials', 'abyss_node_ui_scenery'];
+export const unwiredPageMaterialModules = ['abyss_node_ui_scenery'];
 export const stagedPageMaterialModules = [...qualityPageMaterialModules, ...unwiredPageMaterialModules];
 
 const developmentSaveModules = ['abyss_run_codec', 'abyss_save_store', 'abyss_save_wire'];

@@ -123,7 +123,7 @@ local function create(pool,job)
     end
     local entry={root=root,version=0,parts={},nextPart=1}
     -- B/C browser chunks are authored with attack images and transforms.
-    if job.tier=='B' or job.tier=='C' then entry.authoredQualityKind='attack' end
+    if job.tier and job.tier~='history' then entry.authoredQualityKind='attack' end
     -- Track the allocation before child discovery so a failed bind can clean up.
     pool.incomplete=entry
     root:SetVisible(false)
