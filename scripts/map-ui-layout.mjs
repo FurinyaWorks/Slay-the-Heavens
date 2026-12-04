@@ -16,6 +16,33 @@ export function mapBossInkHost() {
 export const loadMapTheme = () => JSON.parse(readFileSync('data/presentation/ui_theme.json', 'utf8'));
 export const mapLegendRows = [['event', '未知'], ['shop', '商人'], ['treasure', '宝箱'],
   ['camp', '休息'], ['combat', '敌人'], ['elite', '精英']];
+export const mapRoomTemplate = 'AbyssMapRoom';
+export const mapRoomGroupSizes = [10, 50, 32];
+
+export function prepareMapRooms(map, templates) {
+  let room, slot = 0;
+  const batches = mapRoomGroupSizes.map((capacity, index) => {
+    const group = map.children.find(control => control.name === 'mapGroup' + (index + 3));
+    const controls = group?.children ?? [];
+    const first = controls.findIndex(control => /^node\d+$/.test(control.name));
+    const batch = controls.slice(first, first + capacity);
+    if (first < 0 || controls.filter(control => /^node\d+$/.test(control.name)).length !== capacity)
+      throw Error('Unexpected map room layer capacity: ' + (index + 3));
+    for (const control of batch) {
+      if (control.name !== 'node' + (++slot)) throw Error('Unexpected map room order: ' + control.name);
+      const candidate = {...control, name: mapRoomTemplate};
+      room ??= candidate;
+      if (JSON.stringify(candidate) !== JSON.stringify(room)) throw Error('Map room template differs at ' + control.name);
+    }
+    return {group, first, capacity};
+  });
+  for (const {group, first, capacity} of batches) {
+    group.children.splice(first, capacity, {
+      name: 'roomPool', kind: 'container', position: [0, 0], size: group.size, children: [],
+    });
+  }
+  templates.push(room);
+}
 
 // Positions absent from the shared theme come from PR #19's approved map viewport.
 // These are presentation capacities, never a replacement for Map.view's graph.
