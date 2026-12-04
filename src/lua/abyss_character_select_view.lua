@@ -1,6 +1,7 @@
 -- Native selection presentation. All numbers and deck entries come from loadouts.
 local Theme=require('abyss_theme')
 local Select=require('abyss_character_select')
+local Acts=require('abyss_acts')
 local number=require('abyss_numbers').integer
 local Motion=require('abyss_character_entrance')
 local M={}
@@ -169,9 +170,12 @@ local function paintRelicIcon(relicIcon,id,colorFn)
         end
     end
 end
+local function paintStartingHp(details,info,nativeV25,ascension)
+    local hp,maxHp=Acts.startingHp(info.maxHp,info.id,ascension)
+    text(details:GetChild('stats'),(nativeV25 and '生命：' or '生命  ')..number(hp)..(nativeV25 and '/' or ' / ')..number(maxHp))
+end
 local function paintInfo(details,info,nativeV25,platform)
     text(details:GetChild('name'),info.name)
-    text(details:GetChild('stats'),(nativeV25 and '生命：' or '生命  ')..number(info.maxHp)..(nativeV25 and '/' or ' / ')..number(info.maxHp))
     text(details:GetChild('gold'),(nativeV25 and '金币：' or '金币  ')..number(info.gold))
     paintRelics(details,info.relics)
     if not nativeV25 and details:GetChild('deckSummary') then renderStarterDeck(details,info) end
@@ -262,16 +266,23 @@ function M.prepare(panel,state,platform)
 end
 function M.motion(panel,platform)
     local nativeV25=officialPanel(panel)
-    return Motion.new(panel,platform,function(control,info)paintInfo(control,info,nativeV25,platform)end)
+    return Motion.new(panel,platform,function(control,info,ascension,statsOnly)
+        if not statsOnly then paintInfo(control,info,nativeV25,platform) end
+        paintStartingHp(control,info,nativeV25,ascension)
+    end)
 end
 local function paintPublished(panel,details,state,platform,motion,info,originalSts,nativeV25)
     local portrait
+    local ascension=state.profile~='competition-two-act' and state.ascension or 0
     if info then
-        if not motion then paintInfo(details,info,nativeV25,platform) end
+        if not motion then
+            paintInfo(details,info,nativeV25,platform)
+            paintStartingHp(details,info,nativeV25,ascension)
+        end
         portrait=paintFigure(details,state,platform,originalSts,info)
     end
     if motion then
-        motion:show(info,nativeSelectionReady(platform.portraits,info),portrait)
+        motion:show(info,nativeSelectionReady(platform.portraits,info),portrait,ascension)
     else visible(panel:GetChild('confirm'),info~=nil) end
     local confirm=panel:GetChild('confirm'):GetChild('hit')
     local enabled=info~=nil and state:canConfirm()
