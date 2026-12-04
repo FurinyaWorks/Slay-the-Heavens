@@ -8,7 +8,7 @@ import {bindPortraitTemplates} from '../../scripts/official-portraits.mjs';
 import {runLua} from '../../scripts/test-lua.mjs';
 
 // Generated modules belong to this fixture, never the default all-off build/lua.
-export function createOptInArtFixture({artFeatures={menuBackground:true,selectionAvatar:true,battlePortrait:true},bindTemplates=false}={}) {
+export function createOptInArtFixture({artFeatures={menuBackground:true,selectionAvatar:true,battlePortrait:true},bindTemplates=false,uiOptions={}}={}) {
  const root=process.cwd(),prefix=join(tmpdir(),'abyss-opt-in-art-'),directory=mkdtempSync(prefix);
  const dispose=()=>{
   if(!resolve(directory).startsWith(resolve(prefix)))throw Error('Unexpected art fixture directory');
@@ -16,11 +16,12 @@ export function createOptInArtFixture({artFeatures={menuBackground:true,selectio
  };
  try {
   buildLuaData(join(root,'data'),join(directory,'abyss_data.lua'));
-  buildUI(directory,undefined,{artFeatures});
+  buildUI(directory,undefined,{...uiOptions,artFeatures});
   if(bindTemplates){
    if(artFeatures.menuBackground)bindBackgroundTemplate(directory,{templateIndex:41},{containerTemplateIndex:73});
    if(artFeatures.selectionAvatar||artFeatures.battlePortrait)bindPortraitTemplates(directory,
-    {image:{templateIndex:41},container:{templateIndex:73}},artFeatures);
+    {image:{templateIndex:41},container:{templateIndex:73},...(uiOptions.officialAssets?{half:{templateIndex:89}}:{})},
+    {...uiOptions,...artFeatures});
   }
   const modules=readdirSync(directory).filter(name=>name.endsWith('.lua'));
   let serial=0;

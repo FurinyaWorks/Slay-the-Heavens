@@ -4,6 +4,7 @@ import {mkdtempSync,readFileSync,writeFileSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {gameLayout} from '../scripts/game-ui-layout.mjs';
+import {createOptInArtFixture} from './helpers/opt-in-art-fixture.mjs';
 import './capacity-payload.cases.mjs';
 
 const modulePath=new URL('../scripts/official-portraits.mjs',import.meta.url);
@@ -134,4 +135,21 @@ test('candidate binding rejects placeholders and extracts frozen byte-identical 
  assert.throws(()=>writePortraitModule(dir,{imageTemplateIndex:100001,containerTemplateIndex:88}),/templateIndex/);
  const inventory=portraitRuntimeInventory(dir);assert.equal(inventory.batchSize,64);assert.equal(inventory.peakDynamicControls,11340,'full avatar/battle plus lowpolyHero selection');
  assert.equal(inventory.maxDirectDynamicChildren,60);assert.equal(inventory.officialCapacity,'not_measured');
+});
+
+test('official Lumine portrait stays live through victory rewards and the next battle',()=>{
+ // The default official build validates its paired selection previews as well as battle art.
+ const pngMagic=Buffer.from('89504e470d0a1a0a','hex');
+ for(const kind of ['avatar96','battle133']){
+  const path=`art/characters/traveler-geo/portraits/${kind}/preview-native-1x.png`;
+  assert(readFileSync(path).subarray(0,pngMagic.length).equals(pngMagic),`Hydrated Git LFS PNG required: ${path}`);
+ }
+ // Exercise the official portrait lifecycle with card art and quality materials disabled.
+ const uiOptions={officialAssets:true,nativePageLifecycle:true,refinedReleaseMonsterArt:true};
+ const fixture=createOptInArtFixture({artFeatures:{selectionAvatar:true,battlePortrait:true},bindTemplates:true,uiOptions});
+ try {
+  const result=fixture.runLua('tests/lua/support/official_lumine_portrait_game_lifecycle.lua',{timeout:100000});
+  assert.equal(result.status,0,result.stdout+result.stderr);
+  assert.match(result.stdout,/TASK89_OFFICIAL_HOST_PASS/);
+ }finally{fixture.dispose();}
 });
