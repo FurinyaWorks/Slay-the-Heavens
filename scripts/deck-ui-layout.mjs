@@ -40,7 +40,7 @@ export function prepareOverlayPager(stage,templates) {
 
 export function bindOverlayPager(part) {
   return Object.fromEntries(pagerPanels.map(panel=>[panel,
-    pagerRoles.flatMap(role=>pagerStates.map(state=>({path:pagerArtPath(panel,role,state),parts:[part(pagerArt(state))]}))),
+    pagerRoles.flatMap(role=>pagerStates.map(state=>({path:pagerArtPath(panel,role,state),waitForChildren:true,parts:[part(pagerArt(state))]}))),
   ]));
 }
 

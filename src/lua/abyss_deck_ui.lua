@@ -122,7 +122,7 @@ local function permanentOrChoiceCards(run,choice)
 end
 
 function M.new(root, presentation, clickEvent, platform, onClose)
-    local self = { root = root, visible = false, generation = 0, openSession=0,contentRevision=0,bindings={} }
+    local self = { root = root, visible = false, generation = 0, openSession=0,contentRevision=0,bindings={},overlayPager=platform.overlayPager }
     local onChanged=platform.deckChanged
     local browserFit=NativeGrid.textFitter(platform)
     function self.setPresentation(_, value)

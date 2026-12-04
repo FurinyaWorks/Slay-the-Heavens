@@ -13,40 +13,85 @@ function M.newOverlayPager(stage,binding,instantiate,destroy)
     local function abandoned()return owner.dead end
     function owner:release(page)
         if page and self.page~=page then return true end
-        self.page=nil
+        self.page,self.ready,self.action=nil,nil,nil
         if self.busy then return false end
         if self.material and not self.material:release() then return false end
         self.material=nil
         return true
+    end
+    local function advance(page)
+        for _=1,8 do
+            owner.material:step()
+            if owner.dead or owner.page~=page then return false end
+            local ready,reason,_,pending=owner.material:ready()
+            if ready then owner.ready=true;return true end
+            if reason then return false end
+            if pending then return nil end
+        end
+        return false
     end
     local function attach(page)
         local batches=Batches.new(stage,{groups=binding[page]},instantiate,destroy,abandoned)
         if owner.dead or owner.page~=page then return false end
         owner.material=batches
         batches:request(true)
-        for _=1,8 do
-            batches:step()
-            if owner.dead or owner.page~=page then return false end
-            if batches:ready() then return true end
-        end
-        return false
+        return advance(page)
+    end
+    local function step(work,page)
+        owner.busy=true
+        local ok,ready=pcall(work,page)
+        owner.busy=false
+        if not ok or ready==false then owner:release();return false end
+        return ready
+    end
+    local function start(page,request)
+        if owner.dead or owner.busy or owner.page or not owner:release() or owner.dead then return false end
+        owner.page,owner.action=page,request
+        return step(attach,page)
     end
     function owner:open(page)
-        if self.dead or self.busy or self.page or not self:release() or self.dead then return false end
-        self.page,self.busy=page,true
-        local ok,ready=pcall(attach,page)
-        self.busy=false
-        if ok and ready then return true end
-        self:release()
+        if self.page==page then return self.ready==true end
+        local ready=start(page)
+        if ready==nil then self:release(page) end
+        return ready
+    end
+    local function publish(request)
+        owner.action=nil
+        local ok,accepted,reason=pcall(function()
+            return request.current() and request.open()
+        end)
+        if not ok or not accepted then owner:release(request.page) end
+        if not ok then error(accepted,0) end
+        return accepted,reason
+    end
+    function owner:prepare(page,current,open)
+        if self.action or self.page or self.busy or self.dead then return false end
+        local request={page=page,current=current,open=open,elapsed=0}
+        local ready=start(page,request)
+        if ready==nil then return true end
+        if ready then return publish(request) end
+        self.action=nil
         return false
     end
+    function owner:validate()
+        local request=self.action
+        if request and not request.current() then self:release(request.page) end
+    end
     function owner:service(dt)
-        if self.page or not self.material then return end
-        self.elapsed=(self.elapsed or 0)+dt
-        if self.elapsed>=.25 then self.elapsed=0;self:release() end
+        if type(dt)~='number' or not (dt>=0 and dt<math.huge) then return end
+        self:validate()
+        local request=self.action
+        if request then
+            request.elapsed=request.elapsed+dt
+            if request.elapsed>=1 then self:release(request.page)
+            elseif step(advance,request.page) then publish(request) end
+        elseif not self.page and self.material then
+            self.elapsed=(self.elapsed or 0)+dt
+            if self.elapsed>=.25 then self.elapsed=0;self:release() end
+        end
     end
     function owner:abandon()
-        self.dead,self.page=true,nil
+        self.dead,self.page,self.action=true,nil,nil
         if self.material then self.material:abandon();self.material=nil end
     end
     return owner

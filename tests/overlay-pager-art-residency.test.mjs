@@ -48,12 +48,24 @@ local stage=F.control({children=F.Layout}):GetChild('stage')
 local deckPanel,relicPanel=stage:GetChild('deckPanel'),stage:GetChild('relicPanel')
 local binding=${toLua(binding)}
 local live,created,peak=0,0,0
-local hold,fail,teardown,retired
+local hold,fail,teardown,retired,delay,finish
 local function create(_,mount,name)
     assert(#mount:GetChildren()==0,'duplicate active paint')
     if fail then return end
     local control=F.control(assert(F.Templates[name]),mount)
-    mount.children[name]=control
+    if delay then
+        delay=false
+        local children=control.children
+        control.children={}
+        finish=function()
+            if control.alive then
+                control.children=children
+                mount.children[name]=control
+            end
+        end
+    else
+        mount.children[name]=control
+    end
     live,created=live+1,created+1;peak=math.max(peak,live)
     if teardown then teardown() end
     return control
@@ -115,6 +127,32 @@ assert(relicButton.click(press) and relics.selectedIndex==2)
 assert(relics:close() and live==0 and not relicButton.click(press))
 assert(deck:open(run) and live==8 and deckPanel:GetChild('next'):GetChild('hit')==deckButton)
 assert(deck:close() and live==0 and peak==8)
+
+-- The native root is accepted before its child enumeration and parent
+-- attachment read back. Only the original action can publish it next update.
+local Overlays=require('abyss_game_ui_overlays')
+local refreshed=0
+local host={run=run,deckUI=deck,relicUI=relics,mode='map',potionUI={},
+    battleUI={},characterSelection={},refresh=function()refreshed=refreshed+1 end}
+host.openDeck=Overlays.openDeck(function()return false end,host)
+host.openRelics=Overlays.openRelics(host,function()return false end,platform)
+local prior=created
+delay=true
+assert(host:openDeck() and not deck.visible and not deckPanel.visible and created==prior+1)
+assert(not host:openRelics(1) and not host:openDeck(),'a second action replaced the pending owner')
+pager:service(.016);assert(not deck.visible and created==prior+1)
+finish();pager:service(.016)
+assert(deck.visible and deckPanel.visible and refreshed==1 and created==prior+8)
+assert(deck:close())
+delay=true;assert(host:openRelics(1) and not relicPanel.visible)
+run.roomGeneration=(run.roomGeneration or 0)+1
+pager:service(.016)
+finish();pager:service(.016)
+assert(not relics.visible and not deck.visible and live==0 and refreshed==1,'stale room revived a pending overlay')
+delay=true;assert(host:openRelics(2) and not relics.visible)
+finish();pager:service(.016)
+assert(relics.visible and relics.selectedIndex==2 and refreshed==2 and live==8 and peak==8)
+assert(deck:close() and live==0)
 teardown=function()retired=true;pager:abandon();F.destroyControl(stage)end
 assert(not deck:open(run))
 pager:service(.25)
