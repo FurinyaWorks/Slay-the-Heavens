@@ -24,6 +24,7 @@ print('TIMER_VALUE_SAFETY_PASS valid zero/minutes, invalid values, terminal free
 local GameUI=require('abyss_game_ui')
 local canvas=F.control({children=F.Layout})
 local host
+local signals={}
 local originalNew=GameUI.new
 GameUI.new=function(...)host=originalNew(...);return host end
 script={object=canvas,GetParam=function()return false end,EnableUpdate=function(self,v)self.updating=v end}
@@ -35,9 +36,10 @@ package.loaded.abyss_monster_actor_binding={enabled=true,templateIndex=actors.te
 game={IsTestPlay=function()return false end,GetUICanvasSize=function()return 1280,720 end,
  InstantiateClientUIControl=actors.instantiate,DestroyClientUIControl=actors.destroy,
  GetDevice=function()return 'mobile' end,GetCursorUIPos=function()return 0,0 end,
- ServerSignal=function()return {SendSignal=function()end}end}
+ ServerSignal=function(name)return {SendSignal=function()signals[#signals+1]=name end}end}
 dofile('src/lua/abyss_ui.lua');OnStart();GameUI.new=originalNew
 assert(host and script.updating,'actual native public entry must start')
+host.seed=42
 local nativeRoot=canvas:GetChild('stage');nativeRoot.ui=host
 local function finishReveal()
  for _=1,80 do
@@ -79,7 +81,63 @@ for _,value in ipairs({0,3074457345,184467440737.0955,math.huge,-1,0/0})do
 end
 startNativeRun();openingReady();assert(host.run.elapsedSeconds==0)
 OnUpdate(3600) -- background/resume-like interval, not a device timing claim
-host.run.phase='victory';host.run.nodeFlow={complete=true,result='boss_treasure_complete'};host:refresh();finishReveal()
-assert(F.statValue(nativeRoot,'time')=='暂不可用','victory shares safe fallback after background-like update')
-assert(host:settle(),'safe fallback must not disable settlement')
-print('NATIVE_TIMER_FALLBACK_PASS public OnStart/OnUpdate, defeat/victory, restart, background, settlement; device NOT_RUN')
+-- Prepare a legal Act 3 map immediately before the final boss. Use the
+-- release profile, the real encounter, and an affordable one-hit hand.
+for _,option in ipairs({1,2,1})do
+ assert(F.click(nativeRoot,'nodePanel','eventView/option'..option));finishReveal()
+end
+local run,map=host.run,host.map
+assert(run.phase=='map' and run.campaignProfile=='release-three-act')
+local Run=require('abyss_run')
+local Map=require('abyss_map')
+local Encounters=require('abyss_encounter_queue')
+for _,card in ipairs(F.Combat.copy(run.deck))do assert(Run.removeCard(run,card.uid)) end
+assert(Run.obtainCard(run,'bludgeon'))
+run.act,run.nodeFlow=3,nil
+run.encounters=Encounters.new(run.runSeed,3,run.encounters.monsterRng)
+run.bossInitialization,run.encounters=Encounters.initializeBoss(run.encounters,{CROW=true,DONUT=true})
+local actThree=Map.generate(run.data,run.runSeed,3,assert(Run.freezeMapContext(run)))
+for key in pairs(map)do map[key]=nil end
+for key,value in pairs(actThree)do map[key]=value end
+while map.floor<49 do assert(Map.choose(map,assert(Map.available(map)[1]).id)) end
+run.floor=map.floor
+host:refresh();finishReveal()
+local boss=assert(F.Nodes.available(run,map)[1])
+assert(boss.type=='boss' and boss.floor==50)
+assert(host.mapUI:choose(boss.id));finishReveal()
+assert(run.phase=='combat' and run.encounterSource=='Time Eater' and not run.nodeFlow.complete)
+local battle=run.combat
+assert(#battle.enemies==1 and battle.enemies[1].definitionId=='time_eater')
+battle.enemies[1].hp=1
+host:refresh()
+local recorded=run.elapsedSeconds
+OnUpdate(nil)
+assert(run.elapsedSeconds==recorded and not host.disabled,'missing native delta must preserve time')
+OnUpdate(-1)
+assert(run.elapsedSeconds==recorded and not host.disabled,'backward native delta must preserve time')
+assert(battle.hand[1].cardId=='bludgeon')
+host.battleUI:playSlot(1)
+assert(host.battleUI.selected==battle.hand[1].uid)
+host.battleUI:playSelected(1)
+assert(host.battleUI.busy,'lethal play must start real native feedback')
+for _=1,500 do
+ if not host.battleUI.busy then break end
+ OnUpdate(.05)
+end
+assert(not host.battleUI.busy,'native battle feedback did not complete')
+finishReveal()
+
+assert(F.Combat.outcome(battle)=='victory' and run.phase=='reward' and run.victories==1 and #signals==0)
+F.click(nativeRoot,'battlePanel','continue');finishReveal()
+assert(run.phase=='map' and run.nodeFlow.complete and run.nodeFlow.result=='boss_victory' and #signals==0)
+local ending=assert(F.Nodes.available(run,map)[1])
+assert(ending.roomKind=='ending' and ending.floor==51 and host.mapUI:choose(ending.id));finishReveal()
+assert(run.phase=='victory' and host.mode=='victory' and run.nodeFlow.result=='normal_victory')
+assert(F.statValue(nativeRoot,'floor')=='51 / 51')
+assert(F.statValue(nativeRoot,'time')=='暂不可用','normal victory must preserve the unavailable time label')
+local settle=nativeRoot:GetChild('menuPanel'):GetChild('settle')
+assert(settle.visible and F.click(nativeRoot,'menuPanel','settle'),'safe fallback must permit settlement through the result button')
+assert(host.settlementRequested and #signals==1 and signals[1]=='ABYSS_WIN')
+assert(not settle:GetChild('hit').click() and #signals==1,'repeat input must not send a second win signal')
+assert(F.statValue(nativeRoot,'time')=='暂不可用','settlement must preserve the unavailable time label')
+print('NATIVE_TIMER_FALLBACK_PASS public OnStart/OnUpdate, defeat fixture, controlled final boss, real rewards and normal victory, one win signal; device NOT_RUN')

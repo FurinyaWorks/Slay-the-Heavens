@@ -87,6 +87,11 @@ local function defeat()
     assert(F.click(root,'nodePanel','eventView/option2'));finishReveal()
     assert(F.click(root,'nodePanel','eventView/option1'));finishReveal()
     assert(host.run.phase=='map','native Neow opening must finish through its buttons')
+    local elapsed=host.run.elapsedSeconds
+    OnUpdate(nil)
+    assert(host.run.elapsedSeconds==elapsed and not host.disabled,'missing native delta must keep the Host active and preserve time')
+    OnUpdate(-1)
+    assert(host.run.elapsedSeconds==elapsed and not host.disabled,'backward native delta must keep the Host active and preserve time')
     host.run.hp=3
     assert(host.mapUI:choose(F.Nodes.available(host.run,host.map)[1].id))
     finishReveal()
