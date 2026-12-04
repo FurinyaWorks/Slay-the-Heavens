@@ -317,7 +317,8 @@ const nodeScenery = [
   ['AbyssNodeTreasureOpen', ['treasureView', 'open']],
   ['AbyssNodeTreasurePaper', ['treasureView', 'v25RewardPaper']],
 ];
-export const nodeRoomSceneryNames = nodeScenery.map(([name]) => name);
+const treasureContent = 'AbyssTreasureRoomContent';
+export const nodeRoomSceneryNames = [...nodeScenery.map(([name]) => name), treasureContent];
 
 export function prepareNodeRoomScenery(layout, templates) {
   const child = (node, name) => (node.controls ?? node.children).find(item => item.name === name);
@@ -344,4 +345,11 @@ export function prepareNodeRoomScenery(layout, templates) {
     mount.children=[{name:'roomMaterial',kind:'container',size:[...mount.size],position:[0,0],children:[]}];
     if(caption)mount.children.push(caption);
   }
+  const treasure = child(panel, 'treasureView');
+  const details = treasure.children.at(-1);
+  if (details.name !== 'details' || treasure.children.length !== 19 ||
+      templates.some(template => template.name === treasureContent)) throw Error('Invalid native treasure shell');
+  templates.push({name:treasureContent,kind:'container',position:[0,0],size:[...treasure.size],
+    children:treasure.children.slice(0,-1)});
+  treasure.children = [details];
 }

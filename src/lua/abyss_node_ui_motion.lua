@@ -7,7 +7,7 @@ local RewardList=require('abyss_node_ui_treasure_list')
 local integer=require('abyss_numbers').integer
 local function clamp(n)return math.max(0,math.min(1,n))end
 local durations={openTreasure=T.shakeDuration+T.burstDuration+T.revealDuration+3*T.rowStagger,rest=T.restDuration,upgrade=T.forgeDuration}
-function M.new(owner,child,options,syncScenery)
+function M.new(owner,child,options,syncScenery,treasureDeferred)
  local state={}
  local panel,effect=child('treasureView'),child('roomEffect')
  local function sound(cue)if options.sound then pcall(options.sound,cue)end end
@@ -16,7 +16,9 @@ function M.new(owner,child,options,syncScenery)
  end
  function state:cancel()
   if not self.active and not owner.presentationBusy then return end
+  local resetTreasure=not treasureDeferred or self.active and self.active.kind=='openTreasure'
   self.active=nil;owner.presentationBusy=nil;effect:SetVisible(false)
+  if not resetTreasure then return end
   panel:GetChild('burst'):SetVisible(false)
   for _,key in ipairs({'closed','open','glow'})do panel:GetChild(key):SetLocalScale(1,1,1)end
  end
@@ -94,7 +96,9 @@ function M.new(owner,child,options,syncScenery)
   local flow=owner.run.nodeFlow
   if command~='openTreasure' and flow.type~='camp' then return end
   local a={kind=command,time=0,duration=durations[command],run=owner.run,map=owner.map,flow=flow,rows={}}
-  for i=1,4 do a.rows[i]=panel:GetChild('rewardItem'..i).visible end
+  if command=='openTreasure' or not treasureDeferred then
+   for i=1,4 do a.rows[i]=panel:GetChild('rewardItem'..i).visible end
+  end
   self.active=a;owner.presentationBusy=true
   configureEffect(command,before)
   self:paint()

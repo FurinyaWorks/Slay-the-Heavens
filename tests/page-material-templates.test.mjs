@@ -45,7 +45,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   for (const path of paths) assert.ok(children(mount(disabled.layout, path)).length, path.join('/'));
   assert.deepEqual(pageMaterialNames(disabled.templates), []);
   assert.equal(disabled.templates.length, 16);
-  assert.equal(enabled.templates.length, 80);
+  assert.equal(enabled.templates.length, 81);
   const registrations = enabled.templates.map((part, i) => [part.name, i + 1]);
   const indices = Object.fromEntries(registrations);
   const occupied = registrations.map(([, index]) => index);
@@ -114,7 +114,24 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   assert.deepEqual(Object.keys(binding.roomScenery).sort(), [
     'AbyssNodeCampScene', 'AbyssNodeNeowFigure', 'AbyssNodeShopCloth', 'AbyssNodeShopRoom',
     'AbyssNodeTreasureClosed', 'AbyssNodeTreasureField', 'AbyssNodeTreasureOpen', 'AbyssNodeTreasurePaper',
+    'AbyssTreasureRoomContent',
   ]);
+  const treasurePath = ['nodePanel','treasureView'];
+  const treasure = mount(enabled.layout,treasurePath);
+  const oldTreasure = mount(disabled.layout,treasurePath);
+  const content = enabled.templates.find(part=>part.name==='AbyssTreasureRoomContent');
+  assert.deepEqual(content.children.map(part=>part.name), oldTreasure.children.slice(0,-1).map(part=>part.name));
+  assert.deepEqual(treasure.children, oldTreasure.children.slice(-1));
+  for (const part of content.children) {
+    const original=child(oldTreasure,part.name);
+    const scenery=Object.values(binding.roomScenery).find(({name})=>({
+      v25TreasureField:'AbyssNodeTreasureField',closed:'AbyssNodeTreasureClosed',
+      open:'AbyssNodeTreasureOpen',v25RewardPaper:'AbyssNodeTreasurePaper',
+    })[part.name]===name);
+    const restored=scenery ? {...part,children:enabled.templates.find(({name})=>name===scenery.name).children} : part;
+    assert.deepEqual(restored,original,part.name);
+  }
+  assert.equal(binding.roomScenery.AbyssTreasureRoomContent.nodes,409);
   assert.equal(pageMaterialNames(enabled.templates).length, 34 + Object.keys(binding.roomScenery).length);
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),
     /Invalid native page material binding AbyssRewardGoldBag/);

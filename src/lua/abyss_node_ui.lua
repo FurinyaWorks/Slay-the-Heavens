@@ -70,7 +70,12 @@ end
 
 local function installMaterials(ctx)
     function ctx.syncScenery()
-        if not ctx.scenery or not ctx.nativeAlive() then return end
+        if not ctx.nativeAlive() then return end
+        if ctx.treasureMount and ctx.treasureMount.sync then
+            local ready,reason=ctx.treasureMount:sync()
+            assert(ready,reason or 'treasure scenery pending')
+        end
+        if not ctx.scenery then return end
         if not pcall(ctx.scenery.sync,ctx.scenery) and ctx.nativeAlive() then
             ctx.scenery:clear()
             ctx.scenery=nil
@@ -81,8 +86,37 @@ local function installMaterials(ctx)
         if ports.nodeCardMaterials and not ctx.materials then ctx.bindCardMaterials(ports.nodeCardMaterials) end
         if ports.nodeRoomScenery and not ctx.scenery then
             local ok,scenery=pcall(ports.nodeRoomScenery,ctx.root)
-            if ok then ctx.scenery=scenery end
+            if ok then
+                ctx.scenery=scenery
+                ctx.treasureMount=scenery.treasure
+            elseif ctx.treasureDeferred then error(scenery,0) end
         end
+    end
+end
+
+local function installTreasureMount(ctx)
+    function ctx.syncTreasureMount(wanted)
+        local mount=ctx.treasureMount
+        if not mount then return not wanted or not ctx.treasureDeferred end
+        if not wanted then
+            if ctx.treasureBound then
+                ctx.roomMotion:cancel()
+                ctx.retireTreasureTargets()
+                ctx.treasureBound=false
+            end
+            return mount:release()
+        end
+        if ctx.treasureBound then return true end
+        local ready,reason=mount:prepare()
+        if not ready then return false,reason end
+        local ok,reason=pcall(ctx.bindTreasureTargets)
+        if not ok then
+            ctx.retireTreasureTargets()
+            mount:release()
+            error(reason,0)
+        end
+        ctx.treasureBound=true
+        return true
     end
 end
 
@@ -131,7 +165,9 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
         RelicView.paint(control,id,size,ctx.options,ctx.self.run,fallback)
     end
 
+    ctx.treasureDeferred=not ctx.child('treasureView'):GetChild('chest')
     installMaterials(ctx)
+    installTreasureMount(ctx)
     require("abyss_node_ui_feedback").install(ctx)
 
     require("abyss_node_ui_faces").install(ctx)
@@ -237,6 +273,8 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
 
     function ctx.renderNodePage(view,node,result,active)
         local screen,hint=ctx.nodeScreen(view,node,result,active)
+        local ready,reason=ctx.syncTreasureMount(screen=='treasureView')
+        assert(ready,reason or 'treasure view mount pending')
         local recallSource,treasureSource
         local matchBoard = active and MatchUI.isBoard(node.event)
         if ctx.materials then ctx.materials:switch(matchBoard and 'matchBoard' or screen) end
@@ -378,6 +416,7 @@ function M.new(root, run, map, presentation, clickEvent, onChange, options)
 
     local function showPendingRelic(previousArt)
         if not ctx.renderRelicPending() then return false end
+        assert(ctx.syncTreasureMount(false),'treasure view retirement pending')
         ctx.campUI:hide()
         ctx.clearUnusedNativeArt(previousArt)
         ctx.syncScenery()

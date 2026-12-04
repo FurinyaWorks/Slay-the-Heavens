@@ -9,6 +9,10 @@ local Title = require('abyss_title_material')
 local advanceShop = dofile('tests/lua/support/shop_timeline.lua')
 
 local serial = 0
+local reparent,registerOrder,detach = dofile('tests/lua/support/treasure_room_native.lua')()
+local pending,stageFailure,allocations = {},nil,0
+local roomOrder,roomDestroys=nil,0
+
 local function materializeFill(control)
     if control.kind=='image' then
         function control:SetFillUnused() self.enableMask=false end
@@ -21,11 +25,20 @@ local function create(_, mount, name)
     materializeFill(root)
     serial=serial+1
     mount.children['material'..serial]=root
+    if name=='AbyssTreasureRoomContent' then
+        allocations=allocations+1
+        registerOrder(mount,{'details'})
+        reparent(root,F.Templates[name],roomOrder)
+    end
     return root
 end
 local function destroy(root)
-    for key,child in pairs(root.parent.children) do
-        if child==root then root.parent.children[key]=nil;break end
+    if root.name=='AbyssTreasureRoomContent' then roomDestroys=roomDestroys+1 end
+    detach(root.parent,root)
+    if stageFailure==root then
+        root.parent=nil
+        pending[root]=true
+        return false
     end
     F.destroyControl(root)
 end
@@ -36,13 +49,13 @@ local function color(r,g,b,a) return {r=r,g=g,b=b,a=a} end
 local function options()
     return {enhancedRooms=true,imageSource='static',imageFillRight='right',color=color}
 end
-local function node(kind, tier)
+local function node(kind, tier, defer)
     local root=stage()
     local panel=root:GetChild('nodePanel')
     local run,map=Run.new(F.Data,42),Map.generate(F.Data,42)
     local first=Map.available(map)[1]
     for _,entry in ipairs(map.nodes) do if entry.id==first.id then entry.type=kind end end
-    assert(F.Nodes.enter(run,map,first.id))
+    if not defer then assert(F.Nodes.enter(run,map,first.id)) end
     local platform=options()
     platform.nodeRoomScenery=function(root)
         return Scenery.new(root,{templates=materials.roomScenery,instantiate=create,destroy=destroy})
@@ -51,8 +64,8 @@ local function node(kind, tier)
     if quality then platform.nodeCardMaterials=quality.nodeCardMaterials end
     local presentation=require('abyss_character_presentation').prepare(F.Presentation,run.data)
     local ui=NodeUI.new(panel,run,map,presentation,'click',nil,platform)
-    ui:setVisible(true)
-    return ui,panel,quality
+    if not defer then ui:setVisible(true) end
+    return ui,panel,quality,first.id
 end
 local function rootAt(box,role)
     local children=box:GetChild(role):GetChildren()
@@ -61,15 +74,85 @@ local function rootAt(box,role)
 end
 
 do
-    local ui,panel=node('treasure','A')
+    local ui,panel,_,id=node('treasure','A',true)
     local view=panel:GetChild('treasureView')
+    assert(#view:GetChildren()==1 and allocations==0 and not view.visible)
+    assert(F.Nodes.enter(ui.run,ui.map,id))
+    assert(ui:setVisible(true,nil,true)~=false)
+    ui:render()
+    assert(allocations==1 and #view:GetChildren()==19)
+    local chest=assert(view:GetChild('chest'))
+    assert(chest.parent==view and chest:GetSiblingIndex()==4)
+    assert(view:GetChild('details'):GetSiblingIndex()==18)
+    assert(chest.anchoredPositionY==60 and view:GetChild('v25RewardPaper').localScaleX>1)
     local closed=rootAt(view:GetChild('closed'),'roomMaterial')
-    assert(ui:press('treasureView/chest'))
+    local hit=assert(chest:GetChild('hit'))
+    assert(hit.click() and ui.run.nodeFlow.chest.opened)
     ui:update(.4)
     assert(not closed.alive)
     local opened=rootAt(view:GetChild('open'),'roomMaterial')
+    ui:setVisible(false,true)
+    assert(opened.alive and view:GetChild('chest')==chest)
+    ui:setVisible(true,nil,true)
+    ui:render()
+    assert(opened.alive and allocations==1 and view:GetChild('chest')==chest)
+    stageFailure=chest
+    local mt=getmetatable(chest)
+    local previous=mt.__index
+    local fail='throw'
+    mt.__index=function(self,key)
+        if self==chest and key=='alive' and pending[chest] then
+            if fail=='throw' then error('destroy detached before alive read') end
+            if fail=='unknown' then return nil end
+        end
+        return previous(self,key)
+    end
+    ui:setVisible(false)
+    assert(not panel.visible and not view.visible and not opened.alive and pending[chest])
+    assert(not hit.click(),'detached input from a retired room generation was accepted')
+    ui:setVisible(true,nil,true)
+    assert(not pcall(ui.render,ui) and allocations==1)
+    fail='unknown'
+    ui:prepare(.25)
+    assert(not pcall(ui.render,ui) and allocations==1)
+    fail,stageFailure=nil,nil
+    ui:prepare(.25)
+    ui:render()
+    assert(not chest.alive and allocations==2 and view:GetChild('chest')~=chest and not hit.click())
+    local reopened=rootAt(view:GetChild('open'),'roomMaterial')
     ui:retireRun()
-    assert(not opened.alive)
+    assert(not reopened.alive and #view:GetChildren()==1)
+end
+
+do
+    local ui,panel,_,id=node('treasure','A',true)
+    local view=panel:GetChild('treasureView')
+    local rawShow=view.SetVisible
+    local prior=allocations
+    function view:SetVisible(visible)
+        rawShow(self,visible)
+        if not visible then ui:onEngineDestroy() end
+    end
+    assert(F.Nodes.enter(ui.run,ui.map,id))
+    ui:setVisible(true,nil,true)
+    assert(not pcall(ui.render,ui) and ui.destroyed and allocations==prior,
+        'retired shell allocated after SetVisible')
+end
+
+do
+    local ui,panel,_,id=node('treasure','A',true)
+    local moves=0
+    local prior,destroys=allocations,roomDestroys
+    roomOrder=function()
+        moves=moves+1
+        ui:onEngineDestroy()
+    end
+    assert(F.Nodes.enter(ui.run,ui.map,id))
+    ui:setVisible(true,nil,true)
+    assert(not pcall(ui.render,ui))
+    assert(ui.destroyed and moves==1 and allocations==prior+1 and roomDestroys==destroys,
+        'engine teardown permitted further moves or destroyed abandoned holder')
+    roomOrder=nil
 end
 
 do
