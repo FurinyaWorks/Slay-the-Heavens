@@ -121,38 +121,6 @@ local function permanentOrChoiceCards(run,choice)
     return cards,catalog
 end
 
-local function focusPointer(deck,platform,available)
-    local token
-    available=available or function()return deck.focusRead end
-    local function current()
-        return available() and token and token.generation==deck.generation
-    end
-    local function matching(event)
-        return current() and token.touch==(event and event.touchId)
-    end
-    return {
-        down=function(event)
-            if not available() or Pointer.blocked(platform) then return false end
-            if current() and not token.released and not matching(event) then return false end
-            token={generation=deck.generation,touch=event and event.touchId}
-            return true
-        end,
-        up=function(event)
-            if not matching(event) then return end
-            if Pointer.dragged(event,Theme.layout.cardDrag.threshold) then token=nil
-            else token.released=true end
-        end,
-        cancel=function(event)
-            if not event or matching(event) then token=nil end
-        end,
-        consume=function(event)
-            if not matching(event) or not token.released or Pointer.dragged(event,Theme.layout.cardDrag.threshold) then return false end
-            token=nil
-            return true
-        end,
-    }
-end
-
 function M.new(root, presentation, clickEvent, platform, onClose)
     local self = { root = root, visible = false, generation = 0, openSession=0,contentRevision=0,bindings={} }
     local onChanged=platform.deckChanged
@@ -929,7 +897,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     root.disableCursorEventPassthrough = true
     local blocker=root:GetChild('blocker')
     local outsideHeld,outsideReleased,outsideObserved
-    local focusOutside=focusPointer(self,platform)
+    local focusOutside=Pointer.trackPress(self,platform,Theme.layout.cardDrag.threshold,function()return self.focusRead end)
     if cursor.CursorDown and cursor.CursorUp then
         blocker:AddCursorEventListener(cursor.CursorDown,function(event)
             if self.focusRead then focusOutside.down(event);return end
@@ -1008,7 +976,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
     local closeBox=root:GetChild('close')
     local close=closeBox:GetChild('hit')
     local function closeAvailable()return self.visible and closeBox.visible end
-    local closePointer=focusPointer(self,platform,closeAvailable)
+    local closePointer=Pointer.trackPress(self,platform,Theme.layout.cardDrag.threshold,closeAvailable)
     -- Keep the current numbered press and one displaced press for late Clicks.
     local closeTouch,olderCloseTouch,rejectedCloseTouch
     local paired=cursor.CursorDown and cursor.CursorUp
@@ -1029,12 +997,21 @@ function M.new(root, presentation, clickEvent, platform, onClose)
             close:AddCursorEventListener(kind,closePointer.cancel)
         end
     end
+    local function needsClosePair(event,known)
+        local choice=self.battle and self.battle.pendingChoice
+        local forethought=choice and isForethoughtToggle(choice)
+        -- A numbered mobile confirmation needs its own live pair, even after cancellation or reopen.
+        if forethought and event and event.touchId~=nil and platform.touchScreen and platform.touchScreen()==true then
+            return true
+        end
+        return paired and (self.focusRead or known or forethought and closePointer.hasNumberedPress(event))
+    end
     close:AddCursorEventListener(clickEvent,function(event)
         if closeBox.visible==false then return false end
         local touch=event and event.touchId
         if touch~=nil and touch==rejectedCloseTouch then return self.focusRead~=nil end
         local known=touch~=nil and (touch==closeTouch or touch==olderCloseTouch)
-        if paired and (self.focusRead or known) then
+        if needsClosePair(event,known) then
             if not closePointer.consume(event) then return self.focusRead~=nil end
             if touch==closeTouch then closeTouch=nil end
             if touch==olderCloseTouch then olderCloseTouch=nil end

@@ -17,4 +17,39 @@ function M.dragged(event, threshold)
     return (x - startX)^2 + (y - startY)^2 >= threshold^2
 end
 
+-- Own one press for the current view generation. A foreign event cannot consume it.
+function M.trackPress(owner,platform,threshold,available)
+    local token
+    local function current()
+        return available() and token and token.generation==owner.generation
+    end
+    local function matching(event)
+        return current() and token.touch==(event and event.touchId)
+    end
+    return {
+        down=function(event)
+            if not available() or M.blocked(platform) then return false end
+            if current() and not token.released and not matching(event) then return false end
+            token={generation=owner.generation,touch=event and event.touchId}
+            return true
+        end,
+        up=function(event)
+            if not matching(event) then return end
+            if M.dragged(event,threshold) then token=nil
+            else token.released=true end
+        end,
+        cancel=function(event)
+            if not event or matching(event) then token=nil end
+        end,
+        hasNumberedPress=function(event)
+            return event and event.touchId~=nil and current() and token.touch~=nil
+        end,
+        consume=function(event)
+            if not matching(event) or not token.released or M.dragged(event,threshold) then return false end
+            token=nil
+            return true
+        end,
+    }
+end
+
 return M
