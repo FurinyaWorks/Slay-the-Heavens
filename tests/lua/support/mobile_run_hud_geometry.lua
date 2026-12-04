@@ -155,6 +155,57 @@ end
 
 if ...=='helpers' then return {create=create,click=click,nonOverlap=nonOverlap,inspectTop=inspectTop,sharedPath=sharedPath,geometry=geometry} end
 
+if ...=='relic-potion' then
+    local host,root,picture=create(true,nil,{1600,1000})
+    local run=host.run
+    assert(Run.obtainRelic(run,'anchor'))
+    assert(Run.obtainPotion(run,'block_potion'))
+    assert(Run.obtainPotion(run,'energy_potion'))
+    assert(Run.startCombat(run,'raven_adept_solo'))
+    host:refresh();host:update(1)
+
+    local battle,ui=run.combat,host.battleUI
+    local relic,deck=host.relicUI,host.deckUI
+    local panel=root:GetChild('relicPanel')
+    local single=panel:GetChild('single')
+    local function expectRelic(index,id,name,effect)
+        assert(panel.visible and single.visible and relic.visible and relic.run==run)
+        assert(relic.selectedIndex==index and relic.selected.id==id,'wrong relic selected')
+        assert(single:GetChild('name').text==name,'wrong relic name painted')
+        assert(single:GetChild('description').text:find(effect,1,true),'wrong relic effect painted')
+    end
+    local function expectRelicClosed()
+        assert(not panel.visible and not relic.visible and not relic.run and not relic.selectedIndex and not relic.selected,
+            'closed relic panel retained its selection or run owner')
+        assert(not deck.visible and not deck.relicView and not deck.run,'closed relic panel retained its deck owner')
+    end
+
+    click(picture,'/relicBar/slot1/hit',1)
+    expectRelic(1,'burning_blood','岩脉残晶','6点生命')
+    click(picture,'/relicPanel/close/hit',2)
+    expectRelicClosed()
+
+    local energy,block=battle.energy,battle.player.block
+    local popup=popupSlot(host,picture,2,3,battlePath(2))
+    assert(ui.potionMenu.run==run and ui.potionMenu.battle==battle and ui.potionMenu.id=='energy_potion')
+    expectRelicClosed()
+    click(picture,popup..'/use',4)
+    for i=1,80 do if not ui.busy then break end;host:update(.05)end
+    assert(not ui.busy and run.combat==battle and run.phase=='combat')
+    assert(run.potions[1]=='block_potion' and run.potions[2]==nil,'wrong potion slot consumed')
+    assert(battle.energy==energy+2 and battle.player.block==block,'wrong potion effect applied')
+    assert(not select(2,picture.at(popup)).visible and not ui.potionMenu,
+        'used potion retained its popup owner')
+    expectRelicClosed()
+
+    click(picture,'/relicBar/slot2/hit',5)
+    expectRelic(2,'anchor','石锚','10')
+    click(picture,'/relicPanel/close/hit',6)
+    expectRelicClosed()
+    print('RUN_HUD_PASS relic-potion 1600x1000: burning_blood -> close -> energy_potion (+2) -> anchor')
+    return
+end
+
 if ...=='events' then
     local eventHost,eventRoot,eventPicture=create(true)
     eventHost.run.potions={[1]='speed_potion',[3]='block_potion'}
