@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - Furinya
 created_date: '2026-11-06 01:46'
-updated_date: '2026-12-03 09:14'
+updated_date: '2026-12-04 02:57'
 labels:
   - 待验
   - delivery-verify
@@ -50,6 +50,8 @@ WriteScope: PR #1339、TASK-101 原任务及证据附件。
 从最新develop线性接续#533，保留现行CI库存并集，经独立复审和相关验证交付；旧PR保留至成果验收。
 
 按本轮合并清理指令接续现有PR544：复现并修复Windows短路径与Git LFS长路径的夹具误判，完整保留缓存归属断言及九种路径；继承配置矩阵按原30秒子进程上限分三组，不增加重试或删场景。精确独审后仅更新原PR，并核对实际合后树。
+
+2026-12-04 接续专项：以 23ca0e0f 为起始 BASE，比较 #1339 的实际父提交、合入树与当前 develop；对可确证的配置、入口和低风险工程失败做定向修复，记录实际候选独审、合后身份及待验项。短分支 chore/task101-lightweight-closeout。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes

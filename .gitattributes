@@ -61,12 +61,11 @@ tools/oracles/sts1_darklings.py text eol=lf
 tests/fixtures/darklings-vectors.lua text eol=lf
 tools/oracles/sts1_shapes.py text eol=lf
 
-# Preserve reviewed PNG bytes in LFS; JSON/Lua remain ordinary reviewable text.
-art/cards/traveler-geo/armaments/source.png filter=lfs diff=lfs merge=lfs -text
+# Keep full-resolution Traveler card sources in LFS.
+art/cards/traveler-geo/*/source.png filter=lfs diff=lfs merge=lfs -text
+# Preserve reviewed preview bytes in LFS; JSON/Lua remain ordinary reviewable text.
 art/cards/traveler-geo/armaments/preview-native.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/heavy_blade/source.png filter=lfs diff=lfs merge=lfs -text
 art/cards/traveler-geo/heavy_blade/preview-native.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/cleave/source.png filter=lfs diff=lfs merge=lfs -text
 art/cards/traveler-geo/cleave/preview-native.png filter=lfs diff=lfs merge=lfs -text
 
 # Exact approved UI source layer is raw-byte authenticated on every platform.
@@ -84,80 +83,6 @@ tests/fixtures/max-hp-pr313-source-inverse.json text eol=lf
 tests/fixtures/max-hp-seed70-inventory-inverse.json text eol=lf
 # The upstream VM fixture is verified by its original Git blob on all platforms.
 tests/fixtures/image-editor-103025-checker.cjs text eol=lf
-
-# Source-design candidates only; native runtime remains unbound.
-art/cards/traveler-geo/strike/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/defend/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/bash/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/anger/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/body_slam/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/clash/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/clothesline/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/flex/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/havoc/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/headbutt/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/iron_wave/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/perfected_strike/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/pommel_strike/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/shrug_it_off/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/sword_boomerang/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/thunderclap/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/true_grit/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/twin_strike/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/warcry/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/wild_strike/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/battle_trance/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/blood_for_blood/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/bloodletting/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/burning_pact/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/carnage/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/combust/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/dark_embrace/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/disarm/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/dropkick/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/dual_wield/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/entrench/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/evolve/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/feel_no_pain/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/fire_breathing/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/flame_barrier/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/ghostly_armor/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/hemokinesis/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/infernal_blade/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/inflame/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/intimidate/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/metallicize/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/power_through/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/pummel/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/rage/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/rampage/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/reckless_charge/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/rupture/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/searing_blow/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/second_wind/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/seeing_red/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/sentinel/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/sever_soul/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/shockwave/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/spot_weakness/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/uppercut/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/whirlwind/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/barricade/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/berserk/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/bludgeon/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/brutality/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/corruption/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/demon_form/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/double_tap/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/exhume/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/feed/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/fiend_fire/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/immolate/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/impervious/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/juggernaut/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/limit_break/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/offering/source.png filter=lfs diff=lfs merge=lfs -text
-art/cards/traveler-geo/reaper/source.png filter=lfs diff=lfs merge=lfs -text
 
 # Current Acts1–2 monster source candidates only.
 art/monsters/looter/source.png filter=lfs diff=lfs merge=lfs -text
@@ -282,8 +207,6 @@ tests/fixtures/sts1-colorless-potion-vectors.json text eol=lf
 
 # Independent Snecko/Insect oracle authenticates exact model/input bytes.
 tools/oracles/sts1_snecko_insect.py text eol=lf
-tools/oracles/sts1_potion_pool.py text eol=lf
-tools/oracles/sts1_combat_shuffle.py text eol=lf
 
 # Sword random-target oracle hashes these exact independent inputs on Windows too.
 tools/oracles/sts1_sword_random.py text eol=lf
@@ -296,14 +219,12 @@ tests/helpers/sword-random-cases.mjs text eol=lf
 
 # Chaos chain authenticates model/input bytes across Windows checkouts.
 tools/oracles/sts1_chaos_shared_chain.py text eol=lf
-tools/oracles/sts1_potion_pool.py text eol=lf
 # Complete card identity consumers retain raw source/input hash bytes.
 tools/oracles/sts1_card_consumers.py text eol=lf
 tests/fixtures/sts1-card-consumers.json text eol=lf
 
 # Secret action oracle authenticates model and independent Stream bytes.
 tools/oracles/sts1_secret_candidate_insertion.py text eol=lf
-tools/oracles/sts1_potion_pool.py text eol=lf
 
 # Merchant chain input/generator authentication uses exact raw LF bytes.
 tools/oracles/sts1_merchant_chain.py text eol=lf
@@ -341,7 +262,6 @@ tests/raiden-v4-verification.test.mjs text eol=lf
 tests/lua/support/raiden_v4_*.lua text eol=lf
 
 # Seven-refactor helper and compressed proof are authenticated as complete bytes.
-tests/helpers/seven-refactor-source-epoch.mjs text eol=lf
 tests/helpers/seven-refactor-source-epoch.json.gz -text
 tests/fixtures/defect-utility-planning-before.lua text eol=lf
 

@@ -455,22 +455,22 @@ function M.installCharacters(self,characterPanel,clickEvent,bindCommand)
                 return travelerReady and self.characterSelection:allowsElement(id)
             end)
     end
-    function self:stepAscension(delta)
-        if not self.characterOpen or self.starting or self.disabled or not self.characterSelection.info then return false end
-        local level=self.characterSelection:stepAscension(delta)
-        self:refresh()
+    function self.stepAscension(controller,delta)
+        if not controller.characterOpen or controller.starting or controller.disabled or not controller.characterSelection.info then return false end
+        local level=controller.characterSelection:stepAscension(delta)
+        controller:refresh()
         return level
     end
-    function self:setPlayerSeed(raw)
-        if not self.characterOpen or self.starting or self.disabled then return false,'character_choice_unavailable' end
-        local ok,reason=self.characterSelection:setPlayerSeed(raw)
-        if ok then self:refresh() end
+    function self.setPlayerSeed(controller,raw)
+        if not controller.characterOpen or controller.starting or controller.disabled then return false,'character_choice_unavailable' end
+        local ok,reason=controller.characterSelection:setPlayerSeed(raw)
+        if ok then controller:refresh() end
         return ok,reason
     end
-    function self:clearPlayerSeed()
-        if not self.characterOpen or self.starting or self.disabled then return false end
-        local ok=self.characterSelection:clearPlayerSeed()
-        if ok then self:refresh() end
+    function self.clearPlayerSeed(controller)
+        if not controller.characterOpen or controller.starting or controller.disabled then return false end
+        local ok=controller.characterSelection:clearPlayerSeed()
+        if ok then controller:refresh() end
         return ok
     end
     local asc=characterPanel:GetChild('ascensionControl')
