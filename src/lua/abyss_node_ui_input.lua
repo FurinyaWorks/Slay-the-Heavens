@@ -47,6 +47,8 @@ local function isStaleTouchShopConfirm(ctx,name,event)
 end
 
 -- Installs the input responsibility on one node UI instance.
+local function treasureTarget(key) return key:match('^treasureView/')~=nil end
+
 function M.install(ctx)
     local function buildInputTargets()
         ctx.targets = { "back", "confirm", "shopView/previous", "shopView/next", "shopView/removal",
@@ -90,9 +92,9 @@ function M.install(ctx)
             byEvent[event] = list
             hit:AddCursorEventListener(event,function(e)
                 -- Check the owning pointer before reading the reused native controls.
-                if not ownsTerminalInput(ctx,hit,event,e) then return end
+                if ctx.dispatch[hit]~=byEvent or not ownsTerminalInput(ctx,hit,event,e) then return end
                 for _,callback in ipairs(list)do
-                    if not ctx.nativeAlive(hit) then return end
+                    if ctx.dispatch[hit]~=byEvent or not ctx.nativeAlive(hit) then return end
                     callback(e)
                 end
             end)
@@ -153,7 +155,8 @@ function M.install(ctx)
         local shopPotion = name:match('^shopView/potion%d+$')
         local box = ctx.path(name)
         local hit = box:GetChild("hit")
-        ctx.actionInputs[name] = {box=box,hit=hit}
+        local binding={box=box,hit=hit}
+        ctx.actionInputs[name] = binding
         if ctx.cursor and ctx.cursor.CursorDown and ctx.cursor.CursorUp then
             ctx.listen(hit,ctx.cursor.CursorDown,ctx.shopSelection.foregroundDown)
             ctx.listen(hit,ctx.cursor.CursorUp,ctx.shopSelection.foregroundUp)
@@ -162,8 +165,11 @@ function M.install(ctx)
             end
         end
         local input
+        local function inputCurrent()
+            return ctx.actionInputs[name]==binding and ctx.nativeAlive(hit)
+        end
         hit:AddCursorEventListener(ctx.clickEvent, function(event)
-            if not ctx.nativeAlive(hit) then return false end
+            if not inputCurrent() then return false end
             if isStaleTouchShopConfirm(ctx,name,event) then return false,'stale_action' end
             ctx.shopSelection.foregroundClick(event)
             if ctx.rewardDetail:consume(name,event)then
@@ -372,6 +378,21 @@ function M.install(ctx)
 
     end
     ctx.shopSelection:bindOutside(ctx.child('shopDismiss'),ctx.clickEvent,ctx.cursor,ctx.options)
-    for _, key in ipairs(ctx.targets) do bindControl(key) end
+    for _, key in ipairs(ctx.targets) do
+        if not ctx.treasureDeferred or not treasureTarget(key) then bindControl(key) end
+    end
+    function ctx.bindTreasureTargets()
+        for _,key in ipairs(ctx.targets) do if treasureTarget(key) then bindControl(key) end end
+    end
+    function ctx.retireTreasureTargets()
+        for _,key in ipairs(ctx.targets) do
+            local binding=treasureTarget(key) and ctx.actionInputs[key]
+            if binding then
+                ctx.actionInputs[key],ctx.buttonInputs[binding.box]=nil,nil
+                ctx.dispatch[binding.hit],ctx.pointerInputs[binding.hit]=nil,nil
+                ctx.forgetButton(binding.box)
+            end
+        end
+    end
 end
 return M

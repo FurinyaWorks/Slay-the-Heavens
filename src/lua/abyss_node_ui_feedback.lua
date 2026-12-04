@@ -219,6 +219,9 @@ function M.install(ctx)
         local look = buttonLooks[buttonKey(box)]
         if look and look.box == box then return look end
     end
+    function ctx.forgetButton(box)
+        buttonLooks[buttonKey(box)] = nil
+    end
 
     function ctx.paintButton(box)
         if not ctx.nativeAlive(box) then return end
@@ -262,7 +265,7 @@ function M.install(ctx)
     ctx.cardInspection=require('abyss_node_ui_card_inspection').new(ctx,ctx.root:GetChild('cardKeywordTip'))
 
 
-    ctx.roomMotion = RoomMotion.new(ctx.self,ctx.child,ctx.options,ctx.syncScenery)
+    ctx.roomMotion = RoomMotion.new(ctx.self,ctx.child,ctx.options,ctx.syncScenery,ctx.treasureDeferred)
 
     ctx.rewardDetail=RewardDetail.new(ctx.self,ctx.child('treasureView'):GetChild('details'),ctx.options)
 

@@ -38,6 +38,7 @@ function M.install(ctx)
     function ctx.self:onEngineDestroy()
         if self.destroyed then return end
         self.destroyed,self.visible=true,false
+        if ctx.treasureMount then ctx.treasureMount:abandon() end
         ctx.retireActions()
         ctx.retireFeedback()
         ctx.retireMatch()
@@ -78,6 +79,7 @@ function M.install(ctx)
         if not ctx.nativeAlive() then return end
         -- Resource/skin work may run behind the publication cover. Match clocks,
         -- input holds and room/merchant timelines start only after publication.
+        if ctx.treasureMount and ctx.treasureMount.service then ctx.treasureMount:service(dt) end
         ctx.campUI:update()
         ctx.prepareShop()
         for box in pairs(ctx.skinFaces)do CardSkin.tick(box,dt)end
@@ -130,6 +132,7 @@ function M.install(ctx)
             ctx.campUI:hide()
             for box in pairs(ctx.artFaces)do CardDisplay.clearNativeArt(box)end;ctx.artFaces={}
             clearMaterials()
+            ctx.syncTreasureMount(false)
         end
         return ctx.nativeAlive()
     end
