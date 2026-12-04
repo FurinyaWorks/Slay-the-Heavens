@@ -39,7 +39,7 @@ export function verifyGilBgmSource(sourceRoot, embeddedBgm, inspection, gilSha25
   return commit;
 }
 
-export async function prepareGilProductionInputs(directory, mapPath, toolRoot) {
+export async function prepareGilProductionInputs(directory, mapPath, toolRoot, {diagnosticReceiptPath} = {}) {
   const git = (...args) => execFileSync('git', args, {cwd:toolRoot, encoding:'utf8', timeout:10_000}).trim();
   assert.equal(git('rev-parse', 'HEAD'), toolCommit, 'Unreviewed native reader commit');
   assert.equal(git('status', '--porcelain', '--untracked-files=no'), '', 'Native reader checkout changed');
@@ -47,12 +47,23 @@ export async function prepareGilProductionInputs(directory, mapPath, toolRoot) {
   assert.equal(identity.sourceSha256, encoderSha256, 'Unreviewed native reader bytes');
   const fromHead = path => execFileSync('git', ['--no-replace-objects', 'show', 'HEAD:' + path]);
   const version = JSON.parse(fromHead('package.json')).version;
-  verifyPerformanceLayoutSource(version, fromHead);
+  const sceneVersion = diagnosticReceiptPath ? '2.2.0' : version;
+  verifyPerformanceLayoutSource(sceneVersion, fromHead);
   const load = path => import(pathToFileURL(join(toolRoot, path)));
   const [wire, {inspectFile}] = await Promise.all([load('src/scene/wire.mjs'), load('src/adapter.mjs')]);
   const {container, fields, one} = wire;
   const nativeBytes = readFileSync(mapPath);
   const gilSha256 = sha256(nativeBytes);
+  let diagnostic;
+  if (diagnosticReceiptPath) {
+    const receipt = JSON.parse(readFileSync(diagnosticReceiptPath, 'utf8'));
+    const commit = execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8', timeout:10_000}).trim();
+    assert(receipt.release?.notesSha256 === undefined && receipt.sourceDirty === false && receipt.sourceCommit === commit
+      && realpathSync(receipt.mapPath) === realpathSync(mapPath)
+      && receipt.candidate?.sha256 === gilSha256 && /^[a-f0-9]{64}$/.test(receipt.payloadDigest)
+      && /^[a-f0-9-]{36}$/.test(receipt.buildId), 'Develop diagnostic requires the same clean, non-release audio candidate');
+    diagnostic = {sourceCommit:commit, buildId:receipt.buildId, payloadDigest:receipt.payloadDigest, packageVersion:version};
+  }
   const scripts = embeddedScripts({mapPath, includeSource:true}, wire).scripts;
   const fileByModule = new Map();
   const moduleDigests = Object.create(null);
@@ -68,7 +79,7 @@ export async function prepareGilProductionInputs(directory, mapPath, toolRoot) {
   const ui = native.getClientUi({mapPath, ui:'SlayTheAbyss'});
   assert(ui.interface.scripts?.includes('abyss_ui') && !ui.sameNames?.length && ui.interface.controls.length,
     'Native game interface does not bind the measured entry or has ambiguous controls');
-  const layout = verifyNativePerformanceLayout(ui.interface.controls, [...fileByModule.keys()], version);
+  const layout = verifyNativePerformanceLayout(ui.interface.controls, [...fileByModule.keys()], sceneVersion);
 
   // The pinned reader lists names on TEMPLATE_NOT_FOUND. Every template is then
   // decoded by its real native index, including templates used only from Lua.
@@ -110,7 +121,8 @@ export async function prepareGilProductionInputs(directory, mapPath, toolRoot) {
   const bgmSourceCommit = verifyGilBgmSource(process.cwd(), scripts.find(script => script.name === 'abyss_bgm').source, inspection, gilSha256);
   assert.equal(sha256(readFileSync(mapPath)), gilSha256, 'GIL changed during native readback');
   const runtime = {
-    kind:gilRuntimeKind, layout, gilSha256, readerCommit:toolCommit, encoderSha256, moduleCount:scripts.length,
+    kind:diagnostic ? 'gil-native-develop-diagnostic' : gilRuntimeKind,
+    ...(diagnostic && {diagnostic}), layout, gilSha256, readerCommit:toolCommit, encoderSha256, moduleCount:scripts.length,
     moduleDigestsSha256:gilModuleInventoryHash(moduleDigests), fixtureDigests, templateCount:ids.size, nativeBgmEnabled:true, bgmSourceCommit,
   };
   writeFileSync(join(directory, 'performance-readback.json'), JSON.stringify(runtime) + '\n', {flag:'wx'});
@@ -118,7 +130,9 @@ export async function prepareGilProductionInputs(directory, mapPath, toolRoot) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const [directory, gil, reader] = process.argv.slice(2).map(value => resolve(value));
-  assert(process.argv.length === 5, 'Provide an existing output directory, exact GIL and pinned native reader checkout');
-  console.log(JSON.stringify(await prepareGilProductionInputs(directory, gil, reader)));
+  const [directory, gil, reader, option, receipt] = process.argv.slice(2);
+  assert(process.argv.length === 5 || (process.argv.length === 7 && option === '--diagnostic-chapter-receipt'),
+    'Provide an existing output directory, exact GIL and pinned native reader checkout. Optional: --diagnostic-chapter-receipt <receipt.json>.');
+  console.log(JSON.stringify(await prepareGilProductionInputs(resolve(directory), resolve(gil), resolve(reader),
+    receipt ? {diagnosticReceiptPath:resolve(receipt)} : {})));
 }

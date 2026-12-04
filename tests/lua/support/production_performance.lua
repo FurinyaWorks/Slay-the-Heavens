@@ -51,10 +51,6 @@ local function start()
             if index==browser.templateIndex then deckRoots=deckRoots+1 end
             if index==portraits.imagePrefabId or index==portraits.containerPrefabId or index==portraits.selectionHalfImagePrefabId then
                 bindActive(box)
-                if box.kind=='image' then
-                    function box:SetFillUnused() self.fill=nil end
-                    function box:SetFillHorizontal(side,amount) self.fill={side,amount} end
-                end
             end
             return box
         end,
@@ -62,6 +58,13 @@ local function start()
         ServerSignal=function()return {SendSignal=function()end} end,
     }
     dofile(BASELINE_GIL and (BASELINE_GENERATED..'/abyss_ui.lua') or 'src/lua/abyss_ui.lua')
+    if BASELINE_LIVE_FRAME then
+        local update=OnUpdate
+        OnUpdate=function(...)
+            BASELINE_LIVE_FRAME()
+            return update(...)
+        end
+    end
     OnStart()
     GameUI.new=new
     assert(host and script.updating,'formal startup did not install the update callback')
