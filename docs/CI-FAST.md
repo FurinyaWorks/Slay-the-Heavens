@@ -4,7 +4,7 @@
 
 - 用 `npm run test:related -- --plan --base <BASE>` 查看 JS/Lua 选集、未映射输入与构建准备。确认覆盖后，用 `npm run test:related -- --base <BASE>` 执行完整受影响集合。已知纯文档或治理接线可直接运行对应静态检查和定向合同测试。
 - `npm run test:fast -- --base <BASE>` 提供有界反馈，优先运行直接改动的 Lua 夹具。按测试范围判断是否已覆盖所需验证。未知路径、未映射依赖或未执行测试明确报告，按实际影响补定向检查或运行 `npm run check`。谨慎使用会回退到全量的入口。
-- Quick feedback 可手动指定比较 SHA，用于确有必要的托管诊断。Quality 的手动 Full 及正式发布工作流保留现有分片、双平台覆盖和失败阻断。日常 `develop` PR 和合入均无自动 Full。Release/Hotfix PR、`master` 和冻结 RC 沿用原有适用流程。
+- 本地选测使用实际比较 SHA。Quality 的手动 Full 及正式发布工作流保留现有分片、双平台覆盖和失败阻断。日常 `develop` PR 和合入均无自动 Full。Release/Hotfix PR、`master` 和冻结 RC 沿用原有适用流程。
 - 媒体和 LFS 输入按实际读取范围准备，保留路径、字节与摘要的验证。[媒体说明](CI.md#已审阅-png-的按需-lfs-读取)
 
 ## 候选提测与打回重测

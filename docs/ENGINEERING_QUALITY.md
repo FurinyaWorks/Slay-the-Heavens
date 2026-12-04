@@ -75,7 +75,7 @@ CLI只有可选基线文件路径供独立比对，无自动刷新基线、忽�
 - 新 Lua 函数（含匿名、嵌套和初始化块）：CC ≤15；已有函数原本 CC>15 时不可进一步增长。新 Lua 模块 ≤1000 物理行；已超限旧模块不可继续增长。既有更严专项门禁保持。
 - 依赖图仍复用原 AST/SCC 算法并包含延迟 require：不得产生新 SCC、扩大旧 SCC，或增加旧 SCC 内部唯一依赖对总数。拆环和减少耦合可通过；数值不能证明职责拆分有意义。
 - 只对 Git diff 中改动的 Lua 文件重新测量两侧 CC；全量依赖图复用现有扫描器。代码未涉及 Lua 时直接跳过 Luacheck，减少不必要的 CI 开销。两侧完整源码从精确 Git 提交树和 blob 批量读取；架构与 Luacheck 配置从候选 HEAD 读取，不以工作树、暂存区或未跟踪文件替代，不读取历史 build 报告。
-- 手动 Quick feedback 在 Linux 选测前运行棘轮。发布 PR 的 Quality Fast 在 Linux 运行；Quality Full 在 Windows 首个 rules 分片运行，比较基线取发布 PR 目标 SHA、显式指定的手动 Full 基线或 master push 的前一 SHA。缺比较基线的手动 Full 不执行增量比较。产物为 `build/quality-ratchet.json`。
+- 发布 PR 的 Quality Fast 在 Linux 运行；Quality Full 在 Windows 首个 rules 分片运行，比较基线取发布 PR 目标 SHA、显式指定的手动 Full 基线或 master push 的前一 SHA。缺比较基线的手动 Full 不执行增量比较。产物为 `build/quality-ratchet.json`。
 - 日常 develop PR 涉及 Lua 时，在已提交的实际候选运行 `node scripts/check-quality-ratchet.mjs --base <40位目标提交SHA>`，先运行 `npm run setup:lua-static`。架构配置改动另运行 `npm run check:architecture` 验证规则与依赖。保持冻结基线、测量器和扫描范围。
 - 函数身份复用同一 AST 的可选结构上下文与内容指纹：同文件、已匹配父函数下先匹配未变内容，每份旧额度只使用一次；只允许双方原本唯一的上下文继承编辑后的额度。注册目标/事件参数、表与分支归属及参数位置不同不能共用旧债；歧义不按序号兜底。跨文件移动、改名及改变归属视为新函数，须≤15。已提交生成Lua采用同一规则，未提交build输出不参与。默认既有量测字段不变。
 - 这个增量规则只阻止新债，不冒称全部旧债已清零；仍须独立评审确认业务职责与行为等价。

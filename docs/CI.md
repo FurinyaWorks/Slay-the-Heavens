@@ -2,7 +2,7 @@
 
 ## 日常验证
 
-从最新主仓 `develop` 切隔离短分支，在 Codex Cloud、Dot VM 等环境按[影响范围](CI-FAST.md)完成必要验证。文档与治理配置按需做静态、工作流接线或相关合同测试。产品改动验证实际构建、关联回归和必要的离线模拟。跨模块、高风险和正式发布按实际风险扩大范围。Quick feedback、Quality、Licenses 和性能诊断保留手动入口，已有等价证据可直接引用。
+从最新主仓 `develop` 切隔离短分支，在 Codex Cloud、Dot VM 等环境按[影响范围](CI-FAST.md)完成必要验证。文档与治理配置按需做静态、工作流接线或相关合同测试。产品改动验证实际构建、关联回归和必要的离线模拟。跨模块、高风险和正式发布按实际风险扩大范围。本地选测见上文。Quality、Licenses 和性能诊断保留手动入口，已有等价证据可直接引用。
 
 ## 核心分支原生保护
 
@@ -17,7 +17,7 @@
 
 ## 手动版本提案与 Release 元数据
 
-现有 [Release proposal](../.github/workflows/release-proposal.yml) 的 `propose` 仍只生成提案 PR，并跳过 GitHub Release。手动 `prepare` / `verify` 使用只读权限，从已有工程 Tag、候选构建回执给出的 SHA 和 Release 附件生成或校验元数据。结果见 Actions Summary。草稿可由有权访问草稿的维护者用相同脚本校验。入口与平台确认步骤见[发布操作单](PUBLISHING.md#双版本号与发布记录)。
+[Release proposal](../.github/workflows/release-proposal.yml) 当前在主仓 Actions 暂停。以下是恢复后的既有入口。`propose` 只生成提案 PR，并跳过 GitHub Release。手动 `prepare` / `verify` 使用只读权限，从已有工程 Tag、候选构建回执给出的 SHA 和 Release 附件生成或校验元数据。结果见 Actions Summary。草稿可由有权访问草稿的维护者用相同脚本校验。入口与平台确认步骤见[发布操作单](PUBLISHING.md#双版本号与发布记录)。
 
 Release Plan 沿用现有[版本规划](versions/GOVERNANCE.md#release-准入)。冻结时人工对账必交付任务、依赖和已合 PR、批准设计版本、验收证据、发布范围及冻结源码 SHA。缺项保持待补，按既有发布门禁复核。
 
