@@ -181,16 +181,24 @@ for _,mobile in ipairs({false,true}) do
     local selectedX=get('back').x
     ui:update(1/60)
     assert(get('back').x==selectedX,'ordinary cancel overwrote the secondary layout')
+    local line,bubble=get('merchant/line'),get('merchant/bubble')
+    local lineWrites=writes[line] or 0
     assert(tap('confirm',16) and run.gold==gold-offer.price and run.nodeFlow.cards[1].sold)
-    assert(get('merchant/line').text=='谢啦！' and get('merchant/bubble').visible)
+    assert(line.text=='谢啦！' and bubble.visible and writes[line]==lineWrites+1,
+        'one purchase must display one complete merchant line')
+    assert(not emit('confirm','click',16) and not emit('merchant/talk','click',22),
+        'old purchase or merchant input advanced the dialogue')
+    assert(run.gold==gold-offer.price and shelf.visible and line.text=='谢啦！' and writes[line]==lineWrites+1)
     ui:update(3)
     assert(not get('merchant/bubble').visible)
     ui:update(20)
-    assert(not get('merchant/bubble').visible,'unprompted idle dialogue returned')
+    assert(not bubble.visible and writes[line]==lineWrites+1,'purchase dialogue replayed after hiding')
     picker();assert(tap('confirm',17));assert(ui.mode=='main')
     assert(tap('back',18));assert(not run.nodeFlow.complete and room.visible)
     assert(not tap('back',18),'closing click carried through to leave')
     ui:update(.7)
+    assert(not emit('back','click',18) and not run.nodeFlow.complete,
+        'late close click must not become a leave')
     assert(tap('back',19) and run.nodeFlow.complete)
     assert(not shelf.visible and not ui:holding())
 end
