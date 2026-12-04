@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {buildUI, assertNativeUiCapacity} from '../scripts/build-ui.mjs';
 import {gameLayout} from '../scripts/game-ui-layout.mjs';
+import {withViewport} from '../scripts/viewport-layout.mjs';
 import {nativeTheme} from '../scripts/native-ui-theme.mjs';
 import {officialAssetsTheme, applyOfficialAssets} from '../scripts/official-assets-layout.mjs';
 import {buildCardQualityLayers, cardTierGeometry, stsReferenceRuntimeGeometry} from '../scripts/sts-card-reference-profile.mjs';
@@ -122,6 +123,44 @@ test('qualityBrowserTemplates splits tier A/B/C browser parts within per-frame n
   );
 });
 
+test('packaged CP1 removes only empty generated placeholders', () => {
+  const theme = officialAssetsTheme(nativeTheme);
+  const layout = withViewport(gameLayout(), theme);
+  applyOfficialAssets([layout, deckCardTemplate(theme)], theme);
+  const qualityTemplates = prepareCardQuality(layout, theme);
+  assert.deepEqual(qualityTemplates.map(entry => entry.name), qualityNames);
+  const removed = {history: [], A: ['batch1', 'batch2', 'pulseEdge2', 'pulseEdge3', 'pulseEdge4'],
+    B: ['batch1', 'batch2'], C: ['batch1', 'batch2']};
+  for (const [index, tier] of qualityTiers.entries()) {
+    const reference = theme.officialAssets.stsCardReference;
+    const variant = {...theme, officialAssets: {...theme.officialAssets, stsCardReference: {
+      ...reference, geometry: reference.geometryByTier[tier] ?? reference.geometry,
+    }}};
+    const authored = Object.values(buildCardQualityLayers(variant));
+    const removedNames = [];
+    function removeEmptyPlaceholders(node) {
+      if (!node.children) return;
+      node.children = node.children.filter(control => {
+        if (!removed[tier].includes(control.name)) return true;
+        assert.deepEqual(control.children, []);
+        removedNames.push(control.name);
+        return false;
+      });
+      node.children.forEach(removeEmptyPlaceholders);
+    }
+    for (const [role, root] of authored.entries()) {
+      removeEmptyPlaceholders(root);
+      const packaged = qualityTemplates[index * 3 + role];
+      assert.deepEqual(packaged.children, root.children, packaged.name);
+    }
+    assert.deepEqual(removedNames, removed[tier]);
+  }
+  const indices = Object.fromEntries(qualityNames.map((name, index) => [name, index + 1]));
+  const boundTiers = bindCardQuality(indices, Object.values(indices), qualityTemplates);
+  assert.deepEqual(qualityTiers.slice(1).map(tier => boundTiers[tier].reduce((sum, part) => sum + part.nodes, 0)),
+    [80, 69, 36]);
+});
+
 test('prepareCardQuality, prepareNodeCardMaterials and prepareNodeRoomScenery work cleanly on official buildUI output', t => {
   const dir = mkdtempSync(join(tmpdir(), 'card-quality-templates-'));
   t.after(() => rmSync(dir, {recursive: true, force: true}));
@@ -139,6 +178,14 @@ test('prepareCardQuality, prepareNodeCardMaterials and prepareNodeRoomScenery wo
   const stage = child(layout, 'stage');
   const battle = child(stage, 'battlePanel');
   const handBefore = Array.from({length: 10}, (_, i) => structuredClone(child(battle, 'card' + (i + 1))));
+  const nodePanel = child(stage, 'nodePanel');
+  const roomCardMounts = (node, path) => {
+    if (node.name === 'stsReferenceBack' || node.name === 'stsReferenceChrome') return [{path, node}];
+    return (node.children ?? []).flatMap(item => roomCardMounts(item, `${path}/${item.name}`));
+  };
+  const authoredMounts = roomCardMounts(nodePanel, 'nodePanel');
+  assert.equal(authoredMounts.length, 52);
+  for (const {path, node} of authoredMounts) assert.ok(node.children.length > 0, path);
 
   const qualityTemplates = prepareCardQuality(layout, theme);
   assert.deepEqual(qualityTemplates.map(entry => entry.name), qualityNames);
@@ -167,17 +214,28 @@ test('prepareCardQuality, prepareNodeCardMaterials and prepareNodeRoomScenery wo
   prepareNodeCardMaterials(layout, templates);
   prepareNodeRoomScenery(layout, templates);
 
-  const nodePanel = child(stage, 'nodePanel');
-  const emptiedNodeMounts = [];
-  const walkNode = (node, path) => {
-    if (node.name === 'stsReferenceBack' || node.name === 'stsReferenceChrome') {
-      assert.deepEqual(node.children, [], path);
-      emptiedNodeMounts.push(path);
-    }
-    for (const item of node.children ?? []) walkNode(item, `${path}/${item.name}`);
-  };
-  walkNode(nodePanel, 'nodePanel');
-  assert(emptiedNodeMounts.length >= 50, `expected >= 50 room card mounts, got ${emptiedNodeMounts.length}`);
+  const demandRooms = [
+    ['AbyssNodeMatchBoardContent', ['pickerView', 'forgeGrid'], 24],
+    ['AbyssNodePickerContent', ['pickerView'], 12],
+    ['AbyssNodeShopShelfContent', ['shopView'], 14],
+  ];
+  const fixedMounts = roomCardMounts(nodePanel, 'nodePanel');
+  assert.deepEqual(fixedMounts.map(({path}) => path), [
+    'nodePanel/eventView/previewCard/stsReferenceBack',
+    'nodePanel/eventView/previewCard/stsReferenceChrome',
+  ]);
+  const packedMounts = demandRooms.flatMap(([name, path, expected]) => {
+    const definition = templates.find(entry => entry.name === name);
+    assert.ok(definition && nodeRoomSceneryNames.includes(name), name);
+    assert.equal(roomCardMounts(path.reduce(child, nodePanel), path.join('/')).length, 0, name);
+    const mounts = roomCardMounts(definition, ['nodePanel', ...path].join('/'));
+    assert.equal(mounts.length, expected, name);
+    return mounts;
+  });
+  const emptiedMounts = [...fixedMounts, ...packedMounts];
+  const sortedPaths = mounts => mounts.map(({path}) => path).sort();
+  assert.deepEqual(sortedPaths(emptiedMounts), sortedPaths(authoredMounts));
+  for (const {path, node} of emptiedMounts) assert.deepEqual(node.children, [], path);
 
   const forge = templates.find(entry => entry.name === 'AbyssForgeCard');
   assert.deepEqual(child(forge, 'stsReferenceBack').children, []);

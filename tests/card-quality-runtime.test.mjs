@@ -13,7 +13,8 @@ import {buildUiTheme} from '../scripts/build-ui-theme.mjs';
 import {buildLuaData,toLua} from '../scripts/build-lua-data.mjs';
 import {deckCardTemplate,battlePileCardTemplate,splitDeckBrowserCard} from '../scripts/deck-ui-layout.mjs';
 import {buildUI, assertNativeUiCapacity} from '../scripts/build-ui.mjs';
-import {bindCardQuality,cardQualityBindingSource,qualityNames} from '../scripts/card-quality-templates.mjs';
+import {bindCardQuality,cardQualityBindingSource} from '../scripts/card-quality-templates.mjs';
+import {bindPageMaterials,pageMaterialBindingSource} from '../scripts/page-material-templates.mjs';
 const all=n=>[n,...(n.children??n.controls??[]).flatMap(all)];
 const child=(n,name)=>n.children.find(c=>c.name===name);
 const data={A:[132,18,12,31,22],B:[118,13,11,26,19],C:[85,9,9,12,6]};
@@ -66,9 +67,11 @@ test('quality-material battle renders and switches A → B → C → A without r
   buildLuaData('data',join(dir,'abyss_data.lua'));
   buildUI(dir,undefined,{officialAssets:true,nativePageLifecycle:true,refinedReleaseMonsterArt:true,qualityMaterials:true});
   const templates=JSON.parse(readFileSync(join(dir,'game-ui-templates.json'),'utf8'));
-  const indices=Object.fromEntries(qualityNames.map((name,i)=>[name,i+1]));
+  const indices=Object.fromEntries(templates.map(({name},i)=>[name,i+1]));
   writeFileSync(join(dir,'abyss_card_quality_binding.lua'),
     cardQualityBindingSource(bindCardQuality(indices,Object.values(indices),templates)));
+  writeFileSync(join(dir,'abyss_page_material_binding.lua'),
+    pageMaterialBindingSource(bindPageMaterials(indices,Object.values(indices),templates)));
 
   const script=`
 package.path=${toLua(dir.replaceAll('\\','/')+'/?.lua;src/lua/?.lua;')}..package.path
@@ -78,6 +81,7 @@ local Roots=require('abyss_card_quality_roots')
 local GameUI=require('abyss_game_ui')
 local Factory=require('abyss_card_quality_factory')
 local binding=require('abyss_card_quality_binding')
+local pageBinding=require('abyss_page_material_binding')
 local create=GameUI.new
 local dead,calls,live=false,0,{}
 local function native()
@@ -120,27 +124,53 @@ local factory
 GameUI.new=function(root,data,presentation,event,platform)
     factory=Factory.new(root,instantiate,destroy)
     platform.visualQualityFactory=factory
+    platform.potionPopupMaterial=require('abyss_potion_popup_material').new(pageBinding.potionPopup,
+        function()error('unexpected potion popup template during card quality replay')end,
+        function()error('unexpected potion popup destroy during card quality replay')end)
     platform.imageFillRight='right'
     return create(root,data,presentation,event,platform)
 end
 local host,stage=F.fixture()
 assert(F.start(host))
+assert(Run.obtainRelic(host.run,'bag_of_preparation'))
+assert(Run.obtainPotion(host.run,'swift_potion'))
 assert(Run.startCombat(host.run,'raven_adept_solo'))
-host.run.combat=F.Combat.new(F.Data,{deck={'defend','defend'},enemies={'raven_adept'}})
+assert(#host.run.combat.hand==7 and Run.usePotion(host.run,1))
+assert(#host.run.combat.hand==10)
+local uids={}
+for _,instance in ipairs(host.run.combat.hand)do
+    assert(not uids[instance.uid]);uids[instance.uid]=true
+end
 host:resize(1280,720)
 host:refresh()
 local battle=stage:GetChild('battlePanel')
 local card=battle:GetChild('card1')
-local hit=card:GetChild('hit')
+local hits={}
+for i=1,10 do hits[i]=battle:GetChild('card'..i):GetChild('hit') end
 local quality=assert(host.visualQuality)
-local function check(tier)
-    for _,part in ipairs(binding.tiers[tier])do
-        local mount=card:GetChild(part.role)
-        local root=Roots.get(card,part.role)
-        assert(root.name==part.name and live[root]==mount and #mount:GetChildren()==1)
+local function nodes(control)
+    local count=1
+    for _,child in ipairs(control:GetChildren())do count=count+nodes(child) end
+    return count
+end
+local perCard={A=80,B=69,C=36}
+local function check(tier,limit)
+    limit=limit or 10
+    local active=0
+    for i=1,limit do
+        local face=battle:GetChild('card'..i)
+        for _,part in ipairs(binding.tiers[tier])do
+            local mount=face:GetChild(part.role)
+            local root=Roots.get(face,part.role)
+            assert(root.name==part.name and live[root]==mount and #mount:GetChildren()==1)
+            local size=nodes(root)
+            assert(size==part.nodes)
+            active=active+size
+        end
+        assert(face.visible and face:GetChild('hit')==hits[i] and next(hits[i].listeners))
     end
-    assert(card.visible and card:GetChild('hit')==hit)
-    assert(next(hit.listeners))
+    assert(active==limit*perCard[tier])
+    if limit==10 then print('ACTIVE_CARD_QUALITY',tier,active) end
 end
 check('A')
 assert(quality.current=='A','quality must start on its real mounted tier instead of nil/history')
@@ -173,7 +203,7 @@ host.run.rewards={cards={'defend','strike'},cardResolved=false,gold=0,goldClaime
 host:refresh()
 host.battleUI.rewardScreen='cards'
 host.battleUI:render()
-check('C')
+check('C',1)
 assert(battle:GetChild('rewardStage').visible,'reward picker did not render')
 
 -- Trap reads and writes on staged controls as well as explicit native ports.
@@ -206,4 +236,7 @@ print('LIVE_CARD_QUALITY_OK')
     {encoding:'utf8',timeout:30000});
   assert.equal(result.status,0,result.stdout+result.stderr+String(result.error??''));
   assert.match(result.stdout,/LIVE_CARD_QUALITY_OK/);
+  assert.match(result.stdout,/ACTIVE_CARD_QUALITY\s+A\s+800/);
+  assert.match(result.stdout,/ACTIVE_CARD_QUALITY\s+B\s+690/);
+  assert.match(result.stdout,/ACTIVE_CARD_QUALITY\s+C\s+360/);
 });
