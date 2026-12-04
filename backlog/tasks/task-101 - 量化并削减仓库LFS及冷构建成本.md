@@ -1,18 +1,18 @@
 ---
 id: TASK-101
 title: 复核当前LFS与冷构建成本（采集器已交付）
-status: In Progress
+status: Done
 assignee:
   - Furinya
 created_date: '2026-11-06 01:46'
-updated_date: '2026-12-04 03:06'
+updated_date: '2026-12-04 03:19'
 labels:
-  - 待验
   - delivery-verify
 milestone: m-9
 dependencies: []
 references:
   - 'https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1339'
+  - 'https://github.com/FurinyaWorks/Slay-the-Heavens/pull/1344'
 documentation:
   - docs/backlog-details/M7-SCOPE-GAP-20261105.md
   - docs/backlog-details/TASK-101.md
@@ -32,9 +32,9 @@ WriteScope: PR #1339、TASK-101 原任务及证据附件。
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 绑定当前源码统计blob、LFS OID可读性、checkout下载字节及冷暖构建墙钟，区分Git pack与官方包大小
-- [ ] #2 同环境前后证明确证重复下载或派生物成本已消除，或以实测说明保留原因；不重写历史、不删合法fixture与不可再生资源
-- [ ] #3 按 docs/CI.md 验证实际候选，保留跨平台构建回归、许可、候选输入完整性、独立复审与合后树核验。导航缺口复用 TASK-87。
+- [x] #1 绑定当前源码统计blob、LFS OID可读性、checkout下载字节及冷暖构建墙钟，区分Git pack与官方包大小
+- [x] #2 同环境前后证明确证重复下载或派生物成本已消除，或以实测说明保留原因；不重写历史、不删合法fixture与不可再生资源
+- [x] #3 按 docs/CI.md 验证实际候选，保留跨平台构建回归、许可、候选输入完整性、独立复审与合后树核验。导航缺口复用 TASK-87。
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -81,3 +81,9 @@ WriteScope: PR #1339、TASK-101 原任务及证据附件。
 
 2026-12-04 同机浅取比较 #1339 实际父 c8639192、合入 35eed94d 与执行起点 23ca0e0f。Git pack 为 130,094,564 / 64,347,675 / 64,674,156 B，完整 LFS filter 的 skip-smudge 路径为 1065 / 493 / 493 个指针且物化 0 B；远端 Batch 逐 OID 返回 1014 / 487 / 487 个下载动作。默认冷/暖构建中位数（秒）为 0.980/0.992、0.950/0.971、1.418/1.106。实际候选的跨平台、独审和合后判定以本次 PR 记录为准。
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+2026-12-04 轻量化专项验收通过。#1344 以 BASE 23ca0e0ffe250d7c35c8a0b87339d57ee1fabfef、HEAD 7fe6b62f6611738c4b7dee25958420e0f0ac7745 独立复审通过；实际合入 ad0d2a7ee7c7e3a5705624ed2a083d12d81b0ce2 的父 SHA 与候选树 1a4b8acb432cf989a1d45bec0c425640de92d2eb 已匹配，短分支已清理。成本表、LFS、架构及行为验证见 #1344。Linux 与 Windows 数据、UI、地图布局的 28 个输出 SHA-256 全等；Windows 对照 https://github.com/FurinyaWorks/Slay-the-Heavens/actions/runs/47256797190 。保留已解释的旧债：三条 Game UI 复杂度归 TASK-74，M4 既有药水原子性断言归 TASK-14.1，完整 CI/发布验证优化归 TASK-75 / TASK-118。
+<!-- SECTION:FINAL_SUMMARY:END -->
