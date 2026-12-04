@@ -515,6 +515,13 @@ local function servicePotionPopup(dt)
     local popup=materials and materials.potionPopupMaterial
     if popup then popup.service(dt) end
 end
+local function updateCanvas()
+    local width,height=game.GetUICanvasSize()
+    if width==canvasWidth and height==canvasHeight then return end
+    local _,_,viewport=Viewport.apply(script.object,width,height,mobileCanvas())
+    view:resize(width,height,viewport)
+    canvasWidth,canvasHeight=width,height
+end
 function OnUpdate(dt)
     local cleaning=serviceQualityCleanup(dt)
     if serviceMaterialCleanup(dt) or cleaning then return end
@@ -524,12 +531,7 @@ function OnUpdate(dt)
         local frameStarted=portraits and view.mode=='menu' and os.clock()
         serviceInteractiveMaterials(dt)
         if not view then return end
-        local width, height = game.GetUICanvasSize()
-        if width ~= canvasWidth or height ~= canvasHeight then
-            local _, _, viewport = Viewport.apply(script.object, width, height, mobileCanvas())
-            view:resize(width, height, viewport)
-            canvasWidth, canvasHeight = width, height
-        end
+        updateCanvas()
         local reveal=require('abyss_page_reveal')
         local gate=view.pageReveal
         if not serviceRewards(view,gate,reveal,dt) then return end
