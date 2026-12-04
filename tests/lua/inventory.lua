@@ -159,6 +159,7 @@ test("potion view is detached and enables targeted bottles only for a live targe
 end)
 
 test("potion finalization failure preserves complete state and original references", function()
+    local EmeraldRewards = require("abyss_emerald_rewards")
     for _, mode in ipairs({"throw", "false"}) do
         local run = battle({ "fire_potion" })
         run.combat.player.hp = 40; run.combat.enemies[1].hp = 20
@@ -169,15 +170,18 @@ test("potion finalization failure preserves complete state and original referenc
             for key, item in pairs(value) do values[key] = item; remember(item) end
         end
         remember(run)
-        local original = Run.finishCombat
-        Run.finishCombat = function(candidate)
-            assert(original(candidate)) -- stage real HP/gold/rewards/RNG first
+        local original, stagedVictory = EmeraldRewards.offer
+        -- Inject through the reward path shared by real combat settlement.
+        EmeraldRewards.offer = function(candidate)
+            stagedVictory = candidate ~= run and candidate.combat ~= root
+                and candidate.lastResult.outcome == "victory" and candidate.hp == 46
             if mode == "throw" then error("fixture finalization fault") end
-            return false
+            return nil, "fixture_finalization_failed"
         end
         local called, ok, reason = pcall(Run.usePotion, run, 1, 1)
-        Run.finishCombat = original -- restore the stub before any assertion can fail
+        EmeraldRewards.offer = original -- restore the stub before any assertion can fail
         assert(called and ok == false and reason == "potion_effect_failed", "[ABYSS_ASSERT M4:finalization atomic]")
+        assert(stagedVictory, "fault must occur after victory and healing are staged on a detached run")
         same(run, before); equal(run.combat, root)
         for object, values in pairs(saved) do
             for key, value in pairs(values) do equal(object[key], value) end
