@@ -237,13 +237,8 @@ local function referencePortrait(state,definition,tint,look,box)
     for _,part in ipairs(state.wells[state.kind])do tint(part,colour)end
     if skinCurrent(look,box) then state.wellKind=cacheKey end
 end
-local function referenceBanner(box,definition,tint,root,templateKind,browserParts)
-    local state=referenceState(box,root,templateKind,browserParts)
-    local key=(definition.rarity=='basic'or definition.rarity=='curse')and'common'or definition.rarity or'common'
-    if state.rarity==key then return state end
-    local tokens=Theme.officialAssets.stsCardReference
-    local rarity=tokens.rarity[key]or tokens.rarity.common
-    for material,parts in pairs(state.materials)do
+local function tintReferenceMaterials(materials,rarity,tint)
+    for material,parts in pairs(materials)do
         -- Portrait colour belongs to character/neutral material, independently
         -- of rarity. Repainting a banner must not turn a curse well back Geo.
         if material~='portrait'then
@@ -251,6 +246,14 @@ local function referenceBanner(box,definition,tint,root,templateKind,browserPart
             for _,part in ipairs(parts)do tint(part,tone)end
         end
     end
+end
+local function referenceBanner(box,definition,tint,root,templateKind,browserParts)
+    local state=referenceState(box,root,templateKind,browserParts)
+    local key=(definition.rarity=='basic'or definition.rarity=='curse')and'common'or definition.rarity or'common'
+    if state.rarity==key then return state end
+    local tokens=Theme.officialAssets.stsCardReference
+    local rarity=tokens.rarity[key]or tokens.rarity.common
+    tintReferenceMaterials(state.materials,rarity,tint)
     for _,part in ipairs(state.banner.front)do
         local material=part.name=='topCatchlight' and 'bannerHighlight' or part.name=='lowerSeam' and 'frameShadow' or 'banner'
         tint(part,rarity[material] or rarity.banner)

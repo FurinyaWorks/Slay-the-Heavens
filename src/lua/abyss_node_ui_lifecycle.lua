@@ -134,12 +134,16 @@ function M.install(ctx)
         return ctx.nativeAlive()
     end
 
+    local function skipUnchangedHiddenButtonPaint(self, retainPage, skipHiddenButtonPaint)
+        return skipHiddenButtonPaint and not retainPage and self.visible == false and ctx.root.visible == false
+    end
+
     function ctx.self:setVisible(value,retainPage,renderByHost,skipHiddenButtonPaint)
         assert(type(value) == "boolean", "node visibility must be boolean")
         if not ctx.nativeAlive() then self:onEngineDestroy();return false,'panel_hidden' end
         if value and not self.run then return false, "node_unbound" end
         if not value then
-            local onlyActive = skipHiddenButtonPaint and not retainPage and self.visible == false and ctx.root.visible == false
+            local onlyActive = skipUnchangedHiddenButtonPaint(self, retainPage, skipHiddenButtonPaint)
             if not hidePage(retainPage,onlyActive) then return false,'panel_hidden' end
         end
         local wasVisible = self.visible
@@ -296,6 +300,14 @@ function M.install(ctx)
         return publishCommit(node, command, before, accepted, reason)
     end
 
+    local function isUnaffordableShopPotion(entry, key)
+        return entry.poor and entry.observe and key:match('^shopView/potion%d+$')
+    end
+
+    local function canPreviewUnaffordablePotion(potion, epoch)
+        return potion and ctx.shopEpoch == epoch and ctx.nativeAlive()
+    end
+
     function ctx.self:press(key)
         if key:match("^shopView/") and not ctx.shopGoodsVisible() then return false,"unavailable_action" end
         local ok, view = ctx.current()
@@ -308,7 +320,7 @@ function M.install(ctx)
         if not entry then return false, "unavailable_action" end
         if not entry.enabled then
             local potion, epoch
-            if entry.poor and entry.observe and key:match('^shopView/potion%d+$') then
+            if isUnaffordableShopPotion(entry, key) then
                 if not ctx.observeAction(entry) then return false, 'stale_action' end
                 potion = ctx.shopSelection:beginReadOnlyPotion(key)
                 if not potion then return false, 'stale_action' end
@@ -318,7 +330,7 @@ function M.install(ctx)
             if entry.reason then
                 self.notice, self.failed = entry.reason, true
                 self:render()
-                if potion and ctx.shopEpoch == epoch and ctx.nativeAlive() then
+                if canPreviewUnaffordablePotion(potion, epoch) then
                     ctx.shopSelection:previewUnaffordablePotion(potion)
                 end
             end

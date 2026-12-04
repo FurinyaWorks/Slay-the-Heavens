@@ -160,6 +160,25 @@ local function selectionTargets(owner,host,dependencies,enemyGeometry,enemyAimPr
         return true
     end
 end
+local function suspendEnemies(owner, host, rows)
+    local revision=owner.rewardRender
+    local ok,why=pcall(function()
+        host.monsterSurfaces:select(rows,owner.run.combat)
+        host.monsterArt:select(rows)
+        host.monsterSurfaces:each(function(box)
+            assert(box:SetVisible(false)~=false,'suspended monster visibility rejected')
+            host.monsterIntentParticles:release(box)
+        end)
+    end)
+    if not ok then
+        -- A native callback can synchronously publish a newer render.
+        if owner.rewardRender==revision or owner.completedRender~=owner.rewardRender then
+            pcall(owner.releaseMonsterSurfaces,owner)
+        end
+        error(why,0)
+    end
+end
+
 function M.install(owner, ownership, host, dependencies)
     -- A new view binding starts fresh; weak native keys cannot retain retired actors.
     local intentGeometryOwner={}
@@ -371,24 +390,6 @@ function M.install(owner, ownership, host, dependencies)
         end)
         for id in pairs(ownership.nameStates)do if not wanted[id]then ownership.nameStates[id]=nil end end
     end
-    local function suspendEnemies(rows)
-        local revision=owner.rewardRender
-        local ok,why=pcall(function()
-            host.monsterSurfaces:select(rows,owner.run.combat)
-            host.monsterArt:select(rows)
-            host.monsterSurfaces:each(function(box)
-                assert(box:SetVisible(false)~=false,'suspended monster visibility rejected')
-                host.monsterIntentParticles:release(box)
-            end)
-        end)
-        if not ok then
-            -- A native callback can synchronously publish a newer render.
-            if owner.rewardRender==revision or owner.completedRender~=owner.rewardRender then
-                pcall(owner.releaseMonsterSurfaces,owner)
-            end
-            error(why,0)
-        end
-    end
     local function canSuspendEnemies(frame)
         return not owner.active and frame.fighting and owner.run and owner.run.phase=='combat'
             and owner.suspendedBattle==owner.run.combat and host.monsterSurfaces.battle==owner.run.combat
@@ -399,7 +400,7 @@ function M.install(owner, ownership, host, dependencies)
         local retained=rows
         if not owner.active then rows={}end
         host.monsterIntentParticles:sync(rows,owner.run and owner.run.combat,owner.feedback.current,owner.active and frame.fighting)
-        if suspended then owner.feedback.enemyRows={};suspendEnemies(retained);return end
+        if suspended then owner.feedback.enemyRows={};suspendEnemies(owner,host,retained);return end
         host.monsterSurfaces:select(rows,owner.run and owner.run.combat)
         owner.feedback.enemyRows = rows
         local aim = enemyAimProjection(frame)

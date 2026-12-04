@@ -32,6 +32,10 @@ local function sameCard(a, b, ignoreUid)
     return true
 end
 
+local function visibleNativeArt(owner, art, warming)
+    return not warming and owner.visible and art or nil
+end
+
 local function sameRows(a, b)
     if #a ~= #b then return false end
     for i, card in ipairs(a) do if not sameCard(card, b[i]) then return false end end
@@ -274,7 +278,7 @@ function M.new(ctx)
     local function paintFace(box, binding, card, warming)
         local display = owner.presentation[card.cardId]
         local art = display and display.nativeArt
-        local visibleArt = not warming and owner.visible and art or nil
+        local visibleArt = visibleNativeArt(owner, art, warming)
         local changed = binding.display ~= display or binding.data ~= owner.run.data or not sameCard(binding.face, card, not art)
         if binding.art and (changed or binding.art ~= art) then
             CardDisplay.clearNativeArt(box)

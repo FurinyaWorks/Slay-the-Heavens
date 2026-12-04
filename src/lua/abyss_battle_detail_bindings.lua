@@ -103,6 +103,23 @@ local function bindOrbControls(owner, dependencies, bindHelp)
     end
 end
 
+local function bindTravelerControls(owner, host, dependencies, statusSpec, bindHelp)
+    local hero = dependencies.child("hero")
+    hero.disableCursorEventPassthrough = true
+    bindTraveler(owner, host, dependencies, hero:GetChild("hit"), function() return {index = 0} end)
+    local row = hero:GetChild("statusRow")
+    row.disableCursorEventPassthrough = true
+    bindTraveler(owner, host, dependencies, row:GetChild("hit"), function() return {index = 0} end)
+    local si = L.statusIcon
+    for slot = 1, si.perRow * si.rows do
+        local index = slot
+        local control = row:GetChild("hit" .. slot)
+        control:SetSizeDelta(si.size + si.gap, si.size + si.gap)
+        local function describe() return statusSpec(0, index) end
+        bindHelp(control, describe, true, nil, nil, nil, bindTraveler(owner, host, dependencies, control, describe, true))
+    end
+end
+
 -- Explicit ports preserve the approved implementation without a shared constructor closure.
 function M.install(owner, ownership, host, dependencies)
     local function statusActorAt(slot)
@@ -293,28 +310,11 @@ function M.install(owner, ownership, host, dependencies)
         end
     end
 
-    local function bindTravelerControls()
-        local hero = dependencies.child("hero")
-        hero.disableCursorEventPassthrough = true
-        bindTraveler(owner, host, dependencies, hero:GetChild("hit"), function() return {index = 0} end)
-        local row = hero:GetChild("statusRow")
-        row.disableCursorEventPassthrough = true
-        bindTraveler(owner, host, dependencies, row:GetChild("hit"), function() return {index = 0} end)
-        local si = L.statusIcon
-        for slot = 1, si.perRow * si.rows do
-            local index = slot
-            local control = row:GetChild("hit" .. slot)
-            control:SetSizeDelta(si.size + si.gap, si.size + si.gap)
-            local function describe() return statusSpec(0, index) end
-            bindHelp(control, describe, true, nil, nil, nil, bindTraveler(owner, host, dependencies, control, describe, true))
-        end
-    end
-
     local function bindDetailControls()
         -- Enemy portraits keep targeting; the hero portrait and every status row only open
         -- details, so a status tap never plays a card or moves the potion target.
         local nativeDevice = host.platform and host.platform.touchScreen
-        if nativeDevice then bindTravelerControls()
+        if nativeDevice then bindTravelerControls(owner, host, dependencies, statusSpec, bindHelp)
         else dependencies.listen(dependencies.child("hero"):GetChild("hit"), function() owner:showStatus(0) end) end
         local names = {"hero", "enemy1", "enemy2", "enemy3", "enemy4", "enemy5"}
         for i = nativeDevice and 2 or 1, host.monsterSurfaces and 1 or #names do

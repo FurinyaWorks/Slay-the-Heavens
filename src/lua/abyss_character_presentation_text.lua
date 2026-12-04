@@ -31,19 +31,8 @@ local function nativeText(card,dynamic)
     end
     if card.colorlessNative then return require('abyss_colorless_cards').describe(card,dynamic) end
 end
-local function emptyText(card)
-    if card.id=='dazed' then return '不能打出。虚无。'
-    elseif card.id=='slimed' then return '消耗。'
-    elseif card.id=='regret' then return '不能打出。回合结束时，失去与手牌张数相同的生命。'
-    elseif card.id=='tactician' then return '不能打出。被主动弃掉时，获得 '..(card._upgraded and '2' or '1')..' 点能量。'
-    elseif card.id=='reflex' then return '不能打出。被主动弃掉时，抽 '..(card._upgraded and '3' or '2')..' 张牌。'
-    elseif card.id=='wound' then return '不能打出。'
-    elseif card.id=='burn' then
-        local damage=card.burnDamage
-        if damage==nil then damage=card.endTurnDamage end
-        return '不能打出。回合结束时受到 '..number(damage)..' 点伤害；格挡可以抵挡。'
-    elseif card.id=='void' then return '不能打出。抽到时失去 1 点能量。虚无。'
-    elseif card.id=='ascenders_bane' then
+local function emptyCurseText(card)
+    if card.id=='ascenders_bane' then
         assert(card.type=='curse' and card.cost==-2 and card.ethereal==true,'invalid ascenders_bane curse metadata')
         return '不能打出。虚无。无法从牌组移除。'
     elseif Curses.isImplemented(card) then
@@ -63,6 +52,21 @@ local function emptyText(card)
         return assert(descriptions[card.id],'missing supported curse description')
     end
     error('unknown empty card: '..tostring(card.id))
+end
+local function emptyText(card)
+    if card.id=='dazed' then return '不能打出。虚无。'
+    elseif card.id=='slimed' then return '消耗。'
+    elseif card.id=='regret' then return '不能打出。回合结束时，失去与手牌张数相同的生命。'
+    elseif card.id=='tactician' then return '不能打出。被主动弃掉时，获得 '..(card._upgraded and '2' or '1')..' 点能量。'
+    elseif card.id=='reflex' then return '不能打出。被主动弃掉时，抽 '..(card._upgraded and '3' or '2')..' 张牌。'
+    elseif card.id=='wound' then return '不能打出。'
+    elseif card.id=='burn' then
+        local damage=card.burnDamage
+        if damage==nil then damage=card.endTurnDamage end
+        return '不能打出。回合结束时受到 '..number(damage)..' 点伤害；格挡可以抵挡。'
+    elseif card.id=='void' then return '不能打出。抽到时失去 1 点能量。虚无。'
+    end
+    return emptyCurseText(card)
 end
 -- Formatters share (effect, value, card, dynamic, path, index, count).
 -- Each receives only the named inputs needed by that wording contract.

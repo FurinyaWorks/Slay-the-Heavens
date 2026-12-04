@@ -280,14 +280,7 @@ function M.new(owner, root, options, refreshSelection)
         end
         return visible~=false
     end
-    function state:paint(dt)
-        if not self.dirty then return end
-        local focused = self.selected and self.selected.key or self.focus
-        local amount = math.min(1, math.max(0, dt) / L.hoverDuration)
-        local moving=false
-        for i, x in ipairs(L.columns) do
-            moving=paintCard(i,x,focused,amount,self.repaint) or moving
-        end
+    local function paintSelectedDetail(self,focused)
         local q = focused and self.entries[focused] or self.readOnlyPotion
         local detail=q and q.category~='cards' and q or nil
         -- The paint cache tracks the quote identity without owning its run.
@@ -296,6 +289,16 @@ function M.new(owner, root, options, refreshSelection)
             self.retryDetail=not paintDetail(detail)
             self.paintedDetailIdentity=identity
         end
+    end
+    function state:paint(dt)
+        if not self.dirty then return end
+        local focused = self.selected and self.selected.key or self.focus
+        local amount = math.min(1, math.max(0, dt) / L.hoverDuration)
+        local moving=false
+        for i, x in ipairs(L.columns) do
+            moving=paintCard(i,x,focused,amount,self.repaint) or moving
+        end
+        paintSelectedDetail(self,focused)
         self.paintedFocus=focused
         self.dirty,self.repaint=moving or self.retryDetail,nil
     end

@@ -9,6 +9,11 @@ local M = {}
 local noTouch = {} -- hosts without touch IDs still own one pointer sequence
 local function touchKey(event) return event and event.touchId or noTouch end
 
+local function releasedTouchMatches(input, gesture, touch)
+    return gesture and (touch == nil or touch == gesture.touch)
+        and (touch ~= nil or next(input.active) == nil)
+end
+
 local function ownsCrossControlUp(ctx,event)
     -- The row can still own the swipe after leaving the source button.
     if ctx.swipe and ctx.swipe.touch==(event and event.touchId) then return true end
@@ -182,8 +187,7 @@ function M.install(ctx)
                     local touch = event and event.touchId
                     -- Click follows Up. Keep its original action until consumption, not
                     -- the action currently rebound to this hit area after a render.
-                    if not gesture or touch ~= nil and touch ~= gesture.touch
-                        or touch == nil and next(input.active) ~= nil then return false end
+                    if not releasedTouchMatches(input, gesture, touch) then return false end
                     input.released = nil
                     if not gesture.action or gesture.action ~= ctx.self.actions[name] then return false end
                 end
