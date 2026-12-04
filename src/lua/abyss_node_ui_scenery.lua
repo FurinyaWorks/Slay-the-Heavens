@@ -1,4 +1,5 @@
 local Materials=require('abyss_title_material')
+local Art=require('abyss_lowcost_art')
 local M={}
 local specs={
     {'AbyssNodeShopRoom','shopRoom'},{'AbyssNodeShopCloth','shopView','v25ShopCloth'},
@@ -11,6 +12,7 @@ local treasureName='AbyssTreasureRoomContent'
 local matchName='AbyssNodeMatchBoardContent'
 local shopName='AbyssNodeShopShelfContent'
 local pickerName='AbyssNodePickerContent'
+local eventArtName='AbyssNodeEventArtContent'
 local pickerRoles={'previous','next','card1','card2','card3','card4','card5','card6','before','after','target','arrow','empty'}
 local pickerOrder={4,5,7,8,9,10,11,12,13,14,15,16,19}
 local pickerFixed={forgeShade=true,forgeFit=true,forgeScroll=true,forgePrompt=true,page=true,
@@ -224,6 +226,40 @@ local function roomContent(shell,port,binding,roles,fixedRole,artSpecs,offset)
     end
     return owner
 end
+local function passiveEventArt(root,port,part)
+    local rendered=Materials.new(root,{groups={{path={'artArt'},parts={part}}}},port.instantiate,port.destroy)
+    local icon=assert(root:GetChild('art'))
+    local owner={}
+    local retiring,elapsed,abandoned=false,0,false
+    function owner:pending() return not abandoned and (retiring or rendered.busy==true) end
+    function owner:prepare()
+        if abandoned then return false end
+        if self:pending() then return false,nil,true end
+        rendered:request(true)
+        rendered:step()
+        if abandoned then return false end
+        local ready,reason=rendered:ready()
+        ready=ready and rendered.published==true
+        return ready,reason,not ready and not reason
+    end
+    function owner:release()
+        if abandoned then return true end
+        if rendered.wanted then pcall(Art.hide,icon,false) end
+        retiring=not rendered:release()
+        return not retiring
+    end
+    function owner:service(dt)
+        if not retiring or abandoned then return end
+        elapsed=elapsed+(dt or 0)
+        if elapsed>=.25 then elapsed=0;self:release() end
+    end
+    function owner:abandon()
+        abandoned,retiring=true,false
+        rendered:abandon()
+    end
+    return owner
+end
+
 function M.new(root,port)
     if not port or not port.templates then return {sync=function()end,clear=function()end} end
     local scenery,slots={},{}
@@ -251,6 +287,8 @@ function M.new(root,port)
         assert(not room:GetChild('card1'),'picker roles already present before mount')
         scenery.picker=roomContent(room,port,picker,pickerRoles,pickerFixed,nil,pickerOrder)
     end
+    local eventArt=port.templates[eventArtName]
+    if eventArt then scenery.eventArt=passiveEventArt(assert(root:GetChild('eventView')),port,eventArt) end
     for i,spec in ipairs(specs)do
         local tpl=(not treasure or i<5) and port.templates[spec[1]]
         if tpl then

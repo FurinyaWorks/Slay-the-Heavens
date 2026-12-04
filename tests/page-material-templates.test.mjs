@@ -48,7 +48,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const browserManifest = JSON.parse(read(browserQualityManifest));
   for (const path of paths) assert.deepEqual(children(mount(enabled.layout, path)), [], path.join('/'));
   assert.equal(disabled.templates.length, 16);
-  assert.equal(enabled.templates.length, 116);
+  assert.equal(enabled.templates.length, 117);
   const registrations = enabled.templates.map((part, i) => [part.name, i + 1]);
   const indices = Object.fromEntries(registrations);
   const occupied = registrations.map(([, index]) => index);
@@ -119,7 +119,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   }
   assert.equal(savedMapRooms,641);
   assert.deepEqual(Object.keys(binding.roomScenery).sort(), [
-    'AbyssNodeCampScene', 'AbyssNodeMatchBoardContent', 'AbyssNodeNeowFigure', 'AbyssNodePickerContent', 'AbyssNodeShopCloth', 'AbyssNodeShopRoom', 'AbyssNodeShopShelfContent',
+    'AbyssNodeCampScene', 'AbyssNodeEventArtContent', 'AbyssNodeMatchBoardContent', 'AbyssNodeNeowFigure', 'AbyssNodePickerContent', 'AbyssNodeShopCloth', 'AbyssNodeShopRoom', 'AbyssNodeShopShelfContent',
     'AbyssNodeTreasureClosed', 'AbyssNodeTreasureField', 'AbyssNodeTreasureOpen', 'AbyssNodeTreasurePaper',
     'AbyssTreasureRoomContent',
   ]);
@@ -180,6 +180,13 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   assert.deepEqual(pickerTemplate.children.map(row=>row.name),movedIndexes.map(i=>oldPicker.children[i].name));
   assert.deepEqual(picker.children.map(row=>row.name),oldPicker.children.filter((_,i)=>!movedIndexes.includes(i)).map(row=>row.name));
   assert.equal(binding.roomScenery.AbyssNodePickerContent.nodes,359);
+  const artPath=['nodePanel','eventView','artArt'];
+  const art=mount(enabled.layout,artPath);
+  const oldArt=mount(disabled.layout,artPath);
+  const artTemplate=enabled.templates.find(row=>row.name==='AbyssNodeEventArtContent');
+  assert.deepEqual(art.children,[]);
+  assert.deepEqual(artTemplate.children,oldArt.children);
+  assert.equal(binding.roomScenery.AbyssNodeEventArtContent.nodes,61);
   assert.equal(pageMaterialNames(enabled.templates).length,
     61 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),

@@ -23,7 +23,7 @@ local reasons = {
 local addedStaged={dead_adventurer=true,designer=true,face_trader=true,knowing_skull=true,nloth=true}
 local function stagedEvent(id)return addedStaged[id] or id=='match_game' or id=='neow' or id=='mysterious_sphere' or id=='mind_bloom' or id=='secret_portal' or Act2Events.ids[id]end
 local M = {}
-local roomMounts={'treasureMount','matchMount','shopMount','pickerMount'}
+local roomMounts={'treasureMount','matchMount','shopMount','pickerMount','eventArtMount'}
 
 -- Installs the lifecycle responsibility on one node UI instance.
 function M.install(ctx)
@@ -144,6 +144,7 @@ function M.install(ctx)
             ctx.syncMatchMount(false,true)
             ctx.syncShopMount(false)
             ctx.syncPickerMount(false)
+            ctx.syncEventArtwork(false)
             ctx.roomProjectionPending=nil
         end
         return ctx.nativeAlive()

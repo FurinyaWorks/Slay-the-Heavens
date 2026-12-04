@@ -25,6 +25,7 @@ local function visible(control,value)return control:SetVisible(value)~=false end
 local function current(pool,icon,state)
  return painted[pool]==state and pool.alive~=false and icon.alive~=false
   and icon.parent==state.parent and pool.parent==state.parent
+  and (not state.surface or state.surface.alive~=false and state.surface.parent==pool)
 end
 local function paintAtlas(icon,pool,hide)
  local parent=icon.parent
@@ -59,9 +60,9 @@ local function colour(pool,icon,state,control,r,g,b,a)
  local value=state.color(r,g,b,a);check(pool,icon,state)
  control.imageColor=value;check(pool,icon,state)
 end
-local function matches(state,asset,size,platform)
+local function matches(state,asset,size,platform,surface)
  return state.asset==asset and state.size==size and state.source==platform.imageSource
-  and state.color==platform.color and state.fillRight==platform.imageFillRight
+  and state.color==platform.color and state.fillRight==platform.imageFillRight and state.surface==surface
 end
 local function hideOwnedAtlas(pool,icon,state)
  if icon.visible==false then return end
@@ -103,7 +104,7 @@ local function draw(pool,icon,token,registry,asset,size,platform)
   call(pool,'SetLocalScale',size/registry.canvas,size/registry.canvas,1)
   local shapes={}
   for i=1,registry.capacity do
-   local control=pool:GetChild('shape'..(i-1));local shape=asset.shapes[i]
+   local control=(token.surface or pool):GetChild('shape'..(i-1));local shape=asset.shapes[i]
    if shape then
     shapes[i]=control
     call(control,'SetImage',platform.imageSource,shape.image)
@@ -140,6 +141,11 @@ local function paintWithoutPool(icon,hideAtlas)
  if icon and icon.alive~=false and (hideAtlas or suppressedAtlas[icon])then paintAtlas(icon,nil,hideAtlas)end
  return false
 end
+local function eventSurface(pool,kind)
+ if kind~='event' then return end
+ local ok,surface=pcall(pool.GetChild,pool,'AbyssNodeEventArtContent')
+ if ok then return surface end
+end
 local function repaintCachedArt(pool,icon,old)
  if old.failed then
   if old.hideAtlas and icon.visible~=false and current(pool,icon,old)then fallback(pool,icon,old)end
@@ -163,12 +169,13 @@ function M.paint(icon,kind,id,size,platform)
   return false
  end
  local old=painted[pool]
- if old and matches(old,asset,size,platform)then
+ local surface=eventSurface(pool,kind)
+ if old and matches(old,asset,size,platform,surface)then
   local reused=repaintCachedArt(pool,icon,old)
   if reused~=nil then return reused end
  end
  local token={asset=asset,size=size,source=platform.imageSource,color=platform.color,fillRight=platform.imageFillRight,hideAtlas=hideAtlas,
-  parent=icon.parent,pose=old and old.pose,dim=old and old.dim}
+  parent=icon.parent,pose=old and old.pose,dim=old and old.dim,surface=surface}
  painted[pool]=token
  return finish(pool,icon,token,draw(pool,icon,token,registry,asset,size,platform))
 end

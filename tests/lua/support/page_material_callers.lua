@@ -44,6 +44,10 @@ local function create(_, mount, name)
         registerOrder(mount,{'forgeShade','forgeFit','forgeScroll','forgePrompt','page','label','hint','forgeGrid','matchRetry'})
         reparent(root,F.Templates[name])
     end
+    if name=='AbyssNodeEventArtContent' then
+        mount.children['material'..serial]=nil
+        mount.children[name]=root
+    end
     if deferHolder==name then stageFailure=root;deferHolder=nil end
     return root
 end
@@ -444,8 +448,20 @@ do
     local H=dofile('tests/helpers/act2_event_ui.lua')
     local run,map=H.fixture('nest')
     local quality=CardQuality.new(stage(),create,destroy,{tiers=cardParts},nil,'B')
-    local ui,get,shown,click=H.setup(run,map,{nodeCardMaterials=quality.nodeCardMaterials,imageFillRight='right'})
+    local ui,get,shown,click=H.setup(run,map,{nodeCardMaterials=quality.nodeCardMaterials,imageFillRight='right',
+        nodeRoomScenery=function(root)
+            return Scenery.new(root,{templates=materials.roomScenery,instantiate=create,destroy=destroy})
+        end})
     ui.presentation=require('abyss_character_presentation').prepare(ui.presentation,run.data)
+    local art=require('abyss_lowcost_art')
+    local pool=get('eventView/artArt')
+    local icon=get('eventView/art')
+    local canvas=assert(pool:GetChild('AbyssNodeEventArtContent'))
+    assert(#pool:GetChildren()==1 and #canvas:GetChildren()==60 and art.ownsPortrait(icon))
+    for i,shape in ipairs(F.Theme.lowCostArt.event.assets.nest.shapes)do
+        local drawn=canvas:GetChild('shape'..(i-1))
+        assert(drawn.imageId==shape.image and drawn.visible)
+    end
     assert(click('eventView/option1'))
     local hit=get('eventView/option2/hit')
     hit:emit('enter',1)
@@ -454,6 +470,16 @@ do
     assert(shown('eventView/previewCard') and chrome.name=='AbyssCardQualityBChrome')
     hit:emit('exit',1)
     assert(not chrome.alive)
+    ui:setVisible(false,true)
+    assert(canvas.alive and pool:GetChild('AbyssNodeEventArtContent')==canvas)
+    ui:setVisible(false)
+    assert(not canvas.alive and #pool:GetChildren()==0)
+    ui:setVisible(true,nil,true)
+    ui:render()
+    local nextCanvas=assert(pool:GetChild('AbyssNodeEventArtContent'))
+    assert(nextCanvas~=canvas and art.ownsPortrait(icon))
+    ui:retireRun()
+    assert(not nextCanvas.alive and #pool:GetChildren()==0)
 end
 
 do
