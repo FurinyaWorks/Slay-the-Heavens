@@ -1,15 +1,17 @@
 -- Confirm is shared by all choices. Only the stance choice shows the option buttons.
 local Batches=require('abyss_title_material')
 local M={}
+local function choiceRole(kind,role)return role=='confirm' or kind=='potion' end
 
-function M.new(stage,binding,instantiate,destroy)
+function M.new(stage,binding,instantiate,destroy,includes)
     if not binding then return end
+    includes=includes or choiceRole
     local scopes={}
     for _,scope in ipairs(binding)do scopes[#scopes+1]={binding=scope} end
     local owner={generation=0}
     local function abandoned()return owner.dead end
     local function wanted(scope)
-        return owner.kind~=nil and (scope.binding.role=='confirm' or owner.kind=='potion')
+        return owner.kind~=nil and includes(owner.kind,scope.binding.role)
     end
     local function stepScope(scope,ticket)
         if not wanted(scope) then return not scope.material or scope.material:release() end

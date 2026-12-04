@@ -634,13 +634,7 @@ end
 function M.refreshForeground(characterPanel,self,platform,exitEntry,exitEntryVisible,exitPanel,exitDialogOwnsForeground,runMenu,canViewRoute,child,refreshExitDialog)
     local official=Theme.presentationProfile=='official-assets-first'
     local hud=official and Theme.officialAssets.battleHud
-    local backKey=official and platform.keyEvents and platform.keyEvents.KeyboardCraftspersonKey42Down
-    local menuKeyListener=backKey and runMenu.AddKeyEventListener
-    if menuKeyListener then
-        runMenu:AddKeyEventListener(backKey,function()
-            return not self.disabled and runMenu.visible and self.exitOpen and self.menuOpen and self:closeExit() or false
-        end)
-    end
+    local refreshRunMenu=require('abyss_game_ui_run_menu_view').new(self,platform,runMenu,canViewRoute,official)
     local utilitiesReady=false
     local routeLabels={}
     local function routeCaption(back)
@@ -709,12 +703,7 @@ function M.refreshForeground(characterPanel,self,platform,exitEntry,exitEntryVis
             exitEntry:SetVisible(exitEntryVisible())
             if not self.deckUI.visible then exitEntry:SetAsLastSibling() end
             exitPanel:SetVisible(exitDialogOwnsForeground())
-            runMenu:SetVisible(self.exitOpen == true and self.menuOpen == true)
-            if menuKeyListener and runMenu.disableKeyEventPassthrough ~= runMenu.visible then
-                runMenu.disableKeyEventPassthrough = runMenu.visible
-            end
-            require('abyss_game_ui_navigation_view').runMenu(self,runMenu,canViewRoute(),self.visualQuality)
-            if runMenu.visible then runMenu:SetAsLastSibling() end
+            if refreshRunMenu()==false then return end
             paintRouteBack()
             showRoute(self,child,platform.mapEdgePool)
             refreshExitDialog()
