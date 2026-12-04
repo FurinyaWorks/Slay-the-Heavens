@@ -186,3 +186,31 @@ export function applyOfficialChoiceLayout(choice, theme) {
   }
   child('before').visible = child('after').visible = false;
 }
+
+export const choiceActionRoles = {confirm:['confirm'],potion:['option1','option2']};
+export const choiceActionStates = ['normal','hover','pressed','disabled'];
+export const choiceActionTemplateName = (role,state) => 'AbyssChoiceAction'+role+'_'+state;
+
+export function prepareChoiceActionMaterials(stage, templates) {
+  const child = (node,name) => (node?.children??[]).find(part=>part.name===name);
+  const choice=child(stage,'choicePanel');
+  for (const [role,buttons] of Object.entries(choiceActionRoles)) {
+    for (const state of choiceActionStates) {
+      const name=choiceActionTemplateName(role,state);
+      let template;
+      for (const button of buttons) {
+        const face=child(child(child(choice,button),'hit'),state);
+        const artwork=child(face,'roundedButton');
+        if (!artwork?.children?.length || child(face,'roundedButtonMount'))
+          throw Error('Missing authored choice button artwork '+button+'/'+state);
+        const candidate={...artwork,name};
+        template??=candidate;
+        if (JSON.stringify(candidate)!==JSON.stringify(template)) throw Error('Choice button artwork differs '+role+'/'+state);
+        // The mount occupies the artwork's original sibling position, below the label.
+        const mount={name:'roundedButtonMount',kind:'container',size:[...artwork.size],position:[0,0],visible:false,children:[]};
+        face.children.splice(face.children.indexOf(artwork),1,mount);
+      }
+      templates.push(template);
+    }
+  }
+}

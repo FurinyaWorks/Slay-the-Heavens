@@ -35,9 +35,11 @@ test('the default native package keeps opt-in page material owners staged', () =
   assert.deepEqual(edges.filter(({from, to}) => staged.has(to) && !staged.has(from))
     .map(({from,to}) => [from,to]).sort(), [
     ['abyss_card_quality_factory', 'abyss_node_ui_materials'],
+    ['abyss_ui', 'abyss_choice_material'],
     ['abyss_ui', 'abyss_map_edge_pool'],
     ['abyss_ui', 'abyss_node_ui_scenery'], ['abyss_ui', 'abyss_power_tip_material'], ['abyss_ui', 'abyss_relic_shapes'],
     ['abyss_ui', 'abyss_reward_material'], ['abyss_ui', 'abyss_title_material'],
+    ['abyss_ui', 'abyss_title_material'],
   ]);
   assert.deepEqual(candidateScriptFiles('src/lua', 'build/lua', []).filter(({name}) => staged.has(name)), []);
 });

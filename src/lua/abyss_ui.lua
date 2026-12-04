@@ -24,8 +24,10 @@ local function releaseMaterials()
     local chapter=materials.chapterMaterial
     local chapterOk, chapterReleased=true,true
     if chapter then chapterOk,chapterReleased=pcall(chapter.release,chapter) end
+    local choice = materials.choiceMaterial
+    local choiceReleased = not choice or choice:release()
     local other = require('abyss_game_ui_lifecycle').releasePageMaterials(materials)
-    return ok and released and chapterOk and chapterReleased and other
+    return ok and released and chapterOk and chapterReleased and choiceReleased and other
 end
 local function failed(phase, reason)
     -- The independent server music graph survives a disabled Lua UI. Retire
@@ -220,6 +222,7 @@ local function mountPageMaterials(stage,theme,instantiate,destroy)
     materials.powerTipMaterial=require('abyss_power_tip_material').new(stage,binding.powerTip,create,destroy)
     materials.relicShapes=require('abyss_relic_shapes').new(binding.relicShape,create,destroy)
     materials.rewardMaterial=require('abyss_reward_material').new(stage,binding.rewardBag,create,destroy,materials.relicShapes)
+    materials.choiceMaterial=require('abyss_choice_material').new(stage,binding.choice,create,destroy)
     local scenery=require('abyss_node_ui_scenery')
     local port={templates=binding.roomScenery,instantiate=create,destroy=destroy}
     materials.nodeRoomScenery=function(root) return scenery.new(root,port) end
@@ -471,12 +474,17 @@ local function serviceMapEdges(intent,gate,reveal,dt)
     end
     return intent
 end
+local function serviceChoiceMaterial(dt)
+    local choice=materials and materials.choiceMaterial
+    if choice then choice:service(dt) end
+end
 function OnUpdate(dt)
     local cleaning=serviceQualityCleanup(dt)
     if serviceMaterialCleanup(dt) or cleaning then return end
     if not view or view.disabled then return end
     local ok, reason = pcall(function()
         local frameStarted=portraits and view.mode=='menu' and os.clock()
+        serviceChoiceMaterial(dt)
         local width, height = game.GetUICanvasSize()
         if width ~= canvasWidth or height ~= canvasHeight then
             local _, _, viewport = Viewport.apply(script.object, width, height, mobileCanvas())
