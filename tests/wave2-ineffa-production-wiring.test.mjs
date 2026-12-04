@@ -26,7 +26,7 @@ import { withViewport } from '../scripts/viewport-layout.mjs';
 import { nativeTheme } from '../scripts/native-ui-theme.mjs';
 import { officialAssetsTheme, applyOfficialAssets } from '../scripts/official-assets-layout.mjs';
 import { applyOfficialNoncombatLayout } from '../scripts/noncombat-v25-layout.mjs';
-import { attachEntranceLayers } from '../scripts/ui-entrance-layout.mjs';
+import { attachEntranceLayers, trimReleaseSelection } from '../scripts/ui-entrance-layout.mjs';
 import { assertNativeUiCapacity, buildUI } from '../scripts/build-ui.mjs';
 import { buildUiTheme } from '../scripts/build-ui-theme.mjs';
 import { buildLuaData, toLua } from '../scripts/build-lua-data.mjs';
@@ -67,7 +67,7 @@ function makeTempDir(t, prefix) {
   return dir;
 }
 
-test('native quality candidates build two exact selection detail lanes with or without Ineffa', async t => {
+test('native quality candidates keep two exact selection lanes and only released selection art', async t => {
   const root = resolve('.artifacts', 'test-tmp');
   mkdirSync(root, { recursive: true });
   const work = mkdtempSync(join(root, 'selection-lanes-'));
@@ -99,6 +99,31 @@ test('native quality candidates build two exact selection detail lanes with or w
         assert.equal(children(oldLanes).length, 8);
         assert.deepEqual(lanes, children(oldLanes).slice(0, 2));
         oldLanes.children = oldLanes.children.slice(0, 2);
+        assert.equal(count(oldPage) - count(page), ineffaCharacter ? 134 : 151);
+        const hiddenButtons = ['character1', 'character2', 'character3', 'character4', 'element2', 'element4'];
+        if (!ineffaCharacter) hiddenButtons.push('element3');
+        for (const name of hiddenButtons) {
+          const parent = name.startsWith('element') ? child(page, 'elements') : page;
+          const oldParent = name.startsWith('element') ? child(oldPage, 'elements') : oldPage;
+          const box = child(parent, name);
+          const original = child(oldParent, name);
+          assert.equal(box.visible, false);
+          assert.deepEqual(children(box).map(control => control.name), ['hit']);
+          const hit = child(box, 'hit');
+          const oldHit = child(original, 'hit');
+          oldHit.enabled = false;
+          for (const state of oldHit.children) state.children = [];
+          assert.deepEqual(hit, oldHit);
+          assert.deepEqual(Object.values(hit.states), children(hit).map(state => state.name));
+          original.visible = false;
+          original.children = [oldHit];
+        }
+        const retainedThemes = ineffaCharacter ? ['ironclad', 'defect'] : ['ironclad'];
+        const retainedPortraits = ineffaCharacter ? ['traveler_defect'] : [];
+        const oldThemes = child(oldPage, 'themes');
+        oldThemes.children = children(oldThemes).filter(control => retainedThemes.includes(control.name));
+        const oldPortraits = child(child(oldPage, 'details'), 'portraits');
+        oldPortraits.children = children(oldPortraits).filter(control => retainedPortraits.includes(control.name));
         assert.deepEqual(page, oldPage);
         assert.equal(6 * count(lanes[0]), 672);
         throw stopBeforeMcp;
@@ -279,6 +304,7 @@ test('Lua runtime end-to-end: Lumine <-> Ineffa selection & battle portrait life
   templates.push(battlePileCardTemplate(layout, templates[0]));
   const stage = child(layout, 'stage');
   attachEntranceLayers(stage, theme, 2);
+  trimReleaseSelection(stage, true);
   for (const tree of [battle, layout, ...templates]) assertNativeUiCapacity(tree);
 
   const officialThemePath = join(dir, 'official-assets-theme.json');

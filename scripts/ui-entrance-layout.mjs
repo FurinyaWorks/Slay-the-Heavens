@@ -45,3 +45,28 @@ export function attachEntranceLayers(stage, theme, slots = 8) {
   const count = typeof slots === 'boolean' ? (slots ? 2 : 8) : Math.max(2, slots);
   selectionLayers(stage, theme, count);
 }
+
+export function trimReleaseSelection(stage, ineffaCharacter) {
+  const panel = child(stage, 'characterPanel');
+  const elements = child(panel, 'elements');
+  const unavailable = new Set(['hutao', 'arlecchino', 'furina', 'raiden', 'silent', 'watcher']);
+  const inactive = ['character1', 'character2', 'character3', 'character4'].map(name => child(panel, name));
+  inactive.push(child(elements, 'element2'), child(elements, 'element4'));
+  if (!ineffaCharacter) {
+    unavailable.add('defect');
+    inactive.push(child(elements, 'element3'));
+  }
+  // Preserve the paths used by common input wiring. Release admission keeps these hits disabled.
+  for (const box of inactive) {
+    const hit = child(box, 'hit');
+    box.visible = false;
+    box.children = [hit];
+    hit.enabled = false;
+    // The native preset resolves state references even for disabled buttons.
+    for (const state of hit.children) state.children = [];
+  }
+  const themes = child(panel, 'themes');
+  themes.children = themes.children.filter(control => !unavailable.has(control.name));
+  const portraits = child(child(panel, 'details'), 'portraits');
+  portraits.children = portraits.children.filter(control => !unavailable.has(control.name.replace(/^traveler_/, '')));
+}
