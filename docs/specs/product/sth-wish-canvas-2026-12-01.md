@@ -7,6 +7,8 @@
 - **关联入口**：[产品范围](../../SCOPE.md) · [Hotfix 强制对账](../../audits/2026-12-01-hotfix-reconciliation.md) · [任务准入配置](../../../config/task-intake.json) · [候选美术策略](../../../data/release/candidate-art-policy.json)
 
 > 本文依据 [SPDD 轻量规约治理](../workflow/spdd-governance.md) 完整保留 Owner 原始许愿提示词正文，作为本轮三幕双精品职业（岩系旅行者 + 伊涅芙）及卡牌插画重新启用的产品授权权威来源。正式运行时准入与正式发布仍须随各批次实际实现与验收证据逐批推进。
+>
+> 下方原文的维度写法属于当轮历史授权记录。后续任务请使用 [Owner 原始 REASONS 七维与分级](../workflow/spdd-governance.md#reasons-canvas)。
 
 ---
 

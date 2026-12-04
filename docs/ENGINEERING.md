@@ -40,7 +40,7 @@ GameUI入口及全部`abyss_game_ui_*`模块另受绝对门禁约束：入口文
 
 ## 关键架构变更
 
-跨模块状态提交、依赖方向、公共命令或关键生命周期变更使用规约驱动开发。Backlog 任务 Canvas 按 REASONS 记录需求、实体及唯一状态 owner、方案、结构、步骤、规则与验收。需要详细规约或已有重要架构决策时，从任务引用 `docs/plans/` 或 `docs/adr/` 的原记录。[任务 Canvas](TASK_EXECUTION.md#任务标题与正文) · [核心架构规约](plans/2026-11-21-core-architecture.md)
+跨模块状态提交、依赖方向、公共命令或关键生命周期变更使用规约驱动开发。Backlog 任务 Canvas 使用 [Owner 原始 REASONS 七维与分级](specs/workflow/spdd-governance.md#reasons-canvas)，在 Entities 中明确核心实体的唯一状态 owner。需要详细规约或已有重要架构决策时，从任务引用 `docs/plans/` 或 `docs/adr/` 的原记录。[任务 Canvas](TASK_EXECUTION.md#任务标题与正文) · [核心架构规约](plans/2026-11-21-core-architecture.md)
 
 先用真实生产调用和独立旧新 VM 固定完整状态图、RNG、队列、返回及错误合同，保留完整历史来源和断言。迁移先提供兼容调用入口，再切换消费者，最后按规约移除旧入口。用可执行负控证明关键回归和禁止依赖可被捕获。
 

@@ -18,7 +18,9 @@
 
 核对既有固定源码研究镜像 [319009d5](https://github.com/aeubanks/sts/tree/319009d5df0a82d9fb0f23cc22322286c6a87ec0) 的 `TopPanel`、`NeowRoom`、`NeowEvent`、`RoomEventDialog`、`LargeDialogOptionButton`、`CardRewardScreen`、`CombatRewardScreen`。研究镜像仅用于理解层级、分页和状态机。原版动态横幅标题依奖励入口变化。项目使用原有美术及现有原生按钮。
 
-## REASONS Canvas
+## 已批准的布局规约
+
+下表保留当轮历史编排。后续任务使用 [Owner 原始 REASONS 七维与分级](../../../specs/workflow/spdd-governance.md#reasons-canvas)。
 
 | 项 | 本次规约 |
 | --- | --- |
