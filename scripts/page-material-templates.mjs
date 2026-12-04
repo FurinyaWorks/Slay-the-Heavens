@@ -2,6 +2,7 @@ import {nodeRoomSceneryNames} from './node-ui-layout.mjs';
 import {toLua} from './build-lua-data.mjs';
 import {mapRoomTemplate,mapRoomGroupSizes,prepareMapRooms} from './map-ui-layout.mjs';
 import {choiceActionRoles,choiceActionStates,choiceActionTemplateName,prepareChoiceActionMaterials} from './character-ui-layout.mjs';
+import {potionPopupTemplate} from './potion-popup-material.mjs';
 
 export const pageMaterialBindingModule='abyss_page_material_binding';
 const groups=[
@@ -138,7 +139,7 @@ export function prepareRelicShapes(layout,templates){
 export function pageMaterialNames(templates){
   const choice=Object.keys(choiceActionRoles).flatMap(role=>choiceActionStates.map(state=>choiceActionTemplateName(role,state)));
   return [...titleMaterialNames(templates),...templates.filter(t=>t.name.startsWith(chapterScenePrefix)||
-    [relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,mapRoomTemplate,...nodeRoomSceneryNames,...choice].includes(t.name)).map(t=>t.name)];
+    [relicShapeTemplate,rewardBagTemplate,powerTipTemplate,mapEdgeTemplate,mapRoomTemplate,potionPopupTemplate,...nodeRoomSceneryNames,...choice].includes(t.name)).map(t=>t.name)];
 }
 export function bindPageMaterials(indices,occupied,templates){
   function part(name){
@@ -155,6 +156,7 @@ export function bindPageMaterials(indices,occupied,templates){
         path:['choicePanel',button,'hit',state,'roundedButtonMount'],parts:[part(choiceActionTemplateName(role,state))],
       }))),
     })),
+    ...(templates.some(t=>t.name===potionPopupTemplate)?{potionPopup:part(potionPopupTemplate)}:{}),
     ...(templates.some(t=>t.name===mapEdgeTemplate)?{mapEdge:{...part(mapEdgeTemplate),groupSizes:mapEdgeGroupSizes,
       ...(templates.some(t=>t.name===mapRoomTemplate)?{room:{...part(mapRoomTemplate),groupSizes:mapRoomGroupSizes,firstGroup:3,hostName:'roomPool'}}:{}),
     }}:{}),

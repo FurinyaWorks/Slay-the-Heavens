@@ -84,12 +84,14 @@ local function localPopup(root,clickEvent,platform,allowed,onChange)
     function popup:open(run,slot)
         if not allowed(run) or run.phase=='combat' and not (platform.previewingRoute and platform.previewingRoute()) or type(slot)~='number' then return false end
         state.run=run
-        return open(self,slot)
+        local accepted=open(self,slot)
+        if not accepted and not self.visible then state.run=nil end
+        return accepted
     end
     return popup
 end
 function M.new(root,clickEvent,platform,allowed,onChange,onClose)
-    if root:GetChild('dismiss') then return localPopup(root,clickEvent,platform,allowed,onChange) end
+    if platform.potionPopupMaterial or root:GetChild('dismiss') then return localPopup(root,clickEvent,platform,allowed,onChange) end
     local self={root=root,visible=false,generation=0}
     local function child(name)return assert(root:GetChild(name),'missing potion control '..name)end
     local function caption(name,value)

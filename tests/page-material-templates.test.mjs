@@ -26,6 +26,8 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
     ['battlePanel', 'statusInfo', 'powerTips'],
     ['battlePanel', 'goldReward', 'normal', 'rewardIcon'],
     ['battlePanel', 'card1', 'stsReferenceChrome'],
+    ['battlePanel', 'potionHelp', 'potionPopup'],
+    ['potionPanel'],
   ];
   function build(extra) {
     buildUI(dir, undefined, {...options, ...extra});
@@ -46,7 +48,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const browserManifest = JSON.parse(read(browserQualityManifest));
   for (const path of paths) assert.deepEqual(children(mount(enabled.layout, path)), [], path.join('/'));
   assert.equal(disabled.templates.length, 16);
-  assert.equal(enabled.templates.length, 95);
+  assert.equal(enabled.templates.length, 96);
   const registrations = enabled.templates.map((part, i) => [part.name, i + 1]);
   const indices = Object.fromEntries(registrations);
   const occupied = registrations.map(([, index]) => index);
@@ -68,6 +70,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   assert.equal(frame1.templateIndex, frame2.templateIndex);
   assert.equal(Object.hasOwn(indices, 'AbyssQualityADeckBrowserFrame1'), false);
   const binding = bindPageMaterials(indices, occupied, enabled.templates);
+  assert.equal(binding.potionPopup.nodes, 162);
   assert.deepEqual(binding.groups.map(group => group.parts.length), [18, 11]);
   assert.deepEqual(binding.chapterScene.path, ['battlePanel', 'chapterBattleScene']);
   assert.deepEqual(binding.chapterScene.parts.map(part => part.nodes), [61, 61, 61, 61, 11]);
@@ -144,7 +147,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   assert.deepEqual(matchTemplate.children.map(row=>row.name),Array.from({length:12},(_,i)=>'card'+(i+1)));
   assert.equal(binding.roomScenery.AbyssNodeMatchBoardContent.nodes,553);
   assert.equal(pageMaterialNames(enabled.templates).length,
-    42 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
+    43 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),
     /Invalid native page material binding AbyssRewardGoldBag/);
   const staticControls = [disabled, enabled].map(build => count(build.layout) - 1);
