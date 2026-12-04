@@ -83,10 +83,23 @@ end
 local pager=Grid.newOverlayPager(stage,binding,create,destroy)
 local browser=F.deckBrowser()
 local Quality=require('abyss_card_quality_factory')
-local quality=Quality.new(stage,function(_,parent,name)return browser.create(parent,{name=name})end,
-    browser.destroy,${toLua(quality)})
+local function nativeImageFill(control)
+    if control.kind=='image' then
+        function control:SetFillUnused()self.fill=nil end
+        function control:SetFillHorizontal(side,amount)
+            assert(side=='right' and amount==.5)
+            self.fill={side,amount}
+        end
+    end
+    for _,child in ipairs(control:GetChildren())do nativeImageFill(child) end
+end
+local quality=Quality.new(stage,function(_,parent,name)
+    local control=browser.create(parent,{name=name})
+    nativeImageFill(control)
+    return control
+end,browser.destroy,${toLua(quality)})
 assert(quality.currentTier()=='A')
-local platform={overlayPager=pager,deckBrowser=browser,imageSource='static',
+local platform={overlayPager=pager,deckBrowser=browser,imageSource='static',imageFillRight='right',
     color=function(r,g,b,a)return{r=r,g=g,b=b,a=a}end,
     mobileRunHud={relicBar=F.Theme.officialAssets.battleRelicBar,hit=44},
     keyEvents={KeyboardCraftspersonKey38Down='left',KeyboardCraftspersonKey39Down='right'},
