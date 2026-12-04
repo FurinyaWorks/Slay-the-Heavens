@@ -67,6 +67,9 @@ test('inactive island build defaults and PC runtime deactivation with full react
   assert.equal(relicTips[0].node.visible, false);
   assert.equal(countNodes(relicTips[0].node), 5);
 
+  const [statusDismiss] = findAll(layout.controls, (_, path) => path === 'stage/battlePanel/statusDismiss');
+  assert.equal(statusDismiss.node.focusable, false, 'actor-detail dismissal must stay out of focus navigation');
+
   // 2. Runtime PC verification: measure active counts at idle and prove every island reactivates cleanly.
   const luaPath = dir.replaceAll('\\', '/') + '/?.lua;src/lua/?.lua;';
   const harness = `
@@ -234,25 +237,35 @@ end
 assert(seenTypes.attack and seenTypes.skill and seenTypes.power, 'test hand must cover attack, skill, and power')
 
 -- Island 1 (statusInfo): activates on actor detail and deactivates on dismiss.
-assert(host.battleUI:showStatus(0), 'showStatus(0) must open hero detail')
+local ui = host.battleUI
+local statusDismiss = bp:GetChild('statusDismiss')
+assert(ui:showStatus(0), 'showStatus(0) must open hero detail')
 assert(statusInfo.visible and statusInfo.active and statusInfo.activeInHierarchy, 'statusInfo must reactivate when shown')
 assert(statusInfo:GetChild('title').text ~= '', 'statusInfo must render hero title')
-statusInfo:GetChild('hit').click({})
+assert(statusDismiss.visible and statusDismiss.activeInHierarchy and statusDismiss.raycastTarget,
+  'actor detail must expose the ground dismissal control')
+assert(not statusInfo:GetChild('hit').visible and not statusInfo.disableCursorEventPassthrough,
+  'actor detail must leave the modal hit hidden and allow cursor passthrough')
+assert(F.click(stage, 'battlePanel', 'statusDismiss'), 'ground dismissal must consume the Host click')
 assert(not statusInfo.visible and not statusInfo.active and not statusInfo.activeInHierarchy,
   'statusInfo must deactivate when dismissed')
+assert(not statusDismiss.visible and not ui.info and not ui.selected and not ui.gesture and not ui.carry,
+  'dismissal must leave no reader, card selection, or pointer capture')
 
 -- Island 2 (dragLayer): activates on card drag and deactivates when drag ends.
 local card1 = bp:GetChild('card1')
 local card1Hit = card1:GetChild('hit')
 local cx, cy = 960 + (card1.x or 0), 540 + (card1.y or 0)
 card1Hit.listeners.down({touchId = 11, GetUIPos = function() return cx, cy end})
+assert(ui.gesture and ui.gesture.uid == battle.hand[1].uid and ui.gesture.touch == 11,
+  'the first card press after dismissal must own the capture')
 card1Hit.listeners.drag({touchId = 11, GetUIPos = function() return cx, cy + 120 end})
 assert(dragLayer.visible and dragLayer.active and dragLayer.activeInHierarchy,
   'dragLayer must reactivate during card drag')
 assert(dragLayer:GetChild('hit').visible and dragLayer:GetChild('hit').activeInHierarchy,
   'dragLayer hit must be active during drag')
 dragLayer:GetChild('hit').listeners.up({touchId = 11, GetUIPos = function() return 0, 0 end})
-assert(not dragLayer.visible and not dragLayer.active and not dragLayer.activeInHierarchy,
+assert(not ui.gesture and not dragLayer.visible and not dragLayer.active and not dragLayer.activeInHierarchy,
   'dragLayer must deactivate after drag ends')
 
 -- Island 3b (idleFeedback): reactivates during played card feedback & card flow, deactivates when idle.
@@ -262,21 +275,32 @@ for i, c in ipairs(battle.hand) do
 end
 assert(strikeSlot, 'expected strike in hand')
 battle.energy = 5
+local strikeUid, energyBefore = battle.hand[strikeSlot].uid, battle.energy
 local strikeBox = bp:GetChild('card' .. strikeSlot)
 local strikeHit = strikeBox:GetChild('hit')
 local sx, sy = 960 + (strikeBox.x or 0), 540 + (strikeBox.y or 0)
 strikeHit.listeners.down({touchId = 12, GetUIPos = function() return sx, sy end})
 strikeHit.listeners.up({touchId = 12, GetUIPos = function() return sx, sy end})
 strikeHit.click({touchId = 12, GetUIPos = function() return sx, sy end})
+assert(ui.selected == strikeUid and not ui.gesture, 'the card tap must select Strike and release capture')
 local surfaces = require('abyss_monster_surfaces').get(bp)
 local enemyBox = assert(surfaces:find(battle.enemies[1].id))
 local enemyHit = enemyBox:GetChild('hit')
-enemyHit.listeners.down({touchId = 13, GetUIPos = function() return 960 + (enemyBox.x or 0), 540 + (enemyBox.y or 0) end})
-enemyHit.listeners.up({touchId = 13, GetUIPos = function() return 960 + (enemyBox.x or 0), 540 + (enemyBox.y or 0) end})
-enemyHit.click({touchId = 13, GetUIPos = function() return 960 + (enemyBox.x or 0), 540 + (enemyBox.y or 0) end})
+local scale = require('abyss_viewport').scale(ui.canvasWidth, ui.canvasHeight)
+local enemyEvent = {touchId = 13, GetUIPos = function()
+  return ui.canvasWidth / 2 + (enemyBox.x + enemyHit.x) * scale,
+         ui.canvasHeight / 2 + (enemyBox.y + enemyHit.y) * scale
+end}
+enemyHit.listeners.down(enemyEvent)
+enemyHit.listeners.up(enemyEvent)
+enemyHit.click(enemyEvent)
 assert(host.battleUI.busy and feedback.active and feedback.activeInHierarchy,
   'feedback must reactivate during played card presentation')
 settle()
+assert(battle.energy == energyBefore - battle.catalog.cards.strike.cost, 'Strike must spend energy after dismissal')
+for _, card in ipairs(battle.hand) do
+  assert(card.uid ~= strikeUid, 'the played Strike must leave the hand')
+end
 for _ = 1, 120 do OnUpdate(1/60) end
 assert(not host.battleUI.busy and not host.battleUI.feedback.cardFlow:busy()
   and not feedback.active and not feedback.activeInHierarchy,
