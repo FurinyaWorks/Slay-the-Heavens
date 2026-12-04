@@ -158,6 +158,10 @@ function M.canOpenDeck(deck,platform,pool,choice)
     local pager=platform.overlayPager
     return not deck.visible and (not pager or pager:open('deckPanel'))
 end
+function M.guardClose(platform,page,close)
+    local pager=platform.overlayPager
+    return pager and pager:guardClose(page,close) or close
+end
 function M.closePager(platform,page,panel)
     local pager=platform.overlayPager
     if not pager then panel:SetVisible(false);return true end

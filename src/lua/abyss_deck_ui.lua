@@ -889,7 +889,7 @@ function M.new(root, presentation, clickEvent, platform, onClose)
         liveFaces()
         return true
     end
-    self.close=self.overlayPager and self.overlayPager:guardClose('deckPanel',close) or close
+    self.close=NativeGrid.guardClose(platform,'deckPanel',close)
     local previewHit=upgradePreview:GetChild('hit')
     previewHit:AddCursorEventListener(clickEvent,function()
         if Pointer.blocked(platform)then return false end
