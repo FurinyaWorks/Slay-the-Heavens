@@ -46,7 +46,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   const browserManifest = JSON.parse(read(browserQualityManifest));
   for (const path of paths) assert.deepEqual(children(mount(enabled.layout, path)), [], path.join('/'));
   assert.equal(disabled.templates.length, 16);
-  assert.equal(enabled.templates.length, 94);
+  assert.equal(enabled.templates.length, 95);
   const registrations = enabled.templates.map((part, i) => [part.name, i + 1]);
   const indices = Object.fromEntries(registrations);
   const occupied = registrations.map(([, index]) => index);
@@ -115,7 +115,7 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   }
   assert.equal(savedMapRooms,641);
   assert.deepEqual(Object.keys(binding.roomScenery).sort(), [
-    'AbyssNodeCampScene', 'AbyssNodeNeowFigure', 'AbyssNodeShopCloth', 'AbyssNodeShopRoom',
+    'AbyssNodeCampScene', 'AbyssNodeMatchBoardContent', 'AbyssNodeNeowFigure', 'AbyssNodeShopCloth', 'AbyssNodeShopRoom',
     'AbyssNodeTreasureClosed', 'AbyssNodeTreasureField', 'AbyssNodeTreasureOpen', 'AbyssNodeTreasurePaper',
     'AbyssTreasureRoomContent',
   ]);
@@ -137,6 +137,12 @@ test('quality materials extract static mounts only on explicit opt-in and emit d
   assert.equal(binding.roomScenery.AbyssTreasureRoomContent.nodes,409);
   assert.deepEqual(binding.choice.map(({role,groups})=>[role,groups.length]),[['confirm',4],['potion',8]]);
   assert.equal(new Set(binding.choice.flatMap(({groups})=>groups.map(g=>g.parts[0].templateIndex))).size,8);
+  const matchPath=['nodePanel','pickerView','forgeGrid'];
+  const match=mount(enabled.layout,matchPath);
+  const matchTemplate=enabled.templates.find(row=>row.name==='AbyssNodeMatchBoardContent');
+  assert.deepEqual(match.children,[]);
+  assert.deepEqual(matchTemplate.children.map(row=>row.name),Array.from({length:12},(_,i)=>'card'+(i+1)));
+  assert.equal(binding.roomScenery.AbyssNodeMatchBoardContent.nodes,553);
   assert.equal(pageMaterialNames(enabled.templates).length,
     42 + Object.keys(binding.roomScenery).length + binding.chapterScene.parts.length);
   assert.throws(() => bindPageMaterials(indices, [...occupied, binding.rewardBag.templateIndex], enabled.templates),

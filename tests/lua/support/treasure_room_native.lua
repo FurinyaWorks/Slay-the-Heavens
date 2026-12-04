@@ -55,8 +55,8 @@ return function()
     local function instantiate(holder,spec,roomOrder)
         local shell=holder.parent
         instrument(shell)
-        local details=assert(shell:GetChild('details'))
-        instrument(details)
+        local details=shell:GetChild('details')
+        if details then instrument(details) end
         instrument(holder)
         table.insert(orders[shell],holder)
         orders[holder]={}

@@ -8,6 +8,9 @@ local specs={
     {'AbyssNodeTreasurePaper','treasureView','v25RewardPaper'},
 }
 local treasureName='AbyssTreasureRoomContent'
+local matchName='AbyssNodeMatchBoardContent'
+local matchRoles={}
+for i=1,12 do matchRoles[i]='card'..i end
 local treasureRoles={'v25TreasureField','glow','closed','open','chest','hint','reward','take','previous','next',
     'v25RewardPaper','page','bossDescription','rewardItem1','rewardItem2','rewardItem3','rewardItem4','burst'}
 local geometry={'anchoredPositionX','anchoredPositionY','sizeDeltaX','sizeDeltaY','anchorMinX','anchorMinY',
@@ -20,12 +23,13 @@ local function dead(root)
 end
 local function same(a,b) return a and b and (a==b or a.id~=nil and a.id==b.id) end
 
-local function treasureRoom(shell,port,binding)
+local function roomContent(shell,port,binding,roles,fixedRole,artSpecs)
     local owner={}
     local roots,scenes={},{}
+    local awaitingHolder
     local prepared,retiring,busy,abandoned,elapsed=false,false,false,false,0
     local function building()
-        assert(not abandoned and not retiring,'treasure room is retiring')
+        assert(not abandoned and not retiring,'room content is retiring')
     end
     local function track(ledger,root)
         if not dead(root) then
@@ -34,11 +38,11 @@ local function treasureRoom(shell,port,binding)
             ledger[key]=ledger[key] or root
         end
     end
-    local function capture(host,ledger,skipFixed)
+    local function capture(host,ledger,preserve)
         local ok,children=pcall(function()return host:GetChildren()end)
         if ok then
             for _,root in ipairs(children)do
-                if not skipFixed or root.name~='details' then track(ledger,root) end
+                if not preserve or root.name~=preserve then track(ledger,root) end
             end
         end
         return ok
@@ -52,6 +56,13 @@ local function treasureRoom(shell,port,binding)
         end
         return not abandoned and next(ledger)==nil
     end
+    local function retireHolder()
+        local pending=awaitingHolder
+        if not dead(pending.control) then pcall(port.destroy,pending.control) end
+        if abandoned or not dead(pending.control) then return false end
+        roots[pending.key],awaitingHolder=nil,nil
+        return true
+    end
     local function retireScene(scene)
         if not scene.dirty then return true end
         if not dead(scene.host) and scene.host.visible then scene.host:SetVisible(false) end
@@ -63,7 +74,7 @@ local function treasureRoom(shell,port,binding)
     end
     function owner:release()
         if abandoned then return false end
-        if not prepared and not retiring and not busy then return true end
+        if not prepared and not retiring and not busy and not awaitingHolder then return true end
         prepared,retiring=false,true
         if busy then return false end
         busy=true
@@ -75,86 +86,101 @@ local function treasureRoom(shell,port,binding)
                 cleared=retireScene(scene) and cleared
             end
             if not cleared or abandoned then return false end
-            local captured=capture(shell,roots,true)
+            local captured=capture(shell,roots,fixedRole)
             return drop(roots) and captured
         end)
         busy=false
         retiring=not(ok and clean)
-        if not retiring then roots,scenes={},{} end
+        if not retiring then roots,scenes,awaitingHolder={},{},nil end
         return not retiring
     end
     function owner:service(dt)
-        if not retiring or busy or abandoned then return end
+        if busy or abandoned or not (retiring or awaitingHolder) then return end
         elapsed=elapsed+(dt or 0)
-        if elapsed>=.25 then elapsed=0;self:release() end
+        if elapsed<.25 then return end
+        elapsed=0
+        if retiring then self:release();return end
+        busy=true
+        local ready=retireHolder()
+        busy=false
+        if abandoned then return end
+        if retiring then self:release();return end
+        prepared=ready
     end
     function owner:abandon()
         abandoned=true
-        roots,scenes={},{}
+        roots,scenes,awaitingHolder={},{},nil
     end
     local function promote(control,index)
-        assert(control and control.name==treasureRoles[index] and control:GetSiblingIndex()==0,
-            'unexpected treasure room role')
+        assert(control and control.name==roles[index] and control:GetSiblingIndex()==0,
+            'unexpected room room role')
         local position={}
         for i,property in ipairs(geometry)do
             position[i]=control[property]
-            assert(type(position[i])=='number','missing treasure transform '..property)
+            assert(type(position[i])=='number','missing room transform '..property)
         end
         track(roots,control)
         control.parent=shell
         building()
         assert(same(control.parent,shell) and same(shell:GetChild(control.name),control),
-            'treasure room reparent rejected')
+            'room content reparent rejected')
         for i,property in ipairs(geometry)do
             local value=position[i]
             if math.abs(control[property]-value)>.001 then control[property]=value;building() end
-            assert(math.abs(control[property]-value)<=.001,'treasure transform rejected '..property)
+            assert(math.abs(control[property]-value)<=.001,'room transform rejected '..property)
         end
         local moved=control:SetSiblingIndex(index-1)
         building()
-        assert(moved and control:GetSiblingIndex()==index-1,'treasure room order rejected')
+        assert(moved and control:GetSiblingIndex()==index-1,'room content order rejected')
     end
     local function build()
         shell:SetVisible(false)
         building()
         local holder=port.instantiate(binding.templateIndex,shell,binding.name)
-        assert(not abandoned and holder,'treasure room instantiate rejected')
+        assert(not abandoned and holder,'room content instantiate rejected')
         track(roots,holder)
         building()
-        assert(holder.alive==true and same(holder.parent,shell),'treasure room attach rejected')
+        assert(holder.alive==true and same(holder.parent,shell),'room content attach rejected')
         local children=holder:GetChildren()
-        assert(#children==#treasureRoles,'treasure room role count mismatch')
+        assert(#children==#roles,'room content role count mismatch')
         table.sort(children,function(a,b)return a:GetSiblingIndex()<b:GetSiblingIndex()end)
         for i,control in ipairs(children)do
             -- The first promotion changes subsequent holder indices.
             promote(control,i)
         end
-        assert(#holder:GetChildren()==0,'treasure room still owned by template holder')
-        local holderId=holder.id
-        pcall(port.destroy,holder)
-        building()
-        assert(dead(holder),'treasure room holder retirement pending')
-        roots[holderId]=nil
-        for i=5,#specs do
-            local spec=specs[i]
+        assert(#holder:GetChildren()==0,'room content still owned by template holder')
+        for _,spec in ipairs(artSpecs or {}) do
             local part=assert(port.templates[spec[1]],spec[1])
             local role=assert(shell:GetChild(spec[3]),spec[3])
             scenes[#scenes+1]={role=role,host=assert(role:GetChild('roomMaterial')),part=part,roots={}}
         end
+        -- The fully moved roles stay hidden behind publication while the
+        -- empty holder is retiring. Do not allocate a replacement to retry it.
+        awaitingHolder={control=holder,key=holder.id}
+        local ready=retireHolder()
+        building()
+        return ready
     end
+    function owner:pending() return not abandoned and (busy or retiring or awaitingHolder~=nil) end
     function owner:prepare()
-        if abandoned or busy or retiring then return false end
+        if abandoned then return false end
+        if self:pending() then return false,nil,true end
         if prepared then return true end
         busy=true
-        local ok,reason=pcall(build)
+        local ok,ready=pcall(build)
         busy=false
         if abandoned then return false end
-        if not ok or retiring then retiring=true;self:release();return false,reason end
+        if not ok or retiring then
+            retiring=true
+            self:release()
+            return false,ready
+        end
+        if not ready then return false,nil,true end
         prepared=true
         return true
     end
     function owner:sync()
-        if not prepared then return not retiring end
+        if not prepared then return true end
         if busy then return false end
         busy=true
         local ok,clean=pcall(function()
@@ -190,7 +216,13 @@ function M.new(root,port)
     if treasure then
         local room=assert(root:GetChild('treasureView'))
         assert(not room:GetChild('chest'),'treasure roles already present before mount')
-        scenery.treasure=treasureRoom(room,port,treasure)
+        scenery.treasure=roomContent(room,port,treasure,treasureRoles,'details',{table.unpack(specs,5)})
+    end
+    local match=port.templates[matchName]
+    if match then
+        local room=assert(root:GetChild('pickerView'):GetChild('forgeGrid'))
+        assert(not room:GetChild('card1'),'Match roles already present before mount')
+        scenery.match=roomContent(room,port,match,matchRoles)
     end
     for i,spec in ipairs(specs)do
         local tpl=(not treasure or i<5) and port.templates[spec[1]]

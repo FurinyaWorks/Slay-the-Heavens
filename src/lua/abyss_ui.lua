@@ -159,8 +159,12 @@ local function mapEdgesReady(page)
     local routes=materials and materials.mapEdgePool
     return page~='mapPanel' or not routes or routes:ready()
 end
+local function nodeContentReady(page)
+    return page~='nodePanel' or not view or not view.nodeUI or view.nodeUI:presentationReady()
+end
 local function presentationReady(intent)
     if not mapEdgesReady(intent.page) then return false,nil,'map-edges:pending' end
+    if not nodeContentReady(intent.page) then return false,nil,'room-content:retiring' end
     local prepared,why,progress=preparedArtOwners(intent.page)
     if not prepared then return false,why,'component:'..tostring(progress) end
     local portraitsReady,portraitReason,portraitCursor=portraitReady(intent)
