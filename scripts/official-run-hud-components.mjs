@@ -126,6 +126,18 @@ export function mountOfficialResource(node,reference){
  if(node.text)node.text.content=content;
 }
 
+function inventoryPotionLayers(face){
+ // The management strip paints the bottle or its empty shadow. Its writer
+ // still resolves the named shells, but never paints their selected art or
+ // the suppressed battle rim, backing, and caption.
+ const dormantShells=['selectedShell','filledShell','fireShell'];
+ return parts(face).flatMap(layer=>{
+  if(dormantShells.includes(layer.name))return [{...layer,children:[]}];
+  if(layer.name==='emptyShell')return [{...layer,children:[child(layer,'dashes')]}];
+  return layer.name==='bottle'?[layer]:[];
+ });
+}
+
 export function mountOfficialPotionEntry(open,component,theme){
  const frame=theme.layout.nativeNode.topBar.potions;
  open.position=frame.slice(0,2);child(open,'hit').size=frame.slice(2);
@@ -137,9 +149,10 @@ export function mountOfficialPotionEntry(open,component,theme){
   for(const name of ['label','entryFace','officialButtonBacking']){
    const old=child(variant,name);if(old)old.visible=false;
   }
+  const layers=theme.qualityMaterials?inventoryPotionLayers(face):face.children;
   for(const slot of parts(variant).filter(part=>/^slot\d+$/.test(part.name))){
    slot.size=clone(face.size);slot.scale=clone(face.scale??[1,1]);
-   slot.children=clone(face.children);
+   slot.children=clone(layers);
   }
  }
 }
