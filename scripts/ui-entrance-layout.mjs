@@ -42,7 +42,7 @@ function selectionLayers(stage, theme, slots) {
 
 export function attachEntranceLayers(stage, theme, slots = 8) {
   shopLayers(child(stage, 'nodePanel'), theme);
-  const count = typeof slots === 'boolean' ? (slots ? 2 : 8) : Math.max(2, slots);
+  const count = slots === 1 ? 1 : typeof slots === 'boolean' ? (slots ? 2 : 8) : Math.max(2, slots);
   selectionLayers(stage, theme, count);
 }
 

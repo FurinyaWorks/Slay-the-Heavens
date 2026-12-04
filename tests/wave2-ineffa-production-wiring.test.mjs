@@ -67,7 +67,7 @@ function makeTempDir(t, prefix) {
   return dir;
 }
 
-test('native quality candidates keep two exact selection lanes and only released selection art', async t => {
+test('native quality candidates keep one exact selection lane per released role', async t => {
   const root = resolve('.artifacts', 'test-tmp');
   mkdirSync(root, { recursive: true });
   const work = mkdtempSync(join(root, 'selection-lanes-'));
@@ -82,13 +82,14 @@ test('native quality candidates keep two exact selection lanes and only released
   const count = node => 1 + children(node).reduce((total, nested) => total + count(nested), 0);
   for (const ineffaCharacter of [false, true]) {
     const options = { ...formal, ineffaCharacter };
+    const lanesForRoles = ineffaCharacter ? ['info1', 'info2'] : ['info1'];
     await assert.rejects(buildNativeCandidate({
       ...options, baseMap, output: join(work, String(ineffaCharacter)),
       createClient(workspace) {
         const layout = JSON.parse(readFileSync(join(workspace, 'generated', 'game-ui.json'), 'utf8'));
         const page = child(child(layout, 'stage'), 'characterPanel');
         const lanes = children(child(child(page, 'details'), 'infoMotion'));
-        assert.deepEqual(lanes.map(lane => lane.name), ['info1', 'info2']);
+        assert.deepEqual(lanes.map(lane => lane.name), lanesForRoles);
         assert.equal(Boolean(child(page, 'ineffaSelectionForeground')), ineffaCharacter);
 
         const experimental = join(work, 'experimental-' + ineffaCharacter);
@@ -97,8 +98,9 @@ test('native quality candidates keep two exact selection lanes and only released
         const oldPage = child(child(oldLayout, 'stage'), 'characterPanel');
         const oldLanes = child(child(oldPage, 'details'), 'infoMotion');
         assert.equal(children(oldLanes).length, 8);
-        assert.deepEqual(lanes, children(oldLanes).slice(0, 2));
-        oldLanes.children = oldLanes.children.slice(0, 2);
+        assert.deepEqual(lanes, children(oldLanes).slice(0, lanesForRoles.length));
+        assert.equal((8 - lanesForRoles.length) * count(lanes[0]), ineffaCharacter ? 672 : 784);
+        oldLanes.children = oldLanes.children.slice(0, lanesForRoles.length);
         assert.equal(count(oldPage) - count(page), ineffaCharacter ? 134 : 151);
         const hiddenButtons = ['character1', 'character2', 'character3', 'character4', 'element2', 'element4'];
         if (!ineffaCharacter) hiddenButtons.push('element3');
@@ -125,7 +127,6 @@ test('native quality candidates keep two exact selection lanes and only released
         const oldPortraits = child(child(oldPage, 'details'), 'portraits');
         oldPortraits.children = children(oldPortraits).filter(control => retainedPortraits.includes(control.name));
         assert.deepEqual(page, oldPage);
-        assert.equal(6 * count(lanes[0]), 672);
         throw stopBeforeMcp;
       },
     }), reason => reason === stopBeforeMcp);
