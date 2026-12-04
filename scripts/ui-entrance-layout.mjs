@@ -46,9 +46,23 @@ export function attachEntranceLayers(stage, theme, slots = 8) {
   selectionLayers(stage, theme, count);
 }
 
+function trimTransparentSelectionHit(box) {
+  const hit = child(box, 'hit');
+  // The official roster draws outside the preset. Keep the preset's native
+  // input surface and state targets while dropping obsolete hidden artwork.
+  for (const state of hit.children) {
+    // The portrait owner reads the bust size and can adapt its visibility.
+    state.children = state.children.filter(control => control.name === 'bust' || control.visible !== false ||
+      !['image', 'text'].includes(control.kind) || control.children?.length ||
+      control.raycastTarget === true || control.focusable === true);
+  }
+}
+
 export function trimReleaseSelection(stage, ineffaCharacter) {
   const panel = child(stage, 'characterPanel');
   const elements = child(panel, 'elements');
+  trimTransparentSelectionHit(child(panel, 'traveler'));
+  if (ineffaCharacter) trimTransparentSelectionHit(child(elements, 'element3'));
   const unavailable = new Set(['hutao', 'arlecchino', 'furina', 'raiden', 'silent', 'watcher']);
   const inactive = ['character1', 'character2', 'character3', 'character4'].map(name => child(panel, name));
   inactive.push(child(elements, 'element2'), child(elements, 'element4'));
