@@ -68,6 +68,7 @@ jobs:
             data
             config
             tools
+            art/cards/traveler-geo-transparent
             art/characters/traveler-geo/portraits
             art/lowpoly-select
             art/performance

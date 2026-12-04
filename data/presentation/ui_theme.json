@@ -57,11 +57,29 @@
     },
     "stsCardReference": {
       "typography":{"title":14,"cost":18,"type":8,"body":12},
-      "character": {"outer":"#5B472A","bevel":"#B99A59","light":"#E6CC8B","shade":"#806537","body":"#423B30"},
+      "character": {"outer":"#594537","bevel":"#A18150","light":"#F5E2B9","shade":"#806345","body":"#3B2E26"},
       "rarity": {"common":{"frame":"#959595","frameHighlight":"#BABABA","frameShadow":"#777777","frameSeam":"#3E3E3E","plaque":"#CECECE","plaqueHighlight":"#D4D4D4","banner":"#9E9E9E","bannerFold":"#848484","bannerHighlight":"#A8A8A8","ink":"#F4F1E8"}},
-      "cost": {"rim":"#5D4724","light":"#E9D698","ink":"#FFF5DE"},
+      "cost": {"rim":"#4E371D","light":"#E4BB68","ink":"#FFF5DE"},
+      "classProfiles": {
+        "ineffa": {
+          "body": {"outer":"#304A60","bevel":"#9BB6C9","light":"#DCEBF3","shade":"#46647B","body":"#1E2C3A"},
+          "cost": {"rim":"#172735","face":"#DCEBF3","light":"#3EB8DA"},
+          "artWells": {"attack":"#162638","skill":"#152435","power":"#182438"}
+        },
+        "colorless": {
+          "body": {"outer":"#484B50","bevel":"#8E9299","light":"#C8CCD2","shade":"#64686F","body":"#2A2C30"},
+          "cost": {"rim":"#25272B","face":"#8A8E96","light":"#B8BCC4"},
+          "artWells": {"attack":"#232529","skill":"#212327","power":"#25262B"}
+        },
+        "status": {
+          "cost": {"rim":"#363636","face":"#7A7A7A","light":"#A3A3A3"}
+        },
+        "curse": {
+          "cost": {"rim":"#150215","face":"#4A324F","light":"#6D4F75"}
+        }
+      },
       "text": {"body":"#F2EADB","type":"#373734","outline":"#282722"},
-      "portrait":"#31392C",
+      "portrait":"#2E241D",
       "portraitInk":"#E8E3D6"
     },
     "neowChoice": {
@@ -179,7 +197,7 @@
     "battleCostRingOpacity": 0.3,
     "battleRibbonTilt": 3.5,
     "battleRibbonFill": 0.514,
-    "battleArtWells": {"attack":"#551C24","skill":"#1A3042","power":"#252536"},
+    "battleArtWells": {"attack":"#34241C","skill":"#2B221B","power":"#2F251D"},
     "rewardRows": {
       "reference": {"url":"https://interfaceingame.com/screenshots/slay-the-spire-rewards/","canvas":[1920,1080],"sha256":"24a5f5f4bdd35781811569fd94236e6fa05820d4ebd028b3aa90fb24e938b8c7"},
       "rowSize":[296,56], "rowStep":67, "rowOrigin":[0,82], "titleY":192, "subtitleY":144,

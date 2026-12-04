@@ -10,6 +10,8 @@ import { api, approvedRequest, buildOnlyRequest, candidateTarget, encoderSha256,
 import { fileRecord } from '../scripts/evidence-files.mjs';
 import { hostedCandidatePath, verifiedPayloadInputs } from '../scripts/hosted-gil-receipt.mjs';
 import { downloadLegacyGilArchive, legacyGilArchive, supportsPublishedGilSeed } from '../scripts/runtime-baseline/published-baseline.mjs';
+import { transparentCardIconsProfile } from '../scripts/art/transparent-card-icons.mjs';
+import { qualityNames } from '../scripts/card-quality-templates.mjs';
 
 const sourceSha = '1'.repeat(40);
 const baseSha256 = '2'.repeat(64);
@@ -34,8 +36,8 @@ test('only the unified workflow builds, audits and publishes a gated release dow
   const sourceCheckout = workflow.slice(workflow.indexOf('          path: source\n'), workflow.indexOf('          path: miliastra-mcp\n'));
   const sparse = sourceCheckout.match(/^          sparse-checkout: \|\n((?: {12}\S+\n)+)/m)?.[1];
   assert.deepEqual(sparse?.trim().split('\n').map(path => path.trim()), [
-    '.github/workflows', 'scripts', 'src/lua', 'data', 'config', 'tools', 'art/characters/traveler-geo/portraits',
-    'art/lowpoly-select', 'art/performance', 'experiments/lumine-native-fit/fit-hybrid-final',
+    '.github/workflows', 'scripts', 'src/lua', 'data', 'config', 'tools', 'art/cards/traveler-geo-transparent',
+    'art/characters/traveler-geo/portraits', 'art/lowpoly-select', 'art/performance', 'experiments/lumine-native-fit/fit-hybrid-final',
   ]);
   const audit = workflow.slice(workflow.indexOf('- name: Audit the final GIL'), workflow.indexOf('- uses: actions/upload-artifact'));
   for (const [name, expression] of Object.entries({
@@ -323,11 +325,15 @@ test('verify the downloaded archive against the audited upload and the exact fil
 test('bind the exact full and final audio receipts, final bytes and production profile', () => {
   const fullGil = { bytes: 6, sha256: '4'.repeat(64) };
   const finalGil = { bytes: 9, sha256: '5'.repeat(64) };
+  const templateIndices = Object.fromEntries(qualityNames.map((name, i) => [name, 1470123480 + i]));
   const full = { sourceCommit: sourceSha, sourceDirty: false, liveWriteEnabled: false,
     buildId: '11111111-1111-4111-a111-111111111111', payloadDigest: '6'.repeat(64),
     moduleDigests: { abyss_bgm: '7'.repeat(64) }, release: { workKey }, candidate: fullGil,
     baseMap: { sha256: baseSha256 }, statuses: { staticCheck: 'pass' },
     officialAssetsProfile: 'official-assets-battle-v3', uiProfile: { nativePageLifecycle: true },
+    artFeatures: { flags: { cards: true } },
+    readyCardArt: { enabled: true, renderProfile: transparentCardIconsProfile, assetCount: 75 },
+    cardQuality: { templateIndices },
     nativeMonsterArt: { assetCount: 42, bindingCount: 42 },
     toolchainIdentity: { sourceSha256: encoderSha256 },
   };
@@ -340,6 +346,9 @@ test('bind the exact full and final audio receipts, final bytes and production p
   const claimed = { full, audio, fullReceipt, fullGil, finalGil, baseSha256, sourceSha, workKey };
   assert.doesNotThrow(() => verifyReceipts(claimed));
   for (const change of [{ sourceDirty: true }, { sourceCommit: '8'.repeat(40) }, { toolchainIdentity: { sourceSha256: '0'.repeat(64) } },
+    { uiProfile: { nativePageLifecycle: true, ineffaCharacter: true } },
+    { artFeatures: { flags: { cards: false } } }, { readyCardArt: { enabled: true, renderProfile: transparentCardIconsProfile, assetCount: 74 } },
+    { cardQuality: undefined },
     { sha256: fullGil.sha256 }, { baseAfter: finalGil.sha256 }, { compiled: { written: [] } }, { checked: { ok: false, errors: 1 } },
     { moduleDigests: {} }, { sourceReceipt: { ...audio.sourceReceipt, bytes: 0 } }]) {
     assert.throws(() => verifyReceipts({ ...claimed, audio: { ...audio, ...change } }));

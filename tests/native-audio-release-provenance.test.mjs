@@ -50,17 +50,22 @@ function fixture(t, mutate = () => {}, {refined=false, mutateFull=()=>{}}={}) {
     const actors=monster?monsterActorTiers(monster):null;
     const tiers=actors?Object.fromEntries(actors.templates.slice(1).map((t,i)=>[t.name,{...monsterActorInventory(t),templateIndex:1470123462+i}])):null;
     const templateIndexByDefinition=actors?Object.fromEntries(Object.entries(actors.templateByDefinition).map(([id,name])=>[id,tiers[name].templateIndex])):null;
+    const portraitFlags = options.officialAssets ? { ...options.artFeatures, cards: false } : options.artFeatures;
     full = { mapPath, receiptPath, artFeatures:artFeatureReceipt(options.artFeatures), buildId: '7cf6f22e-2f12-44bb-9f01-aad514071a5f', candidate: fileRecord(mapPath), ...gitSourceIdentity(root),
-      payloadDigest: payloadDigest(sourceInputs(root,{artFeatures:options.artFeatures,nativeCardArt:options.nativeCardArt,readyCardArt:options.readyCardArt,refinedReleaseMonsterArt:options.refinedReleaseMonsterArt})),
+      payloadDigest: payloadDigest(sourceInputs(root,{artFeatures:options.artFeatures,nativeCardArt:options.nativeCardArt,readyCardArt:options.readyCardArt,officialAssets:options.officialAssets,refinedReleaseMonsterArt:options.refinedReleaseMonsterArt})),
       ...(options.officialAssets?{officialAssetsProfile:monster?refinedReleaseOfficialAssetsProfile:officialAssetsProfile,uiProfile:uiProfileReceipt(options.nativePageLifecycle)}:{}),
       ...(monster?{refinedReleaseMonsterArt:true,nativeMonsterArt:monsterReceipt}:{}),
       ...(options.qualityMaterials ? {cardQuality: {templateIndices: {...qualityTemplateIndices}}} : {}),
       deckBrowser:{templateIndex:1470123470,maxFaces:10,parts:deckBrowserParts.map((part,i)=>({...part,templateIndex:1470123471+i}))},
       monsterActors:{...monsterActorInventory(monsterActorTemplate(null)),templateIndex:1470123460,containerTemplateIndex:1470123458,powerTemplateIndex:1470123461,...(actors?{tiers,templateIndexByDefinition}:{})},
       ...(options.artFeatures.menuBackground?{officialBackground: {templateIndex:1470123456,peakDynamicControls:13201,inputs:[{sha256:'c'.repeat(64)}]}}:{}),
-      ...(options.artFeatures.selectionAvatar||options.artFeatures.battlePortrait||options.artFeatures.cards||options.artFeatures.menuBackground?{officialPortraits: {...portraitInventory(options.artFeatures,{officialAssets:options.officialAssets}),imageTemplateIndex:1470123457,containerTemplateIndex:1470123458,
-        ...(options.officialAssets?{selectionHalfImageTemplateIndex:1470123459}:{}),inputs:portraitSourceInputs(options.artFeatures).map(path=>({path,sha256:'d'.repeat(64),bytes:1}))}}:{}),
-      ...(options.artFeatures.cards?{readyCardArt: {enabled:true,assetCount:75,imageTemplateIndex:1470123457,containerTemplateIndex:1470123458}}:{}),
+      ...(portraitFlags.selectionAvatar||portraitFlags.battlePortrait||portraitFlags.cards||portraitFlags.menuBackground?{officialPortraits: {...portraitInventory(portraitFlags,{officialAssets:options.officialAssets}),imageTemplateIndex:1470123457,containerTemplateIndex:1470123458,
+        ...(options.officialAssets?{selectionHalfImageTemplateIndex:1470123459}:{}),inputs:portraitSourceInputs(portraitFlags).map(path=>({path,sha256:'d'.repeat(64),bytes:1}))}}:{}),
+      ...(options.artFeatures.cards?{readyCardArt: options.officialAssets
+        ? {enabled:true,renderProfile:'transparent-icons-120x82-v1',canvas:[120,82],transparentForeground:true,assetCount:75,
+            imageTemplateIndex:1470123457,containerTemplateIndex:1470123458,halfImageTemplateIndex:1470123459,
+            inputs:[{path:'art/cards/traveler-geo-transparent/native-icons-120x82.json',sha256:'e'.repeat(64),bytes:1}]}
+        : {enabled:true,assetCount:75,imageTemplateIndex:1470123457,containerTemplateIndex:1470123458}}:{}),
       release: { version: 'v0.1.1', workKey: options.workKey,
         ...(options.releaseCandidate ? { notesSha256: 'b'.repeat(64) } : {}) } };
     const savedReceipt = mutateFull(full) ?? full;
@@ -136,17 +141,19 @@ test('an occupied explicit audio output is rejected before another full build', 
   assert.deepEqual(readFileSync(first.receiptPath), firstReceipt);
   assert.deepEqual(fileRecord(first.mapPath), first.candidate);
 });
-test('normal build CLI keeps deferred cards off and preserves independent art, legacy parsing and release options', async t => {
+test('normal build CLI enables formal v3 cards and quality materials by default and preserves independent art, opt-outs, legacy parsing and release options', async t => {
   const ordinary = nativeAudioBuildArgs(['base.gil']);
   assert.deepEqual(ordinary.paths, ['base.gil']);
   assert.equal(ordinary.options.nativeCardArt,undefined);
   assert.notEqual(ordinary.options.readyCardArt,false);
-  assert.deepEqual(ordinary.options.artFeatures,refinedReleaseOfficialAssetFlags);
+  assert.deepEqual(ordinary.options.artFeatures,{...refinedReleaseOfficialAssetFlags,cards:true});
   assert.equal(ordinary.options.refinedReleaseMonsterArt,true);
   assert.equal(ordinary.options.officialAssets,true);
   assert.equal(ordinary.options.nativePageLifecycle,true);
+  assert.equal(ordinary.options.qualityMaterials,true);
   const legacyUi=nativeAudioBuildArgs(['base.gil','--art-version=legacy']);
   assert.equal(legacyUi.options.officialAssets,undefined);
+  assert.equal(legacyUi.options.qualityMaterials,undefined);
   assert.equal(legacyUi.options.artFeatures.menuBackground,true);
   assert.throws(()=>nativeAudioBuildArgs(['base.gil','--art-version=legacy','--official-assets']),/Conflicting UI profile/);
   const disabled = nativeAudioBuildArgs(['base.gil', '--art-version=legacy', '--native-card-art-count=0']);
@@ -157,6 +164,7 @@ test('normal build CLI keeps deferred cards off and preserves independent art, l
   assert.equal(f.observed.readyCardArt,false);
   const noReady=nativeAudioBuildArgs(['base.gil','--no-ready-card-art']);
   assert.equal(noReady.options.readyCardArt,false);
+  assert.equal(noReady.options.artFeatures.cards,false);
   assert.equal(noReady.options.officialAssets,true);
   await f.run(noReady.options);assert.equal(f.observed.readyCardArt,false);
   for(const count of [1,5,10]) {
@@ -245,10 +253,11 @@ for (const [name, mutate] of [
   assert.equal('sourceReceipt' in receipt, false, 'failed packaging must not claim full-source provenance');
 });
 
-test('explicit card quality reaches the full build (including release candidates) and survives the audio receipt', async t => {
+test('formal card quality enables by default (with explicit opt-out) and survives the audio receipt', async t => {
   const args=['base.gil','--refined-release-monsters'];
   for(const parse of [nativeAudioBuildArgs,nativeCandidateBuildArgs]){
-    assert.equal(parse(args).options.qualityMaterials,undefined);
+    assert.equal(parse(args).options.qualityMaterials,true);
+    assert.equal(parse([...args,'--no-quality-materials']).options.qualityMaterials,undefined);
     assert.equal(parse([...args,'--quality-materials']).options.qualityMaterials,true);
     const releaseParsed=parse([...args,'--quality-materials','--release-candidate']);
     assert.equal(releaseParsed.options.qualityMaterials,true);
@@ -257,13 +266,13 @@ test('explicit card quality reaches the full build (including release candidates
       /require official assets, native page lifecycle and refined release monster art/);
   }
   const baseline=fixture(t,undefined,{refined:true});
-  const ordinary=await baseline.run(nativeAudioBuildArgs(args).options);
+  const ordinary=await baseline.run(nativeAudioBuildArgs([...args,'--no-quality-materials']).options);
   assert.equal(baseline.observed.qualityMaterials,undefined);
   assert.equal(ordinary.cardQuality,undefined);
   assert.equal(baseline.audioCalls, 1);
 
   const enabled=fixture(t,undefined,{refined:true});
-  const result=await enabled.run(nativeAudioBuildArgs([...args,'--quality-materials']).options);
+  const result=await enabled.run(nativeAudioBuildArgs(args).options);
   assert.equal(enabled.observed.qualityMaterials,true);
   assert.equal(enabled.audioCalls, 1);
   assert.deepEqual(JSON.parse(readFileSync(result.receiptPath)).cardQuality,enabled.full.cardQuality);
