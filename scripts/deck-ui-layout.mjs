@@ -15,6 +15,13 @@ export const deckBrowserParts = [
 ];
 const atPath = (root,path) => path.reduce((parent,name)=>parent.children.find(child=>child.name===name),root);
 
+export function removeLegacyDeckSort(layout) {
+  const deck = atPath({children: layout.controls}, ['stage', 'deckPanel']);
+  const legacy = new Set(['browseTitle', 'sortoriginal', 'sorttype', 'sortcost']);
+  // Read-only official browsing uses deckSort. The choice shell cannot sort.
+  deck.children = deck.children.filter(control => !legacy.has(control.name));
+}
+
 export function deckBrowserBindingSource(templateIndex = 0, parts = []) {
   return `-- Candidate-local read-only browser template bindings.
 return ${toLua({templateIndex,parts})}

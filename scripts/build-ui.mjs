@@ -24,7 +24,7 @@ import { gameLayout } from './game-ui-layout.mjs';
 import { withViewport, anchorBattlePeriphery } from './viewport-layout.mjs';
 import { buildUiTheme } from './build-ui-theme.mjs';
 import { buildMapUI } from './map-ui-layout.mjs';
-import { deckCardTemplate, battlePileCardTemplate, plainBrowserCardTemplate, deckBrowserBindingModule, deckBrowserBindingSource, deckBrowserParts, splitDeckBrowserCard } from './deck-ui-layout.mjs';
+import { deckCardTemplate, battlePileCardTemplate, plainBrowserCardTemplate, deckBrowserBindingModule, deckBrowserBindingSource, deckBrowserParts, splitDeckBrowserCard, removeLegacyDeckSort } from './deck-ui-layout.mjs';
 import { contentFiles } from './validate-data.mjs';
 import { loadReleaseNotes, releaseInputPaths, releaseBuildArgs } from './release-notes.mjs';
 import { nativeCardArtArgs, prepareNativeCardArt, attachNativeCardArt, bindNativeArtPresentation, nativeArtReceipt } from './card-art-samples.mjs';
@@ -240,6 +240,7 @@ export function buildUI(outputDirectory = 'build/lua', python = process.env.ABYS
   const browser=templates.find(t=>t.name==='AbyssBattlePileCard');
   let browserVariants;
   if(qualityMaterials){
+    removeLegacyDeckSort(layout);
     templates.push(...prepareCardQuality(layout,theme));
     prepareNodeCardMaterials(layout,templates);
     prepareNodeRoomScenery(layout,templates);
