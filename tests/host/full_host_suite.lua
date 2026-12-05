@@ -1,0 +1,1005 @@
+-- Full-Product Paired Host Gate Suite for Project Reborn.
+-- Executes the ENTIRE implemented product flow against REAL compiled content/
+-- (ui_spec, data_art, data_cards, data_enemies, data_relics, data_potions,
+-- data_events, data_rules) on BOTH default (ineffa=false) and dual (ineffa=true) builds:
+--   Cold boot -> Title -> CharSelect (Lumine & Ineffa 1,121-fg deferred-destroy unload) ->
+--   Act 1 Map -> High-Pressure 10-Card 3-Enemy Combat (Tiers A/B/C, combat-turn, idle-300,
+--   live A->B->C->A + alloc-fail rollback) -> Combat Rewards -> Shop -> Campfire (Rest & Smith) ->
+--   Event -> Treasure Chest -> Deck Browser (sort/filter/upgrade preview/zero retention) ->
+--   Relic Gallery (zero retention) -> Pause & Settings (Tier/BGM/SFX/mute/zero Title mount) ->
+--   Act 1 -> Act 2 -> Act 3 transitions -> BGM track changes ->
+--   Conditional Save (saveEnabled=false immediate settle + pcall retry;
+--   saveEnabled=true async ack + failure + timeout recovery) -> Re-enter -> Full OnDestroy().
+-- Invoked by reborn/tools/run-full-host-gate.mjs in an isolated Lua 5.3 state per build variant.
+
+local function nowMs()
+    if type(_G.REBORN_NOW_MS) == "function" then
+        return _G.REBORN_NOW_MS()
+    end
+    return os.clock() * 1000
+end
+
+local function jsonEscape(s)
+    return (tostring(s):gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", "\\n"):gsub("\r", "\\r"):gsub("\t", "\\t"))
+end
+
+local function toJson(v)
+    local t = type(v)
+    if v == nil then
+        return "null"
+    elseif t == "boolean" then
+        return v and "true" or "false"
+    elseif t == "number" then
+        if v ~= v or v == math.huge or v == -math.huge then
+            return "null"
+        end
+        return tostring(v)
+    elseif t == "string" then
+        return '"' .. jsonEscape(v) .. '"'
+    elseif t == "table" then
+        local isArr = true
+        local maxIdx = 0
+        local count = 0
+        for k in pairs(v) do
+            count = count + 1
+            if type(k) ~= "number" or k < 1 or k ~= math.floor(k) then
+                isArr = false
+                break
+            end
+            if k > maxIdx then maxIdx = k end
+        end
+        if isArr and count > 0 and maxIdx == count then
+            local parts = {}
+            for i = 1, maxIdx do
+                parts[i] = toJson(v[i])
+            end
+            return "[" .. table.concat(parts, ",") .. "]"
+        elseif isArr and count == 0 then
+            return "{}"
+        else
+            local keys = {}
+            for k in pairs(v) do
+                keys[#keys + 1] = tostring(k)
+            end
+            table.sort(keys)
+            local parts = {}
+            for i = 1, #keys do
+                local k = keys[i]
+                local val = v[k]
+                if val == nil then val = v[tonumber(k)] end
+                parts[i] = '"' .. jsonEscape(k) .. '":' .. toJson(val)
+            end
+            return "{" .. table.concat(parts, ",") .. "}"
+        end
+    end
+    return "null"
+end
+
+local function countMapKeys(tbl)
+    local n = 0
+    if type(tbl) == "table" then
+        for _ in pairs(tbl) do
+            n = n + 1
+        end
+    end
+    return n
+end
+
+local VARIANT = _G.REBORN_VARIANT or "default"
+local EXPECT_INEFFA = _G.REBORN_EXPECT_INEFFA == true
+
+-- Load MockHost and compiled content modules first, then install require hook BEFORE requiring Entry
+-- so cold-boot requireCalls and moduleLoads are honestly measured!
+local MockHost = require("platform.mock_host")
+local DataArt = require("content.data_art")
+local DataCards = require("content.data_cards")
+local DataEnemies = require("content.data_enemies")
+local DataRelics = require("content.data_relics")
+local DataPotions = require("content.data_potions")
+local DataEvents = require("content.data_events")
+local DataRules = require("content.data_rules")
+local UiSpec = require("content.ui_spec")
+
+local assertions = {}
+local function check(name, cond, detail)
+    assertions[#assertions + 1] = {
+        name = name,
+        ok = cond == true,
+        detail = detail or "",
+    }
+    if not cond then
+        error("ASSERTION FAILED [" .. name .. "]: " .. tostring(detail or ""), 0)
+    end
+end
+
+-- =========================================================================
+-- 0. Compiled Pure-JSON SSOT Content & Art Invariants
+-- =========================================================================
+check("compiled_feature_flag", (DataRules.features.ineffaCharacter == true) == EXPECT_INEFFA,
+    "expected ineffaCharacter=" .. tostring(EXPECT_INEFFA) .. ", got " .. tostring(DataRules.features.ineffaCharacter))
+check("content_cards_count", countMapKeys(DataCards.byId) == (EXPECT_INEFFA and 207 or 132),
+    "cards=" .. tostring(countMapKeys(DataCards.byId)))
+check("content_enemies_count", countMapKeys(DataEnemies.byId) == 60,
+    "enemies=" .. tostring(countMapKeys(DataEnemies.byId)))
+check("content_encounters_count", countMapKeys(DataEnemies.encounters) == 55,
+    "encounters=" .. tostring(countMapKeys(DataEnemies.encounters)))
+check("content_relics_count", countMapKeys(DataRelics.byId) == (EXPECT_INEFFA and 159 or 150),
+    "relics=" .. tostring(countMapKeys(DataRelics.byId)))
+check("content_potions_count", countMapKeys(DataPotions.byId) == (EXPECT_INEFFA and 36 or 33),
+    "potions=" .. tostring(countMapKeys(DataPotions.byId)))
+check("content_events_count", countMapKeys(DataEvents.byId) == 49,
+    "events=" .. tostring(countMapKeys(DataEvents.byId)))
+check("content_achievements_count", #DataRules.achievements == (EXPECT_INEFFA and 19 or 16),
+    "achievements=" .. tostring(#DataRules.achievements))
+check("content_statuses_count", #DataRules.statuses == (EXPECT_INEFFA and 83 or 68),
+    "statuses=" .. tostring(#DataRules.statuses))
+
+check("art_lumine_battle_464", DataArt.lumine.battle133.count == 464, "got " .. tostring(DataArt.lumine.battle133.count))
+check("art_lumine_select_1600", DataArt.lumine.selection.count == 1600, "got " .. tostring(DataArt.lumine.selection.count))
+check("art_lumine_slot_457", DataArt.lumine.slot.count == 457, "got " .. tostring(DataArt.lumine.slot.count))
+check("art_chapter_scene_250", DataArt.chapterBattleScene.slotCount == 250, "got " .. tostring(DataArt.chapterBattleScene.slotCount))
+check("art_title_bg_1039", DataArt.titleArt.background.count == 1039, "got " .. tostring(DataArt.titleArt.background.count))
+check("art_title_logo_657", DataArt.titleArt.logo.count == 657, "got " .. tostring(DataArt.titleArt.logo.count))
+check("art_monsters_42_max_115", DataArt.summary.monsterCount == 42 and DataArt.summary.monsterMaxPrimitives == 115,
+    "count=" .. tostring(DataArt.summary.monsterCount) .. " max=" .. tostring(DataArt.summary.monsterMaxPrimitives))
+check("art_traveler_cards_75", DataArt.cardIcons.traveler.cardCount == 75, "got " .. tostring(DataArt.cardIcons.traveler.cardCount))
+if EXPECT_INEFFA then
+    check("art_ineffa_battle_499", DataArt.ineffa and DataArt.ineffa.battle133.count == 499, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.battle133.count))
+    check("art_ineffa_select_1121", DataArt.ineffa and DataArt.ineffa.selection.count == 1121, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.selection.count))
+    check("art_ineffa_slot_84", DataArt.ineffa and DataArt.ineffa.slot.count == 84, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.slot.count))
+    check("art_defect_cards_75", DataArt.cardIcons.defect and DataArt.cardIcons.defect.cardCount == 75, "got " .. tostring(DataArt.cardIcons.defect and DataArt.cardIcons.defect.cardCount))
+else
+    check("art_ineffa_excluded", DataArt.ineffa == nil and DataArt.cardIcons.defect == nil, "ineffa art must be excluded in default build")
+end
+
+local host = MockHost.new({ uiSpec = UiSpec })
+host:installRequireHook()
+
+-- =========================================================================
+-- 1. Cold Boot -> Title Screen
+-- =========================================================================
+local t0 = nowMs()
+host:setPhaseLabel("cold_boot_title")
+local Entry = require("platform.entry")
+local ctrl, session = Entry.start({
+    env = host.env,
+    seed = "1",
+    ascension = 0,
+    qualityTier = "A",
+})
+local bootWallMs = nowMs() - t0
+local rm = Entry.getResourceMgr()
+local bootRow = host:mark("cold_boot_title")
+
+check("title_static_S_10", host.S == 10, "S=" .. tostring(host.S))
+check("title_templates_T", host.T == (EXPECT_INEFFA and 637 or 630), "T=" .. tostring(host.T))
+check("title_D_eq_S_plus_T", host.D == host.S + host.T, "D=" .. tostring(host.D))
+check("title_bg_mounted_1039", rm:getSlot("TitleBackground") and rm:getSlot("TitleBackground").primitiveCount == 1039, "TitleBackground prims")
+check("title_logo_mounted_657", rm:getSlot("TitleLogo") and rm:getSlot("TitleLogo").primitiveCount == 657, "TitleLogo prims")
+check("title_bgm_map_10040", host.currentBgm == 10040, "bgm=" .. tostring(host.currentBgm))
+
+local metrics = {
+    variant = VARIANT,
+    ineffaEnabled = EXPECT_INEFFA,
+    definition = {
+        S = host.S,
+        T = host.T,
+        D = host.D,
+        templateCount = UiSpec.stats.templateCount,
+    },
+    coldBootTitle = {
+        S = host.S,
+        T = host.T,
+        D = host.D,
+        live = bootRow.endingLive,
+        peak = bootRow.peak,
+        nativeCalls = bootRow.nativeCalls,
+        propertyWrites = bootRow.propertyWrites,
+        requireCalls = bootRow.requireCalls,
+        moduleLoads = bootRow.moduleLoads,
+        wallMs = math.floor(bootWallMs * 100 + 0.5) / 100,
+    },
+    pages = {},
+    highPressure = {},
+    benchmarks = {},
+    rooms = {},
+    overlays = {},
+    actsAndBgm = {},
+    lifecycle = {},
+}
+
+-- =========================================================================
+-- 2. CharSelect (Lumine & Ineffa 1,121-fg + Deferred-Destroy Unload Proof)
+-- =========================================================================
+local tCs = nowMs()
+host:setPhaseLabel("char_select_geo")
+assert(ctrl:dispatch("openCharSelect", {}))
+local csGeoRow = host:mark("char_select_geo")
+check("char_select_title_unloaded", rm:owned("TitleBackground") == 0 and rm:owned("TitleLogo") == 0 and rm:owned("PageMenu") == 0,
+    "Title art must be destroyed on leaving PageMenu")
+check("char_select_lumine_1600", rm:getSlot("CharSelectPortrait") and rm:getSlot("CharSelectPortrait").primitiveCount == 1600,
+    "Lumine select fg must be 1600 prims")
+check("char_select_lumine_slot_457", rm:getSlot("CharSlotLumine") and rm:getSlot("CharSlotLumine").primitiveCount == 457,
+    "Lumine slot must be 457 prims")
+metrics.pages.charSelectGeo = {
+    live = csGeoRow.endingLive,
+    peak = csGeoRow.peak,
+    nativeCalls = csGeoRow.nativeCalls,
+    propertyWrites = csGeoRow.propertyWrites,
+    requireCalls = csGeoRow.requireCalls,
+    wallMs = math.floor((nowMs() - tCs) * 100 + 0.5) / 100,
+}
+
+if EXPECT_INEFFA then
+    local tIn = nowMs()
+    local okSel, errSel = ctrl:dispatch("selectCharacter", { characterId = "ineffa" })
+    check("char_select_ineffa_allowed", okSel == true, tostring(errSel))
+    check("char_select_ineffa_1121", rm:getSlot("CharSelectPortrait") and rm:getSlot("CharSelectPortrait").primitiveCount == 1121,
+        "Ineffa select fg must be 1121 prims")
+    check("char_select_ineffa_slot_84", rm:getSlot("CharSlotIneffa") and rm:getSlot("CharSlotIneffa").primitiveCount == 84,
+        "Ineffa slot must be 84 prims")
+    local csIneffaRow = host:mark("char_select_ineffa")
+    metrics.pages.charSelectIneffa = {
+        live = csIneffaRow.endingLive,
+        peak = csIneffaRow.peak,
+        nativeCalls = csIneffaRow.nativeCalls,
+        propertyWrites = csIneffaRow.propertyWrites,
+        requireCalls = csIneffaRow.requireCalls,
+        wallMs = math.floor((nowMs() - tIn) * 100 + 0.5) / 100,
+    }
+    assert(ctrl:dispatch("selectCharacter", { characterId = "geo_traveler" }))
+    check("char_select_switch_back_geo", rm:getSlot("CharSelectPortrait").primitiveCount == 1600, "back to Lumine 1600")
+    assert(ctrl:dispatch("selectCharacter", { characterId = "ineffa" }))
+    check("char_select_switch_back_ineffa", rm:getSlot("CharSelectPortrait").primitiveCount == 1121, "back to Ineffa 1121")
+    host:mark("char_select_roundtrip")
+else
+    local okSel, errSel = ctrl:dispatch("selectCharacter", { characterId = "ineffa" })
+    check("char_select_ineffa_rejected_when_disabled", okSel == false and errSel == "character_flag_disabled",
+        "got ok=" .. tostring(okSel) .. " err=" .. tostring(errSel))
+    check("char_select_no_ineffa_slot", rm:owned("CharSlotIneffa") == 0, "Ineffa slot must not exist in default build")
+    metrics.pages.charSelectIneffa = { rejected = true, reason = errSel }
+end
+
+-- Enter battle directly from PageCharSelect with deferred native destroy retries!
+local retriesBefore = host.counts.confirmDestroyRetries
+host:injectDestroyDeferral(6)
+local okEnter, errEnter = ctrl:dispatch("startRun", {
+    characterId = EXPECT_INEFFA and "ineffa" or "geo_traveler",
+    seed = "1",
+    ascension = 0,
+    potions = { "fire_potion", "block_potion", "energy_potion" },
+    enterBattle = {
+        encounterId = "elite_sentries",
+        tier = "elite",
+        act = 1,
+    },
+})
+check("deferred_battle_enter_started", okEnter == true, tostring(errEnter))
+check("deferred_blocks_battle_mount_while_char_select_alive",
+    rm:hasPendingTransition() and rm:owned("char_select") > 0 and rm:owned("PageBattle") == 0,
+    "char_select=" .. tostring(rm:owned("char_select")) .. " PageBattle=" .. tostring(rm:owned("PageBattle")))
+
+local ticks = 0
+local charSelectZeroBeforeBattle = false
+while rm:hasPendingTransition() and ticks < 20 do
+    ticks = ticks + 1
+    Entry.update(0.25)
+    if rm:owned("char_select") == 0 and rm:owned("PageBattle") > 0 then
+        charSelectZeroBeforeBattle = true
+    end
+end
+local deferRow = host:mark("char_select_to_battle_deferred")
+local retriesDelta = host.counts.confirmDestroyRetries - retriesBefore
+check("confirm_destroy_retries_gt_0", retriesDelta > 0, "retries=" .. tostring(retriesDelta))
+check("char_select_owned_0_before_battle", charSelectZeroBeforeBattle and rm:owned("char_select") == 0 and rm:get("PageBattle") ~= nil and rm:owned("PageBattle") > 0,
+    "char_select=" .. tostring(rm:owned("char_select")) .. " PageBattle=" .. tostring(rm:owned("PageBattle")))
+check("deferred_elite_bgm_10071", host.currentBgm == 10071, "bgm=" .. tostring(host.currentBgm))
+metrics.lifecycle.deferredCharSelectUnload = {
+    confirmDestroyRetries = retriesDelta,
+    ticks = ticks,
+    charSelectOwnedAfter = rm:owned("char_select"),
+    pageBattleOwnedAfter = rm:owned("PageBattle"),
+    peak = deferRow.peak,
+    live = deferRow.endingLive,
+}
+
+-- =========================================================================
+-- 3. High-Pressure 10-Card 3-Enemy Combat (Tiers A/B/C, Live A->B->C->A,
+--    Alloc-Fail Rollback)
+-- =========================================================================
+local function runHighPressureScenario(label, charId, enemiesSpec, actNum)
+    local extraCards = charId == "ineffa"
+        and { "cold_snap", "ball_lightning", "coolheaded", "darkness", "leap", "sweeping_beam" }
+        or { "cleave", "iron_wave", "pommel_strike", "shrug_it_off", "anger", "impervious" }
+    local potions = { "fire_potion", "block_potion", "energy_potion" }
+
+    assert(ctrl:dispatch("returnToMenu", {}))
+    assert(ctrl:dispatch("setQualityTier", { tier = "A" }))
+    assert(ctrl:dispatch("startRun", {
+        characterId = charId,
+        seed = "42",
+        ascension = 0,
+        potions = potions,
+        extraCards = extraCards,
+    }))
+    host:mark("hp_setup_" .. label)
+
+    assert(ctrl:dispatch("startBattle", {
+        enemies = enemiesSpec,
+        act = actNum or 1,
+        drawTo = 10,
+        playerStatuses = { strength = 3, dexterity = 2, metallicize = 4, vulnerable = 2 },
+        enemyStatuses = {
+            [1] = { vulnerable = 2, weak = 1 },
+            [2] = { vulnerable = 2, weak = 1 },
+            [3] = { vulnerable = 2, weak = 1 },
+        },
+    }))
+    check("hp_10_cards_" .. label, #session.battle.hand == 10, "hand=" .. tostring(#session.battle.hand))
+    check("hp_3_enemies_" .. label, #session.battle.enemies == 3, "enemies=" .. tostring(#session.battle.enemies))
+    check("hp_scene_250_" .. label, rm:getSlot("BattleChapterScene").primitiveCount == 250, "scene=250")
+    local expectedHeroPrims = charId == "ineffa" and 499 or 464
+    check("hp_hero_prims_" .. label, rm:getSlot("BattleHeroPortrait").primitiveCount == expectedHeroPrims,
+        "heroPrims=" .. tostring(rm:getSlot("BattleHeroPortrait").primitiveCount))
+
+    session:pushVfxCue("impact", "enemy_1", 12, 0.25)
+    session:pushVfxCue("aoe", "enemy_2", 8, 0.25)
+    session:pushVfxCue("shard", "hero", 5, 0.25)
+    session:pushVfxCue("number", "enemy_1", 12, 0.25)
+    ctrl:sync()
+    local tierAWithVfxLive = host.live
+    for _ = 1, 10 do Entry.update(0.05) end
+    check("hp_vfx_zero_at_rest_" .. label, rm:owned("vfx") == 0, "vfx=" .. tostring(rm:owned("vfx")))
+    local rowA = host:mark("hp_" .. label .. "_tierA")
+    local liveA = rowA.endingLive
+    local peakA = math.max(rowA.peak, tierAWithVfxLive)
+
+    assert(ctrl:dispatch("setQualityTier", { tier = "B" }))
+    local rowB = host:mark("hp_" .. label .. "_tierB")
+    local liveB = rowB.endingLive
+    local peakB = rowB.peak
+
+    assert(ctrl:dispatch("setQualityTier", { tier = "C" }))
+    local rowC = host:mark("hp_" .. label .. "_tierC")
+    local liveC = rowC.endingLive
+    local peakC = rowC.peak
+
+    assert(ctrl:dispatch("setQualityTier", { tier = "A" }))
+    local rowA2 = host:mark("hp_" .. label .. "_tierA_return")
+    local liveA2 = rowA2.endingLive
+
+    check("hp_monotonic_tiers_" .. label, liveA > liveB and liveB > liveC,
+        "A=" .. liveA .. " B=" .. liveB .. " C=" .. liveC)
+    check("hp_tierA_roundtrip_exact_" .. label, liveA2 == liveA,
+        "A_before=" .. liveA .. " A_after=" .. liveA2)
+
+    local preFailLive = host.live
+    host:injectInstantiateFailure(1, "injected_oom_card_tierC")
+    local okSwitch, errSwitch = ctrl:dispatch("setQualityTier", { tier = "C" })
+    check("hp_alloc_fail_surfaces_error_" .. label, okSwitch == false and tostring(errSwitch):find("rolled_back", 1, true) ~= nil,
+        "ok=" .. tostring(okSwitch) .. " err=" .. tostring(errSwitch))
+    check("hp_alloc_fail_rolled_back_tier_" .. label, session.qualityTier == "A" and rm:activeQualityTier() == "A",
+        "session=" .. tostring(session.qualityTier) .. " rm=" .. tostring(rm:activeQualityTier()))
+    check("hp_alloc_fail_live_restored_" .. label, host.live == preFailLive,
+        "before=" .. tostring(preFailLive) .. " after=" .. tostring(host.live))
+    host:mark("hp_" .. label .. "_rollback")
+
+    return {
+        character = charId,
+        enemies = enemiesSpec,
+        handCount = #session.battle.hand,
+        heroPrimitives = expectedHeroPrims,
+        scenePrimitives = 250,
+        tierA = { live = liveA, liveWithVfx = tierAWithVfxLive, peak = peakA },
+        tierB = { live = liveB, peak = peakB },
+        tierC = { live = liveC, peak = peakC },
+        roundtripA = liveA2,
+        rollbackRestoredLive = host.live,
+        rollbackError = errSwitch,
+    }
+end
+
+metrics.highPressure.lumine_std3 = runHighPressureScenario(
+    "lumine_std3", "geo_traveler", { "sentry", "sentry", "sentry" }, 1)
+metrics.highPressure.lumine_worst3x115 = runHighPressureScenario(
+    "lumine_worst3x115", "geo_traveler", { "raven_adept", "red_guard", "blue_guard" }, 2)
+
+if EXPECT_INEFFA then
+    metrics.highPressure.ineffa_std3 = runHighPressureScenario(
+        "ineffa_std3", "ineffa", { "sentry", "sentry", "sentry" }, 1)
+    metrics.highPressure.ineffa_worst3x115 = runHighPressureScenario(
+        "ineffa_worst3x115", "ineffa", { "raven_adept", "red_guard", "blue_guard" }, 2)
+end
+
+-- =========================================================================
+-- 4. Act 1 Map + Paired `combat-turn` & `idle-300` Benchmarks
+-- =========================================================================
+assert(ctrl:dispatch("returnToMenu", {}))
+assert(ctrl:dispatch("setQualityTier", { tier = "A" }))
+host:mark("pre_act1_map")
+host:setPhaseLabel("page_map_act1")
+local activeCharId = EXPECT_INEFFA and "ineffa" or "geo_traveler"
+assert(ctrl:dispatch("startRun", {
+    characterId = activeCharId,
+    seed = "1",
+    ascension = 0,
+    potions = { "fire_potion", "block_potion" },
+}))
+local mapRow = host:mark("page_map_act1")
+check("act1_map_mounted", rm:activePage() == "PageMap" and rm:owned("PageMap") > 0 and session.run.act == 1,
+    "page=" .. tostring(rm:activePage()) .. " act=" .. tostring(session.run.act))
+check("act1_map_bgm_10040", host.currentBgm == 10040, "bgm=" .. tostring(host.currentBgm))
+
+-- Exercise map scroll and node selection
+local okScrollUp = ctrl:dispatch("scrollMap", { delta = 120 })
+check("act1_map_scroll_up", okScrollUp == true and session.mapScroll == 120, "scroll=" .. tostring(session.mapScroll))
+local okScrollReset = ctrl:dispatch("scrollMap", { value = 0 })
+check("act1_map_scroll_reset", okScrollReset == true and session.mapScroll == 0, "scroll=" .. tostring(session.mapScroll))
+local availAct1 = session.run:availableNodes()
+check("act1_map_has_reachable_nodes", #availAct1 > 0, "avail=" .. tostring(#availAct1))
+local okPickNode = ctrl:dispatch("chooseMapNode", { nodeId = availAct1[1].id, autoEnter = false })
+check("act1_map_choose_node", okPickNode == true and session.run.floor == availAct1[1].floor,
+    "floor=" .. tostring(session.run.floor))
+host:mark("act1_map_interaction")
+
+metrics.pages.mapAct1 = {
+    live = mapRow.endingLive,
+    peak = mapRow.peak,
+    nativeCalls = mapRow.nativeCalls,
+    propertyWrites = mapRow.propertyWrites,
+    requireCalls = mapRow.requireCalls,
+}
+
+-- Start standard battle for paired combat-turn & idle-300 benchmarks
+assert(ctrl:dispatch("startBattle", {
+    encounterId = "elite_sentries",
+    tier = "elite",
+    act = 1,
+    potions = { "fire_potion", "block_potion", "energy_potion" },
+}))
+for _ = 1, 10 do Entry.update(0.05) end
+local battleStartRow = host:mark("battle_start_paired")
+metrics.pages.battleStandard = {
+    live = battleStartRow.endingLive,
+    peak = battleStartRow.peak,
+    nativeCalls = battleStartRow.nativeCalls,
+    propertyWrites = battleStartRow.propertyWrites,
+    requireCalls = battleStartRow.requireCalls,
+}
+
+-- Paired `combat-turn`
+local prevTurn = session.battle.turn
+local enemy1HpBefore = session.battle.enemies[1].hp
+local tTurn = nowMs()
+local okPlay, errPlay = ctrl:dispatch("playCard", { handIndex = 1, targetIndex = 1 })
+check("bench_playCard_ok", okPlay == true, tostring(errPlay))
+local okPot, errPot = ctrl:dispatch("usePotion", { slotIndex = 1, targetIndex = 1 })
+check("bench_usePotion_ok", okPot == true, tostring(errPot))
+local okEnd, errEnd = ctrl:dispatch("endTurn", {})
+check("bench_endTurn_ok", okEnd == true, tostring(errEnd))
+for _ = 1, 400 do
+    if not rm:hasPendingWork() then
+        break
+    end
+    Entry.update(0.05)
+end
+local turnWallMs = nowMs() - tTurn
+local turnRow = host:mark("combat_turn")
+
+check("bench_turn_advanced", session.battle.turn == prevTurn + 1 and session.battle.phase == "player",
+    "turn=" .. tostring(session.battle.turn) .. " phase=" .. tostring(session.battle.phase))
+check("bench_enemy_damaged", session.battle.enemies[1].hp < enemy1HpBefore,
+    "before=" .. tostring(enemy1HpBefore) .. " after=" .. tostring(session.battle.enemies[1].hp))
+check("bench_potion_consumed", session.battle.potions[1] == nil, "potion slot 1 should be empty")
+check("bench_vfx_settled", rm:owned("vfx") == 0, "vfx should be 0 after settle")
+check("bench_turn_zero_requires", turnRow.requireCalls == 0, "requireCalls=" .. tostring(turnRow.requireCalls))
+
+metrics.benchmarks.combatTurn = {
+    nativeCalls = turnRow.nativeCalls,
+    propertyWrites = turnRow.propertyWrites,
+    requireCalls = turnRow.requireCalls,
+    wallMs = math.floor(turnWallMs * 100 + 0.5) / 100,
+    live = turnRow.endingLive,
+    peak = turnRow.peak,
+}
+
+-- Paired `idle-300`
+local tIdle = nowMs()
+for _ = 1, 300 do
+    Entry.update(1 / 60)
+end
+local idleWallMs = nowMs() - tIdle
+local idleRow = host:mark("idle_300")
+check("bench_idle300_zero_native", idleRow.nativeCalls == 0, "nativeCalls=" .. tostring(idleRow.nativeCalls))
+check("bench_idle300_zero_writes", idleRow.propertyWrites == 0, "propertyWrites=" .. tostring(idleRow.propertyWrites))
+check("bench_idle300_zero_requires", idleRow.requireCalls == 0, "requireCalls=" .. tostring(idleRow.requireCalls))
+
+metrics.benchmarks.idle300 = {
+    nativeCalls = idleRow.nativeCalls,
+    propertyWrites = idleRow.propertyWrites,
+    requireCalls = idleRow.requireCalls,
+    wallMs = math.floor(idleWallMs * 100 + 0.5) / 100,
+    live = idleRow.endingLive,
+    peak = idleRow.peak,
+}
+
+-- =========================================================================
+-- 5. Full Room Product Flow:
+--    Combat Rewards -> Shop -> Campfire (Rest & Smith) -> Event -> Treasure
+-- =========================================================================
+
+-- 5a. Combat Rewards (gold, relic, potion, card, leave)
+host:setPhaseLabel("room_rewards")
+local goldBeforeRewards = session.run.gold
+local relicsBeforeRewards = #session.run.relics
+local deckBeforeRewards = #session.run.deck
+-- Slot 1 was consumed during combat-turn so there is an empty potion slot for claimRewardPotion.
+local okRew, errRew = ctrl:dispatch("openRewards", {
+    tier = "elite",
+    gold = 500,
+    includePotion = true,
+})
+check("room_rewards_opened", okRew == true and rm:activePage() == "PageNode" and rm:owned("PageBattle") == 0,
+    "ok=" .. tostring(okRew) .. " err=" .. tostring(errRew) .. " page=" .. tostring(rm:activePage()))
+local okGold, errGold = ctrl:dispatch("claimRewardGold", {})
+check("room_rewards_claim_gold", okGold == true and session.run.gold > goldBeforeRewards,
+    "err=" .. tostring(errGold) .. " gold=" .. tostring(session.run.gold))
+local okRel, errRel = ctrl:dispatch("claimRewardRelic", { idx = 1 })
+check("room_rewards_claim_relic", okRel == true and #session.run.relics > relicsBeforeRewards,
+    "err=" .. tostring(errRel) .. " relics=" .. tostring(#session.run.relics))
+local okPotRew, errPotRew = ctrl:dispatch("claimRewardPotion", { idx = 1 })
+check("room_rewards_claim_potion", okPotRew == true, "err=" .. tostring(errPotRew))
+local okCardRew, errCardRew = ctrl:dispatch("claimRewardCard", { idx = 1 })
+check("room_rewards_claim_card", okCardRew == true and #session.run.deck == deckBeforeRewards + 1,
+    "err=" .. tostring(errCardRew) .. " deck=" .. tostring(#session.run.deck))
+local okLeaveRew = ctrl:dispatch("skipRewards", {})
+check("room_rewards_leave_clean", okLeaveRew == true and rm:activePage() == "PageMap" and rm:owned("PageNode") == 0,
+    "page=" .. tostring(rm:activePage()) .. " PageNode=" .. tostring(rm:owned("PageNode")))
+local rewardsRow = host:mark("room_rewards")
+metrics.rooms.rewards = {
+    live = rewardsRow.endingLive,
+    peak = rewardsRow.peak,
+    nativeCalls = rewardsRow.nativeCalls,
+    goldAfter = session.run.gold,
+    relicsAfter = #session.run.relics,
+    deckAfter = #session.run.deck,
+}
+
+-- 5b. Shop (buy card, buy relic, buy potion, purge card, leave)
+host:setPhaseLabel("room_shop")
+-- Free potion slot 1 so buyShopPotion always succeeds
+assert(ctrl:dispatch("discardPotion", { slotIndex = 1 }))
+local okShop, errShop = ctrl:dispatch("enterRoom", { kind = "shop" })
+check("room_shop_opened", okShop == true and rm:activePage() == "PageNode" and session.node.kind == "shop",
+    "err=" .. tostring(errShop))
+local deckBeforeShop = #session.run.deck
+local goldBeforeShop = session.run.gold
+local okBuyCard, errBuyCard = ctrl:dispatch("buyShopCard", { idx = 1 })
+check("room_shop_buy_card", okBuyCard == true and #session.run.deck == deckBeforeShop + 1 and session.run.gold < goldBeforeShop,
+    "err=" .. tostring(errBuyCard))
+local relicsBeforeShop = #session.run.relics
+local okBuyRelic, errBuyRelic = ctrl:dispatch("buyShopRelic", { idx = 1 })
+check("room_shop_buy_relic", okBuyRelic == true and #session.run.relics == relicsBeforeShop + 1,
+    "err=" .. tostring(errBuyRelic))
+local okBuyPot, errBuyPot = ctrl:dispatch("buyShopPotion", { idx = 1 })
+check("room_shop_buy_potion", okBuyPot == true, "err=" .. tostring(errBuyPot))
+local deckBeforePurge = #session.run.deck
+local okPurge, errPurge = ctrl:dispatch("removeShopCard", { cardIdx = 1 })
+check("room_shop_purge_card", okPurge == true and #session.run.deck == deckBeforePurge - 1,
+    "err=" .. tostring(errPurge))
+local okLeaveShop = ctrl:dispatch("leaveShop", {})
+check("room_shop_leave_clean", okLeaveShop == true and rm:activePage() == "PageMap" and rm:owned("PageNode") == 0,
+    "page=" .. tostring(rm:activePage()))
+local shopRow = host:mark("room_shop")
+metrics.rooms.shop = {
+    live = shopRow.endingLive,
+    peak = shopRow.peak,
+    nativeCalls = shopRow.nativeCalls,
+    goldAfter = session.run.gold,
+    relicsAfter = #session.run.relics,
+    deckAfter = #session.run.deck,
+}
+
+-- 5c. Campfire: Rest AND Smith (two camp visits verifying both options!)
+host:setPhaseLabel("room_camp_rest_smith")
+-- Ensure hero is below maxHp so Rest visibly heals
+if session.run.hp >= session.run.maxHp then
+    session.run.hp = math.max(1, session.run.maxHp - 20)
+end
+local hpBeforeRest = session.run.hp
+local okCamp1, errCamp1 = ctrl:dispatch("enterRoom", { kind = "camp" })
+check("room_camp_rest_opened", okCamp1 == true and rm:activePage() == "PageNode" and session.node.kind == "camp",
+    "err=" .. tostring(errCamp1))
+local okRest, errRest = ctrl:dispatch("campRest", {})
+check("room_camp_rest_healed", okRest == true and session.run.hp > hpBeforeRest and session.node.acted == true,
+    "err=" .. tostring(errRest) .. " before=" .. tostring(hpBeforeRest) .. " after=" .. tostring(session.run.hp))
+assert(ctrl:dispatch("leaveCamp", {}))
+check("room_camp_rest_leave_clean", rm:activePage() == "PageMap" and rm:owned("PageNode") == 0, "left rest camp")
+
+local okCamp2, errCamp2 = ctrl:dispatch("enterRoom", { kind = "camp" })
+check("room_camp_smith_opened", okCamp2 == true and rm:activePage() == "PageNode" and session.node.kind == "camp",
+    "err=" .. tostring(errCamp2))
+local smithTargetIdx = 1
+for i, c in ipairs(session.run.deck) do
+    if not c.upgraded then
+        smithTargetIdx = i
+        break
+    end
+end
+local okSmith, errSmith = ctrl:dispatch("campSmith", { cardIdx = smithTargetIdx })
+check("room_camp_smith_upgraded", okSmith == true and session.run.deck[smithTargetIdx].upgraded == true and session.node.acted == true,
+    "err=" .. tostring(errSmith))
+assert(ctrl:dispatch("leaveCamp", {}))
+check("room_camp_smith_leave_clean", rm:activePage() == "PageMap" and rm:owned("PageNode") == 0, "left smith camp")
+local campRow = host:mark("room_camp_rest_smith")
+metrics.rooms.camp = {
+    live = campRow.endingLive,
+    peak = campRow.peak,
+    nativeCalls = campRow.nativeCalls,
+    hpBeforeRest = hpBeforeRest,
+    hpAfterRest = session.run.hp,
+    smithedCardId = session.run.deck[smithTargetIdx].cardId,
+}
+
+-- 5d. Event Room
+host:setPhaseLabel("room_event")
+local okEv, errEv = ctrl:dispatch("enterRoom", { kind = "event", eventId = "golden_shrine" })
+check("room_event_opened", okEv == true and rm:activePage() == "PageNode" and session.node.kind == "event",
+    "err=" .. tostring(errEv))
+local okEvOpt, errEvOpt = ctrl:dispatch("chooseEventOption", { optIdx = 1 })
+check("room_event_resolved", okEvOpt == true and session.node.resolved == true,
+    "err=" .. tostring(errEvOpt))
+assert(ctrl:dispatch("leaveEvent", {}))
+check("room_event_leave_clean", rm:activePage() == "PageMap" and rm:owned("PageNode") == 0, "left event")
+local eventRow = host:mark("room_event")
+metrics.rooms.event = {
+    live = eventRow.endingLive,
+    peak = eventRow.peak,
+    nativeCalls = eventRow.nativeCalls,
+}
+
+-- 5e. Treasure Chest Room
+host:setPhaseLabel("room_treasure")
+local relicsBeforeChest = #session.run.relics
+local okTr, errTr = ctrl:dispatch("enterRoom", { kind = "treasure" })
+check("room_treasure_opened", okTr == true and rm:activePage() == "PageNode" and session.node.kind == "treasure",
+    "err=" .. tostring(errTr))
+local okChest, errChest = ctrl:dispatch("openChest", {})
+check("room_treasure_chest_opened", okChest == true and session.node.opened == true and #session.run.relics > relicsBeforeChest,
+    "err=" .. tostring(errChest) .. " relics=" .. tostring(#session.run.relics))
+assert(ctrl:dispatch("leaveChest", {}))
+check("room_treasure_leave_clean", rm:activePage() == "PageMap" and rm:owned("PageNode") == 0, "left treasure")
+local treasureRow = host:mark("room_treasure")
+metrics.rooms.treasure = {
+    live = treasureRow.endingLive,
+    peak = treasureRow.peak,
+    nativeCalls = treasureRow.nativeCalls,
+    relicsAfter = #session.run.relics,
+}
+
+-- =========================================================================
+-- 6. Deck Browser Overlay (Sort / Filter / Upgrade Preview / Pagination /
+--    Zero Retention) & Relic Gallery Overlay (Select / Zero Retention)
+-- =========================================================================
+host:setPhaseLabel("overlay_deck_browser")
+local preDeckLive = host.live
+assert(ctrl:dispatch("openDeck", {}))
+local deckOpenLive = host.live
+check("deck_opened", rm:owned("OverlayDeck") > 0 and deckOpenLive > preDeckLive, "deckOpenLive=" .. tostring(deckOpenLive))
+check("deck_sort_cost", select(1, ctrl:dispatch("setDeckSort", { mode = "cost" })) == true and session.deckBrowser.sortMode == "cost", "sort cost")
+check("deck_sort_type", select(1, ctrl:dispatch("setDeckSort", { mode = "type" })) == true and session.deckBrowser.sortMode == "type", "sort type")
+check("deck_sort_name", select(1, ctrl:dispatch("setDeckSort", { mode = "name" })) == true and session.deckBrowser.sortMode == "name", "sort name")
+check("deck_filter_attack", select(1, ctrl:dispatch("setDeckSort", { filter = "attack" })) == true and session.deckBrowser.filter == "attack", "filter attack")
+check("deck_filter_upgraded", select(1, ctrl:dispatch("setDeckSort", { filter = "upgraded" })) == true and session.deckBrowser.filter == "upgraded", "filter upgraded")
+check("deck_upgrade_preview_on", select(1, ctrl:dispatch("setDeckSort", { filter = "all", upgradePreview = true })) == true and session.deckBrowser.upgradePreview == true, "upgrade preview on")
+if #session.run.deck > 10 then
+    check("deck_page_next", select(1, ctrl:dispatch("setDeckPage", { delta = 1 })) == true and session.deckBrowser.page == 2, "page 2")
+    check("deck_page_prev", select(1, ctrl:dispatch("setDeckPage", { page = 1 })) == true and session.deckBrowser.page == 1, "page 1")
+end
+assert(ctrl:dispatch("closeDeck", {}))
+check("deck_close_zero_retention", rm:owned("OverlayDeck") == 0 and host.live == preDeckLive,
+    "live=" .. tostring(host.live) .. " expected=" .. tostring(preDeckLive))
+local deckRow = host:mark("overlay_deck_browser")
+metrics.overlays.deckBrowser = {
+    preLive = preDeckLive,
+    openLive = deckOpenLive,
+    deltaControls = deckOpenLive - preDeckLive,
+    postCloseLive = host.live,
+    peak = deckRow.peak,
+}
+
+host:setPhaseLabel("overlay_relic_gallery")
+local preRelicsLive = host.live
+assert(ctrl:dispatch("openRelics", {}))
+local relicsOpenLive = host.live
+check("relics_gallery_opened", rm:owned("OverlayRelics") > 0 and relicsOpenLive > preRelicsLive,
+    "relicsOpenLive=" .. tostring(relicsOpenLive))
+if #session.run.relics >= 2 then
+    check("relics_gallery_select_2", select(1, ctrl:dispatch("selectRelic", { index = 2 })) == true and session.relicGallery.selectedIndex == 2,
+        "selectedIndex=" .. tostring(session.relicGallery.selectedIndex))
+end
+assert(ctrl:dispatch("closeRelics", {}))
+check("relics_gallery_zero_retention", rm:owned("OverlayRelics") == 0 and host.live == preRelicsLive,
+    "live=" .. tostring(host.live) .. " expected=" .. tostring(preRelicsLive))
+local relicsRow = host:mark("overlay_relic_gallery")
+metrics.overlays.relicGallery = {
+    preLive = preRelicsLive,
+    openLive = relicsOpenLive,
+    deltaControls = relicsOpenLive - preRelicsLive,
+    postCloseLive = host.live,
+    ownedRelics = #session.run.relics,
+}
+
+-- =========================================================================
+-- 7. Pause & Settings Overlay (Tier / BGM / SFX / Mute / Zero Title Mount /
+--    Zero Retention)
+-- =========================================================================
+host:setPhaseLabel("overlay_pause_settings")
+local prePauseLive = host.live
+assert(ctrl:dispatch("togglePause", { open = true }))
+local pauseOpenLive = host.live
+local pauseDelta = pauseOpenLive - prePauseLive
+check("pause_no_title_art", rm:owned("TitleBackground") == 0 and rm:owned("TitleLogo") == 0 and rm:owned("PageMenu") == 0,
+    "Pause MUST NEVER mount Title art")
+check("pause_lightweight_delta", pauseDelta >= 20 and pauseDelta <= 30, "pauseDelta=" .. tostring(pauseDelta))
+
+assert(ctrl:dispatch("openSettings", {}))
+check("settings_open_zero_title_mount", session.settingsOpen == true and rm:owned("TitleBackground") == 0 and rm:owned("PageMenu") == 0,
+    "Settings MUST NEVER mount Title art")
+assert(ctrl:dispatch("setQualityTier", { tier = "B" }))
+check("settings_tier_B", session.qualityTier == "B", "tier=" .. tostring(session.qualityTier))
+assert(ctrl:dispatch("setQualityTier", { tier = "C" }))
+check("settings_tier_C", session.qualityTier == "C", "tier=" .. tostring(session.qualityTier))
+assert(ctrl:dispatch("setQualityTier", { tier = "A" }))
+check("settings_tier_A", session.qualityTier == "A", "tier=" .. tostring(session.qualityTier))
+
+local bgmCountBeforeVol = #host.bgmLog
+assert(ctrl:dispatch("setAudioVolume", { kind = "bgm", val = 0.5 }))
+check("settings_bgm_volume_50", session.audio.bgmVolume == 0.5 and #host.bgmLog > bgmCountBeforeVol,
+    "bgmVol=" .. tostring(session.audio.bgmVolume))
+assert(ctrl:dispatch("setAudioVolume", { kind = "sfx", val = 0.6 }))
+check("settings_sfx_volume_60", session.audio.sfxVolume == 0.6, "sfxVol=" .. tostring(session.audio.sfxVolume))
+assert(ctrl:dispatch("setAudioVolume", { kind = "muted", val = true }))
+check("settings_mute_stops_bgm", session.audio.muted == true and host.currentBgm == nil,
+    "currentBgm=" .. tostring(host.currentBgm))
+assert(ctrl:dispatch("setAudioVolume", { kind = "muted", val = false }))
+check("settings_unmute_resumes_bgm", session.audio.muted == false and host.currentBgm == 10040,
+    "currentBgm=" .. tostring(host.currentBgm))
+assert(ctrl:dispatch("setAudioVolume", { kind = "bgm", val = 1.0 }))
+
+assert(ctrl:dispatch("closeSettings", {}))
+assert(ctrl:dispatch("togglePause", { open = false }))
+check("pause_settings_close_zero_retention", rm:owned("OverlayPause") == 0 and host.live == prePauseLive,
+    "live=" .. tostring(host.live) .. " expected=" .. tostring(prePauseLive))
+local pauseRow = host:mark("overlay_pause_settings")
+metrics.overlays.pauseAndSettings = {
+    preLive = prePauseLive,
+    openLive = pauseOpenLive,
+    deltaControls = pauseDelta,
+    postCloseLive = host.live,
+    peak = pauseRow.peak,
+}
+
+-- =========================================================================
+-- 8. Act 1 -> Act 2 -> Act 3 Transitions & Full BGM Track Matrix
+--    (Map 10040 -> Battle 10044 -> Boss 10140 -> Act 2 Map -> Act 2 Battle ->
+--     Act 3 Map -> Act 3 Elite 10071 -> Run Victory ABYSS_WIN + Victory 10152)
+-- =========================================================================
+host:setPhaseLabel("acts_and_bgm_transitions")
+local bgmObserved = {}
+bgmObserved.act1Map = host.currentBgm
+check("bgm_act1_map_10040", host.currentBgm == 10040, "got " .. tostring(host.currentBgm))
+
+-- Act 1 normal combat -> battle BGM 10044 -> Rewards -> Map 10040
+assert(ctrl:dispatch("startBattle", { encounterId = "jaw_solo", tier = "normal", act = 1 }))
+bgmObserved.act1Battle = host.currentBgm
+check("bgm_act1_battle_10044", host.currentBgm == 10044, "got " .. tostring(host.currentBgm))
+assert(ctrl:dispatch("openRewards", { tier = "normal", gold = 20 }))
+assert(ctrl:dispatch("skipRewards", {}))
+check("bgm_act1_post_normal_map_10040", host.currentBgm == 10040, "got " .. tostring(host.currentBgm))
+
+-- Act 1 boss combat -> boss BGM 10140
+assert(ctrl:dispatch("startBattle", { encounterId = "boss_guardian", tier = "boss", act = 1 }))
+bgmObserved.act1Boss = host.currentBgm
+check("bgm_act1_boss_10140", host.currentBgm == 10140, "got " .. tostring(host.currentBgm))
+
+-- Advance Act 1 -> Act 2
+local okAct2, nextAct2 = ctrl:dispatch("advanceAct", {})
+check("transition_act1_to_act2", okAct2 == true and nextAct2 == 2 and session.run.act == 2 and rm:activePage() == "PageMap",
+    "ok=" .. tostring(okAct2) .. " act=" .. tostring(session.run.act) .. " page=" .. tostring(rm:activePage()))
+bgmObserved.act2Map = host.currentBgm
+check("bgm_act2_map_10040", host.currentBgm == 10040, "got " .. tostring(host.currentBgm))
+local act2Row = host:mark("act2_map")
+
+-- Act 2 battle (verifies Act 2 chapter scene 250 prims + Act 2 enemies)
+assert(ctrl:dispatch("startBattle", { enemies = { "raven_adept", "red_guard" }, tier = "normal", act = 2 }))
+check("act2_battle_scene_250", rm:getSlot("BattleChapterScene").primitiveCount == 250, "act2 scene")
+bgmObserved.act2Battle = host.currentBgm
+check("bgm_act2_battle_10044", host.currentBgm == 10044, "got " .. tostring(host.currentBgm))
+
+-- Advance Act 2 -> Act 3
+local okAct3, nextAct3 = ctrl:dispatch("advanceAct", {})
+check("transition_act2_to_act3", okAct3 == true and nextAct3 == 3 and session.run.act == 3 and rm:activePage() == "PageMap",
+    "ok=" .. tostring(okAct3) .. " act=" .. tostring(session.run.act) .. " page=" .. tostring(rm:activePage()))
+bgmObserved.act3Map = host.currentBgm
+check("bgm_act3_map_10040", host.currentBgm == 10040, "got " .. tostring(host.currentBgm))
+local act3Row = host:mark("act3_map")
+
+-- Act 3 elite battle -> elite BGM 10071 + Act 3 chapter scene 250 prims
+assert(ctrl:dispatch("startBattle", { enemies = { "darkling", "darkling" }, tier = "elite", act = 3 }))
+check("act3_battle_scene_250", rm:getSlot("BattleChapterScene").primitiveCount == 250, "act3 scene")
+bgmObserved.act3Elite = host.currentBgm
+check("bgm_act3_elite_10071", host.currentBgm == 10071, "got " .. tostring(host.currentBgm))
+
+-- Advance Act 3 -> Run Victory (ABYSS_WIN + Victory BGM 10152)
+local sigBeforeWin = #host.signals
+local okWin = ctrl:dispatch("advanceAct", {})
+check("transition_act3_victory_settles", okWin == true and session.settlementState == "settled" and session.settlementVictory == true,
+    "state=" .. tostring(session.settlementState) .. " victory=" .. tostring(session.settlementVictory))
+check("act3_victory_abyss_win_signal", #host.signals == sigBeforeWin + 1 and host.signals[#host.signals] == "ABYSS_WIN",
+    "lastSignal=" .. tostring(host.signals[#host.signals]))
+bgmObserved.victory = host.currentBgm
+check("bgm_victory_10152", host.currentBgm == 10152, "got " .. tostring(host.currentBgm))
+host:mark("act3_victory_settle")
+
+metrics.actsAndBgm = {
+    act2MapLive = act2Row.endingLive,
+    act3MapLive = act3Row.endingLive,
+    victorySignal = host.signals[#host.signals],
+    bgmTracks = bgmObserved,
+    totalBgmCalls = #host.bgmLog,
+}
+
+-- =========================================================================
+-- 9. Conditional Save Contract (saveEnabled=false & saveEnabled=true)
+-- =========================================================================
+
+-- 9a. saveEnabled = false: immediate settle + defeat BGM 10179 + idempotent + pcall retry
+assert(ctrl:dispatch("returnToMenu", {}))
+assert(ctrl:dispatch("startRun", { characterId = activeCharId, seed = "77" }))
+assert(ctrl:dispatch("startBattle", { encounterId = "jaw_solo", act = 1 }))
+local signalsBefore = #host.signals
+assert(ctrl:dispatch("openExit", {}))
+local okExit1, errExit1 = ctrl:dispatch("confirmExit", {})
+check("save_off_immediate_settle", okExit1 == true and session.settlementState == "settled",
+    "ok=" .. tostring(okExit1) .. " state=" .. tostring(session.settlementState) .. " err=" .. tostring(errExit1))
+check("save_off_abyss_lose_signal", #host.signals == signalsBefore + 1 and host.signals[#host.signals] == "ABYSS_LOSE",
+    "last=" .. tostring(host.signals[#host.signals]))
+check("bgm_defeat_10179", host.currentBgm == 10179, "got " .. tostring(host.currentBgm))
+metrics.actsAndBgm.bgmTracks.defeat = host.currentBgm
+
+local okDup, statusDup = ctrl:dispatch("requestSettle", { victory = false })
+check("save_off_idempotent", okDup == true and statusDup == "already_settled" and #host.signals == signalsBefore + 1,
+    "status=" .. tostring(statusDup))
+
+assert(ctrl:dispatch("returnToMenu", {}))
+assert(ctrl:dispatch("startRun", { characterId = activeCharId, seed = "99" }))
+assert(ctrl:dispatch("startBattle", { encounterId = "jaw_solo", act = 1 }))
+assert(ctrl:dispatch("openExit", {}))
+local sigBeforeFail = #host.signals
+host:injectSettleFailure(3, "simulated_signal_rpc_error")
+local okFailSettle, errFailSettle = ctrl:dispatch("confirmExit", {})
+check("save_off_pcall_fail_enters_error", okFailSettle == false and session.settlementState == "error" and #host.signals == sigBeforeFail,
+    "state=" .. tostring(session.settlementState) .. " err=" .. tostring(errFailSettle))
+local okRetry, errRetry = ctrl:dispatch("retrySettlement", {})
+check("save_off_retry_settles", okRetry == true and session.settlementState == "settled" and #host.signals == sigBeforeFail + 1 and host.signals[#host.signals] == "ABYSS_LOSE",
+    "state=" .. tostring(session.settlementState) .. " err=" .. tostring(errRetry))
+host:mark("save_off_voluntary_exit_and_retry")
+metrics.lifecycle.saveOffExit = {
+    immediateSignal = "ABYSS_LOSE",
+    idempotentStatus = statusDup,
+    pcallFailureError = errFailSettle,
+    retryRecoveredState = session.settlementState,
+}
+
+-- 9b. saveEnabled = true: async ack + failure + timeout recovery
+Entry.destroy()
+local saveAdapter = host:createSaveAdapter({ mode = "async_manual" })
+local ctrlSave, sessSave = Entry.start({
+    env = host.env,
+    saveAdapter = saveAdapter,
+    flags = {
+        ineffaCharacter = EXPECT_INEFFA,
+        saveEnabled = true,
+    },
+    saveTimeoutSeconds = 2.0,
+    seed = "7",
+})
+assert(ctrlSave:dispatch("startRun", { characterId = activeCharId, seed = "7" }))
+assert(ctrlSave:dispatch("startBattle", { encounterId = "jaw_solo", act = 1 }))
+local sigBeforeSave = #host.signals
+
+assert(ctrlSave:dispatch("openExit", {}))
+local okSaveStart, statusSaveStart = ctrlSave:dispatch("confirmExit", {})
+check("save_on_waits_for_ack", okSaveStart == true and statusSaveStart == "saving" and sessSave.settlementState == "saving" and #host.signals == sigBeforeSave,
+    "state=" .. tostring(sessSave.settlementState))
+saveAdapter:resolve(true, nil)
+ctrlSave:sync()
+check("save_on_ack_triggers_settle", sessSave.settlementState == "settled" and #host.signals == sigBeforeSave + 1 and host.signals[#host.signals] == "ABYSS_LOSE",
+    "state=" .. tostring(sessSave.settlementState))
+
+assert(ctrlSave:dispatch("returnToMenu", {}))
+assert(ctrlSave:dispatch("startRun", { characterId = activeCharId, seed = "8" }))
+assert(ctrlSave:dispatch("startBattle", { encounterId = "jaw_solo", act = 1 }))
+saveAdapter.mode = "sync_fail"
+saveAdapter.failError = "disk_quota_exceeded"
+local sigBeforeSaveFail = #host.signals
+assert(ctrlSave:dispatch("openExit", {}))
+local okSaveFail, errSaveFail = ctrlSave:dispatch("confirmExit", {})
+check("save_on_failure_enters_error", sessSave.settlementState == "error" and sessSave.settlementError == "disk_quota_exceeded" and #host.signals == sigBeforeSaveFail,
+    "ok=" .. tostring(okSaveFail) .. " state=" .. tostring(sessSave.settlementState) .. " err=" .. tostring(errSaveFail))
+local okCancel = ctrlSave:dispatch("cancelSettlement", {})
+check("save_on_failure_cancel_recovers", okCancel == true and sessSave.settlementState == "idle",
+    "state=" .. tostring(sessSave.settlementState))
+
+saveAdapter.mode = "hang"
+local sigBeforeTimeout = #host.signals
+assert(ctrlSave:dispatch("openExit", {}))
+local okHang, statusHang = ctrlSave:dispatch("confirmExit", {})
+check("save_on_hang_enters_saving", okHang == true and statusHang == "saving" and sessSave.settlementState == "saving",
+    "state=" .. tostring(sessSave.settlementState))
+for _ = 1, 5 do
+    Entry.update(0.5)
+end
+check("save_on_timeout_enters_error", sessSave.settlementState == "error" and sessSave.settlementError == "save_timeout" and #host.signals == sigBeforeTimeout,
+    "state=" .. tostring(sessSave.settlementState) .. " err=" .. tostring(sessSave.settlementError))
+saveAdapter.mode = "sync_ok"
+local okRetryAfterTimeout = ctrlSave:dispatch("retrySettlement", {})
+check("save_on_timeout_retry_settles", okRetryAfterTimeout == true and sessSave.settlementState == "settled" and #host.signals == sigBeforeTimeout + 1,
+    "state=" .. tostring(sessSave.settlementState))
+host:mark("save_on_ack_fail_timeout")
+metrics.lifecycle.saveOnContract = {
+    asyncAckSettled = true,
+    failureError = "disk_quota_exceeded",
+    timeoutError = "save_timeout",
+    retryAfterTimeoutSettled = true,
+}
+
+-- =========================================================================
+-- 10. Re-enter New Run & Full OnDestroy() Teardown
+-- =========================================================================
+assert(ctrlSave:dispatch("returnToMenu", {}))
+local rm2 = Entry.getResourceMgr()
+check("reenter_menu_clean", rm2:activePage() == "PageMenu" and rm2:owned("battle") == 0 and rm2:owned("char_select") == 0 and rm2:owned("PageNode") == 0,
+    "activePage=" .. tostring(rm2:activePage()))
+assert(ctrlSave:dispatch("startRun", { characterId = activeCharId, seed = "123" }))
+assert(ctrlSave:dispatch("startBattle", { encounterId = "jaw_solo", act = 1 }))
+check("reenter_new_run_battle_live", host.live > host.S, "live=" .. tostring(host.live))
+
+Entry.destroy()
+local liveAfterOnDestroy = host.live
+local leakedDynamic = host.live - host.S
+check("ondestroy_zero_leaked_dynamic", rm2:totalOwned() == 0 and leakedDynamic == 0,
+    "rmOwned=" .. tostring(rm2:totalOwned()) .. " live=" .. tostring(host.live) .. " S=" .. tostring(host.S))
+
+local endingLiveAfterRoot = host:destroyRoot()
+check("root_teardown_endingLive_0", endingLiveAfterRoot == 0 and host.live == 0,
+    "endingLive=" .. tostring(endingLiveAfterRoot))
+check("max_direct_children_le_60", host.maxDirectChildrenSeen <= 60,
+    "maxDirectChildrenSeen=" .. tostring(host.maxDirectChildrenSeen))
+
+host:mark("destroy_and_teardown")
+host:restoreRequireHook()
+
+local summary = host:summary()
+metrics.lifecycle.reenterAndDestroy = {
+    liveAfterOnDestroy = liveAfterOnDestroy,
+    leakedDynamicControls = leakedDynamic,
+    endingLiveAfterRootDestroy = endingLiveAfterRoot,
+    totalCreated = summary.totalCreated,
+    totalReleased = summary.totalReleased,
+    dynamicCreated = summary.dynamicCreated,
+    dynamicReleased = summary.dynamicReleased,
+    overallPeak = summary.peak,
+    overallPeakPhase = summary.peakPhase,
+    maxDirectChildrenSeen = summary.maxDirectChildrenSeen,
+}
+metrics.assertions = {
+    total = #assertions,
+    passed = #assertions,
+    failed = 0,
+}
+
+print("FULL_HOST_GATE_JSON_BEGIN")
+print(toJson(metrics))
+print("FULL_HOST_GATE_JSON_END")

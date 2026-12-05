@@ -1,0 +1,1373 @@
+{
+  "description": "Deterministic STS1 RNG probe, Act 1 run initialization, and Act 1 map generation summary (node counts, row counts, edges, and topology hash) for seed 42 (Geo Traveler) and seed 1337 (Ineffa).",
+  "kind": "run_and_map",
+  "scenario": "act1_map_and_run_start",
+  "schemaVersion": 1,
+  "seeds": [
+    {
+      "character": "ironclad",
+      "firstStep": {
+        "chosenNodeId": "f1_l2",
+        "floor": 1,
+        "nextAvailable": [
+          "f2_l1",
+          "f2_l3"
+        ]
+      },
+      "map": {
+        "act": 1,
+        "availableFloor1": [
+          "f1_l2",
+          "f1_l3",
+          "f1_l5"
+        ],
+        "countsByRow": [
+          3,
+          4,
+          4,
+          4,
+          4,
+          3,
+          4,
+          3,
+          5,
+          5,
+          4,
+          3,
+          3,
+          3,
+          3,
+          1,
+          1
+        ],
+        "countsByType": {
+          "boss": 1,
+          "camp": 9,
+          "combat": 23,
+          "elite": 4,
+          "event": 11,
+          "shop": 3,
+          "treasure": 6
+        },
+        "mapSeed": "43",
+        "nodes": [
+          {
+            "floor": 1,
+            "id": "f1_l2",
+            "lane": 2,
+            "nextIds": [
+              "f2_l1",
+              "f2_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 1,
+            "id": "f1_l3",
+            "lane": 3,
+            "nextIds": [
+              "f2_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 1,
+            "id": "f1_l5",
+            "lane": 5,
+            "nextIds": [
+              "f2_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 2,
+            "id": "f2_l1",
+            "lane": 1,
+            "nextIds": [
+              "f3_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 2,
+            "id": "f2_l3",
+            "lane": 3,
+            "nextIds": [
+              "f3_l3"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 2,
+            "id": "f2_l4",
+            "lane": 4,
+            "nextIds": [
+              "f3_l3",
+              "f3_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 2,
+            "id": "f2_l6",
+            "lane": 6,
+            "nextIds": [
+              "f3_l7"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 3,
+            "id": "f3_l2",
+            "lane": 2,
+            "nextIds": [
+              "f4_l2"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 3,
+            "id": "f3_l3",
+            "lane": 3,
+            "nextIds": [
+              "f4_l2",
+              "f4_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 3,
+            "id": "f3_l4",
+            "lane": 4,
+            "nextIds": [
+              "f4_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 3,
+            "id": "f3_l7",
+            "lane": 7,
+            "nextIds": [
+              "f4_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 4,
+            "id": "f4_l2",
+            "lane": 2,
+            "nextIds": [
+              "f5_l1",
+              "f5_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 4,
+            "id": "f4_l3",
+            "lane": 3,
+            "nextIds": [
+              "f5_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 4,
+            "id": "f4_l4",
+            "lane": 4,
+            "nextIds": [
+              "f5_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 4,
+            "id": "f4_l6",
+            "lane": 6,
+            "nextIds": [
+              "f5_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 5,
+            "id": "f5_l1",
+            "lane": 1,
+            "nextIds": [
+              "f6_l1"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 5,
+            "id": "f5_l3",
+            "lane": 3,
+            "nextIds": [
+              "f6_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 5,
+            "id": "f5_l4",
+            "lane": 4,
+            "nextIds": [
+              "f6_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 5,
+            "id": "f5_l6",
+            "lane": 6,
+            "nextIds": [
+              "f6_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 6,
+            "id": "f6_l1",
+            "lane": 1,
+            "nextIds": [
+              "f7_l1"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 6,
+            "id": "f6_l3",
+            "lane": 3,
+            "nextIds": [
+              "f7_l3",
+              "f7_l4"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 6,
+            "id": "f6_l6",
+            "lane": 6,
+            "nextIds": [
+              "f7_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 7,
+            "id": "f7_l1",
+            "lane": 1,
+            "nextIds": [
+              "f8_l2"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 7,
+            "id": "f7_l3",
+            "lane": 3,
+            "nextIds": [
+              "f8_l2",
+              "f8_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 7,
+            "id": "f7_l4",
+            "lane": 4,
+            "nextIds": [
+              "f8_l5"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 7,
+            "id": "f7_l5",
+            "lane": 5,
+            "nextIds": [
+              "f8_l5"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 8,
+            "id": "f8_l2",
+            "lane": 2,
+            "nextIds": [
+              "f9_l1",
+              "f9_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 8,
+            "id": "f8_l3",
+            "lane": 3,
+            "nextIds": [
+              "f9_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 8,
+            "id": "f8_l5",
+            "lane": 5,
+            "nextIds": [
+              "f9_l5",
+              "f9_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 9,
+            "id": "f9_l1",
+            "lane": 1,
+            "nextIds": [
+              "f10_l1"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 9,
+            "id": "f9_l3",
+            "lane": 3,
+            "nextIds": [
+              "f10_l3"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 9,
+            "id": "f9_l4",
+            "lane": 4,
+            "nextIds": [
+              "f10_l4"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 9,
+            "id": "f9_l5",
+            "lane": 5,
+            "nextIds": [
+              "f10_l4"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 9,
+            "id": "f9_l6",
+            "lane": 6,
+            "nextIds": [
+              "f10_l5",
+              "f10_l7"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l1",
+            "lane": 1,
+            "nextIds": [
+              "f11_l2"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l3",
+            "lane": 3,
+            "nextIds": [
+              "f11_l2"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l4",
+            "lane": 4,
+            "nextIds": [
+              "f11_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l5",
+            "lane": 5,
+            "nextIds": [
+              "f11_l5"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l7",
+            "lane": 7,
+            "nextIds": [
+              "f11_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l2",
+            "lane": 2,
+            "nextIds": [
+              "f12_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l3",
+            "lane": 3,
+            "nextIds": [
+              "f12_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l5",
+            "lane": 5,
+            "nextIds": [
+              "f12_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l6",
+            "lane": 6,
+            "nextIds": [
+              "f12_l5"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 12,
+            "id": "f12_l3",
+            "lane": 3,
+            "nextIds": [
+              "f13_l2"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 12,
+            "id": "f12_l4",
+            "lane": 4,
+            "nextIds": [
+              "f13_l3",
+              "f13_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 12,
+            "id": "f12_l5",
+            "lane": 5,
+            "nextIds": [
+              "f13_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 13,
+            "id": "f13_l2",
+            "lane": 2,
+            "nextIds": [
+              "f14_l2",
+              "f14_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 13,
+            "id": "f13_l3",
+            "lane": 3,
+            "nextIds": [
+              "f14_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 13,
+            "id": "f13_l4",
+            "lane": 4,
+            "nextIds": [
+              "f14_l3",
+              "f14_l5"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 14,
+            "id": "f14_l2",
+            "lane": 2,
+            "nextIds": [
+              "f15_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 14,
+            "id": "f14_l3",
+            "lane": 3,
+            "nextIds": [
+              "f15_l3",
+              "f15_l4"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 14,
+            "id": "f14_l5",
+            "lane": 5,
+            "nextIds": [
+              "f15_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 15,
+            "id": "f15_l3",
+            "lane": 3,
+            "nextIds": [
+              "f16_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 15,
+            "id": "f15_l4",
+            "lane": 4,
+            "nextIds": [
+              "f16_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 15,
+            "id": "f15_l6",
+            "lane": 6,
+            "nextIds": [
+              "f16_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 16,
+            "id": "f16_l4",
+            "lane": 4,
+            "nextIds": [
+              "f17_l4"
+            ],
+            "type": "boss"
+          },
+          {
+            "floor": 17,
+            "id": "f17_l4",
+            "lane": 4,
+            "nextIds": [],
+            "type": "treasure"
+          }
+        ],
+        "seed": "42",
+        "topologyHash": "dc087e22",
+        "totalEdges": 69,
+        "totalNodes": 57
+      },
+      "rngProbe": {
+        "booleans": [
+          true,
+          true,
+          false,
+          true,
+          true
+        ],
+        "floats": [
+          "0.234630167",
+          "0.103537798",
+          "0.708959639"
+        ],
+        "ints": [
+          24,
+          41,
+          71,
+          88,
+          61
+        ]
+      },
+      "runSeed": "42",
+      "runStart": {
+        "floor": 1,
+        "gold": 99,
+        "hp": 80,
+        "maxHp": 80,
+        "phase": "map",
+        "potionSlots": 3,
+        "startingDeck": [
+          {
+            "id": "strike",
+            "upgraded": false
+          },
+          {
+            "id": "strike",
+            "upgraded": false
+          },
+          {
+            "id": "strike",
+            "upgraded": false
+          },
+          {
+            "id": "strike",
+            "upgraded": false
+          },
+          {
+            "id": "strike",
+            "upgraded": false
+          },
+          {
+            "id": "defend",
+            "upgraded": false
+          },
+          {
+            "id": "defend",
+            "upgraded": false
+          },
+          {
+            "id": "defend",
+            "upgraded": false
+          },
+          {
+            "id": "defend",
+            "upgraded": false
+          },
+          {
+            "id": "bash",
+            "upgraded": false
+          }
+        ],
+        "startingRelics": [
+          "burning_blood"
+        ]
+      },
+      "seed": 42
+    },
+    {
+      "character": "defect",
+      "firstStep": {
+        "chosenNodeId": "f1_l2",
+        "floor": 1,
+        "nextAvailable": [
+          "f2_l2"
+        ]
+      },
+      "map": {
+        "act": 1,
+        "availableFloor1": [
+          "f1_l2",
+          "f1_l4",
+          "f1_l5",
+          "f1_l6"
+        ],
+        "countsByRow": [
+          4,
+          4,
+          5,
+          4,
+          3,
+          4,
+          5,
+          4,
+          4,
+          4,
+          5,
+          4,
+          2,
+          4,
+          5,
+          1,
+          1
+        ],
+        "countsByType": {
+          "boss": 1,
+          "camp": 12,
+          "combat": 24,
+          "elite": 5,
+          "event": 13,
+          "shop": 3,
+          "treasure": 5
+        },
+        "mapSeed": "1338",
+        "nodes": [
+          {
+            "floor": 1,
+            "id": "f1_l2",
+            "lane": 2,
+            "nextIds": [
+              "f2_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 1,
+            "id": "f1_l4",
+            "lane": 4,
+            "nextIds": [
+              "f2_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 1,
+            "id": "f1_l5",
+            "lane": 5,
+            "nextIds": [
+              "f2_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 1,
+            "id": "f1_l6",
+            "lane": 6,
+            "nextIds": [
+              "f2_l7"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 2,
+            "id": "f2_l2",
+            "lane": 2,
+            "nextIds": [
+              "f3_l2",
+              "f3_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 2,
+            "id": "f2_l3",
+            "lane": 3,
+            "nextIds": [
+              "f3_l4"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 2,
+            "id": "f2_l5",
+            "lane": 5,
+            "nextIds": [
+              "f3_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 2,
+            "id": "f2_l7",
+            "lane": 7,
+            "nextIds": [
+              "f3_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 3,
+            "id": "f3_l2",
+            "lane": 2,
+            "nextIds": [
+              "f4_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 3,
+            "id": "f3_l3",
+            "lane": 3,
+            "nextIds": [
+              "f4_l4"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 3,
+            "id": "f3_l4",
+            "lane": 4,
+            "nextIds": [
+              "f4_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 3,
+            "id": "f3_l5",
+            "lane": 5,
+            "nextIds": [
+              "f4_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 3,
+            "id": "f3_l6",
+            "lane": 6,
+            "nextIds": [
+              "f4_l7"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 4,
+            "id": "f4_l2",
+            "lane": 2,
+            "nextIds": [
+              "f5_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 4,
+            "id": "f4_l4",
+            "lane": 4,
+            "nextIds": [
+              "f5_l3",
+              "f5_l4"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 4,
+            "id": "f4_l6",
+            "lane": 6,
+            "nextIds": [
+              "f5_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 4,
+            "id": "f4_l7",
+            "lane": 7,
+            "nextIds": [
+              "f5_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 5,
+            "id": "f5_l3",
+            "lane": 3,
+            "nextIds": [
+              "f6_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 5,
+            "id": "f5_l4",
+            "lane": 4,
+            "nextIds": [
+              "f6_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 5,
+            "id": "f5_l6",
+            "lane": 6,
+            "nextIds": [
+              "f6_l5",
+              "f6_l6",
+              "f6_l7"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 6,
+            "id": "f6_l3",
+            "lane": 3,
+            "nextIds": [
+              "f7_l2",
+              "f7_l3",
+              "f7_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 6,
+            "id": "f6_l5",
+            "lane": 5,
+            "nextIds": [
+              "f7_l4"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 6,
+            "id": "f6_l6",
+            "lane": 6,
+            "nextIds": [
+              "f7_l5"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 6,
+            "id": "f6_l7",
+            "lane": 7,
+            "nextIds": [
+              "f7_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 7,
+            "id": "f7_l2",
+            "lane": 2,
+            "nextIds": [
+              "f8_l2"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 7,
+            "id": "f7_l3",
+            "lane": 3,
+            "nextIds": [
+              "f8_l2"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 7,
+            "id": "f7_l4",
+            "lane": 4,
+            "nextIds": [
+              "f8_l3",
+              "f8_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 7,
+            "id": "f7_l5",
+            "lane": 5,
+            "nextIds": [
+              "f8_l5"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 7,
+            "id": "f7_l6",
+            "lane": 6,
+            "nextIds": [
+              "f8_l6"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 8,
+            "id": "f8_l2",
+            "lane": 2,
+            "nextIds": [
+              "f9_l1",
+              "f9_l3"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 8,
+            "id": "f8_l3",
+            "lane": 3,
+            "nextIds": [
+              "f9_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 8,
+            "id": "f8_l5",
+            "lane": 5,
+            "nextIds": [
+              "f9_l4",
+              "f9_l5"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 8,
+            "id": "f8_l6",
+            "lane": 6,
+            "nextIds": [
+              "f9_l5"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 9,
+            "id": "f9_l1",
+            "lane": 1,
+            "nextIds": [
+              "f10_l1"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 9,
+            "id": "f9_l3",
+            "lane": 3,
+            "nextIds": [
+              "f10_l3"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 9,
+            "id": "f9_l4",
+            "lane": 4,
+            "nextIds": [
+              "f10_l3",
+              "f10_l5"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 9,
+            "id": "f9_l5",
+            "lane": 5,
+            "nextIds": [
+              "f10_l5",
+              "f10_l6"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l1",
+            "lane": 1,
+            "nextIds": [
+              "f11_l1"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l3",
+            "lane": 3,
+            "nextIds": [
+              "f11_l2",
+              "f11_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l5",
+            "lane": 5,
+            "nextIds": [
+              "f11_l5",
+              "f11_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l6",
+            "lane": 6,
+            "nextIds": [
+              "f11_l6"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l1",
+            "lane": 1,
+            "nextIds": [
+              "f12_l2"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l2",
+            "lane": 2,
+            "nextIds": [
+              "f12_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l4",
+            "lane": 4,
+            "nextIds": [
+              "f12_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l5",
+            "lane": 5,
+            "nextIds": [
+              "f12_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l6",
+            "lane": 6,
+            "nextIds": [
+              "f12_l7"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 12,
+            "id": "f12_l2",
+            "lane": 2,
+            "nextIds": [
+              "f13_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 12,
+            "id": "f12_l3",
+            "lane": 3,
+            "nextIds": [
+              "f13_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 12,
+            "id": "f12_l6",
+            "lane": 6,
+            "nextIds": [
+              "f13_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 12,
+            "id": "f12_l7",
+            "lane": 7,
+            "nextIds": [
+              "f13_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 13,
+            "id": "f13_l2",
+            "lane": 2,
+            "nextIds": [
+              "f14_l1",
+              "f14_l3"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 13,
+            "id": "f13_l6",
+            "lane": 6,
+            "nextIds": [
+              "f14_l6",
+              "f14_l7"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 14,
+            "id": "f14_l1",
+            "lane": 1,
+            "nextIds": [
+              "f15_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 14,
+            "id": "f14_l3",
+            "lane": 3,
+            "nextIds": [
+              "f15_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 14,
+            "id": "f14_l6",
+            "lane": 6,
+            "nextIds": [
+              "f15_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 14,
+            "id": "f14_l7",
+            "lane": 7,
+            "nextIds": [
+              "f15_l6",
+              "f15_l7"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 15,
+            "id": "f15_l2",
+            "lane": 2,
+            "nextIds": [
+              "f16_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 15,
+            "id": "f15_l3",
+            "lane": 3,
+            "nextIds": [
+              "f16_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 15,
+            "id": "f15_l5",
+            "lane": 5,
+            "nextIds": [
+              "f16_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 15,
+            "id": "f15_l6",
+            "lane": 6,
+            "nextIds": [
+              "f16_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 15,
+            "id": "f15_l7",
+            "lane": 7,
+            "nextIds": [
+              "f16_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 16,
+            "id": "f16_l4",
+            "lane": 4,
+            "nextIds": [
+              "f17_l4"
+            ],
+            "type": "boss"
+          },
+          {
+            "floor": 17,
+            "id": "f17_l4",
+            "lane": 4,
+            "nextIds": [],
+            "type": "treasure"
+          }
+        ],
+        "seed": "1337",
+        "topologyHash": "14be5982",
+        "totalEdges": 78,
+        "totalNodes": 63
+      },
+      "rngProbe": {
+        "booleans": [
+          false,
+          false,
+          true,
+          false,
+          false
+        ],
+        "floats": [
+          "0.447089851",
+          "0.205183864",
+          "0.257796228"
+        ],
+        "ints": [
+          57,
+          89,
+          69,
+          35,
+          94
+        ]
+      },
+      "runSeed": "1337",
+      "runStart": {
+        "floor": 1,
+        "gold": 99,
+        "hp": 75,
+        "maxHp": 75,
+        "phase": "map",
+        "potionSlots": 3,
+        "startingDeck": [
+          {
+            "id": "strike_blue",
+            "upgraded": false
+          },
+          {
+            "id": "strike_blue",
+            "upgraded": false
+          },
+          {
+            "id": "strike_blue",
+            "upgraded": false
+          },
+          {
+            "id": "strike_blue",
+            "upgraded": false
+          },
+          {
+            "id": "defend_blue",
+            "upgraded": false
+          },
+          {
+            "id": "defend_blue",
+            "upgraded": false
+          },
+          {
+            "id": "defend_blue",
+            "upgraded": false
+          },
+          {
+            "id": "defend_blue",
+            "upgraded": false
+          },
+          {
+            "id": "zap",
+            "upgraded": false
+          },
+          {
+            "id": "dualcast",
+            "upgraded": false
+          }
+        ],
+        "startingRelics": [
+          "cracked_core"
+        ]
+      },
+      "seed": 1337
+    }
+  ]
+}

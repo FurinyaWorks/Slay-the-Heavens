@@ -1,0 +1,150 @@
+-- Miliastra script bootstrap for Project Reborn (OnStart, OnUpdate, OnDestroy).
+-- Strictly top of the unidirectional DAG: platform -> ui -> app -> domain -> content.
+-- Zero lazy require() calls inside functions.
+
+local NativeApi = require("platform.native_api")
+local Viewport = require("platform.viewport")
+local Session = require("app.session")
+local Projector = require("ui.projector")
+local ResourceMgr = require("ui.resource_mgr")
+local Controller = require("ui.controller")
+
+local Entry = {}
+
+local activeState = {
+    nativeApi = nil,
+    projector = nil,
+    resourceMgr = nil,
+    session = nil,
+    controller = nil,
+    root = nil,
+    stage = nil,
+    canvasW = nil,
+    canvasH = nil,
+    isMobile = nil,
+}
+
+function Entry.start(opts)
+    opts = opts or {}
+    local nativeApi = opts.nativeApi or NativeApi.new({
+        env = opts.env,
+        saveAdapter = opts.saveAdapter,
+    })
+
+    local root = opts.root or nativeApi.getScriptRoot()
+    local width, height = nativeApi.getCanvasSize()
+    local isMobile = nativeApi.isMobile()
+
+    local projector = Projector.new(nativeApi)
+    local stage = Viewport.apply(root, width, height, isMobile, projector)
+    local resourceMgr = ResourceMgr.new(nativeApi, projector)
+
+    local sessionOpts = opts.sessionOpts or {}
+    local session = opts.session or Session.new({
+        flags = sessionOpts.flags or opts.flags,
+        qualityTier = sessionOpts.qualityTier or opts.qualityTier,
+        ascension = sessionOpts.ascension or opts.ascension,
+        seed = sessionOpts.seed or opts.seed,
+        characterId = sessionOpts.characterId or opts.characterId,
+        domain = sessionOpts.domain or opts.domain,
+        content = sessionOpts.content or opts.content,
+        settleFn = sessionOpts.settleFn or nativeApi.settle,
+        saveAdapter = sessionOpts.saveAdapter or nativeApi.saveAdapter,
+        audioFn = sessionOpts.audioFn or nativeApi.playAudio2D,
+        maxSettleRetries = sessionOpts.maxSettleRetries ~= nil and sessionOpts.maxSettleRetries or opts.maxSettleRetries,
+        saveTimeoutSeconds = sessionOpts.saveTimeoutSeconds or opts.saveTimeoutSeconds,
+    })
+
+    local controller = Controller.new({
+        stageRoot = stage,
+        nativeApi = nativeApi,
+        projector = projector,
+        resourceMgr = resourceMgr,
+        session = session,
+    })
+
+    activeState.nativeApi = nativeApi
+    activeState.projector = projector
+    activeState.resourceMgr = resourceMgr
+    activeState.session = session
+    activeState.controller = controller
+    activeState.root = root
+    activeState.stage = stage
+    activeState.canvasW = width
+    activeState.canvasH = height
+    activeState.isMobile = isMobile
+
+    nativeApi.enableUpdate(true)
+    return controller, session
+end
+
+function Entry.update(dt)
+    local ctrl = activeState.controller
+    if not ctrl or ctrl.destroyed then
+        return false
+    end
+
+    -- Check canvas resize without issuing native writes unless dimensions actually changed.
+    local api = activeState.nativeApi
+    if api and activeState.root then
+        local w, h = api.getCanvasSize()
+        local mobile = api.isMobile()
+        if w ~= activeState.canvasW or h ~= activeState.canvasH or mobile ~= activeState.isMobile then
+            Viewport.apply(activeState.root, w, h, mobile, activeState.projector)
+            activeState.canvasW = w
+            activeState.canvasH = h
+            activeState.isMobile = mobile
+        end
+    end
+
+    return ctrl:update(dt)
+end
+
+function Entry.destroy()
+    local ctrl = activeState.controller
+    local api = activeState.nativeApi
+    if ctrl then
+        ctrl:destroy()
+    end
+    if api then
+        api.enableUpdate(false)
+    end
+    activeState.nativeApi = nil
+    activeState.projector = nil
+    activeState.resourceMgr = nil
+    activeState.session = nil
+    activeState.controller = nil
+    activeState.root = nil
+    activeState.stage = nil
+    activeState.canvasW = nil
+    activeState.canvasH = nil
+    activeState.isMobile = nil
+    return true
+end
+
+function Entry.getController()
+    return activeState.controller
+end
+
+function Entry.getSession()
+    return activeState.session
+end
+
+function Entry.getResourceMgr()
+    return activeState.resourceMgr
+end
+
+-- Installs Miliastra script lifecycle globals (OnStart, OnUpdate, OnDestroy).
+function Entry.installGlobals(opts)
+    _G.OnStart = function()
+        return Entry.start(opts)
+    end
+    _G.OnUpdate = function(dt)
+        return Entry.update(dt)
+    end
+    _G.OnDestroy = function()
+        return Entry.destroy()
+    end
+end
+
+return Entry

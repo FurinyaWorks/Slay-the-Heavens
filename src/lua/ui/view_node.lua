@@ -1,0 +1,514 @@
+-- Unified Room/Node, Deck Browser, Relic Gallery, and Pause-Settings UI View.
+-- Dirty-checked projector for:
+--   1. PageNode (Reward / Shop / Camp / Event / Treasure) — cleanly destroyed on page exit.
+--   2. PageDeck overlay (OverlayDeck, paginated, sortable, upgrade preview) — ZERO retention on close.
+--   3. OverlayRelics (owned relics grid + detail tooltip) — ZERO retention on close.
+--   4. Settings panel projected inside OverlayPause (quality tier A/B/C, BGM/SFX volume).
+-- NEVER mutates domain state directly; submits user input only via dispatchFn.
+-- Zero lazy require() calls.
+
+local Session = require("app.session")
+
+local DIRTY = Session.DIRTY
+local bitHas = Session.bitHas
+
+local ViewNode = {}
+ViewNode.__index = ViewNode
+
+local COLOR_WHITE = { r = 1, g = 1, b = 1, a = 1 }
+local COLOR_EMPTY_POTION = { r = 0.66, g = 0.65, b = 0.58, a = 0.45 }
+local COLOR_ENABLED = { r = 0.24, g = 0.32, b = 0.42, a = 1 }
+local COLOR_DISABLED = { r = 0.22, g = 0.22, b = 0.25, a = 0.65 }
+local COLOR_SELECTED = { r = 0.85, g = 0.65, b = 0.25, a = 1 }
+local COLOR_NORMAL = { r = 0.18, g = 0.20, b = 0.26, a = 1 }
+
+local LEAVE_COMMAND_BY_KIND = {
+    reward = "skipRewards",
+    shop = "leaveShop",
+    camp = "leaveCamp",
+    event = "leaveEvent",
+    treasure = "leaveChest",
+}
+
+function ViewNode.new(stageRoot, projector, resourceMgr, dispatchFn)
+    assert(stageRoot ~= nil, "ViewNode.new requires stageRoot")
+    assert(type(projector) == "table", "ViewNode.new requires projector")
+    assert(type(resourceMgr) == "table", "ViewNode.new requires resourceMgr")
+    assert(type(dispatchFn) == "function", "ViewNode.new requires dispatchFn")
+    return setmetatable({
+        stageRoot = stageRoot,
+        projector = projector,
+        resourceMgr = resourceMgr,
+        dispatch = dispatchFn,
+        _bound = setmetatable({}, { __mode = "k" }),
+        _roomKind = nil,
+        _actionEntries = {},
+        _cardEntries = {},
+        _deckCardIds = {},
+        _relicEntries = {},
+    }, ViewNode)
+end
+
+function ViewNode:_bindClick(ctrl, handler)
+    if not ctrl or self._bound[ctrl] then
+        return
+    end
+    local api = self.projector.nativeApi
+    if api and type(api.addCursorListener) == "function" then
+        api.addCursorListener(ctrl, "click", handler)
+        self._bound[ctrl] = true
+    end
+end
+
+function ViewNode:mountNodePage(vm)
+    local rm = self.resourceMgr
+    local p = self.projector
+    local page = assert(rm:mount({
+        id = "PageNode",
+        scope = "page",
+        pageId = "PageNode",
+        confirmDestroy = true,
+        templateId = "PageNode",
+        parent = self.stageRoot,
+    }))
+
+    self._roomKind = vm and vm.room and vm.room.kind or nil
+    self._actionEntries = {}
+    self._cardEntries = {}
+
+    self:_bindClick(p:child(page, "topBar/btnDeck/hit"), function() self.dispatch("openDeck", {}) end)
+    self:_bindClick(p:child(page, "topBar/btnRelics/hit"), function() self.dispatch("openRelics", {}) end)
+    self:_bindClick(p:child(page, "topBar/btnPause/hit"), function() self.dispatch("togglePause", {}) end)
+    self:_bindClick(p:child(page, "contentPanel/btnSkip/hit"), function()
+        self.dispatch("skipRewards", {})
+    end)
+    self:_bindClick(p:child(page, "contentPanel/btnProceed/hit"), function()
+        local cmd = LEAVE_COMMAND_BY_KIND[self._roomKind] or "leaveEvent"
+        self.dispatch(cmd, {})
+    end)
+
+    return page
+end
+
+function ViewNode:_projectTopBar(page, hud)
+    if not hud then
+        return
+    end
+    local p = self.projector
+    p:setText(p:child(page, "topBar/heroName"), hud.heroName)
+    p:setText(p:child(page, "topBar/hpText"), tostring(hud.hp) .. "/" .. tostring(hud.maxHp))
+    p:setText(p:child(page, "topBar/goldText"), tostring(hud.gold))
+    local floorText = "第 " .. tostring(hud.act) .. " 幕 · " .. tostring(hud.floor) .. " 层"
+    if hud.activeToast then
+        floorText = "成就解锁：" .. tostring(hud.activeToast.name)
+    end
+    p:setText(p:child(page, "topBar/floorText"), floorText)
+    p:setText(p:child(page, "topBar/btnRelics/label"), "遗物 " .. tostring(hud.relicCount or 0))
+    p:setText(p:child(page, "topBar/btnDeck/label"), "牌组 " .. tostring(hud.deckCount or 0))
+    for i = 1, 3 do
+        local potion = hud.potions and hud.potions[i]
+        local icon = p:child(page, "topBar/potionSlot" .. tostring(i) .. "/icon")
+        if icon and potion then
+            p:setImageColor(icon, potion.empty and COLOR_EMPTY_POTION or COLOR_WHITE)
+        end
+    end
+end
+
+function ViewNode:_projectRoomActions(page, room)
+    local rm = self.resourceMgr
+    local p = self.projector
+    local host = p:child(page, "contentPanel/choiceListHost") or page
+    local actions = room.actions or {}
+    local keep = {}
+
+    p:setVisible(host, #actions > 0)
+    for i = 1, #actions do
+        local act = actions[i]
+        local slotId = "NodeAction_" .. tostring(i)
+        keep[slotId] = true
+
+        local ctrl = rm:get(slotId)
+        local entry = self._actionEntries[slotId]
+        if not ctrl then
+            ctrl = assert(rm:mount({
+                id = slotId,
+                scope = "page",
+                pageId = "PageNode",
+                group = "node_actions",
+                confirmDestroy = true,
+                templateId = "PowerChip",
+                parent = host,
+            }))
+            entry = { command = act.command, payload = act.payload }
+            self._actionEntries[slotId] = entry
+            local hit = p:child(ctrl, "hit") or ctrl
+            self:_bindClick(hit, function()
+                if entry.command then
+                    self.dispatch(entry.command, entry.payload or {})
+                end
+            end)
+        elseif entry then
+            entry.command = act.command
+            entry.payload = act.payload
+        end
+
+        local col = (i - 1) % 6
+        local row = math.floor((i - 1) / 6)
+        p:setVisible(ctrl, true)
+        p:setPos(ctrl, (col - 2.5) * 96, 60 - row * 56)
+        p:setImageColor(p:child(ctrl, "bg"), act.enabled and COLOR_ENABLED or COLOR_DISABLED)
+        p:setText(p:child(ctrl, "stack"), act.shortLabel or tostring(i))
+        p:setInteractable(p:child(ctrl, "hit") or ctrl, act.enabled == true)
+    end
+
+    for slotId in pairs(self._actionEntries) do
+        if not keep[slotId] then
+            rm:retire(slotId)
+            self._actionEntries[slotId] = nil
+        end
+    end
+end
+
+function ViewNode:_projectRoomCards(page, room)
+    local rm = self.resourceMgr
+    local p = self.projector
+    local host = p:child(page, "contentPanel/cardGridHost") or page
+    local cards = room.cards or {}
+    local keep = {}
+
+    p:setVisible(host, #cards > 0)
+    local limit = math.min(#cards, 5)
+    for i = 1, limit do
+        local c = cards[i]
+        local slotId = "NodeCard_" .. tostring(i)
+        keep[slotId] = true
+
+        local ctrl = rm:get(slotId)
+        local entry = self._cardEntries[slotId]
+        if not ctrl then
+            ctrl = assert(rm:mount({
+                id = slotId,
+                scope = "page",
+                pageId = "PageNode",
+                group = "node_cards",
+                confirmDestroy = true,
+                templateId = "BattleCardTierC",
+                parent = host,
+            }))
+            entry = { command = c.command, payload = c.payload }
+            self._cardEntries[slotId] = entry
+            local hit = p:child(ctrl, "hit") or ctrl
+            self:_bindClick(hit, function()
+                if entry.command then
+                    self.dispatch(entry.command, entry.payload or {})
+                end
+            end)
+        elseif entry then
+            entry.command = c.command
+            entry.payload = c.payload
+        end
+
+        local offset = i - (limit + 1) / 2
+        p:setVisible(ctrl, true)
+        p:setPos(ctrl, offset * 144, -24)
+        local title = c.name or ""
+        if c.price then
+            title = title .. " " .. tostring(c.price) .. "G"
+        end
+        p:setText(p:child(ctrl, "titleText"), title)
+        p:setText(p:child(ctrl, "typeText"), c.typeLabel or "")
+        p:setText(p:child(ctrl, "costText"), c.costText or "0")
+        p:setText(p:child(ctrl, "descText"), c.desc or "")
+        p:setVisible(p:child(ctrl, "upgradePip"), c.upgraded == true)
+        p:setInteractable(p:child(ctrl, "hit") or ctrl, c.enabled == true)
+    end
+
+    for slotId in pairs(self._cardEntries) do
+        if not keep[slotId] then
+            rm:retire(slotId)
+            self._cardEntries[slotId] = nil
+        end
+    end
+end
+
+function ViewNode:_projectRoomPage(vm)
+    local page = self.resourceMgr:get("PageNode")
+    if not page or not vm.room or not vm.room.active then
+        return
+    end
+    local p = self.projector
+    local room = vm.room
+    self._roomKind = room.kind
+
+    p:setVisible(page, true)
+    self:_projectTopBar(page, vm.hud)
+
+    p:setText(p:child(page, "contentPanel/roomBadge"), room.badge)
+    p:setText(p:child(page, "contentPanel/roomTitle"), room.title)
+    p:setText(p:child(page, "contentPanel/roomBody"), room.body)
+    p:setText(p:child(page, "contentPanel/statusText"), room.statusText)
+
+    local btnSkip = p:child(page, "contentPanel/btnSkip")
+    if btnSkip then
+        p:setVisible(btnSkip, room.canSkip == true)
+        p:setText(p:child(btnSkip, "label"), room.skipLabel or "跳过")
+        p:setInteractable(p:child(btnSkip, "hit"), room.canSkip == true)
+    end
+
+    local btnProceed = p:child(page, "contentPanel/btnProceed")
+    if btnProceed then
+        p:setVisible(btnProceed, true)
+        p:setText(p:child(btnProceed, "label"), room.proceedLabel or "继续前进")
+        p:setInteractable(p:child(btnProceed, "hit"), room.canProceed == true)
+    end
+
+    self:_projectRoomActions(page, room)
+    self:_projectRoomCards(page, room)
+end
+
+-- Paginated, sortable Deck Browser overlay with upgrade preview; ZERO retention on close.
+function ViewNode:_projectDeckOverlay(deck)
+    local rm = self.resourceMgr
+    local p = self.projector
+
+    if not deck or not deck.visible then
+        if rm:owned("OverlayDeck") > 0 then
+            rm:closeOverlay("OverlayDeck")
+            self._deckCardIds = {}
+        end
+        return
+    end
+
+    local overlay = rm:get("OverlayDeck")
+    if not overlay then
+        overlay = rm:openOverlay("OverlayDeck", "PageDeck", self.stageRoot)
+        self._deckCardIds = {}
+        self._deckUpgradePreview = deck.upgradePreview == true
+        if overlay then
+            self:_bindClick(p:child(overlay, "btnClose/hit"), function() self.dispatch("closeDeck", {}) end)
+            self:_bindClick(p:child(overlay, "dismissHit"), function() self.dispatch("closeDeck", {}) end)
+            self:_bindClick(p:child(overlay, "btnPrev/hit"), function() self.dispatch("setDeckPage", { delta = -1 }) end)
+            self:_bindClick(p:child(overlay, "btnNext/hit"), function() self.dispatch("setDeckPage", { delta = 1 }) end)
+            self:_bindClick(p:child(overlay, "sortBar/btnSortObtained/hit"), function() self.dispatch("setDeckSort", { mode = "obtain" }) end)
+            self:_bindClick(p:child(overlay, "sortBar/btnSortType/hit"), function() self.dispatch("setDeckSort", { mode = "type" }) end)
+            self:_bindClick(p:child(overlay, "sortBar/btnSortCost/hit"), function() self.dispatch("setDeckSort", { mode = "cost" }) end)
+            self:_bindClick(p:child(overlay, "sortBar/btnSortRarity/hit"), function() self.dispatch("setDeckSort", { mode = "name" }) end)
+            self:_bindClick(p:child(overlay, "btnUpgradeToggle/hit"), function()
+                self.dispatch("setDeckSort", { upgradePreview = not self._deckUpgradePreview })
+            end)
+        end
+    end
+    if not overlay then
+        return
+    end
+    self._deckUpgradePreview = deck.upgradePreview == true
+
+    p:setVisible(overlay, true)
+    local titleStr = "牌组一览 · " .. tostring(deck.sortLabel or "获取顺序")
+    if deck.filter and deck.filter ~= "all" then
+        titleStr = titleStr .. " [" .. tostring(deck.filterLabel) .. "]"
+    end
+    if deck.upgradePreview then
+        titleStr = titleStr .. " · 升级预览"
+    end
+    p:setText(p:child(overlay, "title"), titleStr)
+    p:setText(p:child(overlay, "countText"), "共 " .. tostring(deck.filteredCount or 0) .. " 张")
+    p:setText(p:child(overlay, "pageText"), tostring(deck.page or 1) .. " / " .. tostring(deck.totalPages or 1))
+    p:setInteractable(p:child(overlay, "btnPrev/hit"), deck.canPrev == true)
+    p:setInteractable(p:child(overlay, "btnNext/hit"), deck.canNext == true)
+
+    local gridHost = p:child(overlay, "gridHost") or overlay
+    local cards = deck.cards or {}
+    local keep = {}
+    local limit = math.min(#cards, 10)
+
+    for i = 1, limit do
+        local c = cards[i]
+        local slotId = "OverlayDeck_card_" .. tostring(i)
+        keep[slotId] = true
+        local cardSlot = rm:get(slotId)
+        if not cardSlot then
+            cardSlot = rm:mount({
+                id = slotId,
+                scope = "overlay",
+                group = "OverlayDeck",
+                confirmDestroy = true,
+                templateId = "BattleCardTierC",
+                parent = gridHost,
+            })
+            self._deckCardIds[slotId] = true
+        end
+        if cardSlot then
+            local col = (i - 1) % 5
+            local row = math.floor((i - 1) / 5)
+            local usePreview = deck.upgradePreview and c.upgradePreview ~= nil
+            local displayName = usePreview and c.upgradePreview.name or c.name
+            local displayCost = usePreview and c.upgradePreview.costText or c.costText
+            local displayDesc = usePreview and c.upgradePreview.desc or c.desc
+            p:setVisible(cardSlot, true)
+            p:setPos(cardSlot, (col - 2) * 184, row == 0 and 106 or -106)
+            p:setText(p:child(cardSlot, "titleText"), displayName or "")
+            p:setText(p:child(cardSlot, "typeText"), c.typeLabel or "")
+            p:setText(p:child(cardSlot, "costText"), displayCost or "0")
+            p:setText(p:child(cardSlot, "descText"), displayDesc or "")
+            p:setVisible(p:child(cardSlot, "upgradePip"), c.upgraded == true or usePreview)
+        end
+    end
+
+    for slotId in pairs(self._deckCardIds) do
+        if not keep[slotId] then
+            rm:retire(slotId)
+            self._deckCardIds[slotId] = nil
+        end
+    end
+end
+
+-- Relic Gallery overlay (owned relics + tooltips); ZERO retention on close.
+function ViewNode:_projectRelicsOverlay(relics)
+    local rm = self.resourceMgr
+    local p = self.projector
+
+    if not relics or not relics.visible then
+        if rm:owned("OverlayRelics") > 0 then
+            rm:closeOverlay("OverlayRelics")
+            self._relicEntries = {}
+        end
+        return
+    end
+
+    local overlay = rm:get("OverlayRelics")
+    if not overlay then
+        overlay = rm:openOverlay("OverlayRelics", "OverlayRelics", self.stageRoot)
+        self._relicEntries = {}
+        if overlay then
+            self:_bindClick(p:child(overlay, "btnClose/hit"), function() self.dispatch("closeRelics", {}) end)
+            self:_bindClick(p:child(overlay, "blocker"), function() self.dispatch("closeRelics", {}) end)
+        end
+    end
+    if not overlay then
+        return
+    end
+
+    p:setVisible(overlay, true)
+    p:setText(p:child(overlay, "title"), "已持有遗物 (" .. tostring(relics.count or 0) .. ")")
+
+    local gridHost = p:child(overlay, "relicGridHost") or overlay
+    local items = relics.items or {}
+    local keep = {}
+    local limit = math.min(#items, 48)
+
+    for i = 1, limit do
+        local item = items[i]
+        local slotId = "OverlayRelics_item_" .. tostring(i)
+        keep[slotId] = true
+        local chip = rm:get(slotId)
+        local entry = self._relicEntries[slotId]
+        if not chip then
+            chip = rm:mount({
+                id = slotId,
+                scope = "overlay",
+                group = "OverlayRelics",
+                confirmDestroy = true,
+                templateId = "PowerChip",
+                parent = gridHost,
+            })
+            entry = { index = i }
+            self._relicEntries[slotId] = entry
+            if chip then
+                local hit = p:child(chip, "hit") or chip
+                self:_bindClick(hit, function()
+                    self.dispatch("selectRelic", { index = entry.index })
+                end)
+            end
+        elseif entry then
+            entry.index = i
+        end
+        if chip then
+            local col = (i - 1) % 12
+            local row = math.floor((i - 1) / 12)
+            p:setVisible(chip, true)
+            p:setPos(chip, (col - 5.5) * 60, 88 - row * 56)
+            p:setImageColor(p:child(chip, "bg"), item.selected and COLOR_SELECTED or COLOR_NORMAL)
+            if item.iconId then
+                p:setImage(p:child(chip, "icon"), item.iconId)
+            end
+            p:setText(p:child(chip, "stack"), item.counter ~= nil and tostring(item.counter) or "")
+        end
+    end
+
+    for slotId in pairs(self._relicEntries) do
+        if not keep[slotId] then
+            rm:retire(slotId)
+            self._relicEntries[slotId] = nil
+        end
+    end
+
+    local sel = relics.selected
+    if sel then
+        if sel.iconId then
+            p:setImage(p:child(overlay, "detailIcon"), sel.iconId)
+        end
+        p:setText(p:child(overlay, "detailName"), sel.name or "")
+        p:setText(p:child(overlay, "detailRarity"), sel.rarityLabel or "")
+        p:setText(p:child(overlay, "detailDesc"), sel.description or "")
+    else
+        p:setText(p:child(overlay, "detailName"), "暂无遗物")
+        p:setText(p:child(overlay, "detailRarity"), "")
+        p:setText(p:child(overlay, "detailDesc"), "")
+    end
+end
+
+-- Settings projected inside existing OverlayPause (zero extra controls, zero retention).
+function ViewNode:_projectSettingsInPause(settings)
+    if not settings or not settings.visible then
+        return
+    end
+    local overlay = self.resourceMgr:get("OverlayPause")
+    if not overlay then
+        return
+    end
+    local p = self.projector
+    local muteTag = settings.muted and "（已静音）" or ""
+    p:setText(p:child(overlay, "title"), "系统设置 · 画质 " .. tostring(settings.qualityTier) .. muteTag)
+    local btnBgmLbl = p:child(overlay, "btnBgm/label")
+    local btnSfxLbl = p:child(overlay, "btnSfx/label")
+    if btnBgmLbl then
+        p:setText(btnBgmLbl, "音乐：" .. tostring(settings.bgmPercent) .. "%")
+    end
+    if btnSfxLbl then
+        p:setText(btnSfxLbl, "音效：" .. tostring(settings.sfxPercent) .. "%")
+    end
+    local btnAudioLbl = p:child(overlay, "btnAudio/label")
+    if btnAudioLbl then
+        p:setText(btnAudioLbl, "音乐 " .. tostring(settings.bgmPercent) .. "% / 音效 " .. tostring(settings.sfxPercent) .. "%")
+    end
+    for _, tier in ipairs({ "A", "B", "C" }) do
+        local plate = p:child(overlay, "btnTier" .. tier .. "/plate")
+        if plate then
+            p:setImageColor(plate, settings.qualityTier == tier and COLOR_SELECTED or COLOR_NORMAL)
+        end
+    end
+end
+
+function ViewNode:render(vm, dirtyMask)
+    if not vm then
+        return
+    end
+    local mask = dirtyMask or DIRTY.ALL
+    if vm.room and vm.room.active then
+        if bitHas(mask, DIRTY.NODE) or bitHas(mask, DIRTY.HUD) or bitHas(mask, DIRTY.POTIONS) or bitHas(mask, DIRTY.ACHIEVEMENTS) then
+            self:_projectRoomPage(vm)
+        end
+    end
+    if bitHas(mask, DIRTY.OVERLAY) or bitHas(mask, DIRTY.DECK) then
+        self:_projectDeckOverlay(vm.deck)
+    end
+    if bitHas(mask, DIRTY.OVERLAY) or bitHas(mask, DIRTY.RELICS) then
+        self:_projectRelicsOverlay(vm.relics)
+    end
+    if bitHas(mask, DIRTY.OVERLAY) or bitHas(mask, DIRTY.SETTINGS) then
+        self:_projectSettingsInPause(vm.settings)
+    end
+end
+
+return ViewNode

@@ -1,0 +1,4278 @@
+{
+  "schemaVersion": 1,
+  "description": "Pure JSON SSOT for Project Reborn extended authorized cards (Colorless 39, Ineffa/Defect 75, Status/Curse additions).",
+  "statusAdditions": [
+    {
+      "id": "void",
+      "sourceId": "Void",
+      "sts_name": "Void",
+      "name": "虚空",
+      "type": "status",
+      "rarity": "common",
+      "cost": -2,
+      "target": "SELF",
+      "ethereal": true,
+      "effects": [],
+      "text": "不能打出。抽到时失去 1 点能量。虚无。"
+    }
+  ],
+  "curseAdditions": [
+    {
+      "id": "ascenders_bane",
+      "sourceId": "AscendersBane",
+      "sts_name": "Ascender's Bane",
+      "name": "进阶之灾",
+      "type": "curse",
+      "rarity": "curse",
+      "cost": -2,
+      "target": "SELF",
+      "ethereal": true,
+      "effects": [],
+      "text": "不能打出。虚无。无法从牌组移除。"
+    }
+  ],
+  "colorlessCards": [
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 7
+        }
+      ],
+      "id": "swift_strike",
+      "name": "迅击",
+      "rarity": "uncommon",
+      "sourceId": "Swift Strike",
+      "sourceTags": [
+        "STRIKE"
+      ],
+      "strikeTag": true,
+      "sts_name": "Swift Strike",
+      "target": "ENEMY",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 10
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 3
+        },
+        {
+          "op": "draw",
+          "value": 1
+        }
+      ],
+      "id": "flash_of_steel",
+      "name": "钢铁闪光",
+      "rarity": "uncommon",
+      "sourceId": "Flash of Steel",
+      "sts_name": "Flash of Steel",
+      "target": "ENEMY",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 6
+          },
+          {
+            "op": "draw",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "damageAll",
+          "value": 8
+        }
+      ],
+      "exhaust": true,
+      "id": "dramatic_entrance",
+      "innate": true,
+      "name": "华丽登场",
+      "rarity": "uncommon",
+      "sourceId": "Dramatic Entrance",
+      "sts_name": "Dramatic Entrance",
+      "target": "ALL_ENEMY",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damageAll",
+            "value": 12
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "block",
+          "value": 6
+        }
+      ],
+      "id": "good_instincts",
+      "name": "本能",
+      "rarity": "uncommon",
+      "sourceId": "Good Instincts",
+      "sts_name": "Good Instincts",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "block",
+            "value": 9
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "block",
+          "value": 2
+        },
+        {
+          "op": "draw",
+          "value": 1
+        }
+      ],
+      "id": "finesse",
+      "name": "巧技",
+      "rarity": "uncommon",
+      "sourceId": "Finesse",
+      "sts_name": "Finesse",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "block",
+            "value": 4
+          },
+          {
+            "op": "draw",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "heal",
+          "value": 4
+        }
+      ],
+      "exhaust": true,
+      "healing": true,
+      "id": "bandage_up",
+      "name": "包扎",
+      "rarity": "uncommon",
+      "sourceId": "Bandage Up",
+      "sts_name": "Bandage Up",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "heal",
+            "value": 6
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "gainStatus",
+          "status": "artifact",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "id": "panacea",
+      "name": "灵药",
+      "rarity": "uncommon",
+      "sourceId": "Panacea",
+      "sts_name": "Panacea",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "gainStatus",
+            "status": "artifact",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "applyStatus",
+          "status": "weak",
+          "value": 2
+        }
+      ],
+      "id": "blind",
+      "name": "致盲",
+      "rarity": "uncommon",
+      "sourceId": "Blind",
+      "sts_name": "Blind",
+      "target": "ENEMY",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "applyStatusAll",
+            "status": "weak",
+            "value": 2
+          }
+        ],
+        "target": "ALL_ENEMY"
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "applyStatus",
+          "status": "vulnerable",
+          "value": 2
+        }
+      ],
+      "id": "trip",
+      "name": "绊倒",
+      "rarity": "uncommon",
+      "sourceId": "Trip",
+      "sts_name": "Trip",
+      "target": "ENEMY",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "applyStatusAll",
+            "status": "vulnerable",
+            "value": 2
+          }
+        ],
+        "target": "ALL_ENEMY"
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "draw",
+          "value": 3
+        }
+      ],
+      "exhaust": true,
+      "id": "master_of_strategy",
+      "name": "运筹",
+      "rarity": "rare",
+      "sourceId": "Master of Strategy",
+      "sts_name": "Master of Strategy",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "draw",
+            "value": 4
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 2,
+      "effects": [
+        {
+          "kind": "apotheosis",
+          "op": "colorless",
+          "value": 0
+        }
+      ],
+      "exhaust": true,
+      "id": "apotheosis",
+      "name": "升华",
+      "rarity": "rare",
+      "sourceId": "Apotheosis",
+      "sts_name": "Apotheosis",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "kind": "shackles",
+          "op": "colorless",
+          "value": 9
+        }
+      ],
+      "exhaust": true,
+      "id": "dark_shackles",
+      "name": "暗缚",
+      "rarity": "uncommon",
+      "sourceId": "Dark Shackles",
+      "sts_name": "Dark Shackles",
+      "target": "ENEMY",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "kind": "shackles",
+            "op": "colorless",
+            "value": 15
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "kind": "deepBreath",
+          "op": "colorless",
+          "value": 0
+        },
+        {
+          "op": "draw",
+          "value": 1
+        }
+      ],
+      "id": "deep_breath",
+      "name": "深呼吸",
+      "rarity": "uncommon",
+      "sourceId": "Deep Breath",
+      "sts_name": "Deep Breath",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "kind": "deepBreath",
+            "op": "colorless",
+            "value": 0
+          },
+          {
+            "op": "draw",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "colorlessSharedOwner": true,
+      "cost": 1,
+      "effects": [
+        {
+          "kind": "discovery",
+          "op": "colorless",
+          "value": 0
+        }
+      ],
+      "exhaust": true,
+      "id": "discovery",
+      "name": "发现",
+      "rarity": "uncommon",
+      "sourceId": "Discovery",
+      "sts_name": "Discovery",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "exhaust": false
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "kind": "enlightenment",
+          "op": "colorless",
+          "value": 0
+        }
+      ],
+      "id": "enlightenment",
+      "name": "启迪",
+      "rarity": "uncommon",
+      "sourceId": "Enlightenment",
+      "sts_name": "Enlightenment",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "kind": "enlightenment",
+            "op": "colorless",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "kind": "forethought",
+          "op": "colorless",
+          "value": 0
+        }
+      ],
+      "id": "forethought",
+      "name": "远虑",
+      "rarity": "uncommon",
+      "sourceId": "Forethought",
+      "sts_name": "Forethought",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "kind": "forethought",
+            "op": "colorless",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "kind": "impatience",
+          "op": "colorless",
+          "value": 2
+        }
+      ],
+      "id": "impatience",
+      "name": "急切",
+      "rarity": "uncommon",
+      "sourceId": "Impatience",
+      "sts_name": "Impatience",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "kind": "impatience",
+            "op": "colorless",
+            "value": 3
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "kind": "generateColorless",
+          "op": "colorless",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "id": "jack_of_all_trades",
+      "name": "百艺",
+      "rarity": "uncommon",
+      "sourceId": "Jack Of All Trades",
+      "sts_name": "Jack Of All Trades",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "kind": "generateColorless",
+            "op": "colorless",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 1,
+      "effects": [
+        {
+          "kind": "madness",
+          "op": "colorless",
+          "value": 0
+        }
+      ],
+      "exhaust": true,
+      "id": "madness",
+      "name": "狂念",
+      "rarity": "uncommon",
+      "sourceId": "Madness",
+      "sts_name": "Madness",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "cost": 0
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 2,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 0
+        }
+      ],
+      "id": "mind_blast",
+      "innate": true,
+      "name": "念爆",
+      "rarity": "uncommon",
+      "sourceId": "Mind Blast",
+      "sts_name": "Mind Blast",
+      "target": "ENEMY",
+      "type": "attack",
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "block",
+          "value": 30
+        },
+        {
+          "op": "gainStatus",
+          "status": "no_block",
+          "value": 2
+        }
+      ],
+      "exhaust": true,
+      "id": "panic_button",
+      "name": "紧急防御",
+      "rarity": "uncommon",
+      "sourceId": "PanicButton",
+      "sts_name": "PanicButton",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "block",
+            "value": 40
+          },
+          {
+            "op": "gainStatus",
+            "status": "no_block",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "kind": "purity",
+          "op": "colorless",
+          "value": 3
+        }
+      ],
+      "exhaust": true,
+      "id": "purity",
+      "name": "澄净",
+      "rarity": "uncommon",
+      "sourceId": "Purity",
+      "sts_name": "Purity",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "kind": "purity",
+            "op": "colorless",
+            "value": 5
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 2,
+      "effects": [
+        {
+          "cardType": "skill",
+          "kind": "generateDraw",
+          "op": "colorless",
+          "value": 3
+        }
+      ],
+      "exhaust": true,
+      "id": "chrysalis",
+      "name": "蝶化",
+      "rarity": "rare",
+      "sourceId": "Chrysalis",
+      "sts_name": "Chrysalis",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "cardType": "skill",
+            "kind": "generateDraw",
+            "op": "colorless",
+            "value": 5
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 2,
+      "effects": [
+        {
+          "cardType": "attack",
+          "kind": "generateDraw",
+          "op": "colorless",
+          "value": 3
+        }
+      ],
+      "exhaust": true,
+      "id": "metamorphosis",
+      "name": "蜕变",
+      "rarity": "rare",
+      "sourceId": "Metamorphosis",
+      "sts_name": "Metamorphosis",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "cardType": "attack",
+            "kind": "generateDraw",
+            "op": "colorless",
+            "value": 5
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 2,
+      "effects": [
+        {
+          "kind": "greed",
+          "op": "colorless",
+          "value": 20
+        }
+      ],
+      "id": "hand_of_greed",
+      "name": "贪欲之手",
+      "rarity": "rare",
+      "sourceId": "HandOfGreed",
+      "sts_name": "HandOfGreed",
+      "target": "ENEMY",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "kind": "greed",
+            "op": "colorless",
+            "value": 25
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 2,
+      "effects": [
+        {
+          "op": "gainStatus",
+          "status": "magnetism",
+          "value": 1
+        }
+      ],
+      "id": "magnetism",
+      "name": "磁引",
+      "rarity": "rare",
+      "sourceId": "Magnetism",
+      "sts_name": "Magnetism",
+      "target": "SELF",
+      "type": "power",
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 2,
+      "effects": [
+        {
+          "op": "gainStatus",
+          "status": "mayhem",
+          "value": 1
+        }
+      ],
+      "id": "mayhem",
+      "name": "混沌",
+      "rarity": "rare",
+      "sourceId": "Mayhem",
+      "sts_name": "Mayhem",
+      "target": "SELF",
+      "type": "power",
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "kind": "panache",
+          "op": "colorless",
+          "value": 10
+        }
+      ],
+      "id": "panache",
+      "name": "声势",
+      "rarity": "rare",
+      "sourceId": "Panache",
+      "sts_name": "Panache",
+      "target": "SELF",
+      "type": "power",
+      "upgrade": {
+        "effects": [
+          {
+            "kind": "panache",
+            "op": "colorless",
+            "value": 14
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "gainStatus",
+          "status": "sadistic_nature",
+          "value": 5
+        }
+      ],
+      "id": "sadistic_nature",
+      "name": "苦痛天性",
+      "rarity": "rare",
+      "sourceId": "Sadistic Nature",
+      "sts_name": "Sadistic Nature",
+      "target": "SELF",
+      "type": "power",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "gainStatus",
+            "status": "sadistic_nature",
+            "value": 7
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "cardType": "skill",
+          "kind": "secret",
+          "op": "colorless",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "id": "secret_technique",
+      "name": "秘技",
+      "rarity": "rare",
+      "sourceId": "Secret Technique",
+      "sts_name": "Secret Technique",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "exhaust": false
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "cardType": "attack",
+          "kind": "secret",
+          "op": "colorless",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "id": "secret_weapon",
+      "name": "秘武",
+      "rarity": "rare",
+      "sourceId": "Secret Weapon",
+      "sts_name": "Secret Weapon",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "exhaust": false
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 2,
+      "effects": [
+        {
+          "kind": "bomb",
+          "op": "colorless",
+          "value": 40
+        }
+      ],
+      "id": "the_bomb",
+      "name": "延时爆破",
+      "rarity": "rare",
+      "sourceId": "The Bomb",
+      "sts_name": "The Bomb",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "kind": "bomb",
+            "op": "colorless",
+            "value": 50
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "draw",
+          "value": 2
+        },
+        {
+          "op": "handToDraw",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "id": "thinking_ahead",
+      "name": "先思",
+      "rarity": "rare",
+      "sourceId": "Thinking Ahead",
+      "sts_name": "Thinking Ahead",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "exhaust": false
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": -1,
+      "costMode": "all_energy",
+      "effects": [
+        {
+          "kind": "transmutation",
+          "op": "colorless",
+          "value": 0
+        }
+      ],
+      "exhaust": true,
+      "id": "transmutation",
+      "name": "转化",
+      "rarity": "rare",
+      "sourceId": "Transmutation",
+      "sts_name": "Transmutation",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "kind": "transmutation",
+            "op": "colorless",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "kind": "violence",
+          "op": "colorless",
+          "value": 3
+        }
+      ],
+      "exhaust": true,
+      "id": "violence",
+      "name": "猛袭",
+      "rarity": "rare",
+      "sourceId": "Violence",
+      "sts_name": "Violence",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "kind": "violence",
+            "op": "colorless",
+            "value": 4
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 1,
+      "effects": [
+        {
+          "op": "gainStatus",
+          "status": "intangible",
+          "value": 1
+        }
+      ],
+      "ethereal": true,
+      "exhaust": true,
+      "id": "apparition",
+      "name": "幻影",
+      "rarity": "special",
+      "sourceId": "Ghostly",
+      "sts_name": "Apparition",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "ethereal": false
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 1,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 7
+        },
+        {
+          "op": "heal",
+          "value": 2
+        }
+      ],
+      "healing": true,
+      "id": "bite",
+      "name": "迅袭",
+      "rarity": "special",
+      "sourceId": "Bite",
+      "sts_name": "Bite",
+      "target": "ENEMY",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 8
+          },
+          {
+            "op": "heal",
+            "value": 3
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 0,
+      "effects": [
+        {
+          "op": "loseHp",
+          "value": 3
+        },
+        {
+          "op": "gainStatus",
+          "status": "strength",
+          "value": 2
+        }
+      ],
+      "id": "jax",
+      "name": "元素增幅",
+      "rarity": "special",
+      "sourceId": "J.A.X.",
+      "sts_name": "J.A.X.",
+      "target": "SELF",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "loseHp",
+            "value": 3
+          },
+          {
+            "op": "gainStatus",
+            "status": "strength",
+            "value": 3
+          }
+        ]
+      }
+    },
+    {
+      "color": "colorless",
+      "colorlessNative": true,
+      "cost": 1,
+      "effects": [
+        {
+          "damage": 15,
+          "kind": "ritual",
+          "op": "colorless",
+          "value": 3
+        }
+      ],
+      "exhaust": true,
+      "id": "ritual_dagger",
+      "name": "仪式匕首",
+      "rarity": "special",
+      "sourceId": "RitualDagger",
+      "sts_name": "RitualDagger",
+      "target": "ENEMY",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "damage": 15,
+            "kind": "ritual",
+            "op": "colorless",
+            "value": 5
+          }
+        ]
+      }
+    }
+  ],
+  "colorlessPools": {
+    "colorlessRaw": [
+      "dark_shackles",
+      "sadistic_nature",
+      "panic_button",
+      "trip",
+      "dramatic_entrance",
+      "impatience",
+      "the_bomb",
+      "blind",
+      "bandage_up",
+      "secret_technique",
+      "deep_breath",
+      "violence",
+      "panache",
+      "secret_weapon",
+      "apotheosis",
+      "mayhem",
+      "hand_of_greed",
+      "flash_of_steel",
+      "forethought",
+      "enlightenment",
+      "purity",
+      "panacea",
+      "transmutation",
+      "chrysalis",
+      "discovery",
+      "finesse",
+      "magnetism",
+      "master_of_strategy",
+      "good_instincts",
+      "swift_strike",
+      "jack_of_all_trades",
+      "metamorphosis",
+      "mind_blast",
+      "thinking_ahead",
+      "madness"
+    ],
+    "colorlessShop": {
+      "rare": [
+        "apotheosis",
+        "chrysalis",
+        "hand_of_greed",
+        "magnetism",
+        "master_of_strategy",
+        "mayhem",
+        "metamorphosis",
+        "panache",
+        "sadistic_nature",
+        "secret_technique",
+        "secret_weapon",
+        "the_bomb",
+        "thinking_ahead",
+        "transmutation",
+        "violence"
+      ],
+      "uncommon": [
+        "bandage_up",
+        "blind",
+        "dark_shackles",
+        "deep_breath",
+        "discovery",
+        "dramatic_entrance",
+        "enlightenment",
+        "finesse",
+        "flash_of_steel",
+        "forethought",
+        "good_instincts",
+        "impatience",
+        "jack_of_all_trades",
+        "madness",
+        "mind_blast",
+        "panacea",
+        "panic_button",
+        "purity",
+        "swift_strike",
+        "trip"
+      ]
+    },
+    "srcColorless": [
+      "madness",
+      "thinking_ahead",
+      "mind_blast",
+      "metamorphosis",
+      "jack_of_all_trades",
+      "swift_strike",
+      "good_instincts",
+      "master_of_strategy",
+      "magnetism",
+      "finesse",
+      "discovery",
+      "chrysalis",
+      "transmutation",
+      "panacea",
+      "purity",
+      "enlightenment",
+      "forethought",
+      "flash_of_steel",
+      "hand_of_greed",
+      "mayhem",
+      "apotheosis",
+      "secret_weapon",
+      "panache",
+      "violence",
+      "deep_breath",
+      "secret_technique",
+      "bandage_up",
+      "blind",
+      "the_bomb",
+      "impatience",
+      "dramatic_entrance",
+      "trip",
+      "panic_button",
+      "sadistic_nature",
+      "dark_shackles"
+    ]
+  },
+  "defectCards": [
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "channelOrb",
+          "orb": "lightning",
+          "value": 1
+        }
+      ],
+      "id": "zap",
+      "name": "引雷",
+      "rarity": "basic",
+      "sts_name": "Zap",
+      "type": "skill",
+      "upgrade": {
+        "cost": 0
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "dualcastOrb",
+          "value": 1
+        }
+      ],
+      "id": "dualcast",
+      "name": "双重释放",
+      "rarity": "basic",
+      "sts_name": "Dualcast",
+      "type": "skill",
+      "upgrade": {
+        "cost": 0
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 6
+        },
+        {
+          "op": "channelOrb",
+          "orb": "frost",
+          "value": 1
+        }
+      ],
+      "id": "cold_snap",
+      "name": "寒击",
+      "rarity": "common",
+      "sts_name": "Cold Snap",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 9
+          },
+          {
+            "op": "channelOrb",
+            "orb": "frost",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 7
+        },
+        {
+          "op": "channelOrb",
+          "orb": "lightning",
+          "value": 1
+        }
+      ],
+      "id": "ball_lightning",
+      "name": "雷击",
+      "rarity": "common",
+      "sts_name": "Ball Lightning",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 10
+          },
+          {
+            "op": "channelOrb",
+            "orb": "lightning",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "channelOrb",
+          "orb": "frost",
+          "value": 1
+        },
+        {
+          "op": "draw",
+          "value": 1
+        }
+      ],
+      "id": "coolheaded",
+      "name": "寒息",
+      "rarity": "common",
+      "sts_name": "Coolheaded",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "channelOrb",
+            "orb": "frost",
+            "value": 1
+          },
+          {
+            "op": "draw",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "channelOrb",
+          "orb": "dark",
+          "value": 1
+        }
+      ],
+      "id": "darkness",
+      "name": "凝暗",
+      "rarity": "uncommon",
+      "sts_name": "Darkness",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "channelOrb",
+            "orb": "dark",
+            "value": 1
+          },
+          {
+            "op": "darkImpulseOrb",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "block",
+          "value": 9
+        }
+      ],
+      "id": "leap",
+      "name": "飞跃",
+      "rarity": "common",
+      "sts_name": "Leap",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "block",
+            "value": 12
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "damageAll",
+          "value": 6
+        },
+        {
+          "op": "draw",
+          "value": 1
+        }
+      ],
+      "id": "sweeping_beam",
+      "name": "扫射",
+      "rarity": "common",
+      "sts_name": "Sweeping Beam",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damageAll",
+            "value": 9
+          },
+          {
+            "op": "draw",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 0,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 3
+        },
+        {
+          "op": "applyStatus",
+          "status": "vulnerable",
+          "value": 1
+        }
+      ],
+      "id": "beam_cell",
+      "name": "光束",
+      "rarity": "common",
+      "sts_name": "Beam Cell",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 4
+          },
+          {
+            "op": "applyStatus",
+            "status": "vulnerable",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 2,
+      "effects": [
+        {
+          "op": "channelOrb",
+          "orb": "plasma",
+          "value": 1
+        }
+      ],
+      "id": "fusion",
+      "name": "融能",
+      "rarity": "uncommon",
+      "sts_name": "Fusion",
+      "type": "skill",
+      "upgrade": {
+        "cost": 1
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "gainFocus",
+          "value": 1
+        }
+      ],
+      "id": "defragment",
+      "name": "凝神",
+      "rarity": "uncommon",
+      "sts_name": "Defragment",
+      "type": "power",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "gainFocus",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "gainOrbSlots",
+          "value": 2
+        }
+      ],
+      "id": "capacitor",
+      "name": "扩容",
+      "rarity": "uncommon",
+      "sts_name": "Capacitor",
+      "type": "power",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "gainOrbSlots",
+            "value": 3
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 2,
+      "effects": [
+        {
+          "op": "gainFocus",
+          "value": 2
+        },
+        {
+          "op": "loseOrbSlots",
+          "value": 1
+        }
+      ],
+      "id": "consume",
+      "name": "聚能",
+      "rarity": "uncommon",
+      "sts_name": "Consume",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "gainFocus",
+            "value": 3
+          },
+          {
+            "op": "loseOrbSlots",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "gainFocus",
+          "value": -1
+        },
+        {
+          "op": "gainStatus",
+          "status": "strength",
+          "value": 1
+        },
+        {
+          "op": "gainStatus",
+          "status": "dexterity",
+          "value": 1
+        }
+      ],
+      "id": "reprogram",
+      "name": "重构",
+      "rarity": "uncommon",
+      "sts_name": "Reprogram",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "gainFocus",
+            "value": -2
+          },
+          {
+            "op": "gainStatus",
+            "status": "strength",
+            "value": 2
+          },
+          {
+            "op": "gainStatus",
+            "status": "dexterity",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "gainFocus",
+          "value": 4
+        },
+        {
+          "op": "applyBias",
+          "value": 1
+        }
+      ],
+      "id": "biased_cognition",
+      "name": "偏执聚能",
+      "rarity": "rare",
+      "sts_name": "Biased Cognition",
+      "type": "power",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "gainFocus",
+            "value": 5
+          },
+          {
+            "op": "applyBias",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "gainOrbPower",
+          "status": "loop",
+          "value": 1
+        }
+      ],
+      "id": "loop",
+      "name": "循环",
+      "rarity": "uncommon",
+      "sourceId": "Loop",
+      "type": "power",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "gainOrbPower",
+            "status": "loop",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 2,
+      "effects": [
+        {
+          "op": "gainOrbPower",
+          "status": "electrodynamics",
+          "value": 1
+        },
+        {
+          "op": "channelOrb",
+          "orb": "lightning",
+          "value": 1
+        },
+        {
+          "op": "channelOrb",
+          "orb": "lightning",
+          "value": 1
+        }
+      ],
+      "id": "electrodynamics",
+      "name": "电动力学",
+      "rarity": "rare",
+      "sourceId": "Electrodynamics",
+      "type": "power",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "gainOrbPower",
+            "status": "electrodynamics",
+            "value": 1
+          },
+          {
+            "op": "channelOrb",
+            "orb": "lightning",
+            "value": 1
+          },
+          {
+            "op": "channelOrb",
+            "orb": "lightning",
+            "value": 1
+          },
+          {
+            "op": "channelOrb",
+            "orb": "lightning",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "barrageDamage",
+          "value": 4
+        }
+      ],
+      "id": "barrage",
+      "name": "弹幕连击",
+      "rarity": "common",
+      "sourceId": "Barrage",
+      "text": "每有一个已填充的充能球，便对目标造成 4 点伤害。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "barrageDamage",
+            "value": 6
+          }
+        ]
+      },
+      "upgradeText": "每有一个已填充的充能球，便对目标造成 6 点伤害。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 7
+        },
+        {
+          "op": "compileDriverDraw",
+          "value": 1
+        }
+      ],
+      "id": "compile_driver",
+      "name": "编译冲击",
+      "rarity": "common",
+      "sourceId": "Compile Driver",
+      "text": "造成 7 点伤害。每有一种不同类型的充能球，抽 1 张牌。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 10
+          },
+          {
+            "op": "compileDriverDraw",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "造成 10 点伤害。每有一种不同类型的充能球，抽 1 张牌。"
+    },
+    {
+      "color": "blue",
+      "cost": 0,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 3
+        },
+        {
+          "op": "weakIfAttacking",
+          "value": 1
+        }
+      ],
+      "id": "go_for_the_eyes",
+      "name": "眼部攻击",
+      "rarity": "common",
+      "sourceId": "Go for the Eyes",
+      "text": "造成 3 点伤害。若目标正准备攻击，施加 1 回合虚弱。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 4
+          },
+          {
+            "op": "weakIfAttacking",
+            "value": 2
+          }
+        ]
+      },
+      "upgradeText": "造成 4 点伤害。若目标正准备攻击，施加 2 回合虚弱。"
+    },
+    {
+      "color": "blue",
+      "cost": 0,
+      "effects": [
+        {
+          "op": "block",
+          "value": 10
+        }
+      ],
+      "exhaust": true,
+      "id": "boot_sequence",
+      "innate": true,
+      "name": "启动流程",
+      "rarity": "uncommon",
+      "sourceId": "BootSequence",
+      "text": "先天。获得 10 点格挡。消耗。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "block",
+            "value": 13
+          }
+        ]
+      },
+      "upgradeText": "先天。获得 13 点格挡。消耗。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "block",
+          "value": 7
+        },
+        {
+          "op": "nextEnergy",
+          "status": "energized_blue",
+          "value": 1
+        }
+      ],
+      "id": "charge_battery",
+      "name": "充电",
+      "rarity": "common",
+      "sourceId": "Conserve Battery",
+      "text": "获得 7 点格挡。下回合额外获得 1 点能量。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "block",
+            "value": 10
+          },
+          {
+            "op": "nextEnergy",
+            "status": "energized_blue",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "获得 10 点格挡。下回合额外获得 1 点能量。"
+    },
+    {
+      "color": "blue",
+      "cost": 2,
+      "effects": [
+        {
+          "op": "block",
+          "value": 7
+        },
+        {
+          "op": "channelOrb",
+          "orb": "frost",
+          "value": 1
+        },
+        {
+          "op": "channelOrb",
+          "orb": "frost",
+          "value": 1
+        }
+      ],
+      "id": "glacier",
+      "name": "冰川",
+      "rarity": "uncommon",
+      "sourceId": "Glacier",
+      "text": "获得 7 点格挡。生成 2 个冰霜充能球。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "block",
+            "value": 10
+          },
+          {
+            "op": "channelOrb",
+            "orb": "frost",
+            "value": 1
+          },
+          {
+            "op": "channelOrb",
+            "orb": "frost",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "获得 10 点格挡。生成 2 个冰霜充能球。"
+    },
+    {
+      "color": "blue",
+      "cost": 0,
+      "effects": [
+        {
+          "op": "draw",
+          "value": 2
+        },
+        {
+          "card": "burn",
+          "op": "makeTempCardInDiscard",
+          "value": 1
+        }
+      ],
+      "id": "overclock",
+      "name": "超频",
+      "rarity": "uncommon",
+      "sourceId": "Steam Power",
+      "text": "抽 2 张牌。将 1 张灼伤放入弃牌堆。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "draw",
+            "value": 3
+          },
+          {
+            "card": "burn",
+            "op": "makeTempCardInDiscard",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "抽 3 张牌。将 1 张灼伤放入弃牌堆。"
+    },
+    {
+      "color": "blue",
+      "cost": 0,
+      "effects": [
+        {
+          "op": "energy",
+          "value": 2
+        },
+        {
+          "card": "void",
+          "op": "makeTempCardInDiscard",
+          "value": 1
+        }
+      ],
+      "id": "turbo",
+      "name": "加速",
+      "rarity": "common",
+      "sourceId": "Turbo",
+      "text": "获得 2 点能量。将 1 张虚空放入弃牌堆。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "energy",
+            "value": 3
+          },
+          {
+            "card": "void",
+            "op": "makeTempCardInDiscard",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "获得 3 点能量。将 1 张虚空放入弃牌堆。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 11
+        },
+        {
+          "op": "gainStatus",
+          "status": "artifact",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "id": "core_surge",
+      "name": "核心电涌",
+      "rarity": "rare",
+      "sourceId": "Core Surge",
+      "text": "造成 11 点伤害。获得 1 层人工制品。消耗。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 15
+          },
+          {
+            "op": "gainStatus",
+            "status": "artifact",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "造成 15 点伤害。获得 1 层人工制品。消耗。"
+    },
+    {
+      "color": "blue",
+      "cost": 2,
+      "effects": [
+        {
+          "op": "channelOrb",
+          "orb": "lightning",
+          "value": 1
+        },
+        {
+          "op": "channelOrb",
+          "orb": "frost",
+          "value": 1
+        },
+        {
+          "op": "channelOrb",
+          "orb": "dark",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "id": "rainbow",
+      "name": "彩虹",
+      "rarity": "rare",
+      "sourceId": "Rainbow",
+      "text": "依次生成闪电、冰霜和黑暗充能球各 1 个。消耗。",
+      "type": "skill",
+      "upgrade": {
+        "exhaust": false
+      },
+      "upgradeText": "依次生成闪电、冰霜和黑暗充能球各 1 个。"
+    },
+    {
+      "color": "blue",
+      "cost": 2,
+      "effects": [
+        {
+          "op": "damageAll",
+          "value": 26
+        },
+        {
+          "op": "gainFocus",
+          "value": -3
+        }
+      ],
+      "id": "hyperbeam",
+      "name": "超能光束",
+      "rarity": "rare",
+      "sourceId": "Hyperbeam",
+      "text": "对所有敌人造成 26 点伤害。失去 3 点集中。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damageAll",
+            "value": 34
+          },
+          {
+            "op": "gainFocus",
+            "value": -3
+          }
+        ]
+      },
+      "upgradeText": "对所有敌人造成 34 点伤害。失去 3 点集中。"
+    },
+    {
+      "color": "blue",
+      "cost": -1,
+      "costMode": "all_energy",
+      "effects": [
+        {
+          "op": "xBlock",
+          "value": 7
+        }
+      ],
+      "experimental": true,
+      "id": "reinforced_body",
+      "name": "强化机体",
+      "rarity": "uncommon",
+      "sourceId": "Reinforced Body",
+      "text": "获得 7 点格挡，重复 X 次。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "xBlock",
+            "value": 9
+          }
+        ]
+      },
+      "upgradeText": "获得 9 点格挡，重复 X 次。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "doubleEnergy",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "id": "double_energy",
+      "name": "双倍能量",
+      "rarity": "uncommon",
+      "sourceId": "Double Energy",
+      "text": "将当前剩余能量翻倍。消耗。",
+      "type": "skill",
+      "upgrade": {
+        "cost": 0
+      },
+      "upgradeText": "将当前剩余能量翻倍。消耗。"
+    },
+    {
+      "color": "blue",
+      "cost": 0,
+      "effects": [
+        {
+          "op": "ftlDamage",
+          "threshold": 3,
+          "value": 5
+        }
+      ],
+      "id": "ftl",
+      "name": "超越光速",
+      "rarity": "uncommon",
+      "sourceId": "FTL",
+      "text": "造成 5 点伤害。若本回合此前打出的牌少于 3 张，抽 1 张牌。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "ftlDamage",
+            "threshold": 4,
+            "value": 6
+          }
+        ]
+      },
+      "upgradeText": "造成 6 点伤害。若本回合此前打出的牌少于 4 张，抽 1 张牌。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "gainCardTriggerPower",
+          "status": "heat_sinks",
+          "value": 1
+        }
+      ],
+      "id": "heat_sinks",
+      "name": "散热片",
+      "rarity": "uncommon",
+      "sourceId": "Heatsinks",
+      "text": "每打出一张能力牌，抽1张牌。",
+      "type": "power",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "gainCardTriggerPower",
+            "status": "heat_sinks",
+            "value": 2
+          }
+        ]
+      },
+      "upgradeText": "每打出一张能力牌，抽2张牌。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "gainCardTriggerPower",
+          "status": "storm",
+          "value": 1
+        }
+      ],
+      "id": "storm",
+      "name": "雷暴",
+      "rarity": "uncommon",
+      "sourceId": "Storm",
+      "text": "每打出一张能力牌，生成1个闪电球。",
+      "type": "power",
+      "upgrade": {
+        "innate": true
+      },
+      "upgradeText": "固有。每打出一张能力牌，生成1个闪电球。"
+    },
+    {
+      "color": "blue",
+      "cost": 0,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 3
+        },
+        {
+          "op": "growClaws",
+          "value": 2
+        }
+      ],
+      "id": "claw",
+      "name": "利爪",
+      "rarity": "common",
+      "sourceId": "Gash",
+      "text": "造成3点伤害。本场战斗所有利爪的伤害增加2点。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 5
+          },
+          {
+            "op": "growClaws",
+            "value": 2
+          }
+        ]
+      },
+      "upgradeText": "造成5点伤害。本场战斗所有利爪的伤害增加2点。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "stackBlock",
+          "value": 0
+        }
+      ],
+      "id": "stack",
+      "name": "堆栈",
+      "rarity": "common",
+      "sourceId": "Stack",
+      "text": "获得等同于弃牌堆张数的格挡。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "stackBlock",
+            "value": 3
+          }
+        ]
+      },
+      "upgradeText": "获得等同于弃牌堆张数加3的格挡。"
+    },
+    {
+      "color": "blue",
+      "cost": 0,
+      "effects": [
+        {
+          "op": "block",
+          "value": 6
+        },
+        {
+          "op": "loseSteamBlock",
+          "value": 1
+        }
+      ],
+      "id": "steam_barrier",
+      "name": "蒸汽护壁",
+      "rarity": "common",
+      "sourceId": "Steam",
+      "text": "获得6点格挡。本场战斗这张牌的基础格挡减少1。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "block",
+            "value": 8
+          },
+          {
+            "op": "loseSteamBlock",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "获得8点格挡。本场战斗这张牌的基础格挡减少1。"
+    },
+    {
+      "color": "blue",
+      "cost": 2,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 15
+        },
+        {
+          "op": "reduceStreamlineCost",
+          "value": 1
+        }
+      ],
+      "id": "streamline",
+      "name": "精简改良",
+      "rarity": "common",
+      "sourceId": "Streamline",
+      "text": "造成15点伤害。本场战斗这张牌的费用减少1。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 20
+          },
+          {
+            "op": "reduceStreamlineCost",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "造成20点伤害。本场战斗这张牌的费用减少1。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "aggregateEnergy",
+          "value": 4
+        }
+      ],
+      "id": "aggregate",
+      "name": "整合",
+      "rarity": "uncommon",
+      "sourceId": "Aggregate",
+      "text": "抽牌堆每有4张牌，获得1点能量。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "aggregateEnergy",
+            "value": 3
+          }
+        ]
+      },
+      "upgradeText": "抽牌堆每有3张牌，获得1点能量。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "autoShields",
+          "value": 11
+        }
+      ],
+      "id": "auto_shields",
+      "name": "自动护盾",
+      "rarity": "uncommon",
+      "sourceId": "Auto Shields",
+      "text": "如果你没有格挡，获得11点格挡。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "autoShields",
+            "value": 15
+          }
+        ]
+      },
+      "upgradeText": "如果你没有格挡，获得15点格挡。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "blizzardDamage",
+          "perOrb": 2,
+          "value": 0
+        }
+      ],
+      "id": "blizzard",
+      "name": "暴风雪",
+      "rarity": "uncommon",
+      "sourceId": "Blizzard",
+      "text": "本场战斗每生成过一个冰霜充能球，对所有敌人造成2点伤害。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "blizzardDamage",
+            "perOrb": 3,
+            "value": 0
+          }
+        ]
+      },
+      "upgradeText": "本场战斗每生成过一个冰霜充能球，对所有敌人造成3点伤害。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "chaosOrbs",
+          "value": 1
+        }
+      ],
+      "id": "chaos",
+      "name": "混沌",
+      "rarity": "uncommon",
+      "sourceId": "Chaos",
+      "text": "生成1个随机充能球。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "chaosOrbs",
+            "value": 2
+          }
+        ]
+      },
+      "upgradeText": "生成2个随机充能球。"
+    },
+    {
+      "color": "blue",
+      "cost": 0,
+      "effects": [
+        {
+          "op": "chillOrbs",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "id": "chill",
+      "name": "冰寒",
+      "rarity": "uncommon",
+      "sourceId": "Chill",
+      "text": "每有一个敌人，生成1个冰霜充能球。消耗。",
+      "type": "skill",
+      "upgrade": {
+        "innate": true
+      },
+      "upgradeText": "先天。每有一个敌人，生成1个冰霜充能球。消耗。"
+    },
+    {
+      "color": "blue",
+      "cost": 2,
+      "effects": [
+        {
+          "op": "damageAll",
+          "value": 10
+        },
+        {
+          "op": "channelOrb",
+          "orb": "dark",
+          "value": 1
+        }
+      ],
+      "id": "doom_and_gloom",
+      "name": "愁云惨淡",
+      "rarity": "uncommon",
+      "sourceId": "Doom and Gloom",
+      "text": "对所有敌人造成10点伤害。生成1个黑暗充能球。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damageAll",
+            "value": 14
+          },
+          {
+            "op": "channelOrb",
+            "orb": "dark",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "对所有敌人造成14点伤害。生成1个黑暗充能球。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 8
+        },
+        {
+          "op": "applyLockOn",
+          "value": 2
+        }
+      ],
+      "id": "lock_on",
+      "name": "锁定",
+      "rarity": "uncommon",
+      "sourceId": "Lockon",
+      "text": "造成8点伤害。施加2回合锁定，使目标受到的充能球伤害增加50%。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 11
+          },
+          {
+            "op": "applyLockOn",
+            "value": 3
+          }
+        ]
+      },
+      "upgradeText": "造成11点伤害。施加3回合锁定，使目标受到的充能球伤害增加50%。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "removeBlock",
+          "value": 1
+        },
+        {
+          "op": "damage",
+          "value": 10
+        }
+      ],
+      "id": "melter",
+      "name": "熔化",
+      "rarity": "uncommon",
+      "sourceId": "Melter",
+      "text": "移除目标的全部格挡。造成10点伤害。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "removeBlock",
+            "value": 1
+          },
+          {
+            "op": "damage",
+            "value": 14
+          }
+        ]
+      },
+      "upgradeText": "移除目标的全部格挡。造成14点伤害。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "randomEngineAttack",
+          "times": 2,
+          "value": 7
+        }
+      ],
+      "id": "rip_and_tear",
+      "name": "撕裂",
+      "rarity": "uncommon",
+      "sourceId": "Rip and Tear",
+      "text": "对随机敌人造成7点伤害，重复2次。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "randomEngineAttack",
+            "times": 2,
+            "value": 9
+          }
+        ]
+      },
+      "upgradeText": "对随机敌人造成9点伤害，重复2次。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "draw",
+          "value": 3
+        }
+      ],
+      "id": "skim",
+      "name": "快速检索",
+      "rarity": "uncommon",
+      "sourceId": "Skim",
+      "text": "抽3张牌。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "draw",
+            "value": 4
+          }
+        ]
+      },
+      "upgradeText": "抽4张牌。"
+    },
+    {
+      "color": "blue",
+      "cost": 3,
+      "effects": [
+        {
+          "op": "sunderDamage",
+          "value": 24
+        }
+      ],
+      "id": "sunder",
+      "name": "分离",
+      "rarity": "uncommon",
+      "sourceId": "Sunder",
+      "text": "造成24点伤害。如果杀死目标，获得3点能量。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "sunderDamage",
+            "value": 32
+          }
+        ]
+      },
+      "upgradeText": "造成32点伤害。如果杀死目标，获得3点能量。"
+    },
+    {
+      "color": "blue",
+      "cost": -1,
+      "costMode": "all_energy",
+      "effects": [
+        {
+          "op": "tempestOrbs",
+          "value": 0
+        }
+      ],
+      "exhaust": true,
+      "experimental": true,
+      "id": "tempest",
+      "name": "暴风雨",
+      "rarity": "uncommon",
+      "sourceId": "Tempest",
+      "text": "生成X个闪电充能球。消耗。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "tempestOrbs",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "生成X+1个闪电充能球。消耗。"
+    },
+    {
+      "color": "blue",
+      "cost": 5,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 24
+        },
+        {
+          "op": "channelOrb",
+          "orb": "plasma",
+          "value": 1
+        },
+        {
+          "op": "channelOrb",
+          "orb": "plasma",
+          "value": 1
+        },
+        {
+          "op": "channelOrb",
+          "orb": "plasma",
+          "value": 1
+        }
+      ],
+      "id": "meteor_strike",
+      "name": "陨石打击",
+      "rarity": "rare",
+      "sourceId": "Meteor Strike",
+      "sourceTags": [
+        "STRIKE"
+      ],
+      "text": "造成24点伤害。生成3个等离子充能球。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 30
+          },
+          {
+            "op": "channelOrb",
+            "orb": "plasma",
+            "value": 1
+          },
+          {
+            "op": "channelOrb",
+            "orb": "plasma",
+            "value": 1
+          },
+          {
+            "op": "channelOrb",
+            "orb": "plasma",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "造成30点伤害。生成3个等离子充能球。"
+    },
+    {
+      "color": "blue",
+      "cost": -1,
+      "costMode": "all_energy",
+      "effects": [
+        {
+          "op": "multiCastOrb",
+          "value": 0
+        }
+      ],
+      "experimental": true,
+      "id": "multi_cast",
+      "name": "多重释放",
+      "rarity": "rare",
+      "sourceId": "Multi-Cast",
+      "text": "唤起最前方充能球X次，仅最后一次移除它。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "multiCastOrb",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "唤起最前方充能球X+1次，仅最后一次移除它。"
+    },
+    {
+      "color": "blue",
+      "cost": 3,
+      "effects": [
+        {
+          "op": "thunderStrike",
+          "value": 7
+        }
+      ],
+      "id": "thunder_strike",
+      "name": "雷霆打击",
+      "rarity": "rare",
+      "sourceId": "Thunder Strike",
+      "sourceTags": [
+        "STRIKE"
+      ],
+      "text": "本场战斗每生成过一个闪电充能球，对随机敌人造成7点伤害。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "thunderStrike",
+            "value": 9
+          }
+        ]
+      },
+      "upgradeText": "本场战斗每生成过一个闪电充能球，对随机敌人造成9点伤害。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "block",
+          "value": 3
+        },
+        {
+          "mode": "hologram",
+          "op": "pileChoice",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "experimental": true,
+      "id": "hologram",
+      "name": "全息影像",
+      "rarity": "common",
+      "sourceId": "Hologram",
+      "text": "获得3点格挡。将1张弃牌放入手牌。消耗。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "block",
+            "value": 5
+          },
+          {
+            "mode": "hologram",
+            "op": "pileChoice",
+            "value": 1
+          }
+        ],
+        "exhaust": false
+      },
+      "upgradeText": "获得5点格挡。将1张弃牌放入手牌。"
+    },
+    {
+      "color": "blue",
+      "cost": 0,
+      "effects": [
+        {
+          "mode": "seek",
+          "op": "pileChoice",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "experimental": true,
+      "id": "seek",
+      "name": "搜寻",
+      "rarity": "rare",
+      "sourceId": "Seek",
+      "text": "从抽牌堆选择1张牌放入手牌。消耗。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "mode": "seek",
+            "op": "pileChoice",
+            "value": 2
+          }
+        ]
+      },
+      "upgradeText": "从抽牌堆选择2张牌放入手牌。消耗。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "action": "power",
+          "op": "defectFinal",
+          "status": "hello_world",
+          "value": 1
+        }
+      ],
+      "experimental": true,
+      "id": "hello_world",
+      "name": "你好，世界",
+      "rarity": "uncommon",
+      "sourceId": "Hello World",
+      "text": "每回合开始时，将1张随机普通牌加入手牌。",
+      "type": "power",
+      "upgrade": {
+        "innate": true
+      },
+      "upgradeText": "先天。每回合开始时，将1张随机普通牌加入手牌。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "action": "white_noise",
+          "op": "defectFinal",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "experimental": true,
+      "id": "white_noise",
+      "name": "白噪声",
+      "rarity": "uncommon",
+      "sourceId": "White Noise",
+      "text": "将1张随机能力牌加入手牌，本回合费用变为0。消耗。",
+      "type": "skill",
+      "upgrade": {
+        "cost": 0
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 3,
+      "effects": [
+        {
+          "action": "power",
+          "op": "defectFinal",
+          "status": "creative_ai",
+          "value": 1
+        }
+      ],
+      "experimental": true,
+      "id": "creative_ai",
+      "name": "创造性AI",
+      "rarity": "rare",
+      "sourceId": "Creative AI",
+      "text": "每回合开始时，将1张随机非治疗能力牌加入手牌。",
+      "type": "power",
+      "upgrade": {
+        "cost": 2
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 2,
+      "effects": [
+        {
+          "action": "power",
+          "op": "defectFinal",
+          "status": "buffer",
+          "value": 1
+        }
+      ],
+      "experimental": true,
+      "id": "buffer",
+      "name": "缓冲",
+      "rarity": "rare",
+      "sourceId": "Buffer",
+      "text": "抵消下1次正数生命损失。",
+      "type": "power",
+      "upgrade": {
+        "effects": [
+          {
+            "action": "power",
+            "op": "defectFinal",
+            "status": "buffer",
+            "value": 2
+          }
+        ]
+      },
+      "upgradeText": "抵消下2次正数生命损失。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "action": "power",
+          "op": "defectFinal",
+          "status": "static_discharge",
+          "value": 1
+        }
+      ],
+      "experimental": true,
+      "id": "static_discharge",
+      "name": "静电释放",
+      "rarity": "uncommon",
+      "sourceId": "Static Discharge",
+      "text": "每次受到其他单位普通攻击并失去生命时，生成1个闪电球。",
+      "type": "power",
+      "upgrade": {
+        "effects": [
+          {
+            "action": "power",
+            "op": "defectFinal",
+            "status": "static_discharge",
+            "value": 2
+          }
+        ]
+      },
+      "upgradeText": "每次受到其他单位普通攻击并失去生命时，生成2个闪电球。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 9
+        },
+        {
+          "action": "power",
+          "op": "defectFinal",
+          "status": "rebound",
+          "value": 1
+        }
+      ],
+      "experimental": true,
+      "id": "rebound",
+      "name": "弹回",
+      "rarity": "common",
+      "sourceId": "Rebound",
+      "text": "造成9点伤害。本回合下一张牌放回抽牌堆顶。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 12
+          },
+          {
+            "action": "power",
+            "op": "defectFinal",
+            "status": "rebound",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "造成12点伤害。本回合下一张牌放回抽牌堆顶。"
+    },
+    {
+      "color": "blue",
+      "cost": 4,
+      "effects": [
+        {
+          "op": "block",
+          "value": 12
+        }
+      ],
+      "experimental": true,
+      "id": "force_field",
+      "name": "力场",
+      "rarity": "uncommon",
+      "sourceId": "Force Field",
+      "text": "获得12点格挡。本场战斗每打出1张能力牌，费用减少1。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "block",
+            "value": 16
+          }
+        ]
+      },
+      "upgradeText": "获得16点格挡。本场战斗每打出1张能力牌，费用减少1。"
+    },
+    {
+      "color": "blue",
+      "cost": 2,
+      "effects": [
+        {
+          "op": "block",
+          "value": 13
+        },
+        {
+          "action": "power",
+          "op": "defectFinal",
+          "status": "equilibrium",
+          "value": 1
+        }
+      ],
+      "experimental": true,
+      "id": "equilibrium",
+      "name": "均衡",
+      "rarity": "uncommon",
+      "sourceId": "Undo",
+      "text": "获得13点格挡。本回合保留所有非虚无手牌",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "block",
+            "value": 16
+          },
+          {
+            "action": "power",
+            "op": "defectFinal",
+            "status": "equilibrium",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "获得16点格挡。本回合保留所有非虚无手牌。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "action": "power",
+          "op": "defectFinal",
+          "status": "amplify",
+          "value": 1
+        }
+      ],
+      "experimental": true,
+      "id": "amplify",
+      "name": "增幅",
+      "rarity": "rare",
+      "sourceId": "Amplify",
+      "text": "本回合下一张能力牌额外打出1次。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "action": "power",
+            "op": "defectFinal",
+            "status": "amplify",
+            "value": 2
+          }
+        ]
+      },
+      "upgradeText": "本回合接下来2张能力牌各额外打出1次。"
+    },
+    {
+      "color": "blue",
+      "cost": 3,
+      "effects": [
+        {
+          "action": "power",
+          "op": "defectFinal",
+          "status": "echo_form",
+          "value": 1
+        }
+      ],
+      "ethereal": true,
+      "experimental": true,
+      "id": "echo_form",
+      "name": "回响形态",
+      "rarity": "rare",
+      "sourceId": "Echo Form",
+      "text": "虚无。每回合最先打出的1张牌额外打出1次。",
+      "type": "power",
+      "upgrade": {
+        "ethereal": false
+      },
+      "upgradeText": "每回合最先打出的1张牌额外打出1次。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "action": "power",
+          "op": "defectFinal",
+          "status": "machine_learning",
+          "value": 1
+        }
+      ],
+      "experimental": true,
+      "id": "machine_learning",
+      "name": "机器学习",
+      "rarity": "rare",
+      "sourceId": "Machine Learning",
+      "text": "每回合正常抽牌额外抽1张。",
+      "type": "power",
+      "upgrade": {
+        "innate": true
+      },
+      "upgradeText": "先天。每回合正常抽牌额外抽1张。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "action": "power",
+          "op": "defectFinal",
+          "status": "self_repair",
+          "value": 7
+        }
+      ],
+      "experimental": true,
+      "healing": true,
+      "id": "self_repair",
+      "name": "自我修复",
+      "rarity": "uncommon",
+      "sourceId": "Self Repair",
+      "sourceTags": [
+        "HEALING"
+      ],
+      "text": "战斗胜利时恢复7点生命。",
+      "type": "power",
+      "upgrade": {
+        "effects": [
+          {
+            "action": "power",
+            "op": "defectFinal",
+            "status": "self_repair",
+            "value": 10
+          }
+        ]
+      },
+      "upgradeText": "战斗胜利时恢复10点生命。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "action": "recursion",
+          "op": "defectFinal",
+          "value": 1
+        }
+      ],
+      "experimental": true,
+      "id": "recursion",
+      "name": "递归",
+      "rarity": "common",
+      "sourceId": "Redo",
+      "text": "唤起最前方充能球，然后将它重新生成。",
+      "type": "skill",
+      "upgrade": {
+        "cost": 0
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "action": "genetic",
+          "op": "defectFinal",
+          "value": 2
+        },
+        {
+          "op": "block",
+          "value": 1
+        }
+      ],
+      "exhaust": true,
+      "experimental": true,
+      "id": "genetic_algorithm",
+      "misc": 1,
+      "name": "遗传算法",
+      "rarity": "uncommon",
+      "sourceId": "Genetic Algorithm",
+      "text": "获得1点格挡。永久增加此牌的基础格挡2点。消耗。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "action": "genetic",
+            "op": "defectFinal",
+            "value": 3
+          },
+          {
+            "op": "block",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "获得1点格挡。永久增加此牌的基础格挡3点。消耗。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "action": "recycle",
+          "op": "defectFinal",
+          "value": 1
+        }
+      ],
+      "experimental": true,
+      "id": "recycle",
+      "name": "回收",
+      "rarity": "uncommon",
+      "sourceId": "Recycle",
+      "text": "消耗1张手牌。获得等同于它当前费用的能量。",
+      "type": "skill",
+      "upgrade": {
+        "cost": 0
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 7
+        },
+        {
+          "action": "scrape",
+          "op": "defectFinal",
+          "value": 4
+        }
+      ],
+      "experimental": true,
+      "id": "scrape",
+      "name": "刮削",
+      "rarity": "uncommon",
+      "sourceId": "Scrape",
+      "text": "造成7点伤害。抽4张牌，弃掉其中当前费用不为0且非免费打出的牌。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 10
+          },
+          {
+            "action": "scrape",
+            "op": "defectFinal",
+            "value": 5
+          }
+        ]
+      },
+      "upgradeText": "造成10点伤害。抽5张牌，弃掉其中当前费用不为0且非免费打出的牌。"
+    },
+    {
+      "color": "blue",
+      "cost": 2,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 10
+        },
+        {
+          "action": "all_for_one",
+          "op": "defectFinal",
+          "value": 1
+        }
+      ],
+      "experimental": true,
+      "id": "all_for_one",
+      "name": "万物一心",
+      "rarity": "rare",
+      "sourceId": "All For One",
+      "text": "造成10点伤害。将弃牌堆所有基础费用为0或免费打出的牌加入手牌。",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 14
+          },
+          {
+            "action": "all_for_one",
+            "op": "defectFinal",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "造成14点伤害。将弃牌堆所有基础费用为0或免费打出的牌加入手牌。"
+    },
+    {
+      "color": "blue",
+      "cost": 0,
+      "effects": [
+        {
+          "action": "fission",
+          "op": "defectFinal",
+          "value": 0
+        }
+      ],
+      "exhaust": true,
+      "experimental": true,
+      "id": "fission",
+      "name": "裂变",
+      "rarity": "rare",
+      "sourceId": "Fission",
+      "text": "移除所有充能球，每移除1个获得1点能量并抽1张牌。消耗。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "action": "fission",
+            "op": "defectFinal",
+            "value": 1
+          }
+        ]
+      },
+      "upgradeText": "唤起所有充能球，每个球获得1点能量并抽1张牌。消耗。"
+    },
+    {
+      "color": "blue",
+      "cost": 0,
+      "effects": [
+        {
+          "action": "reboot",
+          "op": "defectFinal",
+          "value": 4
+        }
+      ],
+      "exhaust": true,
+      "experimental": true,
+      "id": "reboot",
+      "name": "重启",
+      "rarity": "rare",
+      "sourceId": "Reboot",
+      "text": "将手牌与弃牌堆洗入抽牌堆。抽4张牌。消耗。",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "action": "reboot",
+            "op": "defectFinal",
+            "value": 6
+          }
+        ]
+      },
+      "upgradeText": "将手牌与弃牌堆洗入抽牌堆。抽6张牌。消耗。"
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "damage",
+          "value": 6
+        }
+      ],
+      "id": "strike_blue",
+      "name": "打击",
+      "rarity": "basic",
+      "sourceId": "Strike_B",
+      "sourceTags": [
+        "STRIKE"
+      ],
+      "sts_name": "Strike",
+      "type": "attack",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "damage",
+            "value": 9
+          }
+        ]
+      }
+    },
+    {
+      "color": "blue",
+      "cost": 1,
+      "effects": [
+        {
+          "op": "block",
+          "value": 5
+        }
+      ],
+      "id": "defend_blue",
+      "name": "防御",
+      "rarity": "basic",
+      "sourceId": "Defend_B",
+      "sts_name": "Defend",
+      "type": "skill",
+      "upgrade": {
+        "effects": [
+          {
+            "op": "block",
+            "value": 8
+          }
+        ]
+      }
+    }
+  ],
+  "defectPools": {
+    "cardSourceMetadata": {
+      "aggregate": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Aggregate",
+        "type": "skill"
+      },
+      "all_for_one": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "All For One",
+        "type": "attack"
+      },
+      "amplify": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Amplify",
+        "type": "skill"
+      },
+      "auto_shields": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Auto Shields",
+        "type": "skill"
+      },
+      "ball_lightning": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Ball Lightning",
+        "type": "attack"
+      },
+      "barrage": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Barrage",
+        "type": "attack"
+      },
+      "beam_cell": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Beam Cell",
+        "type": "attack"
+      },
+      "biased_cognition": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Biased Cognition",
+        "type": "power"
+      },
+      "blizzard": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Blizzard",
+        "type": "attack"
+      },
+      "boot_sequence": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "BootSequence",
+        "type": "skill"
+      },
+      "buffer": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Buffer",
+        "type": "power"
+      },
+      "capacitor": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Capacitor",
+        "type": "power"
+      },
+      "chaos": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Chaos",
+        "type": "skill"
+      },
+      "charge_battery": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Conserve Battery",
+        "type": "skill"
+      },
+      "chill": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Chill",
+        "type": "skill"
+      },
+      "claw": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Gash",
+        "type": "attack"
+      },
+      "cold_snap": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Cold Snap",
+        "type": "attack"
+      },
+      "compile_driver": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Compile Driver",
+        "type": "attack"
+      },
+      "consume": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Consume",
+        "type": "skill"
+      },
+      "coolheaded": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Coolheaded",
+        "type": "skill"
+      },
+      "core_surge": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Core Surge",
+        "type": "attack"
+      },
+      "creative_ai": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Creative AI",
+        "type": "power"
+      },
+      "darkness": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Darkness",
+        "type": "skill"
+      },
+      "defragment": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Defragment",
+        "type": "power"
+      },
+      "doom_and_gloom": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Doom and Gloom",
+        "type": "attack"
+      },
+      "double_energy": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Double Energy",
+        "type": "skill"
+      },
+      "echo_form": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Echo Form",
+        "type": "power"
+      },
+      "electrodynamics": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Electrodynamics",
+        "type": "power"
+      },
+      "equilibrium": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Undo",
+        "type": "skill"
+      },
+      "fission": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Fission",
+        "type": "skill"
+      },
+      "force_field": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Force Field",
+        "type": "skill"
+      },
+      "ftl": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "FTL",
+        "type": "attack"
+      },
+      "fusion": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Fusion",
+        "type": "skill"
+      },
+      "genetic_algorithm": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Genetic Algorithm",
+        "type": "skill"
+      },
+      "glacier": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Glacier",
+        "type": "skill"
+      },
+      "go_for_the_eyes": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Go for the Eyes",
+        "type": "attack"
+      },
+      "heat_sinks": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Heatsinks",
+        "type": "power"
+      },
+      "hello_world": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Hello World",
+        "type": "power"
+      },
+      "hologram": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Hologram",
+        "type": "skill"
+      },
+      "hyperbeam": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Hyperbeam",
+        "type": "attack"
+      },
+      "leap": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Leap",
+        "type": "skill"
+      },
+      "lock_on": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Lockon",
+        "type": "attack"
+      },
+      "loop": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Loop",
+        "type": "power"
+      },
+      "machine_learning": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Machine Learning",
+        "type": "power"
+      },
+      "melter": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Melter",
+        "type": "attack"
+      },
+      "meteor_strike": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Meteor Strike",
+        "type": "attack"
+      },
+      "multi_cast": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Multi-Cast",
+        "type": "skill"
+      },
+      "overclock": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Steam Power",
+        "type": "skill"
+      },
+      "rainbow": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Rainbow",
+        "type": "skill"
+      },
+      "reboot": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Reboot",
+        "type": "skill"
+      },
+      "rebound": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Rebound",
+        "type": "attack"
+      },
+      "recursion": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Redo",
+        "type": "skill"
+      },
+      "recycle": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Recycle",
+        "type": "skill"
+      },
+      "reinforced_body": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Reinforced Body",
+        "type": "skill"
+      },
+      "reprogram": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Reprogram",
+        "type": "skill"
+      },
+      "rip_and_tear": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Rip and Tear",
+        "type": "attack"
+      },
+      "scrape": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Scrape",
+        "type": "attack"
+      },
+      "seek": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Seek",
+        "type": "skill"
+      },
+      "self_repair": {
+        "healing": true,
+        "rarity": "uncommon",
+        "sourceId": "Self Repair",
+        "type": "power"
+      },
+      "skim": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Skim",
+        "type": "skill"
+      },
+      "stack": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Stack",
+        "type": "skill"
+      },
+      "static_discharge": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Static Discharge",
+        "type": "power"
+      },
+      "steam_barrier": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Steam",
+        "type": "skill"
+      },
+      "storm": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Storm",
+        "type": "power"
+      },
+      "streamline": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Streamline",
+        "type": "attack"
+      },
+      "sunder": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Sunder",
+        "type": "attack"
+      },
+      "sweeping_beam": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Sweeping Beam",
+        "type": "attack"
+      },
+      "tempest": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "Tempest",
+        "type": "skill"
+      },
+      "thunder_strike": {
+        "healing": false,
+        "rarity": "rare",
+        "sourceId": "Thunder Strike",
+        "type": "attack"
+      },
+      "turbo": {
+        "healing": false,
+        "rarity": "common",
+        "sourceId": "Turbo",
+        "type": "skill"
+      },
+      "white_noise": {
+        "healing": false,
+        "rarity": "uncommon",
+        "sourceId": "White Noise",
+        "type": "skill"
+      }
+    },
+    "reward": {
+      "common": [
+        "go_for_the_eyes",
+        "ball_lightning",
+        "streamline",
+        "recursion",
+        "compile_driver",
+        "barrage",
+        "stack",
+        "rebound",
+        "claw",
+        "coolheaded",
+        "turbo",
+        "sweeping_beam",
+        "charge_battery",
+        "hologram",
+        "beam_cell",
+        "leap",
+        "cold_snap",
+        "steam_barrier"
+      ],
+      "rare": [
+        "core_surge",
+        "fission",
+        "creative_ai",
+        "amplify",
+        "reboot",
+        "all_for_one",
+        "echo_form",
+        "meteor_strike",
+        "seek",
+        "rainbow",
+        "buffer",
+        "electrodynamics",
+        "machine_learning",
+        "biased_cognition",
+        "thunder_strike",
+        "hyperbeam",
+        "multi_cast"
+      ],
+      "uncommon": [
+        "storm",
+        "genetic_algorithm",
+        "overclock",
+        "hello_world",
+        "sunder",
+        "glacier",
+        "consume",
+        "fusion",
+        "aggregate",
+        "blizzard",
+        "chaos",
+        "melter",
+        "self_repair",
+        "loop",
+        "chill",
+        "boot_sequence",
+        "static_discharge",
+        "heat_sinks",
+        "tempest",
+        "equilibrium",
+        "force_field",
+        "ftl",
+        "rip_and_tear",
+        "darkness",
+        "double_energy",
+        "reinforced_body",
+        "auto_shields",
+        "reprogram",
+        "lock_on",
+        "scrape",
+        "recycle",
+        "skim",
+        "white_noise",
+        "capacitor",
+        "defragment",
+        "doom_and_gloom"
+      ]
+    },
+    "shop": {
+      "common": {
+        "attack": [
+          "ball_lightning",
+          "barrage",
+          "beam_cell",
+          "cold_snap",
+          "compile_driver",
+          "claw",
+          "go_for_the_eyes",
+          "rebound",
+          "streamline",
+          "sweeping_beam"
+        ],
+        "power": [],
+        "skill": [
+          "charge_battery",
+          "coolheaded",
+          "hologram",
+          "leap",
+          "recursion",
+          "stack",
+          "steam_barrier",
+          "turbo"
+        ]
+      },
+      "rare": {
+        "attack": [
+          "all_for_one",
+          "core_surge",
+          "hyperbeam",
+          "meteor_strike",
+          "thunder_strike"
+        ],
+        "power": [
+          "biased_cognition",
+          "buffer",
+          "creative_ai",
+          "echo_form",
+          "electrodynamics",
+          "machine_learning"
+        ],
+        "skill": [
+          "amplify",
+          "fission",
+          "multi_cast",
+          "rainbow",
+          "reboot",
+          "seek"
+        ]
+      },
+      "uncommon": {
+        "attack": [
+          "blizzard",
+          "doom_and_gloom",
+          "ftl",
+          "lock_on",
+          "melter",
+          "rip_and_tear",
+          "scrape",
+          "sunder"
+        ],
+        "power": [
+          "capacitor",
+          "defragment",
+          "heat_sinks",
+          "hello_world",
+          "loop",
+          "self_repair",
+          "static_discharge",
+          "storm"
+        ],
+        "skill": [
+          "aggregate",
+          "auto_shields",
+          "boot_sequence",
+          "chaos",
+          "chill",
+          "consume",
+          "darkness",
+          "double_energy",
+          "force_field",
+          "fusion",
+          "genetic_algorithm",
+          "glacier",
+          "recycle",
+          "reinforced_body",
+          "reprogram",
+          "skim",
+          "overclock",
+          "tempest",
+          "equilibrium",
+          "white_noise"
+        ]
+      }
+    },
+    "src": {
+      "common": [
+        "steam_barrier",
+        "cold_snap",
+        "leap",
+        "beam_cell",
+        "hologram",
+        "charge_battery",
+        "sweeping_beam",
+        "turbo",
+        "coolheaded",
+        "claw",
+        "rebound",
+        "stack",
+        "barrage",
+        "compile_driver",
+        "recursion",
+        "streamline",
+        "ball_lightning",
+        "go_for_the_eyes"
+      ],
+      "rare": [
+        "multi_cast",
+        "hyperbeam",
+        "thunder_strike",
+        "biased_cognition",
+        "machine_learning",
+        "electrodynamics",
+        "buffer",
+        "rainbow",
+        "seek",
+        "meteor_strike",
+        "echo_form",
+        "all_for_one",
+        "reboot",
+        "amplify",
+        "creative_ai",
+        "fission",
+        "core_surge"
+      ],
+      "uncommon": [
+        "doom_and_gloom",
+        "defragment",
+        "capacitor",
+        "white_noise",
+        "skim",
+        "recycle",
+        "scrape",
+        "lock_on",
+        "reprogram",
+        "auto_shields",
+        "reinforced_body",
+        "double_energy",
+        "darkness",
+        "rip_and_tear",
+        "ftl",
+        "force_field",
+        "equilibrium",
+        "tempest",
+        "heat_sinks",
+        "static_discharge",
+        "boot_sequence",
+        "chill",
+        "loop",
+        "self_repair",
+        "melter",
+        "chaos",
+        "blizzard",
+        "aggregate",
+        "fusion",
+        "consume",
+        "glacier",
+        "sunder",
+        "hello_world",
+        "overclock",
+        "genetic_algorithm",
+        "storm"
+      ]
+    }
+  },
+  "defectCardTextZh": {
+    "strike_blue": {
+      "target": "ENEMY",
+      "text": "造成 6 点伤害。",
+      "upgradeText": "造成 9 点伤害。"
+    },
+    "defend_blue": {
+      "target": "SELF",
+      "text": "获得 5 点格挡。",
+      "upgradeText": "获得 8 点格挡。"
+    },
+    "zap": {
+      "target": "SELF",
+      "text": "生成 1 个闪电充能球。",
+      "upgradeText": "生成 1 个闪电充能球。"
+    },
+    "dualcast": {
+      "target": "SELF",
+      "text": "激发最右侧的充能球两次。",
+      "upgradeText": "激发最右侧的充能球两次。"
+    },
+    "cold_snap": {
+      "target": "ENEMY",
+      "text": "造成 6 点伤害。生成 1 个冰霜充能球。",
+      "upgradeText": "造成 9 点伤害。生成 1 个冰霜充能球。"
+    },
+    "ball_lightning": {
+      "target": "ENEMY",
+      "text": "造成 7 点伤害。生成 1 个闪电充能球。",
+      "upgradeText": "造成 10 点伤害。生成 1 个闪电充能球。"
+    },
+    "coolheaded": {
+      "target": "SELF",
+      "text": "生成 1 个冰霜充能球。抽 1 张牌。",
+      "upgradeText": "生成 1 个冰霜充能球。抽 2 张牌。"
+    },
+    "darkness": {
+      "target": "SELF",
+      "text": "生成 1 个黑暗充能球。",
+      "upgradeText": "生成 1 个黑暗充能球。触发所有黑暗充能球的被动效果。"
+    },
+    "leap": {
+      "target": "SELF",
+      "text": "获得 9 点格挡。",
+      "upgradeText": "获得 12 点格挡。"
+    },
+    "sweeping_beam": {
+      "target": "ALL_ENEMY",
+      "text": "对所有敌人造成 6 点伤害。抽 1 张牌。",
+      "upgradeText": "对所有敌人造成 9 点伤害。抽 1 张牌。"
+    },
+    "beam_cell": {
+      "target": "ENEMY",
+      "text": "造成 3 点伤害。给予 1 层易伤。",
+      "upgradeText": "造成 4 点伤害。给予 2 层易伤。"
+    },
+    "fusion": {
+      "target": "SELF",
+      "text": "生成 1 个等离子充能球。",
+      "upgradeText": "生成 1 个等离子充能球。"
+    },
+    "defragment": {
+      "target": "SELF",
+      "text": "获得 1 点集中。",
+      "upgradeText": "获得 2 点集中。"
+    },
+    "capacitor": {
+      "target": "SELF",
+      "text": "获得 2 个充能球栏位。",
+      "upgradeText": "获得 3 个充能球栏位。"
+    },
+    "consume": {
+      "target": "SELF",
+      "text": "获得 2 点集中。失去 1 个充能球栏位。",
+      "upgradeText": "获得 3 点集中。失去 1 个充能球栏位。"
+    },
+    "reprogram": {
+      "target": "SELF",
+      "text": "失去 1 点集中。获得 1 点力量和 1 点敏捷。",
+      "upgradeText": "失去 2 点集中。获得 2 点力量和 2 点敏捷。"
+    },
+    "biased_cognition": {
+      "target": "SELF",
+      "text": "获得 4 点集中。每回合开始时失去 1 点集中。",
+      "upgradeText": "获得 5 点集中。每回合开始时失去 1 点集中。"
+    },
+    "loop": {
+      "target": "SELF",
+      "text": "每个回合开始时，使最前方充能球额外触发 1 次被动。",
+      "upgradeText": "每个回合开始时，使最前方充能球额外触发 2 次被动。"
+    },
+    "electrodynamics": {
+      "target": "SELF",
+      "text": "闪电球现在命中所有敌人。生成 2 个闪电充能球。",
+      "upgradeText": "闪电球现在命中所有敌人。生成 3 个闪电充能球。"
+    }
+  },
+  "defectStarterDeck": [
+    "strike_blue",
+    "strike_blue",
+    "strike_blue",
+    "strike_blue",
+    "defend_blue",
+    "defend_blue",
+    "defend_blue",
+    "defend_blue",
+    "zap",
+    "dualcast"
+  ]
+}

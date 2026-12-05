@@ -1,0 +1,2389 @@
+{
+  "schemaVersion": 1,
+  "description": "Pure JSON SSOT for Project Reborn Act 1 bosses (2), Act 2 enemies (17), Act 3 enemies (18), and resolved Act 1-3 encounters.",
+  "act1Bosses": [
+    {
+      "ai": {
+        "kind": "act1_boss",
+        "policy": "hexaghost"
+      },
+      "hp": 250,
+      "id": "hexaghost",
+      "intents": [
+        {
+          "effects": [],
+          "id": "activate",
+          "kind": "unknown"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 6,
+              "value": 1
+            }
+          ],
+          "id": "divider",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 6
+            },
+            {
+              "card": "burn",
+              "op": "makeTempCardInDiscard",
+              "value": 1
+            }
+          ],
+          "id": "sear",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 2,
+              "value": 5
+            }
+          ],
+          "id": "tackle",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "fixed": true,
+              "op": "block",
+              "value": 12
+            },
+            {
+              "op": "gainStatus",
+              "status": "strength",
+              "value": 2
+            }
+          ],
+          "id": "inflame",
+          "kind": "defend"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 6,
+              "value": 2
+            }
+          ],
+          "id": "inferno",
+          "kind": "attack"
+        }
+      ],
+      "name": "六焰幽核",
+      "tier": "boss"
+    },
+    {
+      "ai": {
+        "kind": "act1_boss",
+        "policy": "slime_boss",
+        "splitCount": 2,
+        "splitEnemies": [
+          "spike_slime_l",
+          "acid_slime_l"
+        ],
+        "splitHpDivisor": 2,
+        "splitIntent": "split",
+        "splitPositions": [
+          {
+            "x": -385,
+            "y": 20
+          },
+          {
+            "x": 120,
+            "y": -8
+          }
+        ]
+      },
+      "hp": 140,
+      "id": "slime_boss",
+      "intents": [
+        {
+          "effects": [
+            {
+              "card": "slimed",
+              "op": "makeTempCardInDiscard",
+              "value": 3
+            }
+          ],
+          "id": "sticky",
+          "kind": "debuff"
+        },
+        {
+          "effects": [],
+          "id": "prepare",
+          "kind": "unknown"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 35
+            }
+          ],
+          "id": "slam",
+          "kind": "attack"
+        },
+        {
+          "effects": [],
+          "id": "split",
+          "kind": "split"
+        }
+      ],
+      "name": "巨型凝胶君王",
+      "tier": "boss"
+    }
+  ],
+  "act2Enemies": [
+    {
+      "ai": {
+        "kind": "act2",
+        "noHpRoll": true,
+        "policy": "sphere"
+      },
+      "hp": 20,
+      "id": "spheric_guardian",
+      "intents": [
+        {
+          "effects": [
+            {
+              "fixed": true,
+              "op": "block",
+              "value": 25
+            }
+          ],
+          "id": "activate",
+          "kind": "defend"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 10
+            },
+            {
+              "op": "applyStatus",
+              "status": "frail",
+              "value": 5
+            }
+          ],
+          "id": "frail_attack",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 2,
+              "value": 10
+            }
+          ],
+          "id": "slam",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "fixed": true,
+              "op": "block",
+              "value": 15
+            },
+            {
+              "op": "damage",
+              "value": 10
+            }
+          ],
+          "id": "harden",
+          "kind": "attack"
+        }
+      ],
+      "name": "磐核守卫",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "centurion"
+      },
+      "hp": 80,
+      "hpRange": {
+        "max": 80,
+        "min": 76
+      },
+      "id": "centurion",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 12
+            }
+          ],
+          "id": "slash",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "block",
+              "target": "random_ally",
+              "value": 15
+            }
+          ],
+          "id": "protect",
+          "kind": "defend"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 3,
+              "value": 6
+            }
+          ],
+          "id": "fury",
+          "kind": "attack"
+        }
+      ],
+      "name": "岩卫统领",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "mystic"
+      },
+      "hp": 56,
+      "hpRange": {
+        "max": 56,
+        "min": 48
+      },
+      "id": "mystic",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 8
+            },
+            {
+              "op": "applyStatus",
+              "status": "frail",
+              "value": 2
+            }
+          ],
+          "id": "attack",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "enemyHealAll",
+              "value": 16
+            }
+          ],
+          "id": "heal",
+          "kind": "buff"
+        },
+        {
+          "effects": [
+            {
+              "op": "enemyStrengthAll",
+              "value": 2
+            }
+          ],
+          "id": "buff",
+          "kind": "buff"
+        }
+      ],
+      "name": "祈岩医者",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "taskmaster",
+        "preHpRoll": 7
+      },
+      "hp": 60,
+      "hpRange": {
+        "max": 60,
+        "min": 54
+      },
+      "id": "taskmaster",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 7
+            },
+            {
+              "card": "wound",
+              "op": "makeTempCardInDiscard",
+              "value": 1
+            }
+          ],
+          "id": "whip",
+          "kind": "attack"
+        }
+      ],
+      "name": "缚役监军",
+      "tier": "elite"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "book"
+      },
+      "hp": 164,
+      "hpRange": {
+        "max": 164,
+        "min": 160
+      },
+      "id": "book_of_stabbing",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 2,
+              "value": 6
+            }
+          ],
+          "id": "multi_stab",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 21
+            }
+          ],
+          "id": "big_stab",
+          "kind": "attack"
+        }
+      ],
+      "name": "刺棘秘典",
+      "tier": "elite"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "snake"
+      },
+      "hp": 79,
+      "hpRange": {
+        "max": 79,
+        "min": 75
+      },
+      "id": "snake_plant",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 3,
+              "value": 7
+            }
+          ],
+          "id": "chomp",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "applyStatus",
+              "status": "frail",
+              "value": 2
+            },
+            {
+              "op": "applyStatus",
+              "status": "weak",
+              "value": 2
+            }
+          ],
+          "id": "spores",
+          "kind": "debuff"
+        }
+      ],
+      "name": "噬岩藤",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "chosen"
+      },
+      "hp": 99,
+      "hpRange": {
+        "max": 99,
+        "min": 95
+      },
+      "id": "chosen",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 2,
+              "value": 5
+            }
+          ],
+          "id": "poke",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "applyStatus",
+              "status": "hex",
+              "value": 1
+            }
+          ],
+          "id": "hex",
+          "kind": "debuff"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 18
+            }
+          ],
+          "id": "zap",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 10
+            },
+            {
+              "op": "applyStatus",
+              "status": "vulnerable",
+              "value": 2
+            }
+          ],
+          "id": "debilitate",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "applyStatus",
+              "status": "weak",
+              "value": 3
+            },
+            {
+              "op": "gainStatus",
+              "status": "strength",
+              "value": 3
+            }
+          ],
+          "id": "drain",
+          "kind": "debuff"
+        }
+      ],
+      "name": "蚀咒使徒",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "parasite"
+      },
+      "hp": 72,
+      "hpRange": {
+        "max": 72,
+        "min": 68
+      },
+      "id": "shelled_parasite",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 18
+            },
+            {
+              "op": "applyStatus",
+              "status": "frail",
+              "value": 2
+            }
+          ],
+          "id": "fell",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 2,
+              "value": 6
+            }
+          ],
+          "id": "double_strike",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "enemyVampireDamage",
+              "value": 10
+            }
+          ],
+          "id": "life_suck",
+          "kind": "attack"
+        },
+        {
+          "effects": [],
+          "id": "stunned",
+          "kind": "stunned"
+        }
+      ],
+      "name": "岩甲寄生兽",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "byrd"
+      },
+      "hp": 31,
+      "hpRange": {
+        "max": 31,
+        "min": 25
+      },
+      "id": "byrd",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 5,
+              "value": 1
+            }
+          ],
+          "id": "peck",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 12
+            }
+          ],
+          "id": "swoop",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "gainStatus",
+              "status": "strength",
+              "value": 1
+            }
+          ],
+          "id": "caw",
+          "kind": "buff"
+        },
+        {
+          "effects": [],
+          "id": "stunned",
+          "kind": "stunned"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 3
+            }
+          ],
+          "id": "headbutt",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "gainStatus",
+              "status": "flight",
+              "value": 3
+            }
+          ],
+          "id": "airborne",
+          "kind": "buff"
+        }
+      ],
+      "name": "巡风隼",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "snecko"
+      },
+      "hp": 120,
+      "hpRange": {
+        "max": 120,
+        "min": 114
+      },
+      "id": "snecko",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "applyStatus",
+              "status": "confusion",
+              "value": 1
+            }
+          ],
+          "id": "glare",
+          "kind": "debuff"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 15
+            }
+          ],
+          "id": "bite",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 8
+            },
+            {
+              "op": "applyStatus",
+              "status": "vulnerable",
+              "value": 2
+            }
+          ],
+          "id": "tail",
+          "kind": "attack"
+        }
+      ],
+      "name": "惑心蜥",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "escapeIntent": "escape",
+        "kind": "looter",
+        "lungeIntent": "lunge",
+        "mugIntent": "mug",
+        "mugger": true,
+        "rollRange": 100,
+        "smokeChance": 0.5,
+        "smokeIntent": "smoke",
+        "stealAmount": 15,
+        "talkChance": 0.60000002384186
+      },
+      "hp": 52,
+      "hpRange": {
+        "max": 52,
+        "min": 48
+      },
+      "id": "mugger",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 10
+            }
+          ],
+          "id": "mug",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 16
+            }
+          ],
+          "id": "lunge",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "block",
+              "value": 11
+            }
+          ],
+          "id": "smoke",
+          "kind": "defend"
+        },
+        {
+          "effects": [],
+          "id": "escape",
+          "kind": "escape"
+        }
+      ],
+      "name": "荒野劫匪",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "leader"
+      },
+      "hp": 148,
+      "hpRange": {
+        "max": 148,
+        "min": 140
+      },
+      "id": "gremlin_leader",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 3,
+              "value": 6
+            }
+          ],
+          "id": "stab",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "enemyRally",
+              "value": 2
+            }
+          ],
+          "id": "rally",
+          "kind": "buff"
+        },
+        {
+          "effects": [
+            {
+              "op": "enemyEncourage",
+              "value": 3
+            }
+          ],
+          "id": "encourage",
+          "kind": "buff"
+        }
+      ],
+      "name": "丘丘督军",
+      "tier": "elite"
+    },
+    {
+      "ai": {
+        "attackIntent": "tackle",
+        "kind": "opening_roll_attack",
+        "preHpRoll": 3,
+        "rollRange": 100
+      },
+      "hp": 40,
+      "hpRange": {
+        "max": 40,
+        "min": 38
+      },
+      "id": "torch_head",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 7
+            }
+          ],
+          "id": "tackle",
+          "kind": "attack"
+        }
+      ],
+      "name": "炬火侍从",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "collector"
+      },
+      "hp": 282,
+      "id": "collector",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "enemyTorchSpawn",
+              "value": 2
+            }
+          ],
+          "id": "spawn",
+          "kind": "buff"
+        },
+        {
+          "effects": [
+            {
+              "op": "enemyTorchRevive",
+              "value": 1
+            }
+          ],
+          "id": "revive",
+          "kind": "buff"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 18
+            }
+          ],
+          "id": "fireball",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "fixed": true,
+              "op": "block",
+              "value": 15
+            },
+            {
+              "op": "enemyStrengthAll",
+              "value": 3
+            }
+          ],
+          "id": "buff",
+          "kind": "defend"
+        },
+        {
+          "effects": [
+            {
+              "op": "applyStatus",
+              "status": "weak",
+              "value": 3
+            },
+            {
+              "op": "applyStatus",
+              "status": "vulnerable",
+              "value": 3
+            },
+            {
+              "op": "applyStatus",
+              "status": "frail",
+              "value": 3
+            }
+          ],
+          "id": "mega_debuff",
+          "kind": "debuff"
+        }
+      ],
+      "name": "聚烬领主",
+      "tier": "boss"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "automaton"
+      },
+      "hp": 300,
+      "id": "automaton",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "enemyBronzeSpawn",
+              "value": 2
+            }
+          ],
+          "id": "spawn_orbs",
+          "kind": "buff"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 2,
+              "value": 7
+            }
+          ],
+          "id": "flail",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "fixed": true,
+              "op": "block",
+              "value": 9
+            },
+            {
+              "op": "gainStatus",
+              "status": "strength",
+              "value": 3
+            }
+          ],
+          "id": "boost",
+          "kind": "defend"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 45
+            }
+          ],
+          "id": "hyper_beam",
+          "kind": "attack"
+        },
+        {
+          "effects": [],
+          "id": "stunned",
+          "kind": "stunned"
+        }
+      ],
+      "name": "青铜机枢",
+      "tier": "boss"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "orb",
+        "preHpRoll": 7
+      },
+      "hp": 58,
+      "hpRange": {
+        "max": 58,
+        "min": 52
+      },
+      "id": "bronze_orb",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 8
+            }
+          ],
+          "id": "beam",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "block",
+              "target": "automaton",
+              "value": 12
+            }
+          ],
+          "id": "support",
+          "kind": "defend"
+        },
+        {
+          "effects": [
+            {
+              "op": "enemyStasis",
+              "value": 1
+            }
+          ],
+          "id": "stasis",
+          "kind": "debuff"
+        }
+      ],
+      "name": "青铜浮核",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act2",
+        "policy": "champ"
+      },
+      "hp": 420,
+      "id": "champ",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 16
+            }
+          ],
+          "id": "heavy_slash",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "fixed": true,
+              "op": "block",
+              "value": 15
+            },
+            {
+              "op": "gainStatus",
+              "status": "metallicize",
+              "value": 5
+            }
+          ],
+          "id": "defensive_stance",
+          "kind": "defend"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 2,
+              "value": 10
+            }
+          ],
+          "id": "execute",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 12
+            },
+            {
+              "op": "applyStatus",
+              "status": "frail",
+              "value": 2
+            },
+            {
+              "op": "applyStatus",
+              "status": "vulnerable",
+              "value": 2
+            }
+          ],
+          "id": "face_slap",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "gainStatus",
+              "status": "strength",
+              "value": 2
+            }
+          ],
+          "id": "gloat",
+          "kind": "buff"
+        },
+        {
+          "effects": [
+            {
+              "op": "applyStatus",
+              "status": "weak",
+              "value": 2
+            },
+            {
+              "op": "applyStatus",
+              "status": "vulnerable",
+              "value": 2
+            }
+          ],
+          "id": "taunt",
+          "kind": "debuff"
+        },
+        {
+          "effects": [
+            {
+              "op": "enemyCleanse",
+              "value": 1
+            },
+            {
+              "op": "gainStatus",
+              "status": "strength",
+              "value": 6
+            }
+          ],
+          "id": "anger",
+          "kind": "buff"
+        }
+      ],
+      "name": "磐岩斗魁",
+      "tier": "boss"
+    }
+  ],
+  "act3Enemies": [
+    {
+      "ai": {
+        "kind": "act3",
+        "policy": "orb_walker",
+        "preHpRoll": 7
+      },
+      "hp": 96,
+      "hpRange": {
+        "max": 96,
+        "min": 90
+      },
+      "id": "orb_walker",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 10
+            },
+            {
+              "op": "enemyBurnBoth"
+            }
+          ],
+          "id": "laser",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 15
+            }
+          ],
+          "id": "claw",
+          "kind": "attack"
+        }
+      ],
+      "name": "雷核步行机关",
+      "sourceId": "Orb Walker",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act3",
+        "policy": "repulsor"
+      },
+      "hp": 35,
+      "hpRange": {
+        "max": 35,
+        "min": 29
+      },
+      "id": "repulsor",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 11
+            }
+          ],
+          "id": "attack",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "enemyDazedDraw"
+            }
+          ],
+          "id": "daze",
+          "kind": "debuff"
+        }
+      ],
+      "name": "斥力浮械",
+      "sourceId": "Repulsor",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act3",
+        "policy": "spiker"
+      },
+      "hp": 56,
+      "hpRange": {
+        "max": 56,
+        "min": 42
+      },
+      "id": "spiker",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 7
+            }
+          ],
+          "id": "attack",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "gainStatus",
+              "status": "thorns",
+              "value": 2
+            }
+          ],
+          "id": "spike",
+          "kind": "buff"
+        }
+      ],
+      "name": "尖刺浮械",
+      "sourceId": "Spiker",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act3",
+        "policy": "exploder"
+      },
+      "hp": 30,
+      "hpRange": {
+        "max": 30,
+        "min": 30
+      },
+      "id": "exploder",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 9
+            }
+          ],
+          "id": "attack",
+          "kind": "attack"
+        },
+        {
+          "effects": [],
+          "id": "wait",
+          "kind": "unknown"
+        }
+      ],
+      "name": "自爆浮械",
+      "sourceId": "Exploder",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act3",
+        "noHpRoll": true,
+        "policy": "maw"
+      },
+      "hp": 300,
+      "id": "maw",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "applyStatus",
+              "status": "weak",
+              "value": 3
+            },
+            {
+              "op": "applyStatus",
+              "status": "frail",
+              "value": 3
+            }
+          ],
+          "id": "roar",
+          "kind": "debuff"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 25
+            }
+          ],
+          "id": "slam",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "gainStatus",
+              "status": "strength",
+              "value": 3
+            }
+          ],
+          "id": "drool",
+          "kind": "buff"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 1,
+              "value": 5
+            }
+          ],
+          "id": "nom",
+          "kind": "attack"
+        }
+      ],
+      "name": "吞岩巨口",
+      "sourceId": "Maw",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act3",
+        "policy": "spire_growth"
+      },
+      "hp": 170,
+      "hpRange": {
+        "max": 170,
+        "min": 170
+      },
+      "id": "spire_growth",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 16
+            }
+          ],
+          "id": "tackle",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "applyStatus",
+              "status": "constricted",
+              "value": 10
+            }
+          ],
+          "id": "constrict",
+          "kind": "debuff"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 22
+            }
+          ],
+          "id": "smash",
+          "kind": "attack"
+        }
+      ],
+      "name": "盘岩巨藤",
+      "sourceId": "Serpent",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act3",
+        "noHpRoll": true,
+        "policy": "transient"
+      },
+      "gold": 1,
+      "hp": 999,
+      "id": "transient",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 30
+            }
+          ],
+          "id": "attack",
+          "kind": "attack"
+        }
+      ],
+      "name": "流散之影",
+      "sourceId": "Transient",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "bellowAfterChomp": 0.5625,
+        "bellowIntent": "bellow",
+        "chompAfterBellow": 0.41600000858307,
+        "chompAfterTwoThrashes": 0.35699999332428,
+        "chompCutoff": 25,
+        "chompIntent": "chomp",
+        "hardMode": true,
+        "kind": "jaw_worm",
+        "preBattleBlock": 6,
+        "preBattleStrength": 3,
+        "rollRange": 100,
+        "thrashCutoff": 55,
+        "thrashIntent": "thrash"
+      },
+      "hp": 44,
+      "hpRange": {
+        "max": 44,
+        "min": 40
+      },
+      "id": "jaw_worm_hard",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 11
+            }
+          ],
+          "id": "chomp",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 7
+            },
+            {
+              "op": "block",
+              "value": 5
+            }
+          ],
+          "id": "thrash",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "gainStatus",
+              "status": "strength",
+              "value": 3
+            },
+            {
+              "op": "block",
+              "value": 6
+            }
+          ],
+          "id": "bellow",
+          "kind": "buff"
+        }
+      ],
+      "name": "石颚兽",
+      "sourceId": "JawWorm",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "act3",
+        "policy": "writhing_mass"
+      },
+      "hp": 160,
+      "id": "writhing_mass",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 32
+            }
+          ],
+          "id": "big_hit",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 3,
+              "value": 7
+            }
+          ],
+          "id": "multi_hit",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 15
+            },
+            {
+              "fixed": true,
+              "op": "block",
+              "value": 15
+            }
+          ],
+          "id": "attack_block",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 10
+            },
+            {
+              "op": "applyStatus",
+              "status": "weak",
+              "value": 2
+            },
+            {
+              "op": "applyStatus",
+              "status": "vulnerable",
+              "value": 2
+            }
+          ],
+          "id": "attack_debuff",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "writhingParasite"
+            }
+          ],
+          "id": "implant",
+          "kind": "debuff"
+        }
+      ],
+      "name": "Writhing Mass",
+      "sourceId": "WrithingMass",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "giant_head"
+      },
+      "hp": 500,
+      "id": "giant_head",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "applyStatus",
+              "status": "weak",
+              "value": 1
+            }
+          ],
+          "id": "glare",
+          "kind": "debuff"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 13
+            }
+          ],
+          "id": "count",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 30
+            }
+          ],
+          "id": "it_is_time",
+          "kind": "attack"
+        }
+      ],
+      "name": "沉思巨像",
+      "sourceId": "GiantHead",
+      "tier": "elite"
+    },
+    {
+      "ai": {
+        "kind": "nemesis"
+      },
+      "hp": 185,
+      "hpRange": {
+        "max": 185,
+        "min": 185
+      },
+      "id": "nemesis",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 3,
+              "value": 6
+            }
+          ],
+          "id": "fire",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 45
+            }
+          ],
+          "id": "scythe",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "card": "burn",
+              "op": "makeTempCardInDiscard",
+              "value": 3
+            }
+          ],
+          "id": "burn",
+          "kind": "debuff"
+        }
+      ],
+      "name": "天罚",
+      "sourceId": "Nemesis",
+      "sourcePosition": {
+        "x": 0,
+        "y": 0
+      },
+      "tier": "elite"
+    },
+    {
+      "ai": {
+        "kind": "reptomancer",
+        "policy": "reptomancer",
+        "preHpRoll": 11
+      },
+      "hp": 190,
+      "hpRange": {
+        "max": 190,
+        "min": 180
+      },
+      "id": "reptomancer",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "reptomancerSummon"
+            }
+          ],
+          "id": "summon",
+          "kind": "unknown"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 2,
+              "value": 13
+            },
+            {
+              "op": "applyStatus",
+              "status": "weak",
+              "value": 1
+            }
+          ],
+          "id": "snake_strike",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 30
+            }
+          ],
+          "id": "big_bite",
+          "kind": "attack"
+        }
+      ],
+      "name": "唤刃蛇使",
+      "sourceId": "Reptomancer",
+      "sourcePosition": {
+        "x": -20,
+        "y": 10
+      },
+      "tier": "elite"
+    },
+    {
+      "ai": {
+        "kind": "reptomancer",
+        "policy": "dagger"
+      },
+      "hp": 25,
+      "hpRange": {
+        "max": 25,
+        "min": 20
+      },
+      "id": "snake_dagger",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 9
+            },
+            {
+              "card": "wound",
+              "op": "makeTempCardInDiscard",
+              "value": 1
+            }
+          ],
+          "id": "stab",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 25
+            },
+            {
+              "op": "daggerExpenditure"
+            }
+          ],
+          "id": "explode",
+          "kind": "attack"
+        }
+      ],
+      "name": "浮游蛇刃",
+      "sourceId": "Dagger",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "darkling"
+      },
+      "hp": 56,
+      "hpRange": {
+        "max": 56,
+        "min": 48
+      },
+      "id": "darkling",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 2,
+              "value": 8
+            }
+          ],
+          "id": "chomp",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "block",
+              "value": 12
+            }
+          ],
+          "id": "harden",
+          "kind": "defend"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 7
+            }
+          ],
+          "id": "nip",
+          "kind": "attack"
+        },
+        {
+          "effects": [],
+          "id": "regrow",
+          "kind": "unknown"
+        },
+        {
+          "effects": [],
+          "id": "reincarnate",
+          "kind": "buff"
+        }
+      ],
+      "name": "共生暗影",
+      "sourceId": "Darkling",
+      "tier": "normal"
+    },
+    {
+      "ai": {
+        "kind": "awakened_one"
+      },
+      "hp": 300,
+      "id": "awakened_one",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 20
+            }
+          ],
+          "id": "slash",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 4,
+              "value": 6
+            }
+          ],
+          "id": "soul_strike",
+          "kind": "attack"
+        },
+        {
+          "effects": [],
+          "id": "rebirth",
+          "kind": "unknown"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 40
+            }
+          ],
+          "id": "dark_echo",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 18
+            },
+            {
+              "op": "awakenedVoid"
+            }
+          ],
+          "id": "sludge",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 3,
+              "value": 10
+            }
+          ],
+          "id": "tackle",
+          "kind": "attack"
+        }
+      ],
+      "name": "苏醒的羽冠",
+      "sourceId": "AwakenedOne",
+      "sourcePosition": {
+        "x": 100,
+        "y": 15
+      },
+      "tier": "boss"
+    },
+    {
+      "ai": {
+        "kind": "act3_boss",
+        "policy": "time_eater"
+      },
+      "hp": 456,
+      "id": "time_eater",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 3,
+              "value": 7
+            }
+          ],
+          "id": "reverberate",
+          "kind": "attack",
+          "name": "回响"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "value": 26
+            },
+            {
+              "op": "applyStatus",
+              "status": "draw_reduction",
+              "value": 1
+            }
+          ],
+          "id": "head_slam",
+          "kind": "attack",
+          "name": "震颅"
+        },
+        {
+          "effects": [
+            {
+              "fixed": true,
+              "op": "block",
+              "value": 20
+            },
+            {
+              "op": "applyStatus",
+              "status": "vulnerable",
+              "value": 1
+            },
+            {
+              "op": "applyStatus",
+              "status": "weak",
+              "value": 1
+            }
+          ],
+          "id": "ripple",
+          "kind": "defend",
+          "name": "涟漪"
+        },
+        {
+          "effects": [
+            {
+              "kind": "cleanse",
+              "op": "timeEater"
+            },
+            {
+              "kind": "removeShackled",
+              "op": "timeEater"
+            },
+            {
+              "kind": "heal",
+              "op": "timeEater"
+            }
+          ],
+          "id": "haste",
+          "kind": "buff",
+          "name": "加速"
+        }
+      ],
+      "name": "时蚀者",
+      "sourceId": "TimeEater",
+      "sourcePosition": {
+        "x": -50,
+        "y": 30
+      },
+      "tier": "boss"
+    },
+    {
+      "ai": {
+        "kind": "act3_boss",
+        "policy": "deca"
+      },
+      "hp": 250,
+      "id": "deca",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 2,
+              "value": 10
+            },
+            {
+              "card": "dazed",
+              "op": "makeTempCardInDiscard",
+              "value": 2
+            }
+          ],
+          "id": "beam",
+          "kind": "attack"
+        },
+        {
+          "effects": [
+            {
+              "fixed": true,
+              "op": "block",
+              "target": "all_allies",
+              "value": 16
+            }
+          ],
+          "id": "square",
+          "kind": "defend"
+        }
+      ],
+      "name": "棱岩守望者",
+      "sourceId": "Deca",
+      "sourcePosition": {
+        "x": -350,
+        "y": 30
+      },
+      "tier": "boss"
+    },
+    {
+      "ai": {
+        "kind": "act3_boss",
+        "policy": "donu"
+      },
+      "hp": 250,
+      "id": "donu",
+      "intents": [
+        {
+          "effects": [
+            {
+              "op": "enemyStrengthAll",
+              "value": 3
+            }
+          ],
+          "id": "circle",
+          "kind": "buff"
+        },
+        {
+          "effects": [
+            {
+              "op": "damage",
+              "times": 2,
+              "value": 10
+            }
+          ],
+          "id": "beam",
+          "kind": "attack"
+        }
+      ],
+      "name": "环岩守望者",
+      "sourceId": "Donu",
+      "sourcePosition": {
+        "x": 100,
+        "y": 20
+      },
+      "tier": "boss"
+    }
+  ],
+  "extraEncounters": [
+    {
+      "act": 1,
+      "enemies": [
+        "hexaghost"
+      ],
+      "id": "boss_hexaghost",
+      "source": "Hexaghost",
+      "tier": "boss"
+    },
+    {
+      "act": 1,
+      "enemies": [
+        "slime_boss"
+      ],
+      "id": "boss_slime_boss",
+      "source": "Slime Boss",
+      "tier": "boss"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "spheric_guardian"
+      ],
+      "id": "act2_sphere",
+      "source": "Spheric Guardian",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "chosen"
+      ],
+      "id": "act2_chosen",
+      "source": "Chosen",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "shelled_parasite"
+      ],
+      "id": "act2_parasite",
+      "source": "Shell Parasite",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "byrd",
+        "byrd",
+        "byrd"
+      ],
+      "id": "act2_byrds",
+      "source": "3 Byrds",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "looter",
+        "mugger"
+      ],
+      "id": "act2_thieves",
+      "source": "2 Thieves",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "byrd",
+        "chosen"
+      ],
+      "id": "act2_chosen_byrd",
+      "source": "Chosen and Byrds",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "sentry",
+        "spheric_guardian"
+      ],
+      "id": "act2_sentry_sphere",
+      "source": "Sentry and Sphere",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "snake_plant"
+      ],
+      "id": "act2_snake_plant",
+      "source": "Snake Plant",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "snecko"
+      ],
+      "id": "act2_snecko",
+      "source": "Snecko",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "centurion",
+        "mystic"
+      ],
+      "id": "act2_centurion_mystic",
+      "source": "Centurion and Healer",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "raven_adept",
+        "chosen"
+      ],
+      "id": "act2_raven_adept_chosen",
+      "source": "Raven Adept and Chosen",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "raven_adept",
+        "raven_adept",
+        "raven_adept"
+      ],
+      "id": "act2_raven_adepts",
+      "source": "3 Raven Adepts",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "shelled_parasite",
+        "fungi_beast"
+      ],
+      "id": "act2_parasite_fungi",
+      "source": "Shelled Parasite and Fungi",
+      "tier": "normal"
+    },
+    {
+      "act": 2,
+      "id": "act2_leader",
+      "source": "Gremlin Leader",
+      "sourceEncounter": "Gremlin Leader",
+      "tier": "elite"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "blue_guard",
+        "taskmaster",
+        "red_guard"
+      ],
+      "id": "act2_arena_guards",
+      "source": "Arena Guards",
+      "tier": "elite"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "book_of_stabbing"
+      ],
+      "id": "act2_book",
+      "source": "Book of Stabbing",
+      "tier": "elite"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "automaton"
+      ],
+      "id": "act2_automaton",
+      "source": "Automaton",
+      "tier": "boss"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "collector"
+      ],
+      "id": "act2_collector",
+      "source": "Collector",
+      "tier": "boss"
+    },
+    {
+      "act": 2,
+      "enemies": [
+        "champ"
+      ],
+      "id": "act2_champ",
+      "source": "Champ",
+      "tier": "boss"
+    },
+    {
+      "act": 3,
+      "id": "act3_darklings",
+      "source": "3 Darklings",
+      "sourceEncounter": "3 Darklings",
+      "tier": "normal"
+    },
+    {
+      "act": 3,
+      "enemies": [
+        "orb_walker"
+      ],
+      "id": "act3_orb_walker",
+      "source": "Orb Walker",
+      "tier": "normal"
+    },
+    {
+      "act": 3,
+      "id": "act3_three_shapes",
+      "source": "3 Shapes",
+      "sourceEncounter": "3 Shapes",
+      "tier": "normal"
+    },
+    {
+      "act": 3,
+      "enemies": [
+        "spire_growth"
+      ],
+      "id": "act3_spire_growth",
+      "source": "Spire Growth",
+      "tier": "normal"
+    },
+    {
+      "act": 3,
+      "enemies": [
+        "transient"
+      ],
+      "id": "act3_transient",
+      "source": "Transient",
+      "tier": "normal"
+    },
+    {
+      "act": 3,
+      "id": "act3_four_shapes",
+      "source": "4 Shapes",
+      "sourceEncounter": "4 Shapes",
+      "tier": "normal"
+    },
+    {
+      "act": 3,
+      "enemies": [
+        "maw"
+      ],
+      "id": "act3_maw",
+      "source": "Maw",
+      "tier": "normal"
+    },
+    {
+      "act": 3,
+      "id": "act3_sphere_two_shapes",
+      "source": "Sphere and 2 Shapes",
+      "sourceEncounter": "Sphere and 2 Shapes",
+      "tier": "normal"
+    },
+    {
+      "act": 3,
+      "id": "act3_jaw_worm_horde",
+      "source": "Jaw Worm Horde",
+      "sourceEncounter": "Jaw Worm Horde",
+      "tier": "normal"
+    },
+    {
+      "act": 3,
+      "id": "act3_darklings",
+      "source": "3 Darklings",
+      "sourceEncounter": "3 Darklings",
+      "tier": "normal"
+    },
+    {
+      "act": 3,
+      "enemies": [
+        "writhing_mass"
+      ],
+      "id": "act3_writhing_mass",
+      "source": "Writhing Mass",
+      "tier": "normal"
+    },
+    {
+      "act": 3,
+      "enemies": [
+        "giant_head"
+      ],
+      "id": "act3_giant_head",
+      "source": "Giant Head",
+      "tier": "elite"
+    },
+    {
+      "act": 3,
+      "enemies": [
+        "nemesis"
+      ],
+      "id": "act3_nemesis",
+      "source": "Nemesis",
+      "tier": "elite"
+    },
+    {
+      "act": 3,
+      "id": "act3_reptomancer",
+      "source": "Reptomancer",
+      "sourceEncounter": "Reptomancer",
+      "tier": "elite"
+    },
+    {
+      "act": 3,
+      "id": "act3_awakened_one",
+      "source": "Awakened One",
+      "sourceEncounter": "Awakened One",
+      "tier": "boss"
+    },
+    {
+      "act": 3,
+      "enemies": [
+        "time_eater"
+      ],
+      "id": "act3_time_eater",
+      "source": "Time Eater",
+      "tier": "boss"
+    },
+    {
+      "act": 3,
+      "enemies": [
+        "deca",
+        "donu"
+      ],
+      "id": "act3_donu_deca",
+      "source": "Donu and Deca",
+      "tier": "boss"
+    }
+  ]
+}
