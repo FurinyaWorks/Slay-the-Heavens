@@ -1,0 +1,968 @@
+{
+  "defeat": {
+    "commands": [
+      {
+        "after": {
+          "combat": {
+            "ended": false,
+            "outcome": false,
+            "pendingChoice": false,
+            "turn": 1
+          },
+          "enemies": [
+            {
+              "alive": true,
+              "block": 0,
+              "hp": 34,
+              "id": "jaw_worm",
+              "intent": {
+                "block": 0,
+                "damage": 11,
+                "hits": 1,
+                "kind": "attack"
+              },
+              "maxHp": 40,
+              "statuses": []
+            }
+          ],
+          "piles": {
+            "discard": [
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              }
+            ],
+            "draw": [],
+            "exhaust": [],
+            "hand": [
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "defend",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 2,
+                "costForTurn": 2,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "bash",
+                "retain": false,
+                "upgraded": false
+              }
+            ]
+          },
+          "player": {
+            "block": 0,
+            "energy": 2,
+            "gold": 99,
+            "hp": 6,
+            "maxEnergy": 3,
+            "maxHp": 80,
+            "orbSlots": 0,
+            "orbs": [],
+            "statuses": []
+          },
+          "potions": [
+            "fire_potion",
+            false,
+            false
+          ],
+          "relics": [
+            {
+              "counter": -1,
+              "id": "burning_blood"
+            }
+          ]
+        },
+        "command": {
+          "handIdx": 1,
+          "targetIdx": 1,
+          "type": "playCard"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": {
+            "ended": true,
+            "outcome": "defeat",
+            "pendingChoice": false,
+            "turn": 1
+          },
+          "enemies": [
+            {
+              "alive": true,
+              "block": 0,
+              "hp": 34,
+              "id": "jaw_worm",
+              "intent": {
+                "block": 0,
+                "damage": 11,
+                "hits": 1,
+                "kind": "attack"
+              },
+              "maxHp": 40,
+              "statuses": []
+            }
+          ],
+          "piles": {
+            "discard": [
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 2,
+                "costForTurn": 2,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "bash",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "defend",
+                "retain": false,
+                "upgraded": false
+              }
+            ],
+            "draw": [],
+            "exhaust": [],
+            "hand": []
+          },
+          "player": {
+            "block": 0,
+            "energy": 2,
+            "gold": 99,
+            "hp": 0,
+            "maxEnergy": 3,
+            "maxHp": 80,
+            "orbSlots": 0,
+            "orbs": [],
+            "statuses": []
+          },
+          "potions": [
+            "fire_potion",
+            false,
+            false
+          ],
+          "relics": [
+            {
+              "counter": -1,
+              "id": "burning_blood"
+            }
+          ]
+        },
+        "command": {
+          "type": "endTurn"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": {
+            "ended": true,
+            "outcome": "defeat",
+            "pendingChoice": false,
+            "turn": 1
+          },
+          "enemies": [
+            {
+              "alive": true,
+              "block": 0,
+              "hp": 34,
+              "id": "jaw_worm",
+              "intent": {
+                "block": 0,
+                "damage": 11,
+                "hits": 1,
+                "kind": "attack"
+              },
+              "maxHp": 40,
+              "statuses": []
+            }
+          ],
+          "piles": {
+            "discard": [
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 2,
+                "costForTurn": 2,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "bash",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "defend",
+                "retain": false,
+                "upgraded": false
+              }
+            ],
+            "draw": [],
+            "exhaust": [],
+            "hand": []
+          },
+          "player": {
+            "block": 0,
+            "energy": 2,
+            "gold": 99,
+            "hp": 0,
+            "maxEnergy": 3,
+            "maxHp": 80,
+            "orbSlots": 0,
+            "orbs": [],
+            "statuses": []
+          },
+          "potions": [
+            "fire_potion",
+            false,
+            false
+          ],
+          "relics": [
+            {
+              "counter": -1,
+              "id": "burning_blood"
+            }
+          ]
+        },
+        "command": {
+          "handIdx": 1,
+          "targetIdx": 1,
+          "type": "playCard"
+        },
+        "ok": false,
+        "reason": "not_in_combat"
+      },
+      {
+        "after": {
+          "combat": {
+            "ended": true,
+            "outcome": "defeat",
+            "pendingChoice": false,
+            "turn": 1
+          },
+          "enemies": [
+            {
+              "alive": true,
+              "block": 0,
+              "hp": 34,
+              "id": "jaw_worm",
+              "intent": {
+                "block": 0,
+                "damage": 11,
+                "hits": 1,
+                "kind": "attack"
+              },
+              "maxHp": 40,
+              "statuses": []
+            }
+          ],
+          "piles": {
+            "discard": [
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 2,
+                "costForTurn": 2,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "bash",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "defend",
+                "retain": false,
+                "upgraded": false
+              }
+            ],
+            "draw": [],
+            "exhaust": [],
+            "hand": []
+          },
+          "player": {
+            "block": 0,
+            "energy": 2,
+            "gold": 99,
+            "hp": 0,
+            "maxEnergy": 3,
+            "maxHp": 80,
+            "orbSlots": 0,
+            "orbs": [],
+            "statuses": []
+          },
+          "potions": [
+            "fire_potion",
+            false,
+            false
+          ],
+          "relics": [
+            {
+              "counter": -1,
+              "id": "burning_blood"
+            }
+          ]
+        },
+        "command": {
+          "type": "endTurn"
+        },
+        "ok": false,
+        "reason": "not_in_combat"
+      }
+    ],
+    "initial": {
+      "combat": {
+        "ended": false,
+        "outcome": false,
+        "pendingChoice": false,
+        "turn": 1
+      },
+      "enemies": [
+        {
+          "alive": true,
+          "block": 0,
+          "hp": 40,
+          "id": "jaw_worm",
+          "intent": {
+            "block": 0,
+            "damage": 11,
+            "hits": 1,
+            "kind": "attack"
+          },
+          "maxHp": 40,
+          "statuses": []
+        }
+      ],
+      "piles": {
+        "discard": [],
+        "draw": [],
+        "exhaust": [],
+        "hand": [
+          {
+            "cost": 1,
+            "costForTurn": 1,
+            "ethereal": false,
+            "exhaust": false,
+            "id": "strike",
+            "retain": false,
+            "upgraded": false
+          },
+          {
+            "cost": 1,
+            "costForTurn": 1,
+            "ethereal": false,
+            "exhaust": false,
+            "id": "defend",
+            "retain": false,
+            "upgraded": false
+          },
+          {
+            "cost": 1,
+            "costForTurn": 1,
+            "ethereal": false,
+            "exhaust": false,
+            "id": "strike",
+            "retain": false,
+            "upgraded": false
+          },
+          {
+            "cost": 1,
+            "costForTurn": 1,
+            "ethereal": false,
+            "exhaust": false,
+            "id": "strike",
+            "retain": false,
+            "upgraded": false
+          },
+          {
+            "cost": 2,
+            "costForTurn": 2,
+            "ethereal": false,
+            "exhaust": false,
+            "id": "bash",
+            "retain": false,
+            "upgraded": false
+          }
+        ]
+      },
+      "player": {
+        "block": 0,
+        "energy": 3,
+        "gold": 99,
+        "hp": 6,
+        "maxEnergy": 3,
+        "maxHp": 80,
+        "orbSlots": 0,
+        "orbs": [],
+        "statuses": []
+      },
+      "potions": [
+        "fire_potion",
+        false,
+        false
+      ],
+      "relics": [
+        {
+          "counter": -1,
+          "id": "burning_blood"
+        }
+      ]
+    },
+    "settlement": {
+      "hasRewards": false,
+      "lastResult": {
+        "encounterId": "jaw_solo",
+        "outcome": "defeat",
+        "turn": 1
+      },
+      "neowHistory": {
+        "bossCount": 0,
+        "committed": true,
+        "duplicateAccepted": false,
+        "source": "session-completed-run"
+      },
+      "runPhase": "defeat",
+      "score": {
+        "base": 5,
+        "bonuses": 0,
+        "total": 5,
+        "victory": false
+      },
+      "victories": 0
+    },
+    "setup": {
+      "character": "ironclad",
+      "encounter": "jaw_solo",
+      "enemies": [
+        "jaw_worm"
+      ],
+      "floor": 1,
+      "gold": 99,
+      "hp": 6,
+      "maxHp": 80,
+      "runSeed": "606",
+      "seed": 606,
+      "startingDeck": [
+        {
+          "id": "strike",
+          "upgraded": false
+        },
+        {
+          "id": "strike",
+          "upgraded": false
+        },
+        {
+          "id": "strike",
+          "upgraded": false
+        },
+        {
+          "id": "defend",
+          "upgraded": false
+        },
+        {
+          "id": "bash",
+          "upgraded": false
+        }
+      ],
+      "startingPotions": [
+        "fire_potion"
+      ],
+      "startingRelics": [
+        "burning_blood"
+      ]
+    }
+  },
+  "description": "Committed combat defeat condition (post-defeat refusal, defeat settlement, resultScore) and voluntary mid-combat exit/abandon settlement state semantics.",
+  "kind": "combat_loss_and_exit",
+  "scenario": "geo_combat_loss_and_exit",
+  "schemaVersion": 1,
+  "voluntaryExit": {
+    "commands": [
+      {
+        "after": {
+          "combat": {
+            "ended": false,
+            "outcome": false,
+            "pendingChoice": false,
+            "turn": 1
+          },
+          "enemies": [
+            {
+              "alive": true,
+              "block": 0,
+              "hp": 42,
+              "id": "jaw_worm",
+              "intent": {
+                "block": 0,
+                "damage": 11,
+                "hits": 1,
+                "kind": "attack"
+              },
+              "maxHp": 42,
+              "statuses": []
+            }
+          ],
+          "piles": {
+            "discard": [
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "defend",
+                "retain": false,
+                "upgraded": false
+              }
+            ],
+            "draw": [],
+            "exhaust": [],
+            "hand": [
+              {
+                "cost": 2,
+                "costForTurn": 2,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "bash",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "defend",
+                "retain": false,
+                "upgraded": false
+              }
+            ]
+          },
+          "player": {
+            "block": 5,
+            "energy": 2,
+            "gold": 99,
+            "hp": 80,
+            "maxEnergy": 3,
+            "maxHp": 80,
+            "orbSlots": 0,
+            "orbs": [],
+            "statuses": []
+          },
+          "potions": [
+            "block_potion",
+            false,
+            false
+          ],
+          "relics": [
+            {
+              "counter": -1,
+              "id": "burning_blood"
+            }
+          ]
+        },
+        "command": {
+          "handIdx": 1,
+          "targetIdx": false,
+          "type": "playCard"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": {
+            "ended": false,
+            "outcome": false,
+            "pendingChoice": false,
+            "turn": 1
+          },
+          "enemies": [
+            {
+              "alive": true,
+              "block": 0,
+              "hp": 36,
+              "id": "jaw_worm",
+              "intent": {
+                "block": 0,
+                "damage": 11,
+                "hits": 1,
+                "kind": "attack"
+              },
+              "maxHp": 42,
+              "statuses": []
+            }
+          ],
+          "piles": {
+            "discard": [
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "defend",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              }
+            ],
+            "draw": [],
+            "exhaust": [],
+            "hand": [
+              {
+                "cost": 2,
+                "costForTurn": 2,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "bash",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "strike",
+                "retain": false,
+                "upgraded": false
+              },
+              {
+                "cost": 1,
+                "costForTurn": 1,
+                "ethereal": false,
+                "exhaust": false,
+                "id": "defend",
+                "retain": false,
+                "upgraded": false
+              }
+            ]
+          },
+          "player": {
+            "block": 5,
+            "energy": 1,
+            "gold": 99,
+            "hp": 80,
+            "maxEnergy": 3,
+            "maxHp": 80,
+            "orbSlots": 0,
+            "orbs": [],
+            "statuses": []
+          },
+          "potions": [
+            "block_potion",
+            false,
+            false
+          ],
+          "relics": [
+            {
+              "counter": -1,
+              "id": "burning_blood"
+            }
+          ]
+        },
+        "command": {
+          "handIdx": 2,
+          "targetIdx": 1,
+          "type": "playCard"
+        },
+        "ok": true,
+        "reason": false
+      }
+    ],
+    "initial": {
+      "combat": {
+        "ended": false,
+        "outcome": false,
+        "pendingChoice": false,
+        "turn": 1
+      },
+      "enemies": [
+        {
+          "alive": true,
+          "block": 0,
+          "hp": 42,
+          "id": "jaw_worm",
+          "intent": {
+            "block": 0,
+            "damage": 11,
+            "hits": 1,
+            "kind": "attack"
+          },
+          "maxHp": 42,
+          "statuses": []
+        }
+      ],
+      "piles": {
+        "discard": [],
+        "draw": [],
+        "exhaust": [],
+        "hand": [
+          {
+            "cost": 1,
+            "costForTurn": 1,
+            "ethereal": false,
+            "exhaust": false,
+            "id": "defend",
+            "retain": false,
+            "upgraded": false
+          },
+          {
+            "cost": 2,
+            "costForTurn": 2,
+            "ethereal": false,
+            "exhaust": false,
+            "id": "bash",
+            "retain": false,
+            "upgraded": false
+          },
+          {
+            "cost": 1,
+            "costForTurn": 1,
+            "ethereal": false,
+            "exhaust": false,
+            "id": "strike",
+            "retain": false,
+            "upgraded": false
+          },
+          {
+            "cost": 1,
+            "costForTurn": 1,
+            "ethereal": false,
+            "exhaust": false,
+            "id": "strike",
+            "retain": false,
+            "upgraded": false
+          },
+          {
+            "cost": 1,
+            "costForTurn": 1,
+            "ethereal": false,
+            "exhaust": false,
+            "id": "defend",
+            "retain": false,
+            "upgraded": false
+          }
+        ]
+      },
+      "player": {
+        "block": 0,
+        "energy": 3,
+        "gold": 99,
+        "hp": 80,
+        "maxEnergy": 3,
+        "maxHp": 80,
+        "orbSlots": 0,
+        "orbs": [],
+        "statuses": []
+      },
+      "potions": [
+        "block_potion",
+        false,
+        false
+      ],
+      "relics": [
+        {
+          "counter": -1,
+          "id": "burning_blood"
+        }
+      ]
+    },
+    "settlement": {
+      "hasRewards": false,
+      "neowHistory": {
+        "bossCount": 0,
+        "committed": true,
+        "duplicateAccepted": false,
+        "source": "session-completed-run"
+      },
+      "runPhase": "combat",
+      "scoreAvailable": false,
+      "scoreReason": "score_unavailable",
+      "victories": 0
+    },
+    "setup": {
+      "character": "ironclad",
+      "encounter": "jaw_solo",
+      "enemies": [
+        "jaw_worm"
+      ],
+      "floor": 1,
+      "gold": 99,
+      "hp": 80,
+      "maxHp": 80,
+      "runSeed": "607",
+      "seed": 607,
+      "startingDeck": [
+        {
+          "id": "strike",
+          "upgraded": false
+        },
+        {
+          "id": "strike",
+          "upgraded": false
+        },
+        {
+          "id": "defend",
+          "upgraded": false
+        },
+        {
+          "id": "defend",
+          "upgraded": false
+        },
+        {
+          "id": "bash",
+          "upgraded": false
+        }
+      ],
+      "startingPotions": [
+        "block_potion"
+      ],
+      "startingRelics": [
+        "burning_blood"
+      ]
+    }
+  }
+}

@@ -1,0 +1,4674 @@
+{
+  "actProgression": {
+    "acts": [
+      {
+        "act": 1,
+        "availableFirstRow": [
+          "f1_l1",
+          "f1_l4",
+          "f1_l7"
+        ],
+        "countsByRow": [
+          3,
+          4,
+          3,
+          4,
+          4,
+          3,
+          3,
+          3,
+          3,
+          4,
+          4,
+          4,
+          4,
+          3,
+          3,
+          1,
+          1
+        ],
+        "countsByType": {
+          "boss": 1,
+          "camp": 9,
+          "combat": 23,
+          "elite": 4,
+          "event": 11,
+          "shop": 2,
+          "treasure": 4
+        },
+        "mapSeed": "708",
+        "nodes": [
+          {
+            "floor": 1,
+            "id": "f1_l1",
+            "lane": 1,
+            "nextIds": [
+              "f2_l1",
+              "f2_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 1,
+            "id": "f1_l4",
+            "lane": 4,
+            "nextIds": [
+              "f2_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 1,
+            "id": "f1_l7",
+            "lane": 7,
+            "nextIds": [
+              "f2_l7"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 2,
+            "id": "f2_l1",
+            "lane": 1,
+            "nextIds": [
+              "f3_l1"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 2,
+            "id": "f2_l2",
+            "lane": 2,
+            "nextIds": [
+              "f3_l2"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 2,
+            "id": "f2_l3",
+            "lane": 3,
+            "nextIds": [
+              "f3_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 2,
+            "id": "f2_l7",
+            "lane": 7,
+            "nextIds": [
+              "f3_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 3,
+            "id": "f3_l1",
+            "lane": 1,
+            "nextIds": [
+              "f4_l1",
+              "f4_l2"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 3,
+            "id": "f3_l2",
+            "lane": 2,
+            "nextIds": [
+              "f4_l2",
+              "f4_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 3,
+            "id": "f3_l6",
+            "lane": 6,
+            "nextIds": [
+              "f4_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 4,
+            "id": "f4_l1",
+            "lane": 1,
+            "nextIds": [
+              "f5_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 4,
+            "id": "f4_l2",
+            "lane": 2,
+            "nextIds": [
+              "f5_l2",
+              "f5_l3"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 4,
+            "id": "f4_l3",
+            "lane": 3,
+            "nextIds": [
+              "f5_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 4,
+            "id": "f4_l6",
+            "lane": 6,
+            "nextIds": [
+              "f5_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 5,
+            "id": "f5_l2",
+            "lane": 2,
+            "nextIds": [
+              "f6_l1"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 5,
+            "id": "f5_l3",
+            "lane": 3,
+            "nextIds": [
+              "f6_l4"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 5,
+            "id": "f5_l4",
+            "lane": 4,
+            "nextIds": [
+              "f6_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 5,
+            "id": "f5_l5",
+            "lane": 5,
+            "nextIds": [
+              "f6_l5"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 6,
+            "id": "f6_l1",
+            "lane": 1,
+            "nextIds": [
+              "f7_l1"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 6,
+            "id": "f6_l4",
+            "lane": 4,
+            "nextIds": [
+              "f7_l4"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 6,
+            "id": "f6_l5",
+            "lane": 5,
+            "nextIds": [
+              "f7_l4",
+              "f7_l5"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 7,
+            "id": "f7_l1",
+            "lane": 1,
+            "nextIds": [
+              "f8_l2"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 7,
+            "id": "f7_l4",
+            "lane": 4,
+            "nextIds": [
+              "f8_l3"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 7,
+            "id": "f7_l5",
+            "lane": 5,
+            "nextIds": [
+              "f8_l4"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 8,
+            "id": "f8_l2",
+            "lane": 2,
+            "nextIds": [
+              "f9_l1"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 8,
+            "id": "f8_l3",
+            "lane": 3,
+            "nextIds": [
+              "f9_l3"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 8,
+            "id": "f8_l4",
+            "lane": 4,
+            "nextIds": [
+              "f9_l5"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 9,
+            "id": "f9_l1",
+            "lane": 1,
+            "nextIds": [
+              "f10_l2"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 9,
+            "id": "f9_l3",
+            "lane": 3,
+            "nextIds": [
+              "f10_l3",
+              "f10_l4"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 9,
+            "id": "f9_l5",
+            "lane": 5,
+            "nextIds": [
+              "f10_l4",
+              "f10_l5"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l2",
+            "lane": 2,
+            "nextIds": [
+              "f11_l2"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l3",
+            "lane": 3,
+            "nextIds": [
+              "f11_l3"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l4",
+            "lane": 4,
+            "nextIds": [
+              "f11_l3",
+              "f11_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 10,
+            "id": "f10_l5",
+            "lane": 5,
+            "nextIds": [
+              "f11_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l2",
+            "lane": 2,
+            "nextIds": [
+              "f12_l2",
+              "f12_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l3",
+            "lane": 3,
+            "nextIds": [
+              "f12_l3",
+              "f12_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l4",
+            "lane": 4,
+            "nextIds": [
+              "f12_l5"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 11,
+            "id": "f11_l6",
+            "lane": 6,
+            "nextIds": [
+              "f12_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 12,
+            "id": "f12_l2",
+            "lane": 2,
+            "nextIds": [
+              "f13_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 12,
+            "id": "f12_l3",
+            "lane": 3,
+            "nextIds": [
+              "f13_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 12,
+            "id": "f12_l4",
+            "lane": 4,
+            "nextIds": [
+              "f13_l5"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 12,
+            "id": "f12_l5",
+            "lane": 5,
+            "nextIds": [
+              "f13_l5",
+              "f13_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 13,
+            "id": "f13_l3",
+            "lane": 3,
+            "nextIds": [
+              "f14_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 13,
+            "id": "f13_l4",
+            "lane": 4,
+            "nextIds": [
+              "f14_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 13,
+            "id": "f13_l5",
+            "lane": 5,
+            "nextIds": [
+              "f14_l4",
+              "f14_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 13,
+            "id": "f13_l6",
+            "lane": 6,
+            "nextIds": [
+              "f14_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 14,
+            "id": "f14_l4",
+            "lane": 4,
+            "nextIds": [
+              "f15_l3",
+              "f15_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 14,
+            "id": "f14_l5",
+            "lane": 5,
+            "nextIds": [
+              "f15_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 14,
+            "id": "f14_l6",
+            "lane": 6,
+            "nextIds": [
+              "f15_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 15,
+            "id": "f15_l3",
+            "lane": 3,
+            "nextIds": [
+              "f16_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 15,
+            "id": "f15_l5",
+            "lane": 5,
+            "nextIds": [
+              "f16_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 15,
+            "id": "f15_l6",
+            "lane": 6,
+            "nextIds": [
+              "f16_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 16,
+            "id": "f16_l4",
+            "lane": 4,
+            "nextIds": [
+              "f17_l4"
+            ],
+            "type": "boss"
+          },
+          {
+            "floor": 17,
+            "id": "f17_l4",
+            "lane": 4,
+            "nextIds": [],
+            "type": "treasure"
+          }
+        ],
+        "seed": "707",
+        "topologyHash": "082bc6a3",
+        "totalEdges": 66,
+        "totalNodes": 54
+      },
+      {
+        "act": 2,
+        "availableFirstRow": [
+          "f18_l1",
+          "f18_l2",
+          "f18_l5",
+          "f18_l6"
+        ],
+        "countsByRow": [
+          4,
+          4,
+          5,
+          5,
+          5,
+          4,
+          5,
+          5,
+          4,
+          3,
+          3,
+          3,
+          5,
+          4,
+          5,
+          1,
+          1
+        ],
+        "countsByType": {
+          "boss": 1,
+          "camp": 12,
+          "combat": 27,
+          "elite": 5,
+          "event": 13,
+          "shop": 3,
+          "treasure": 5
+        },
+        "mapSeed": "907",
+        "nodes": [
+          {
+            "floor": 18,
+            "id": "f18_l1",
+            "lane": 1,
+            "nextIds": [
+              "f19_l1"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 18,
+            "id": "f18_l2",
+            "lane": 2,
+            "nextIds": [
+              "f19_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 18,
+            "id": "f18_l5",
+            "lane": 5,
+            "nextIds": [
+              "f19_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 18,
+            "id": "f18_l6",
+            "lane": 6,
+            "nextIds": [
+              "f19_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 19,
+            "id": "f19_l1",
+            "lane": 1,
+            "nextIds": [
+              "f20_l1"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 19,
+            "id": "f19_l2",
+            "lane": 2,
+            "nextIds": [
+              "f20_l2",
+              "f20_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 19,
+            "id": "f19_l5",
+            "lane": 5,
+            "nextIds": [
+              "f20_l4"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 19,
+            "id": "f19_l6",
+            "lane": 6,
+            "nextIds": [
+              "f20_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 20,
+            "id": "f20_l1",
+            "lane": 1,
+            "nextIds": [
+              "f21_l1"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 20,
+            "id": "f20_l2",
+            "lane": 2,
+            "nextIds": [
+              "f21_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 20,
+            "id": "f20_l3",
+            "lane": 3,
+            "nextIds": [
+              "f21_l3"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 20,
+            "id": "f20_l4",
+            "lane": 4,
+            "nextIds": [
+              "f21_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 20,
+            "id": "f20_l6",
+            "lane": 6,
+            "nextIds": [
+              "f21_l5",
+              "f21_l7"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 21,
+            "id": "f21_l1",
+            "lane": 1,
+            "nextIds": [
+              "f22_l1"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 21,
+            "id": "f21_l3",
+            "lane": 3,
+            "nextIds": [
+              "f22_l2",
+              "f22_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 21,
+            "id": "f21_l4",
+            "lane": 4,
+            "nextIds": [
+              "f22_l4"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 21,
+            "id": "f21_l5",
+            "lane": 5,
+            "nextIds": [
+              "f22_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 21,
+            "id": "f21_l7",
+            "lane": 7,
+            "nextIds": [
+              "f22_l7"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 22,
+            "id": "f22_l1",
+            "lane": 1,
+            "nextIds": [
+              "f23_l1"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 22,
+            "id": "f22_l2",
+            "lane": 2,
+            "nextIds": [
+              "f23_l1"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 22,
+            "id": "f22_l4",
+            "lane": 4,
+            "nextIds": [
+              "f23_l3",
+              "f23_l4"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 22,
+            "id": "f22_l5",
+            "lane": 5,
+            "nextIds": [
+              "f23_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 22,
+            "id": "f22_l7",
+            "lane": 7,
+            "nextIds": [
+              "f23_l7"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 23,
+            "id": "f23_l1",
+            "lane": 1,
+            "nextIds": [
+              "f24_l1"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 23,
+            "id": "f23_l3",
+            "lane": 3,
+            "nextIds": [
+              "f24_l2"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 23,
+            "id": "f23_l4",
+            "lane": 4,
+            "nextIds": [
+              "f24_l4",
+              "f24_l5"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 23,
+            "id": "f23_l7",
+            "lane": 7,
+            "nextIds": [
+              "f24_l6"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 24,
+            "id": "f24_l1",
+            "lane": 1,
+            "nextIds": [
+              "f25_l1",
+              "f25_l2"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 24,
+            "id": "f24_l2",
+            "lane": 2,
+            "nextIds": [
+              "f25_l3"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 24,
+            "id": "f24_l4",
+            "lane": 4,
+            "nextIds": [
+              "f25_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 24,
+            "id": "f24_l5",
+            "lane": 5,
+            "nextIds": [
+              "f25_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 24,
+            "id": "f24_l6",
+            "lane": 6,
+            "nextIds": [
+              "f25_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 25,
+            "id": "f25_l1",
+            "lane": 1,
+            "nextIds": [
+              "f26_l1"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 25,
+            "id": "f25_l2",
+            "lane": 2,
+            "nextIds": [
+              "f26_l2"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 25,
+            "id": "f25_l3",
+            "lane": 3,
+            "nextIds": [
+              "f26_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 25,
+            "id": "f25_l4",
+            "lane": 4,
+            "nextIds": [
+              "f26_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 25,
+            "id": "f25_l6",
+            "lane": 6,
+            "nextIds": [
+              "f26_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 26,
+            "id": "f26_l1",
+            "lane": 1,
+            "nextIds": [
+              "f27_l1"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 26,
+            "id": "f26_l2",
+            "lane": 2,
+            "nextIds": [
+              "f27_l1",
+              "f27_l3"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 26,
+            "id": "f26_l5",
+            "lane": 5,
+            "nextIds": [
+              "f27_l5"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 26,
+            "id": "f26_l6",
+            "lane": 6,
+            "nextIds": [
+              "f27_l5"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 27,
+            "id": "f27_l1",
+            "lane": 1,
+            "nextIds": [
+              "f28_l1"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 27,
+            "id": "f27_l3",
+            "lane": 3,
+            "nextIds": [
+              "f28_l2"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 27,
+            "id": "f27_l5",
+            "lane": 5,
+            "nextIds": [
+              "f28_l4"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 28,
+            "id": "f28_l1",
+            "lane": 1,
+            "nextIds": [
+              "f29_l2"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 28,
+            "id": "f28_l2",
+            "lane": 2,
+            "nextIds": [
+              "f29_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 28,
+            "id": "f28_l4",
+            "lane": 4,
+            "nextIds": [
+              "f29_l4",
+              "f29_l5"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 29,
+            "id": "f29_l2",
+            "lane": 2,
+            "nextIds": [
+              "f30_l1",
+              "f30_l2",
+              "f30_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 29,
+            "id": "f29_l4",
+            "lane": 4,
+            "nextIds": [
+              "f30_l4"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 29,
+            "id": "f29_l5",
+            "lane": 5,
+            "nextIds": [
+              "f30_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 30,
+            "id": "f30_l1",
+            "lane": 1,
+            "nextIds": [
+              "f31_l1"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 30,
+            "id": "f30_l2",
+            "lane": 2,
+            "nextIds": [
+              "f31_l2"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 30,
+            "id": "f30_l3",
+            "lane": 3,
+            "nextIds": [
+              "f31_l2",
+              "f31_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 30,
+            "id": "f30_l4",
+            "lane": 4,
+            "nextIds": [
+              "f31_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 30,
+            "id": "f30_l5",
+            "lane": 5,
+            "nextIds": [
+              "f31_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 31,
+            "id": "f31_l1",
+            "lane": 1,
+            "nextIds": [
+              "f32_l1"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 31,
+            "id": "f31_l2",
+            "lane": 2,
+            "nextIds": [
+              "f32_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 31,
+            "id": "f31_l4",
+            "lane": 4,
+            "nextIds": [
+              "f32_l4",
+              "f32_l5"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 31,
+            "id": "f31_l6",
+            "lane": 6,
+            "nextIds": [
+              "f32_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 32,
+            "id": "f32_l1",
+            "lane": 1,
+            "nextIds": [
+              "f33_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 32,
+            "id": "f32_l3",
+            "lane": 3,
+            "nextIds": [
+              "f33_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 32,
+            "id": "f32_l4",
+            "lane": 4,
+            "nextIds": [
+              "f33_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 32,
+            "id": "f32_l5",
+            "lane": 5,
+            "nextIds": [
+              "f33_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 32,
+            "id": "f32_l6",
+            "lane": 6,
+            "nextIds": [
+              "f33_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 33,
+            "id": "f33_l4",
+            "lane": 4,
+            "nextIds": [
+              "f34_l4"
+            ],
+            "type": "boss"
+          },
+          {
+            "floor": 34,
+            "id": "f34_l4",
+            "lane": 4,
+            "nextIds": [],
+            "type": "treasure"
+          }
+        ],
+        "seed": "707",
+        "topologyHash": "63a5a8e4",
+        "totalEdges": 77,
+        "totalNodes": 66
+      },
+      {
+        "act": 3,
+        "availableFirstRow": [
+          "f35_l1",
+          "f35_l6"
+        ],
+        "countsByRow": [
+          2,
+          3,
+          3,
+          5,
+          4,
+          4,
+          4,
+          3,
+          3,
+          3,
+          3,
+          5,
+          3,
+          3,
+          3,
+          1,
+          1
+        ],
+        "countsByType": {
+          "boss": 1,
+          "camp": 9,
+          "combat": 22,
+          "elite": 4,
+          "event": 12,
+          "shop": 2,
+          "treasure": 3
+        },
+        "mapSeed": "1307",
+        "nodes": [
+          {
+            "floor": 35,
+            "id": "f35_l1",
+            "lane": 1,
+            "nextIds": [
+              "f36_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 35,
+            "id": "f35_l6",
+            "lane": 6,
+            "nextIds": [
+              "f36_l6",
+              "f36_l7"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 36,
+            "id": "f36_l2",
+            "lane": 2,
+            "nextIds": [
+              "f37_l1"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 36,
+            "id": "f36_l6",
+            "lane": 6,
+            "nextIds": [
+              "f37_l5",
+              "f37_l7"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 36,
+            "id": "f36_l7",
+            "lane": 7,
+            "nextIds": [
+              "f37_l7"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 37,
+            "id": "f37_l1",
+            "lane": 1,
+            "nextIds": [
+              "f38_l1",
+              "f38_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 37,
+            "id": "f37_l5",
+            "lane": 5,
+            "nextIds": [
+              "f38_l5"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 37,
+            "id": "f37_l7",
+            "lane": 7,
+            "nextIds": [
+              "f38_l6",
+              "f38_l7"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 38,
+            "id": "f38_l1",
+            "lane": 1,
+            "nextIds": [
+              "f39_l1"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 38,
+            "id": "f38_l2",
+            "lane": 2,
+            "nextIds": [
+              "f39_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 38,
+            "id": "f38_l5",
+            "lane": 5,
+            "nextIds": [
+              "f39_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 38,
+            "id": "f38_l6",
+            "lane": 6,
+            "nextIds": [
+              "f39_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 38,
+            "id": "f38_l7",
+            "lane": 7,
+            "nextIds": [
+              "f39_l7"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 39,
+            "id": "f39_l1",
+            "lane": 1,
+            "nextIds": [
+              "f40_l2"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 39,
+            "id": "f39_l3",
+            "lane": 3,
+            "nextIds": [
+              "f40_l4"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 39,
+            "id": "f39_l6",
+            "lane": 6,
+            "nextIds": [
+              "f40_l5",
+              "f40_l7"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 39,
+            "id": "f39_l7",
+            "lane": 7,
+            "nextIds": [
+              "f40_l7"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 40,
+            "id": "f40_l2",
+            "lane": 2,
+            "nextIds": [
+              "f41_l3"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 40,
+            "id": "f40_l4",
+            "lane": 4,
+            "nextIds": [
+              "f41_l5"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 40,
+            "id": "f40_l5",
+            "lane": 5,
+            "nextIds": [
+              "f41_l5"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 40,
+            "id": "f40_l7",
+            "lane": 7,
+            "nextIds": [
+              "f41_l6",
+              "f41_l7"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 41,
+            "id": "f41_l3",
+            "lane": 3,
+            "nextIds": [
+              "f42_l4"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 41,
+            "id": "f41_l5",
+            "lane": 5,
+            "nextIds": [
+              "f42_l5"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 41,
+            "id": "f41_l6",
+            "lane": 6,
+            "nextIds": [
+              "f42_l5",
+              "f42_l6"
+            ],
+            "type": "elite"
+          },
+          {
+            "floor": 41,
+            "id": "f41_l7",
+            "lane": 7,
+            "nextIds": [
+              "f42_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 42,
+            "id": "f42_l4",
+            "lane": 4,
+            "nextIds": [
+              "f43_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 42,
+            "id": "f42_l5",
+            "lane": 5,
+            "nextIds": [
+              "f43_l4",
+              "f43_l5",
+              "f43_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 42,
+            "id": "f42_l6",
+            "lane": 6,
+            "nextIds": [
+              "f43_l6"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 43,
+            "id": "f43_l4",
+            "lane": 4,
+            "nextIds": [
+              "f44_l3",
+              "f44_l5"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 43,
+            "id": "f43_l5",
+            "lane": 5,
+            "nextIds": [
+              "f44_l5"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 43,
+            "id": "f43_l6",
+            "lane": 6,
+            "nextIds": [
+              "f44_l5",
+              "f44_l6"
+            ],
+            "type": "treasure"
+          },
+          {
+            "floor": 44,
+            "id": "f44_l3",
+            "lane": 3,
+            "nextIds": [
+              "f45_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 44,
+            "id": "f44_l5",
+            "lane": 5,
+            "nextIds": [
+              "f45_l5"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 44,
+            "id": "f44_l6",
+            "lane": 6,
+            "nextIds": [
+              "f45_l5",
+              "f45_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 45,
+            "id": "f45_l3",
+            "lane": 3,
+            "nextIds": [
+              "f46_l3"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 45,
+            "id": "f45_l5",
+            "lane": 5,
+            "nextIds": [
+              "f46_l4",
+              "f46_l5",
+              "f46_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 45,
+            "id": "f45_l6",
+            "lane": 6,
+            "nextIds": [
+              "f46_l7"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 46,
+            "id": "f46_l3",
+            "lane": 3,
+            "nextIds": [
+              "f47_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 46,
+            "id": "f46_l4",
+            "lane": 4,
+            "nextIds": [
+              "f47_l4"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 46,
+            "id": "f46_l5",
+            "lane": 5,
+            "nextIds": [
+              "f47_l5"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 46,
+            "id": "f46_l6",
+            "lane": 6,
+            "nextIds": [
+              "f47_l6"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 46,
+            "id": "f46_l7",
+            "lane": 7,
+            "nextIds": [
+              "f47_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 47,
+            "id": "f47_l4",
+            "lane": 4,
+            "nextIds": [
+              "f48_l5"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 47,
+            "id": "f47_l5",
+            "lane": 5,
+            "nextIds": [
+              "f48_l5",
+              "f48_l6"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 47,
+            "id": "f47_l6",
+            "lane": 6,
+            "nextIds": [
+              "f48_l6",
+              "f48_l7"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 48,
+            "id": "f48_l5",
+            "lane": 5,
+            "nextIds": [
+              "f49_l5",
+              "f49_l6"
+            ],
+            "type": "shop"
+          },
+          {
+            "floor": 48,
+            "id": "f48_l6",
+            "lane": 6,
+            "nextIds": [
+              "f49_l7"
+            ],
+            "type": "combat"
+          },
+          {
+            "floor": 48,
+            "id": "f48_l7",
+            "lane": 7,
+            "nextIds": [
+              "f49_l7"
+            ],
+            "type": "event"
+          },
+          {
+            "floor": 49,
+            "id": "f49_l5",
+            "lane": 5,
+            "nextIds": [
+              "f50_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 49,
+            "id": "f49_l6",
+            "lane": 6,
+            "nextIds": [
+              "f50_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 49,
+            "id": "f49_l7",
+            "lane": 7,
+            "nextIds": [
+              "f50_l4"
+            ],
+            "type": "camp"
+          },
+          {
+            "floor": 50,
+            "id": "f50_l4",
+            "lane": 4,
+            "nextIds": [
+              "f51_l4"
+            ],
+            "type": "boss"
+          },
+          {
+            "floor": 51,
+            "id": "f51_l4",
+            "lane": 4,
+            "nextIds": [],
+            "type": "event"
+          }
+        ],
+        "seed": "707",
+        "topologyHash": "d3d1a9a9",
+        "totalEdges": 69,
+        "totalNodes": 53
+      }
+    ],
+    "bossRelicOffers": {
+      "act1": {
+        "bossRelicChoices": [
+          "calling_bell",
+          "runic_cube",
+          "sacred_bark"
+        ]
+      },
+      "act2": {
+        "bossRelicChoices": [
+          "astrolabe",
+          "arena_collar",
+          "sozu"
+        ]
+      }
+    },
+    "commands": [
+      {
+        "after": {
+          "combat": false,
+          "run": {
+            "act": 1,
+            "deck": [
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "bash",
+                "upgraded": false,
+                "upgrades": 0
+              }
+            ],
+            "floor": 17,
+            "gold": 99,
+            "hp": 45,
+            "map": {
+              "act": 1,
+              "available": [],
+              "currentNodeId": "f17_l4",
+              "floor": 17,
+              "path": [
+                "f1_l1",
+                "f2_l1",
+                "f3_l1",
+                "f4_l1",
+                "f5_l2",
+                "f6_l1",
+                "f7_l1",
+                "f8_l2",
+                "f9_l1",
+                "f10_l2",
+                "f11_l2",
+                "f12_l2",
+                "f13_l3",
+                "f14_l4",
+                "f15_l3",
+                "f16_l4",
+                "f17_l4"
+              ]
+            },
+            "maxHp": 80,
+            "phase": "act_transition",
+            "potionSlots": 3,
+            "potions": [
+              false,
+              false,
+              false
+            ],
+            "relics": [
+              {
+                "counter": -1,
+                "id": "burning_blood"
+              },
+              {
+                "counter": -1,
+                "id": "runic_cube"
+              }
+            ],
+            "rewards": false,
+            "room": {
+              "chestKind": "boss",
+              "chestOpened": true,
+              "chosenRelic": "runic_cube",
+              "complete": true,
+              "floor": 17,
+              "items": [
+                {
+                  "amount": 0,
+                  "id": "calling_bell",
+                  "kind": "relic",
+                  "slot": 1
+                },
+                {
+                  "amount": 0,
+                  "id": "sacred_bark",
+                  "kind": "relic",
+                  "slot": 3
+                }
+              ],
+              "result": "boss_treasure_complete",
+              "roomKind": "boss_treasure",
+              "type": "treasure"
+            },
+            "victories": 0
+          }
+        },
+        "command": {
+          "choice": 2,
+          "type": "claimBossTreasure"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": false,
+          "run": {
+            "act": 2,
+            "deck": [
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "bash",
+                "upgraded": false,
+                "upgrades": 0
+              }
+            ],
+            "floor": 17,
+            "gold": 99,
+            "hp": 80,
+            "map": {
+              "act": 2,
+              "available": [
+                "f18_l1",
+                "f18_l2",
+                "f18_l5",
+                "f18_l6"
+              ],
+              "currentNodeId": false,
+              "floor": 17,
+              "path": []
+            },
+            "maxHp": 80,
+            "phase": "map",
+            "potionSlots": 3,
+            "potions": [
+              false,
+              false,
+              false
+            ],
+            "relics": [
+              {
+                "counter": -1,
+                "id": "burning_blood"
+              },
+              {
+                "counter": -1,
+                "id": "runic_cube"
+              }
+            ],
+            "rewards": false,
+            "room": false,
+            "victories": 0
+          }
+        },
+        "command": {
+          "type": "advanceAct"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": false,
+          "run": {
+            "act": 2,
+            "deck": [
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "bash",
+                "upgraded": false,
+                "upgrades": 0
+              }
+            ],
+            "floor": 34,
+            "gold": 99,
+            "hp": 45,
+            "map": {
+              "act": 2,
+              "available": [],
+              "currentNodeId": "f34_l4",
+              "floor": 34,
+              "path": [
+                "f18_l1",
+                "f19_l1",
+                "f20_l1",
+                "f21_l1",
+                "f22_l1",
+                "f23_l1",
+                "f24_l1",
+                "f25_l1",
+                "f26_l1",
+                "f27_l1",
+                "f28_l1",
+                "f29_l2",
+                "f30_l1",
+                "f31_l1",
+                "f32_l1",
+                "f33_l4",
+                "f34_l4"
+              ]
+            },
+            "maxHp": 80,
+            "phase": "act_transition",
+            "potionSlots": 3,
+            "potions": [
+              false,
+              false,
+              false
+            ],
+            "relics": [
+              {
+                "counter": -1,
+                "id": "burning_blood"
+              },
+              {
+                "counter": -1,
+                "id": "runic_cube"
+              },
+              {
+                "counter": -1,
+                "id": "arena_collar"
+              }
+            ],
+            "rewards": false,
+            "room": {
+              "chestKind": "boss",
+              "chestOpened": true,
+              "chosenRelic": "arena_collar",
+              "complete": true,
+              "floor": 34,
+              "items": [
+                {
+                  "amount": 0,
+                  "id": "astrolabe",
+                  "kind": "relic",
+                  "slot": 1
+                },
+                {
+                  "amount": 0,
+                  "id": "sozu",
+                  "kind": "relic",
+                  "slot": 3
+                }
+              ],
+              "result": "boss_treasure_complete",
+              "roomKind": "boss_treasure",
+              "type": "treasure"
+            },
+            "victories": 0
+          }
+        },
+        "command": {
+          "choice": 2,
+          "type": "claimBossTreasure"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": false,
+          "run": {
+            "act": 3,
+            "deck": [
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "bash",
+                "upgraded": false,
+                "upgrades": 0
+              }
+            ],
+            "floor": 34,
+            "gold": 99,
+            "hp": 80,
+            "map": {
+              "act": 3,
+              "available": [
+                "f35_l1",
+                "f35_l6"
+              ],
+              "currentNodeId": false,
+              "floor": 34,
+              "path": []
+            },
+            "maxHp": 80,
+            "phase": "map",
+            "potionSlots": 3,
+            "potions": [
+              false,
+              false,
+              false
+            ],
+            "relics": [
+              {
+                "counter": -1,
+                "id": "burning_blood"
+              },
+              {
+                "counter": -1,
+                "id": "runic_cube"
+              },
+              {
+                "counter": -1,
+                "id": "arena_collar"
+              }
+            ],
+            "rewards": false,
+            "room": false,
+            "victories": 0
+          }
+        },
+        "command": {
+          "type": "advanceAct"
+        },
+        "ok": true,
+        "reason": false
+      }
+    ],
+    "initial": {
+      "combat": false,
+      "run": {
+        "act": 1,
+        "deck": [
+          {
+            "id": "strike",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "strike",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "strike",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "strike",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "strike",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "defend",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "defend",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "defend",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "defend",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "bash",
+            "upgraded": false,
+            "upgrades": 0
+          }
+        ],
+        "floor": 1,
+        "gold": 99,
+        "hp": 80,
+        "map": {
+          "act": 1,
+          "available": [
+            "f1_l1",
+            "f1_l4",
+            "f1_l7"
+          ],
+          "currentNodeId": false,
+          "floor": 0,
+          "path": []
+        },
+        "maxHp": 80,
+        "phase": "map",
+        "potionSlots": 3,
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          }
+        ],
+        "rewards": false,
+        "room": false,
+        "victories": 0
+      }
+    },
+    "setup": {
+      "campaign": true,
+      "campaignProfile": "release-three-act",
+      "character": "ironclad",
+      "runSeed": "707",
+      "seed": 707
+    }
+  },
+  "description": "Neow opening choice (4 blessings), 3 representative Act 1-3 events (Shining Light HP+upgrades, Traveling Merchant gold->relic, Falling card removal), and Act 1 -> Act 2 -> Act 3 boss-treasure progression with deterministic map topology hashes across all 3 Acts.",
+  "events": [
+    {
+      "act": 1,
+      "commands": [
+        {
+          "after": {
+            "combat": false,
+            "run": {
+              "act": 1,
+              "deck": [
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "bash",
+                  "upgraded": false,
+                  "upgrades": 0
+                }
+              ],
+              "floor": 1,
+              "gold": 99,
+              "hp": 80,
+              "map": {
+                "act": 1,
+                "available": [],
+                "currentNodeId": "f1_l2",
+                "floor": 1,
+                "path": [
+                  "f1_l2"
+                ]
+              },
+              "maxHp": 80,
+              "phase": "node",
+              "potionSlots": 3,
+              "potions": [
+                false,
+                false,
+                false
+              ],
+              "relics": [
+                {
+                  "counter": -1,
+                  "id": "burning_blood"
+                }
+              ],
+              "rewards": false,
+              "room": {
+                "complete": false,
+                "eventChoice": false,
+                "eventId": "shining_light",
+                "floor": 1,
+                "options": [
+                  {
+                    "choice": "accept",
+                    "enabled": true
+                  },
+                  {
+                    "choice": "leave",
+                    "enabled": true
+                  }
+                ],
+                "result": false,
+                "roomKind": false,
+                "stage": false,
+                "type": "event"
+              },
+              "victories": 0
+            }
+          },
+          "command": {
+            "nodeId": "f1_l2",
+            "type": "enterNode"
+          },
+          "ok": true,
+          "reason": false
+        },
+        {
+          "after": {
+            "combat": false,
+            "run": {
+              "act": 1,
+              "deck": [
+                {
+                  "id": "strike",
+                  "upgraded": true,
+                  "upgrades": 1
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": true,
+                  "upgrades": 1
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "bash",
+                  "upgraded": false,
+                  "upgrades": 0
+                }
+              ],
+              "floor": 1,
+              "gold": 99,
+              "hp": 64,
+              "map": {
+                "act": 1,
+                "available": [
+                  "f2_l2"
+                ],
+                "currentNodeId": "f1_l2",
+                "floor": 1,
+                "path": [
+                  "f1_l2"
+                ]
+              },
+              "maxHp": 80,
+              "phase": "map",
+              "potionSlots": 3,
+              "potions": [
+                false,
+                false,
+                false
+              ],
+              "relics": [
+                {
+                  "counter": -1,
+                  "id": "burning_blood"
+                }
+              ],
+              "rewards": false,
+              "room": {
+                "complete": true,
+                "eventChoice": "accept",
+                "eventId": "shining_light",
+                "floor": 1,
+                "options": [],
+                "result": "complete",
+                "roomKind": false,
+                "stage": false,
+                "type": "event"
+              },
+              "victories": 0
+            }
+          },
+          "command": {
+            "choice": "accept",
+            "deckIdx": false,
+            "type": "chooseEvent"
+          },
+          "ok": true,
+          "reason": false
+        }
+      ],
+      "eventId": "shining_light",
+      "initial": {
+        "combat": false,
+        "run": {
+          "act": 1,
+          "deck": [
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "defend",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "defend",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "defend",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "defend",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "bash",
+              "upgraded": false,
+              "upgrades": 0
+            }
+          ],
+          "floor": 1,
+          "gold": 99,
+          "hp": 80,
+          "map": {
+            "act": 1,
+            "available": [
+              "f1_l2",
+              "f1_l3",
+              "f1_l6",
+              "f1_l7"
+            ],
+            "currentNodeId": false,
+            "floor": 0,
+            "path": []
+          },
+          "maxHp": 80,
+          "phase": "map",
+          "potionSlots": 3,
+          "potions": [
+            false,
+            false,
+            false
+          ],
+          "relics": [
+            {
+              "counter": -1,
+              "id": "burning_blood"
+            }
+          ],
+          "rewards": false,
+          "room": false,
+          "victories": 0
+        }
+      },
+      "setup": {
+        "act": 1,
+        "gold": 99,
+        "nodeId": "f1_l2",
+        "runSeed": "708",
+        "seed": 708
+      }
+    },
+    {
+      "act": 2,
+      "commands": [
+        {
+          "after": {
+            "combat": false,
+            "run": {
+              "act": 2,
+              "deck": [
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "bash",
+                  "upgraded": false,
+                  "upgrades": 0
+                }
+              ],
+              "floor": 18,
+              "gold": 150,
+              "hp": 80,
+              "map": {
+                "act": 2,
+                "available": [],
+                "currentNodeId": "f18_l3",
+                "floor": 18,
+                "path": [
+                  "f18_l3"
+                ]
+              },
+              "maxHp": 80,
+              "phase": "node",
+              "potionSlots": 3,
+              "potions": [
+                false,
+                false,
+                false
+              ],
+              "relics": [
+                {
+                  "counter": -1,
+                  "id": "burning_blood"
+                }
+              ],
+              "rewards": false,
+              "room": {
+                "complete": false,
+                "eventChoice": false,
+                "eventId": "traveling_merchant",
+                "floor": 18,
+                "options": [
+                  {
+                    "choice": "buy",
+                    "enabled": true
+                  },
+                  {
+                    "choice": "steal",
+                    "enabled": true
+                  },
+                  {
+                    "choice": "leave",
+                    "enabled": true
+                  }
+                ],
+                "result": false,
+                "roomKind": false,
+                "stage": "intro",
+                "type": "event"
+              },
+              "victories": 0
+            }
+          },
+          "command": {
+            "nodeId": "f18_l3",
+            "type": "enterNode"
+          },
+          "ok": true,
+          "reason": false
+        },
+        {
+          "after": {
+            "combat": false,
+            "run": {
+              "act": 2,
+              "deck": [
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "bash",
+                  "upgraded": false,
+                  "upgrades": 0
+                }
+              ],
+              "floor": 18,
+              "gold": 65,
+              "hp": 80,
+              "map": {
+                "act": 2,
+                "available": [],
+                "currentNodeId": "f18_l3",
+                "floor": 18,
+                "path": [
+                  "f18_l3"
+                ]
+              },
+              "maxHp": 80,
+              "phase": "node",
+              "potionSlots": 3,
+              "potions": [
+                false,
+                false,
+                false
+              ],
+              "relics": [
+                {
+                  "counter": -1,
+                  "id": "burning_blood"
+                },
+                {
+                  "counter": -1,
+                  "id": "dream_catcher"
+                }
+              ],
+              "rewards": false,
+              "room": {
+                "complete": false,
+                "eventChoice": false,
+                "eventId": "traveling_merchant",
+                "floor": 18,
+                "options": [
+                  {
+                    "choice": "leave",
+                    "enabled": true
+                  }
+                ],
+                "result": false,
+                "roomKind": false,
+                "stage": "result",
+                "type": "event"
+              },
+              "victories": 0
+            }
+          },
+          "command": {
+            "choice": "buy",
+            "deckIdx": false,
+            "type": "chooseEvent"
+          },
+          "ok": true,
+          "reason": false
+        },
+        {
+          "after": {
+            "combat": false,
+            "run": {
+              "act": 2,
+              "deck": [
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "bash",
+                  "upgraded": false,
+                  "upgrades": 0
+                }
+              ],
+              "floor": 18,
+              "gold": 65,
+              "hp": 80,
+              "map": {
+                "act": 2,
+                "available": [
+                  "f19_l3"
+                ],
+                "currentNodeId": "f18_l3",
+                "floor": 18,
+                "path": [
+                  "f18_l3"
+                ]
+              },
+              "maxHp": 80,
+              "phase": "map",
+              "potionSlots": 3,
+              "potions": [
+                false,
+                false,
+                false
+              ],
+              "relics": [
+                {
+                  "counter": -1,
+                  "id": "burning_blood"
+                },
+                {
+                  "counter": -1,
+                  "id": "dream_catcher"
+                }
+              ],
+              "rewards": false,
+              "room": {
+                "complete": true,
+                "eventChoice": "leave",
+                "eventId": "traveling_merchant",
+                "floor": 18,
+                "options": [],
+                "result": "complete",
+                "roomKind": false,
+                "stage": "result",
+                "type": "event"
+              },
+              "victories": 0
+            }
+          },
+          "command": {
+            "choice": "leave",
+            "deckIdx": false,
+            "type": "chooseEvent"
+          },
+          "ok": true,
+          "reason": false
+        }
+      ],
+      "eventId": "traveling_merchant",
+      "initial": {
+        "combat": false,
+        "run": {
+          "act": 2,
+          "deck": [
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "defend",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "defend",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "defend",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "defend",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "bash",
+              "upgraded": false,
+              "upgrades": 0
+            }
+          ],
+          "floor": 17,
+          "gold": 150,
+          "hp": 80,
+          "map": {
+            "act": 2,
+            "available": [
+              "f18_l3",
+              "f18_l4",
+              "f18_l6"
+            ],
+            "currentNodeId": false,
+            "floor": 17,
+            "path": []
+          },
+          "maxHp": 80,
+          "phase": "map",
+          "potionSlots": 3,
+          "potions": [
+            false,
+            false,
+            false
+          ],
+          "relics": [
+            {
+              "counter": -1,
+              "id": "burning_blood"
+            }
+          ],
+          "rewards": false,
+          "room": false,
+          "victories": 0
+        }
+      },
+      "setup": {
+        "act": 2,
+        "gold": 150,
+        "nodeId": "f18_l3",
+        "runSeed": "709",
+        "seed": 709
+      }
+    },
+    {
+      "act": 3,
+      "commands": [
+        {
+          "after": {
+            "combat": false,
+            "run": {
+              "act": 3,
+              "deck": [
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "bash",
+                  "upgraded": false,
+                  "upgrades": 0
+                }
+              ],
+              "floor": 35,
+              "gold": 99,
+              "hp": 80,
+              "map": {
+                "act": 3,
+                "available": [],
+                "currentNodeId": "f35_l1",
+                "floor": 35,
+                "path": [
+                  "f35_l1"
+                ]
+              },
+              "maxHp": 80,
+              "phase": "node",
+              "potionSlots": 3,
+              "potions": [
+                false,
+                false,
+                false
+              ],
+              "relics": [
+                {
+                  "counter": -1,
+                  "id": "burning_blood"
+                }
+              ],
+              "rewards": false,
+              "room": {
+                "complete": false,
+                "eventChoice": false,
+                "eventId": "falling",
+                "floor": 35,
+                "options": [
+                  {
+                    "choice": "continue",
+                    "enabled": true
+                  }
+                ],
+                "result": false,
+                "roomKind": false,
+                "stage": "intro",
+                "type": "event"
+              },
+              "victories": 0
+            }
+          },
+          "command": {
+            "nodeId": "f35_l1",
+            "type": "enterNode"
+          },
+          "ok": true,
+          "reason": false
+        },
+        {
+          "after": {
+            "combat": false,
+            "run": {
+              "act": 3,
+              "deck": [
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "bash",
+                  "upgraded": false,
+                  "upgrades": 0
+                }
+              ],
+              "floor": 35,
+              "gold": 99,
+              "hp": 80,
+              "map": {
+                "act": 3,
+                "available": [],
+                "currentNodeId": "f35_l1",
+                "floor": 35,
+                "path": [
+                  "f35_l1"
+                ]
+              },
+              "maxHp": 80,
+              "phase": "node",
+              "potionSlots": 3,
+              "potions": [
+                false,
+                false,
+                false
+              ],
+              "relics": [
+                {
+                  "counter": -1,
+                  "id": "burning_blood"
+                }
+              ],
+              "rewards": false,
+              "room": {
+                "complete": false,
+                "eventChoice": false,
+                "eventId": "falling",
+                "floor": 35,
+                "options": [
+                  {
+                    "choice": "skill",
+                    "enabled": true
+                  },
+                  {
+                    "choice": "power",
+                    "enabled": false
+                  },
+                  {
+                    "choice": "attack",
+                    "enabled": true
+                  }
+                ],
+                "result": false,
+                "roomKind": false,
+                "stage": "choice",
+                "type": "event"
+              },
+              "victories": 0
+            }
+          },
+          "command": {
+            "choice": "continue",
+            "deckIdx": false,
+            "type": "chooseEvent"
+          },
+          "ok": true,
+          "reason": false
+        },
+        {
+          "after": {
+            "combat": false,
+            "run": {
+              "act": 3,
+              "deck": [
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "bash",
+                  "upgraded": false,
+                  "upgrades": 0
+                }
+              ],
+              "floor": 35,
+              "gold": 99,
+              "hp": 80,
+              "map": {
+                "act": 3,
+                "available": [],
+                "currentNodeId": "f35_l1",
+                "floor": 35,
+                "path": [
+                  "f35_l1"
+                ]
+              },
+              "maxHp": 80,
+              "phase": "node",
+              "potionSlots": 3,
+              "potions": [
+                false,
+                false,
+                false
+              ],
+              "relics": [
+                {
+                  "counter": -1,
+                  "id": "burning_blood"
+                }
+              ],
+              "rewards": false,
+              "room": {
+                "complete": false,
+                "eventChoice": false,
+                "eventId": "falling",
+                "floor": 35,
+                "options": [
+                  {
+                    "choice": "leave",
+                    "enabled": true
+                  }
+                ],
+                "result": false,
+                "roomKind": false,
+                "stage": "result",
+                "type": "event"
+              },
+              "victories": 0
+            }
+          },
+          "command": {
+            "choice": "skill",
+            "deckIdx": false,
+            "type": "chooseEvent"
+          },
+          "ok": true,
+          "reason": false
+        },
+        {
+          "after": {
+            "combat": false,
+            "run": {
+              "act": 3,
+              "deck": [
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "strike",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "defend",
+                  "upgraded": false,
+                  "upgrades": 0
+                },
+                {
+                  "id": "bash",
+                  "upgraded": false,
+                  "upgrades": 0
+                }
+              ],
+              "floor": 35,
+              "gold": 99,
+              "hp": 80,
+              "map": {
+                "act": 3,
+                "available": [
+                  "f36_l1"
+                ],
+                "currentNodeId": "f35_l1",
+                "floor": 35,
+                "path": [
+                  "f35_l1"
+                ]
+              },
+              "maxHp": 80,
+              "phase": "map",
+              "potionSlots": 3,
+              "potions": [
+                false,
+                false,
+                false
+              ],
+              "relics": [
+                {
+                  "counter": -1,
+                  "id": "burning_blood"
+                }
+              ],
+              "rewards": false,
+              "room": {
+                "complete": true,
+                "eventChoice": "leave",
+                "eventId": "falling",
+                "floor": 35,
+                "options": [],
+                "result": "complete",
+                "roomKind": false,
+                "stage": "result",
+                "type": "event"
+              },
+              "victories": 0
+            }
+          },
+          "command": {
+            "choice": "leave",
+            "deckIdx": false,
+            "type": "chooseEvent"
+          },
+          "ok": true,
+          "reason": false
+        }
+      ],
+      "eventId": "falling",
+      "initial": {
+        "combat": false,
+        "run": {
+          "act": 3,
+          "deck": [
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "strike",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "defend",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "defend",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "defend",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "defend",
+              "upgraded": false,
+              "upgrades": 0
+            },
+            {
+              "id": "bash",
+              "upgraded": false,
+              "upgrades": 0
+            }
+          ],
+          "floor": 34,
+          "gold": 99,
+          "hp": 80,
+          "map": {
+            "act": 3,
+            "available": [
+              "f35_l1",
+              "f35_l2",
+              "f35_l6",
+              "f35_l7"
+            ],
+            "currentNodeId": false,
+            "floor": 34,
+            "path": []
+          },
+          "maxHp": 80,
+          "phase": "map",
+          "potionSlots": 3,
+          "potions": [
+            false,
+            false,
+            false
+          ],
+          "relics": [
+            {
+              "counter": -1,
+              "id": "burning_blood"
+            }
+          ],
+          "rewards": false,
+          "room": false,
+          "victories": 0
+        }
+      },
+      "setup": {
+        "act": 3,
+        "gold": 99,
+        "nodeId": "f35_l1",
+        "runSeed": "710",
+        "seed": 710
+      }
+    }
+  ],
+  "kind": "run_events_and_acts",
+  "neow": {
+    "commands": [
+      {
+        "after": {
+          "combat": false,
+          "run": {
+            "act": 1,
+            "deck": [
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "bash",
+                "upgraded": false,
+                "upgrades": 0
+              }
+            ],
+            "floor": 0,
+            "gold": 99,
+            "hp": 80,
+            "map": {
+              "act": 1,
+              "available": [],
+              "currentNodeId": false,
+              "floor": 0,
+              "path": []
+            },
+            "maxHp": 80,
+            "phase": "node",
+            "potionSlots": 3,
+            "potions": [
+              false,
+              false,
+              false
+            ],
+            "relics": [
+              {
+                "counter": -1,
+                "id": "burning_blood"
+              }
+            ],
+            "rewards": false,
+            "room": {
+              "complete": false,
+              "eventChoice": false,
+              "eventId": "neow",
+              "floor": 0,
+              "options": [
+                {
+                  "choice": "continue",
+                  "enabled": true
+                }
+              ],
+              "result": false,
+              "roomKind": "neow",
+              "stage": "neow_intro",
+              "type": "event"
+            },
+            "victories": 0
+          }
+        },
+        "command": {
+          "bossCount": 1,
+          "type": "beginNeow"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": false,
+          "run": {
+            "act": 1,
+            "deck": [
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "bash",
+                "upgraded": false,
+                "upgrades": 0
+              }
+            ],
+            "floor": 0,
+            "gold": 99,
+            "hp": 80,
+            "map": {
+              "act": 1,
+              "available": [],
+              "currentNodeId": false,
+              "floor": 0,
+              "path": []
+            },
+            "maxHp": 80,
+            "phase": "node",
+            "potionSlots": 3,
+            "potions": [
+              false,
+              false,
+              false
+            ],
+            "relics": [
+              {
+                "counter": -1,
+                "id": "burning_blood"
+              }
+            ],
+            "rewards": false,
+            "room": {
+              "complete": false,
+              "eventChoice": false,
+              "eventId": "neow",
+              "floor": 0,
+              "options": [
+                {
+                  "choice": "reward_1",
+                  "enabled": true
+                },
+                {
+                  "choice": "reward_2",
+                  "enabled": true
+                },
+                {
+                  "choice": "reward_3",
+                  "enabled": true
+                },
+                {
+                  "choice": "reward_4",
+                  "enabled": true
+                }
+              ],
+              "result": false,
+              "roomKind": "neow",
+              "stage": "neow_blessing",
+              "type": "event"
+            },
+            "victories": 0
+          }
+        },
+        "command": {
+          "choice": "continue",
+          "deckIdx": false,
+          "type": "chooseEvent"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": false,
+          "run": {
+            "act": 1,
+            "deck": [
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "bash",
+                "upgraded": false,
+                "upgrades": 0
+              }
+            ],
+            "floor": 0,
+            "gold": 99,
+            "hp": 80,
+            "map": {
+              "act": 1,
+              "available": [],
+              "currentNodeId": false,
+              "floor": 0,
+              "path": []
+            },
+            "maxHp": 80,
+            "phase": "node",
+            "potionSlots": 3,
+            "potions": [
+              false,
+              false,
+              false
+            ],
+            "relics": [
+              {
+                "counter": -1,
+                "id": "burning_blood"
+              }
+            ],
+            "rewards": false,
+            "room": {
+              "complete": false,
+              "eventChoice": false,
+              "eventId": "neow",
+              "floor": 0,
+              "options": [
+                {
+                  "choice": "potion_1",
+                  "enabled": true
+                },
+                {
+                  "choice": "potion_2",
+                  "enabled": true
+                },
+                {
+                  "choice": "potion_3",
+                  "enabled": true
+                },
+                {
+                  "choice": "skip",
+                  "enabled": true
+                }
+              ],
+              "result": false,
+              "roomKind": "neow",
+              "stage": "neow_potions",
+              "type": "event"
+            },
+            "victories": 0
+          }
+        },
+        "command": {
+          "choice": "reward_2",
+          "deckIdx": false,
+          "type": "chooseEvent"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": false,
+          "run": {
+            "act": 1,
+            "deck": [
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "bash",
+                "upgraded": false,
+                "upgrades": 0
+              }
+            ],
+            "floor": 0,
+            "gold": 99,
+            "hp": 80,
+            "map": {
+              "act": 1,
+              "available": [],
+              "currentNodeId": false,
+              "floor": 0,
+              "path": []
+            },
+            "maxHp": 80,
+            "phase": "node",
+            "potionSlots": 3,
+            "potions": [
+              "heart_of_iron",
+              false,
+              false
+            ],
+            "relics": [
+              {
+                "counter": -1,
+                "id": "burning_blood"
+              }
+            ],
+            "rewards": false,
+            "room": {
+              "complete": false,
+              "eventChoice": false,
+              "eventId": "neow",
+              "floor": 0,
+              "options": [
+                {
+                  "choice": "potion_1",
+                  "enabled": false
+                },
+                {
+                  "choice": "potion_2",
+                  "enabled": true
+                },
+                {
+                  "choice": "potion_3",
+                  "enabled": true
+                },
+                {
+                  "choice": "skip",
+                  "enabled": true
+                }
+              ],
+              "result": false,
+              "roomKind": "neow",
+              "stage": "neow_potions",
+              "type": "event"
+            },
+            "victories": 0
+          }
+        },
+        "command": {
+          "choice": "potion_1",
+          "deckIdx": false,
+          "type": "chooseEvent"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": false,
+          "run": {
+            "act": 1,
+            "deck": [
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "bash",
+                "upgraded": false,
+                "upgrades": 0
+              }
+            ],
+            "floor": 0,
+            "gold": 99,
+            "hp": 80,
+            "map": {
+              "act": 1,
+              "available": [],
+              "currentNodeId": false,
+              "floor": 0,
+              "path": []
+            },
+            "maxHp": 80,
+            "phase": "node",
+            "potionSlots": 3,
+            "potions": [
+              "heart_of_iron",
+              "fairy_in_a_bottle",
+              false
+            ],
+            "relics": [
+              {
+                "counter": -1,
+                "id": "burning_blood"
+              }
+            ],
+            "rewards": false,
+            "room": {
+              "complete": false,
+              "eventChoice": false,
+              "eventId": "neow",
+              "floor": 0,
+              "options": [
+                {
+                  "choice": "potion_1",
+                  "enabled": false
+                },
+                {
+                  "choice": "potion_2",
+                  "enabled": false
+                },
+                {
+                  "choice": "potion_3",
+                  "enabled": true
+                },
+                {
+                  "choice": "skip",
+                  "enabled": true
+                }
+              ],
+              "result": false,
+              "roomKind": "neow",
+              "stage": "neow_potions",
+              "type": "event"
+            },
+            "victories": 0
+          }
+        },
+        "command": {
+          "choice": "potion_2",
+          "deckIdx": false,
+          "type": "chooseEvent"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": false,
+          "run": {
+            "act": 1,
+            "deck": [
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "bash",
+                "upgraded": false,
+                "upgrades": 0
+              }
+            ],
+            "floor": 0,
+            "gold": 99,
+            "hp": 80,
+            "map": {
+              "act": 1,
+              "available": [],
+              "currentNodeId": false,
+              "floor": 0,
+              "path": []
+            },
+            "maxHp": 80,
+            "phase": "node",
+            "potionSlots": 3,
+            "potions": [
+              "heart_of_iron",
+              "fairy_in_a_bottle",
+              "weak_potion"
+            ],
+            "relics": [
+              {
+                "counter": -1,
+                "id": "burning_blood"
+              }
+            ],
+            "rewards": false,
+            "room": {
+              "complete": false,
+              "eventChoice": false,
+              "eventId": "neow",
+              "floor": 0,
+              "options": [
+                {
+                  "choice": "potion_1",
+                  "enabled": false
+                },
+                {
+                  "choice": "potion_2",
+                  "enabled": false
+                },
+                {
+                  "choice": "potion_3",
+                  "enabled": false
+                },
+                {
+                  "choice": "skip",
+                  "enabled": true
+                }
+              ],
+              "result": false,
+              "roomKind": "neow",
+              "stage": "neow_potions",
+              "type": "event"
+            },
+            "victories": 0
+          }
+        },
+        "command": {
+          "choice": "potion_3",
+          "deckIdx": false,
+          "type": "chooseEvent"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": false,
+          "run": {
+            "act": 1,
+            "deck": [
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "bash",
+                "upgraded": false,
+                "upgrades": 0
+              }
+            ],
+            "floor": 0,
+            "gold": 99,
+            "hp": 80,
+            "map": {
+              "act": 1,
+              "available": [],
+              "currentNodeId": false,
+              "floor": 0,
+              "path": []
+            },
+            "maxHp": 80,
+            "phase": "node",
+            "potionSlots": 3,
+            "potions": [
+              "heart_of_iron",
+              "fairy_in_a_bottle",
+              "weak_potion"
+            ],
+            "relics": [
+              {
+                "counter": -1,
+                "id": "burning_blood"
+              }
+            ],
+            "rewards": false,
+            "room": {
+              "complete": false,
+              "eventChoice": false,
+              "eventId": "neow",
+              "floor": 0,
+              "options": [
+                {
+                  "choice": "leave",
+                  "enabled": true
+                }
+              ],
+              "result": false,
+              "roomKind": "neow",
+              "stage": "neow_result",
+              "type": "event"
+            },
+            "victories": 0
+          }
+        },
+        "command": {
+          "choice": "skip",
+          "deckIdx": false,
+          "type": "chooseEvent"
+        },
+        "ok": true,
+        "reason": false
+      },
+      {
+        "after": {
+          "combat": false,
+          "run": {
+            "act": 1,
+            "deck": [
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "strike",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "defend",
+                "upgraded": false,
+                "upgrades": 0
+              },
+              {
+                "id": "bash",
+                "upgraded": false,
+                "upgrades": 0
+              }
+            ],
+            "floor": 0,
+            "gold": 99,
+            "hp": 80,
+            "map": {
+              "act": 1,
+              "available": [
+                "f1_l1",
+                "f1_l4",
+                "f1_l7"
+              ],
+              "currentNodeId": false,
+              "floor": 0,
+              "path": []
+            },
+            "maxHp": 80,
+            "phase": "map",
+            "potionSlots": 3,
+            "potions": [
+              "heart_of_iron",
+              "fairy_in_a_bottle",
+              "weak_potion"
+            ],
+            "relics": [
+              {
+                "counter": -1,
+                "id": "burning_blood"
+              }
+            ],
+            "rewards": false,
+            "room": {
+              "complete": true,
+              "eventChoice": "leave",
+              "eventId": "neow",
+              "floor": 0,
+              "options": [],
+              "result": "complete",
+              "roomKind": "neow",
+              "stage": "neow_result",
+              "type": "event"
+            },
+            "victories": 0
+          }
+        },
+        "command": {
+          "choice": "leave",
+          "deckIdx": false,
+          "type": "chooseEvent"
+        },
+        "ok": true,
+        "reason": false
+      }
+    ],
+    "initial": {
+      "combat": false,
+      "run": {
+        "act": 1,
+        "deck": [
+          {
+            "id": "strike",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "strike",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "strike",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "strike",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "strike",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "defend",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "defend",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "defend",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "defend",
+            "upgraded": false,
+            "upgrades": 0
+          },
+          {
+            "id": "bash",
+            "upgraded": false,
+            "upgrades": 0
+          }
+        ],
+        "floor": 1,
+        "gold": 99,
+        "hp": 80,
+        "map": {
+          "act": 1,
+          "available": [
+            "f1_l1",
+            "f1_l4",
+            "f1_l7"
+          ],
+          "currentNodeId": false,
+          "floor": 0,
+          "path": []
+        },
+        "maxHp": 80,
+        "phase": "map",
+        "potionSlots": 3,
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          }
+        ],
+        "rewards": false,
+        "room": false,
+        "victories": 0
+      }
+    },
+    "setup": {
+      "bossCount": 1,
+      "runSeed": "707",
+      "seed": 707,
+      "selectedRewardType": "THREE_SMALL_POTIONS"
+    }
+  },
+  "scenario": "run_events_and_acts",
+  "schemaVersion": 1
+}

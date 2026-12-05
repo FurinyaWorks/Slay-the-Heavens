@@ -1,0 +1,4535 @@
+{
+  "commands": [
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 1
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 160,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 6,
+              "hits": 2,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [],
+          "draw": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "inflame",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "metallicize",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 4,
+          "gold": 180,
+          "hp": 80,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 2,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          "block_potion",
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "slot": 1,
+        "targetIdx": false,
+        "type": "usePotion"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 1
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 160,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 6,
+              "hits": 2,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [],
+          "draw": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "inflame",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 3,
+          "gold": 180,
+          "hp": 80,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 2,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          "block_potion",
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 2,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 1
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 148,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 6,
+              "hits": 2,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": 3,
+                "id": "vulnerable"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "inflame",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 1,
+          "gold": 180,
+          "hp": 80,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 2,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          "block_potion",
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 1,
+        "targetIdx": 1,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 1
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 130,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 6,
+              "hits": 2,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": 3,
+                "id": "vulnerable"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "inflame",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 0,
+          "gold": 180,
+          "hp": 80,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 2,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          "block_potion",
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 4,
+        "targetIdx": 1,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 2
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 130,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 6,
+              "hits": 3,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": 2,
+                "id": "vulnerable"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "draw": [],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "inflame",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 3,
+          "gold": 180,
+          "hp": 71,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 2,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          "block_potion",
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "type": "endTurn"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 2
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 130,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 6,
+              "hits": 3,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": 2,
+                "id": "vulnerable"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "draw": [],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "inflame",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 12,
+          "energy": 3,
+          "gold": 180,
+          "hp": 71,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 2,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "slot": 2,
+        "targetIdx": false,
+        "type": "usePotion"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 2
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 130,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 6,
+              "hits": 3,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": 2,
+                "id": "vulnerable"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "draw": [],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 12,
+          "energy": 2,
+          "gold": 180,
+          "hp": 71,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 4,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 2
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 103,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 4,
+              "hits": 3,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": 4,
+                "id": "vulnerable"
+              },
+              {
+                "amount": 2,
+                "id": "weak"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 12,
+          "energy": 0,
+          "gold": 180,
+          "hp": 71,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 4,
+        "targetIdx": 1,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 3
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 103,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 15,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": 3,
+                "id": "vulnerable"
+              },
+              {
+                "amount": 1,
+                "id": "weak"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 3,
+          "gold": 180,
+          "hp": 71,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "type": "endTurn"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 3
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 83,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 15,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": 3,
+                "id": "vulnerable"
+              },
+              {
+                "amount": 1,
+                "id": "weak"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 3,
+          "gold": 180,
+          "hp": 71,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "slot": 3,
+        "targetIdx": 1,
+        "type": "usePotion"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 3
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 83,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 15,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": 3,
+                "id": "vulnerable"
+              },
+              {
+                "amount": 1,
+                "id": "weak"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 12,
+          "energy": 1,
+          "gold": 180,
+          "hp": 71,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 4,
+              "id": "flame_barrier"
+            },
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 1,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 3
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 47,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 15,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": 3,
+                "id": "vulnerable"
+              },
+              {
+                "amount": 1,
+                "id": "weak"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 12,
+          "energy": 0,
+          "gold": 180,
+          "hp": 71,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 4,
+              "id": "flame_barrier"
+            },
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 4,
+        "targetIdx": 1,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 4
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 43,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 6,
+              "hits": 4,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": 2,
+                "id": "vulnerable"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 3,
+          "gold": 180,
+          "hp": 71,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "type": "endTurn"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 4
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 43,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 3,
+              "hits": 4,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": -3,
+                "id": "strength"
+              },
+              {
+                "amount": 2,
+                "id": "vulnerable"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 2,
+          "gold": 180,
+          "hp": 71,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 3,
+        "targetIdx": 1,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 4
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 16,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 2,
+              "hits": 4,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": -3,
+                "id": "strength"
+              },
+              {
+                "amount": 4,
+                "id": "vulnerable"
+              },
+              {
+                "amount": 2,
+                "id": "weak"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 0,
+          "gold": 180,
+          "hp": 71,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 2,
+        "targetIdx": 1,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 5
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 16,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 2,
+              "hits": 5,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": -3,
+                "id": "strength"
+              },
+              {
+                "amount": 3,
+                "id": "vulnerable"
+              },
+              {
+                "amount": 1,
+                "id": "weak"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "hand": [
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 3,
+          "gold": 180,
+          "hp": 66,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "type": "endTurn"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 5
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 16,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 2,
+              "hits": 5,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": -3,
+                "id": "strength"
+              },
+              {
+                "amount": 3,
+                "id": "vulnerable"
+              },
+              {
+                "amount": 1,
+                "id": "weak"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "hand": [
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            }
+          ]
+        },
+        "player": {
+          "block": 8,
+          "energy": 2,
+          "gold": 180,
+          "hp": 66,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 5,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 5
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 16,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 2,
+              "hits": 5,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": -3,
+                "id": "strength"
+              },
+              {
+                "amount": 3,
+                "id": "vulnerable"
+              },
+              {
+                "amount": 1,
+                "id": "weak"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "hand": [
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            }
+          ]
+        },
+        "player": {
+          "block": 13,
+          "energy": 1,
+          "gold": 180,
+          "hp": 66,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 2,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 5
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 16,
+            "id": "book_of_stabbing",
+            "intent": {
+              "block": 0,
+              "damage": 2,
+              "hits": 5,
+              "kind": "attack"
+            },
+            "maxHp": 160,
+            "statuses": [
+              {
+                "amount": 1,
+                "id": "painful_stabs"
+              },
+              {
+                "amount": -3,
+                "id": "strength"
+              },
+              {
+                "amount": 3,
+                "id": "vulnerable"
+              },
+              {
+                "amount": 1,
+                "id": "weak"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "shrug_it_off",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "twin_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "bash",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "uppercut",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "pommel_strike",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "flame_barrier",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": true,
+              "id": "disarm",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "hand": [
+            {
+              "cost": -2,
+              "costForTurn": -2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "wound",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 18,
+          "energy": 0,
+          "gold": 180,
+          "hp": 66,
+          "maxEnergy": 3,
+          "maxHp": 80,
+          "orbSlots": 0,
+          "orbs": [],
+          "statuses": [
+            {
+              "amount": 3,
+              "id": "metallicize"
+            },
+            {
+              "amount": 5,
+              "id": "strength"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "burning_blood"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 3,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    }
+  ],
+  "description": "Geo Traveler vs Act 2 Elite Book of Stabbing exercising Act 2 AI, multi-hit scaling, Painful Stabs Wound injection, Strength/Metallicize/Weak/Vulnerable/Disarm statuses, and Strength/Block/Fire potions across 4+ turns.",
+  "initial": {
+    "combat": {
+      "ended": false,
+      "outcome": false,
+      "pendingChoice": false,
+      "turn": 1
+    },
+    "enemies": [
+      {
+        "alive": true,
+        "block": 0,
+        "hp": 160,
+        "id": "book_of_stabbing",
+        "intent": {
+          "block": 0,
+          "damage": 6,
+          "hits": 2,
+          "kind": "attack"
+        },
+        "maxHp": 160,
+        "statuses": [
+          {
+            "amount": 1,
+            "id": "painful_stabs"
+          }
+        ]
+      }
+    ],
+    "piles": {
+      "discard": [],
+      "draw": [
+        {
+          "cost": 2,
+          "costForTurn": 2,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "uppercut",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "inflame",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "strike",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "strike",
+          "retain": false,
+          "upgraded": false
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "defend",
+          "retain": false,
+          "upgraded": false
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": true,
+          "id": "disarm",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "defend",
+          "retain": false,
+          "upgraded": true
+        }
+      ],
+      "exhaust": [],
+      "hand": [
+        {
+          "cost": 2,
+          "costForTurn": 2,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "bash",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "metallicize",
+          "retain": false,
+          "upgraded": false
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "shrug_it_off",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "defend",
+          "retain": false,
+          "upgraded": false
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "twin_strike",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "pommel_strike",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 2,
+          "costForTurn": 2,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "flame_barrier",
+          "retain": false,
+          "upgraded": false
+        }
+      ]
+    },
+    "player": {
+      "block": 0,
+      "energy": 4,
+      "gold": 180,
+      "hp": 80,
+      "maxEnergy": 3,
+      "maxHp": 80,
+      "orbSlots": 0,
+      "orbs": [],
+      "statuses": []
+    },
+    "potions": [
+      "strength_potion",
+      "block_potion",
+      "fire_potion"
+    ],
+    "relics": [
+      {
+        "counter": -1,
+        "id": "burning_blood"
+      },
+      {
+        "counter": -1,
+        "id": "bag_of_preparation"
+      },
+      {
+        "counter": -1,
+        "id": "lantern"
+      }
+    ]
+  },
+  "kind": "combat",
+  "scenario": "act2_combat_multiphase",
+  "schemaVersion": 1,
+  "setup": {
+    "act": 2,
+    "character": "ironclad",
+    "encounter": "act2_book",
+    "enemies": [
+      "book_of_stabbing"
+    ],
+    "floor": 24,
+    "gold": 180,
+    "hp": 80,
+    "maxHp": 80,
+    "runSeed": "2101",
+    "seed": 2101,
+    "startingDeck": [
+      {
+        "id": "inflame",
+        "upgraded": true
+      },
+      {
+        "id": "metallicize",
+        "upgraded": false
+      },
+      {
+        "id": "disarm",
+        "upgraded": true
+      },
+      {
+        "id": "uppercut",
+        "upgraded": true
+      },
+      {
+        "id": "bash",
+        "upgraded": true
+      },
+      {
+        "id": "flame_barrier",
+        "upgraded": false
+      },
+      {
+        "id": "shrug_it_off",
+        "upgraded": true
+      },
+      {
+        "id": "pommel_strike",
+        "upgraded": true
+      },
+      {
+        "id": "twin_strike",
+        "upgraded": true
+      },
+      {
+        "id": "strike",
+        "upgraded": true
+      },
+      {
+        "id": "strike",
+        "upgraded": false
+      },
+      {
+        "id": "defend",
+        "upgraded": true
+      },
+      {
+        "id": "defend",
+        "upgraded": false
+      },
+      {
+        "id": "defend",
+        "upgraded": false
+      }
+    ],
+    "startingPotions": [
+      "strength_potion",
+      "block_potion",
+      "fire_potion"
+    ],
+    "startingRelics": [
+      "burning_blood",
+      "bag_of_preparation",
+      "lantern"
+    ]
+  }
+}

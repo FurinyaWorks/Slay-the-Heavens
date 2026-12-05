@@ -1,0 +1,4149 @@
+{
+  "commands": [
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 1
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 15,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 5,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 15,
+            "statuses": [
+              {
+                "amount": 5,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 7,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "debuff"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defragment",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 4,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 3,
+          "orbs": [
+            {
+              "evoke": 10,
+              "id": "lightning",
+              "passive": 5
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 2,
+              "id": "focus"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          "potion_of_capacity",
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "slot": 1,
+        "targetIdx": false,
+        "type": "usePotion"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 1
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 15,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 5,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 15,
+            "statuses": [
+              {
+                "amount": 5,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 7,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "debuff"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defragment",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 4,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 10,
+              "id": "lightning",
+              "passive": 5
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 2,
+              "id": "focus"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "slot": 2,
+        "targetIdx": false,
+        "type": "usePotion"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 1
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 15,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 5,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 15,
+            "statuses": [
+              {
+                "amount": 5,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 7,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "debuff"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defragment",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 3,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 10,
+              "id": "lightning",
+              "passive": 5
+            },
+            {
+              "evoke": 2,
+              "id": "plasma",
+              "passive": 1
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 2,
+              "id": "focus"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 4,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 1
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 15,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 5,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 15,
+            "statuses": [
+              {
+                "amount": 5,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 7,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "debuff"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defragment",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 2,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 10,
+              "id": "lightning",
+              "passive": 5
+            },
+            {
+              "evoke": 2,
+              "id": "plasma",
+              "passive": 1
+            },
+            {
+              "evoke": 14,
+              "id": "dark",
+              "passive": 8
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 2,
+              "id": "focus"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 5,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 1
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 15,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 5,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 15,
+            "statuses": [
+              {
+                "amount": 5,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 7,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "debuff"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defragment",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 7,
+          "energy": 0,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 10,
+              "id": "lightning",
+              "passive": 5
+            },
+            {
+              "evoke": 2,
+              "id": "plasma",
+              "passive": 1
+            },
+            {
+              "evoke": 14,
+              "id": "dark",
+              "passive": 8
+            },
+            {
+              "evoke": 7,
+              "id": "frost",
+              "passive": 4
+            },
+            {
+              "evoke": 7,
+              "id": "frost",
+              "passive": 4
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 2,
+              "id": "focus"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 1,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 2
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 15,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "buff"
+            },
+            "maxHp": 15,
+            "statuses": [
+              {
+                "amount": 5,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 7,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 9,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 6,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defragment",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 4,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 10,
+              "id": "lightning",
+              "passive": 5
+            },
+            {
+              "evoke": 2,
+              "id": "plasma",
+              "passive": 1
+            },
+            {
+              "evoke": 22,
+              "id": "dark",
+              "passive": 8
+            },
+            {
+              "evoke": 7,
+              "id": "frost",
+              "passive": 4
+            },
+            {
+              "evoke": 7,
+              "id": "frost",
+              "passive": 4
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 2,
+              "id": "focus"
+            },
+            {
+              "amount": 2,
+              "id": "weak"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "type": "endTurn"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 2
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 15,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "buff"
+            },
+            "maxHp": 15,
+            "statuses": [
+              {
+                "amount": 5,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 7,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 9,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 6,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defragment",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 3,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 10,
+              "id": "lightning",
+              "passive": 5
+            },
+            {
+              "evoke": 2,
+              "id": "plasma",
+              "passive": 1
+            },
+            {
+              "evoke": 22,
+              "id": "dark",
+              "passive": 8
+            },
+            {
+              "evoke": 7,
+              "id": "frost",
+              "passive": 4
+            },
+            {
+              "evoke": 7,
+              "id": "frost",
+              "passive": 4
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 2,
+              "id": "focus"
+            },
+            {
+              "amount": 2,
+              "id": "weak"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 5,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 2
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 5,
+            "hp": 10,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "buff"
+            },
+            "maxHp": 15,
+            "statuses": []
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 7,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 9,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 6,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defragment",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 2,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 10,
+              "id": "lightning",
+              "passive": 5
+            },
+            {
+              "evoke": 2,
+              "id": "plasma",
+              "passive": 1
+            },
+            {
+              "evoke": 22,
+              "id": "dark",
+              "passive": 8
+            },
+            {
+              "evoke": 7,
+              "id": "frost",
+              "passive": 4
+            },
+            {
+              "evoke": 7,
+              "id": "frost",
+              "passive": 4
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 2,
+              "id": "focus"
+            },
+            {
+              "amount": 2,
+              "id": "weak"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 1,
+        "targetIdx": 1,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 2
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 5,
+            "hp": 10,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "buff"
+            },
+            "maxHp": 15,
+            "statuses": []
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 7,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 9,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 6,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 1,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 12,
+              "id": "lightning",
+              "passive": 7
+            },
+            {
+              "evoke": 2,
+              "id": "plasma",
+              "passive": 1
+            },
+            {
+              "evoke": 22,
+              "id": "dark",
+              "passive": 10
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 4,
+              "id": "focus"
+            },
+            {
+              "amount": 2,
+              "id": "weak"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 6,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 2
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 5,
+            "hp": 10,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "buff"
+            },
+            "maxHp": 15,
+            "statuses": []
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 7,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": false,
+            "block": 0,
+            "hp": 0,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "none"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 1,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 2,
+              "id": "plasma",
+              "passive": 1
+            },
+            {
+              "evoke": 22,
+              "id": "dark",
+              "passive": 10
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 12,
+              "id": "lightning",
+              "passive": 7
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 4,
+              "id": "focus"
+            },
+            {
+              "amount": 2,
+              "id": "weak"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 3,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 2
+        },
+        "enemies": [
+          {
+            "alive": true,
+            "block": 5,
+            "hp": 10,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "buff"
+            },
+            "maxHp": 15,
+            "statuses": []
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 7,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": false,
+            "block": 0,
+            "hp": 0,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "none"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 2,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 22,
+              "id": "dark",
+              "passive": 10
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 12,
+              "id": "lightning",
+              "passive": 7
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 4,
+              "id": "focus"
+            },
+            {
+              "amount": 2,
+              "id": "weak"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 4,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 2
+        },
+        "enemies": [
+          {
+            "alive": false,
+            "block": 0,
+            "hp": 0,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "none"
+            },
+            "maxHp": 15,
+            "statuses": []
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 14,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 7,
+              "hits": 1,
+              "kind": "attack"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": false,
+            "block": 0,
+            "hp": 0,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "none"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "draw": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 1,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 12,
+              "id": "lightning",
+              "passive": 7
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 2,
+              "id": "plasma",
+              "passive": 1
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 4,
+              "id": "focus"
+            },
+            {
+              "amount": 2,
+              "id": "weak"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "handIdx": 9,
+        "targetIdx": false,
+        "type": "playCard"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": false,
+          "outcome": false,
+          "pendingChoice": false,
+          "turn": 3
+        },
+        "enemies": [
+          {
+            "alive": false,
+            "block": 0,
+            "hp": 0,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "none"
+            },
+            "maxHp": 15,
+            "statuses": []
+          },
+          {
+            "alive": true,
+            "block": 0,
+            "hp": 7,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "debuff"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": false,
+            "block": 0,
+            "hp": 0,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "none"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [],
+          "draw": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 4,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 12,
+              "id": "lightning",
+              "passive": 7
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 2,
+              "id": "plasma",
+              "passive": 1
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 4,
+              "id": "focus"
+            },
+            {
+              "amount": 1,
+              "id": "weak"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          "fire_potion"
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "type": "endTurn"
+      },
+      "ok": true,
+      "reason": false
+    },
+    {
+      "after": {
+        "combat": {
+          "ended": true,
+          "outcome": "victory",
+          "pendingChoice": false,
+          "turn": 3
+        },
+        "enemies": [
+          {
+            "alive": false,
+            "block": 0,
+            "hp": 0,
+            "id": "red_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "none"
+            },
+            "maxHp": 15,
+            "statuses": []
+          },
+          {
+            "alive": false,
+            "block": 0,
+            "hp": 0,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "none"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 6,
+                "id": "curl_up"
+              }
+            ]
+          },
+          {
+            "alive": false,
+            "block": 0,
+            "hp": 0,
+            "id": "green_louse",
+            "intent": {
+              "block": 0,
+              "damage": 0,
+              "hits": 0,
+              "kind": "none"
+            },
+            "maxHp": 14,
+            "statuses": [
+              {
+                "amount": 3,
+                "id": "curl_up"
+              }
+            ]
+          }
+        ],
+        "piles": {
+          "discard": [],
+          "draw": [
+            {
+              "cost": 2,
+              "costForTurn": 2,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "glacier",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "compile_driver",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "dualcast",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "strike_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 0,
+              "costForTurn": 0,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "zap",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": false
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "fusion",
+              "retain": false,
+              "upgraded": true
+            }
+          ],
+          "exhaust": [],
+          "hand": [
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "darkness",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "skim",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "ball_lightning",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "defend_blue",
+              "retain": false,
+              "upgraded": true
+            },
+            {
+              "cost": 1,
+              "costForTurn": 1,
+              "ethereal": false,
+              "exhaust": false,
+              "id": "coolheaded",
+              "retain": false,
+              "upgraded": true
+            }
+          ]
+        },
+        "player": {
+          "block": 0,
+          "energy": 4,
+          "gold": 99,
+          "hp": 75,
+          "maxEnergy": 3,
+          "maxHp": 75,
+          "orbSlots": 5,
+          "orbs": [
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 12,
+              "id": "lightning",
+              "passive": 7
+            },
+            {
+              "evoke": 9,
+              "id": "frost",
+              "passive": 6
+            },
+            {
+              "evoke": 2,
+              "id": "plasma",
+              "passive": 1
+            }
+          ],
+          "statuses": [
+            {
+              "amount": 4,
+              "id": "focus"
+            },
+            {
+              "amount": 1,
+              "id": "weak"
+            }
+          ]
+        },
+        "potions": [
+          false,
+          false,
+          false
+        ],
+        "relics": [
+          {
+            "counter": -1,
+            "id": "cracked_core"
+          },
+          {
+            "counter": -1,
+            "id": "bag_of_preparation"
+          },
+          {
+            "counter": -1,
+            "id": "lantern"
+          }
+        ]
+      },
+      "command": {
+        "slot": 3,
+        "targetIdx": 2,
+        "type": "usePotion"
+      },
+      "ok": true,
+      "reason": false
+    }
+  ],
+  "description": "Ineffa (Defect) high-pressure orb combat with Lightning, Frost, Dark, and Plasma orbs, Focus scaling (Defragment + Focus Potion), Capacity Potion, Dualcast, 10-card hand peak, vs 3 Louses across 3+ turns.",
+  "initial": {
+    "combat": {
+      "ended": false,
+      "outcome": false,
+      "pendingChoice": false,
+      "turn": 1
+    },
+    "enemies": [
+      {
+        "alive": true,
+        "block": 0,
+        "hp": 15,
+        "id": "red_louse",
+        "intent": {
+          "block": 0,
+          "damage": 5,
+          "hits": 1,
+          "kind": "attack"
+        },
+        "maxHp": 15,
+        "statuses": [
+          {
+            "amount": 5,
+            "id": "curl_up"
+          }
+        ]
+      },
+      {
+        "alive": true,
+        "block": 0,
+        "hp": 14,
+        "id": "green_louse",
+        "intent": {
+          "block": 0,
+          "damage": 7,
+          "hits": 1,
+          "kind": "attack"
+        },
+        "maxHp": 14,
+        "statuses": [
+          {
+            "amount": 6,
+            "id": "curl_up"
+          }
+        ]
+      },
+      {
+        "alive": true,
+        "block": 0,
+        "hp": 14,
+        "id": "green_louse",
+        "intent": {
+          "block": 0,
+          "damage": 0,
+          "hits": 0,
+          "kind": "debuff"
+        },
+        "maxHp": 14,
+        "statuses": [
+          {
+            "amount": 3,
+            "id": "curl_up"
+          }
+        ]
+      }
+    ],
+    "piles": {
+      "discard": [],
+      "draw": [
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "defragment",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "coolheaded",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "defend_blue",
+          "retain": false,
+          "upgraded": false
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "skim",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 0,
+          "costForTurn": 0,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "zap",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 0,
+          "costForTurn": 0,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "dualcast",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "defend_blue",
+          "retain": false,
+          "upgraded": false
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "compile_driver",
+          "retain": false,
+          "upgraded": false
+        }
+      ],
+      "exhaust": [],
+      "hand": [
+        {
+          "cost": 2,
+          "costForTurn": 2,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "glacier",
+          "retain": false,
+          "upgraded": false
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "defend_blue",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "strike_blue",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "fusion",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "strike_blue",
+          "retain": false,
+          "upgraded": false
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "darkness",
+          "retain": false,
+          "upgraded": true
+        },
+        {
+          "cost": 1,
+          "costForTurn": 1,
+          "ethereal": false,
+          "exhaust": false,
+          "id": "ball_lightning",
+          "retain": false,
+          "upgraded": true
+        }
+      ]
+    },
+    "player": {
+      "block": 0,
+      "energy": 4,
+      "gold": 99,
+      "hp": 75,
+      "maxEnergy": 3,
+      "maxHp": 75,
+      "orbSlots": 3,
+      "orbs": [
+        {
+          "evoke": 8,
+          "id": "lightning",
+          "passive": 3
+        }
+      ],
+      "statuses": []
+    },
+    "potions": [
+      "focus_potion",
+      "potion_of_capacity",
+      "fire_potion"
+    ],
+    "relics": [
+      {
+        "counter": -1,
+        "id": "cracked_core"
+      },
+      {
+        "counter": -1,
+        "id": "bag_of_preparation"
+      },
+      {
+        "counter": -1,
+        "id": "lantern"
+      }
+    ]
+  },
+  "kind": "combat",
+  "scenario": "ineffa_orbs_high_pressure",
+  "schemaVersion": 1,
+  "setup": {
+    "character": "defect",
+    "encounter": "louse_trio",
+    "enemies": [
+      "red_louse",
+      "green_louse",
+      "green_louse"
+    ],
+    "floor": 4,
+    "gold": 99,
+    "hp": 75,
+    "maxHp": 75,
+    "runSeed": "404",
+    "seed": 404,
+    "startingDeck": [
+      {
+        "id": "zap",
+        "upgraded": true
+      },
+      {
+        "id": "dualcast",
+        "upgraded": true
+      },
+      {
+        "id": "defragment",
+        "upgraded": true
+      },
+      {
+        "id": "glacier",
+        "upgraded": false
+      },
+      {
+        "id": "ball_lightning",
+        "upgraded": true
+      },
+      {
+        "id": "darkness",
+        "upgraded": true
+      },
+      {
+        "id": "fusion",
+        "upgraded": true
+      },
+      {
+        "id": "coolheaded",
+        "upgraded": true
+      },
+      {
+        "id": "compile_driver",
+        "upgraded": false
+      },
+      {
+        "id": "skim",
+        "upgraded": true
+      },
+      {
+        "id": "strike_blue",
+        "upgraded": true
+      },
+      {
+        "id": "strike_blue",
+        "upgraded": false
+      },
+      {
+        "id": "defend_blue",
+        "upgraded": true
+      },
+      {
+        "id": "defend_blue",
+        "upgraded": false
+      },
+      {
+        "id": "defend_blue",
+        "upgraded": false
+      }
+    ],
+    "startingPotions": [
+      "focus_potion",
+      "potion_of_capacity",
+      "fire_potion"
+    ],
+    "startingRelics": [
+      "cracked_core",
+      "bag_of_preparation",
+      "lantern"
+    ]
+  }
+}
