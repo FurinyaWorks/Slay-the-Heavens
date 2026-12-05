@@ -28,8 +28,7 @@ local min = math.min
 Run.MAX_ACT = 3
 Run.MAX_ASCENSION = 14
 
--- Phase 1 Characters ONLY: Geo Traveler (ironclad) and Ineffa (defect).
--- Deferred classes (Silent, Watcher, Original V4) and Act 4 are intentionally excluded.
+-- Active characters: Geo Traveler (ironclad) + flag-gated secondary hero.
 Run.CHARACTERS = {
     ironclad = {
         id = "ironclad",
@@ -47,6 +46,7 @@ Run.CHARACTERS = {
             "bash",
         },
     },
+-- @FEATURE_START:ineffaCharacter
     defect = {
         id = "defect",
         name = "伊涅芙",
@@ -63,6 +63,7 @@ Run.CHARACTERS = {
             "zap", "dualcast",
         },
     },
+-- @FEATURE_END:ineffaCharacter
 }
 
 -- Act 1–3 chapter coordinates matching abyss_acts.lua exactly.
@@ -412,7 +413,7 @@ function Run.new(opts)
     opts = opts or {}
     local charId = opts.character or "ironclad"
     local profile = Run.CHARACTERS[charId]
-    assert(profile, "unsupported Phase 1 character: " .. tostring(charId) .. " (supported: ironclad, defect)")
+    assert(profile, "unsupported character: " .. tostring(charId))
 
     local ascension = max(0, min(Run.MAX_ASCENSION, floor(opts.ascension or 0)))
     local normalizedSeed = Rng.normalizeSeed(opts.seed or 1)
@@ -685,7 +686,11 @@ function Run:transformStarterCards()
     local toReplace = {}
     for _, c in ipairs(self.deck) do
         local id = c.cardId or c.id
-        if id == "strike" or id == "defend" or id == "strike_blue" or id == "defend_blue" or id == "strike_b" or id == "defend_b" then
+        local isStarter = (id == "strike" or id == "defend")
+-- @FEATURE_START:ineffaCharacter
+        isStarter = isStarter or id == "strike_blue" or id == "defend_blue" or id == "strike_b" or id == "defend_b"
+-- @FEATURE_END:ineffaCharacter
+        if isStarter then
             toReplace[#toReplace + 1] = c.uid
         end
     end
@@ -1512,13 +1517,19 @@ function Run:startBattle(encounterOrEnemies, opts)
     if opts.explicitReplay then
         local floorSeed = Rng.seedAdd(self.seed, self.floor)
         local legacyEnemyRng = Rng.newLegacy(self.seed)
+        local cardRngSeed = floorSeed
+-- @FEATURE_START:ineffaCharacter
+        if self.character == "defect" then
+            cardRngSeed = self.seed
+        end
+-- @FEATURE_END:ineffaCharacter
         battleStreams = {
             seed = self.seed,
             floorSeed = floorSeed,
             monsterHpRng = legacyEnemyRng,
             aiRng = legacyEnemyRng,
             shuffleRng = Rng.new(floorSeed),
-            cardRandomRng = Rng.new(self.character == "defect" and self.seed or floorSeed),
+            cardRandomRng = Rng.new(cardRngSeed),
             potionRng = Rng.new(self.seed),
             miscRng = self.streams.miscRng,
         }

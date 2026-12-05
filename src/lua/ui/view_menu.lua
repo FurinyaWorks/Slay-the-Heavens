@@ -102,6 +102,7 @@ function ViewMenu:mountCharSelectPage(vm)
         }))
     end
 
+-- @FEATURE_START:ineffaCharacter
     if vm.flags.ineffaCharacter == true and vm.charSelect.ineffaSlotArtKey then
         local ineffaSlotHost = p:child(page, "rosterBar/slotIneffa/slotIconIneffa")
         if ineffaSlotHost then
@@ -115,6 +116,7 @@ function ViewMenu:mountCharSelectPage(vm)
             }))
         end
     end
+-- @FEATURE_END:ineffaCharacter
 
     self._mountedCharPortraitKey = nil
     self:_syncCharSelectPortrait(page, vm)
@@ -122,7 +124,9 @@ function ViewMenu:mountCharSelectPage(vm)
     self:_bindClick(p:child(page, "btnConfirm/hit"), function() self.dispatch("startRun", {}) end)
     self:_bindClick(p:child(page, "btnBack/hit"), function() self.dispatch("returnToMenu", {}) end)
     self:_bindClick(p:child(page, "rosterBar/slotLumine/hit"), function() self.dispatch("selectCharacter", { characterId = "geo_traveler" }) end)
+-- @FEATURE_START:ineffaCharacter
     self:_bindClick(p:child(page, "rosterBar/slotIneffa/hit"), function() self.dispatch("selectCharacter", { characterId = "ineffa" }) end)
+-- @FEATURE_END:ineffaCharacter
     return page
 end
 
@@ -131,7 +135,7 @@ function ViewMenu:_syncCharSelectPortrait(page, vm)
     if self._mountedCharPortraitKey == desiredKey and self.resourceMgr:get("CharSelectPortrait") then
         return
     end
-    -- Retire previous selection foreground before mounting new one (Lumine 1,600 <-> Ineffa 1,121).
+    -- Retire previous selection foreground before mounting new one.
     self.resourceMgr:retire("CharSelectPortrait")
     if self.resourceMgr:owned("CharSelectPortrait") == 0 then
         local portraitHost = self.projector:child(page, "selectionArtHost") or page
@@ -190,11 +194,13 @@ function ViewMenu:_projectCharSelectPage(vm)
     p:setText(p:child(page, "detailPanel/hpValue"), "生命 " .. tostring(vm.charSelect.selectedMaxHp or 80))
     p:setText(p:child(page, "ascensionBar/levelText"), "A" .. tostring(vm.charSelect.ascension) .. " / 14")
     p:setText(p:child(page, "seedBar/seedValue"), tostring(vm.charSelect.seed))
+-- @FEATURE_START:ineffaCharacter
     local ineffaSlot = p:child(page, "rosterBar/slotIneffa")
     if ineffaSlot then
         p:setVisible(ineffaSlot, vm.flags.ineffaCharacter == true)
         p:setInteractable(p:child(ineffaSlot, "hit"), vm.flags.ineffaCharacter == true)
     end
+-- @FEATURE_END:ineffaCharacter
 end
 
 function ViewMenu:_projectSettledPage(vm)

@@ -36,7 +36,7 @@ local function buildCharacterEntries(session)
         battlePrimitives = geo.battlePrimitives,
     }
 
-    -- Ineffa is strictly flag-gated (flags.ineffaCharacter == true).
+-- @FEATURE_START:ineffaCharacter
     if session.flags.ineffaCharacter == true then
         local ineffa = Session.CHARACTERS.ineffa
         entries[#entries + 1] = {
@@ -55,6 +55,7 @@ local function buildCharacterEntries(session)
             battlePrimitives = ineffa.battlePrimitives,
         }
     end
+-- @FEATURE_END:ineffaCharacter
 
     return entries
 end

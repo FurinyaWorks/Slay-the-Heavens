@@ -22,6 +22,8 @@ local activeState = {
     canvasW = nil,
     canvasH = nil,
     isMobile = nil,
+    pendingDestroy = nil,
+    lastDestroyError = nil,
 }
 
 function Entry.start(opts)
@@ -73,6 +75,8 @@ function Entry.start(opts)
     activeState.canvasW = width
     activeState.canvasH = height
     activeState.isMobile = isMobile
+    activeState.pendingDestroy = nil
+    activeState.lastDestroyError = nil
 
     nativeApi.enableUpdate(true)
     return controller, session
@@ -103,9 +107,33 @@ end
 function Entry.destroy()
     local ctrl = activeState.controller
     local api = activeState.nativeApi
+    local rm = activeState.resourceMgr
+    local released = true
+    local destroyErr = nil
+
     if ctrl then
-        ctrl:destroy()
+        local ok, res = pcall(ctrl.destroy, ctrl)
+        if not ok then
+            released = false
+            destroyErr = "controller_destroy_error:" .. tostring(res)
+        elseif res == false then
+            released = false
+            local remaining = rm and rm:totalOwned() or -1
+            destroyErr = "controller_destroy_deferred:remaining=" .. tostring(remaining)
+        end
     end
+
+    if not released then
+        activeState.lastDestroyError = destroyErr
+        activeState.pendingDestroy = {
+            controller = ctrl,
+            resourceMgr = rm,
+            nativeApi = api,
+            error = destroyErr,
+        }
+        return false, destroyErr
+    end
+
     if api then
         api.enableUpdate(false)
     end
@@ -119,7 +147,9 @@ function Entry.destroy()
     activeState.canvasW = nil
     activeState.canvasH = nil
     activeState.isMobile = nil
-    return true
+    activeState.pendingDestroy = nil
+    activeState.lastDestroyError = nil
+    return true, nil
 end
 
 function Entry.getController()
@@ -134,17 +164,33 @@ function Entry.getResourceMgr()
     return activeState.resourceMgr
 end
 
+function Entry.getLastDestroyError()
+    return activeState.lastDestroyError
+end
+
+function Entry.getPendingDestroy()
+    return activeState.pendingDestroy
+end
+
 -- Installs Miliastra script lifecycle globals (OnStart, OnUpdate, OnDestroy).
 function Entry.installGlobals(opts)
-    _G.OnStart = function()
-        return Entry.start(opts)
+    local target = (type(opts) == "table" and type(opts.target) == "table") and opts.target or _G
+    local startOpts = (type(opts) == "table" and opts.game ~= nil and opts.env == nil and opts.nativeApi == nil)
+        and { env = opts } or opts
+    target.OnStart = function()
+        return Entry.start(startOpts)
     end
-    _G.OnUpdate = function(dt)
+    target.OnUpdate = function(dt)
         return Entry.update(dt)
     end
-    _G.OnDestroy = function()
+    target.OnDestroy = function()
         return Entry.destroy()
     end
+end
+
+-- Auto-install Miliastra globals when loaded inside the live Miliastra runtime.
+if _G.game ~= nil then
+    Entry.installGlobals()
 end
 
 return Entry

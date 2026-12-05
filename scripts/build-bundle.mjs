@@ -152,9 +152,10 @@ function walkFiles(dir, acc = []) {
   return acc.sort();
 }
 
-function isDisallowedBundleLua(relPath) {
+function isDisallowedBundleLua(relPath, { ineffaCharacter = false } = {}) {
   const norm = relPath.replace(/\\/g, '/');
   if (norm === 'platform/mock_host.lua' || norm.endsWith('/mock_host.lua')) return true;
+  if (!ineffaCharacter && (norm === 'domain/orbs.lua' || norm.endsWith('/orbs.lua'))) return true;
   if (/(^|\/)(test_.*|.*_test|phase\d+_.*|run_.*)\.lua$/.test(norm)) return true;
   return false;
 }
@@ -225,7 +226,7 @@ function buildSettlementGraphArtifact() {
         idempotentGuard: 'settlementRequested',
       },
     ],
-    sourceGenerator: 'scripts/settlement-graph.mjs',
+    sourceGenerator: 'scripts/build-bundle.mjs',
     genshinTsSource: source,
   };
 }
@@ -264,7 +265,7 @@ function buildBgmManifestArtifact() {
         'Replace placeholderGraphId with the actual positive integer returned by Miliastra MCP scene_add_graph during live .gil import.',
       signals: nativeBgmSignals,
       tracks,
-      sourceGenerator: 'scripts/native-bgm-graph.mjs',
+      sourceGenerator: 'scripts/build-bundle.mjs',
       genshinTsSource: bgmGraphSource,
     },
     sfx: {
@@ -274,7 +275,7 @@ function buildBgmManifestArtifact() {
         { name: 'volume', type: 'integer' },
       ],
       candidateSoundIds: [...sfxCandidateIds],
-      sourceGenerator: 'scripts/sfx-audition-source.mjs',
+      sourceGenerator: 'scripts/build-bundle.mjs',
     },
   };
 }
@@ -319,13 +320,14 @@ export function buildRebornBundle(options = {}) {
     throw new Error(`DAG check failed (${dagReport.errors.length} violations):\n  - ${dagReport.errors.join('\n  - ')}`);
   }
 
-  // 3. Pack & minify production Lua modules (excludes platform/mock_host.lua & tests)
+  // 3. Pack & minify production Lua modules (excludes platform/mock_host.lua, tests, and domain/orbs.lua when ineffa=false)
   const tPack0 = performance.now();
   rmSync(packedDir, { recursive: true, force: true });
   const packReport = packRebornLua({
     srcDir: resolve(ROOT, 'src', 'lua'),
     contentDir,
     outDir: packedDir,
+    ineffaCharacter,
   });
   const packMs = round2(performance.now() - tPack0);
 
@@ -335,14 +337,13 @@ export function buildRebornBundle(options = {}) {
   mkdirSync(bundleLuaDir, { recursive: true });
 
   const packedLuaFiles = walkFiles(packedDir).filter(f => f.endsWith('.lua'));
-  const contentAndUiFilesToAudit = [];
-  const runtimeLuaFilesToAudit = [];
+  const allBundleFilesToAudit = [];
   let copiedLuaCount = 0;
 
   for (const srcFile of packedLuaFiles) {
     const rel = relative(packedDir, srcFile).replace(/\\/g, '/');
-    if (isDisallowedBundleLua(rel)) {
-      throw new Error(`Disallowed dev/test Lua file found in packed output: ${rel}`);
+    if (isDisallowedBundleLua(rel, { ineffaCharacter })) {
+      throw new Error(`Disallowed dev/test/flag-excluded Lua file found in packed output: ${rel}`);
     }
     const dest = join(bundleLuaDir, rel);
     mkdirSync(dirname(dest), { recursive: true });
@@ -350,21 +351,28 @@ export function buildRebornBundle(options = {}) {
     copiedLuaCount++;
 
     const text = readFileSync(dest, 'utf8');
-    if (rel.startsWith('content/')) {
-      contentAndUiFilesToAudit.push({ relPath: `bundle/lua/${rel}`, content: text });
-    } else {
-      runtimeLuaFilesToAudit.push({ relPath: `bundle/lua/${rel}`, content: text });
-    }
+    allBundleFilesToAudit.push({ relPath: `bundle/lua/${rel}`, content: text });
   }
 
   if (copiedLuaCount !== packReport.moduleCount) {
     throw new Error(`Packed Lua count mismatch: copied ${copiedLuaCount}, expected ${packReport.moduleCount}`);
   }
 
+  // Verify the packed production bundle itself satisfies strict DAG + 0 unresolved requires!
+  const packedDagReport = checkDag({
+    srcDir: bundleLuaDir,
+    contentDir: null,
+  });
+  if (!packedDagReport.ok) {
+    throw new Error(
+      `Packed bundle DAG check failed (${packedDagReport.errors.length} violations):\n  - ${packedDagReport.errors.join('\n  - ')}`,
+    );
+  }
+
   // Emit UI JSONs into bundle root
   writeFileSync(join(bundleDir, 'game-ui.json'), gameUiRaw, 'utf8');
   writeFileSync(join(bundleDir, 'game-ui-templates.json'), gameUiTemplatesRaw, 'utf8');
-  contentAndUiFilesToAudit.push(
+  allBundleFilesToAudit.push(
     { relPath: 'bundle/game-ui.json', content: gameUiRaw },
     { relPath: 'bundle/game-ui-templates.json', content: gameUiTemplatesRaw },
   );
@@ -373,17 +381,15 @@ export function buildRebornBundle(options = {}) {
   const settlementGraph = buildSettlementGraphArtifact();
   const settlementJson = JSON.stringify(settlementGraph, null, 2) + '\n';
   writeFileSync(join(bundleDir, 'settlement-graph.json'), settlementJson, 'utf8');
-  contentAndUiFilesToAudit.push({ relPath: 'bundle/settlement-graph.json', content: settlementJson });
+  allBundleFilesToAudit.push({ relPath: 'bundle/settlement-graph.json', content: settlementJson });
 
   const bgmManifest = buildBgmManifestArtifact();
   const bgmJson = JSON.stringify(bgmManifest, null, 2) + '\n';
   writeFileSync(join(bundleDir, 'bgm-manifest.json'), bgmJson, 'utf8');
-  contentAndUiFilesToAudit.push({ relPath: 'bundle/bgm-manifest.json', content: bgmJson });
+  allBundleFilesToAudit.push({ relPath: 'bundle/bgm-manifest.json', content: bgmJson });
 
-  // Audit bundled content, UI JSONs, settlement graph & BGM manifest for both always-forbidden
-  // and ineffa-disabled leakage; audit packed runtime Lua for always-forbidden deferred leakage.
-  const bundleContentAndUiAudit = runExclusionAudit(contentAndUiFilesToAudit, { ineffaCharacter });
-  const runtimeAlwaysExcludedAudit = runExclusionAudit(runtimeLuaFilesToAudit, { ineffaCharacter: true });
+  // Strict full-bundle exclusion audit across EVERY file in bundle/ (ZERO skipped files!).
+  const fullBundleAudit = runExclusionAudit(allBundleFilesToAudit, { ineffaCharacter });
 
   // Hash every artifact inside <out>/bundle/
   const artifacts = [];
@@ -413,6 +419,15 @@ export function buildRebornBundle(options = {}) {
   const bundleMs = round2(performance.now() - tBundle0);
   const totalMs = round2(performance.now() - tTotal0);
 
+  const excludedPatterns = [
+    'platform/mock_host.lua',
+    ...(ineffaCharacter ? [] : ['domain/orbs.lua']),
+    '*_test.lua',
+    'test_*.lua',
+    'phase*_*.lua',
+    'run_*.lua',
+  ];
+
   const receipt = {
     schemaVersion: 1,
     builder: 'scripts/build-bundle.mjs',
@@ -429,8 +444,10 @@ export function buildRebornBundle(options = {}) {
       S: manifest.ui.S,
       T: manifest.ui.T,
       D: manifest.ui.D,
+      estimatedCombatHudControls: manifest.ui.estimatedCombatHudControls,
       maxDirectChildren: manifest.ui.maxDirectChildren,
       templateCount: manifest.ui.templateCount,
+      templatePrefabIds: manifest.ui.templatePrefabIds,
       assertNativeUiCapacity: 'PASS',
       gameUiJsonBytes: manifest.ui.gameUiJsonBytes,
       gameUiTemplatesJsonBytes: manifest.ui.gameUiTemplatesJsonBytes,
@@ -441,7 +458,7 @@ export function buildRebornBundle(options = {}) {
     art: manifest.art,
     lua: {
       moduleCount: packReport.moduleCount,
-      excludedPatterns: ['platform/mock_host.lua', '*_test.lua', 'test_*.lua', 'phase*_*.lua', 'run_*.lua'],
+      excludedPatterns,
       rawBytes: packReport.rawBytes,
       packedBytes: packReport.packedBytes,
       savedBytes: packReport.savedBytes,
@@ -460,18 +477,19 @@ export function buildRebornBundle(options = {}) {
       },
     },
     dagCheck: {
-      ok: dagReport.ok,
+      ok: dagReport.ok && packedDagReport.ok,
       moduleCount: dagReport.moduleCount,
       edgeCount: dagReport.edgeCount,
       byLayer: dagReport.byLayer,
-      cycles: dagReport.cycles.length,
-      violations: dagReport.errors.length,
+      cycles: dagReport.cycles.length + packedDagReport.cycles.length,
+      violations: dagReport.errors.length + packedDagReport.errors.length,
+      packedBundleModules: packedDagReport.moduleCount,
+      packedBundleEdges: packedDagReport.edgeCount,
     },
     exclusionAudit: {
       passed: true,
       compileAudit: manifest.exclusionAudit,
-      bundleContentAndUiAudit,
-      runtimeAlwaysExcludedAudit,
+      fullBundleAudit,
     },
     estimatedGilDelta: {
       note: 'Offline byte-delta estimate ONLY (baseline GIL minus exact packed Lua & UI JSON byte savings). Actual .gil binary size is UNKNOWN / NOT RUN until live Miliastra MCP import.',

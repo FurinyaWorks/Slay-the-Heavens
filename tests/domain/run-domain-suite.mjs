@@ -62,11 +62,11 @@ function runVariant({ variant, contentDir, expectedMinPassed }) {
 const r1 = runVariant({
   variant: 'default',
   contentDir: resolve(ROOT, 'build/reborn/lua'),
-  expectedMinPassed: 344,
+  expectedMinPassed: 346,
 });
 const r2 = runVariant({
   variant: 'dual',
   contentDir: resolve(ROOT, 'build/reborn/ineffa/lua'),
-  expectedMinPassed: 353,
+  expectedMinPassed: 355,
 });
 console.log(`[reborn:domain] ALL DOMAIN SUITES PASSED | total=${r1.passed + r2.passed}/${r1.passed + r2.passed} (default=${r1.passed}, dual=${r2.passed})`);

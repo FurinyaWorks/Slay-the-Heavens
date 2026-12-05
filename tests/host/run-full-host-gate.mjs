@@ -212,7 +212,7 @@ for (const v of variants) {
   if (!dag.ok) {
     throw new Error(`[${v.variant}] DAG check failed:\n${dag.errors.join('\n')}`);
   }
-  const pack = packRebornLua({ contentDir: v.dagContentDir, outDir: v.packOutDir });
+  const pack = packRebornLua({ contentDir: v.dagContentDir, outDir: v.packOutDir, ineffaCharacter: v.expectIneffa });
   const suite = runSuiteVariant(v);
   printVariantReport(suite, dag, pack);
 }

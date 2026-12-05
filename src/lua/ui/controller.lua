@@ -92,8 +92,8 @@ function Controller:dispatch(commandName, payload)
         local syncOk, syncErr = pcall(self.sync, self)
         if not syncOk then
             if commandName == "setQualityTier" then
-                self.session.qualityTier = self.resourceMgr:activeQualityTier()
-                self.session.dirtyMask = DIRTY.NONE
+                self.session:setQualityTierRaw(self.resourceMgr:activeQualityTier())
+                self.session:restoreDirty(DIRTY.NONE)
                 self.lastRenderedVersion = self.session.version
             end
             return false, tostring(syncErr)
@@ -127,7 +127,7 @@ end
 function Controller:_resolveDesiredBgm()
     local audio = self.session.audio or { bgmVolume = 1.0, muted = false }
     if audio.muted or (audio.bgmVolume or 0) <= 0 then
-        return nil, 0, false
+        return nil, nil, 0, false
     end
 
     local screen = self.session.screen
@@ -152,11 +152,11 @@ function Controller:_resolveDesiredBgm()
     local tableSrc = (DataRules and DataRules.bgm) or DEFAULT_BGM
     local entry = tableSrc[trackKey] or DEFAULT_BGM[trackKey] or DEFAULT_BGM.map
     if not entry or not entry.id then
-        return nil, 0, false
+        return nil, nil, 0, false
     end
     local baseVol = entry.volume or 45
     local scaledVol = math.floor(baseVol * (audio.bgmVolume or 1.0) + 0.5)
-    return entry.id, scaledVol, entry.loop ~= false
+    return trackKey, entry.id, scaledVol, entry.loop ~= false
 end
 
 -- Dirty-checked BGM sync: ONLY invokes nativeApi when trackId or active volume actually changes.
@@ -165,7 +165,7 @@ function Controller:_syncBgm()
     if not api then
         return
     end
-    local trackId, volume, loop = self:_resolveDesiredBgm()
+    local trackKey, trackId, volume, loop = self:_resolveDesiredBgm()
     if trackId == nil then
         if self._activeBgmTrackId ~= nil then
             if type(api.stopBgm) == "function" then
@@ -178,7 +178,7 @@ function Controller:_syncBgm()
     end
     if trackId ~= self._activeBgmTrackId or volume ~= self._activeBgmVolume then
         if type(api.playBgm) == "function" then
-            api.playBgm(trackId, { volume = volume, loop = loop })
+            api.playBgm(trackId, { cue = trackKey, volume = volume, loop = loop })
         end
         self._activeBgmTrackId = trackId
         self._activeBgmVolume = volume
@@ -280,7 +280,7 @@ function Controller:sync()
         self.lastRenderedScreen = screen
     else
         -- Page transition blocked waiting for confirmDestroy; keep dirty state so sync runs once ready.
-        self.session.dirtyMask = Session.bitOr(self.session.dirtyMask, dirtyMask)
+        self.session:restoreDirty(dirtyMask)
     end
 
     return true
@@ -321,17 +321,22 @@ function Controller:update(dt)
 end
 
 function Controller:destroy()
-    if self.destroyed then
+    if self.destroyed and self.resourceMgr:totalOwned() == 0 then
         return true
     end
     self.destroyed = true
     if self._activeBgmTrackId ~= nil and self.nativeApi and type(self.nativeApi.stopBgm) == "function" then
-        pcall(self.nativeApi.stopBgm)
+        local okStop, stopErr = pcall(self.nativeApi.stopBgm)
+        if not okStop then
+            self.lastError = "stop_bgm_on_destroy_failed:" .. tostring(stopErr)
+        end
         self._activeBgmTrackId = nil
         self._activeBgmVolume = nil
     end
     local released = self.resourceMgr:releaseAll()
-    self.projector:invalidateRoot(self.stageRoot)
+    if released then
+        self.projector:invalidateRoot(self.stageRoot)
+    end
     return released
 end
 

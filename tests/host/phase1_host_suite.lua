@@ -576,7 +576,10 @@ saveAdapter.failError = "disk_quota_exceeded"
 local sigBeforeSaveFail = #host.signals
 assert(ctrlSave:dispatch("openExit", {}))
 local okSaveFail, errSaveFail = ctrlSave:dispatch("confirmExit", {})
-check("save_on_failure_enters_error", sessSave.settlementState == "error" and sessSave.settlementError == "disk_quota_exceeded" and #host.signals == sigBeforeSaveFail,
+check("save_on_failure_enters_error",
+    okSaveFail == false and errSaveFail == "disk_quota_exceeded"
+        and sessSave.settlementState == "error" and sessSave.settlementError == "disk_quota_exceeded"
+        and #host.signals == sigBeforeSaveFail,
     "ok=" .. tostring(okSaveFail) .. " state=" .. tostring(sessSave.settlementState) .. " err=" .. tostring(errSaveFail))
 local okCancel, _ = ctrlSave:dispatch("cancelSettlement", {})
 check("save_on_failure_cancel_recovers", okCancel == true and sessSave.settlementState == "idle",

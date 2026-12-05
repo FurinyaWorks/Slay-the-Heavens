@@ -856,7 +856,11 @@ Events.register("back_to_basics", {
         elseif cid == "simplicity" then
             for _, c in ipairs(run.deck or {}) do
                 local id = c.cardId or c.id
-                if id == "strike" or id == "defend" or id == "strike_blue" or id == "defend_blue" or id == "strike_b" or id == "defend_b" then
+                local isBasic = (id == "strike" or id == "defend")
+-- @FEATURE_START:ineffaCharacter
+                isBasic = isBasic or id == "strike_blue" or id == "defend_blue" or id == "strike_b" or id == "defend_b"
+-- @FEATURE_END:ineffaCharacter
+                if isBasic then
                     Cards.upgrade(run.cardCatalog, c)
                 end
             end
@@ -1331,7 +1335,11 @@ Events.register("vampires", {
             local kept = {}
             for _, c in ipairs(run.deck or {}) do
                 local id = c.cardId or c.id
-                if id ~= "strike" and id ~= "strike_blue" and id ~= "strike_b" then
+                local isStrike = (id == "strike")
+-- @FEATURE_START:ineffaCharacter
+                isStrike = isStrike or id == "strike_blue" or id == "strike_b"
+-- @FEATURE_END:ineffaCharacter
+                if not isStrike then
                     kept[#kept + 1] = c
                 end
             end

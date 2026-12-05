@@ -14,18 +14,21 @@ local VmBattle = {}
 local MAX_HAND = 10
 local MAX_POTIONS = 3
 
+-- @FEATURE_START:ineffaCharacter
 local DEFECT_CARD_ART_ALIAS = {
     strike_b = "strike_blue",
     defend_b = "defend_blue",
     strike = "strike_blue",
     defend = "defend_blue",
 }
+-- @FEATURE_END:ineffaCharacter
 
 local function resolveCardArt(cardId, charId)
     local icons = DataArt and DataArt.cardIcons
     if not icons then
         return nil, 0
     end
+-- @FEATURE_START:ineffaCharacter
     local isIneffa = (charId == "ineffa" or charId == "defect")
     if isIneffa and icons.defect and icons.defect.cards then
         local aliased = DEFECT_CARD_ART_ALIAS[cardId] or cardId
@@ -34,12 +37,14 @@ local function resolveCardArt(cardId, charId)
             return "card_defect:" .. (icons.defect.cards[aliased] and aliased or cardId), entry.count or 0
         end
     end
+-- @FEATURE_END:ineffaCharacter
     if icons.traveler and icons.traveler.cards then
         local entry = icons.traveler.cards[cardId]
         if entry then
             return "card_traveler:" .. cardId, entry.count or 0
         end
     end
+-- @FEATURE_START:ineffaCharacter
     if icons.defect and icons.defect.cards then
         local aliased = DEFECT_CARD_ART_ALIAS[cardId] or cardId
         local entry = icons.defect.cards[aliased] or icons.defect.cards[cardId]
@@ -47,6 +52,7 @@ local function resolveCardArt(cardId, charId)
             return "card_defect:" .. (icons.defect.cards[aliased] and aliased or cardId), entry.count or 0
         end
     end
+-- @FEATURE_END:ineffaCharacter
     return nil, 0
 end
 

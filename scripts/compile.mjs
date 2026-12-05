@@ -1097,6 +1097,7 @@ export function compileReborn(options = {}) {
     ['ui_spec.lua', {
       layout: uiSpec.layout,
       templates: uiSpec.templates,
+      templatePrefabIds: uiSpec.templatePrefabIds,
       stats: uiSpec.stats,
     }],
   ];
@@ -1156,8 +1157,10 @@ export function compileReborn(options = {}) {
       S: uiSpec.stats.S,
       T: uiSpec.stats.T,
       D: uiSpec.stats.D,
+      estimatedCombatHudControls: uiSpec.stats.estimatedCombatHudControls,
       maxDirectChildren: uiSpec.stats.maxDirectChildren,
       templateCount: uiSpec.stats.templateCount,
+      templatePrefabIds: uiSpec.templatePrefabIds,
       byTemplate: uiSpec.stats.byTemplate,
       gameUiJsonBytes: Buffer.byteLength(layoutJson, 'utf8'),
       gameUiTemplatesJsonBytes: Buffer.byteLength(templatesJson, 'utf8'),

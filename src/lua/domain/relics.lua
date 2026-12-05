@@ -3,7 +3,9 @@
 -- structured as an extensible hook table for effortless Phase 2 expansion to all 160 relics.
 
 local Actor = require("domain.actor")
+-- @FEATURE_START:ineffaCharacter
 local Orbs = require("domain.orbs")
+-- @FEATURE_END:ineffaCharacter
 local Rng = require("domain.rng")
 
 local DataRelics = require("content.data_relics")
@@ -128,6 +130,7 @@ Relics.register("black_blood", {
     },
 })
 
+-- @FEATURE_START:ineffaCharacter
 Relics.register("cracked_core", {
     name = "破损核心",
     hooks = {
@@ -148,6 +151,7 @@ Relics.register("frozen_core", {
         end,
     },
 })
+-- @FEATURE_END:ineffaCharacter
 
 -- Battle-Start Stat & Block Relics
 Relics.register("vajra", {
@@ -290,6 +294,7 @@ Relics.register("fossilized_helix", {
     },
 })
 
+-- @FEATURE_START:ineffaCharacter
 -- Ineffa (Defect) Core Relics
 Relics.register("data_disk", {
     name = "数据磁盘",
@@ -348,6 +353,7 @@ Relics.register("emotion_chip", {
 })
 
 Relics.register("gold_plated_cables", { name = "镀金电缆", hooks = {} })
+-- @FEATURE_END:ineffaCharacter
 
 -- End-of-Turn & Turn-Cycle Relics
 Relics.register("orichalcum", {
@@ -755,6 +761,7 @@ Relics.register("mark_of_pain", {
 -- Phase 2 Full Act 1-3 Combat & Run Lifecycle Relics
 -- =========================================================================
 
+-- @FEATURE_START:ineffaCharacter
 -- Ineffa (Defect) additional relics
 Relics.register("symbiotic_virus", {
     name = "共生病毒",
@@ -773,6 +780,7 @@ Relics.register("nuclear_battery", {
         end,
     },
 })
+-- @FEATURE_END:ineffaCharacter
 
 -- Combat Start / Turn Start / End of Turn Relics
 Relics.register("clockwork_souvenir", {
@@ -1560,7 +1568,9 @@ end
 
 local LEGACY_SOURCE_TO_LOCAL = {
     ["Burning Blood"] = "burning_blood",
+-- @FEATURE_START:ineffaCharacter
     ["Cracked Core"] = "cracked_core",
+-- @FEATURE_END:ineffaCharacter
     ["Anchor"] = "anchor",
     ["Vajra"] = "vajra",
     ["Bag of Preparation"] = "bag_of_preparation",
@@ -1585,7 +1595,9 @@ local LEGACY_SOURCE_TO_LOCAL = {
 
 local LEGACY_LOCAL_TO_SOURCE = {
     burning_blood = "Burning Blood",
+-- @FEATURE_START:ineffaCharacter
     cracked_core = "Cracked Core",
+-- @FEATURE_END:ineffaCharacter
     anchor = "Anchor",
     vajra = "Vajra",
     bag_of_preparation = "Bag of Preparation",

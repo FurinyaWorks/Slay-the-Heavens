@@ -34,12 +34,27 @@ ResourceMgr.QUALITY_TIERS = {
 
 ResourceMgr.RETRY_INTERVAL = 0.25
 ResourceMgr.MAX_BATCH_CHILDREN = 60
+ResourceMgr.MAX_DESTROY_RETRIES = 40
 
 local SHAPE_TEMPLATES = {
     [1] = "ArtPrimitiveRect",
     [2] = "ArtPrimitiveCircle",
     [3] = "ArtPrimitiveTriangle",
 }
+
+local function isControlAlive(ctrl)
+    local t = type(ctrl)
+    if t ~= "table" and t ~= "userdata" then
+        return false
+    end
+    local ok, alive = pcall(function()
+        return ctrl.alive
+    end)
+    if not ok then
+        return true
+    end
+    return alive ~= false
+end
 
 local function sortedSlotIds(slots)
     local ids = {}
@@ -64,12 +79,14 @@ local function resolveArtAsset(artKey)
         return DataArt.lumine and DataArt.lumine.selection
     elseif artKey == "lumine_slot" then
         return DataArt.lumine and DataArt.lumine.slot
+-- @FEATURE_START:ineffaCharacter
     elseif artKey == "ineffa_battle" then
         return DataArt.ineffa and DataArt.ineffa.battle133
     elseif artKey == "ineffa_selection" then
         return DataArt.ineffa and DataArt.ineffa.selection
     elseif artKey == "ineffa_slot" then
         return DataArt.ineffa and DataArt.ineffa.slot
+-- @FEATURE_END:ineffaCharacter
     elseif artKey == "chapter_scene" or artKey:sub(1, 14) == "chapter_scene:" then
         local scene = DataArt.chapterBattleScene
         if not scene then
@@ -92,10 +109,12 @@ local function resolveArtAsset(artKey)
         local cardId = artKey:sub(15)
         return DataArt.cardIcons and DataArt.cardIcons.traveler and DataArt.cardIcons.traveler.cards
             and DataArt.cardIcons.traveler.cards[cardId]
+-- @FEATURE_START:ineffaCharacter
     elseif artKey:sub(1, 12) == "card_defect:" then
         local cardId = artKey:sub(13)
         return DataArt.cardIcons and DataArt.cardIcons.defect and DataArt.cardIcons.defect.cards
             and DataArt.cardIcons.defect.cards[cardId]
+-- @FEATURE_END:ineffaCharacter
     end
     return nil
 end
@@ -117,6 +136,9 @@ function ResourceMgr.new(nativeApi, projector)
         _pendingTransition = nil,
         _pendingQualitySwitch = nil,
         _retryCount = 0,
+        _lastError = nil,
+        _destroyErrors = {},
+        _orphanSeq = 0,
     }, ResourceMgr)
 end
 
@@ -125,7 +147,7 @@ function ResourceMgr:get(id)
     if not slot or slot.state ~= "live" then
         return nil
     end
-    if slot.control and slot.control.alive == false then
+    if not isControlAlive(slot.control) then
         return nil
     end
     return slot.control
@@ -145,6 +167,14 @@ end
 
 function ResourceMgr:retryCount()
     return self._retryCount
+end
+
+function ResourceMgr:lastError()
+    return self._lastError
+end
+
+function ResourceMgr:destroyErrors()
+    return self._destroyErrors
 end
 
 function ResourceMgr:setQualityCardSpecs(specs)
@@ -198,8 +228,7 @@ function ResourceMgr:mount(spec)
         if existing.state == "live"
             and existing.templateId == spec.templateId
             and existing.parent == spec.parent
-            and existing.control
-            and existing.control.alive ~= false
+            and isControlAlive(existing.control)
         then
             existing.meta = spec.meta or existing.meta
             return existing.control, nil
@@ -260,7 +289,12 @@ function ResourceMgr:_instantiateArtTree(artKey, parent)
     end
 
     local function failCleanup(err)
-        pcall(api.destroy, rootGroup)
+        local okDestroy, resOrErr = pcall(api.destroy, rootGroup)
+        local destroyed = okDestroy and resOrErr ~= false and not isControlAlive(rootGroup)
+        if not destroyed then
+            local errMsg = (not okDestroy) and tostring(resOrErr) or "partial_art_destroy_deferred"
+            self:_enqueueOrphanRetire(rootGroup, "art_orphan_" .. tostring(artKey), errMsg)
+        end
         return nil, tostring(err)
     end
 
@@ -347,8 +381,7 @@ function ResourceMgr:mountArt(spec)
         if existing.state == "live"
             and existing.artKey == spec.artKey
             and existing.parent == spec.parent
-            and existing.control
-            and existing.control.alive ~= false
+            and isControlAlive(existing.control)
         then
             return existing.control, nil
         end
@@ -384,19 +417,69 @@ function ResourceMgr:mountArt(spec)
     return rootGroup, nil
 end
 
+function ResourceMgr:_enqueueOrphanRetire(ctrl, label, initialErr)
+    if not ctrl or not isControlAlive(ctrl) then
+        return
+    end
+    self._orphanSeq = self._orphanSeq + 1
+    local id = "__orphan_" .. tostring(self._orphanSeq) .. "_" .. tostring(label or "ctrl")
+    local slot = {
+        id = id,
+        scope = "page",
+        pageId = nil,
+        group = "__orphans",
+        confirmDestroy = true,
+        templateId = "ArtGroup60",
+        parent = nil,
+        control = ctrl,
+        state = "retiring",
+        retryElapsed = 0,
+        retryAttempts = 0,
+        lastDestroyError = initialErr,
+        duration = nil,
+        elapsed = 0,
+        meta = { orphan = true },
+    }
+    self._slots[id] = slot
+    self._retiring[id] = slot
+    self._retiringCount = self._retiringCount + 1
+    if initialErr then
+        self._lastError = initialErr
+        self._destroyErrors[#self._destroyErrors + 1] = {
+            id = id,
+            error = initialErr,
+            attempt = 0,
+        }
+    end
+end
+
 function ResourceMgr:_attemptDestroySlot(slot)
     local ctrl = slot.control
-    if not ctrl or ctrl.alive == false then
-        return true
+    if not ctrl or not isControlAlive(ctrl) then
+        return true, nil
     end
-    local ok = pcall(self.nativeApi.destroy, ctrl)
+    local ok, resOrErr = pcall(self.nativeApi.destroy, ctrl)
     if not ok then
-        return false
+        local errMsg = tostring(resOrErr)
+        slot.lastDestroyError = errMsg
+        self._lastError = errMsg
+        self._destroyErrors[#self._destroyErrors + 1] = {
+            id = slot.id,
+            error = errMsg,
+            attempt = (slot.retryAttempts or 0) + 1,
+        }
+        return false, errMsg
+    end
+    if resOrErr == false then
+        return false, "destroy_deferred"
     end
     if slot.confirmDestroy then
-        return ctrl.alive == false
+        if not isControlAlive(ctrl) then
+            return true, nil
+        end
+        return false, "destroy_unconfirmed"
     end
-    return true
+    return true, nil
 end
 
 function ResourceMgr:_finalizeDestroyedSlot(slot)
@@ -672,9 +755,16 @@ function ResourceMgr:switchQualityTier(newTier, cardSpecs)
 
     local ok, err = self:_mountCardBatch(newTier, cardSpecs)
     if not ok then
-        self:_mountCardBatch(prevTier, prevSpecs)
+        local rbOk, rbErr = self:_mountCardBatch(prevTier, prevSpecs)
         self._activeQualityTier = prevTier
-        return false, "quality_switch_failed_rolled_back:" .. tostring(err)
+        if not rbOk then
+            local combined = "quality_switch_failed_and_rollback_failed:" .. tostring(err) .. ";rollback=" .. tostring(rbErr)
+            self._lastError = combined
+            return false, combined
+        end
+        local msg = "quality_switch_failed_rolled_back:" .. tostring(err)
+        self._lastError = msg
+        return false, msg
     end
 
     self._activeQualityTier = newTier
@@ -689,7 +779,7 @@ function ResourceMgr:update(dt)
     local step = type(dt) == "number" and dt > 0 and dt or 0
     local changed = false
 
-    -- 1. Retry deferred confirmDestroy every 0.25s.
+    -- 1. Retry deferred confirmDestroy every 0.25s with bounded retry diagnostics.
     if self._retiringCount > 0 then
         local retiringIds = sortedSlotIds(self._retiring)
         for i = 1, #retiringIds do
@@ -699,8 +789,24 @@ function ResourceMgr:update(dt)
                 if slot.retryElapsed >= ResourceMgr.RETRY_INTERVAL then
                     slot.retryElapsed = slot.retryElapsed - ResourceMgr.RETRY_INTERVAL
                     self._retryCount = self._retryCount + 1
-                    if self:_attemptDestroySlot(slot) then
+                    slot.retryAttempts = (slot.retryAttempts or 0) + 1
+                    local destroyed, destroyErr = self:_attemptDestroySlot(slot)
+                    if destroyed then
                         self:_finalizeDestroyedSlot(slot)
+                        changed = true
+                    elseif slot.retryAttempts >= ResourceMgr.MAX_DESTROY_RETRIES then
+                        local errMsg = "destroy_retry_exhausted:" .. tostring(slot.id)
+                            .. (destroyErr and (":" .. tostring(destroyErr)) or "")
+                        slot.lastDestroyError = errMsg
+                        self._lastError = errMsg
+                        self._destroyErrors[#self._destroyErrors + 1] = {
+                            id = slot.id,
+                            error = errMsg,
+                            attempt = slot.retryAttempts,
+                        }
+                        self._retiring[slot.id] = nil
+                        self._retiringCount = math.max(0, self._retiringCount - 1)
+                        slot.state = "destroy_failed"
                         changed = true
                     end
                 end
@@ -714,6 +820,7 @@ function ResourceMgr:update(dt)
         local ok, err = self:_completePageTransition(transition)
         changed = true
         if not ok then
+            self._lastError = "page_transition_mount_failed:" .. tostring(err)
             error("page transition mount failed: " .. tostring(err), 0)
         end
     end
@@ -727,9 +834,13 @@ function ResourceMgr:update(dt)
             self._activeQualityTier = sw.newTier
             self._qualityCardSpecs = sw.cardSpecs
         else
-            self:_mountCardBatch(sw.prevTier, sw.prevSpecs)
+            local rbOk, rbErr = self:_mountCardBatch(sw.prevTier, sw.prevSpecs)
             self._activeQualityTier = sw.prevTier
-            error("deferred quality switch failed and rolled back: " .. tostring(err), 0)
+            local msg = rbOk
+                and ("deferred_quality_switch_failed_rolled_back:" .. tostring(err))
+                or ("deferred_quality_switch_failed_and_rollback_failed:" .. tostring(err) .. ";rollback=" .. tostring(rbErr))
+            self._lastError = msg
+            error(msg, 0)
         end
         changed = true
     end
@@ -759,7 +870,17 @@ function ResourceMgr:releaseAll()
     local ids = sortedSlotIds(self._slots)
     local allDone = true
     for i = 1, #ids do
-        if not self:retire(ids[i]) then
+        local id = ids[i]
+        local slot = self._slots[id]
+        if slot and slot.state == "retiring" then
+            self._retryCount = self._retryCount + 1
+            slot.retryAttempts = (slot.retryAttempts or 0) + 1
+            if self:_attemptDestroySlot(slot) then
+                self:_finalizeDestroyedSlot(slot)
+            else
+                allDone = false
+            end
+        elseif not self:retire(id) then
             allDone = false
         end
     end

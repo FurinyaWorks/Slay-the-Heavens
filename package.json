@@ -19,7 +19,7 @@
     "test:build": "node --test tests/build.test.mjs",
     "test:domain": "node tests/domain/run-domain-suite.mjs",
     "test:replays": "node tests/replays/verify-phase1.mjs && node tests/replays/verify-phase2.mjs",
-    "test:host": "node tests/host/run-phase1-gate.mjs && node tests/host/run-full-host-gate.mjs",
+    "test:host": "node tests/host/test-projector-userdata.mjs && node tests/host/run-phase1-gate.mjs && node tests/host/run-full-host-gate.mjs",
     "test:related": "node --test tests/build.test.mjs && npm run test:domain && npm run test:replays",
     "test": "npm run check:guidance && npm run test:build && npm run check:dag && npm run check:dag:dual && npm run test:domain && npm run test:replays && npm run test:host"
   },

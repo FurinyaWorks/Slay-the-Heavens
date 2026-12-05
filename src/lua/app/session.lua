@@ -36,7 +36,7 @@ local function artCount(tbl, fallback)
     return (type(tbl) == "table" and type(tbl.count) == "number") and tbl.count or fallback
 end
 
--- Supported characters only: Geo Traveler (default) + flag-gated Ineffa.
+-- Supported characters only: Geo Traveler (default) + flag-gated secondary hero.
 Session.CHARACTERS = {
     geo_traveler = {
         id = "geo_traveler",
@@ -53,6 +53,7 @@ Session.CHARACTERS = {
         slotPrimitives = artCount(DataArt and DataArt.lumine and DataArt.lumine.slot, 457),
         battlePrimitives = artCount(DataArt and DataArt.lumine and DataArt.lumine.battle133, 464),
     },
+-- @FEATURE_START:ineffaCharacter
     ineffa = {
         id = "ineffa",
         domainId = "defect",
@@ -68,19 +69,24 @@ Session.CHARACTERS = {
         slotPrimitives = artCount(DataArt and DataArt.ineffa and DataArt.ineffa.slot, 84),
         battlePrimitives = artCount(DataArt and DataArt.ineffa and DataArt.ineffa.battle133, 499),
     },
+-- @FEATURE_END:ineffaCharacter
 }
 
 function Session.toDomainCharacter(characterId)
+-- @FEATURE_START:ineffaCharacter
     if characterId == "ineffa" or characterId == "defect" then
         return "defect"
     end
+-- @FEATURE_END:ineffaCharacter
     return "ironclad"
 end
 
 function Session.fromDomainCharacter(domainCharId)
+-- @FEATURE_START:ineffaCharacter
     if domainCharId == "defect" or domainCharId == "ineffa" then
         return "ineffa"
     end
+-- @FEATURE_END:ineffaCharacter
     return "geo_traveler"
 end
 
@@ -167,13 +173,15 @@ function Session.new(opts)
     local compiledFeatures = (DataRules and DataRules.features) or {}
     local compiledIneffa = compiledFeatures.ineffaCharacter == true
     local compiledSave = compiledFeatures.saveEnabled == true
-    local ineffaEnabled
+    local ineffaEnabled = false
+-- @FEATURE_START:ineffaCharacter
     if rawFlags.ineffaCharacter ~= nil then
         -- Never allow enabling Ineffa when compiled content excluded her assets.
         ineffaEnabled = (rawFlags.ineffaCharacter == true) and (DataArt == nil or DataArt.ineffa ~= nil)
     else
         ineffaEnabled = compiledIneffa and (DataArt == nil or DataArt.ineffa ~= nil)
     end
+-- @FEATURE_END:ineffaCharacter
     local saveEnabled
     if rawFlags.saveEnabled ~= nil then
         saveEnabled = rawFlags.saveEnabled == true
@@ -198,9 +206,11 @@ function Session.new(opts)
     if not Session.CHARACTERS[selectedCharacter] then
         error("unsupported characterId: " .. tostring(opts.characterId))
     end
+-- @FEATURE_START:ineffaCharacter
     if selectedCharacter == "ineffa" and not flags.ineffaCharacter then
         selectedCharacter = "geo_traveler"
     end
+-- @FEATURE_END:ineffaCharacter
 
     local self = setmetatable({
         screen = "menu",
@@ -302,6 +312,23 @@ function Session:consumeDirty()
     local mask = self.dirtyMask
     self.dirtyMask = DIRTY.NONE
     return v, mask
+end
+
+function Session:restoreDirty(mask)
+    if mask == nil or mask == DIRTY.NONE then
+        self.dirtyMask = DIRTY.NONE
+        return self.dirtyMask
+    end
+    self.dirtyMask = bitOr(self.dirtyMask, mask)
+    return self.dirtyMask
+end
+
+function Session:setQualityTierRaw(tier)
+    if not Session.QUALITY_TIERS[tier] then
+        return false, "invalid_quality_tier"
+    end
+    self.qualityTier = tier
+    return true, nil
 end
 
 function Session:setScreen(nextScreen, dirtyBits)
@@ -765,7 +792,16 @@ function Session:requestSettle(victory, opts)
             self:markDirty(bitOr(DIRTY.MENU, DIRTY.OVERLAY))
             return false, self.settlementError
         end
-        return true, "saving"
+        if self.settlementState == "error" then
+            return false, self.settlementError
+        end
+        if self.settlementState == "settled" then
+            return true, "settled"
+        end
+        if self.settlementState == "saving" then
+            return true, "saving"
+        end
+        return true, self.settlementState
     end
 
     return self:_dispatchSettle(isVictory)
@@ -807,7 +843,16 @@ function Session:requestExitPersistence()
             self:markDirty(DIRTY.OVERLAY)
             return false, self.settlementError
         end
-        return true, "saving"
+        if self.settlementState == "error" then
+            return false, self.settlementError
+        end
+        if self.settlementState == "settled" then
+            return true, "settled"
+        end
+        if self.settlementState == "saving" then
+            return true, "saving"
+        end
+        return true, nil
     end
 
     self:_completeExitToMenu()

@@ -236,20 +236,28 @@ function detectCycles(modules, edges) {
   return cycles;
 }
 
+const LUA_STDLIB = new Set([
+  'string', 'table', 'math', 'utf8', 'io', 'os', 'debug', 'coroutine', 'package', 'bit32',
+]);
+
 export function checkDag({
   srcDir = resolve(ROOT, 'src/lua'),
   contentDir = resolve(ROOT, 'build/reborn/lua/content'),
 } = {}) {
   const modules = [];
   const errors = [];
+  const seenFiles = new Set();
 
   const sources = [
     { dir: srcDir, defaultLayer: null, prefix: '' },
-    { dir: contentDir, defaultLayer: 'content', prefix: 'content' },
+    ...(contentDir ? [{ dir: contentDir, defaultLayer: 'content', prefix: 'content' }] : []),
   ];
 
   for (const { dir, defaultLayer, prefix } of sources) {
     for (const file of walkLua(dir)) {
+      const absFile = resolve(file);
+      if (seenFiles.has(absFile)) continue;
+      seenFiles.add(absFile);
       const rel = relative(dir, file);
       const layer = inferLayer(rel, defaultLayer);
       const id = moduleIdFromRel(rel, prefix);
@@ -286,6 +294,9 @@ export function checkDag({
     for (const req of mod.requires) {
       const targetMod = resolveTarget(req.target);
       if (!targetMod) {
+        if (LUA_STDLIB.has(req.target)) {
+          continue;
+        }
         // Check if raw target names a higher layer even if unresolved
         const firstSeg = req.target.replace(/^reborn[./](lua[./])?/, '').split(/[./]/)[0];
         if (Object.prototype.hasOwnProperty.call(LAYER_RANK, firstSeg)) {
@@ -296,6 +307,7 @@ export function checkDag({
             );
           }
         }
+        errors.push(`${mod.label}:${req.line}: unresolved require('${req.target}')`);
         continue;
       }
 

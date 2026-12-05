@@ -918,6 +918,16 @@ ctrlSave:sync()
 check("save_on_ack_triggers_settle", sessSave.settlementState == "settled" and #host.signals == sigBeforeSave + 1 and host.signals[#host.signals] == "ABYSS_LOSE",
     "state=" .. tostring(sessSave.settlementState))
 
+local bgmSignalSet = {}
+for i = 1, #host.bgmSignals do
+    bgmSignalSet[host.bgmSignals[i]] = true
+end
+check("bgm_server_signals_emitted",
+    bgmSignalSet.ABYSS_BGM_MAP and bgmSignalSet.ABYSS_BGM_BATTLE and bgmSignalSet.ABYSS_BGM_ELITE
+        and bgmSignalSet.ABYSS_BGM_BOSS and bgmSignalSet.ABYSS_BGM_VICTORY
+        and bgmSignalSet.ABYSS_BGM_DEFEAT and bgmSignalSet.ABYSS_BGM_STOP,
+    "bgmSignals=" .. tostring(#host.bgmSignals))
+
 assert(ctrlSave:dispatch("returnToMenu", {}))
 assert(ctrlSave:dispatch("startRun", { characterId = activeCharId, seed = "8" }))
 assert(ctrlSave:dispatch("startBattle", { encounterId = "jaw_solo", act = 1 }))
@@ -926,7 +936,10 @@ saveAdapter.failError = "disk_quota_exceeded"
 local sigBeforeSaveFail = #host.signals
 assert(ctrlSave:dispatch("openExit", {}))
 local okSaveFail, errSaveFail = ctrlSave:dispatch("confirmExit", {})
-check("save_on_failure_enters_error", sessSave.settlementState == "error" and sessSave.settlementError == "disk_quota_exceeded" and #host.signals == sigBeforeSaveFail,
+check("save_on_failure_enters_error",
+    okSaveFail == false and errSaveFail == "disk_quota_exceeded"
+        and sessSave.settlementState == "error" and sessSave.settlementError == "disk_quota_exceeded"
+        and #host.signals == sigBeforeSaveFail,
     "ok=" .. tostring(okSaveFail) .. " state=" .. tostring(sessSave.settlementState) .. " err=" .. tostring(errSaveFail))
 local okCancel = ctrlSave:dispatch("cancelSettlement", {})
 check("save_on_failure_cancel_recovers", okCancel == true and sessSave.settlementState == "idle",

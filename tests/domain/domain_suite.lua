@@ -33,8 +33,8 @@ end
 local isDual = DataRules.features and DataRules.features.ineffaCharacter == true
 print("=== Phase 2 Domain Suite (ineffaCharacter=" .. tostring(isDual) .. ") ===")
 
--- 1. ALL 42 refined-art enemies + 17 Act 3 enemies = 59 enemies
-local ALL_59_ENEMIES = {
+-- 1. ALL 60 Act 1-3 enemies (25 Act 1 + 17 Act 2 + 18 Act 3 = 60/60 canonical DataEnemies.byId)
+local ALL_60_ENEMIES = {
     -- Act 1 (25)
     "acid_slime_s", "acid_slime_m", "acid_slime_l", "spike_slime_s", "spike_slime_m", "spike_slime_l",
     "red_louse", "green_louse", "raven_adept", "looter", "blue_guard", "red_guard",
@@ -44,14 +44,15 @@ local ALL_59_ENEMIES = {
     "mugger", "taskmaster", "spheric_guardian", "centurion", "mystic", "chosen", "book_of_stabbing",
     "snake_plant", "shelled_parasite", "byrd", "snecko", "torch_head", "collector", "automaton",
     "bronze_orb", "champ", "gremlin_leader",
-    -- Act 3 (17 -> 59 total)
+    -- Act 3 (18 -> 60 total)
     "darkling", "orb_walker", "exploder", "repulsor", "spiker", "spire_growth", "transient",
-    "maw", "writhing_mass", "giant_head", "nemesis", "reptomancer", "dagger", "awakened_one",
-    "time_eater", "donu", "deca",
+    "maw", "writhing_mass", "giant_head", "nemesis", "reptomancer", "snake_dagger", "jaw_worm_hard",
+    "awakened_one", "time_eater", "donu", "deca",
 }
 
 local enemiesTested = 0
-for _, eid in ipairs(ALL_59_ENEMIES) do
+local testedEnemySet = {}
+for _, eid in ipairs(ALL_60_ENEMIES) do
     local def = EnemyAI.resolveDef(DataEnemies, eid, 0)
     check("enemy_def_" .. eid, def ~= nil and def.intents and #def.intents > 0, "missing intents")
     local run = Run.new({ seed = 101, character = "ironclad" })
@@ -64,9 +65,17 @@ for _, eid in ipairs(ALL_59_ENEMIES) do
             c:endTurn()
         end
     end
+    testedEnemySet[eid] = true
     enemiesTested = enemiesTested + 1
 end
-check("all_59_enemies_tested", enemiesTested == 59, enemiesTested)
+local uncoveredEnemies = {}
+for eid in pairs(DataEnemies.byId) do
+    if not testedEnemySet[eid] then
+        uncoveredEnemies[#uncoveredEnemies + 1] = eid
+    end
+end
+check("all_60_enemies_tested", enemiesTested == 60 and #uncoveredEnemies == 0,
+    "tested=" .. tostring(enemiesTested) .. " uncovered=" .. table.concat(uncoveredEnemies, ","))
 
 -- Specific Act 2 & Act 3 mechanics checks
 do

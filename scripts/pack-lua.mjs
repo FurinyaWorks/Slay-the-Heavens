@@ -192,10 +192,61 @@ function compactPureLiteralReturn(root) {
   return `${constHeader}${factoryHeader}return ${emit(root)}\n`;
 }
 
-export function packLuaSource(source, { isDataModule = false } = {}) {
-  const latin = toLatin1(source);
+export function preprocessFeatureBlocks(source, features = {}, label = '<lua>') {
+  const lines = source.split(/\r?\n/);
+  const out = [];
+  const stack = [];
+  const START_RE = /^\s*--\s*@FEATURE_START:([A-Za-z0-9_]+)\s*$/;
+  const ELSE_RE = /^\s*--\s*@FEATURE_ELSE:([A-Za-z0-9_]+)\s*$/;
+  const END_RE = /^\s*--\s*@FEATURE_END:([A-Za-z0-9_]+)\s*$/;
+
+  const isActive = () => stack.every(frame => frame.emit);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const startMatch = START_RE.exec(line);
+    if (startMatch) {
+      const flag = startMatch[1];
+      const enabled = features[flag] === true;
+      stack.push({ flag, enabled, inElse: false, emit: enabled, line: i + 1 });
+      continue;
+    }
+    const elseMatch = ELSE_RE.exec(line);
+    if (elseMatch) {
+      const flag = elseMatch[1];
+      const top = stack[stack.length - 1];
+      if (!top || top.flag !== flag || top.inElse) {
+        throw new Error(`${label}:${i + 1}: mismatched @FEATURE_ELSE:${flag}`);
+      }
+      top.inElse = true;
+      top.emit = !top.enabled;
+      continue;
+    }
+    const endMatch = END_RE.exec(line);
+    if (endMatch) {
+      const flag = endMatch[1];
+      const top = stack.pop();
+      if (!top || top.flag !== flag) {
+        throw new Error(`${label}:${i + 1}: mismatched @FEATURE_END:${flag}`);
+      }
+      continue;
+    }
+    if (isActive()) {
+      out.push(line);
+    }
+  }
+  if (stack.length > 0) {
+    const unclosed = stack[stack.length - 1];
+    throw new Error(`${label}:${unclosed.line}: unclosed @FEATURE_START:${unclosed.flag}`);
+  }
+  return out.join('\n') + (source.endsWith('\n') ? '\n' : '');
+}
+
+export function packLuaSource(source, { isDataModule = false, features = null, label = '<lua>' } = {}) {
+  const effectiveSource = features ? preprocessFeatureBlocks(source, features, label) : source;
+  const latin = toLatin1(effectiveSource);
   const ast = luaparse.parse(latin, PARSE_OPTS);
-  let best = minifyLuaCode(source, { compactDecimals: isDataModule });
+  let best = minifyLuaCode(effectiveSource, { compactDecimals: isDataModule });
 
   if (
     isDataModule
@@ -211,8 +262,8 @@ export function packLuaSource(source, { isDataModule = false } = {}) {
     }
   }
 
-  if (Buffer.byteLength(best, 'utf8') > Buffer.byteLength(source, 'utf8')) {
-    return source;
+  if (Buffer.byteLength(best, 'utf8') > Buffer.byteLength(effectiveSource, 'utf8')) {
+    return effectiveSource;
   }
   return best;
 }
@@ -230,9 +281,10 @@ function walkLua(dir, acc = []) {
   return acc.sort();
 }
 
-function isExcludedRuntimeFile(relPath) {
+function isExcludedRuntimeFile(relPath, { ineffaCharacter = false } = {}) {
   const norm = relPath.replace(/\\/g, '/');
   if (norm === 'platform/mock_host.lua' || norm.endsWith('/mock_host.lua')) return true;
+  if (!ineffaCharacter && (norm === 'domain/orbs.lua' || norm.endsWith('/orbs.lua'))) return true;
   if (/(^|\/)(test_.*|.*_test)\.lua$/.test(norm)) return true;
   return false;
 }
@@ -241,14 +293,16 @@ export function packRebornLua({
   srcDir = resolve(ROOT, 'src/lua'),
   contentDir = resolve(ROOT, 'build/reborn/lua/content'),
   outDir = resolve(ROOT, 'build/reborn/packed'),
+  ineffaCharacter = false,
 } = {}) {
   const t0 = performance.now();
   mkdirSync(outDir, { recursive: true });
 
+  const features = { ineffaCharacter: ineffaCharacter === true };
   const entries = [];
   for (const file of walkLua(srcDir)) {
     const rel = relative(srcDir, file).replace(/\\/g, '/');
-    if (isExcludedRuntimeFile(rel)) continue;
+    if (isExcludedRuntimeFile(rel, features)) continue;
     entries.push({ file, outRel: rel, isDataModule: rel.startsWith('content/') });
   }
   for (const file of walkLua(contentDir)) {
@@ -262,7 +316,11 @@ export function packRebornLua({
 
   for (const item of entries) {
     const raw = readFileSync(item.file, 'utf8');
-    const packed = packLuaSource(raw, { isDataModule: item.isDataModule });
+    const packed = packLuaSource(raw, {
+      isDataModule: item.isDataModule,
+      features: item.isDataModule ? null : features,
+      label: item.outRel,
+    });
     const rawLen = Buffer.byteLength(raw, 'utf8');
     const packedLen = Buffer.byteLength(packed, 'utf8');
     rawBytes += rawLen;
@@ -282,10 +340,15 @@ export function packRebornLua({
   }
 
   const wallTimeMs = Math.round((performance.now() - t0) * 100) / 100;
+  const excludedPatterns = features.ineffaCharacter
+    ? ['platform/mock_host.lua']
+    : ['platform/mock_host.lua', 'domain/orbs.lua'];
   const report = {
     schemaVersion: 1,
+    ineffaCharacter: features.ineffaCharacter,
     moduleCount: modules.length,
-    excludedPattern: 'platform/mock_host.lua',
+    excludedPattern: excludedPatterns.join(', '),
+    excludedPatterns,
     rawBytes,
     packedBytes,
     savedBytes: rawBytes - packedBytes,
@@ -298,12 +361,20 @@ export function packRebornLua({
   return report;
 }
 
+function parseBool(value, flag) {
+  if (value === 'true' || value === '1') return true;
+  if (value === 'false' || value === '0') return false;
+  throw new Error(`Invalid boolean for ${flag}: ${value}`);
+}
+
 function parseCliArgs(argv = process.argv.slice(2)) {
   const opts = {};
   for (const arg of argv) {
     if (arg.startsWith('--src=')) opts.srcDir = resolve(ROOT, arg.slice('--src='.length));
     else if (arg.startsWith('--content=')) opts.contentDir = resolve(ROOT, arg.slice('--content='.length));
     else if (arg.startsWith('--out=')) opts.outDir = resolve(ROOT, arg.slice('--out='.length));
+    else if (arg.startsWith('--feature=ineffa-character=')) opts.ineffaCharacter = parseBool(arg.split('=')[2], arg);
+    else if (arg.startsWith('--ineffa-character=')) opts.ineffaCharacter = parseBool(arg.split('=')[1], arg);
     else throw new Error(`Unknown CLI flag: ${arg}`);
   }
   return opts;
@@ -315,7 +386,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const report = packRebornLua(opts);
     console.log(
       `[reborn:pack-lua] OK in ${report.wallTimeMs}ms | ` +
-      `modules=${report.moduleCount} | ` +
+      `ineffa=${report.ineffaCharacter} | modules=${report.moduleCount} | ` +
       `raw=${report.rawBytes} B (${(report.rawBytes / 1024).toFixed(1)} KB) -> ` +
       `packed=${report.packedBytes} B (${(report.packedBytes / 1024).toFixed(1)} KB) | ` +
       `saved=${report.savingsPct}%`,

@@ -95,6 +95,14 @@ function MockHost.new(opts)
         "MockHost.new requires compiled content.ui_spec")
     local layout = assert(rawSpec.layout, "uiSpec.layout is required")
     local templatesByName = indexTemplates(rawSpec.templates)
+    local templatesByPrefabId = {}
+    if type(rawSpec.templatePrefabIds) == "table" then
+        for name, pid in pairs(rawSpec.templatePrefabIds) do
+            if templatesByName[name] then
+                templatesByPrefabId[pid] = templatesByName[name]
+            end
+        end
+    end
     local templateCount = (rawSpec.stats and rawSpec.stats.T) or computeTemplateControls(templatesByName)
 
     local self = setmetatable({
@@ -104,6 +112,8 @@ function MockHost.new(opts)
         uiSpec = {
             layout = layout,
             templates = templatesByName,
+            templatesByPrefabId = templatesByPrefabId,
+            templatePrefabIds = rawSpec.templatePrefabIds or {},
             stats = rawSpec.stats,
         },
 
@@ -159,6 +169,8 @@ function MockHost.new(opts)
         _settleFailMsg = "injected_settle_failure",
 
         signals = {},
+        bgmSignals = {},
+        allSignals = {},
         audioLog = {},
         currentBgm = nil,
         bgmLog = {},
@@ -524,8 +536,8 @@ function MockHost:_buildEnv()
                 host._instantiateFailRemaining = host._instantiateFailRemaining - 1
                 error(host._instantiateFailMsg, 0)
             end
-            local spec = assert(host.uiSpec.templates[templateId],
-                "unknown templateId: " .. tostring(templateId))
+            local spec = host.uiSpec.templatesByPrefabId[templateId] or host.uiSpec.templates[templateId]
+            assert(spec, "unknown templateId/prefabId: " .. tostring(templateId))
             assert(parent ~= nil, "InstantiateClientUIControl requires parent")
             local box = host:_instantiateSpec(spec, parent, false)
             local pf = rawget(parent, "_fields")
@@ -567,13 +579,37 @@ function MockHost:_buildEnv()
         ServerSignal = function(signalName)
             counts.nativeCalls = counts.nativeCalls + 1
             counts.methods.ServerSignal = (counts.methods.ServerSignal or 0) + 1
+            local bgmTrackBySignal = {
+                ABYSS_BGM_MAP = 10040,
+                ABYSS_BGM_BATTLE = 10044,
+                ABYSS_BGM_ELITE = 10071,
+                ABYSS_BGM_BOSS = 10140,
+                ABYSS_BGM_VICTORY = 10152,
+                ABYSS_BGM_DEFEAT = 10179,
+            }
             return {
                 SendSignal = function()
-                    if host._settleFailRemaining > 0 then
+                    local isSettle = signalName == "ABYSS_WIN" or signalName == "ABYSS_LOSE"
+                    if isSettle and host._settleFailRemaining > 0 then
                         host._settleFailRemaining = host._settleFailRemaining - 1
                         error(host._settleFailMsg, 0)
                     end
-                    host.signals[#host.signals + 1] = signalName
+                    host.allSignals[#host.allSignals + 1] = signalName
+                    if type(signalName) == "string" and signalName:sub(1, 10) == "ABYSS_BGM_" then
+                        host.bgmSignals[#host.bgmSignals + 1] = signalName
+                        if signalName == "ABYSS_BGM_STOP" then
+                            host.currentBgm = nil
+                        else
+                            local trackId = bgmTrackBySignal[signalName]
+                            host.currentBgm = trackId or signalName
+                            host.bgmLog[#host.bgmLog + 1] = {
+                                signal = signalName,
+                                trackId = trackId,
+                            }
+                        end
+                    else
+                        host.signals[#host.signals + 1] = signalName
+                    end
                     return true
                 end,
             }
@@ -582,33 +618,8 @@ function MockHost:_buildEnv()
             counts.nativeCalls = counts.nativeCalls + 1
             counts.methods.PlayAudio2D = (counts.methods.PlayAudio2D or 0) + 1
             host.audioLog[#host.audioLog + 1] = audioId
+            host.sfxLog[#host.sfxLog + 1] = { sfxId = audioId }
             return #host.audioLog
-        end,
-        PlayBgm = function(trackId, opts)
-            counts.nativeCalls = counts.nativeCalls + 1
-            counts.methods.PlayBgm = (counts.methods.PlayBgm or 0) + 1
-            host.currentBgm = trackId
-            host.bgmLog[#host.bgmLog + 1] = {
-                trackId = trackId,
-                volume = type(opts) == "table" and opts.volume or nil,
-                loop = type(opts) == "table" and opts.loop or nil,
-            }
-            return #host.bgmLog
-        end,
-        StopBgm = function()
-            counts.nativeCalls = counts.nativeCalls + 1
-            counts.methods.StopBgm = (counts.methods.StopBgm or 0) + 1
-            host.currentBgm = nil
-            return true
-        end,
-        PlaySfx = function(sfxId, opts)
-            counts.nativeCalls = counts.nativeCalls + 1
-            counts.methods.PlaySfx = (counts.methods.PlaySfx or 0) + 1
-            host.sfxLog[#host.sfxLog + 1] = {
-                sfxId = sfxId,
-                volume = type(opts) == "table" and opts.volume or nil,
-            }
-            return #host.sfxLog
         end,
     }
 

@@ -25,7 +25,9 @@ Actor.STATUS_DEFS = {
     no_block = { id = "no_block", kind = "debuff", stack = "duration", decay = "round_end_minus_1", debuff = true },
     no_draw = { id = "no_draw", kind = "debuff", stack = "none", decay = "turn_end_clear", debuff = true },
     bias = { id = "bias", kind = "debuff", stack = "intensity", decay = "none", debuff = true },
+-- @FEATURE_START:ineffaCharacter
     lock_on = { id = "lock_on", kind = "debuff", stack = "duration", decay = "round_end_minus_1", debuff = true },
+-- @FEATURE_END:ineffaCharacter
     hex = { id = "hex", kind = "debuff", stack = "intensity", decay = "none", debuff = true },
     confusion = { id = "confusion", kind = "debuff", stack = "none", decay = "none", debuff = true },
     constricted = { id = "constricted", kind = "debuff", stack = "intensity", decay = "none", debuff = true },
@@ -91,6 +93,7 @@ Actor.STATUS_DEFS = {
     double_tap = { id = "double_tap", kind = "buff", stack = "intensity", decay = "turn_end_clear" },
     juggernaut = { id = "juggernaut", kind = "buff", stack = "intensity", decay = "none" },
 
+-- @FEATURE_START:ineffaCharacter
     -- Ineffa (Defect) powers
     electrodynamics = { id = "electrodynamics", kind = "buff", stack = "none", decay = "none" },
     static_discharge = { id = "static_discharge", kind = "buff", stack = "intensity", decay = "none" },
@@ -106,6 +109,7 @@ Actor.STATUS_DEFS = {
     repair = { id = "repair", kind = "buff", stack = "intensity", decay = "none" },
     energized_blue = { id = "energized_blue", kind = "buff", stack = "intensity", decay = "none" },
     rebound = { id = "rebound", kind = "buff", stack = "duration", decay = "turn_end_clear" },
+-- @FEATURE_END:ineffaCharacter
     magnetism = { id = "magnetism", kind = "buff", stack = "intensity", decay = "none" },
     mayhem = { id = "mayhem", kind = "buff", stack = "intensity", decay = "none" },
     panache = { id = "panache", kind = "buff", stack = "intensity", decay = "none" },
@@ -921,6 +925,7 @@ function Actor.tickTurnStart(ctx, actor)
         ctx.energy = (ctx.energy or 0) + berserk
         emitFeedback(ctx, "energy", { amount = berserk, source = "berserk" })
     end
+-- @FEATURE_START:ineffaCharacter
     -- Energized (Charge Battery): grant Energy at start of next player turn then clear.
     local energized = Actor.getStatus(actor, "energized_blue")
     if energized > 0 and ctx and actor == ctx.player then
@@ -928,6 +933,7 @@ function Actor.tickTurnStart(ctx, actor)
         ctx.energy = (ctx.energy or 0) + energized
         emitFeedback(ctx, "energy", { amount = energized, source = "energized_blue" })
     end
+-- @FEATURE_END:ineffaCharacter
     -- Brutality loses HP and draws cards at start of player turn.
     local brutality = Actor.getStatus(actor, "brutality")
     if brutality > 0 and ctx and actor == ctx.player then

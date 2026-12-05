@@ -253,7 +253,7 @@ function buildStaticLayout(theme) {
   const bleed = theme.canvas.mobileBleedX ?? 400;
   return {
     name: 'SlayTheAbyss',
-    script: 'reborn_entry',
+    script: 'platform/entry',
     showCursor: true,
     blockKeys: true,
     blockCursor: true,
@@ -1139,6 +1139,7 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
   assertNativeUiCapacity(layout);
   const templateNames = new Set();
   const byTemplate = {};
+  const templatePrefabIds = {};
   let T = 0;
   let maxDirectChildren = 0;
 
@@ -1150,11 +1151,13 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     throw new Error(`Static shell budget exceeded: S=${S} > 12`);
   }
 
-  for (const tpl of templates) {
+  for (let i = 0; i < templates.length; i++) {
+    const tpl = templates[i];
     if (templateNames.has(tpl.name)) {
       throw new Error(`Duplicate template name: ${tpl.name}`);
     }
     templateNames.add(tpl.name);
+    templatePrefabIds[tpl.name] = 10001 + i;
     validateUiTree(tpl, `template:${tpl.name}`);
     assertNativeUiCapacity(tpl);
     const c = countControls(tpl);
@@ -1163,10 +1166,13 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     maxDirectChildren = Math.max(maxDirectChildren, c.maxDirectChildren);
   }
 
-  // Peak dynamic UI controls (D) during active combat HUD:
+  // Canonical definition-time total: D === S + T.
+  const D = S + T;
+
+  // Separate dynamic combat HUD control estimate:
   // PageBattle + 10 hand cards (5 TierA + 5 TierB) + 4 MonsterSlots + 16 PowerChips
   // + active burst VFX (2 VfxImpact + 1 VfxAoe + 6 VfxShard + 4 VfxNumber).
-  const D =
+  const estimatedCombatHudControls =
     byTemplate.PageBattle +
     5 * byTemplate.BattleCardTierA +
     5 * byTemplate.BattleCardTierB +
@@ -1181,10 +1187,11 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     S,
     T,
     D,
+    estimatedCombatHudControls,
     maxDirectChildren,
     templateCount: templates.length,
     byTemplate,
   };
 
-  return { layout, templates, stats };
+  return { layout, templates, templatePrefabIds, stats };
 }

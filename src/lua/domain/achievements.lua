@@ -9,15 +9,19 @@ local Achievements = {}
 -- Canonical catalog matching data/achievements.json (16 default + 3 defect = 19 dual).
 Achievements.CATALOG = {
     { id = "first_victory_ironclad", name = "岩旅凯旋", classFilter = "ironclad" },
+-- @FEATURE_START:ineffaCharacter
     { id = "first_victory_defect", name = "机关觉醒", classFilter = "defect" },
+-- @FEATURE_END:ineffaCharacter
     { id = "dual_class_master", name = "双星辉映" },
     { id = "boss_act1_slayer", name = "蒙德破晓" },
     { id = "perfect_boss", name = "毫发无损" },
     { id = "turn1_boss", name = "瞬杀首领" },
     { id = "barricaded", name = "坚不可摧" },
     { id = "juggernaut_str", name = "力量巅峰" },
+-- @FEATURE_START:ineffaCharacter
     { id = "focused", name = "极致集中", classFilter = "defect" },
     { id = "neon", name = "霓虹充能", classFilter = "defect" },
+-- @FEATURE_END:ineffaCharacter
     { id = "plasma_energy", name = "能量过载" },
     { id = "purity", name = "极简纯净" },
     { id = "minimalist", name = "极简构筑" },
@@ -41,12 +45,16 @@ end
 
 -- Return active achievement definitions filtered by feature flag (16 default / 19 dual).
 function Achievements.activeCatalog(opts)
-    local ineffa = isIneffaEnabled(opts)
+    local ineffaEnabled = isIneffaEnabled(opts)
     local src = (DataRules and type(DataRules.achievements) == "table" and #DataRules.achievements > 0)
         and DataRules.achievements or Achievements.CATALOG
     local out = {}
     for _, entry in ipairs(src) do
-        if entry.classFilter ~= "defect" or ineffa then
+        local include = (entry.classFilter == nil or entry.classFilter == "ironclad")
+-- @FEATURE_START:ineffaCharacter
+        include = include or (entry.classFilter == "defect" and ineffaEnabled)
+-- @FEATURE_END:ineffaCharacter
+        if include then
             out[#out + 1] = entry
         end
     end
@@ -75,9 +83,11 @@ local function grant(tracker, id, newlyUnlocked)
     if not tracker then
         return
     end
+-- @FEATURE_START:ineffaCharacter
     if not tracker.ineffaCharacter and (id == "first_victory_defect" or id == "focused" or id == "neon") then
         return
     end
+-- @FEATURE_END:ineffaCharacter
     if not tracker.unlocked[id] then
         tracker.unlocked[id] = true
         newlyUnlocked[#newlyUnlocked + 1] = id
@@ -100,12 +110,14 @@ function Achievements.evaluateCombat(tracker, run, combat)
     if (m.maxStrength or 0) >= 50 then
         grant(tracker, "juggernaut_str", newly)
     end
+-- @FEATURE_START:ineffaCharacter
     if (m.maxFocus or 0) >= 25 then
         grant(tracker, "focused", newly)
     end
     if (m.maxPlasmaPerTurn or 0) >= 9 then
         grant(tracker, "neon", newly)
     end
+-- @FEATURE_END:ineffaCharacter
     if (m.maxEnergy or 0) >= 9 then
         grant(tracker, "plasma_energy", newly)
     end
@@ -135,12 +147,16 @@ function Achievements.evaluateRunVictory(tracker, run, cardLookupFn)
     local role = run.character or "ironclad"
     if role == "ironclad" then
         grant(tracker, "first_victory_ironclad", newly)
+-- @FEATURE_START:ineffaCharacter
     elseif role == "defect" then
         grant(tracker, "first_victory_defect", newly)
+-- @FEATURE_END:ineffaCharacter
     end
+-- @FEATURE_START:ineffaCharacter
     if tracker.unlocked.first_victory_ironclad and tracker.unlocked.first_victory_defect then
         grant(tracker, "dual_class_master", newly)
     end
+-- @FEATURE_END:ineffaCharacter
 
     local deck = run.deck or {}
     if #deck <= 5 then

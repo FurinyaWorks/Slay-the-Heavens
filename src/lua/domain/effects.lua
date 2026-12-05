@@ -3,7 +3,9 @@
 
 local Rng = require("domain.rng")
 local Actor = require("domain.actor")
+-- @FEATURE_START:ineffaCharacter
 local Orbs = require("domain.orbs")
+-- @FEATURE_END:ineffaCharacter
 local Cards = require("domain.cards")
 
 local Effects = {}
@@ -376,12 +378,14 @@ HANDLERS.draw = function(ctx, eff)
     return ctx:drawCards(eff.value or 1)
 end
 
+-- @FEATURE_START:ineffaCharacter
 HANDLERS.compileDriver = function(ctx)
     local n = Orbs.distinctKinds(ctx)
     if n > 0 then
         ctx:drawCards(n)
     end
 end
+-- @FEATURE_END:ineffaCharacter
 
 HANDLERS.scrape = function(ctx, eff, source, target, card)
     local dealt = HANDLERS.damage(ctx, eff, source, target, card)
@@ -891,6 +895,7 @@ HANDLERS.applyBias = function(ctx, eff, source)
     Actor.applyStatus(ctx, source, "bias", eff.value or 1, source)
 end
 
+-- @FEATURE_START:ineffaCharacter
 -- Orb primitives (Ineffa / Defect)
 HANDLERS.channelOrb = function(ctx, eff)
     local count = eff.value or 1
@@ -1009,6 +1014,7 @@ HANDLERS.compileDriverDraw = function(ctx, eff)
         ctx:drawCards(unique * (eff.value or 1))
     end
 end
+-- @FEATURE_END:ineffaCharacter
 
 HANDLERS.randomizeHandCost = function(ctx)
     local rng = ctx.cardRandomRng or ctx.rng
@@ -1022,6 +1028,7 @@ HANDLERS.randomizeHandCost = function(ctx)
     end
 end
 
+-- @FEATURE_START:ineffaCharacter
 HANDLERS.channelDarkAllSlots = function(ctx, eff)
     local o = Orbs.ensure(ctx)
     local total = (o.slots or 0) * (eff.value or 1)
@@ -1215,6 +1222,7 @@ HANDLERS.defectFinal = function(ctx, eff, source, _, card)
         makeTempCard(ctx, pick, "hand", 1, { costForTurn = 0 })
     end
 end
+-- @FEATURE_END:ineffaCharacter
 
 HANDLERS.ritualDagger = function(ctx, eff, source, target, card)
     local base = (eff.value or 15) + (card and card.damageBonus or 0)

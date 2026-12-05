@@ -8,18 +8,36 @@
 local Projector = {}
 Projector.__index = Projector
 
+local function isControl(ctrl)
+    local t = type(ctrl)
+    return t == "table" or t == "userdata"
+end
+
+local function safeRead(obj, field)
+    local ok, val = pcall(function()
+        return obj[field]
+    end)
+    if ok then
+        return val
+    end
+    return nil
+end
+
 local function colorEqual(a, b)
     if a == b then
         return true
     end
-    if type(a) ~= "table" or type(b) ~= "table" then
+    if not isControl(a) or not isControl(b) then
         return false
     end
-    return a.r == b.r and a.g == b.g and a.b == b.b and a.a == b.a
+    return safeRead(a, "r") == safeRead(b, "r")
+        and safeRead(a, "g") == safeRead(b, "g")
+        and safeRead(a, "b") == safeRead(b, "b")
+        and safeRead(a, "a") == safeRead(b, "a")
 end
 
 local function makeColorValue(nativeApi, r, g, b, a)
-    if type(r) == "table" then
+    if isControl(r) then
         return r
     end
     local alpha = a ~= nil and a or 1
@@ -30,10 +48,16 @@ local function makeColorValue(nativeApi, r, g, b, a)
 end
 
 local function isAlive(ctrl)
-    if type(ctrl) ~= "table" then
+    if not isControl(ctrl) then
         return false
     end
-    return ctrl.alive ~= false
+    local ok, alive = pcall(function()
+        return ctrl.alive
+    end)
+    if not ok then
+        return true
+    end
+    return alive ~= false
 end
 
 function Projector.new(nativeApi)
@@ -81,7 +105,8 @@ function Projector:child(root, path)
     self._stats.cacheMisses = self._stats.cacheMisses + 1
     local node = root
     for segment in path:gmatch("[^/]+") do
-        if not node or type(node.GetChild) ~= "function" then
+        local getChild = node and safeRead(node, "GetChild")
+        if not node or type(getChild) ~= "function" then
             node = nil
             break
         end
@@ -97,23 +122,30 @@ end
 function Projector:_getShadow(ctrl)
     local s = self._shadow[ctrl]
     if not s then
-        -- Seed initial shadow from existing read-only fields without triggering writes.
+        -- Seed initial shadow safely via pcall so live Miliastra userdata controls
+        -- without mock-only fields never throw or no-op.
+        local kind = safeRead(ctrl, "kind")
+        local rot = safeRead(ctrl, "rotation")
+        local rotZ = 0
+        if isControl(rot) then
+            rotZ = safeRead(rot, 3) or safeRead(rot, "z") or 0
+        end
         s = {
-            visible = ctrl.visible,
-            active = ctrl.active,
-            text = ctrl.text,
-            image = ctrl.imageId,
-            imageColor = ctrl.imageColor,
-            fontColor = ctrl.fontColor,
-            posX = ctrl.anchoredPositionX,
-            posY = ctrl.anchoredPositionY,
-            w = ctrl.sizeDeltaX,
-            h = ctrl.sizeDeltaY,
-            scaleX = ctrl.localScaleX,
-            scaleY = ctrl.localScaleY,
-            rotZ = ctrl.rotation and ctrl.rotation[3] or 0,
-            interactable = ctrl.kind ~= "cursorArea" and ctrl.interactable or nil,
-            raycastTarget = ctrl.raycastTarget,
+            visible = safeRead(ctrl, "visible"),
+            active = safeRead(ctrl, "active"),
+            text = safeRead(ctrl, "text"),
+            image = safeRead(ctrl, "imageId"),
+            imageColor = safeRead(ctrl, "imageColor"),
+            fontColor = safeRead(ctrl, "fontColor"),
+            posX = safeRead(ctrl, "anchoredPositionX"),
+            posY = safeRead(ctrl, "anchoredPositionY"),
+            w = safeRead(ctrl, "sizeDeltaX"),
+            h = safeRead(ctrl, "sizeDeltaY"),
+            scaleX = safeRead(ctrl, "localScaleX"),
+            scaleY = safeRead(ctrl, "localScaleY"),
+            rotZ = rotZ,
+            interactable = kind ~= "cursorArea" and safeRead(ctrl, "interactable") or nil,
+            raycastTarget = safeRead(ctrl, "raycastTarget"),
         }
         self._shadow[ctrl] = s
     end
@@ -194,7 +226,12 @@ function Projector:setImageColor(ctrl, r, g, b, a)
         return false
     end
     ctrl.imageColor = nextColor
-    s.imageColor = { r = nextColor.r, g = nextColor.g, b = nextColor.b, a = nextColor.a }
+    s.imageColor = {
+        r = safeRead(nextColor, "r"),
+        g = safeRead(nextColor, "g"),
+        b = safeRead(nextColor, "b"),
+        a = safeRead(nextColor, "a"),
+    }
     self._stats.appliedWrites = self._stats.appliedWrites + 1
     return true
 end
@@ -210,7 +247,12 @@ function Projector:setFontColor(ctrl, r, g, b, a)
         return false
     end
     ctrl.fontColor = nextColor
-    s.fontColor = { r = nextColor.r, g = nextColor.g, b = nextColor.b, a = nextColor.a }
+    s.fontColor = {
+        r = safeRead(nextColor, "r"),
+        g = safeRead(nextColor, "g"),
+        b = safeRead(nextColor, "b"),
+        a = safeRead(nextColor, "a"),
+    }
     self._stats.appliedWrites = self._stats.appliedWrites + 1
     return true
 end
@@ -283,7 +325,7 @@ function Projector:setInteractable(ctrl, value)
         return false
     end
     -- Miliastra CursorArea has no interactable field; use raycastTarget instead.
-    if ctrl.kind == "cursorArea" then
+    if safeRead(ctrl, "kind") == "cursorArea" then
         return self:setRaycastTarget(ctrl, value)
     end
     local v = value == true
@@ -292,7 +334,12 @@ function Projector:setInteractable(ctrl, value)
         self._stats.skippedWrites = self._stats.skippedWrites + 1
         return false
     end
-    ctrl.interactable = v
+    local ok = pcall(function()
+        ctrl.interactable = v
+    end)
+    if not ok then
+        return self:setRaycastTarget(ctrl, v)
+    end
     s.interactable = v
     self._stats.appliedWrites = self._stats.appliedWrites + 1
     return true
@@ -365,7 +412,7 @@ function Projector:invalidateRoot(root)
     local cache = self._childCache[root]
     if cache then
         for _, child in pairs(cache) do
-            if type(child) == "table" then
+            if isControl(child) then
                 self._shadow[child] = nil
             end
         end

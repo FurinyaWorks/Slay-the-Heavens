@@ -6,7 +6,9 @@ local Rng = require("domain.rng")
 local EventBus = require("domain.event_bus")
 local ActionQueue = require("domain.action_queue")
 local Actor = require("domain.actor")
+-- @FEATURE_START:ineffaCharacter
 local Orbs = require("domain.orbs")
+-- @FEATURE_END:ineffaCharacter
 local Cards = require("domain.cards")
 local Effects = require("domain.effects")
 local EnemyAI = require("domain.enemy_ai")
@@ -185,10 +187,11 @@ function Combat.new(config)
         _settled = false,
     }, Combat)
 
-    -- Initialize orb slots if configured (e.g. 3 for Ineffa / Defect, 0 for Geo Traveler)
+-- @FEATURE_START:ineffaCharacter
     if config.orbSlots ~= nil or config.enableOrbs then
         Orbs.init(self, config.orbSlots or 0)
     end
+-- @FEATURE_END:ineffaCharacter
 
     -- Construct enemies in encounter order: each enemy rolls HP then runs EnemyAI.prepare (e.g. Louse Bite).
     for i, raw in ipairs(config.enemies or {}) do
@@ -733,10 +736,11 @@ function Combat:_startPlayerTurn()
         return
     end
 
-    -- Start-of-turn orb passives (Plasma + Loop + Cables)
+-- @FEATURE_START:ineffaCharacter
     if self.orbs then
         Orbs.startOfTurnPassives(self)
     end
+-- @FEATURE_END:ineffaCharacter
 
     -- Relics at turn start (Lantern, Horn Cleat, Captain's Wheel, Happy Flower, Art of War, Emotion Chip, Inserter, Runic Capacitor)
     self.bus:emit("player_turn_start", { combat = self, turn = self.turn })
@@ -921,12 +925,14 @@ function Combat:playCardInstance(card, target, opts)
             Actor.gainBlock(self, self.player, rage, true)
         end
     elseif def.type == "power" then
+-- @FEATURE_START:ineffaCharacter
         local storm = Actor.getStatus(self.player, "storm")
         if storm > 0 then
             for _ = 1, storm do
                 Orbs.channel(self, "lightning")
             end
         end
+-- @FEATURE_END:ineffaCharacter
         local heatsinks = Actor.getStatus(self.player, "heatsinks")
         if heatsinks > 0 then
             self:enqueueBottom({ op = "draw", value = heatsinks, source = self.player })
@@ -945,7 +951,7 @@ function Combat:playCardInstance(card, target, opts)
     -- Queue card's effects
     self:_executeCardEffects(card, def, target, xValue, false)
 
-    -- Check replay triggers (Double Tap / Amplify / Duplication / Echo Form / Necronomicon)
+    -- Check replay triggers (Double Tap / Amplify / Duplication / Necronomicon)
     local replay = false
     if not opts.isReplay then
         if def.type == "attack" and Actor.getStatus(self.player, "double_tap") > 0 then
@@ -957,9 +963,11 @@ function Combat:playCardInstance(card, target, opts)
         elseif Actor.getStatus(self.player, "duplication") > 0 then
             Actor.reduceStatus(self, self.player, "duplication", 1)
             replay = true
+-- @FEATURE_START:ineffaCharacter
         elseif Actor.getStatus(self.player, "echo_form") > (self.echoFormUsedThisTurn or 0) then
             self.echoFormUsedThisTurn = (self.echoFormUsedThisTurn or 0) + 1
             replay = true
+-- @FEATURE_END:ineffaCharacter
         elseif def.type == "attack" and self:hasRelic("necronomicon") and not self.necronomiconUsedThisTurn
             and ((cost ~= nil and cost >= 2) or (cost == -1 and xValue >= 2)) then
             self.necronomiconUsedThisTurn = true
@@ -1207,10 +1215,11 @@ function Combat:endTurn()
 
     self:emit("player_end_turn", { turn = self.turn })
 
-    -- 1. End-of-turn orb passives (Lightning, Frost, Dark growth + Gold-Plated Cables)
+-- @FEATURE_START:ineffaCharacter
     if self.orbs then
         Orbs.endOfTurnPassives(self)
     end
+-- @FEATURE_END:ineffaCharacter
     if self:_checkSettlement() then
         return true
     end
@@ -1443,6 +1452,13 @@ function Combat:view()
         end
     end
 
+    local orbsView = nil
+-- @FEATURE_START:ineffaCharacter
+    if self.orbs then
+        orbsView = Orbs.view(self)
+    end
+-- @FEATURE_END:ineffaCharacter
+
     return {
         phase = self.phase,
         turn = self.turn,
@@ -1462,7 +1478,7 @@ function Combat:view()
         drawCount = #self.draw,
         discardCount = #self.discard,
         exhaustCount = #self.exhaust,
-        orbs = self.orbs and Orbs.view(self) or nil,
+        orbs = orbsView,
         potions = potionsView,
         pendingChoice = self.queue:getPendingChoice(),
     }

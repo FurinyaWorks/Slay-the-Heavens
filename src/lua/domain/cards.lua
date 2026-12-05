@@ -9,8 +9,10 @@ local Cards = {}
 local max = math.max
 
 local CARD_ID_ALIASES = {
+-- @FEATURE_START:ineffaCharacter
     strike_b = "strike_blue",
     defend_b = "defend_blue",
+-- @FEATURE_END:ineffaCharacter
 }
 
 local function copyTable(v)
@@ -416,7 +418,12 @@ function Cards.poolIds(catalog, classFilter, rarityFilter, typeFilter)
     for id, def in pairs(byId) do
         if type(def) == "table" and def.type then
             local cls = def.class or (def.type == "curse" and "curse") or (def.type == "status" and "status")
-                or (def.color == "colorless" and "colorless") or (def.color == "blue" and "defect") or "ironclad"
+                or (def.color == "colorless" and "colorless") or "ironclad"
+-- @FEATURE_START:ineffaCharacter
+            if not def.class and def.color == "blue" then
+                cls = "defect"
+            end
+-- @FEATURE_END:ineffaCharacter
             local classOk = classFilter == nil or classFilter == "all"
                 or (classFilter == "playable" and cls ~= "status" and cls ~= "curse")
                 or cls == classFilter
@@ -433,15 +440,20 @@ function Cards.poolIds(catalog, classFilter, rarityFilter, typeFilter)
     return out
 end
 
--- Return exact STS1 ordered source pools ({ reward, shop, colorlessShop }) for ironclad or defect.
+-- Return exact STS1 ordered source pools ({ reward, shop, colorlessShop }).
 function Cards.sourcePools(catalog, character)
     local src = catalog or DataCards
     local pools = type(src) == "table" and src.pools or nil
     if not pools then
         return nil
     end
+    local classPools = pools
+-- @FEATURE_START:ineffaCharacter
     local role = character or "ironclad"
-    local classPools = (role == "defect" and type(pools.defect) == "table") and pools.defect or pools
+    if role == "defect" and type(pools.defect) == "table" then
+        classPools = pools.defect
+    end
+-- @FEATURE_END:ineffaCharacter
     return {
         reward = classPools.reward or pools.reward,
         shop = classPools.shop or pools.shop,

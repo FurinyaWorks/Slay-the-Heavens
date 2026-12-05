@@ -536,6 +536,7 @@ function ViewBattle:_projectPotions(page, vm)
 end
 
 function ViewBattle:_projectOrbs(page, vm)
+-- @FEATURE_START:ineffaCharacter
     local rm = self.resourceMgr
     local p = self.projector
     local orbArcHost = p:child(page, "heroAnchor/orbArcHost")
@@ -574,6 +575,7 @@ function ViewBattle:_projectOrbs(page, vm)
             self._orbSlotIds[slotId] = nil
         end
     end
+-- @FEATURE_END:ineffaCharacter
 end
 
 -- Spawns dynamic active-only VFX slots when cues are emitted; ResourceMgr:update(dt) destroys them on expiry.

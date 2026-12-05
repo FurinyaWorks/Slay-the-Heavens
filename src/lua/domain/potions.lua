@@ -3,7 +3,9 @@
 
 local Rng = require("domain.rng")
 local Actor = require("domain.actor")
+-- @FEATURE_START:ineffaCharacter
 local Orbs = require("domain.orbs")
+-- @FEATURE_END:ineffaCharacter
 local Effects = require("domain.effects")
 
 local DataPotions = require("content.data_potions")
@@ -116,22 +118,24 @@ local SOURCE_IRONCLAD_POOL = {
     { "EntropicBrew", "entropic_brew", "rare" },
 }
 
+-- @FEATURE_START:ineffaCharacter
 local SOURCE_DEFECT_CLASS = {
     { "FocusPotion", "focus_potion", "common" },
     { "PotionOfCapacity", "potion_of_capacity", "uncommon" },
     { "EssenceOfDarkness", "essence_of_darkness", "rare" },
 }
+-- @FEATURE_END:ineffaCharacter
 
 function Potions.sourcePool(character)
+    local entries = SOURCE_IRONCLAD_POOL
+-- @FEATURE_START:ineffaCharacter
     local role = character or "ironclad"
-    local entries
     if role == "defect" then
         entries = {}
         for _, e in ipairs(SOURCE_DEFECT_CLASS) do entries[#entries + 1] = e end
         for i = 4, #SOURCE_IRONCLAD_POOL do entries[#entries + 1] = SOURCE_IRONCLAD_POOL[i] end
-    else
-        entries = SOURCE_IRONCLAD_POOL
     end
+-- @FEATURE_END:ineffaCharacter
     local out = {}
     for i = 1, #entries do
         local e = entries[i]
@@ -246,23 +250,15 @@ function Potions.use(ctx, slotIdx, targetIdx)
 
     for _, rawEff in ipairs(def.effects or {}) do
         local eff = scaleEffect(ctx, rawEff)
+        local handled = false
+-- @FEATURE_START:ineffaCharacter
         if eff.op == "essenceOfDarkness" or eff.op == "channelDarkAllSlots" then
             local o = Orbs.ensure(ctx)
             local total = (o.slots or 0) * (eff.value or 1)
             for _ = 1, total do
                 Orbs.channel(ctx, "dark")
             end
-        elseif eff.op == "generatePotions" then
-            if not hasRelic(ctx, "sozu") then
-                local rng = ctx.potionRng or ctx.rng
-                local cap = ctx.potionSlots or 3
-                local role = ctx.character or ((ctx.orbs and ctx.orbs.enabled) and "defect" or "ironclad")
-                for s = 1, cap do
-                    if not ctx.potions[s] then
-                        ctx.potions[s] = Potions.rollRandom(rng, ctx.potionCatalog, role, { excludeFruitJuice = true })
-                    end
-                end
-            end
+            handled = true
         elseif eff.op == "classPotion" then
             if eff.kind == "focus" then
                 Actor.applyStatus(ctx, ctx.player, "focus", eff.value or 2, ctx.player)
@@ -274,8 +270,29 @@ function Potions.use(ctx, slotIdx, targetIdx)
                     Orbs.channel(ctx, "dark")
                 end
             end
-        else
-            Effects.applyOne(ctx, eff, ctx.player, target)
+            handled = true
+        end
+-- @FEATURE_END:ineffaCharacter
+        if not handled then
+            if eff.op == "generatePotions" then
+                if not hasRelic(ctx, "sozu") then
+                    local rng = ctx.potionRng or ctx.rng
+                    local cap = ctx.potionSlots or 3
+                    local role = ctx.character or "ironclad"
+-- @FEATURE_START:ineffaCharacter
+                    if not ctx.character and ctx.orbs and ctx.orbs.enabled then
+                        role = "defect"
+                    end
+-- @FEATURE_END:ineffaCharacter
+                    for s = 1, cap do
+                        if not ctx.potions[s] then
+                            ctx.potions[s] = Potions.rollRandom(rng, ctx.potionCatalog, role, { excludeFruitJuice = true })
+                        end
+                    end
+                end
+            else
+                Effects.applyOne(ctx, eff, ctx.player, target)
+            end
         end
     end
 
