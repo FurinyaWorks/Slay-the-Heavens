@@ -377,7 +377,10 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         -- One cue per contact; an area ripple shares the first target's cue.
         if style.form ~= "area" or style.hit == 1 then
             if (d.amount or 0) > 0 then
-                sound(d.target == "player" and "hurt" or style.weight == "heavy" and "hit_heavy" or "hit")
+                -- Breaking an enemy's block is one shatter cue, never layered on hit. The traveler keeps
+                -- 'hurt' so lost HP stays audible.
+                sound(d.target == "player" and "hurt"
+                    or (d.blocked or 0) > 0 and "block_break" or style.weight == "heavy" and "hit_heavy" or "hit")
             elseif (d.blocked or 0) > 0 then sound("block_hit") end
         end
     end

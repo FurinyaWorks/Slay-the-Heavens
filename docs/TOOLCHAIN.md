@@ -95,6 +95,19 @@
 - 千星奇域节点图工具集（GIA 读写 / DSL）：https://github.com/ayayasx/Genshin-Impact-Miliastra-Wonderland-Code-Node-Editor-Pack
 - BeyondSimulator 已有 0.5.2 实验与可复现入口，见上方工具任务索引；不是本节“未安装”的统一结论，当前机器安装状态须另查。`scene_import_simulator` 仍须核实当前 MCP 能力，不能将实验 GIA 导出当作完整 GIL 或真机通过。
 
+## 官方素材检索
+
+选原生特效、图标、音效前先查官方目录，不凭记忆写 ID。社区工具 [ugc-asset-search](https://github.com/xiaomoL444/ugc-asset-search-codex-skill)（作者 xiaomoL444，数据来自 [ugc-tool](https://github.com/xiaomoL444/ugc-tool)）本地检索，只读公开 OSS `oss.xiaomol444.xyz`；评审记录的固定提交为 Codex Skill `40df001`、Antigravity 插件 `b1f634f`（`ugc-asset-search-antigravity-plugin`）。两个上游仓库都没有 LICENSE，**不要把代码放进本仓库**，只在用户级安装：
+
+| 宿主 | 安装位置（不入 Git） | 说明 |
+|---|---|---|
+| Codex | `${CODEX_HOME:-~/.codex}/skills/ugc-asset-search/`（上游仓库的 `skills/ugc-asset-search`） | `node <skill>/scripts/search.mjs` 的 `prepare`、`sync`、`search --offline`、`details`，JSON 经标准输入；首次 `sync` 需联网 |
+| Antigravity | `~/.gemini/config/plugins/ugc-asset-search/` 或 `agy plugin install <插件仓库地址>` | MCP 工具 `prepare_catalog`、`search_assets`、`get_asset_details`；与 Codex 共用 `~/.cache/ugc-asset-search-v1` |
+
+**覆盖范围（2026-12-05 实测，目录版本 `ceb62a9f…`）：** 工具只索引 `sound` 1997、`effect` 3193、`bgm` 188。`effect:ID` 是世界特效，不是 UI 特效，且两套编号有 145 个数值相同但含义不同（如 `effect:10001124` 是“紫色圆形烟尘”，UI 特效 10001124 是“结算效果1”），**不得把 `effect:ID` 填进 UIAnimationControl**。目录没有图标和预制体缩略图。UI 特效（`UIAnimationControl`/`FullscreenUIAnimationControl` 的动效 ID，196 条：`ui` 159、`screen` 37，ID 10001001 起）与图标（`Public/CustomUIImage`，1585 张）在同一 OSS 的 `Public/UIVfx/data.json`、`Public/CustomUIImage/data.json`，检索工具查不到，需直接读该 JSON。不用该站实验性的非空 UI 特效 GIA 导出。
+
+**接入流程：** `search` 找候选，`details` 核对 ID、名称和时长，把 ID 登记到 [官方素材注册表](../data/presentation/official_asset_registry.json)（名称、用途、核验状态必填），音效再在 `ui_theme.json` 的 `sound` 绑定提示名，业务脚本只引用提示名。刷新 `tests/fixtures/official-asset-catalog-snapshot.json` 后跑 `node --test tests/official-asset-registry.test.mjs`。目录核验不等于听验，也不等于官方客户端已挂载：UI 特效只有 `UIAnimationControl` 的“全部控件之上/之下”两种层级，重连会重置客户端控件，当前仓库没有已验证的运行时挂载路径，所以只登记候选、不接线。
+
 ## 赛事历史
 
 首届千星之约的原计划、报名条件与平台证据可从[原工具链记录](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/2ec45b9e52c870badc4d4888f6243a30556eecb4/docs/TOOLCHAIN.md)追溯。
