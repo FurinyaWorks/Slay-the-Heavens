@@ -1,0 +1,393 @@
+{
+  "version": 1,
+  "note": "Presentation-layer registry of OFFICIAL built-in asset IDs. Never put these IDs in business scripts; bind a cue in ui_theme.json \"sound\" and every bound ID must be listed here (tests/official-asset-registry.test.mjs). Pure game-logic modules must not depend on this data or abyss_theme.",
+  "sources": {
+    "soundCatalog": {
+      "tool": "xiaomoL444/ugc-asset-search (codex-skill 40df001, antigravity-plugin b1f634f)",
+      "catalogVersion": "ceb62a9f1fa366c44210337bdd04ea0e11d6843e43015a16a9f60af6e7638b29",
+      "release": "2026-10-09-21-05-50",
+      "command": "node <skill>/scripts/search.mjs details --offline  (stdin {\"ids\":[\"sound:ID\"],\"locale\":\"zh-CN\"})",
+      "origin": "https://oss.xiaomol444.xyz/ugc-tool-data/SoundEffectPlayer/data.json",
+      "browse": "https://tool.xiaomol444.xyz/SoundEffectPlayer?id=<ID>"
+    },
+    "uiVfxCatalog": {
+      "tool": "NOT indexed by ugc-asset-search; read directly from the ugc-tool public OSS index",
+      "origin": "https://oss.xiaomol444.xyz/ugc-tool-data/Public/UIVfx/data.json",
+      "names": "https://oss.xiaomol444.xyz/ugc-tool-data/Public/UIVfx/i18n/zh-cn.json",
+      "observed": "2026-12-05",
+      "entries": 196
+    }
+  },
+  "fields": {
+    "catalog": "verified = ID, title and duration match tests/fixtures/official-asset-catalog-snapshot.json",
+    "audition": "owner-accepted-<date> or unverified (never heard on device)",
+    "mount": "unverified = UIAnimationControl/FullscreenUIAnimationControl path not proven in editor or client"
+  },
+  "sound": {
+    "20080": {
+      "name": "怪物叫声_魔兽_A_攻击_01",
+      "seconds": 2.04,
+      "use": "action_red_louse",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20081": {
+      "name": "怪物叫声_魔兽_A_攻击_02",
+      "seconds": 1.686,
+      "use": "action_green_louse",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20082": {
+      "name": "怪物叫声_魔兽_A_攻击_03",
+      "seconds": 1.954,
+      "use": "action_acid_slime_s",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20083": {
+      "name": "怪物叫声_魔兽_A_攻击_04",
+      "seconds": 1,
+      "use": "action_acid_slime_m",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20084": {
+      "name": "怪物叫声_魔兽_A_攻击_05",
+      "seconds": 1.001,
+      "use": "action_acid_slime_l",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20085": {
+      "name": "怪物叫声_魔兽_A_攻击_06",
+      "seconds": 1,
+      "use": "action_spike_slime_s",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20089": {
+      "name": "怪物叫声_魔兽_B_攻击_01",
+      "seconds": 1.272,
+      "use": "action_jaw_worm",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20090": {
+      "name": "怪物叫声_魔兽_B_攻击_02",
+      "seconds": 1.527,
+      "use": "action_fungi_beast",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20092": {
+      "name": "怪物叫声_魔兽_B_死亡_01",
+      "seconds": 3.293,
+      "use": "enemy_die",
+      "catalog": "verified",
+      "audition": "owner-accepted-2026-10-23"
+    },
+    "20093": {
+      "name": "怪物叫声_魔兽_B_死亡_02",
+      "seconds": 2.893,
+      "use": "enemy_die_large",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20096": {
+      "name": "怪物叫声_魔兽_B_攻击_04",
+      "seconds": 1.907,
+      "use": "action_spike_slime_m",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20097": {
+      "name": "怪物叫声_魔兽_B_攻击_05",
+      "seconds": 2.04,
+      "use": "action_spike_slime_l",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20098": {
+      "name": "怪物叫声_魔兽_B_攻击_06",
+      "seconds": 3.271,
+      "use": "action_gremlin_nob",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20099": {
+      "name": "怪物叫声_魔兽_B_攻击_07",
+      "seconds": 2.509,
+      "use": "action_lagavulin",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20146": {
+      "name": "怪物叫声_丘丘人_攻击_01",
+      "seconds": 0.589,
+      "use": "action_looter",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20147": {
+      "name": "怪物叫声_丘丘人_攻击_02",
+      "seconds": 0.597,
+      "use": "action_blue_guard",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20148": {
+      "name": "怪物叫声_丘丘人_攻击_03",
+      "seconds": 0.645,
+      "use": "action_red_guard",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20149": {
+      "name": "怪物叫声_丘丘人_攻击_04",
+      "seconds": 0.614,
+      "use": "action_mad_gremlin",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20150": {
+      "name": "怪物叫声_丘丘人_攻击_05",
+      "seconds": 0.584,
+      "use": "action_sneaky_gremlin",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20151": {
+      "name": "怪物叫声_丘丘人_攻击_06",
+      "seconds": 0.559,
+      "use": "action_fat_gremlin",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20152": {
+      "name": "怪物叫声_丘丘人_攻击_07",
+      "seconds": 0.682,
+      "use": "action_wizard_gremlin",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20153": {
+      "name": "怪物叫声_丘丘人_攻击_08",
+      "seconds": 0.647,
+      "use": "action_shield_gremlin",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "20171": {
+      "name": "怪物叫声_丘丘人_嘲讽_01",
+      "seconds": 1.237,
+      "use": "action_raven_adept",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "30004": {
+      "name": "人物动作_倒地_01",
+      "seconds": 0.5,
+      "use": "enemy_die_human",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "40001": {
+      "name": "战斗_治疗_回复_01",
+      "seconds": 1.653,
+      "use": "heal",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "40002": {
+      "name": "战斗_治疗_回复_02",
+      "seconds": 2.633,
+      "use": "rest",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "40106": {
+      "name": "战斗_受击_命中_躯体打击_拳击_01",
+      "seconds": 0.676,
+      "use": "hit",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "40201": {
+      "name": "战斗_受击_命中_护盾碎裂_09",
+      "seconds": 1,
+      "use": "block_break",
+      "catalog": "verified",
+      "audition": "unverified",
+      "note": "Shield-shatter contact; replaces hit/hit_heavy on an ENEMY target when a hit breaks through its block (blocked>0 and amount>0); the traveler keeps hurt. Query: scope=sound, matchOn=audio, \"护盾碎裂 格挡破裂 玻璃碎裂\"; runner-up 40199 (1.3s). Short 1.0s tail chosen against noisy long tails."
+    },
+    "40224": {
+      "name": "战斗_受击_命中_爆炸_岩_04",
+      "seconds": 2.335,
+      "use": "hit_heavy, prologue_rumble",
+      "catalog": "verified",
+      "audition": "owner-accepted-2026-10-23"
+    },
+    "40313": {
+      "name": "战斗_近战攻击_武器_单手剑_轻攻击_04",
+      "seconds": 0.379,
+      "use": "player_action",
+      "catalog": "verified",
+      "audition": "owner-accepted-2026-10-23"
+    },
+    "50214": {
+      "name": "场景物件_机关交互_宝箱_01",
+      "seconds": 4.1,
+      "use": "treasure_open",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50418": {
+      "name": "场景物件_碰撞反馈_金属_01",
+      "seconds": 0.872,
+      "use": "forge",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50420": {
+      "name": "场景物件_碰撞反馈_金属_03",
+      "seconds": 0.989,
+      "use": "block_hit",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50421": {
+      "name": "场景物件_碰撞反馈_金属_04",
+      "seconds": 0.946,
+      "use": "action_sentry",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50422": {
+      "name": "场景物件_碰撞反馈_金属_05",
+      "seconds": 1.612,
+      "use": "action_guardian",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50423": {
+      "name": "场景物件_碰撞反馈_金属_06",
+      "seconds": 0.819,
+      "use": "enemy_die_metal",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50614": {
+      "name": "场景物件_通用魔法_消失-失效_01",
+      "seconds": 1.197,
+      "use": "enemy_die_magic",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50916": {
+      "name": "确认按钮_轻",
+      "seconds": 0.453,
+      "use": "card_play",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50919": {
+      "name": "提示性UI_重_结束_01",
+      "seconds": 6.003,
+      "use": "victory, reward",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50923": {
+      "name": "提示性UI_重_页面开启_01",
+      "seconds": 1.166,
+      "use": "shop_open",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50926": {
+      "name": "提示性UI_重_提示_01",
+      "seconds": 1.976,
+      "use": "turn, prologue_rise",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50928": {
+      "name": "提示性UI_重_提示_03",
+      "seconds": 0.781,
+      "use": "status, prologue_crack, card_remove",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50931": {
+      "name": "提示性UI_轻_失败",
+      "seconds": 0.285,
+      "use": "defeat",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50936": {
+      "name": "提示性UI_中_扣血",
+      "seconds": 0.937,
+      "use": "hurt",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50937": {
+      "name": "提示性UI_中_锁定",
+      "seconds": 0.521,
+      "use": "merchant_deny",
+      "catalog": "verified",
+      "audition": "unverified"
+    },
+    "50940": {
+      "name": "切换_轻_提升_01",
+      "seconds": 0.12,
+      "use": "block_gain, merchant_buy",
+      "catalog": "verified",
+      "audition": "unverified"
+    }
+  },
+  "uiVfx": {
+    "10001124": {
+      "name": "结算效果1",
+      "scope": "ui",
+      "width": 2334,
+      "height": 2714,
+      "loop": false,
+      "use": "settlement flourish candidate (tag 24); DEFERRED, not mounted anywhere",
+      "catalog": "verified",
+      "mount": "unverified"
+    },
+    "10001125": {
+      "name": "结算效果2",
+      "scope": "ui",
+      "width": 2214,
+      "height": 2270,
+      "loop": false,
+      "use": "settlement flourish candidate (tag 24); DEFERRED, not mounted anywhere",
+      "catalog": "verified",
+      "mount": "unverified"
+    },
+    "10001126": {
+      "name": "结算效果3",
+      "scope": "ui",
+      "width": 2574,
+      "height": 1178,
+      "loop": false,
+      "use": "settlement flourish candidate (tag 24); DEFERRED, not mounted anywhere",
+      "catalog": "verified",
+      "mount": "unverified"
+    },
+    "10001127": {
+      "name": "结算效果4",
+      "scope": "ui",
+      "width": 1918,
+      "height": 1138,
+      "loop": false,
+      "use": "settlement flourish candidate (tag 24); DEFERRED, not mounted anywhere",
+      "catalog": "verified",
+      "mount": "unverified"
+    }
+  }
+}
