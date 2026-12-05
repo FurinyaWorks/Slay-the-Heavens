@@ -70,9 +70,10 @@ end
 -- Successful geometry belongs to the last binding of a native handle. No view
 -- or hand entry is retained by this weak-key table.
 local handGeometry=setmetatable({},{__mode='k'})
-local function handValues(pose, target)
-    local x,y,width,height=Viewport.handHit(pose.y,pose.angle,pose.scale,target)
-    return {pose.x,pose.y,pose.scale,pose.angle,x,y,width,height}
+local function handValues(pose, target, arcY)
+    local y = pose.y + (arcY or 0)
+    local x, hy, width, height = Viewport.handHit(y, pose.angle, pose.scale, target)
+    return {pose.x, y, pose.scale, pose.angle, x, hy, width, height}
 end
 
 local function sameHandValues(first,second)
@@ -100,7 +101,7 @@ local function applyHandPose(entry,owner,owned)
     local box,pose=entry.box,entry.current
     local hit=box:GetChild('hit')
     if not focusCurrent(owned) then return end
-    local values=handValues(pose,entry.target)
+    local values=handValues(pose,entry.target,entry.arcY)
     local painted=handGeometry[box]
     if painted and painted.owner==owner and painted.hit[1]==hit and box.alive~=false
         and hit.alive~=false and sameHandValues(painted.values,values) then return end
@@ -110,19 +111,35 @@ local function applyHandPose(entry,owner,owned)
     if not owned or current then handGeometry[box]=nil end
     if not ok then error(accepted,0) end
     -- A nested setter may replace the pose or finish in a different order.
-    if accepted and current and sameHandValues(values,handValues(entry.current,entry.target)) then
+    if accepted and current and sameHandValues(values,handValues(entry.current,entry.target,entry.arcY)) then
         handGeometry[box]={owner=owner,values=values,hit=setmetatable({hit},{__mode='v'})}
     end
 end
 
-local function advancePose(entry, dt, fast)
-    local pose,target=entry.current,entry.target
-    for _=1,fast and 2 or 1 do
-        pose.x=lerpSnap(pose.x,target.x,dt,6,Theme.canvas.base[1]/1920)
-        pose.y=lerpSnap(pose.y,target.y,dt,6,Theme.canvas.base[1]/1920)
+local function advancePose(entry, dt, fast, onLaunch)
+    if entry.delay and entry.delay > 0 then
+        entry.delay = dt >= 1 and 0 or (entry.delay - dt)
+        if entry.delay > 0 then return end
+        entry.delay, entry.launched = 0, true
+        if onLaunch then onLaunch(entry.originPile) end
     end
-    pose.scale=lerpSnap(pose.scale,target.scale,dt,7.5,0.003)
-    pose.angle=lerpSnap(pose.angle,target.angle,dt,12,0.003)
+    local pose, target = entry.current, entry.target
+    local rate = (entry.arcLift and entry.arcLift > 0) and 7 or 8
+    for _ = 1, fast and 2 or 1 do
+        pose.x = lerpSnap(pose.x, target.x, dt, rate, Theme.canvas.base[1] / 1920)
+        pose.y = lerpSnap(pose.y, target.y, dt, rate, Theme.canvas.base[1] / 1920)
+    end
+    pose.scale = lerpSnap(pose.scale, target.scale, dt, 7.5, 0.003)
+    pose.angle = lerpSnap(pose.angle, target.angle, dt, 12, 0.003)
+    if entry.arcLift and entry.arcLift > 0 then
+        if dt >= 1 or math.abs(pose.x - target.x) < 2 then
+            entry.arcLift, entry.arcY = 0, 0
+        else
+            local span = math.max(1, math.abs(target.x - (entry.startX or target.x)))
+            local progress = 1 - math.min(1, math.abs(pose.x - target.x) / span)
+            entry.arcY = entry.arcLift * math.sin(math.pi * progress)
+        end
+    end
 end
 
 local function pileMembership(battle)
@@ -367,7 +384,10 @@ local function createDragAndAim(view, controls, state)
         box:SetAnchoredPosition(x, y)
         box:SetLocalScale(scale, scale, 1)
         box.localRotationZ = 0
-        if entry then entry.current={x=x,y=y,scale=scale,angle=0} end
+        if entry then
+            entry.delay, entry.arcLift, entry.arcY, entry.launched = 0, 0, 0, true
+            entry.current={x=x,y=y,scale=scale,angle=0}
+        end
         return x, y, h
     end
 
@@ -472,7 +492,7 @@ local function createDragAndAim(view, controls, state)
         if not held then aim.phase, aim.target, aim.lock, aim.from = 1, nil, nil, nil;return end
         if not (held.moving and held.drawnAiming) then return end
         if view.fastMode and not (Theme.presentationProfile=='official-assets-first' and not held.touchScreen) then return end
-        aim.phase = (aim.phase + dt*(D.aimFlow or 0)) % 1
+        aim.phase = (aim.phase + dt*(D.aimFlow or 1.6)) % 1
         if aim.lock then aim.lock = aim.lock + dt end
         if aim.blend and aim.blend < 1 then aim.blend = math.min(1, aim.blend + dt/(D.aimRetarget or 0.12)) end
         renderDrag(held.drawnValid, held.drawnTarget, held.drawnAiming, true, dt)
@@ -515,27 +535,41 @@ local function createDragAndAim(view, controls, state)
     return {renderDrag=renderDrag, advanceAim=advanceAim, refreshRetiredDrag=refreshRetiredDrag, refreshAim=refreshAim}
 end
 
-local function updateSlotFocus(view, controls, handPoses, handGeometryOwner, battle, instance, slot, hovered, current, reader)
+local function handFocusIndex(view, battle, hovered)
+    if not battle or view.gesture or view.carry then return nil end
+    if view.selected then
+        for i, card in ipairs(battle.hand) do
+            if card.uid == view.selected then return i - 1 end
+        end
+    end
+    return hovered and hovered >= 1 and hovered <= #battle.hand and (hovered - 1) or nil
+end
+
+local function updateSlotFocus(view, controls, handPoses, handGeometryOwner, battle, instance, slot, hovered, current, reader, focusIndex)
     local entry = handPoses[instance.uid]
     local selected = instance.uid == view.selected
     local hot = selected or hovered
-    if entry.hot ~= hot then
+    if hot and entry.delay and entry.delay > 0 then entry.delay, entry.launched = 0, true end
+    local focusChanged = entry.hot ~= hot or entry.focusIndex ~= focusIndex
+    if focusChanged then
         local box, definition = entry.box, Combat.cardDefinition(battle, instance)
-        local target = handTarget(controls.placeCard(box, #battle.hand, slot - 1, hot, true))
-        -- The current projection owns the slot even if this geometry write reenters.
+        local target = handTarget(controls.placeCard(box, #battle.hand, slot - 1, hot, true, nil, focusIndex))
         handGeometry[box] = nil
-        if reader then controls.placeCard(box, #battle.hand, slot - 1, hot, false, current) end
+        if reader then controls.placeCard(box, #battle.hand, slot - 1, hot, false, current, focusIndex) end
         if not current() then return end
-        entry.hot, entry.target = hot, target
+        local hotChanged = entry.hot ~= hot
+        entry.hot, entry.focusIndex, entry.target = hot, focusIndex, target
         applyHandPose(entry, handGeometryOwner, current)
         if not current() then return end
-        local glow = box:GetChild('glow')
-        if not current() then return end
-        glow:SetVisible(hot)
-        if not current() then return end
-        if not CardSkin.paintFocus(box, definition, hot, controls.tint, current) then
+        if hotChanged then
+            local glow = box:GetChild('glow')
             if not current() then return end
-            writeBorder(box, definition, Combat.canPlay(battle, instance.uid, view.target), hot, controls.tint, current)
+            glow:SetVisible(hot)
+            if not current() then return end
+            if not CardSkin.paintFocus(box, definition, hot, controls.tint, current) then
+                if not current() then return end
+                writeBorder(box, definition, Combat.canPlay(battle, instance.uid, view.target), hot, controls.tint, current)
+            end
         end
     end
     if not current() then return end
@@ -565,41 +599,70 @@ function M.new(view, controls)
     local handGeometryOwner={}
     local handWidth,handHeight,handTurn,handCount,handTop,openingHand,eventTail
     local recentDrawOrigins={}
+    local sfxClock, lastHoverSlot, lastSfx = 0, nil, {}
+    local function playCardSfx(cue, minGap)
+        local sound = controls.platform and controls.platform.sound
+        if not sound or not Theme.sound[cue] then return end
+        local prev = lastSfx[cue]
+        if prev and sfxClock - prev < (minGap or 0.055) then return end
+        lastSfx[cue] = sfxClock
+        pcall(sound, cue)
+    end
+    local function onDealLaunch(pile)
+        if pile and view.feedback and view.feedback.cardFlow and view.feedback.cardFlow.bumpPile then
+            view.feedback.cardFlow:bumpPile(pile)
+        end
+        playCardSfx('card_draw_tick', 0.055)
+    end
     local function syncHandViewport(current)
         if current~=handBattle or view.canvasWidth~=handWidth or view.canvasHeight~=handHeight then
-            -- Resizing invalidates a captured drag. Its old display coordinates
-            -- cannot survive after the capture layer has been removed.
             openingHand=current~=handBattle and current~=nil
             handBattle,handPoses,previousPiles=current,{},{}
-            eventTail=nil
+            eventTail,lastHoverSlot=nil,nil
             handWidth,handHeight=view.canvasWidth,view.canvasHeight
         end
     end
-    local function handPose(box,instance,count,index,hot)
-        -- placeCard and drag write the same native geometry outside this cache.
+    local function spawnHandEntry(instance, target, dealIndex)
+        local reduced = view.reducedMotion == true or (controls.platform and controls.platform.reducedMotion == true)
+        if previousPiles[instance.uid] or openingHand then
+            local pile = previousPiles[instance.uid]
+            if pile == 'discard' and recentDrawOrigins[instance.uid] then pile = 'draw' end
+            pile = pile or 'draw'
+            local x, y = pileLayout.point(pile, pileLayout.extraWidth())
+            local step = (view.fastMode and 0.03 or 0.06) * (reduced and 0.3 or 1)
+            local stagger = pile == 'draw' and (dealIndex or 0) * step or 0
+            local tilt = pile == 'draw' and 18 or -18
+            local entry = {
+                current = {x = x, y = y, scale = 0.12 / 0.75, angle = tilt},
+                delay = stagger, arcLift = reduced and 0 or (pile == 'draw' and 26 or 36),
+                arcY = 0, startX = x, originPile = pile, launched = stagger == 0,
+            }
+            if entry.launched then onDealLaunch(pile) end
+            return entry, true
+        end
+        playCardSfx('card_draw_tick', 0.055)
+        return {
+            current = {x = 0, y = -30, scale = 0.28, angle = 0},
+            delay = 0, arcLift = reduced and 0 or 20, arcY = 0, startX = 0, launched = true,
+        }, false
+    end
+    local function handPose(box,instance,count,index,hot,focusIndex,dealIndex)
         local paint=handPaint
         handGeometry[box]=nil
-        local point=placeCard(box,count,index,hot)
+        local point=placeCard(box,count,index,hot,false,nil,focusIndex)
         if handPaint~=paint then return end
         local target=handTarget(point)
         local entry=handPoses[instance.uid]
+        local dealt=false
         if not entry then
-            entry={current={x=target.x,y=target.y,scale=target.scale,angle=target.angle}}
-            if previousPiles[instance.uid]or openingHand then
-                -- AbstractPlayer.draw/CardGroup.moveToHand start at the draw pile,
-                -- at .12 against the source's ordinary .75 hand scale.
-                local pile=previousPiles[instance.uid]
-                if pile=='discard'and recentDrawOrigins[instance.uid]then pile='draw'end
-                local x,y=pileLayout.point(pile or 'draw',pileLayout.extraWidth())
-                entry.current={x=x,y=y,scale=0.12/0.75,angle=0}
-            end
+            entry, dealt = spawnHandEntry(instance, target, dealIndex)
             handPoses[instance.uid]=entry
         end
-        entry.box,entry.target,entry.visible,entry.hot=box,target,true,hot
+        entry.box,entry.target,entry.visible,entry.hot,entry.focusIndex=box,target,true,hot,focusIndex
         entry.selected=instance.uid==view.selected
         applyHandPose(entry,handGeometryOwner)
         if handPaint~=paint then return end
-        return {entry.current.x,entry.current.y}
+        return {entry.current.x,entry.current.y}, dealt
     end
     local function writeName(box, card)
         local instance = card.instance
@@ -632,8 +695,8 @@ function M.new(view, controls)
             card.instance and card.instance.uid)end
     end
 
-    local function place(box, card, context, i, hovered)
-        local pose
+    local function place(box, card, context, i, hovered, focusIndex, dealIndex)
+        local pose, dealt
         if context.reward and not context.fighting then
             local page=view.rewardView
             local anim=page.cards[i]
@@ -645,10 +708,11 @@ function M.new(view, controls)
         else
             local count = context.fighting and #context.battle.hand or #context.rewards
             local hot=card.selected==true or hovered
-            if card.instance then pose=handPose(box,card.instance,count,i-1,hot)
+            if card.instance then pose, dealt = handPose(box,card.instance,count,i-1,hot,focusIndex,dealIndex)
             else pose=placeCard(box,count,i-1,hot) end
         end
         if card.instance and pose then view.cardPositions[card.instance.uid] = pose end
+        return dealt
     end
 
     local function slotCard(context, instance, id, slot)
@@ -697,7 +761,7 @@ function M.new(view, controls)
         if current() then QualityRoots.release(box) end
     end
 
-    local function renderSlot(context, i, aimUid, aimTarget)
+    local function renderSlot(context, i, aimUid, aimTarget, focusIndex, dealIndex)
         local paint=handPaint
         local box = child("card" .. i)
         if Theme.presentationProfile=='official-assets-first' then
@@ -719,8 +783,8 @@ function M.new(view, controls)
         writeFrame(box, card, hovered)
         writeSkin(box,card,context,hovered)
         if handPaint~=paint then return end
-        place(box, card, context, i, hovered)
-        return card, (card.selected or hovered) and box or nil
+        local dealt = place(box, card, context, i, hovered, focusIndex, dealIndex)
+        return card, (card.selected or hovered) and box or nil, dealt
     end
 
     local function paintRewardFocus(page,i,face,hot,current)
@@ -790,11 +854,14 @@ function M.new(view, controls)
         recentDrawOrigins,eventTail=reshuffledOrigins(fighting and battle,eventTail)
         for _,entry in pairs(handPoses) do entry.visible=false end
         view.cardPositions = {}
-        local playable, selectedBox = false, nil
+        local playable, selectedBox, dealIndex = false, nil, 0
+        local hoveredSlot = fighting and active and controls.handHoverReady() and view.hover or nil
+        local focusIndex = fighting and handFocusIndex(view, battle, hoveredSlot) or nil
         handTop=nil
         for i = 1, 10 do
-            local card, hotBox = renderSlot(context, i, aimUid, aimTarget)
+            local card, hotBox, dealt = renderSlot(context, i, aimUid, aimTarget, focusIndex, dealIndex)
             if handPaint~=paint then return handPlayable end
+            if dealt then dealIndex = dealIndex + 1 end
             if card then playable = playable or card.enabled end
             if hotBox then selectedBox,handTop=hotBox,i end
         end
@@ -815,9 +882,14 @@ function M.new(view, controls)
         local function current()return handPaint==paint and focusCurrent(owned)end
         local hovered=controls.handHoverReady() and view.hover
         if not current() then return false,true end
+        if hovered and hovered ~= lastHoverSlot and not view.busy and not view.gesture and not view.carry then
+            playCardSfx('card_hover', 0.05)
+        end
+        lastHoverSlot = hovered
+        local focusIndex = handFocusIndex(view, battle, hovered)
         local top
         for slot,instance in ipairs(battle.hand)do
-            if updateSlotFocus(view,controls,handPoses,handGeometryOwner,battle,instance,slot,slot==hovered,current,reader) then top=slot end
+            if updateSlotFocus(view,controls,handPoses,handGeometryOwner,battle,instance,slot,slot==hovered,current,reader,focusIndex) then top=slot end
             if not current() then return false,true end
         end
         reorderHand(battle.hand,handPoses,handTop,top,current)
@@ -874,6 +946,7 @@ function M.new(view, controls)
         renderSlot = renderSlot,
     })
     local function update(dt)
+        sfxClock = sfxClock + (dt > 0 and dt or 0)
         if handSuspended then return end
         for i=1,10 do local box=child('card'..i);CardSkin.tick(box,dt);CardGlow.tick(box,dt)end
         if not handBattle or dt<=0 then return end
@@ -881,7 +954,7 @@ function M.new(view, controls)
         dragAndAim.advanceAim(held,dt)
         for uid,entry in pairs(handPoses) do
             if not (held and held.moving and held.uid==uid) then
-                advancePose(entry,dt,view.fastMode==true)
+                advancePose(entry,dt,view.fastMode==true,onDealLaunch)
                 applyHandPose(entry,handGeometryOwner)
                 view.cardPositions[uid]={entry.current.x,entry.current.y}
             end
@@ -889,7 +962,7 @@ function M.new(view, controls)
     end
     local function destroy(engineDestroyed)
         handPaint=handPaint+1
-        selectionFace=nil
+        selectionFace,lastHoverSlot=nil,nil
         local retire=engineDestroyed and CardGlow.abandon or CardGlow.clear
         for _,box in pairs(glowBoxes)do retire(box)end
         glowBoxes={}

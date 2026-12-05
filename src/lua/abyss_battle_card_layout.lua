@@ -41,8 +41,12 @@ function M.install(owner, _ownership, host, _dependencies)
         box:SetAsLastSibling()
         return focusCurrent(current)
     end
-    local function placeCard(box, count, index, selected, measureOnly,current)
+    local function placeCard(box, count, index, selected, measureOnly,current,focusIndex)
         local x, baseY, angle, spacing = Viewport.handSlot(count, index, owner.handWidthExtra)
+        if focusIndex ~= nil and index ~= focusIndex then
+            local safeX = Theme.canvas.base[1] / 2 - Theme.canvas.safe.x - Theme.layout.card.size[1] / 2
+            x = math.max(-safeX, math.min(safeX, x + Viewport.handSpread(count, index, focusIndex, spacing)))
+        end
         local y = selected and Viewport.handFocus(baseY) or baseY
         local laneWidth=count>1 and spacing or nil
         local point={x,y,baseY=baseY,restAngle=angle,hitWidth=laneWidth,hot=selected}

@@ -283,7 +283,13 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         local names = {"banner", "bannerPlate"}
         if not landing then names[#names + 1] = "playedCard" end
         if all then names[#names + 1] = "sweep" names[#names + 1] = "deathShade" end
-        for _, name in ipairs(names) do pcall(function() overlay:GetChild(name):SetVisible(false) end) end
+        for _, name in ipairs(names) do
+            pcall(function()
+                local c = overlay:GetChild(name)
+                c:SetVisible(false)
+                if name == "playedCard" then setActive(c, false) end
+            end)
+        end
     end
     local function sound(cue)
         -- IDs come from the platform catalogue. Candidate audibility still needs real playtest.
@@ -408,11 +414,13 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         local card = overlay:GetChild("playedCard")
         local definition = self.shadow.catalog.cards[d.cardId]
         local display = self.presentation[d.cardId]
-        card:GetChild("name").text = display and display.name or definition.name
-        tint(card:GetChild("plate"), C.cardType[definition.type] or C.panelRaised)
-        card:GetChild("art"):SetImage(platform.imageSource, Theme.icon.cardArt[definition.type] or Theme.icon.cardArt.status)
+        setActive(card, true)
+        CardFlow.paintMiniCard(card, definition, display, platform)
         local targetsEnemy,area,attack=cardShape(definition)
         cardFlight(d,targetsEnemy,area)
+        if definition.type == "power" then
+            self.flight.tx, self.flight.ty, self.flight.stop, self.flight.power = L.player.position[1], L.player.position[2] + 64, 0, true
+        end
         self.flight.duration=sourceSingleDamage(style) and DAMAGE_DURATION or T.base
         self.cardFlow:playing(d,self.flight)
         card:SetAnchoredPosition(self.flight.x, self.flight.y) card:SetLocalScale(1, 1, 1)
@@ -611,8 +619,8 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         if entry.kind == "enemy_escape" and not self.escaping[entry.detail.enemy] and not self.escaped[entry.detail.enemy] then self.escaping[entry.detail.enemy] = Escape.start()end
         self.shadow, self.current, self.style, self.elapsed = nextView, entry, style, 0
         local contactDeaths=startContactDeaths(old,nextView,entry)
-        self.cardFlow:sync(old,nextView,entry.kind)
-        self.cardFlow:update(0,self.battle.catalog,self.presentation,self.fastMode)
+        self.cardFlow:sync(old,nextView,entry.kind,false,entry.detail)
+        self.cardFlow:update(0,self.battle.catalog,self.presentation,self.fastMode,self.reducedMotion or platform.reducedMotion)
         hideOverlay(landing or next(self.cardFlow.inPlay)~=nil)
         if landing then
             local card = overlay:GetChild("playedCard")
@@ -782,7 +790,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         self.elapsed = (self.elapsed or 0) + dt
         ActorPainter.advanceDeaths(painter,dt)
         ActorPainter.advanceEscapes(painter,dt)
-        if self.battle then self.cardFlow:update(dt,self.battle.catalog,self.presentation,self.fastMode)end
+        if self.battle then self.cardFlow:update(dt,self.battle.catalog,self.presentation,self.fastMode,self.reducedMotion or platform.reducedMotion)end
         -- At most one visible step per update: a stalled frame cannot skip an enemy turn.
         if self.busy and (self.current.kind=="enemy_escape" and Escape.actionDone(self.elapsed)
             or self.current.kind~="enemy_escape" and self.elapsed >= duration(self.current, self.style, self.playbackFastMode)) then
@@ -791,25 +799,38 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
     end
     local function paintFlight()
         if self.busy and self.current.kind == "play" then
-            -- Lift and gather, then accelerate into the target: arrival is the contact frame.
+            -- Lift and gather, then sweep along a quadratic Bézier arc into the target.
             local card, f = overlay:GetChild("playedCard"), self.flight
             local p, lift = clamp(self.elapsed / (f.duration or T.base)), T.anticipation
+            local dir = f.tx >= f.x and 1 or -1
             if Theme.presentationProfile=='official-assets-first' then
                 local style=Theme.officialAssets.cardPlayFeedback.flight
-                card.localRotationZ=style.rotation*easeIn(p)
                 local q=clamp(p/style.flashFraction)
                 local c=style.colour
-                tint(card:GetChild('border'),{r=c.r+(C.gold.r-c.r)*q,g=c.g+(C.gold.g-c.g)*q,b=c.b+(C.gold.b-c.b)*q,a=255})
+                card:GetChild('border').imageColor=platform.color(
+                    math.floor(c.r+(C.gold.r-c.r)*q),math.floor(c.g+(C.gold.g-c.g)*q),math.floor(c.b+(C.gold.b-c.b)*q),255)
             end
             if p < lift then
                 local q = easeOut(p / lift)
                 card:SetAnchoredPosition(f.x, f.y + S.l * q)
                 card:SetLocalScale(1 + q * OVERSHOOT, 1 + q * OVERSHOOT, 1)
+                card.localRotationZ = f.power and 0 or (-8 * dir * q)
             else
                 local q = easeIn((p - lift) / (1 - lift))
-                local s = (1 + OVERSHOOT) * (1 - q) + q / 2
-                card:SetAnchoredPosition(f.x + (f.tx - f.x) * q, f.y + S.l + (f.ty - (f.stop or 0) - f.y - S.l) * q)
-                card:SetLocalScale(s, s, 1)
+                local sy, ey = f.y + S.l, f.ty - (f.stop or 0)
+                if f.power then
+                    local s = (1 + OVERSHOOT) * (1 - q) + 0.62 * q
+                    card:SetAnchoredPosition(f.x + (f.tx - f.x) * q, sy + (ey - sy) * q + math.sin(q * math.pi) * 28)
+                    card:SetLocalScale(s, s, 1)
+                    card.localRotationZ = 0
+                else
+                    local u = 1 - q
+                    local cx, cy = (f.x + f.tx) * 0.5 - dir * 44, math.max(sy, ey) + 52
+                    local s = (1 + OVERSHOOT) * (1 - q) + q / 2
+                    card:SetAnchoredPosition(u * u * f.x + 2 * u * q * cx + q * q * f.tx, u * u * sy + 2 * u * q * cy + q * q * ey)
+                    card:SetLocalScale(s, s, 1)
+                    card.localRotationZ = -26 * dir * q
+                end
             end
         end
     end
@@ -833,7 +854,8 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
             local p, card = clamp(self.dissolve / T.fast), overlay:GetChild("playedCard")
             card:SetVisible(p < 1)
             card:SetLocalScale((1 - easeOut(p)) / 2, (1 - easeOut(p)) / 2, 1)
-            if p >= 1 then self.dissolve = nil end
+            CardFlow.fadeMiniCard(card, platform, 1 - p)
+            if p >= 1 then setActive(card, false); self.dissolve = nil end
         end
     end
     local function paintSweep(dt)
@@ -876,7 +898,7 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         end
     end
     function self.update(_owner,dt)
-        if not vfx.live and not self.idleBattle and not self.busy and next(self.effects) == nil and next(self.poses) == nil and next(self.dying) == nil and next(self.escaping)==nil and not self.sweep and not self.dissolve and not self.cardFlow:busy() then return end
+        if not vfx.live and not self.idleBattle and not self.busy and next(self.effects) == nil and next(self.poses) == nil and next(self.dying) == nil and next(self.escaping)==nil and not self.sweep and not self.dissolve and not self.cardFlow:hasMotion() then return end
         local ok,failure=pcall(function()
             advancePlayback(dt)
             paintFlight()
