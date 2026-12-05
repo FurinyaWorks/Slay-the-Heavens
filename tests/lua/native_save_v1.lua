@@ -23,7 +23,9 @@ local function host(slots)
     }
 end
 local function checkpoint(class,act)
-    local run = Run.new(Data,'-812345678912345678',{experimental=true,campaign=true,character=class})
+    local run = Run.new(Data,'-812345678912345678',{
+        experimental=true,campaign=true,character=class,ascension=act==2 and 7 or 14,
+    })
     for chapter=1,act-1 do
         local floor=Acts.get(chapter).last
         run.phase,run.pendingAct,run.floor='act_transition',chapter+1,floor
@@ -35,7 +37,7 @@ local function checkpoint(class,act)
     run.floor,run.hp,run.gold,run.elapsedSeconds,run.roomGeneration=map.floor,43,287,1462.375,29
     run.cardRarityOffset,run.combatGeneration=-9,7
     run.maxHp=run.maxHp+7
-    run.seedSource,run.ascension=class=='ironclad' and 'player' or 'generated',act==2 and 7 or 14
+    run.seedSource=class=='ironclad' and 'player' or 'generated'
     run.potionSlots,run.potions=3,{[1]='fire_potion',[3]='energy_potion'}
     run.relics[#run.relics+1]='pen_nib'
     if class=='defect' then run.relics[#run.relics+1]='inserter' end
@@ -151,6 +153,12 @@ test('corruption and unsupported inputs fail closed',function()
         rejected(function(p) p.character=class end,'invalid_fields',true)
     end
     rejected(function(p) p.ascension=15 end,'invalid_fields',true)
+    rejected(function(p) p.playerSeed='AB12' end,'invalid_fields',true) -- generated source
+    for _,code in ipairs({12,'','A-B',' ab12 ','AB12'}) do
+        rejected(function(p)
+            p.seedSource,p.playerSeed='player',code
+        end,'invalid_fields',true) -- invalid/noncanonical text or incompatible run seed
+    end
     slots[resume]=original:sub(1,-2)
     assert(writer.restoreRunResume(Data).reason=='invalid_payload')
     slots[resume]='{"schemaVersion":1}'
@@ -238,11 +246,12 @@ test('offline store is session local and failing host stays fail closed',functio
 end)
 test('release-three-act profile round-trips cleanly through save/resume v1',function()
     local saved={}
-    local run=Run.new(Data,'5151',{experimental=true,campaign=true,campaignProfile='release-three-act',character='defect',ascension=14})
+    local run=Run.new(Data,'5151',{experimental=true,campaign=true,campaignProfile='release-three-act',character='defect',ascension=14,ineffaCharacter=true})
     local map=Map.generate(run.data,run.runSeed,run.act,assert(Run.freezeMapContext(run)))
     local store=Store.new(host(saved))
     assert(store.saveRunResume(run,map).ok)
-    local restored=Store.new(host(saved)).restoreRunResume(Data)
+    assert(Store.new(host(saved)).restoreRunResume(Data).reason=='invalid_checkpoint')
+    local restored=Store.new(host(saved)).restoreRunResume(Data,{ineffaCharacter=true})
     assert(restored.ok and restored.run.campaignProfile=='release-three-act' and restored.run.character=='defect' and restored.run.ascension==14)
 end)
 print('NATIVE_SAVE_V1 '..count..' passed')

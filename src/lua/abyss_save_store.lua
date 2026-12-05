@@ -65,6 +65,7 @@ end
 function M.new(host)
     host = host or {}
     local store, memory = {}, {}
+    local resume
     local offline = not (host.readSlot or host.writeSlot or host.deleteSlot)
     local function call(method,key,payload)
         local adapter = host[method]
@@ -79,7 +80,7 @@ function M.new(host)
         local called,payload = call('readSlot',slots[kind])
         if not called or payload==false then return failure('read_failed') end
         if payload==nil then return failure('empty_slot') end
-        return verified(kind,payload)
+        return verified(kind,payload),payload
     end
 
     local function write(kind,p)
@@ -91,31 +92,75 @@ function M.new(host)
         if #payload>262144 then return failure('payload_too_large') end
         local called,accepted = call('writeSlot',slots[kind],payload)
         if not called or accepted~=true then return failure('write_failed') end
-        return {ok=true,bytes=#payload}
+        return {ok=true,bytes=#payload},payload
     end
 
-    function store.readMeta() return read('meta') end
-    function store.writeMeta(p) return write('meta',p) end
-    function store.readProgress() return read('progress') end
-    function store.writeProgress(p) return write('progress',p) end
+    local function checkResumeSlot()
+        local called,payload = call('readSlot',slots.resume)
+        if not called or payload==false then return failure('read_failed') end
+        if payload~=resume.payload then
+            resume={}
+            return failure('resume_slot_changed')
+        end
+    end
+
+    function store.readMeta() return (read('meta')) end
+    function store.writeMeta(p) return (write('meta',p)) end
+    function store.readProgress() return (read('progress')) end
+    function store.writeProgress(p) return (write('progress',p)) end
     function store.saveRunResume(run,map)
+        if resume and (not resume.available or resume.run and resume.run~=run) then
+            return failure('resume_slot_unavailable')
+        end
         local called,p,reason = pcall(Codec.capture,run,map)
         if not called or not p then return failure(reason or 'unsafe_checkpoint') end
-        return write('resume',p)
+        local changed=resume and checkResumeSlot()
+        if changed then return changed end
+        local result,payload=write('resume',p)
+        if resume and result.ok then resume.run,resume.payload=run,payload end
+        return result
     end
-    function store.restoreRunResume(data)
-        local result = read('resume')
+    local function restoreRunResume(data,options)
+        local result,payload = read('resume')
         if not result.ok then return result end
-        if result.value.cleared==true then return failure('empty_slot') end
-        local called,run,map = pcall(Codec.restore,data,result.value)
+        if result.value.cleared==true then return failure('empty_slot'),payload end
+        local called,run,map = pcall(Codec.restore,data,result.value,options)
         if not called then return failure('invalid_checkpoint') end
-        return {ok=true,run=run,map=map}
+        return {ok=true,run=run,map=map},payload
     end
-    function store.clearRunResume()
+    function store.restoreRunResume(data,options)
+        return (restoreRunResume(data,options))
+    end
+    -- Title admission owns this Store instance's write/delete access. Other
+    -- callers retain the unscoped operations until a host opens the slot.
+    function store.openRunResume(data,admit,options)
+        resume={}
+        if not admit then return failure('resume_slot_unavailable') end
+        local saved,payload=restoreRunResume(data,options)
+        if saved.ok and not admit(saved.run) then return failure('resume_slot_unavailable') end
+        if saved.ok or saved.reason=='empty_slot' then
+            resume={available=true,run=saved.run,payload=payload}
+        end
+        return saved
+    end
+    function store.clearRunResume(run)
+        if resume then
+            if not run or resume.run~=run then return {ok=true} end
+            local changed=checkResumeSlot()
+            if changed then
+                if changed.reason=='resume_slot_changed' then return {ok=true} end
+                return changed
+            end
+        end
         local called,accepted = call('deleteSlot',slots.resume)
-        if called and accepted==true then return {ok=true} end
-        local result = write('resume',{schemaVersion=1,cleared=true})
-        return result.ok and result or failure('delete_failed')
+        if called and accepted==true then
+            if resume then resume.run,resume.payload=nil,nil end
+            return {ok=true}
+        end
+        local result,payload = write('resume',{schemaVersion=1,cleared=true})
+        if not result.ok then return failure('delete_failed') end
+        if resume then resume.run,resume.payload=nil,payload end
+        return result
     end
     function store.beforeNodeEntry(run,map)
         if not offline then store.saveRunResume(run,map) end
@@ -127,7 +172,7 @@ function M.new(host)
         if run==lastRun and flow==lastFlow and rewards==lastRewards and phase==lastPhase then return end
         local result
         if phase=='victory' or phase=='defeat' then
-            result = store.clearRunResume()
+            result = store.clearRunResume(run)
         elseif phase=='map' then
             result = store.saveRunResume(run,map)
         end

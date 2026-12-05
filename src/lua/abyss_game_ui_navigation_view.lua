@@ -2,6 +2,7 @@ local Theme=require('abyss_theme')
 local Navigation=require('abyss_game_ui_navigation')
 local M={}
 local sessionHint='本局仅在当前奇域会话中保留；退出奇域后无法继续。'
+local saveHint='已保存的进度可从主菜单继续。'
 local concise={title='放弃本局？',label='确认放弃',message='当前本局进度将被清除。'}
 local confirmations={
     abandon={title='放弃本局？',label='确认放弃',message='确认放弃本局？本局进度将被清除，无法恢复。\n放弃后返回主菜单。'},
@@ -37,6 +38,9 @@ function M.dialog(self,panel)
     dialogGeometry(panel,compact)
     local message=self.run and '确认退出游戏？退出后本局结束，进度无法恢复。\n将进入平台结算，随后可选择离开。'
         or '确认结束当前关卡？\n将进入平台结算，随后可选择离开。'
+    if self.run and self.runResumeStore then
+        message='确认退出游戏？已保存的进度将保留。\n将进入平台结算，随后可选择离开。'
+    end
     if self.mode=='victory' then message='确认结束本局并结算胜利？\n随后可在平台结算页选择离开。' end
     panel:GetChild('title').text=spec and spec.title or '退出游戏？'
     panel:GetChild('message').text=spec and spec.message or message
@@ -45,7 +49,7 @@ function M.dialog(self,panel)
         panel:GetChild('cancel'):GetChild('hit'):GetChild(state):GetChild('label').text='取消'
     end
     local why=panel:GetChild('whyText')
-    why.text=not compact and self.run and self.mode~='victory' and sessionHint or ''
+    why.text=not compact and self.run and self.mode~='victory' and (self.runResumeStore and saveHint or sessionHint) or ''
     why:SetVisible(why.text~='')
 end
 function M.title(self,menu,outcome,v25)
@@ -53,7 +57,8 @@ function M.title(self,menu,outcome,v25)
     local resume=menu:GetChild('continueRun')
     resume:SetVisible(not outcome and self.sessionPaused==true and not self.settlementRequested)
     v25.button(resume,not self.disabled and not self.exitOpen and not self.characterOpen and not self.settlementBusy)
-    menu:GetChild('sessionHint').text=Theme.presentationProfile~='official-assets-first' and not outcome and self.sessionPaused and sessionHint or ''
+    menu:GetChild('sessionHint').text=Theme.presentationProfile~='official-assets-first' and not outcome and self.sessionPaused
+        and (self.runResumeStore and saveHint or sessionHint) or ''
 end
 local function compact(menu,routeEnabled,mainEnabled)
     local R=Theme.layout.runMenu

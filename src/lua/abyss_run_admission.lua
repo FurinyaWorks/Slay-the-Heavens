@@ -17,9 +17,7 @@ function M.allows(profile,id,options)
     local roster=rosterFor(profile,options)
     return not roster or id==nil or roster[id]~=nil
 end
-function M.accepts(data,options)
-    local roster=options and rosterFor(options.campaignProfile,options)
-    if not roster then return true end
+local function declaredCharacter(data,options,roster)
     local identity
     -- runCardCharacter describes the assembled source catalogue, not an active
     -- prepared role. A raw shared catalogue remains a legal Geo input.
@@ -32,6 +30,18 @@ function M.accepts(data,options)
             identity=canonical
         end
     end
-    return true -- no identity markers means the unchanged production Geo loadout
+    return identity
+end
+
+function M.accepts(data,options)
+    local roster=options and rosterFor(options.campaignProfile,options)
+    return not roster or declaredCharacter(data,options,roster)~=false
+end
+
+function M.defaultCharacter(data,profile,options)
+    local roster=rosterFor(profile,options)
+    if roster and declaredCharacter(data,{},roster)==nil then
+        return roster.ironclad -- No identity markers means the production Geo loadout.
+    end
 end
 return M
