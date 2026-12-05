@@ -74,3 +74,40 @@ M4 TASK-4 只承接更精细的岩元素技能、动作/命中/死亡效果、�
 效果对照：用本地 Lua 分别运行 PR #52 与精修后的 `abyss_feedback`，对 10 个相同场景按 60 fps 记录原生控件状态，再左右同步回放（[对照页](https://claude.ai/artifact/VGMVmHv4pRtptc7iJmZLsi)，私有链接，需要所有者共享）。这是控件轨迹重绘，不是游戏内录屏。
 
 未验收：没有打开原神，实机观感、帧率、手机/主机画布、平台 `SetLocalScale` 非等比缩放表现和音效听感都未验证。音效只调整了触发时机和去重，仍使用 `Theme.sound` 现有编号。
+
+## 战斗表现跃迁契约（2026-12-05，Project Soul）
+
+本节在既有只读事件队列、同步核心结算与零 RNG 副作用前提下，沉淀官方素材注册 SSOT、卡牌生命周期与四段火焰消耗、双职业（岩旅行者 + 伊涅芙）打击感/充能球演出、VFX 池优先级驱逐、音效通道限流及三档低成本呼吸待机的长期设计契约与已证伪方案。离线渲染与 Lua 回归均以真实生产 Lua 与双职业配置实测；官方编辑器容量、GIL 打包与实机视听验收仍标 `UNVERIFIED`。
+
+### 1. 官方素材注册 SSOT 与原生 UI 特效约束
+
+- **唯一事实来源**：全部静态贴图（`image`）、2D 音效（`sound`）及 2D UI 特效（`uiVfx`）统一在 [ui_theme.json](../data/presentation/ui_theme.json) 登记并通过 `assetRegistry` 记录语义与校验状态，由 [build-ui-theme.mjs](../scripts/build-ui-theme.mjs) 编译为单份 `abyss_theme.lua`（构建产物剥离 authoring 元数据）。Lua 与构建脚本禁止硬编码未登记魔数编号；选型与审计统一通过 [ugc-asset-search](../.codebuddy/skills/ugc-asset-search/SKILL.md) 执行 `verify-theme` 核对官方五类目录，严格隔离 2D `Public/UIVfx` 与 3D `EffectPlayer`。
+- **`UIAnimationControl` / `FullscreenUIAnimationControl` 平台硬边界**：
+  - 特效资源 ID 在编辑/导入期静态烘焙到控件（**无运行时 `SetAnimation` / `SetEffect` 切换 API**），运行时仅可控制播放、停止与显隐。
+  - `UIAnimationControl` 的层级受平台限定为 `AboveAllControls` 或 `BelowAllControls`，无法插入手牌、角色与 HUD 的中间层级；`FullscreenUIAnimationControl` 不接受 `layer` 字段（已在 [native-candidate-preview.mjs](../scripts/native-candidate-preview.mjs) 校验）。
+  - 断线重连会重置活动中的原生特效播放状态；`Theme.uiVfx` 登记的 17 项特效目录状态为 `oss_verified`，实际原生运行时表现保持 `status: "native_unverified"`，待官方导入验收。
+- **容器直接子控件硬上限**：`battlePanel` 正式生产树直接子控件已达 **60 / 60（0 余量）**。所有新增表现池必须挂入 `battlePanel/feedback` 或其子容器（如 `feedback/exhaustVfx`、`feedback/vfxLayer/vfxBolts`），且空闲态保持 `active: false, visible: false, raycastTarget: false`。
+
+### 2. 卡牌全生命周期与四段火焰消耗契约（P0-1）
+
+- **真实实例 UID 与来源区分**：[abyss_card_flow.lua](../src/lua/abyss_card_flow.lua) 严格按卡牌实例 UID 与权威事件 `detail.origin`（`hand` vs `using`）区分**手牌直接消耗**（在手牌原槽原地起燃，如 `True Grit` / `Burning Pact` / `Second Wind` / `Fiend Fire` / 虚无回合末）与**出牌后消耗**（在 `playedCard` 命中点起燃，如 `Impervious` / `Seeing Red`），绝不按牌型猜测归堆。
+- **非阻塞提交后四段火焰消耗**：核心规则先同步提交消耗，随后由 `battlePanel/feedback/exhaustVfx/burst1..2` 休眠 2 槽环形缓冲池并行完成 0.64 s（快速模式 0.32 s）燃烧（`Theme.image`：`flame 110038`、`ashDissolve 104006`、`smokePuff 105103`、`glowWide 106057`、`twinkle 104002`、`sparkle 104003`）：
+  1. `0.00–0.12 s`：琥珀白焦灼闪光、上抬 +34 px 与 1.14× 膨起、边缘初燃，触发去抖 `card_exhaust_burn(50039)` / `card_exhaust_ethereal(50622)`。
+  2. `0.12–0.32 s`：双层错相垂直火舌（`flameOuter` / `flameCore`）、`ashDissolve` 碎裂、卡底焦化与文字灼毁。
+  3. `0.32–0.46 s`：焦核内缩消散、4 枚上升余烬火星与 2 朵上升灰烟漂散（`reducedMotion` 降为 2 火星、0 烟雾、无抖动）。
+  4. `0.46–0.64 s`：余烬彗星沿二次贝塞尔弧线飞入 `exhaustIcon`，抵达后清零并回收槽位，触发 `pileBump('exhaust')`。
+- **迷你卡面飞牌、交互手感与安全复位**：[official-card-flow-layout.mjs](../scripts/official-card-flow-layout.mjs) 将 `playedCard` 与 `cardTrail1..10` 升级为 8 子节点带框迷你卡（含阴影、稀有度边框、职业底板、牌型彩条、插画框、费用徽章与描边卡名，空闲全休眠）；支持发牌交错（0.06 s / 快 0.03 s，`card_draw_tick 50947`）、悬停抬升与邻牌让位（保持安全区不重叠点击带，`card_hover 50944`）、切线对齐贝塞尔瞄准箭头、回合末批弃牌（`card_flutter 30014`）、洗牌流带（`card_shuffle 50929`）、衍生卡金闪、`retain` 脉冲与三堆统一弹跳（取消/离战/换战强制复位缩放至 `(1,1,1)`）。
+
+### 3. 双职业打击感、充能球演出、VFX 池优先级、音效限流与呼吸待机（P0-2）
+
+- **蓄势与语义化打击**：重击（如 `Bludgeon`）以 0.18 s（快 0.08 s）岩系蓄势预告（蓄力姿态 + `vfxBolts` 降落岩柱光束 + 地面聚能环）取代原 0.8 s 静止卡顿，衔接 `slamImpact(110031)` + `shatterBurst(104004)` + `fissure(110037)` + 80 ms 顿帧 + `hit_heavy(40224)`；普通/多段斩击采用 `slashArc(110029)` / `slashClaw(110030)`；群体横扫采用 `slashCrescent(106090)` 按 `174° → 190°` 弧扫；格挡使用薄光环 `ringThin(106022)` + `shield_materialize(40322)`，破盾触发 `shieldBreak(110044)` + 弹道碎晶 + `block_break(40201)` / `block_shatter(40199)`；池化敌人死亡收敛为 0.65 s（快 0.40 s）下沉消散 + 上升余烬；敌方回合横幅复用 [abyss_v25_turn_notice.lua](../src/lua/abyss_v25_turn_notice.lua)（`+0` 控件）。
+- **伊涅芙充能球与起始遗物**：[abyss_orb_view.lua](../src/lua/abyss_orb_view.lua) 对激发/溢出移位执行指数平滑插值（`1 - exp(-13*dt)`）；[abyss_orb_feedback.lua](../src/lua/abyss_orb_feedback.lua) 实现生成汇聚（`orbChannel 110036` + `50519`）、集中光晕（`Defragment`）、跨场电弧/暗影射线/冰晶脉冲/等离子耀斑（复用 `vfxBolts`）及专属球类音效（`40064` / `40391` / `50382` / `50392` / `50414`）；[lowcost-relic-art.json](../data/presentation/lowcost-relic-art.json) 补齐 `cracked_core` 10 图元绘制（`+0` 静态控件）。
+- **VFX 池四级优先级驱逐**：[abyss_combat_vfx.lua](../src/lua/abyss_combat_vfx.lua) 采用 `P4 CRITICAL > P3 HIGH > P2 NORMAL > P1 LOW` 驱逐策略与同级游标轮转，并按画质档（A/B/C）缩放碎片数量，防止低优先级装饰闪光挤占重击、破盾、激发或伤害数字。
+- **确定性音效限流**：[abyss_combat_audio.lua](../src/lua/abyss_combat_audio.lua) 基于单调时钟执行按通道冷却、高优先级抢占（`block_break > block_gain`、`hit_heavy/geo_slam > hit`、`orb_evoke > passive`）及 50 ms 内非关键声部 3 条并发上限，关键 P4 里程碑与死亡声部不丢弃，详见 [AUDIO_RICHNESS](AUDIO_RICHNESS.md)。
+- **三档低成本呼吸待机**：[abyss_actor_motion.lua](../src/lua/abyss_actor_motion.lua) 区分岩旅行者、伊涅芙及悬浮怪呼吸曲线，结合 `lastPose` 写入去重严格分档：`Tier A` 30 Hz、`Tier B` 15 Hz 量化、`Tier C` / `reducedMotion` / 隐藏舞台 **0 写入/帧**。
+
+### 4. 已证伪 / 淘汰方案（避坑记录）
+
+- **运行时切换 `UIAnimationControl` 动画 ID**：平台无对应 API 且层级仅限全顶/全底，已证伪；战斗中层动态 VFX 以休眠静态贴图池组合实现，`uiVfx` 仅留作未来实机验证后的独立顶/底层原生特效。
+- **直接向 `battlePanel` 新增子控件**：已触及 60/60 硬限；新增池必须挂载在 `battlePanel/feedback` 等余量容器内。
+- **早期视觉负例**：单星紫色扁平消耗矩形、覆盖角色躯干的巨型实心蓝盾（`102014`）、巨型纯黄增益箭头、0.8 s 静止重击停顿、僵硬水平橘条横扫及 `-90°` 倒扣马蹄形 AoE 斩波，均在实渲对比后淘汰。

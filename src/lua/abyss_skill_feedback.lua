@@ -97,6 +97,26 @@ function M.travel(family,progress,sourceX,sourceY,targetX,targetY)
     return sourceX+(targetX-sourceX)*t,sourceY+(targetY-sourceY)*t,p<1 and 1 or 0
 end
 
+local CARD_IMPACT = {
+    bash = 'geo_slam', heavy_blade = 'geo_slam', uppercut = 'geo_slam', body_slam = 'geo_slam', sunder = 'geo_slam',
+    bludgeon = 'blunt', fiend_fire = 'slash_heavy', hyperbeam = 'slash_heavy',
+    cold_snap = 'frost', blizzard = 'frost',
+    ball_lightning = 'lightning', thunder_strike = 'lightning', electrodynamics = 'lightning', sweeping_beam = 'lightning',
+    doom_and_gloom = 'dark',
+}
+local FAMILY_IMPACT = {
+    heavy = 'geo_slam', melee = 'slash_light', projectile = 'lightning', poison = 'dot', dot = 'dot',
+}
+function M.impactStyle(cardId, style, detail)
+    local d = detail or {}
+    local s = style or {}
+    if d.effectType then return FAMILY_IMPACT[d.effectType] or d.effectType end
+    if cardId and CARD_IMPACT[cardId] then return CARD_IMPACT[cardId] end
+    if s.form == 'multi' then return 'multi_slash' end
+    if s.weight == 'heavy' then return 'geo_slam' end
+    return FAMILY_IMPACT[s.family] or 'slash_light'
+end
+
 -- Existing official audio keys only. Call instead of the old contact/status
 -- selector, never in addition; group/multi-hit dedup remains the queue owner's job.
 function M.cue(family,kind,detail)
