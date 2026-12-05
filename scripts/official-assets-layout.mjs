@@ -13,7 +13,6 @@ import {installStsReferenceCardChrome,cardTierGeometry,stsReferenceRuntimeGeomet
 import {loadLowCostArt,attachLowCostArt} from './lowcost-art.mjs';
 import {preflightOfficialRoots,composeOfficialRun,finishOfficialComposition} from './official-run-layout.mjs';
 import {applyOfficialChoiceLayout} from './character-ui-layout.mjs';
-import {applyCardFlowLayout} from './official-card-flow-layout.mjs';
 const children=node=>node?.controls??node?.children??[];
 const child=(node,name)=>children(node).find(item=>item.name===name);
 const required=(node,name)=>{const value=child(node,name);if(!value)throw Error('Official assets missing '+name);return value;};
@@ -271,7 +270,6 @@ export function applyOfficialAssets(trees,theme,{chapterScenes,includeEnemyLowCo
     else applyV25BattleScene(tree,theme);
     battleSurfaces(battle,theme);
     officialBattleHud(battle,theme);officialBattleUtilityFaces(stage,theme);
-    applyCardFlowLayout(battle,theme);
    }
    rebuildV25CardFaces(tree,theme);
    const result=compactBoundedCardFaces(tree,[],{preserveWindows:true});removedControls+=result.removedControls;

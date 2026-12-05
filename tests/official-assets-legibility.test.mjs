@@ -233,10 +233,10 @@ test('chapter artwork publishes a single bounded pool for the official stage',()
  assert.equal(children(scene).length,5);
  assert(children(scene).every(batch=>children(batch).length<=60));
  assert.equal(all(scene).length,256);
- assert.deepEqual(plan.rows.slice(0,2).map(rows=>rows.filter(Boolean).length),[211,188]);
+ assert.deepEqual(plan.rows.slice(0,2).map(rows=>rows.filter(Boolean).length),[229,249]);
  const slots=all(scene).filter(node=>node.kind==='image');
  assert.equal(slots.length,250);
- assert.equal(slots.filter(node=>node.visible===false).length,39);
+ assert.equal(slots.filter(node=>node.visible===false).length,21);
  assert.equal(plan.rows.length,3);
  assert(plan.rows.every(rows=>rows.length===slots.length));
  for(const rows of plan.rows)for(const [i,row]of rows.entries()){

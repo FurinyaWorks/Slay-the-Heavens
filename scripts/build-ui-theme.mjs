@@ -9,14 +9,6 @@ export const imageRanges = [
   [100001, 100006], [100101, 100213], [101001, 101080], [102001, 102052], [103001, 103148], [104001, 104010],
   [105001, 105317], [106001, 106096], [107001, 107402], [108001, 108020], [109001, 109075], [110001, 110053],
   [111001, 111139], [112001, 112077], [113001, 113002]];
-// Official Public/UIVfx catalog ranges (strictly separate from 3D EffectPlayer IDs).
-export const uiVfxRanges = {
-  ui: [10001001, 10001160],
-  screen: [10002001, 10002037],
-};
-const assetStatuses = new Set(['oss_verified', 'sim_verified', 'native_unverified']);
-const assetCategories = new Set(['static_image', 'audio_2d', 'ui_vfx', 'fullscreen_vfx']);
-const uiVfxLayers = new Set(['AboveAllControls', 'BelowAllControls']);
 const colourPattern = /^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/;
 
 export function colourToLua(hex) {
@@ -25,10 +17,6 @@ export function colourToLua(hex) {
 }
 
 const isImage = id => Number.isInteger(id) && imageRanges.some(([low, high]) => id >= low && id <= high);
-const isUiVfx = (id, scope) => {
-  const range = uiVfxRanges[scope];
-  return Boolean(range) && Number.isInteger(id) && id >= range[0] && id <= range[1];
-};
 const iconId = entry => (entry !== null && typeof entry === 'object' ? entry.id : entry);
 
 function walk(value, path, visit) {
@@ -83,38 +71,6 @@ export function validateTheme(theme, content) {
   for (const id of ['player_action', ...content.enemies.enemies.map(enemy => `action_${enemy.id}`)]) {
     if (!Number.isSafeInteger(theme.sound?.[id]) || theme.sound[id] <= 0) errors.push(`sound.${id} has no actor action sound`);
   }
-  for (const [key, id] of Object.entries(theme.sound ?? {})) {
-    if (!Number.isSafeInteger(id) || id <= 0) errors.push(`sound.${key} must be a positive safe integer`);
-  }
-  for (const [key, entry] of Object.entries(theme.uiVfx ?? {})) {
-    const scope = entry?.scope;
-    const expectedCategory = scope === 'screen' ? 'fullscreen_vfx' : 'ui_vfx';
-    const expectedLayerPolicy = scope === 'screen' ? 'fullscreen_no_layer' : 'above_all_or_below_all';
-    if (!isUiVfx(entry?.id, scope)) errors.push(`uiVfx.${key} id/scope is outside Public/UIVfx ranges`);
-    if (entry?.category !== expectedCategory) errors.push(`uiVfx.${key}.category must be ${expectedCategory}`);
-    if (entry?.layerPolicy !== expectedLayerPolicy) errors.push(`uiVfx.${key}.layerPolicy must be ${expectedLayerPolicy}`);
-    if (scope === 'ui' && !uiVfxLayers.has(entry?.defaultLayer)) errors.push(`uiVfx.${key}.defaultLayer must be AboveAllControls or BelowAllControls`);
-    if (scope === 'screen' && entry?.defaultLayer !== null && entry?.defaultLayer !== undefined) errors.push(`uiVfx.${key} fullscreen control must not set defaultLayer`);
-    if (!Array.isArray(entry?.size) || entry.size.length !== 2 || !entry.size.every(v => Number.isInteger(v) && v > 0)) errors.push(`uiVfx.${key}.size must be two positive integers`);
-    if (typeof entry?.isLoop !== 'boolean' || typeof entry?.hasAudio !== 'boolean') errors.push(`uiVfx.${key} requires boolean isLoop and hasAudio`);
-    if (typeof entry?.officialName !== 'string' || !entry.officialName.trim()) errors.push(`uiVfx.${key} requires officialName`);
-    if (typeof entry?.semanticUsage !== 'string' || !entry.semanticUsage.trim()) errors.push(`uiVfx.${key} requires semanticUsage`);
-    if (!assetStatuses.has(entry?.status)) errors.push(`uiVfx.${key}.status is invalid`);
-  }
-  const registryTargets = [
-    ['images', theme.image, 'static_image'],
-    ['sounds', theme.sound, 'audio_2d'],
-    ['orbIcons', theme.icon?.orb, 'static_image'],
-  ];
-  for (const [section, target, expectedCategory] of registryTargets) {
-    for (const [key, meta] of Object.entries(theme.assetRegistry?.[section] ?? {})) {
-      if (meta?.id !== target?.[key]) errors.push(`assetRegistry.${section}.${key}.id disagrees with theme target`);
-      if (meta?.category !== expectedCategory || !assetCategories.has(meta?.category)) errors.push(`assetRegistry.${section}.${key}.category must be ${expectedCategory}`);
-      if (!assetStatuses.has(meta?.status)) errors.push(`assetRegistry.${section}.${key}.status is invalid`);
-      if (typeof meta?.officialName !== 'string' || !meta.officialName.trim()) errors.push(`assetRegistry.${section}.${key} requires officialName`);
-      if (typeof meta?.semanticUsage !== 'string' || !meta.semanticUsage.trim()) errors.push(`assetRegistry.${section}.${key} requires semanticUsage`);
-    }
-  }
   return errors;
 }
 
@@ -153,30 +109,16 @@ export function buildUiTheme(themeFile = 'data/presentation/ui_theme.json', data
   const errors = validateTheme(theme, loadContent(dataDirectory));
   if (errors.length) throw new Error(errors.join('\n'));
   rejectInputOutputAlias(themeFile, dataDirectory, output);
-  const { note, assetRegistry: _assetRegistry, ...runtime } = theme;
+  const { note, ...runtime } = theme;
   // Keep authoring references in JSON. The client only consumes layout values.
   if (runtime.officialAssets?.rewardRows) {
     const { catalogSources, ...officialAssets } = runtime.officialAssets;
     const { reference, ...rewardRows } = officialAssets.rewardRows;
     runtime.officialAssets = { ...officialAssets, rewardRows };
   }
-  if (runtime.uiVfx) {
-    runtime.uiVfx = Object.fromEntries(Object.entries(runtime.uiVfx).map(([key, entry]) => [key, {
-      id: entry.id,
-      scope: entry.scope,
-      category: entry.category,
-      layerPolicy: entry.layerPolicy,
-      ...(entry.defaultLayer ? { defaultLayer: entry.defaultLayer } : {}),
-      size: entry.size,
-      isLoop: entry.isLoop,
-      hasAudio: entry.hasAudio,
-      playSoundEffect: entry.playSoundEffect === true,
-      status: entry.status,
-    }]));
-  }
   runtime.icon = { ...runtime.icon, status: Object.fromEntries(
     Object.entries(runtime.icon.status).map(([key, value]) => [key, iconId(value)])) };
-  const source = `-- Generated from data/presentation/ui_theme.json (Presentation Asset Registry SSOT). Do not edit.\nreturn ${toLua(convertColours(runtime))}\n`;
+  const source = `-- Generated from data/presentation/ui_theme.json. Do not edit.\nreturn ${toLua(convertColours(runtime))}\n`;
   mkdirSync(dirname(output), { recursive: true });
   writeFileSync(output, source, 'utf8');
   return source;

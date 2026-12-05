@@ -2,11 +2,6 @@
 -- Reuses a fixed native tree; no timers, native allocations, input or action waits.
 local L=require('abyss_theme').layout.v25TurnNotice
 local M={}
-local ENEMY_DURATION=0.95
-local ENEMY_SHADE={r=26,g=18,b=28,a=234}
-local ENEMY_RIM={r=188,g=112,b=68,a=185}
-local ENEMY_TITLE={r=255,g=196,b=128,a=255}
-local ENEMY_SHADOW={r=16,g=8,b=12,a=245}
 local function bezier(t,a,b)return 3*(1-t)^2*t*a+3*(1-t)*t*t*b+t^3 end
 local function cssEase(x)
     if x<=0 or x>=1 then return x end
@@ -22,19 +17,18 @@ function M.new(overlay,platform)
     local root=assert(overlay:GetChild('v25TurnNotice'),'missing V25 turn notice tree')
     local title,subtitle=root:GetChild('title'),root:GetChild('subtitle')
     local titleShadow,subtitleShadow=root:GetChild('titleShadow'),root:GetChild('subtitleShadow')
-    local shadeNodes={}
-    for _,name in ipairs({'shade','fadeTop','fadeBottom'})do shadeNodes[#shadeNodes+1]=root:GetChild(name)end
-    local swordImages={}
+    local images={}
+    for _,name in ipairs({'shade','fadeTop','fadeBottom'})do images[#images+1]={root:GetChild(name),L.shadeInk}end
     for _,side in ipairs({-1,1})do
         local sword=root:GetChild('swords'):GetChild('sword'..side)
         for _,name in ipairs({'edge','blade','tip','guard','handle'})do
             local key=(name=='blade' or name=='tip') and (side<0 and 'left' or 'right') or name
-            swordImages[#swordImages+1]={sword:GetChild(name),L.swordInk[key]}
+            images[#images+1]={sword:GetChild(name),L.swordInk[key]}
         end
     end
     local lastBattle=setmetatable({},{__mode='v'})
     local age,allowed,shown,lastX,lastAlpha=nil,false,false,nil,nil
-    local face,paintedFace,alpha,x,duration=nil,nil,0,0,L.duration
+    local face,paintedFace,alpha,x=nil,nil,0,0
     local revision,dirty,drawing=0,false,false
     local self={}
     local function color(c,factor)return platform.color(c.r,c.g,c.b,math.floor((c.a or 255)*factor+.5))end
@@ -57,12 +51,6 @@ function M.new(overlay,platform)
     end
     local function renderFace(ticket)
         local current=face
-        if current.mode=='enemy' then
-            if not (text(ticket,title,'敌方回合',0,0) and text(ticket,titleShadow,'敌方回合',1,-3)
-                and call(ticket,subtitle,'SetVisible',false) and call(ticket,subtitleShadow,'SetVisible',false)
-                and call(ticket,root:GetChild('swords'),'SetVisible',false))then return false end
-            paintedFace=current;return true
-        end
         local starting=current.turn==1
         local heading=starting and '战斗开始' or '玩家回合'
         local sub='第 '..current.turn..' 回合'
@@ -74,22 +62,13 @@ function M.new(overlay,platform)
         paintedFace=current;return true
     end
     local function renderInk(ticket,value)
-        local enemy=face and face.mode=='enemy'
-        for i,node in ipairs(shadeNodes)do
-            local ink=enemy and (i==1 and ENEMY_SHADE or ENEMY_RIM) or L.shadeInk
-            if not put(ticket,node,'imageColor',color(ink,value))then return false end
+        for _,entry in ipairs(images)do
+            if not put(ticket,entry[1],'imageColor',color(entry[2],value))then return false end
         end
-        if not enemy then
-            for _,entry in ipairs(swordImages)do
-                if not put(ticket,entry[1],'imageColor',color(entry[2],value))then return false end
-            end
-        end
-        local tInk=enemy and ENEMY_TITLE or L.titleInk
-        local sInk=enemy and ENEMY_SHADOW or L.shadowInk
-        return put(ticket,title,'fontColor',color(tInk,value))
+        return put(ticket,title,'fontColor',color(L.titleInk,value))
             and put(ticket,subtitle,'fontColor',color(L.subtitleInk,value))
-            and put(ticket,titleShadow,'fontColor',color(sInk,value))
-            and put(ticket,subtitleShadow,'fontColor',color(sInk,value))
+            and put(ticket,titleShadow,'fontColor',color(L.shadowInk,value))
+            and put(ticket,subtitleShadow,'fontColor',color(L.shadowInk,value))
     end
     local function render(ticket)
         if not shown then
@@ -132,14 +111,7 @@ function M.new(overlay,platform)
     function self.playerTurn(_,turn)
         if not allowed then return end
         assert(type(turn)=='number' and turn>=1 and turn%1==0,'invalid turn notice turn')
-        face={mode='player',turn=turn};duration=L.duration
-        age,shown,lastAlpha,lastX=0,true,nil,nil
-        alpha,x=0,-L.travel;changed()
-    end
-    function self.enemyTurn(_)
-        if not allowed then return end
-        face={mode='enemy'};duration=ENEMY_DURATION
-        age,shown,lastAlpha,lastX=0,true,nil,nil
+        face={turn=turn};age,shown,lastAlpha,lastX=0,true,nil,nil
         alpha,x=0,-L.travel;changed()
     end
     function self.bind(_,battle)
@@ -151,7 +123,7 @@ function M.new(overlay,platform)
         if not shown then flush();return end
         assert(type(dt)=='number' and dt==dt and dt>=0 and dt<math.huge,'invalid turn notice delta')
         age=age+dt
-        local p=age/duration
+        local p=age/L.duration
         if p>=1 then self:reset();return end
         local enter=cssEase(math.min(1,p/L.enterEnd))
         local exit=cssEase(math.max(0,(p-L.exitStart)/(1-L.exitStart)))
