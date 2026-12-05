@@ -453,7 +453,7 @@ function M.new(stage, platform, pileLayout)
         self.inPlay[d.uid] = {
             card = {uid = d.uid, cardId = d.cardId},
             pile = 'play',
-            position = {flight.tx, flight.ty - (flight.stop or 0)},
+            position = {flight.tx or 0, (flight.ty or 0) - (flight.stop or 0)},
         }
     end
 

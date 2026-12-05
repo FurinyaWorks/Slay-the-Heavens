@@ -121,3 +121,33 @@ The Champ 的可见外轮廓含盾剑较宽，站姿底点与角色处于同一�
 | [Steam Snecko](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/646570/ss_c171816f7ecd35b5b46d2fa27532f4c5b8ca3cc5.1920x1080.jpg) | 1920×1080 | `82c30d3444cd2a30d9c252005f39b81f3d99507efa6f75bcdd767d20dec37c90` |
 | [Steam Defect 落雷](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/646570/ss_01aa3e7759e457bfbf2422f31c325d7b3ba8a6eb.1920x1080.jpg) | 1920×1080 | `c17f51c280502584fd54e78a78c8b8c8e6567192a38b61e3a9227572c88a1b5a` |
 | [Bruce Brenneise 第二幕原画](https://images.squarespace-cdn.com/content/v1/5b76af6eb10598ab8a9f2588/1535205202521-YJVU8OK3QV41F5246Q33/STSLev2-BruceBrenneise) | 1690×1000 | `1026e68ed833b81be207e970fbec609cec8c26014dfe24c4f5f1c941c06bce64` |
+
+## Act 1–3 四层氛围场景契约（2026-12-05，Project Soul）
+
+[v220-chapter-battle-scenes.mjs](../../../../../scripts/v220-chapter-battle-scenes.mjs) 与 [abyss_chapter_battle_scene.lua](../../../../../src/lua/abyss_chapter_battle_scene.lua) 在原有 **250 槽池 / 5 批模板（每批 ≤ 60，总计 256 控件，`battlePanel` 直接子项 +0）** 内重构第一幕（玄岩封印古道）、第二幕（玉渠长廊及收藏家王座增量）与第三幕（星穹遗墟），全部贴图经 `Theme.image.*` 解析，无魔数编号且不改变游戏规则或战斗 RNG。
+
+### 1. 四层空间结构与 `214B + 36S` 槽位配比
+
+槽位渲染家族由原 `246 Basic + 4 Stretch` 调整为 **`214 Basic + 36 Gallery/Stretch`**，在活跃可见槽位净减少的前提下实现 9× 大气渐变/光雾层表达与三幕色彩分离（Act 1 暖玄岩 `R > B`、`229 → 211` 净减 18；Act 2 玉青长廊 `G > R`、`249 → 188` 净减 61，收藏家王座 `249 → 206` 净减 43；Act 3 星渊紫青 `B > R,G`、`245 → 212` 净减 33）：
+
+| 层级 | 槽位范围 | 配比 | 构图与可读性约束 |
+| --- | --- | --- | --- |
+| L1 远景天幕 | `1..52` | `42B + 10S` | 全幅天空底色、`fogFall(106096)` / `fogRise(106095)`、`glowWide(106057)` 远景光晕、远山/塔楼/星仪环与星点（`twinkle 104002`）。 |
+| L2 中景框景 | `53..166` | `102B + 12S` | 主动避开主角区（`x=220..420`）与敌方/意图热区（`x=640..1095`）；含 Act 1 岩盆火炬与封碑、Act 2 璃月灯笼与玉水门、Act 3 断裂符文柱与星坛；预留焦光（`155..158`）、体积光束（`159..162`）及遭遇背光（`163..165`）。 |
+| L3 舞台地面 | `167..226` | `54B + 6S` | 透视石台地面（尾部空余槽位干净承接收藏家王座）、墙地接触 AO（`106096`）、中央椭圆主光池（`106057`）、火盆/灯笼地面反光及羽化主角接触影（`HeroContactShadow 106056`），与靴底紧贴的 `layout.player.groundShadow.footprints` 配合。 |
+| L4 前景暗框 | `227..250` | `16B + 8S` | 边缘暗角碎石剪影、底缘手牌承托渐暗（`106095`）、顶栏承托渐暗（`106096`）、舞台暗角（`106059`）、左右情绪边缘光（`106093` / `106092`）与 3 枚环境微尘（`248..250`）。 |
+
+### 2. 遭遇情绪槽位与三档环境微动预算
+
+- **Normal / Elite / Boss 情绪增量（0 每帧写入）**：每个章节导出 6 槽声明式情绪增量表（`moods`），由只读 `battleMood` 回调在入战/绑定时通过 `applyMood` 一次性着色。Elite 强化敌侧背光、右缘光与地平线压迫色；Boss 叠加中央聚光主池与更深暗角（`α=0.62`）。
+- **确定性三档环境微动**：使用预缓存控件句柄与零分配三角函数（零 RNG），受画质档、`reducedMotion` 及舞台可见性严格门控，并确保 `A → B → C → A` 运行期切换与离战租约释放干净复原：
+  - **High（`Tier A`）**：3 处光晕微闪（`155, 156, 159`）+ 3 枚漂浮微尘（`248..250`），12 Hz 更新，隔离场景写入预算 `≤ 4.0` 写入/帧（实测 `3.50`）。
+  - **Medium（`Tier B`）**：2 处光晕微闪（`155, 159`），10 Hz 更新，隐藏微尘（`-3 P_vis`），隔离场景写入 `< 1.0` 写入/帧（实测 `0.40–0.57`）。
+  - **Low（`Tier C`）/ `reducedMotion` / 隐藏舞台**：纯静态氛围图，隐藏微尘（`-3 P_vis`），**`0.00` 环境写入/帧**。
+
+### 3. 已证伪 / 淘汰方案（避坑记录）
+
+- **沿用旧 [v25-battle-scene.mjs](../../../../../scripts/v25-battle-scene.mjs) 的 `tone()` 混色滤镜**：会压暗洗灰暖色高光并吞没三幕色相区分；新场景改用直出校准 RGB（`v25-battle-scene.mjs` 保持冻结兼容）。
+- **`106048`（`ruin`）用于中景光束、`105103`（`smokePuff`）宽拉伸作远景云雾**：分别产生中景硬矩形板边缘与圆顶气泡状假山轮廓；已替换为径向 `glowWide(106057)` 与 `fogRise(106095)` 叠层。
+- **盲目加宽 `layout.player.groundShadow.footprints`**：导致脚底出现块状黑贴片；恢复紧贴双靴的 `footprints` 并由 L3 羽化 `HeroContactShadow` 统一提供柔和接地。
+- **Act 2 三敌 Elite/Boss 峰值诚实提示**：尽管场景槽位净减 61，Act 2 三精绘敌 + 5 张 Tier A 手牌的离线可见控件峰值仍达 `2,087`（相对基线 `~2,148` 净降 61）；官方设备帧率与容量验收仍标 `UNVERIFIED`。

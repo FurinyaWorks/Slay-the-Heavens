@@ -124,10 +124,9 @@ local function advancePose(entry, dt, fast, onLaunch)
         if onLaunch then onLaunch(entry.originPile) end
     end
     local pose, target = entry.current, entry.target
-    local rate = (entry.arcLift and entry.arcLift > 0) and 7 or 8
     for _ = 1, fast and 2 or 1 do
-        pose.x = lerpSnap(pose.x, target.x, dt, rate, Theme.canvas.base[1] / 1920)
-        pose.y = lerpSnap(pose.y, target.y, dt, rate, Theme.canvas.base[1] / 1920)
+        pose.x = lerpSnap(pose.x, target.x, dt, 6, Theme.canvas.base[1] / 1920)
+        pose.y = lerpSnap(pose.y, target.y, dt, 6, Theme.canvas.base[1] / 1920)
     end
     pose.scale = lerpSnap(pose.scale, target.scale, dt, 7.5, 0.003)
     pose.angle = lerpSnap(pose.angle, target.angle, dt, 12, 0.003)
@@ -640,10 +639,9 @@ function M.new(view, controls)
             if entry.launched then onDealLaunch(pile) end
             return entry, true
         end
-        playCardSfx('card_draw_tick', 0.055)
         return {
-            current = {x = 0, y = -30, scale = 0.28, angle = 0},
-            delay = 0, arcLift = reduced and 0 or 20, arcY = 0, startX = 0, launched = true,
+            current = {x = target.x, y = target.y, scale = target.scale, angle = target.angle},
+            delay = 0, arcLift = 0, arcY = 0, startX = target.x, launched = true,
         }, false
     end
     local function handPose(box,instance,count,index,hot,focusIndex,dealIndex)

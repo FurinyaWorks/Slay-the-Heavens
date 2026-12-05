@@ -384,13 +384,19 @@ function M.new(stage, platform, present, complete, pileLayout, poseGroundShadow)
         end
         return targetsEnemy,area,attack
     end
+    local function firstLiveEnemy()
+        for _, enemy in ipairs(self.shadow.enemies) do
+            if enemy.hp > 0 and not enemy.escaped then return enemy end
+        end
+        return self.shadow.enemies[1]
+    end
     local function cardFlight(d,targetsEnemy,area)
-        local target = (targetsEnemy or area) and self.shadow.enemies[d.target or 1]
+        local target = (targetsEnemy or area) and (d.target and self.shadow.enemies[d.target] or firstLiveEnemy())
         local _, _, x, y = actor(target and target.id or "player")
         if area then x = ROW end
         -- STS 式落点：攻击牌撞到敌人身前下沿即爆开，不贴在立绘脸上。
-        self.flight = { x = self.origin and self.origin[1] or 0, y = self.origin and self.origin[2] or L.hand.y, tx = x, ty = y,
-            stop = (target or area) and S.xxl * 1.5 or 0 }
+        self.flight = { x = self.origin and self.origin[1] or 0, y = self.origin and self.origin[2] or L.hand.y,
+            tx = x or ROW, ty = y or L.enemyRow.y, stop = (target or area) and S.xxl * 1.5 or 0 }
     end
     local function contactSound(d,style,broken)
         if style.form ~= "area" or style.hit == 1 then

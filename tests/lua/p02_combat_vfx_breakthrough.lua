@@ -292,4 +292,40 @@ test('Presentation layer remains 100% read-only: battle rules, HP, block, orbs, 
         'P0-2 presentation mutated authoritative combat state or RNG!')
 end)
 
+test('AoE cardFlight after enemies[1] dies and retires resolves live enemy row without nil ty recovery', function()
+    local canvas = F.control({children = F.Layout})
+    local stage = F.Viewport.apply(canvas, 1280, 720):GetChild('battlePanel')
+    local platform = {
+        imageSource = 'static',
+        color = function(r, g, b, a) return {r = r, g = g, b = b, a = a} end,
+        sound = function() end,
+    }
+    local failure
+    local fb = Feedback.new(stage, platform, function() end, function(err) if err then failure = err end end)
+    local battle = Combat.new(F.Data, {deck = {'strike', 'cleave', 'defend'}, enemies = {'jaw_worm', 'raven_adept'}, seed = 42})
+    battle.enemies[1].hp = 1
+    -- Kill enemies[1] and retire its death animation completely.
+    local strikeUid, cleaveUid
+    for _, c in ipairs(battle.hand) do
+        if c.cardId == 'strike' then strikeUid = c.uid
+        elseif c.cardId == 'cleave' then cleaveUid = c.uid end
+    end
+    assert(strikeUid and cleaveUid)
+    local before1, first1 = Events.frame(battle), #battle.events + 1
+    assert(Combat.play(battle, strikeUid, 1))
+    fb:begin(before1, battle, first1, F.Presentation, {0, -200})
+    for _ = 1, 150 do fb:update(0.02) end
+    assert(not failure, 'kill enemies[1] failed: ' .. tostring(failure))
+    assert(battle.enemies[1].hp == 0 and battle.enemies[2].hp > 0)
+    -- Now play AoE Cleave (d.target == nil) while enemies[1] is dead & retired.
+    local before2, first2 = Events.frame(battle), #battle.events + 1
+    assert(Combat.play(battle, cleaveUid))
+    fb:begin(before2, battle, first2, F.Presentation, {0, -200})
+    assert(type(fb.flight.tx) == 'number' and type(fb.flight.ty) == 'number',
+        'AoE cardFlight must resolve numeric tx/ty even after enemies[1] dies')
+    for _ = 1, 150 do fb:update(0.02) end
+    assert(not failure, 'AoE after dead enemies[1] triggered feedback recovery: ' .. tostring(failure))
+    assert(not fb.busy, 'feedback must complete cleanly after AoE')
+end)
+
 print('P02_COMBAT_VFX_BREAKTHROUGH_PASS ' .. passed)
