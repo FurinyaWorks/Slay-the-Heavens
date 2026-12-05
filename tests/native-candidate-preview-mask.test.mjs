@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
-import {previewImageMaskFields,previewAnimationFields} from '../scripts/native-candidate-preview.mjs';
+import {previewImageMaskFields} from '../scripts/native-candidate-preview.mjs';
 
 test('native pixel feather uses the browser renderer enum and preserves exact widths',()=>{
  const pixel=previewImageMaskFields({feather:{pixels:[3,8]}});
@@ -17,16 +17,6 @@ test('native pixel feather uses the browser renderer enum and preserves exact wi
  const zero=previewImageMaskFields({feather:{pixels:[0,0]}});
  assert.deepEqual([zero.softEdgeWidthX,zero.softEdgeWidthY],[0,0]);
  assert.equal(previewImageMaskFields({}).enableSoftEdge,false);
-});
-
-test('previewAnimationFields sets layer only on ui animation nodes and omits layer on fullscreen nodes',()=>{
- const uiAbove=previewAnimationFields('animation',{effect:10001113,effectSound:false,below:false});
- assert.deepEqual(uiAbove,{animationId:10001113,playSoundEffect:false,layer:'AboveAllControls'});
- const uiBelow=previewAnimationFields('animation',{effect:10001004,effectSound:true,below:true});
- assert.deepEqual(uiBelow,{animationId:10001004,playSoundEffect:true,layer:'BelowAllControls'});
- const full=previewAnimationFields('fullscreen',{effect:10002035,effectSound:false,below:true});
- assert.deepEqual(full,{animationId:10002035,playSoundEffect:false});
- assert.equal('layer' in full,false);
 });
 
 const rendererPath=resolve(process.env.ABYSS_SIMULATOR_RENDERER??'.artifacts/approved-v25-native-web/dist/public/play-renderer.js');

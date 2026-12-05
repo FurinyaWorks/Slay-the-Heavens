@@ -36,7 +36,6 @@ local impacts = pool('vfxImpacts', 'impact', 4, {'slash','core','ring'})
 local area = pool('vfxAoe', 'sweep', 1, {'band','glow'}).sweep
 local shards = pool('vfxShards', 'shard', 12)
 local numbers = pool('vfxNumbers', 'num', 8)
-local bolts = pool('vfxBolts', 'bolt', 3, {'streak','halo'})
 local function count(poolControls)
     local total = 0
     for _, control in pairs(poolControls) do
@@ -55,12 +54,12 @@ local idle = calls
 vfx:update(1)
 assert(calls == idle)
 local palette = {
-    {'slash_light', 0.18, 0xFFF4D2, 0xFFAE48, nil, 0.58, 1.32, 0},
-    {'slash_heavy', 0.28, 0xFFFFFF, 0xFF7844, 0xFFB84D, 0.95, 1.95, 4},
-    {'blunt', 0.30, 0xFFFFFF, 0xFFF0B4, 0xE89428, 1.02, 2.02, 4},
-    {'lightning', 0.24, 0xFFF8CC, 0x7CF0FF, 0xFFE470, 0.64, 1.36, 0},
-    {'frost', 0.28, 0xE8F8FF, 0xD9F6FF, 0x7CCBFF, 0.64, 1.26, 4},
-    {'dark', 0.30, 0xF2D6FF, 0xBE70FF, 0x9B5DE5, 0.78, 1.42, 4},
+    {'slash_light', 0.18, 0xFFF4D2, 0xFF9E44, nil, 36, 148, 0},
+    {'slash_heavy', 0.26, 0xFFFFFF, 0xFF5A36, 0xFFB347, 52, 210, 4},
+    {'blunt', 0.24, 0xFFE8A3, nil, 0xD9A441, nil, nil, 4},
+    {'lightning', 0.22, 0xE6FAFF, 0x4FD8FF, nil, 36, 148, 0},
+    {'frost', 0.26, 0xE8F8FF, nil, nil, nil, nil, 6},
+    {'dark', 0.28, 0xF2D6FF, nil, 0x9B5DE5, nil, nil, 0},
 }
 for _, row in ipairs(palette) do
     reset()
@@ -69,36 +68,34 @@ for _, row in ipairs(palette) do
         impacts.impact1:GetChild('core'), impacts.impact1:GetChild('ring')
     assert(root.active and root.visible and hit.active and hit.x == 12 and hit.y == 34)
     assert(count(shards) == row[8])
-    ink(core.imageColor, row[3])
+    ink(core.imageColor, row[3], 255)
     assert(slash.visible == (row[4] ~= nil) and ring.visible == (row[5] ~= nil))
     if row[4] then ink(slash.imageColor, row[4], 255) close(slash.sx, row[6]) end
-    if row[5] then ink(ring.imageColor, row[5], 255) end
+    if row[5] then ink(ring.imageColor, row[5], 255) close(ring.sx, 0.4) end
     if row[1] == 'frost' then ink(shards.shard1.imageColor, 0x7CCBFF, 255) end
     vfx:update(row[2] / 2)
     if row[4] then close(slash.sx, row[6] + (row[7] - row[6]) * 0.875) end
     vfx:update(row[2] * 0.25)
-    assert(core.imageColor[4] <= math.floor(255 * 0.25 / 0.45) + 1)
+    assert(core.imageColor[4] == math.floor(255 * 0.25 / 0.45))
     vfx:update(row[2] * 0.25 + 1e-9)
     assert(not root.active and not hit.active and count(shards) == 0)
 end
 reset()
 vfx:spawnAoe('slash_light')
-close(area.x, -240)
+close(area.x, -260)
 ink(area:GetChild('band').imageColor, 0xFFE199, 255)
-ink(area:GetChild('glow').imageColor, 0xFF7B3B)
+ink(area:GetChild('glow').imageColor, 0xFF7B3B, 255)
 vfx:update(0.14)
-close(area.x, 140)
-assert(area.y > 64, 'curved AoE sweep must arc above laneY at mid-flight')
-vfx:update(0.14 + 1e-9)
+close(area.x, 130)
+close(area.y, 64)
+vfx:update(0.14)
 assert(not root.active)
 vfx:spawnAoe('lightning')
 ink(area:GetChild('band').imageColor, 0x6CE5FF, 255)
-vfx:spawnBolt(-200, 120, 220, 64, 'lightning', 0.22)
-assert(count(bolts) == 1)
 
 reset()
 vfx:spawnBlockBreak(20, 30)
-assert(count(shards) == 6 and count(impacts) == 1)
+assert(count(shards) == 6)
 vfx:update(0.35)
 for i, angle in ipairs({-145, -110, -75, -45, -20, 15}) do
     local s = shards['shard' .. i]

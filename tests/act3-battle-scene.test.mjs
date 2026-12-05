@@ -69,10 +69,10 @@ test('chapterBattleScenes maps Act 3 into the existing 250-slot pool with 0 new 
   assert.equal(plan.scene.children.length, 5);
   assert(plan.scene.children.every(batch => batch.children.length <= 60));
 
-  // Act 1 (zero startup rewrite), Act 2 (188 slots), Collector throne (206 slots) — net P_vis reduction!
+  // Act 1 (zero startup rewrite), Act 2 (249 slots), Collector throne untouched.
   assert.equal(plan.rows.length, 3);
-  assert.deepEqual(plan.rows.slice(0, 2).map(rows => rows.filter(Boolean).length), [211, 188]);
-  assert.equal(slots.filter(slot => slot.visible === false).length, 39);
+  assert.deepEqual(plan.rows.slice(0, 2).map(rows => rows.filter(Boolean).length), [229, 249]);
+  assert.equal(slots.filter(slot => slot.visible === false).length, 21);
 
   // Act 3 is exported as a 1-indexed Lua array [false, false, act3Rows]
   assert(Array.isArray(plan.actRows), 'actRows must be an array so toLua emits integer Lua keys');
@@ -84,12 +84,7 @@ test('chapterBattleScenes maps Act 3 into the existing 250-slot pool with 0 new 
   assert(activeAct3.length >= 200 && activeAct3.length <= 250, `expected rich Act 3 scene, got ${activeAct3.length} active slots`);
 
   const stretchSlotIndices = slots.map((slot, i) => !isBasicShape(slot.image) ? i : -1).filter(i => i >= 0);
-  assert.deepEqual(stretchSlotIndices, [
-    1, 2, 3, 45, 46, 47, 48, 49, 50, 51,
-    154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165,
-    220, 221, 222, 223, 224, 225,
-    242, 243, 244, 245, 246, 247, 248, 249,
-  ]);
+  assert.deepEqual(stretchSlotIndices, [2, 168, 190, 237]);
   for (const [i, row] of act3Rows.entries()) {
     if (row) {
       assert.equal(isBasicShape(row[0]), isBasicShape(slots[i].image), `slot ${i} renderer family must match`);
@@ -244,14 +239,12 @@ local priorWrites = writes
 assert(swap(3) and writes == priorWrites)
 
 -- Switch to Act 2 and Collector throne, then back to Act 3
-local act2Expected = ${plan.rows[1].filter(Boolean).length}
-local collectorExpected = ${plan.rows[2].filter(Boolean).length}
-assert(swap(2) and assertMatches(data.rows[2], 'act2') == act2Expected)
-assert(swap('act2_collector') and assertMatches(data.rows[3], 'collector') == collectorExpected)
+assert(swap(2) and assertMatches(data.rows[2], 'act2') == 249)
+assert(swap('act2_collector') and assertMatches(data.rows[3], 'collector') == 249)
 assert(swap(3) and assertMatches(data.actRows[3], 'act3_return') == act3Visible)
 
 -- Undefined Act 4 safely falls back to Act 2 (never Collector throne)
-assert(swap(4) and assertMatches(data.rows[2], 'act4_fallback') == act2Expected)
+assert(swap(4) and assertMatches(data.rows[2], 'act4_fallback') == 249)
 
 -- Non-table sentinel in actRows[3] falls back cleanly to rows.act3 or Act 2
 local sentinelData = {
@@ -262,8 +255,8 @@ local sentinelData = {
 local swapFallback = assert(Scene.bind(host, platform, function() return sentinelData end))
 assert(swapFallback(3) and assertMatches(data.actRows[3], 'sentinel_to_rows_act3') == act3Visible)
 sentinelData.rows.act3 = false
-assert(swapFallback(2) and assertMatches(data.rows[2], 'reset_act2') == act2Expected)
-assert(swapFallback(3) and assertMatches(data.rows[2], 'sentinel_to_act2_fallback') == act2Expected)
+assert(swapFallback(2) and assertMatches(data.rows[2], 'reset_act2') == 249)
+assert(swapFallback(3) and assertMatches(data.rows[2], 'sentinel_to_act2_fallback') == 249)
 
 print('ACT3_BATTLE_SCENE_LUA_PASS')
 `, 'utf8');

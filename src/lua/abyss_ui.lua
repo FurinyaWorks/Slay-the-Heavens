@@ -1,4 +1,4 @@
-local view, Viewport, background, cardArt, portraits, v25Textures, nativeStage, componentBridge, chapterScene
+local view, Viewport, background, cardArt, portraits, v25Textures, nativeStage, componentBridge
 local qualityFactory,qualityCleanupElapsed
 local materials, materialCleanupElapsed
 local artFailures={}
@@ -65,7 +65,6 @@ local function failed(phase, reason)
         local cleaned,why=pcall(function()view:disable()end)
         if cleaned then view=nil else print('ABYSS_UI cleanup_failed '..tostring(why))end
     end
-    chapterScene=nil
     if not retireQuality() then qualityCleanupElapsed=0 end
     if materials and not releaseMaterials() then
         materialCleanupElapsed=0
@@ -424,8 +423,6 @@ function OnStart()
               -- foreground/background transitions. Do not publish it as accurate
               -- elapsed time; retain the internal Host counter unchanged.
               runTimeUnavailable = true,
-              onChapterSceneBind = function(ctrl) chapterScene = ctrl end,
-              battleMood = function() local r=view and view.run; return r and (r.encounterTier or (r.nodeFlow and r.nodeFlow.type)) or 'normal' end,
               createEasterEggArt=createEasterEggArt,
               characterProfile=characterProfile,
               deckBrowser=deckBrowser(deckBinding,actorInstantiate,actorDestroy),
@@ -443,7 +440,7 @@ function OnStart()
               cursorPosition = function() return game.GetCursorUIPos() end,
               touchScreen = mobileCanvas,
               sound = function(cue)
-                local id = require('abyss_combat_audio').resolve(cue, Theme.sound)
+                local id = Theme.sound[cue]
                 if id and game.PlayAudio2D then
                     local instance = game.PlayAudio2D(id)
                     print("ABYSS_AUDIO " .. cue .. " id=" .. id .. " instance=" .. tostring(instance))
@@ -613,7 +610,6 @@ function OnUpdate(dt)
         end
         presentationPage(intent.page)
         view:update(dt)
-        if chapterScene then chapterScene.tick(view,dt) end
         presentationPage(reveal.intent(view).page)
         if componentBridge then componentBridge:step()end
         if v25Textures then
@@ -656,7 +652,7 @@ function OnDestroy()
     if qualityFactory then qualityFactory.abandon();qualityFactory=nil end
     qualityCleanupElapsed=nil
     if componentBridge then componentBridge:onEngineDestroy()end
-    background, portraits, cardArt, view, chapterScene = nil, nil, nil, nil, nil
+    background, portraits, cardArt, view = nil, nil, nil, nil
     v25Textures,nativeStage=nil,nil
     componentBridge=nil
     script:EnableUpdate(false)

@@ -55,16 +55,6 @@ function M.handFocus(baseY)
     return math.max(baseY + Theme.motion.hoverLift, floor)
 end
 
-function M.handSpread(count, index, focusIndex, spacing)
-    if focusIndex == nil or count <= 2 or index == focusIndex then return 0 end
-    local delta = index - focusIndex
-    local dir = delta > 0 and 1 or -1
-    local dist = math.abs(delta)
-    local overlap = math.max(0, cardWidth * Theme.motion.hoverScale - (spacing or 0))
-    local spreadMax = math.min(38, math.max(20, overlap * 0.42))
-    return dir * spreadMax / (1 + 0.65 * (dist - 1))
-end
-
 function M.handHit(y, angle, scale, target)
     local radians = target.restAngle * math.pi / 180
     local c,s = math.abs(math.cos(radians)),math.abs(math.sin(radians))

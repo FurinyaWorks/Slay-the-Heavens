@@ -49,12 +49,3 @@
 最终仍须在同一完整候选听验普通/重击、连续攻击、同时击杀、开箱领奖、锻造，以及地图往返战斗和重开，录制含声音视频。当前Lua的PlayAudio2D接线未提供已核验的单声部音量控制，不能把独立试听版的65音量当作正式混音。若尾音或响度不合适，继续替换官方短音候选；不把增加数量当作听感验收。
 
 免费DeepSeek目录已核价为0并支持max，但源码只读委派被自动审批拒绝（会发送到opencode.ai）；没有执行模型任务，也无费用/节省额度结论。Codex完成实现与复核。
-
-## 卡牌流、破盾、岩系重击与充能球音效扩展及限流契约（2026-12-05，Project Soul）
-
-- **OSS 目录核验 SSOT**：通过 [ugc-asset-search](../.codebuddy/skills/ugc-asset-search/SKILL.md) 核验并向 [ui_theme.json](../data/presentation/ui_theme.json) 增补 21 条官方 2D 音效（总计 `72/72` `oss_verified`，`verify-theme` 零缺失），全部禁止在源码硬编码魔数：
-  - **卡牌流与消耗**：`card_flip(50898)`、`card_discard(50899)`、`card_shuffle(50929)`、`card_flutter(30014)`、`card_hover(50944)`、`card_draw_tick(50947)`、`card_exhaust_burn(50039)`、`burn_whoosh(50044)`、`card_exhaust_ethereal(50622)`。
-  - **岩系重击与盾牌**：`geo_slam(40118)`、`geo_thud(50172)`、`geo_rock_impact(50470)`、`block_break(40201)`、`block_shatter(40199)`、`shield_materialize(40322)`。
-  - **伊涅芙充能球**：`orb_channel(50519)`、`orb_evoke_lightning(40064)`、`orb_evoke(40391)`、`orb_passive_lightning(50382)`、`orb_passive_frost(50392)`、`orb_passive_dark(50414)`。
-- **确定性通道限流与抢占**：[abyss_combat_audio.lua](../src/lua/abyss_combat_audio.lua) 统一管理战斗 2D 音效播放，仅使用单调时钟推进（零战斗 RNG 消费）：同通道冷却防连发噪声、高优先级抢占（如 `block_break` 抢占 `block_gain`、`hit_heavy`/`geo_slam` 抢占普通 `hit`、`orb_evoke` 抢占被动脉冲）、50 ms 窗口内非关键声部并发上限 3 条，关键 P4 里程碑与死亡声部豁免丢弃。
-- **实机听感边界**：上述 21 条新增音效目前仅完成官方 OSS 目录核验与离线模拟触发计数验证；实际游戏客户端听感、响度平衡、尾音衔接与多设备混音均保持 **`UNVERIFIED`**，待同候选实机听验后定案。
