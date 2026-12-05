@@ -84,7 +84,7 @@ function unit(name, position, portrait, player = false) {
     text('block', -bw / 2 - bb.gap - bb.size / 2, -portrait / 2 - s.xxl - bh / 2, bb.size, l.nativeText.lineHeight, '', f.body, c.textOnLight),
     player ? statusRow(-portrait / 2 - s.xxl - bh - s.l) : {name:'statusRow',kind:'container',position:[0,0],size:[bw,l.statusIcon.size],children:[]},
     { ...picture('impact', 0, 0, portrait, portrait, im.diamond, c.geo), visible: false },
-    { ...picture('shield', 0, 0, portrait, portrait, theme.icon.block, c.block), visible: false },
+    { ...picture('shield', 0, 0, portrait, portrait, im.ringThin, c.block), imageType: 'basic', visible: false },
     { ...text('floating', 0, portrait / 2, bw + s.xxl, l.nativeText.lineHeight * 2, '', f.number, c.goldBright), visible: false },
     ...(!player ? [{ ...hit(bw, bh), name: 'hpHit', visible: false },
       picture('intentIcon', -s.xl, l.intent.offsetY, l.intent.size, l.intent.size, theme.icon.intent.unknown, c.textDim),
@@ -230,19 +230,23 @@ function combatVfx(size) {
   const slots = (count, make) => Array.from({length: count}, (_, index) => dormant(make(index + 1)));
   return dormant(group('vfxLayer', [
     group('vfxImpacts', slots(4, i => group('impact' + i, [
-      sprite('slash', 100001, 1, 8, {rotation: -25}),
-      sprite('core', 106057, 52, 52, {imageType: 'basic'}),
-      sprite('ring', 106057, 90, 90, {imageType: 'basic'}),
+      sprite('slash', im.slashArc, 132, 118, {imageType: 'basic', rotation: -28}),
+      sprite('core', im.glowWide, 74, 74, {imageType: 'basic'}),
+      sprite('ring', im.ringWide, 108, 108, {imageType: 'basic'}),
     ]))),
     group('vfxAoe', slots(1, () => group('sweep', [
-      sprite('band', 100001, 240, 12),
-      sprite('glow', 106095, 280, 52, {imageType: 'basic'}),
+      sprite('band', im.slashCrescent, 268, 128, {imageType: 'basic', rotation: 180}),
+      sprite('glow', im.glowWide, 300, 118, {imageType: 'basic'}),
     ]))),
     group('vfxShards', slots(12, i => sprite('shard' + i, 100003, 13, 19))),
     group('vfxNumbers', slots(8, i => ({
       name: 'num' + i, kind: 'text', size: [120, 44],
       text: {content: '', fontSize: 32, colour: '#FFFFFF', outline: true, outlineColour: '#221820'},
     }))),
+    group('vfxBolts', slots(3, i => group('bolt' + i, [
+      sprite('streak', im.fadeLine, 160, 26, {imageType: 'basic'}),
+      sprite('halo', im.glowWide, 180, 56, {imageType: 'basic'}),
+    ]))),
   ]));
 }
 
@@ -475,7 +479,7 @@ export function battleLayout() {
         text('name', 0, -s.xxl, l.card.size[0] - s.s, l.nativeText.lineHeight * 2, '', f.cardName, c.text),
       ]})),
     { ...panel('deathShade', 0, 0, width, height, c.backdrop), visible: false },
-    { ...panel('bannerPlate', 0, s.xxl, width / 2, l.nativeText.lineHeight * 2, c.panelSunken), visible: false },
+    { ...panel('bannerPlate', 0, s.xxl, width / 2, l.nativeText.lineHeight * 2, '#1D1824'), opacity: 0.90, visible: false },
     { ...text('banner', 0, s.xxl, width / 2, l.nativeText.lineHeight * 2, '', f.title, c.goldBright), visible: false },
   ] };
   controls.splice(controls.findIndex(node => node.name === 'card1'), 0, feedback);

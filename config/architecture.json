@@ -223,6 +223,8 @@
     "abyss_external_random": "core",
     "abyss_feedback": "ui",
     "abyss_combat_vfx": "ui",
+    "abyss_combat_audio": "ui",
+    "abyss_orb_feedback": "ui",
     "abyss_feedback_actor_painter": "ui",
     "abyss_game_ui_overlays": "ui",
     "abyss_game_ui_view": "ui",

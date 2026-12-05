@@ -15,6 +15,11 @@ export function previewImageMaskFields(spec){
   softEdgeWidthX:spec.feather?.pixels?.[0]??8,softEdgeWidthY:spec.feather?.pixels?.[1]??8,
   horizontalSoftRange:spec.feather?.percent?.[0]??85,verticalSoftRange:spec.feather?.percent?.[1]??85};
 }
+export function previewAnimationFields(kind,spec){
+ const fields={animationId:spec.effect??null,playSoundEffect:spec.effectSound===true};
+ if(kind==='animation')fields.layer=spec.below?'BelowAllControls':'AboveAllControls';
+ return fields;
+}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
 const root=process.cwd(),candidatePath=path.resolve(process.argv[2]??''),out=path.resolve(process.argv[3]??'');
 if(process.argv.length!==4||!out.startsWith(path.resolve('.artifacts')+path.sep)||fs.existsSync(out))throw Error('Usage: node scripts/native-candidate-preview.mjs <candidate.json> <new .artifacts/output>');
@@ -99,7 +104,7 @@ function node(spec,ids,trail,templateRoot=false){
   n.referencedPrefabId=templateIds[spec.template]??null;
  }
  if(kind==='keyhint'){n.keyboardKeyCode=spec.key??null;n.controllerKeyCode=spec.padKey??null;}
- if(kind==='animation'||kind==='fullscreen'){n.animationId=spec.effect??null;n.playSoundEffect=spec.effectSound===true;n.layer=spec.below?'BelowAllControls':'AboveAllControls';}
+ if(kind==='animation'||kind==='fullscreen')Object.assign(n,previewAnimationFields(kind,spec));
  const original=(spec.children??[]).map(c=>node(c,ids,trail?trail+'/'+c.name:c.name));
  n.children=original.reverse();
  if(spec.states){for(const [key,field]of [['hover','hoverChildId'],['pressed','pressedChildId'],['disabled','unavailableChildId']])n[field]=n.children.find(c=>c.name===spec.states[key])?.id??null;
@@ -147,6 +152,9 @@ function compareTree(original,restored,trail){
  if(original.feather&&JSON.stringify(original.feather)!==JSON.stringify(restored.feather))inverseFaults.push('feather '+trail);
   if(original.itemTemplate&&original.itemTemplate!==restored.itemTemplate)inverseFaults.push('itemTemplate '+trail);
   if(original.grid&&JSON.stringify(original.grid)!==JSON.stringify(restored.grid))inverseFaults.push('grid layout '+trail);
+  if(original.effect!==undefined&&original.effect!==restored.effect)inverseFaults.push('effect '+trail);
+  if((original.kind==='animation'||original.kind==='fullscreenAnimation')&&(original.effectSound===true)!==(restored.effectSound===true))inverseFaults.push('effectSound '+trail);
+  if(original.kind==='animation'&&(original.below===true)!==(restored.below===true))inverseFaults.push('below '+trail);
  const children=[...(restored.children??[])].reverse(),expected=original.children??[];
  if(children.length!==expected.length)inverseFaults.push('child count '+trail);
  expected.forEach((c,i)=>compareTree(c,children[i],trail+'/'+c.name));pairs.push(trail);
