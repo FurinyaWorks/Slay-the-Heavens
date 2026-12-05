@@ -440,7 +440,7 @@ function OnStart()
               cursorPosition = function() return game.GetCursorUIPos() end,
               touchScreen = mobileCanvas,
               sound = function(cue)
-                local id = Theme.sound[cue]
+                local id = require('abyss_combat_audio').resolve(cue, Theme.sound)
                 if id and game.PlayAudio2D then
                     local instance = game.PlayAudio2D(id)
                     print("ABYSS_AUDIO " .. cue .. " id=" .. id .. " instance=" .. tostring(instance))
