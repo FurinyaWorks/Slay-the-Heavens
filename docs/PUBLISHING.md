@@ -42,19 +42,29 @@ npm run verify:actor-alpha -- <capture.json> <mask-locators.json> <new-report.js
 
 ## 双版本号与发布记录
 
-- **工程版本**按 [SemVer 2.0.0](https://semver.org/lang/zh-CN/) 的稳定版格式 `MAJOR.MINOR.PATCH` 递增。向后兼容的缺陷修复升 PATCH，向后兼容的功能新增升 MINOR，不兼容的变更升 MAJOR。升 MAJOR 时 MINOR 与 PATCH 归零，升 MINOR 时 PATCH 归零。一个批次含多类变更时取最高级别。`package.json` 是当前代码版本，lockfile 与 Release Please manifest 同步，玩家文案维护在 [CHANGELOG](../CHANGELOG.md)。
-- **平台版本**由千星奇域按目标作品当次允许的规则分配或选择，原样保留成功发布后实际显示的编号。纯修复可单独发工程 PATCH，即使平台要求更大步长，也无须随包添加新功能。平台审核中、未上线或缺成功凭证时，`platform_version` 为 JSON `null`（待确认）。
-- [GitHub Releases](https://github.com/FurinyaWorks/Slay-the-Heavens/releases) 是映射的唯一事实源。同一工程版本维护一条记录。Alpha 和正式作品的发布凭证须注明实际目标作品，Alpha 凭证不能填入正式作品记录。同一工程版本先经 Alpha 试验再转正式时，正式记录仅确认目标正式作品的结果。仓库里的 `data/release/publications.json` 保留为旧离线构建兼容输入，停止向它登记新发布信息。
+- **工程版本**使用三位 [SemVer](https://semver.org/lang/zh-CN/)。兼容修复升 PATCH，兼容功能升 MINOR，不兼容变更升 MAJOR，同一批次取最高级别。升 MAJOR 时 MINOR 与 PATCH 归零，升 MINOR 时 PATCH 归零，0.x 沿用项目测试期约定。`package.json`、lockfile 和 Release Please manifest 保持同步，代表当前源码或候选。
+- **千星产品版本**以目标作品成功公开后显示的两位号为准，原样保留零和平台标点。0.x 可提案用于测试或抢先体验，首次正式发布优先提案 1.0，新章节、新职业或新核心玩法可提案大版本，内容、体验、平衡与热修可提案常规更新。先核对平台当次允许的操作，工程 SemVer 独立递增。
+- [GitHub Releases](https://github.com/FurinyaWorks/Slay-the-Heavens/releases) 是正式映射的唯一事实源。同一工程版本一条主记录。按目标作品最近一次已确认实际公开事件反查工程版本、构建 SHA 和 GIL。版本清单、最新 Tag、最新构建和 Release 创建时间只提供各自的工程身份。
+- 实际公开事件要记录目标作品 ID、平台实际版本、上线日期、凭证和实际产物身份。重复上传、重送审与通过审核分别记录可核实的状态。同一工程版本有多次有证据的事件时追加到原 Release 正文，保留已确认事实和 `release-metadata:v1` 主映射语义。Alpha 与正式作品各用对应凭证。`data/release/publications.json` 仅供旧离线构建兼容。
+
+### 历史快筛
+
+一次性优先核对已知公开节点与独立热修，按 [版本导航](versions/README.md)、原 Tag、Release/Hotfix PR、既有构建与平台凭证及 Owner 确认区分源码检查点、候选、重复上传或审核、废弃候选及真实公开事件。可安全补录的事实追加到对应既有 Release，保留原 Tag、产物和已确认记录。缺证即标记待确认，最多在治理 PR 记录已核实信息与缺口。历史缺项以一次快筛为止，后续正式发布按完整证据要求执行。
 
 ### 版本提案、候选与平台确认
 
-主仓 Actions 当前暂停了 Release proposal。使用下列托管步骤前，先按[工程验证与集成](CI.md#手动版本提案与-release-元数据)确认入口状态。
+主仓 Release proposal 当前暂停。先在 [既有入口](CI.md#手动版本提案与-release-元数据) 核对状态。授权维护者可使用已记录的本地只读 `prepare` / `verify`。托管 `archive` 仍停用且无经确认等效入口时，归档保持待完成。
 
-1. 按[现有分支通道](BRANCH_LIFECYCLE.md)筹备发布。常规批次用 Actions → **Release proposal (manual only)** → `propose` 手动准备版本 PR。审阅相对上一工程版本的实际交付差异，并同步版本文件和玩家文案。若只发补丁，使用只含目标修复的现有 release/hotfix 通道，按上一正式工程版本升 PATCH。develop 的其他功能不进入补丁批次。Release Please 根据提交类型给出草案，维护者按实际兼容性校对。切换标签命名期间，首次草案从发布线分叉处扫描，可能包含此前已交付的回流提交，按实际候选差异剔除。若上一个工程 Tag 的构建提交不在 develop 祖先链上，Release Please 的扫描范围可能偏大。用 `git diff <上一工程Tag> <候选SHA>` 重核实际交付差异，并修正草案版本和文案。手动归档完成后，如对应提案仍有 `autorelease: pending` 标签，把它换成 `autorelease: tagged`，免得下一提案被旧提案阻塞。
-2. 完成冻结、完整 CI、GIL build、同包正式性能及平台和设备验收。将不可移动的注释 Tag `engine-v<工程版本>` 指向实际生成最终 GIL 的源码提交。之后的 master 合并提交即使具有同一源码树，也沿用构建 SHA。旧 `v*` 与归档 Tag 保留，Release Please 提案仍跳过 Tag 和 Release 创建。
-3. 用该工程 Tag 开 GitHub Release 草稿。在主仓 `develop` 运行 **Release proposal (manual only)** 的 `prepare`，输入工程 Tag、上一工程版本、最终附件名称、构建源码 SHA、GIL SHA-256 及正式工件数字 ID `gil_artifact_id`。将 Summary 的完整元数据块放入草稿，复核 `commit`、`artifact.sha256` 及 `artifact.actions_id`。
-4. Owner 使用通过验收的同一份 GIL 人工发布官方平台。保存能核对目标作品 ID、实际平台版本、上线状态、时间和候选身份的成功回执。在草稿原样填写 `platform_version`，将脱敏成功回执的 HTTPS 地址填入 `platform_evidence`。
-5. 在主仓 `develop` 运行 **Release proposal (manual only)** 的 `archive`，输入草稿数字 `release_id`。作业校验同一冻结源码、Full、正式性能及原始工件，再将实际 GIL 字节附到这条草稿并复查摘要。沿用原 Tag 和正式工件。归档成功后用 `verify` 读回同一 Release，核对 Tag、工程版本和 GIL SHA-256，再由 Owner 发布 GitHub Release。
+1. 接到封版口令，先确认目标作品和上次实际线上事件，再固定发布分支、候选 SHA、实际构建配置及 Feature Flags。对比上次实际线上构建 SHA 与本次候选的交付差异，去掉已交付、撤回、关闭和仅在 develop 的功能。独立热修从生产线出发，只比较该候选实际包含的修复。缺线上源码时，限定玩家日志覆盖范围并列出缺口。
+2. 按 [现有分支通道](BRANCH_LIFECYCLE.md) 和两轨规则提出版本，检查历史正式 Tag、候选身份和 Release 草稿的占用。常规批次在工作流获准运行时用 **Release proposal (manual only)** → `propose` 准备版本 PR。候选不变时复用已有提案和草稿，校对 Release Please 生成的版本和日志，核对分叉或回流造成的重复变更。按下文格式及兼容性约束，在正式冻结前同步版本文件与玩家日志。既有 `autorelease: pending` 提案在手动归档完成后转为 `autorelease: tagged`。
+3. 沿用本页冻结、完整 CI、正式有声 GIL、同包正式性能、官方与设备验收。候选源码或 GIL 身份缺失即阻塞。验收完成后将不可移动的注释 Tag `engine-v<工程版本>` 指向最终 GIL 的实际构建提交。后续 master 合并即使树相同也保留构建 SHA。旧 `v*` 与归档 Tag 保留。
+4. 为该 Tag 创建或复用一条 Release 草稿。在主仓 `develop` 用既有 `prepare` 输入工程 Tag、上一工程版本、最终附件名、构建 SHA、GIL SHA-256 和 `gil_artifact_id`，在草稿中保存完整元数据块及构建身份。回执附候选验收状态和可直接粘贴的纯文本玩家日志。Owner 人工确认并使用同一份 GIL 发布千星。
+5. 接到归档口令后核对目标作品、正式候选、实际平台编号和日期，凭证须显示已公开。若只上传、送审或审核通过，平台映射仍待确认，`platform_version` 保持 JSON `null`。首次确认主映射时在原 Release 填实际编号、日期、作品 ID 与对应脱敏成功凭证，`platform_evidence` 填 HTTPS 凭证地址。已有已确认主映射时，后续独立事件追加到正文，保留原 `platform_version`、`platform_evidence` 和产物绑定。重跑时匹配作品、平台事件和候选身份，复用原记录。冲突停止覆盖。
+6. 在主仓 `develop` 使用既有 `archive`，输入草稿数字 `release_id`。它核对冻结源码、Full、正式性能和原始工件，再附同一份正式 GIL。已有同名附件时先读回比较 SHA-256，相同则复用，不同则停止并报告。用 `verify` 校验 Release、Tag、源码与附件摘要，按授权由 Owner 发布 GitHub Release 或交付最终确认入口。按下节完成正常生产与回流结项。回执注明 Release、作品、平台版本、上线日期、源码、摘要和门禁状态。若留有工程缺项，分别报告“平台已上线”和“工程归档待完成”。元数据回填直接落在 Release，CHANGELOG 一次封版落盘，正常生产回流仍走原 PR。
+
+### 正式 Tag 与产物
+
+正式 Tag 创建前可继续迭代，用 buildId 和 SHA 区分。创建后 Tag、正式产物和验收证据保持原身份。原包审核重试或重复上传前比对 GIL SHA-256，相同可重用原工程版本。若正式候选源码或包有变化，或已公开后需热修，保留旧 Tag，分配新的合法工程版本并重做受影响的验收。正式 GIL 长期留在对应 Release 附件，临时工件链接用于追溯，归档使用实际同包字节。
 
 ### Release 与 Hotfix 回流结项
 
@@ -107,9 +117,38 @@ node scripts/release-metadata.mjs list --include-drafts
 
 ### 官方玩家更新日志
 
-按用户 2026-10-28 确认，玩家统一通过「奇域信息」中的官方原生更新日志查看更新；从 `CHANGELOG.md` 选取该版本已核实的玩家文案，由人工填写。潜在「奇域更新速报」曝光不保证，不把日志填写、代码合并或候选构建当作真实发布成功。
+按用户 2026-10-28 决定，玩家在「奇域信息」查看官方原生更新日志，主菜单只显示当前版本号。Owner 从 [CHANGELOG](../CHANGELOG.md) 复制已核实的文案。完整产品决定见 [版本记录](versions/README.md#2026-10-28-产品决定统一使用官方更新日志)。
 
-主菜单只保留当前版本号，不展示 Git SHA；移除自研公告入口、弹窗、历史分页及专用输入逻辑，不开发替代公告系统、自动同步或后台。这样避免重复 UI、同步与测试成本，集中参赛玩法和品质投入；完整决定见[版本记录](versions/README.md#2026-10-28-产品决定统一使用官方更新日志)。实际发布后在对应 GitHub Release 记录目标作品、交付产物、日期与成功凭证。
+仓库新条目标题采用 `## vX.Y.Z`，正文按以下模板维护。封版时一次落盘，保留历史标题、日期和原文。事后有证据补录时注明补录，平台映射和上线日期见 Release。开发期记录待发布内容是可选项，各 PR 无需填写日志。
+
+按【新增】、【调整与优化】、【问题修复】排序，略去空组，通常控制在 8～12 条以内。只写玩家可感知且已核实的结果，跳过工程重构、文档、测试、CI 和未启用内容。性能表述以实测为准。封版回执直接给出以下纯文本正文，顶部省略平台自己的版本标题。临时致谢或活动寄语由 Owner 填写平台时按需手添。
+
+```text
+【新增】
+- 新增……
+
+【调整与优化】
+- 优化……
+
+【问题修复】
+- 修复……
+
+（内部版本：vX.Y.Z）
+```
+
+现行 Release Please 提案可能生成带链接、日期及旧分组名的草稿，先在人工审阅核对实际交付。现行正式构建调用的 [release-notes 解析器](../scripts/release-notes.mjs) 仍要求二级版本标题带日期，只识别现有三级分组，也拒绝 `## Unreleased` 和独立溯源行。新格式目前可用于纯文本回执。正式封版写入新格式前，需由 Owner 批准最小兼容修正：保留旧条目的日期与摘要语义，扩展新标题、分组、溯源行及可选 Unreleased 的输入识别，并定向验证提案、解析和构建入口。兼容性校验通过前，禁止以新格式落盘并宣称候选已冻结。
+
+### Owner 口令
+
+**准备封版**
+
+> 准备封版。本次为千星常规更新，按现有双轨版本规范和发布 SOP 执行，自动整理本次实际交付内容、提出版本号、更新 CHANGELOG、完成必要候选验证，并给我可直接复制到千星后台的玩家更新日志。沿用已有发布门禁，准备对应 GitHub Release 草稿，等待我的正式发布确认。
+
+常规更新可替换为正式首发、大版本更新或独立热修。
+
+**上线归档**
+
+> 已正式上线：工程版本 vX.Y.Z，千星实际版本 M.N，上线日期 YYYY-MM-DD。发布凭证见附件。请核对对应作品及正式候选身份，按现有 SOP 完成 GitHub Release 映射回填、同包 GIL 归档、SHA-256 校验及发布结项。不重复修改 CHANGELOG。
 
 ## 0. 不可错过的门槛（已由官方确认）
 

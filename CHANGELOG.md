@@ -2,7 +2,7 @@
 
 本文件保留供人工填写千星奇域「奇域信息」官方更新日志的玩家文案：只记录新增玩法、内容、操作体验和玩家可感知的修复，不逐条复制 Git 提交。技术变更另见 `docs/versions/ENGINEERING.md`。版本日期为源码版本整理日期，不表示该日已在平台公开发布；真实发布凭证及平台版号见 [GitHub Releases](https://github.com/FurinyaWorks/Slay-the-Heavens/releases)。
 
-历史版本目录：[docs/versions/README.md](docs/versions/README.md)。
+新条目及封版回执按 [官方玩家更新日志](docs/PUBLISHING.md#官方玩家更新日志) 执行。历史版本目录：[docs/versions/README.md](docs/versions/README.md)。
 
 `v1.0.0` 为正式参赛作品的待验收候选，与旧 Alpha 作品独立。2026-10-29用户确认旅行者已通关两幕并授权发布：本版只开放岩系旅行者，雷电将军移至下一版本。实际平台发布凭证尚未登记，以下版本日期不代表已经公开上线。
 
