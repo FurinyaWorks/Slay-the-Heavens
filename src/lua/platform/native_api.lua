@@ -222,14 +222,19 @@ function NativeApi.new(opts)
         return control:RemoveCursorEventListener(cursorEventValue(eventName), handler)
     end
 
+    -- UI theme and art channels are normalized; Miliastra Color constructors take bytes.
+    local function channelByte(value)
+        return math.floor(math.max(0, math.min(1, value)) * 255 + 0.5)
+    end
+
     function api.color(r, g, b, a)
         local c = resolveColor(env)
         local alpha = a ~= nil and a or 1
         if type(c) == "function" or (type(c) == "table" and getmetatable(c) and getmetatable(c).__call) then
-            return c(r, g, b, alpha)
+            return c(channelByte(r), channelByte(g), channelByte(b), channelByte(alpha))
         end
         if type(c) == "table" and type(c.FromRGBA) == "function" then
-            return c.FromRGBA(r, g, b, alpha)
+            return c.FromRGBA(channelByte(r), channelByte(g), channelByte(b), channelByte(alpha))
         end
         return { r = r, g = g, b = b, a = alpha }
     end

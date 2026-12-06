@@ -42,6 +42,26 @@ function runLuaWithUserdataFactory(script, { contentDir = resolve(ROOT, 'build/r
   }
 }
 
+// Normalized art rows and theme swatches share one byte-valued native boundary.
+runLuaWithUserdataFactory(`
+local Native = require("platform.native_api")
+local Projector = require("ui.projector")
+local function pack(r, g, b, a)
+    return ((a * 256.0 + r) * 256 + g) * 256 + b
+end
+for _, ctor in ipairs({pack, {FromRGBA = pack}}) do
+    local api = Native.new({env = {Color = ctor}})
+    local projector, object = Projector.new(api), {}
+    assert(api.color(0, 0, 0, 0) == 0)
+    assert(api.color(1, 1, 1) == 4294967295.0)
+    assert(projector:setImageColor(object, {r=1, g=0.5, b=0, a=0.5}))
+    assert(object.imageColor == pack(255, 128, 0, 128))
+    assert(not projector:setImageColor(object, 1, 0.5, 0, 0.5))
+    assert(projector:setFontColor(object, 0, 0, 0, 0))
+    assert(not projector:setFontColor(object, {r=0, g=0, b=0, a=0}))
+end
+`)
+
 // 1. Userdata Projector & CursorArea Fallback Test
 runLuaWithUserdataFactory(`
 local Projector = require("ui.projector")
