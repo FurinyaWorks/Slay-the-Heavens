@@ -19,8 +19,15 @@
 
 ## 复验
 
-`node --test tests/official-background-lifecycle.test.mjs` 使用仓库锁定的Fengari和固定编辑器的原始测试VM helper（仅测试夹具，GPL声明位于tests/fixtures）；不需要下载SDK、安装新包或访问客户端。19项覆盖原13201行属性/顺序、每tick上限、取消/重入、创建与setter失败、重复进入、显式重试、销毁失败保留、引擎销毁和单次缩放。
+从仓库根目录运行定向复验。固定编辑器的原始测试 VM helper 从历史 Git 对象读取，运行时使用仓库锁定的 Fengari。脚本会在临时目录调用生成器，核对实际生成文件与原字面量逐字节一致。复验无需 SDK 或客户端。
 
-`prepare_data.py --source-lua ../native-art.lua --native-json ../native-art.json --output <新data.lua> --receipt <新receipt.json>`仅提取原字面ROOT/ELEMENTS，先验原文件哈希，不重新拟合/渲染，不覆盖已有输出。已有`background_data.lua`已逐字绑定原表。
+```sh
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+git cat-file blob ced76db25cd9e386d9c2dd683ea8f0aeef1b35aa > "$scratch/checker.cjs"
+BACKGROUND_CHECKER="$scratch/checker.cjs" node --test art/characters/key-visual/traveler-geo/official-landscape-v1/runtime/test_adapter.cjs
+```
+
+若需要手动组装离线候选，从本目录执行 `python3 prepare_data.py --source-lua ../native-art.lua --native-json ../native-art.json --output <新data.lua> --receipt <新receipt.json>`。生成器校验两个原件 SHA-256，仅提取原字面量 ROOT/ELEMENTS 并写入新文件。输出 `background_data.lua` 为 1,103,361 字节，预期 SHA-256 见 [资产清单](../asset.json)。派生数据沿用原画的权利范围。
 
 Lua图元属性序列参考Primitive MIT/LiuL基础运行时，原许可在上一级目录。项目新增生命周期逻辑与测试中的原创部分依仓库LICENSE；固定编辑器测试夹具的GPL不因此转授项目角色内容。

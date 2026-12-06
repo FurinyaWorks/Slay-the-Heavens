@@ -2497,33 +2497,6 @@
       "category": "platform-evidence"
     },
     {
-      "path": "docs/experiments/art-portrait/comparison.png",
-      "sha256": "8ec8b53e0a386f8c158e80a53803a7749df37c683f4d76eb73239e1d516c9cca",
-      "bytes": 35904,
-      "oldBinaryGitBlobs": [
-        "8e35f0a0f22a3c5b764d309945d1d85baa2efc86"
-      ],
-      "category": "portrait-experiment"
-    },
-    {
-      "path": "docs/experiments/art-portrait/portrait-256.png",
-      "sha256": "cf63e70a73a8e92677991aeeea0d2634154a6f59500197d8b2a628ee80238532",
-      "bytes": 18778,
-      "oldBinaryGitBlobs": [
-        "fd80cf5809bf0c1cfe37eaef0377f56175b5baf2"
-      ],
-      "category": "portrait-experiment"
-    },
-    {
-      "path": "docs/experiments/art-portrait/portrait-64.png",
-      "sha256": "d64438347bd5f3c9ce50d21407178fa7b8878bae2cfdb53f911953844510aa17",
-      "bytes": 15965,
-      "oldBinaryGitBlobs": [
-        "9e24a848c770f610de4bbbe7507fbbc860be4c58"
-      ],
-      "category": "portrait-experiment"
-    },
-    {
       "path": "docs/experiments/art-portrait/source.png",
       "sha256": "c5f92493eadde781bded8b90e853279f6b862abfa659365aed3286778b3b445e",
       "bytes": 10228,

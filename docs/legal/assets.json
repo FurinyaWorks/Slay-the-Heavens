@@ -1390,13 +1390,6 @@
       "storage": "ci-media-lfs-v1",
       "bytes": 283361
     },
-    "docs/experiments/art-portrait/comparison.png": {
-      "sha256": "8ec8b53e0a386f8c158e80a53803a7749df37c683f4d76eb73239e1d516c9cca",
-      "category": "portrait-experiment",
-      "lfs": true,
-      "storage": "ci-media-lfs-v1",
-      "bytes": 35904
-    },
     "docs/experiments/art-portrait/export-review.json": {
       "sha256": "2240356619114460f34f71a4fb7f99253c2712b77518c24ebe1c238f25d025e3",
       "category": "portrait-experiment"
@@ -1413,13 +1406,6 @@
       "sha256": "403ae253162156f516aa4d9048577900c1893d6389adb05f33ce519fafe1d4ec",
       "category": "primitive-runtime"
     },
-    "docs/experiments/art-portrait/portrait-256.png": {
-      "sha256": "cf63e70a73a8e92677991aeeea0d2634154a6f59500197d8b2a628ee80238532",
-      "category": "portrait-experiment",
-      "lfs": true,
-      "storage": "ci-media-lfs-v1",
-      "bytes": 18778
-    },
     "docs/experiments/art-portrait/portrait-64.json": {
       "sha256": "7535dd39c34e7e410ebb4c204f6257b5a64d97e6af0026b77cf57af7b42c96f4",
       "category": "portrait-experiment"
@@ -1427,13 +1413,6 @@
     "docs/experiments/art-portrait/portrait-64.lua": {
       "sha256": "82f2d3c37316015c0768637f44b1ce26d66bf0d1e96826defd47ff26d25faeb4",
       "category": "primitive-runtime"
-    },
-    "docs/experiments/art-portrait/portrait-64.png": {
-      "sha256": "d64438347bd5f3c9ce50d21407178fa7b8878bae2cfdb53f911953844510aa17",
-      "category": "portrait-experiment",
-      "lfs": true,
-      "storage": "ci-media-lfs-v1",
-      "bytes": 15965
     },
     "docs/experiments/art-portrait/source.png": {
       "sha256": "c5f92493eadde781bded8b90e853279f6b862abfa659365aed3286778b3b445e",
@@ -1777,10 +1756,6 @@
     "art/characters/key-visual/traveler-geo/official-landscape-v1/runtime/background_adapter.lua": {
       "sha256": "5cbaca64eeac8c7765640f7116b953bd70a3175b18e2bf665fcf0b2e35ef9f5a",
       "category": "project-native-art-adapter"
-    },
-    "art/characters/key-visual/traveler-geo/official-landscape-v1/runtime/background_data.lua": {
-      "sha256": "c5f4429f6e664ba8f18d79f440a87167cd7ec6c1adad36fd41e2342414e72397",
-      "category": "official-art-derived-candidate"
     },
     "art/cards/traveler-geo/strike/asset.json": {
       "sha256": "9e9ddf277a97a13e84e5b52a2a3addda2a51640b47191b01ed5940699d03b8c3",

@@ -1,5 +1,7 @@
 'use strict';
 const test=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto');
+const {execFileSync}=require('node:child_process');
+const {tmpdir}=require('node:os');
 const ROOT=path.resolve(__dirname,'../../../../../..');
 const INPUT=process.env.BACKGROUND_INPUT||path.resolve(__dirname,'..');
 const CHECKER=process.env.BACKGROUND_CHECKER||path.join(ROOT,'tests/fixtures/image-editor-103025-checker.cjs');
@@ -14,7 +16,25 @@ const literals=source.slice(source.indexOf('local ROOT = '),source.indexOf('\nlo
 assert(literals.startsWith('local ROOT = ')&&literals.includes('local ELEMENTS = {'));
 const dataSource=literals+`\nreturn {sourceSha256='${SHA}',width=480,height=270,root=ROOT,rows=ELEMENTS}\n`;
 const DATA_FILE=path.join(__dirname,'background_data.lua');
-const runtimeDataSource=fs.existsSync(DATA_FILE)?fs.readFileSync(DATA_FILE,'utf8'):dataSource;
+
+function loadRuntimeDataSource(){
+  if (fs.existsSync(DATA_FILE)) return fs.readFileSync(DATA_FILE,'utf8');
+
+  const scratch=fs.mkdtempSync(path.join(tmpdir(),'sth-background-data-'));
+  const output=path.join(scratch,'background_data.lua');
+  const python=process.env.BACKGROUND_PYTHON || (process.platform==='win32' ? 'python' : 'python3');
+  try {
+    execFileSync(python,[path.join(__dirname,'prepare_data.py'),
+      '--source-lua',path.join(INPUT,'native-art.lua'),
+      '--native-json',path.join(INPUT,'native-art.json'),
+      '--output',output,'--receipt',path.join(scratch,'receipt.json')]);
+    return fs.readFileSync(output,'utf8');
+  } finally {
+    fs.rmSync(scratch,{recursive:true,force:true});
+  }
+}
+
+const runtimeDataSource=loadRuntimeDataSource();
 const adapterSource=fs.existsSync(ADAPTER)?fs.readFileSync(ADAPTER,'utf8'):'return {}';
 const fixturePath=CHECKER, fixtureBytes=fs.readFileSync(fixturePath);
 const blob=crypto.createHash('sha1').update(Buffer.from(`blob ${fixtureBytes.length}\0`)).update(fixtureBytes).digest('hex');
@@ -133,7 +153,7 @@ local set=host.SetSizeDelta;host.SetSizeDelta=function()return false end;assert(
 host.SetSizeDelta=set;assert(a:retry());a:tick(a:status().generation);assert(LiveCount()==2);a:release()
 `));
 
-test('packaged data module is exactly the hash-locked original literal block',()=>{assert(fs.existsSync(DATA_FILE),'data wrapper is not prepared');assert.equal(fs.readFileSync(DATA_FILE,'utf8'),dataSource);});
+test('packaged data module is exactly the hash-locked original literal block',()=>{assert.equal(runtimeDataSource,dataSource);});
 test('active release guards host hide reentry before begin/tick or nested release',()=>withVm(`
 a=New(2);a:begin();a:tick(a:status().generation);local set=host.SetVisible;local callbacks=0
 host.SetVisible=function(self,value)

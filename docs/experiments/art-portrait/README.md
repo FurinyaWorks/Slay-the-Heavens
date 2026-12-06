@@ -40,7 +40,7 @@
 
 128×128 不透明 PNG，背景来自主题 `backdrop #0F1117`，岩金来自 `geo #F0B850`。两档均为椭圆（`circle` → rotatedellipse mode 7）、`detail_scale=1.0`、`workers=2`、`output_alpha=1`，完整 JSON 参数和一次运行观测见 [measurements.json](measurements.json)。源图与拟合图全部以 128×128 保存。
 
-![左：输入；中：64 图元；右：256 图元](comparison.png)
+[查看三图对照，依次为输入、64 图元和 256 图元](https://drive.google.com/file/d/1O6zKTonP8oRpzSXsGuA43gWPwpRi5OcE/view)
 
 | 预算 | Lua 控件数 | 拟合耗时 | RGB RMSE（0–255） | PSNR | Lua 大小 |
 |---|---:|---:|---:|---:|---:|
@@ -53,8 +53,16 @@ RMSE / PSNR 是源 PNG 与上游生成的**裁切后 PNG** 的全图 RGB 像素�
 
 导出样本：
 
-- 低档：[Lua](portrait-64.lua)、[JSON](portrait-64.json)、[PNG](portrait-64.png)。
-- 高档：[Lua](portrait-256.lua)、[JSON](portrait-256.json)、[PNG](portrait-256.png)。
+- 低档：[Lua](portrait-64.lua)、[JSON](portrait-64.json)、[PNG](https://drive.google.com/file/d/1HNr9N0x8zyB_t0iJqimCG-4XGfB9VCh-/view)。
+- 高档：[Lua](portrait-256.lua)、[JSON](portrait-256.json)、[PNG](https://drive.google.com/file/d/1JKsgGHRTahVhb51-fB_VxojQSxoBbvGC/view)。
+
+三张 PNG 为项目自制几何样本的原始实验预览，已从公开入口匿名下载并核对 SHA-256。原件也已从固定基线的 GitHub LFS 独立恢复。后续复跑生成的预览属于新的实验记录。[固定基线](https://github.com/FurinyaWorks/Slay-the-Heavens/tree/92e28e8dba2ab57ebc12a44d53aa3e11b0a98e6e/docs/experiments/art-portrait)
+
+| 原文件 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| `comparison.png` | 35,904 | `8ec8b53e0a386f8c158e80a53803a7749df37c683f4d76eb73239e1d516c9cca` |
+| `portrait-64.png` | 15,965 | `d64438347bd5f3c9ce50d21407178fa7b8878bae2cfdb53f911953844510aa17` |
+| `portrait-256.png` | 18,778 | `cf63e70a73a8e92677991aeeea0d2634154a6f59500197d8b2a628ee80238532` |
 
 ## 复现命令
 
