@@ -131,7 +131,7 @@ function ViewBattle:mountBattlePage(vm)
     if vm.qualityTier ~= "C" then self.motion:pose("player", "breath", 0.46, 0) end
     self._handSlots = {}
     self._enemySlotIds = {}
-    self._enemySeats, self._departingEnemyArt = {}, {}
+    self._enemySeats, self._departingEnemyArt, self._vacatedPositions = {}, {}, {}
     self.waitingEnemyArt = false
     self._powerChipIds = {}
     self._statusPages, self.waitingStatusChips = {}, false
@@ -720,6 +720,10 @@ end
 -- seat; compact presentation indices never replace the authoritative target index.
 function ViewBattle:_enemyFormation(enemies)
     local rm, motion = self.resourceMgr, self.motion
+    -- The controller drains damage cues after this projection. Keep only the
+    -- coordinates of newly vacated seats until that batch has used them.
+    for uid in pairs(self._vacatedPositions or {}) do motion.actors[uid] = nil end
+    self._vacatedPositions = {}
     local selected, alive = {}, 0
     for _, enemy in ipairs(enemies) do
         if enemy.alive then selected[enemy.uid], alive = true, alive + 1 end
@@ -733,7 +737,8 @@ function ViewBattle:_enemyFormation(enemies)
             if spare > 0 and rm:get(artId) then
                 selected[uid], spare = true, spare - 1
             else
-                motion.poses[uid], motion.actors[uid] = nil, nil
+                motion.poses[uid] = nil
+                self._vacatedPositions[uid] = true
                 rm:retire(artId)
                 rm:retire(slotId)
                 if rm:getSlot(artId) then self._departingEnemyArt[artId] = true end
