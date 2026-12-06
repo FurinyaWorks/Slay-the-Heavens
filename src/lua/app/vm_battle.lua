@@ -375,10 +375,11 @@ function VmBattle.build(session, afterEvent)
 
     local departures, played, drawn, recovered = {}, {}, {}, {}
     local reshuffled, heroHealthInterrupt = false, false
+    local playerId = battle.player and battle.player.id or "player"
     local events = battle.events or {}
     for i = (afterEvent or 0) + 1, #events do
         local ev = events[i]
-        if ev.target == battle.player.id and (ev.amount or 0) > 0 and
+        if ev.target == playerId and (ev.amount or 0) > 0 and
             (ev.kind == "heal" or ev.kind == "hp_loss" or ev.kind == "status_damage") then
             heroHealthInterrupt = true
         end

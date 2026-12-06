@@ -184,6 +184,9 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
                 cue.delay = (attackOrder[orderKey] - 1) * 0.24
                 cue.enemyStyle, cue.enemyIntent, cue.enemyId = enemyStyle, enemyIntent, enemyId
                 cue.hitCount = (cue.hitCount or 0) + 1
+                cue.heroDamageBeats = cue.heroDamageBeats or {}
+                local visibleBeat = math.min(4, cue.hitCount)
+                cue.heroDamageBeats[visibleBeat] = (cue.heroDamageBeats[visibleBeat] or 0) + amount
                 cue.duration = (enemyStyle == "bite" and 0.68 or 0.62) + math.min(3, cue.hitCount - 1) * 0.13
                 cue.suppressNumber = cue.amount == 0
             end

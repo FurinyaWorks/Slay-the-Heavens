@@ -95,7 +95,7 @@ function Motion:add(cue, layer, audio, readouts, contactOnly, crowded)
     -- Each cue can own one burst, one readout, and a broken guard. Retiring slots count against the cap.
     if #self.hits >= 8 then
         for _, existing in ipairs(self.hits) do
-            if not existing.struck and existing.cue.targetId == cue.targetId
+            if not cue.heroDamageBeats and not existing.struck and existing.cue.targetId == cue.targetId
                 and existing.cue.sourceId == cue.sourceId and existing.cue.kind == cue.kind
                 and existing.cue.enemyStyle == cue.enemyStyle
                 and existing.cue.cardUid == cue.cardUid and existing.cue.trigger == cue.trigger
@@ -162,9 +162,14 @@ function Motion:sampleHit(hit, dt)
         if hit.effect and cue.kind == "enemyAttack" then EnemyFx.bind(hit, p, self.actors[cue.sourceId]) end
         if cue.kind == "number" and hit.effect then p:setText(hit.effect, tostring(cue.amount)) end
     end
+    if t >= hit.at and self.heroContact and cue.enemyStyle and cue.targetId == "player" then
+        local beats = cue.heroDamageBeats
+        local reached = math.min(beats and #beats or 1, 1 + math.floor((t - hit.at) / 0.13))
+        for i = (hit.healthBeat or 0) + 1, reached do self.heroContact(cue.id, beats and beats[i] or cue.amount) end
+        hit.healthBeat = reached
+    end
     if t >= hit.at and not hit.struck then
         hit.struck = true
-        if self.heroContact and cue.enemyStyle and cue.targetId == "player" then self.heroContact(cue.id) end
         if cue.sound then
             if cue.kind ~= "guard" and not cue.noDamage and not cue.suppressNumber then
                 self:pose(cue.targetId, hit.groundStrike and "stagger" or "hurt", hit.groundStrike and 0.33 or 0.25, 0)
