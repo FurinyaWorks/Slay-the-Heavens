@@ -593,7 +593,10 @@ function ViewBattle:_projectHud(page, vm)
     end
     self:_showHeroHealth(page, hero, self.heroHealthHold and self.shownHeroHp or hero.hp)
     p:setText(p:child(page, "topBar/goldText"), formatWhole(hero.gold))
-    p:setText(p:child(page, "topBar/floorText"), "第" .. formatWhole(vm.act or 1) .. "幕 · " .. formatWhole(vm.floor or 1) .. "层")
+    local floorNum = vm.floor or 1
+    local actMinFloor = math.max(0, (vm.act or 1) - 1) * 17
+    if floorNum <= actMinFloor then floorNum = actMinFloor + math.max(1, floorNum) end
+    p:setText(p:child(page, "topBar/floorText"), formatWhole(floorNum))
     p:setText(p:child(page, "topBar/btnDeck/label"), formatWhole(vm.deckCount or 0))
     local strip = p:child(page, "topBar/btnRelics")
     local ids = vm.relicIds or {}
