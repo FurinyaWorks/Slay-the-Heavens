@@ -83,4 +83,41 @@ shield.battle.player.block = 11
 command(shield, "endTurn")
 local absorbed = assert(receipts(shield, shield.battle.enemies[1].id))
 assert(absorbed.amount == 0 and absorbed.suppressNumber and absorbed.breakGuard and absorbed.sound == "block_break")
-print("enemy attacks: 60 actors; 107 damaging intents; 77 non-damaging intents; identity, fuse and shield checks passed")
+local summon = encounter({"reptomancer"}, 3)
+selectMove(summon.battle.enemies[1], "summon")
+command(summon, "endTurn")
+local dagger = summon.battle.enemies[2]
+assert(dagger and dagger.id:find("_summon_", 1, true) and not receipts(summon, dagger.id))
+selectMove(dagger, "stab")
+command(summon, "endTurn")
+assert(receipts(summon, dagger.id).enemyStyle == "stab")
+local split = encounter({"acid_slime_l"}, 1)
+selectMove(split.battle.enemies[1], "acid_slime_l_split")
+command(split, "endTurn")
+local children = {}
+for _, enemy in ipairs(split.battle.enemies) do
+    if enemy.id:find("_split_", 1, true) then
+        assert(not receipts(split, enemy.id))
+        selectMove(enemy, "acid_slime_m_1")
+        children[#children + 1] = enemy
+    end
+end
+assert(#children == 2)
+command(split, "endTurn")
+for _, enemy in ipairs(children) do assert(receipts(split, enemy.id).enemyStyle == "acid") end
+local thorn = encounter({"spiker"}, 3)
+local handIndex
+for i, card in ipairs(thorn.battle.hand) do
+    if card.cardId == "strike" then handIndex = i; break end
+end
+assert(handIndex)
+command(thorn, "playCard", { handIndex = handIndex, targetIndex = 1 })
+assert(receipts(thorn, thorn.battle.enemies[1].id).enemyStyle == "spike")
+local absorb = encounter({"shelled_parasite"}, 2)
+local parasite = absorb.battle.enemies[1]
+parasite.hp = parasite.maxHp - 20
+selectMove(parasite, "life_suck")
+command(absorb, "endTurn")
+local drain = assert(receipts(absorb, parasite.id))
+assert(drain.enemyStyle == "drain" and parasite.hp == parasite.maxHp - 20 + drain.amount)
+print("enemy attacks: 60 actors; 107 damaging intents; 77 non-damaging intents; identity, fuse, shield, summons, split, thorns and life drain checked")

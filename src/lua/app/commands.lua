@@ -99,7 +99,10 @@ local enemySounds = {
 local function emitVfxFromEvents(session, battle, startIndex, block)
     local enemyIntent, actingEnemy
     local enemiesByUid, attackOrder, attackCount = {}, {}, 0
-    for _, actor in ipairs(battle.enemies) do enemiesByUid[actor.id] = actor.definitionId end
+    for _, actor in ipairs(battle.enemies) do
+        -- Older summoned dagger instances retain the public encounter alias in definitionId.
+        enemiesByUid[actor.id] = actor.definitionId == "dagger" and "snake_dagger" or actor.definitionId
+    end
     local grouped, emitted = {}, 0
     for i = startIndex + 1, #battle.events do
         local ev = battle.events[i]
