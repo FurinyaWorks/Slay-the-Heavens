@@ -678,7 +678,7 @@ docs/evidence/event-v25-20261110/neow-blessings.png filter=lfs -diff merge=lfs -
 docs/evidence/map-v25-20261110/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 docs/evidence/menu-native-2d-20261112/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 docs/evidence/result-menu-offline/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/experiments/art-portrait/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/experiments/art-portrait/source.png filter=lfs -diff merge=lfs -text ci-immutable-media
 experiments/art-tech-lab/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 config/ci-media-lfs.json text eol=lf
 
