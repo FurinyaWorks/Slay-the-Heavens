@@ -113,15 +113,20 @@ test('dual bundle build (ineffa-character=true): enables Ineffa cards/relics/pot
   assert.ok(existsSync(join(ROOT, 'build/reborn/ineffa/bundle/lua/domain/orbs.lua')), 'domain/orbs.lua must be included when ineffa-character=true');
 });
 
-test('every shipped enemy move emits only its resolved attack receipts', () => {
-  const path = join(ROOT, 'build/reborn/ineffa/lua/?.lua') + ';' + join(ROOT, 'src/lua/?.lua');
-  const suite = readFileSync(join(ROOT, 'tests/host/enemy-attack-cues.lua'), 'utf8');
-  const L = lauxlib.luaL_newstate();
-  lualib.luaL_openlibs(L);
-  const status = lauxlib.luaL_dostring(L, to_luastring(`package.path = ${JSON.stringify(path)};
+for (const [description, fixture] of [
+  ['every shipped enemy move emits only its resolved attack receipts', 'enemy-attack-cues.lua'],
+  ['player attacks and orb discharges retain the resolved card, slot and target', 'player_attack_receipts.lua'],
+]) {
+  test(description, () => {
+    const path = join(ROOT, 'build/reborn/ineffa/lua/?.lua') + ';' + join(ROOT, 'src/lua/?.lua');
+    const suite = readFileSync(join(ROOT, 'tests/host', fixture), 'utf8');
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const status = lauxlib.luaL_dostring(L, to_luastring(`package.path = ${JSON.stringify(path)};
 ${suite}`));
-  assert.equal(status, lua.LUA_OK, status === lua.LUA_OK ? '' : to_jsstring(lua.lua_tostring(L, -1)));
-});
+    assert.equal(status, lua.LUA_OK, status === lua.LUA_OK ? '' : to_jsstring(lua.lua_tostring(L, -1)));
+  });
+}
 
 test('exclusion audit rejects deferred leakage (negative test)', () => {
   assert.throws(
