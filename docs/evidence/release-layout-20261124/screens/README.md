@@ -1,23 +1,27 @@
 # 全屏对照图册
 
-离线正式控件投影，完整画幅。iPhone 为 2556×1179，PC 为 1920×1080。可点击打开原尺寸。未载入的图库纹理以相应边界示意。
+离线正式控件投影，完整画幅。iPhone 为 2556×1179，PC 为 1920×1080。未载入的图库纹理以相应边界示意。
 
-| 页面 | iPhone 修前 | iPhone 候选 | PC 修前 | PC 候选 |
-| --- | --- | --- | --- | --- |
-| 开局 · 继续 | [打开](before/iphone-neow-continue.png) | [打开](after/iphone-neow-continue.png) | [打开](before/pc-neow-continue.png) | [打开](after/pc-neow-continue.png) |
-| 恩赐 · 两项 | [打开](before/iphone-neow-2.png) | [打开](after/iphone-neow-2.png) | [打开](before/pc-neow-2.png) | [打开](after/pc-neow-2.png) |
-| 恩赐 · 四项与长文案 | [打开](before/iphone-neow-4.png) | [打开](after/iphone-neow-4.png) | [打开](before/pc-neow-4.png) | [打开](after/pc-neow-4.png) |
-| 地图 · 单遗物 | [打开](before/iphone-map.png) | [打开](after/iphone-map.png) | [打开](before/pc-map.png) | [打开](after/pc-map.png) |
-| 地图 · 多遗物 | [打开](before/iphone-map-relics.png) | [打开](after/iphone-map-relics.png) | [打开](before/pc-map-relics.png) | [打开](after/pc-map-relics.png) |
-| 地图 · 遗物第 2 页 | [打开](before/iphone-map-relics-page2.png) | [打开](after/iphone-map-relics-page2.png) | [打开](before/pc-map-relics-page2.png) | [打开](after/pc-map-relics-page2.png) |
-| 地图 · 单遗物详情 | [打开](before/iphone-map-relic-detail.png) | [打开](after/iphone-map-relic-detail.png) | [打开](before/pc-map-relic-detail.png) | [打开](after/pc-map-relic-detail.png) |
-| 战斗 | [打开](before/iphone-combat.png) | [打开](after/iphone-combat.png) | [打开](before/pc-combat.png) | [打开](after/pc-combat.png) |
-| 战后奖励列表 | [打开](before/iphone-reward-list.png) | [打开](after/iphone-reward-list.png) | [打开](before/pc-reward-list.png) | [打开](after/pc-reward-list.png) |
-| 奖励选牌 | [打开](before/iphone-reward-pick.png) | [打开](after/iphone-reward-pick.png) | [打开](before/pc-reward-pick.png) | [打开](after/pc-reward-pick.png) |
-| 普通事件 | [打开](before/iphone-event.png) | [打开](after/iphone-event.png) | [打开](before/pc-event.png) | [打开](after/pc-event.png) |
-| 商人入场 | [打开](before/iphone-shop.png) | [打开](after/iphone-shop.png) | [打开](before/pc-shop.png) | [打开](after/pc-shop.png) |
-| 营地 | [打开](before/iphone-camp.png) | [打开](after/iphone-camp.png) | [打开](before/pc-camp.png) | [打开](after/pc-camp.png) |
-| 宝箱 · 未打开 | [打开](before/iphone-treasure-closed.png) | [打开](after/iphone-treasure-closed.png) | [打开](before/pc-treasure-closed.png) | [打开](after/pc-treasure-closed.png) |
-| 宝箱 · 奖励 | [打开](before/iphone-treasure-rewards.png) | [打开](after/iphone-treasure-rewards.png) | [打开](before/pc-treasure-rewards.png) | [打开](after/pc-treasure-rewards.png) |
+原尺寸图册含 60 张 PNG。按 `before/`、`after/` 分前后两组，文件名用 `iphone-`、`pc-` 加下表场景名。图像为项目离线布局诊断。底层游戏 IP 归相应权利人。[公开只读图册](https://drive.google.com/file/d/14Qr_1jr_--EJsh20eeGb5UVOt_Z29_K1/view)
 
-[像素几何 · iPhone](iphone-bounds.json) · [像素几何 · PC](pc-bounds.json) · [SHA-256 清单](manifest.json)
+| 场景 | 文件名主体 |
+| --- | --- |
+| 开局 · 继续 | `neow-continue` |
+| 恩赐 · 两项 | `neow-2` |
+| 恩赐 · 四项与长文案 | `neow-4` |
+| 地图 · 单遗物 | `map` |
+| 地图 · 多遗物 | `map-relics` |
+| 地图 · 遗物第 2 页 | `map-relics-page2` |
+| 地图 · 单遗物详情 | `map-relic-detail` |
+| 战斗 | `combat` |
+| 战后奖励列表 | `reward-list` |
+| 奖励选牌 | `reward-pick` |
+| 普通事件 | `event` |
+| 商人入场 | `shop` |
+| 营地 | `camp` |
+| 宝箱 · 未打开 | `treasure-closed` |
+| 宝箱 · 奖励 | `treasure-rewards` |
+
+[像素几何 · iPhone](iphone-bounds.json) · [像素几何 · PC](pc-bounds.json) · [逐文件 SHA-256 清单](manifest.json)
+
+归档包为 3,942,255 字节，SHA-256 为 `09dc939e53a3e4e74c30f7c4034f9eaf7f5425587862ed70662428b18968a83e`。已匿名恢复全部图像并逐项校验。维护者可从 Git 标签 `archive/pre-lightweight-2026-12-02` 独立恢复。
