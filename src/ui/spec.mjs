@@ -196,7 +196,7 @@ function topBarTemplate(prefix, { includeMap = true, includePotions = false } = 
     txt('hpText', -355, 0, 100, 30, '80/80', 20, c.topPanelHp ?? c.hp, { align: 'left' }),
     img('goldIcon', -268, 0, 24, 24, ic.gold ?? 105077, c.topPanelGold ?? c.gold),
     txt('goldText', -210, 0, 88, 30, '99', 20, c.topPanelGold ?? c.gold, { align: 'left' }),
-    txt('floorText', 20, 0, 180, 30, '第 1 幕 · 1 层', 18, c.textDim),
+    txt('floorText', 105, 0, 180, 30, '第 1 幕 · 1 层', 18, c.textDim),
   ];
 
   // 3 potion slots with direct state projection (no duplicate overlay tree).

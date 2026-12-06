@@ -20,7 +20,9 @@ ViewBattle.__index = ViewBattle
 
 local FRAME_TINT = {
     ironclad = { r = 0.78, g = 0.43, b = 0.31, a = 1 },
+-- @FEATURE_START:ineffaCharacter
     defect = { r = 0.47, g = 0.65, b = 0.79, a = 1 },
+-- @FEATURE_END:ineffaCharacter
     colorless = { r = 0.65, g = 0.64, b = 0.62, a = 1 },
     status = { r = 0.48, g = 0.49, b = 0.49, a = 1 },
     curse = { r = 0.34, g = 0.33, b = 0.37, a = 1 },
@@ -576,7 +578,10 @@ function ViewBattle:_projectEnemies(page, vm)
             if enemy.block > 0 then
                 p:setText(p:child(slotCtrl, "blockText"), tostring(enemy.block))
             end
-            p:setText(p:child(slotCtrl, "intentValue"), enemy.intent.label)
+            local intent = enemy.intent
+            local icon = ICONS.intent[intent.kind] or (intent.damage > 0 and ICONS.intent.attack) or ICONS.intent.unknown
+            p:setImage(p:child(slotCtrl, "intentIcon"), icon)
+            p:setText(p:child(slotCtrl, "intentValue"), intent.label)
 
             local enemyPowersHost = p:child(slotCtrl, "powerContainer") or slotCtrl
             self:_reconcilePowerChips(enemyPowersHost, "enemy_" .. tostring(enemy.uid), enemy.statuses)
