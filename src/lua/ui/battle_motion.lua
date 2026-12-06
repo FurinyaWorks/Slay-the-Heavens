@@ -1,0 +1,198 @@
+-- Short-lived battle presentation. Each actor has one pose writer; all controls belong to ResourceMgr.
+local Rules = require("content.data_rules")
+local Motion = {}
+Motion.__index = Motion
+
+local templates = {
+    slash = "VfxImpact", heavy = "VfxHeavy", bite = "VfxBite", sweep = "VfxAoe",
+    guard = "VfxGuard", shard = "VfxShard", impact = "VfxImpact", aoe = "VfxAoe", number = "VfxNumber",
+}
+local contact = { slash = 0.11, heavy = 0.18, sweep = 0.12, bite = 0.30, guard = 0.06 }
+local sin, pi, min, max = math.sin, math.pi, math.min, math.max
+local function clamp(t) return max(0, min(1, t)) end
+
+function Motion.new(rm, p)
+    return setmetatable({ rm = rm, p = p, actors = {}, hits = {}, poses = {} }, Motion)
+end
+
+function Motion:actor(uid, art, x, y)
+    self.actors[uid] = { art = art, x = x, y = y }
+end
+
+function Motion:pose(uid, kind, duration, contactTime)
+    local actor = self.actors[uid]
+    if not actor or not self.rm:get(actor.art) then return end
+    local old = self.poses[uid]
+    if old and old.kind == "death" then return end
+    self.poses[uid] = { actor = actor, kind = kind, time = 0, duration = duration, contact = contactTime }
+end
+
+function Motion:add(cue, layer, audio)
+    local actor = self.actors[cue.targetId] or (cue.targetId == "hero" and self.actors.player)
+    -- Synthetic cues from the legacy Host API sometimes identify only an enemy index.
+    if not actor and not cue.sound then actor = self.actors[cue.targetId == "enemy_2" and 2 or 1] end
+    if not actor then return end
+    local hit = {
+        cue = cue, layer = layer, actor = actor, audio = audio, elapsed = 0,
+        at = contact[cue.kind] or 0, duration = cue.duration or 0.48,
+    }
+    -- Each cue can own one burst, one readout, and a broken guard. Retiring slots count against the cap.
+    if #self.hits >= 8 then
+        local first = table.remove(self.hits, 1)
+        self.rm:retire(first.cue.id)
+        self.rm:retire(first.cue.id .. "_number")
+        self.rm:retire(first.cue.id .. "_break")
+    end
+    self.hits[#self.hits + 1] = hit
+    if cue.sound then
+        -- Reserve the target's pending readout during anticipation; contact reveals it.
+        hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 16, actor.y + 42)
+        if hit.number then self.p:setVisible(hit.number, false) end
+    end
+    if cue.sourceId and cue.sourceId ~= cue.targetId then
+        self:pose(cue.sourceId, cue.kind == "heavy" and "heavy" or "attack", hit.duration, hit.at)
+    end
+    self:sampleHit(hit, 0)
+end
+
+function Motion:mount(hit, suffix, template, x, y)
+    if self.rm:owned("vfx") >= 24 then return end
+    local cue = hit.cue
+    local ctrl = self.rm:spawnVfx(cue.id .. suffix, template, hit.layer, hit.duration, cue)
+    if ctrl then
+        self.p:setPos(ctrl, x, y)
+        self.p:setVisible(ctrl, true)
+    end
+    return ctrl
+end
+
+function Motion:sampleHit(hit, dt)
+    local cue, p, actor = hit.cue, self.p, hit.actor
+    hit.elapsed = min(hit.duration, hit.elapsed + dt)
+    local t = hit.elapsed
+    if (t >= hit.at or cue.kind == "bite") and not hit.started then
+        hit.started = true
+        hit.effect = self:mount(hit, "", templates[cue.kind] or "VfxImpact", actor.x, actor.y)
+        if cue.kind == "number" and hit.effect then p:setText(hit.effect, tostring(cue.amount)) end
+    end
+    if t >= hit.at and not hit.struck then
+        hit.struck = true
+        if cue.sound then
+            if cue.kind ~= "guard" then self:pose(cue.targetId, "hurt", 0.25, 0) end
+            if hit.number then
+                p:setVisible(hit.number, true)
+                local isGuard = cue.kind == "guard"
+                p:setText(hit.number, (isGuard and "+" or "−") .. tostring(cue.amount))
+                if isGuard then p:setFontColor(hit.number, 0.70, 0.92, 1, 1) end
+            end
+            if cue.breakGuard then hit.broken = self:mount(hit, "_break", "VfxGuardBreak", actor.x, actor.y) end
+            local sfx = Rules.sound and Rules.sound[cue.sound]
+            if sfx and hit.audio and not hit.audio.muted and hit.audio.sfxVolume > 0 and p.nativeApi.playSfx then
+                p.nativeApi.playSfx(sfx)
+            end
+        end
+    end
+    local tail = clamp((t - hit.at) / max(0.001, hit.duration - hit.at))
+    if hit.number and hit.struck then
+        p:setPos(hit.number, actor.x + 16, actor.y + 42 + 53 * (1 - (1-tail)^2))
+        local pop = 1 + 0.22 * sin(pi * min(1, tail * 3))
+        p:setScale(hit.number, pop, pop)
+    end
+    if hit.broken then
+        for _, side in ipairs({-1, 1}) do
+            local half = p:child(hit.broken, side < 0 and "left" or "right")
+            p:setPos(half, side * tail * 46, 12 * sin(pi * tail) - 22 * tail * tail)
+            p:setRotZ(half, -side * tail * 33)
+        end
+    end
+    if not hit.effect then return end
+    if cue.kind == "bite" then
+        local gap = t < hit.at and (17 + 25 * sin(pi * t / hit.at) - 14 * t / hit.at) or (3 + 16 * tail)
+        p:setPos(p:child(hit.effect, "upper"), 0, gap)
+        p:setPos(p:child(hit.effect, "lower"), 0, -gap)
+        local scale = 1 - 0.40 * tail * tail
+        p:setScale(hit.effect, scale, scale)
+    elseif cue.kind == "heavy" then
+        p:setScale(hit.effect, 0.86 + 0.45 * tail, 0.62 + 0.58 * sin(pi * tail))
+    elseif cue.kind == "slash" or cue.kind == "sweep" then
+        p:setPos(hit.effect, actor.x - 26 + 48 * tail, actor.y + 22 * tail)
+        p:setScale(hit.effect, 0.55 + sin(pi * tail) * 0.88, 1 - 0.68 * tail)
+    elseif cue.kind == "guard" then
+        local pulse = 0.84 + 0.24 * sin(pi * tail)
+        p:setScale(hit.effect, pulse, pulse)
+    end
+end
+
+function Motion:tick(dt)
+    local p = self.p
+    for i = #self.hits, 1, -1 do
+        local h = self.hits[i]
+        self:sampleHit(h, dt)
+        if h.elapsed >= h.duration then
+            self.rm:retire(h.cue.id)
+            self.rm:retire(h.cue.id .. "_number")
+            self.rm:retire(h.cue.id .. "_break")
+            table.remove(self.hits, i)
+        end
+    end
+    for uid, pose in pairs(self.poses) do
+        local actor = pose.actor
+        local root = self.rm:get(actor.art)
+        pose.time = min(pose.duration, pose.time + dt)
+        local t = pose.time / pose.duration
+        local side = actor.art == "BattleHeroPortrait" and 1 or -1
+        local x, y, angle, sx, sy = 0, 0, 0, 1, 1
+        if pose.kind == "hurt" then
+            local kick = sin(pi * t) * (1 - t)
+            x, angle = -side * 23 * kick, side * 11 * kick
+        elseif pose.kind == "death" then
+            x, y, angle, sy = -side * 12*t, -28*t*t, side * 36*t*t, 1 - 0.64*t*t
+        elseif pose.kind == "breath" then
+            y, sy = 1.8 * sin(pi * t)^2, 1 + 0.016 * sin(pi * t)^2
+        else
+            local forward = pose.kind == "heavy" and 46 or 32
+            local lead = clamp(pose.time / max(0.001, pose.contact))
+            local travel = lead < 0.62 and -8 * sin(pi * lead / 1.24)
+                or -8 + (forward + 8) * clamp((lead - 0.62) / 0.38)
+            local rebound = 1 - clamp((pose.time - pose.contact) / (pose.duration - pose.contact))
+            x, angle = side * travel * rebound^2, -side * 6 * lead * rebound
+        end
+        if root then
+            p:setPos(root, x, y)
+            p:setScale(root, sx, sy)
+            p:setRotZ(root, angle)
+        end
+        if t >= 1 or not root then
+            if pose.kind == "death" then
+                self.rm:retire(actor.art)
+                self.rm:retire("MonsterSlot_" .. uid)
+                self.actors[uid] = nil
+            end
+            self.poses[uid] = nil
+        end
+    end
+end
+
+function Motion:cancel()
+    for uid, pose in pairs(self.poses) do
+        if pose.kind == "death" then
+            self.rm:retire(pose.actor.art)
+            self.rm:retire("MonsterSlot_" .. uid)
+        else
+            local root = self.rm:get(pose.actor.art)
+            if root then
+                self.p:setScale(root, 1, 1)
+                self.p:setPos(root, 0, 0)
+                self.p:setRotZ(root, 0)
+            end
+        end
+    end
+    for _, hit in ipairs(self.hits) do
+        self.rm:retire(hit.cue.id)
+        self.rm:retire(hit.cue.id .. "_number")
+        self.rm:retire(hit.cue.id .. "_break")
+    end
+    self.hits, self.poses = {}, {}
+end
+
+return Motion

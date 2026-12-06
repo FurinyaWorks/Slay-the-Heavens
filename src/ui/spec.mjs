@@ -972,6 +972,29 @@ function buildRelicChip(theme) {
 // ---------------------------------------------------------------------------
 function buildVfxTemplates(impactAnimationId) {
   return [
+    box('VfxBite', 0, 0, 124, 98, [-1, 1].map(side =>
+      box(side > 0 ? 'upper' : 'lower', 0, side * 32, 118, 34, [
+        img('gum', 0, side * 9, 112, 18, 100002, '#74424B', { raycastTarget: false }),
+        ...[-1, 0, 1].map((n, i) => img('fang' + i, n * 37, 0, n === 0 ? 18 : 24,
+          n === 0 ? 21 : 38, 100003, '#EEDCB3', { rotation: side > 0 ? 180 + n * 12 : -n * 12, raycastTarget: false })),
+      ], { raycastTarget: false })
+    ), { raycastTarget: false }),
+    box('VfxHeavy', 0, 0, 140, 96, [
+      img('shock', 0, -31, 126, 28, 100006, '#E5BB73', { raycastTarget: false }),
+      ...[-1, 0, 1].flatMap((n, i) => [
+        img('stone' + i, n * 30, -7, 34, 68 - Math.abs(n) * 15, 100003, '#A06441', { rotation: -n * 22, raycastTarget: false }),
+        img('facet' + i, n * 30 - 3, -4, 12, 59 - Math.abs(n) * 15, 100003, '#FAD994', { rotation: -n * 22, raycastTarget: false }),
+      ]),
+    ], { raycastTarget: false }),
+    box('VfxGuard', 0, 0, 84, 84, [
+      img('shell', 0, 0, 74, 76, 102014, '#BBEBEF', { raycastTarget: false }),
+      img('halo', 0, 0, 92, 92, 100006, '#71BAD3', { raycastTarget: false }),
+    ], { raycastTarget: false }),
+    box('VfxGuardBreak', 0, 0, 102, 86, [-1, 1].map(side =>
+      img(side > 0 ? 'right' : 'left', 0, 0, 74, 76, 102014, '#BDE8F2', {
+        fill: { shape: 'horizontal', from: side > 0 ? 'right' : 'left', amount: 0.5 }, raycastTarget: false,
+      })
+    ), { raycastTarget: false }),
     box('VfxImpact', 0, 0, 96, 96, impactAnimationId === undefined ? [
       rect('slash', 0, 0, 72, 8, '#FFF6E2', { rotation: -25, raycastTarget: false }),
       img('core', 0, 0, 52, 52, 106057, '#F5D79A', { raycastTarget: false }),

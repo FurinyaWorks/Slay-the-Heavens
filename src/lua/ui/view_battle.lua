@@ -7,6 +7,7 @@
 -- Strictly dirty-section gated; NEVER mutates domain state directly. Zero lazy require().
 
 local Session = require("app.session")
+local Motion = require("ui.battle_motion")
 
 local DIRTY = Session.DIRTY
 local bitHas = Session.bitHas
@@ -37,17 +38,6 @@ local function enemySlotPosition(count, index)
     local spacing = count > 2 and 190 or 220
     local offset = index - (count + 1) / 2
     return offset * spacing, 0
-end
-
-local function vfxTemplateForCue(kind)
-    if kind == "aoe" then
-        return "VfxAoe"
-    elseif kind == "number" then
-        return "VfxNumber"
-    elseif kind == "shard" then
-        return "VfxShard"
-    end
-    return "VfxImpact"
 end
 
 function ViewBattle.new(stageRoot, projector, resourceMgr, dispatchFn)
@@ -122,6 +112,9 @@ function ViewBattle:mountBattlePage(vm)
 
     self.waitingForFlight = false
     self.eventCursor = vm.eventCount
+    self.motion = Motion.new(rm, p)
+    self.motion:actor("player", "BattleHeroPortrait", -320, -40)
+    if vm.qualityTier ~= "C" then self.motion:pose("player", "breath", 0.46, 0) end
     self._handSlots = {}
     self._enemySlotIds = {}
     self._powerChipIds = {}
@@ -179,6 +172,14 @@ function ViewBattle:_reconcilePowerChips(parent, prefix, statuses)
     end
 end
 
+local function projectHealth(p, fill, ghost, current, maximum, width, y)
+    local w = width * math.min(1, math.max(0, current / math.max(1, maximum)))
+    for _, bar in ipairs({ fill, ghost }) do
+        p:setSize(bar, w, width == 176 and 18 or 16)
+        p:setPos(bar, (w - width) / 2, y)
+    end
+end
+
 function ViewBattle:_projectHud(page, vm)
     local p = self.projector
     local hero = vm.hero
@@ -195,6 +196,8 @@ function ViewBattle:_projectHud(page, vm)
 
     p:setText(p:child(page, "heroAnchor/heroName"), hero.name)
     p:setText(p:child(page, "heroAnchor/hpText"), hpStr)
+    projectHealth(p, p:child(page, "heroAnchor/hpFill"), p:child(page, "heroAnchor/hpGhost"),
+        hero.hp, hero.maxHp, 176, -134)
     p:setVisible(p:child(page, "heroAnchor/blockBadge"), hero.block > 0)
     p:setVisible(p:child(page, "heroAnchor/blockText"), hero.block > 0)
     if hero.block > 0 then
@@ -522,7 +525,11 @@ function ViewBattle:_projectEnemies(page, vm)
             local x, y = enemySlotPosition(#enemies, i)
             p:setVisible(slotCtrl, true)
             p:setPos(slotCtrl, x, y)
+            self.motion:actor(enemy.uid, artSlotId, 240 + x, -48 + y)
+            self.motion.actors[i] = self.motion.actors[enemy.uid]
             p:setText(p:child(slotCtrl, "name"), enemy.name)
+            projectHealth(p, p:child(slotCtrl, "hpFill"), p:child(slotCtrl, "hpGhost"),
+                enemy.hp, enemy.maxHp, 140, -98)
             p:setText(p:child(slotCtrl, "hpText"), tostring(enemy.hp) .. "/" .. tostring(enemy.maxHp))
             p:setVisible(p:child(slotCtrl, "blockBadge"), enemy.block > 0)
             p:setVisible(p:child(slotCtrl, "blockText"), enemy.block > 0)
@@ -535,6 +542,17 @@ function ViewBattle:_projectEnemies(page, vm)
             self:_reconcilePowerChips(enemyPowersHost, "enemy_" .. tostring(enemy.uid), enemy.statuses)
         else
             self:_reconcilePowerChips(enemyLayer, "enemy_" .. tostring(enemy.uid), {})
+            local slot = rm:get(slotId)
+            if slot and enemy.hp == 0 and vm.qualityTier ~= "C" then
+                self.motion:pose(enemy.uid, "death", 0.42, 0)
+                if self.motion.poses[enemy.uid] then
+                    keep[slotId], keep[artSlotId] = true, true
+                    for _, name in ipairs({"intentIcon", "intentValue", "name", "hpText", "hpFill",
+                        "hpGhost", "hpTrack", "blockBadge", "blockText", "hit"}) do
+                        p:setVisible(p:child(slot, name), false)
+                    end
+                end
+            end
         end
     end
 
@@ -607,30 +625,18 @@ function ViewBattle:_projectOrbs(page, vm)
 -- @FEATURE_END:ineffaCharacter
 end
 
--- Spawns dynamic active-only VFX slots when cues are emitted; ResourceMgr:update(dt) destroys them on expiry.
-function ViewBattle:spawnVfxCues(cues)
-    if not cues or #cues == 0 then
-        return 0
-    end
+function ViewBattle:spawnVfxCues(cues, audio)
     local page = self.resourceMgr:get("PageBattle")
-    if not page then
-        return 0
+    if not page or not cues then return 0 end
+    local layer = self.projector:child(page, "vfxLayer") or page
+    local heard = {}
+    for _, cue in ipairs(cues) do
+        -- One synchronized sweep can hit several actors at once. Share its sound at contact.
+        local key = tostring(cue.sourceId) .. ":" .. cue.kind .. ":" .. tostring(cue.sound)
+        self.motion:add(cue, layer, not heard[key] and audio or nil)
+        heard[key] = true
     end
-    local vfxLayer = self.projector:child(page, "vfxLayer") or page
-    local spawned = 0
-    for i = 1, #cues do
-        local cue = cues[i]
-        local tpl = vfxTemplateForCue(cue.kind)
-        local ctrl = self.resourceMgr:spawnVfx(cue.id, tpl, vfxLayer, cue.duration or 0.25, cue)
-        if ctrl then
-            self.projector:setVisible(ctrl, true)
-            if tpl == "VfxNumber" then
-                self.projector:setText(ctrl, tostring(cue.amount or 0))
-            end
-            spawned = spawned + 1
-        end
-    end
-    return spawned
+    return #cues
 end
 
 function ViewBattle:render(vm, dirtyMask)

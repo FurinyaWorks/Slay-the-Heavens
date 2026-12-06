@@ -255,6 +255,12 @@ function Controller:sync()
         or (rm:owned("OverlayRelics") > 0)
     local nodeVm = needsNodeVm and VmNode.build(self.session) or nil
 
+    local motion = self.viewBattle.motion
+    if motion and (screen ~= "battle" or self.session.pauseOpen or self.session.exitOpen
+        or self.session.settingsOpen or self.session.relicsOpen or
+        (battleVm and self.viewBattle._renderedTier ~= battleVm.qualityTier)) then
+        motion:cancel()
+    end
     local ready, freshlyMounted = self:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
     if self.viewBattle.waitingForFlight then dirtyMask = Session.bitOr(dirtyMask, DIRTY.HAND) end
     if freshlyMounted then
@@ -267,7 +273,7 @@ function Controller:sync()
             self.viewBattle:render(battleVm, dirtyMask)
             local cues = self.session:drainVfxCues()
             if cues then
-                self.viewBattle:spawnVfxCues(cues)
+                self.viewBattle:spawnVfxCues(cues, self.session.audio)
             end
         elseif screen == "map" and mapVm then
             self.viewMap:render(mapVm, dirtyMask)
@@ -296,13 +302,16 @@ function Controller:update(dt)
     if self.destroyed then
         return false
     end
+    local motion = self.viewBattle.motion
+    local hasMotion = motion and (#motion.hits > 0 or next(motion.poses) ~= nil)
+    if hasMotion and dt and dt > 0 then motion:tick(dt) end
     local hasSaveTimer = self.session.settlementState == "saving"
     local hasResourceWork = self.resourceMgr:hasPendingWork()
     local hasAchToast = self.session:hasActiveAchievementToast()
     local isDirty = (self.session.version ~= self.lastRenderedVersion) or (self.session.dirtyMask ~= DIRTY.NONE)
 
     if not hasSaveTimer and not hasResourceWork and not hasAchToast and not isDirty then
-        return false
+        return hasMotion == true
     end
 
     if hasSaveTimer then
@@ -322,7 +331,7 @@ function Controller:update(dt)
         self:sync()
         return true
     end
-    return resourceChanged
+    return resourceChanged or hasMotion == true
 end
 
 function Controller:destroy()
@@ -330,6 +339,7 @@ function Controller:destroy()
         return true
     end
     self.destroyed = true
+    if self.viewBattle.motion then self.viewBattle.motion:cancel() end
     if self._activeBgmTrackId ~= nil and self.nativeApi and type(self.nativeApi.stopBgm) == "function" then
         local okStop, stopErr = pcall(self.nativeApi.stopBgm)
         if not okStop then

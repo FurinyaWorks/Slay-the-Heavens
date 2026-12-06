@@ -81,27 +81,61 @@ local function resolveEncounter(catalogs, payload)
     return { "jaw_worm" }
 end
 
-local function emitVfxFromEvents(session, battle, startIndex)
-    local events = battle.events or {}
-    local emitted = 0
-    for i = startIndex + 1, #events do
-        local ev = events[i]
-        if ev.kind == "damage" and (ev.hpLoss or ev.amount or 0) > 0 then
-            session:pushVfxCue("impact", ev.target or "enemy_1", ev.hpLoss or ev.amount or 0, 0.25)
-            emitted = emitted + 1
-        elseif ev.kind == "block" and (ev.amount or 0) > 0 then
-            session:pushVfxCue("shard", ev.target or "hero", ev.amount or 0, 0.25)
-            emitted = emitted + 1
-        elseif ev.kind == "orb_effect" or ev.kind == "orb_channeled" then
-            session:pushVfxCue("shard", ev.target or "hero", ev.amount or 0, 0.25)
-            emitted = emitted + 1
+-- Capture block before the domain transaction so a fully absorbed final point can still break a guard.
+local function blockBeforeAction(battle)
+    local block = { [battle.player.id] = battle.player.block }
+    for _, enemy in ipairs(battle.enemies) do block[enemy.id] = enemy.block end
+    return block
+end
+
+local function emitVfxFromEvents(session, battle, startIndex, block)
+    local card, enemyIntent, actingEnemy
+    local grouped, emitted = {}, 0
+    for i = startIndex + 1, #battle.events do
+        local ev = battle.events[i]
+        local style, sound, amount
+        if ev.kind == "card_played" then
+            card = ev.cardId
         elseif ev.kind == "enemy_action" then
-            session:pushVfxCue("impact", "hero", 0, 0.25)
-            emitted = emitted + 1
+            enemyIntent, actingEnemy = ev.intent, ev.enemy
+        elseif ev.kind == "block_reset" then
+            block[ev.target] = ev.remaining
+        elseif ev.kind == "block" and ev.amount > 0 then
+            block[ev.target] = ev.total
+            style, sound, amount = "guard", "block_gain", ev.amount
+        elseif ev.kind == "damage" and ((ev.amount or 0) > 0 or (ev.blocked or 0) > 0) then
+            local absorbed = ev.blocked or 0
+            local broke = absorbed > 0 and absorbed == block[ev.target]
+            block[ev.target] = math.max(0, (block[ev.target] or 0) - absorbed)
+            style, sound, amount = "slash", "hit", ev.amount
+            if ev.source == actingEnemy and (enemyIntent == "chomp" or enemyIntent == "jaw_worm_1") then
+                style, sound = "bite", "hurt"
+            elseif ev.source == battle.player.id and (card == "bash" or card == "heavy_blade") then
+                style, sound = "heavy", "hit_heavy"
+            elseif ev.source == battle.player.id and (card == "cleave" or card == "whirlwind") then
+                style = "sweep"
+            end
+            if broke then
+                sound = "block_break"
+            elseif absorbed > 0 and ev.amount == 0 then
+                sound = "block_hit"
+            end
+        elseif ev.kind == "orb_effect" or ev.kind == "orb_channeled" then
+            style, amount = "shard", ev.amount or 0
         end
-        -- Cap concurrent cue bursts per action to keep active-only VFX clean.
-        if emitted >= 4 then
-            break
+        if style then
+            local target = ev.target or battle.player.id
+            local key = tostring(ev.source) .. ":" .. target .. ":" .. style
+            local cue = grouped[key]
+            if cue then
+                cue.amount = cue.amount + amount
+            else
+                cue = session:pushVfxCue(style, target, amount, style == "bite" and 0.68 or 0.48)
+                cue.sourceId, cue.sound = ev.source, sound
+                grouped[key] = cue
+                emitted = emitted + 1
+            end
+            if sound == "block_break" then cue.breakGuard, cue.sound = true, sound end
         end
     end
     return emitted
@@ -495,13 +529,14 @@ function handlers.playCard(session, payload)
     end
 
     local evStart = #(battle.events or {})
+    local block = blockBeforeAction(battle)
     local ok, err = battle:playCard(payload.handIndex, targetIdx)
     if not ok then
         return false, err or "play_card_failed"
     end
     syncRunFromBattle(session, battle)
 
-    local emitted = emitVfxFromEvents(session, battle, evStart)
+    local emitted = emitVfxFromEvents(session, battle, evStart, block)
     if emitted == 0 then
         session:pushVfxCue("shard", "hero", 0, 0.25)
     end
@@ -543,13 +578,14 @@ function handlers.usePotion(session, payload)
     end
 
     local evStart = #(battle.events or {})
+    local block = blockBeforeAction(battle)
     local ok, err = battle:usePotion(payload.slotIndex, targetIdx)
     if not ok then
         return false, err or "use_potion_failed"
     end
     syncRunFromBattle(session, battle)
 
-    local emitted = emitVfxFromEvents(session, battle, evStart)
+    local emitted = emitVfxFromEvents(session, battle, evStart, block)
     if emitted == 0 then
         session:pushVfxCue("shard", "hero", 0, 0.25)
     end
@@ -606,13 +642,14 @@ function handlers.endTurn(session, payload)
     end
 
     local evStart = #(battle.events or {})
+    local block = blockBeforeAction(battle)
     local ok, err = battle:endTurn()
     if not ok then
         return false, err or "end_turn_failed"
     end
     syncRunFromBattle(session, battle)
 
-    local emitted = emitVfxFromEvents(session, battle, evStart)
+    local emitted = emitVfxFromEvents(session, battle, evStart, block)
     if emitted == 0 then
         session:pushVfxCue("shard", "hero", 0, 0.25)
     end
