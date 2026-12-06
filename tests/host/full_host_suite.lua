@@ -1074,6 +1074,56 @@ metrics.lifecycle.reenterAndDestroy = {
     overallPeakPhase = summary.peakPhase,
     maxDirectChildrenSeen = summary.maxDirectChildrenSeen,
 }
+-- Warcry's cleanup runs after its selected effect. Both lanes must retain
+-- the original native face and art, including the time spent awaiting input.
+do
+    local Session = require("app.session")
+    local function checkWarcry(automatic)
+        local probeHost = MockHost.new()
+        local controller, state = Entry.start({ env = probeHost.env, seed = "1" })
+        assert(controller:dispatch("startRun", {}))
+        assert(controller:dispatch("startBattle", { encounterId = "elite_sentries" }))
+        local battle, view, resources = state.battle, controller.viewBattle, controller.resourceMgr
+        local warcry, selected = battle:createCard("warcry"), battle:createCard("strike")
+        if automatic then
+            battle.hand, battle.draw, battle.discard = { warcry, selected }, {}, {}
+        else
+            battle.hand[1], battle.hand[2] = warcry, selected
+        end
+        state:markDirty(Session.DIRTY.HAND)
+        controller:sync()
+        local first, second = view._handSlots[1], view._handSlots[2]
+        local warFace, warArt = resources:get(first.id), resources:get(first.artId)
+        local topFace, topArt = resources:get(second.id), resources:get(second.artId)
+        local function lane(uid)
+            for _, flight in pairs(resources.cardFlight.lanes) do
+                if flight.uid == uid then return flight end
+            end
+        end
+        first.handlers.click({})
+        if not automatic then
+            local held = assert(lane(warcry.uid))
+            assert(held.face == warFace and resources:get(held.group .. "_art") == warArt)
+            assert(held.dest == nil and #held.trail == 0)
+            for _ = 1, 20 do Entry.update(0.1) end
+            assert(lane(warcry.uid) == held and not held.dest and not resources.cardFlight:active())
+            assert(view.input.vm.controls.chooseDrawReturn and view._handSlots[1].cardUid == selected.uid)
+            view._handSlots[1].handlers.click({})
+        end
+        local burned, returned = assert(lane(warcry.uid)), assert(lane(selected.uid))
+        assert(burned.face == warFace and resources:get(burned.group .. "_art") == warArt)
+        assert(burned.dest.pile == "exhaustPile" and burned.char and burned.ember)
+        assert(returned.face == topFace and resources:get(returned.group .. "_art") == topArt)
+        assert(returned.dest.pile == "drawPile")
+        assert(battle.exhaust[#battle.exhaust].uid == warcry.uid and battle.draw[#battle.draw].uid == selected.uid)
+        for _ = 1, 30 do Entry.update(0.05) end
+        assert(not next(resources.cardFlight.lanes))
+        check(automatic and "warcry_auto_uid_routes" or "warcry_pointer_uid_routes", Entry.destroy())
+    end
+    checkWarcry(false)
+    checkWarcry(true)
+end
+
 metrics.assertions = {
     total = #assertions,
     passed = #assertions,

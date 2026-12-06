@@ -440,6 +440,7 @@ function ViewBattle:_projectHand(page, vm)
     p:setVisible(handLayer, not self.waitingForFlight)
     if self.waitingForFlight then return end
     self.eventCursor = vm.eventCount
+    self.flight:resolveHeld(vm.departures, tier)
     if vm.reshuffled then self.flight:pulse({ pile = "discardPile" }) end
     if vm.drawn and next(vm.drawn) then self.flight:pulse({ pile = "drawPile" }) end
     -- A deferred switch may finish after commands changed the hand. Adopt only
@@ -484,6 +485,9 @@ function ViewBattle:_projectHand(page, vm)
 
     for j, old in ipairs(oldSlots) do
         local ev = vm.departures and vm.departures[old.cardUid]
+        if not ev and vm.played and vm.played[old.cardUid] and not usedOld[j] then
+            ev = { played = true } -- Cleanup is queued behind an unresolved domain choice.
+        end
         if ev and usedOld[j] then
             self.flight:receive(ev.kind)
         elseif ev then

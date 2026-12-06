@@ -27,6 +27,7 @@ end
 
 function Flight:destination(kind, handLayer)
     local dest = destinations[kind]
+    if not dest then return nil end
     local page = self.rm:get("PageBattle")
     local target = self.p:child(page, dest.pile)
     if not target or not handLayer then return dest end
@@ -41,7 +42,7 @@ end
 function Flight:returnDiscard(uid)
     local dest = destinations.card_returned_to_draw
     for _, f in pairs(self.lanes) do
-        if f.uid == uid and f.dest.pile == "discardPile" then
+        if f.uid == uid and f.dest and f.dest.pile == "discardPile" then
             local t = f.elapsed / f.duration
             f.showX, f.showY = position(f, t)
             f.dest, f.elapsed, f.release, f.duration = self:destination("card_returned_to_draw", f.host), 0, 0, 0.48
@@ -57,6 +58,7 @@ function Flight:receive(kind)
 end
 
 function Flight:pulse(dest)
+    if not dest then return end
     local page = self.rm:get("PageBattle")
     local ctrl = page and self.p:child(page, dest.pile)
     if ctrl then
@@ -94,6 +96,56 @@ function Flight:clear()
     self.pulses = {}
 end
 
+function Flight:mountFlightEffects(f, tier)
+    local group, handLayer, face = f.group, f.host, f.face
+    local function part(id, parent, template)
+        return self.rm:mount({ id = group .. id, group = group, scope = "battle", pageId = "PageBattle",
+            templateId = template, parent = parent })
+    end
+    if f.kind == "card_discarded" or f.kind == "card_returned_to_draw" then
+        -- Brown leather back, near-black upper well and fine gilt rim from the reference.
+        for i, layer in ipairs({ {160,220,0.68,0.48,0.28,0}, {153,213,0.49,0.31,0.20,0},
+                {143,131,0.13,0.095,0.075,36} }) do
+            local ctrl = part("_back" .. i, face, "ArtPrimitiveRect")
+            if ctrl then
+                self.p:setSize(ctrl, layer[1], layer[2])
+                self.p:setImageColor(ctrl, layer[3], layer[4], layer[5], 1)
+                self.p:setPos(ctrl, 0, layer[6])
+                f.back[#f.back + 1] = ctrl
+            end
+        end
+    end
+    if f.kind == "card_exhausted" then
+        f.char = part("_char", face, "ArtPrimitiveRect")
+        f.ember = part("_ember", face, "ArtPrimitiveRect")
+        self.p:setImageColor(f.char, 0.10, 0.07, 0.06, 0.92)
+        self.p:setImage(f.ember, 106056)
+        self.p:setImageColor(f.ember, 1, 0.46, 0.08, 0.98)
+    end
+    for i = 1, tier == "A" and SEGMENTS or 3 do
+        local dot = part("_trail" .. i, handLayer, "ArtPrimitiveRect")
+        if dot then
+            self.p:setImage(dot, 106056) -- same registered glow as the CP1 frame
+            self.p:setImageColor(dot, 1, 0.54 - i * 0.04, 0.13, 1 - (i - 1) * 0.15)
+            f.trail[#f.trail + 1] = dot
+        end
+    end
+end
+
+-- A played card can leave the hand before its suspended effect is resolved.
+-- Its original face stays in the same lane until its own UID receives a route.
+function Flight:resolveHeld(departures, tier)
+    for _, f in pairs(self.lanes) do
+        local event = not f.dest and departures and departures[f.uid]
+        if event then
+            f.kind = event.kind
+            f.dest = self:destination(event.kind, f.host)
+            self:mountFlightEffects(f, tier)
+            self.p.nativeApi.setAsLastSibling(f.face)
+        end
+    end
+end
+
 function Flight:start(entry, event, handLayer, capacity, tier)
     local dest = self:destination(event.kind, handLayer)
     local lane
@@ -116,38 +168,7 @@ function Flight:start(entry, event, handLayer, capacity, tier)
         elapsed = 0, duration = event.played and 1.02 or 0.48,
         rise = event.played and 0.17 or 0.1, release = event.played and 0.41 or 0.13, trail = {}, back = {} }
     self.lanes[lane] = f
-    local function part(id, parent, template)
-        return self.rm:mount({ id = group .. id, group = group, scope = "battle", pageId = "PageBattle",
-            templateId = template, parent = parent })
-    end
-    if event.kind == "card_discarded" or event.kind == "card_returned_to_draw" then
-        -- Brown leather back, near-black upper well and fine gilt rim from the reference.
-        for i, layer in ipairs({ {160,220,0.68,0.48,0.28,0}, {153,213,0.49,0.31,0.20,0},
-                {143,131,0.13,0.095,0.075,36} }) do
-            local ctrl = part("_back" .. i, face, "ArtPrimitiveRect")
-            if ctrl then
-                self.p:setSize(ctrl, layer[1], layer[2])
-                self.p:setImageColor(ctrl, layer[3], layer[4], layer[5], 1)
-                self.p:setPos(ctrl, 0, layer[6])
-                f.back[#f.back + 1] = ctrl
-            end
-        end
-    end
-    if event.kind == "card_exhausted" then
-        f.char = part("_char", face, "ArtPrimitiveRect")
-        f.ember = part("_ember", face, "ArtPrimitiveRect")
-        self.p:setImageColor(f.char, 0.10, 0.07, 0.06, 0.92)
-        self.p:setImage(f.ember, 106056)
-        self.p:setImageColor(f.ember, 1, 0.46, 0.08, 0.98)
-    end
-    for i = 1, tier == "A" and SEGMENTS or 3 do
-        local dot = part("_trail" .. i, handLayer, "ArtPrimitiveRect")
-        if dot then
-            self.p:setImage(dot, 106056) -- same registered glow as the CP1 frame
-            self.p:setImageColor(dot, 1, 0.54 - i * 0.04, 0.13, 1 - (i - 1) * 0.15)
-            f.trail[#f.trail + 1] = dot
-        end
-    end
+    if dest then self:mountFlightEffects(f, tier) end
     self.p.nativeApi.setAsLastSibling(face)
     return true
 end
@@ -197,7 +218,11 @@ local function deal(self, dt)
 end
 
 function Flight:active()
-    return #self.waitingDraws > 0 or next(self.draws) ~= nil or next(self.lanes) ~= nil or next(self.pulses) ~= nil
+    if #self.waitingDraws > 0 or next(self.draws) or next(self.pulses) then return true end
+    for _, f in pairs(self.lanes) do
+        if f.dest or f.elapsed < f.rise * f.duration then return true end
+    end
+    return false
 end
 
 function Flight:step(dt)
@@ -212,6 +237,7 @@ function Flight:step(dt)
     end
     for lane, f in pairs(self.lanes) do
         f.elapsed = f.elapsed + dt
+        if not f.dest then f.elapsed = math.min(f.elapsed, f.rise * f.duration) end
         local t = math.min(1, f.elapsed / f.duration)
         if t >= 1 then
             self:finish(lane, true)
@@ -223,7 +249,7 @@ function Flight:step(dt)
             local scale = 0.075 + 1.015 * (1 - shrink)^1.45
             if t < f.rise then scale = f.homeScale + (1.09 - f.homeScale) * t / f.rise end
             local flip = #f.back > 0 and math.abs(math.cos(turn * math.pi)) or 1
-            local direction = f.dest.pile == "drawPile" and -1 or 1
+            local direction = f.dest and f.dest.pile == "drawPile" and -1 or 1
             local rot = f.rot * math.max(0, 1 - t / f.rise) - direction * (41 * turn + 31 * shrink)
             if f.redirectScale then
                 scale = 0.075 + (f.redirectScale - 0.075) * (1 - t)

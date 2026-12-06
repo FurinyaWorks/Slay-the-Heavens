@@ -427,6 +427,7 @@ function VmBattle.build(session, afterEvent)
         },
         vfxCues = cues,
         departures = departures,
+        played = played,
         recovered = recovered,
         drawn = drawn,
         reshuffled = reshuffled,
