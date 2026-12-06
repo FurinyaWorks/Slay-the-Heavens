@@ -833,11 +833,19 @@ function compactCardIconPack(relPath) {
 
 function compileArt({ ineffaCharacter, rawTheme }) {
   // 1. Lumine (Traveler-Geo) real art JSONs
-  const lumineBattleRaw = readJson('art/characters/traveler-geo/portraits/battle133/lumine-native-v1.json');
+  const lumineSelectionRaw = readJson('art/characters/traveler-geo/portraits/battle133/lumine-native-v1.json');
+  const lumineBattleRaw = readJson('art/characters/traveler-geo/portraits/battle133/battle-stage-fit.json');
   const selBudgetRaw = readJson('art/performance/selection-budget-v1.json');
   const lumineIdleRaw = readJson('art/characters/traveler-geo/idle-approved-v1/native-idle-210.json');
 
   const lumine = {
+    selection: {
+      width: lumineSelectionRaw.width,
+      height: lumineSelectionRaw.height,
+      count: lumineSelectionRaw.count,
+      batchSize: 60,
+      rows: lumineSelectionRaw.rows.map(compactStandardRow),
+    },
     battle133: {
       width: lumineBattleRaw.width,
       height: lumineBattleRaw.height,
@@ -936,7 +944,7 @@ function compileArt({ ineffaCharacter, rawTheme }) {
 
   const summary = {
     lumineBattle133: lumine.battle133.count,
-    lumineSelection: lumine.battle133.count,
+    lumineSelection: lumine.selection.count,
     lumineSlot: lumine.slot.count,
     lumineIdleApproved: lumine.idleApprovedMeta.count,
     monsterCount: Object.keys(monsters).length,
@@ -962,7 +970,7 @@ function compileArt({ ineffaCharacter, rawTheme }) {
 
   // 6. Ineffa art & Defect card icons ONLY when ineffaCharacter=true!
   if (ineffaCharacter) {
-    const ineffaBattleRaw = readJson('art/characters/defect-ineffa/battle133/ineffa-battle-native-v1.json');
+    const ineffaBattleRaw = readJson('art/characters/defect-ineffa/battle133/battle-stage-fit.json');
     const ineffaSelectRaw = readJson('art/characters/defect-ineffa/selection/ineffa-selection-fg.json');
     const ineffaSlotRaw = readJson('art/characters/defect-ineffa/slot/ineffa-slot-icon.json');
     const defectCardIcons = compactCardIconPack('art/cards/defect-ineffa-transparent/native-icons-120x82.json');

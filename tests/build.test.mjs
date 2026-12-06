@@ -97,7 +97,7 @@ test('dual bundle build (ineffa-character=true): enables Ineffa cards/relics/pot
   assert.equal(receipt.content.relics, 159);
   assert.equal(receipt.content.potions, 36);
   assert.equal(receipt.content.achievements, 19);
-  assert.equal(receipt.art.ineffaBattle133, 499);
+  assert.equal(receipt.art.ineffaBattle133, 119);
   assert.equal(receipt.art.ineffaSelection, 1121);
   assert.equal(receipt.art.ineffaSlot, 84);
 

@@ -2,7 +2,7 @@
 -- Projects vm_battle onto REAL compiled content/ui_spec.lua templates:
 --   PageBattle, BattleCardTier{A,B,C}, MonsterSlot, PowerChip, Vfx{Impact,Aoe,Shard,Number}
 -- and REAL content/data_art.lua 2D primitive assets:
---   chapterBattleScene (250), hero battle portrait (Lumine 464 / Ineffa 499),
+--   chapterBattleScene (250), compact hero battle portrait,
 --   42 refined monsters (exact counts up to 115), 75 Traveler & 75 Defect card icons (exact counts).
 -- Strictly dirty-section gated; NEVER mutates domain state directly. Zero lazy require().
 
@@ -110,7 +110,7 @@ function ViewBattle:mountBattlePage(vm)
         parent = sceneHost,
     }))
 
-    -- Hero battle portrait (Lumine 464 or Ineffa 499)
+    -- Battle-stage portrait shares its anchor with the full-size figure.
     local heroHost = p:child(page, "heroAnchor/heroArtHost") or page
     assert(rm:mountArt({
         id = "BattleHeroPortrait",

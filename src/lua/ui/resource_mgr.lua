@@ -75,7 +75,9 @@ local function resolveArtAsset(artKey)
         return DataArt.titleArt and DataArt.titleArt.background
     elseif artKey == "title_logo" then
         return DataArt.titleArt and DataArt.titleArt.logo
-    elseif artKey == "lumine_battle" or artKey == "lumine_selection" then
+    elseif artKey == "lumine_selection" then
+        return DataArt.lumine and DataArt.lumine.selection
+    elseif artKey == "lumine_battle" then
         return DataArt.lumine and DataArt.lumine.battle133
     elseif artKey == "lumine_slot" then
         return DataArt.lumine and DataArt.lumine.slot
