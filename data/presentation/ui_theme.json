@@ -557,6 +557,7 @@
     "hit_heavy": 40224,
     "hurt": 50936,
     "block_hit": 50420,
+    "block_break": 40201,
     "block_gain": 50940,
     "status": 50928,
     "turn": 50926,

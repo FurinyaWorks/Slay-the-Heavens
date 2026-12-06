@@ -26,11 +26,14 @@ const ROOT = resolve(import.meta.dirname, '..');
 export function parseArgs(argv = process.argv.slice(2)) {
   const opts = {
     ineffaCharacter: false,
+    nativeImpact: false,
     saveEnabled: false,
     outDir: 'build/reborn',
   };
   for (const arg of argv) {
-    if (arg.startsWith('--feature=ineffa-character=')) {
+    if (arg.startsWith('--feature=native-impact=')) {
+      opts.nativeImpact = parseBool(arg.slice('--feature=native-impact='.length), arg);
+    } else if (arg.startsWith('--feature=ineffa-character=')) {
       opts.ineffaCharacter = parseBool(arg.split('=')[2], arg);
     } else if (arg.startsWith('--ineffa-character=')) {
       opts.ineffaCharacter = parseBool(arg.split('=')[1], arg);
@@ -1063,6 +1066,7 @@ export function compileReborn(options = {}) {
   const t0 = performance.now();
   const ineffaCharacter = options.ineffaCharacter === true;
   const saveEnabled = options.saveEnabled === true;
+  const nativeImpact = options.nativeImpact === true;
   const outDir = resolve(ROOT, options.outDir ?? 'build/reborn');
   const contentDir = join(outDir, 'lua', 'content');
   const uiDir = join(outDir, 'ui');
@@ -1076,7 +1080,9 @@ export function compileReborn(options = {}) {
   const ext = loadPureJsonSsotExt({ ineffaCharacter });
 
   // 1. Build UI spec & validate strictly (including repo assertNativeUiCapacity)
-  const uiSpec = buildUiSpec({ theme: cleanedTheme, ineffaCharacter, saveEnabled });
+  const registry = readJson('data/presentation/official_asset_registry.json');
+  const impactAnimationId = nativeImpact ? registry.uiAnimation.assets.impact.id : undefined;
+  const uiSpec = buildUiSpec({ theme: cleanedTheme, ineffaCharacter, saveEnabled, impactAnimationId });
 
   // 2. Compile all content modules
   const dataCards = compileCards({ ineffaCharacter, ext });
@@ -1085,6 +1091,11 @@ export function compileReborn(options = {}) {
   const dataPotions = compilePotions({ ineffaCharacter, ext });
   const dataEvents = compileEvents();
   const dataRules = compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext });
+  dataRules.sound = {};
+  for (const [id, entry] of Object.entries(registry.sound.assets)) {
+    if (cleanedTheme.sound[entry.use] !== Number(id)) throw new Error(`Sound catalog mismatch for ${entry.use}`);
+    dataRules.sound[entry.use] = Number(id);
+  }
   const dataArt = compileArt({ ineffaCharacter, rawTheme });
 
   const luaModules = [
@@ -1149,6 +1160,7 @@ export function compileReborn(options = {}) {
     schemaVersion: 1,
     compiler: 'scripts/compile.mjs',
     features: {
+      nativeImpact,
       ineffaCharacter,
       saveEnabled,
       maxAscension: 14,

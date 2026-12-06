@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -182,4 +182,27 @@ test('packRebornLua minifies and preserves Lua 5.3 token identity while excludin
 test('agent guidance audit stays clean with untouched AGENTS.md', () => {
   const result = auditGuidance(ROOT);
   assert.deepEqual(result.errors, []);
+});
+
+test('native impact candidate rebuild strips the entire probe from the default bundle', t => {
+  const outDir = mkdtempSync(join(tmpdir(), 'reborn-native-impact-'));
+  t.after(() => rmSync(outDir, { recursive: true, force: true }));
+  const registry = JSON.parse(readFileSync(join(ROOT, 'data/presentation/official_asset_registry.json')));
+  const { id } = registry.uiAnimation.assets.impact;
+  const dir = join(outDir, 'bundle');
+  const on = buildRebornBundle({ outDir, nativeImpact: true });
+  const templates = JSON.parse(readFileSync(join(dir, 'game-ui-templates.json')));
+  const [clip] = templates.find(template => template.name === 'VfxImpact').children;
+  assert.equal(on.profile.nativeImpact, true);
+  assert.equal(clip.kind, 'animation');
+  assert.equal(clip.animationId, id);
+  assert.equal(clip.layer, 'AboveAllControls');
+  assert.equal(clip.playSoundEffect, false);
+  const off = buildRebornBundle({ outDir });
+  assert.equal(off.profile.nativeImpact, false);
+  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const content = readFileSync(join(entry.parentPath, entry.name), 'utf8');
+    assert.ok(!content.includes(String(id)) && !content.includes(clip.name), entry.name);
+  }
 });

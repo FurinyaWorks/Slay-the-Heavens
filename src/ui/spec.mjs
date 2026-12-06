@@ -2,7 +2,7 @@
 // Emits an ultra-thin static shell (S <= 12) plus dynamic page, overlay, card,
 // monster, VFX, and 2D-art primitive templates validated against Miliastra rules.
 
-const VALID_KINDS = new Set(['container', 'image', 'text', 'cursorArea', 'presetButton']);
+const VALID_KINDS = new Set(['container', 'image', 'text', 'cursorArea', 'presetButton', 'animation']);
 const HEX6 = /^#[0-9a-fA-F]{6}$/;
 
 function isNativeRectMask(control) {
@@ -970,13 +970,17 @@ function buildRelicChip(theme) {
 // ---------------------------------------------------------------------------
 // Active-only Dynamic VFX Templates (0 controls at rest!)
 // ---------------------------------------------------------------------------
-function buildVfxTemplates() {
+function buildVfxTemplates(impactAnimationId) {
   return [
-    box('VfxImpact', 0, 0, 96, 96, [
+    box('VfxImpact', 0, 0, 96, 96, impactAnimationId === undefined ? [
       rect('slash', 0, 0, 72, 8, '#FFF6E2', { rotation: -25, raycastTarget: false }),
       img('core', 0, 0, 52, 52, 106057, '#F5D79A', { raycastTarget: false }),
       img('ring', 0, 0, 90, 90, 100006, '#E3B866', { raycastTarget: false }),
-    ], { raycastTarget: false }),
+    ] : [{
+      name: 'impactClip', kind: 'animation', position: [0, 0], size: [96, 96],
+      animationId: impactAnimationId, layer: 'AboveAllControls', playSoundEffect: false,
+      raycastTarget: false,
+    }], { raycastTarget: false }),
     box('VfxAoe', 0, 0, 280, 56, [
       rect('band', 0, 0, 240, 12, '#FFF6E2', { raycastTarget: false }),
       img('glow', 0, 0, 280, 52, 106095, '#E9A93B', { raycastTarget: false }),
@@ -1048,6 +1052,10 @@ export function validateUiTree(tree, label = tree.name ?? 'UI') {
         errors.push(`${path}: opacity must be finite in [0, 1], got ${control.opacity}`);
       }
     }
+    if (control.kind === 'animation' && (!Number.isSafeInteger(control.animationId) || control.animationId <= 0 ||
+        !['AboveAllControls', 'BelowAllControls'].includes(control.layer) || typeof control.playSoundEffect !== 'boolean')) {
+      errors.push(`${path}: ordinary UI animation requires numeric ID, global layer and explicit sound setting`);
+    }
     if (control.kind === 'image') {
       if (!Number.isSafeInteger(control.image) || control.image < 0) {
         errors.push(`${path}: image control requires non-negative integer resource ID, got ${control.image}`);
@@ -1111,7 +1119,7 @@ export function validateUiTree(tree, label = tree.name ?? 'UI') {
   }
 }
 
-export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = false }) {
+export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = false, impactAnimationId }) {
   const layout = buildStaticLayout(theme);
   const templates = [
     buildPageMenu(theme, { saveEnabled }),
@@ -1134,7 +1142,7 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     buildNodeRowSlot(theme),
     buildShopItemSlot(theme),
     buildRelicChip(theme),
-    ...buildVfxTemplates(),
+    ...buildVfxTemplates(impactAnimationId),
     ...buildArtPrimitiveTemplates(),
   ];
 

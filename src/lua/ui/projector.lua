@@ -126,8 +126,8 @@ function Projector:_getShadow(ctrl)
         -- without mock-only fields never throw or no-op.
         local kind = safeRead(ctrl, "kind")
         local rot = safeRead(ctrl, "rotation")
-        local rotZ = 0
-        if isControl(rot) then
+        local rotZ = safeRead(ctrl, "localRotationZ")
+        if rotZ == nil and isControl(rot) then
             rotZ = safeRead(rot, 3) or safeRead(rot, "z") or 0
         end
         s = {
@@ -143,7 +143,7 @@ function Projector:_getShadow(ctrl)
             h = safeRead(ctrl, "sizeDeltaY"),
             scaleX = safeRead(ctrl, "localScaleX"),
             scaleY = safeRead(ctrl, "localScaleY"),
-            rotZ = rotZ,
+            rotZ = rotZ or 0,
             interactable = kind ~= "cursorArea" and safeRead(ctrl, "interactable") or nil,
             raycastTarget = safeRead(ctrl, "raycastTarget"),
         }

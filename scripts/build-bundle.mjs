@@ -107,11 +107,14 @@ function parseBool(value, flag) {
 export function parseBundleArgs(argv = process.argv.slice(2)) {
   const opts = {
     ineffaCharacter: false,
+    nativeImpact: false,
     saveEnabled: false,
     outDir: null,
   };
   for (const arg of argv) {
-    if (arg.startsWith('--feature=ineffa-character=')) {
+    if (arg.startsWith('--feature=native-impact=')) {
+      opts.nativeImpact = parseBool(arg.slice('--feature=native-impact='.length), arg);
+    } else if (arg.startsWith('--feature=ineffa-character=')) {
       opts.ineffaCharacter = parseBool(arg.split('=')[2], arg);
     } else if (arg.startsWith('--ineffa-character=')) {
       opts.ineffaCharacter = parseBool(arg.split('=')[1], arg);
@@ -274,7 +277,9 @@ function buildBgmManifestArtifact() {
         { name: 'soundId', type: 'integer' },
         { name: 'volume', type: 'integer' },
       ],
-      candidateSoundIds: [...sfxCandidateIds],
+      candidateSoundIds: [...new Set([...sfxCandidateIds, ...Object.keys(
+        JSON.parse(readFileSync(join(ROOT, 'data/presentation/official_asset_registry.json'), 'utf8')).sound.assets,
+      ).map(Number)])],
       sourceGenerator: 'scripts/build-bundle.mjs',
     },
   };
@@ -287,6 +292,7 @@ export function buildRebornBundle(options = {}) {
   const tTotal0 = performance.now();
   const ineffaCharacter = options.ineffaCharacter === true;
   const saveEnabled = options.saveEnabled === true;
+  const nativeImpact = options.nativeImpact === true;
   const outDir = resolve(ROOT, options.outDir ?? (ineffaCharacter ? 'build/reborn/ineffa' : 'build/reborn'));
   const contentDir = join(outDir, 'lua', 'content');
   const uiDir = join(outDir, 'ui');
@@ -296,7 +302,7 @@ export function buildRebornBundle(options = {}) {
 
   // 1. Compile content + declarative UI
   const tCompile0 = performance.now();
-  const manifest = compileReborn({ ineffaCharacter, saveEnabled, outDir });
+  const manifest = compileReborn({ ineffaCharacter, saveEnabled, nativeImpact, outDir });
   const compileMs = round2(performance.now() - tCompile0);
 
   // Verify emitted UI JSONs directly against repo assertNativeUiCapacity
@@ -432,6 +438,7 @@ export function buildRebornBundle(options = {}) {
     schemaVersion: 1,
     builder: 'scripts/build-bundle.mjs',
     profile: {
+      nativeImpact,
       ineffaCharacter,
       saveEnabled,
       maxAscension: 14,

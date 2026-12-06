@@ -1,0 +1,60 @@
+{
+  "sound": {
+    "source": "xiaomoL444/ugc-asset-search-codex-skill@40df001",
+    "catalogVersion": "ceb62a9f1fa366c44210337bdd04ea0e11d6843e43015a16a9f60af6e7638b29",
+    "catalog": "verified",
+    "assets": {
+      "20092": {
+        "name": "怪物叫声_魔兽_B_死亡_01",
+        "use": "enemy_die",
+        "deviceAudio": "unverified"
+      },
+      "40106": {
+        "name": "战斗_受击_命中_躯体打击_拳击_01",
+        "use": "hit",
+        "deviceAudio": "unverified"
+      },
+      "40201": {
+        "name": "战斗_受击_命中_护盾碎裂_09",
+        "use": "block_break",
+        "deviceAudio": "unverified"
+      },
+      "40224": {
+        "name": "战斗_受击_命中_爆炸_岩_04",
+        "use": "hit_heavy",
+        "deviceAudio": "unverified"
+      },
+      "50420": {
+        "name": "场景物件_碰撞反馈_金属_03",
+        "use": "block_hit",
+        "deviceAudio": "unverified"
+      },
+      "50936": {
+        "name": "提示性UI_中_扣血",
+        "use": "hurt",
+        "deviceAudio": "unverified"
+      },
+      "50940": {
+        "name": "切换_轻_提升_01",
+        "use": "block_gain",
+        "deviceAudio": "unverified"
+      }
+    }
+  },
+  "uiAnimation": {
+    "source": "https://oss.xiaomol444.xyz/ugc-tool-data/Public/UIVfx/data.json",
+    "catalogSha256": "fcdd2087b0ce558f90489db6c1368211d8b110e8cc755baf1efd731814a53fd4",
+    "assets": {
+      "impact": {
+        "id": 10001085,
+        "name": "闪烁效果14",
+        "use": "ordinary hit in opt-in probe",
+        "catalog": "verified",
+        "deviceMount": "unverified",
+        "devicePlay": "unverified",
+        "deviceVisual": "unverified",
+        "deviceAudio": "muted"
+      }
+    }
+  }
+}
