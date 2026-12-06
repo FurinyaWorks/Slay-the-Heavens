@@ -264,6 +264,7 @@ function VmBattle.build(session, afterEvent)
             uid = entry.uid or ("hand_" .. tostring(i)),
             id = cid,
             class = def and def.class,
+            hasCost = not def or def.cost ~= -2,
             name = (entry.name or (def and def.name) or cid) .. (entry.upgraded and "+" or ""),
             cost = cost or 0,
             costText = unplayable and "-" or (cost == -1 and "X" or tostring(cost)),

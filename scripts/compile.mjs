@@ -688,7 +688,25 @@ function compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext
   ];
 
   // Compact runtime theme tokens (strip prose notes & unreferenced debug blobs).
+  const official = cleanedTheme.officialAssets;
+  const reference = official.stsCardReference;
+  const cardRarity = { ...reference.rarity };
+  for (const kind of ['uncommon', 'rare']) {
+    const [frame, frameShadow, frameSeam, frameHighlight] = cleanedTheme.cardSkin.rarities[kind];
+    cardRarity[kind] = { frame, frameShadow, frameSeam, frameHighlight, plaque: frameHighlight,
+      banner: official.battleBannerByRarity[kind], bannerFold: frameShadow, bannerHighlight: frameHighlight };
+  }
+  const frameClasses = { ironclad: { ...reference.character, artWells: official.battleArtWells, cost: { ...reference.cost, face: cleanedTheme.color.geo } } };
+  for (const [key, profile] of Object.entries(reference.classProfiles)) {
+    frameClasses[key === 'ineffa' ? 'defect' : key] = { ...profile.body, artWells: profile.artWells ?? official.battleArtWells, cost: profile.cost };
+  }
+  for (const kind of ['status', 'curse']) {
+    const material = official.battleCardBodyMaterials[kind];
+    frameClasses[kind] = { outer: material.outerBevel, body: material.innerWell, shade: material.recessShadow, bevel: material.paperBevel,
+      artWells: { skill: material.artWell }, cost: reference.classProfiles[kind].cost };
+  }
   const compactTheme = {
+    cardFrame: { classes: frameClasses, rarities: cardRarity },
     canvas: cleanedTheme.canvas,
     color: cleanedTheme.color,
     font: cleanedTheme.font,

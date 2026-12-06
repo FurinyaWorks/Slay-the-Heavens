@@ -1,3 +1,5 @@
+import cp1Geometry from '../../data/presentation/cp1-frame-geometry.json' with { type: 'json' };
+
 // Single-Pass Declarative UI Layout & Template Spec for Project Reborn.
 // Emits an ultra-thin static shell (S <= 12) plus dynamic page, overlay, card,
 // monster, VFX, and 2D-art primitive templates validated against Miliastra rules.
@@ -784,53 +786,41 @@ function buildOverlayRelics(theme) {
 // CP1 Clean Card Frame Templates (Tier A / Tier B / Tier C)
 // Full visual hierarchy without redundant empty paint containers!
 // ---------------------------------------------------------------------------
-// The existing CP1 material catalog supplies the painted rim, ribbon and cost
-// medallion. Each consumes one native image, including its highlights and bevels.
-function buildPaintedBattleCard(theme, tier) {
-  const c = theme.color;
-  const material = theme.officialAssets.images;
-  const high = tier === 'A';
-  const w = high ? 152 : 148, h = high ? 212 : 204;
-  const nameY = high ? 79 : 76, artY = high ? 28 : 26, typeY = high ? -8 : -10;
-  return box('BattleCardTier' + tier, 0, 0, w, h, [
-    ...(high ? [rect('shadow', 0, -5, w, h, '#090B0E', { opacity: 0.45 })] : []),
-    img('frameOuter', 0, 0, w, h, material.cardPanel, '#A86749'),
-    rect('bodyWell', 0, 0, w - 14, h - 16, '#403530'),
-    img('nameBand', 1, nameY, w - 10, 27, material.battleBanner, '#D3BF9D'),
-    txt('titleText', 6, nameY, w - 36, 24, '', 14, '#312723'),
-    img('upgradePip', w / 2 - 14, nameY, 11, 11, 100004, c.positive, { visible: false }),
-    ...(high ? [rect('artPlate', 0, artY, 126, 72, '#A28660')] : []),
-    rect('artWell', 0, artY, high ? 122 : 118, high ? 68 : 64, '#302821'),
-    box('artHost', 0, artY, high ? 120 : 116, high ? 68 : 64, []),
-    img('artFallback', 0, artY, 50, 50, theme.icon.cardArt?.attack ?? 102001, c.text),
-    txt('typeText', 0, typeY, 52, 18, '攻击', 14, '#332B25', { background: '#D9C8A8' }),
-    txt('descText', 0, high ? -56 : -54, w - 26, high ? 73 : 68, '', 14, '#F2EADB',
-      { valign: 'top', background: '#302722' }),
-    ...(high ? [img('roleBadge', 0, -h / 2 + 6, 17, 17, material.battleCoin, '#D2AE72')] : []),
-    img('costCore', -w / 2 + 11, h / 2 - 11, 38, 38, material.costDisc, '#F1B24F'),
-    txt('costText', -w / 2 + 11, h / 2 - 11, 34, 28, '1', 20, '#FFF8D8', { outline: true, outlineColour: '#442B13' }),
-    rect('blockedVeil', 0, 0, w - 8, h - 8, '#0F1117', { opacity: 0.55, visible: false }),
-    hit('hit', 0, 0, w, h),
-  ]);
-}
-
-function buildBattleCardTierC(theme) {
-  const c = theme.color;
-  const w = 136, h = 186;
-  return box('BattleCardTierC', 0, 0, w, h, [
-    rect('frameOuter', 0, 0, w, h, '#70352E'),
-    rect('bodyWell', 0, 0, w - 8, h - 8, '#3B2E26'),
-    rect('nameBand', 0, 70, w - 8, 22, '#A4A4A3'),
-    txt('titleText', 6, 70, w - 28, 22, '', 14, '#F2EADB'),
-    rect('artWell', 0, 22, 112, 58, '#2B221B'),
-    box('artHost', 0, 22, 110, 56, []),
-    img('artFallback', 0, 22, 42, 42, theme.icon.cardArt?.attack ?? 102001, c.text),
-    txt('typeText', 0, -12, 60, 18, '攻击', 14, c.gold),
-    txt('descText', 0, -50, 114, 58, '', 14, c.text, { valign: 'top' }),
-    img('costCore', -w / 2 + 10, h / 2 - 10, 26, 26, 100002, '#F39A24'),
-    txt('costText', -w / 2 + 10, h / 2 - 10, 26, 22, '1', 16, '#FFF8D8'),
-    img('upgradePip', w / 2 - 12, 70, 10, 10, 100004, c.positive, { visible: false }),
-    hit('hit', 0, 0, w, h),
+// Positions, native image IDs and paint order come from the approved CP1 material
+// geometry. A typed face only instantiates the well and rails it actually uses.
+function cp1Card(theme, tier, type = 'attack', foot = false) {
+  const geometry = cp1Geometry[tier];
+  const ref = theme.officialAssets.stsCardReference;
+  const paint = { ...ref.character, ...ref.rarity.common, portrait: theme.officialAssets.battleArtWells[type],
+    costRim: ref.cost.rim, costFace: theme.color.geo, costLight: ref.cost.light };
+  let serial = 0;
+  function shapes(rows) {
+    return rows.map(([role, x, y, w, h, image = 100001, rotation = 0, sx = 1, sy = 1, half]) =>
+      img('cp1_' + role + '_' + (++serial), x, y, w, h, image, paint[role], {
+        raycastTarget: false,
+        ...(rotation ? { rotation } : {}),
+        ...(sx !== 1 || sy !== 1 ? { scale: [sx, sy] } : {}),
+        ...(half ? { pivot: [0.5, 0], fill: { shape: 'horizontal', from: 'right', amount: 0.5 } } : {}),
+      }));
+  }
+  if (foot) return box('BattleCardFootTier' + tier, 0, 0, 150, 210, shapes(geometry.foot));
+  const suffix = type === 'attack' ? '' : type === 'skill' ? 'Skill' : 'Power';
+  const text = (name, x, y, w, h, value, size, color, outline = true) =>
+    txt(name, x, y, w, h, value, size, color, { outline, outlineColour: ref.text.outline });
+  return box('BattleCardTier' + tier + suffix, 0, 0, 150, 210, [
+    ...shapes(geometry.body), ...shapes(geometry[type + 'Well']),
+    box('artHost', 0, 37.5, 120, 82, []),
+    img('artFallback', 0, 37.5, 48, 48, theme.icon.cardArt?.[type] ?? 102001, ref.portraitInk),
+    ...shapes(geometry[type + 'Frame']), ...shapes(geometry.front),
+    text('titleText', 0, 86.5, 122, 30, '', 14, ref.rarity.common.ink),
+    text('typeText', 1.25, -8.75, 42, 28, '', 14, ref.text.type, false),
+    text('descText', 0, -57.5, 120, 76, '', 14, ref.text.body),
+    rect('blockedVeil', 0, 0, 146, 206, '#0F1117', { opacity: 0.55, visible: false }),
+    ...shapes([['costRim', -66.916, 94.91, 33.297, 33.216, 100002],
+      ['costFace', -66.916, 94.91, 29, 29, 100002], ['costLight', -66.916, 94.91, 22, 22, 100002]]),
+    text('costText', -66.5, 95, 34, 36, '1', 18, ref.cost.ink),
+    img('upgradePip', 61, 87, 9, 9, 100004, theme.color.positive, { visible: false }),
+    hit('hit', 0, 0, 150, 210),
   ]);
 }
 
@@ -1114,9 +1104,7 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     buildOverlayExit(theme),
     buildOverlayChoice(theme),
     buildOverlayRelics(theme),
-    buildPaintedBattleCard(theme, 'A'),
-    buildPaintedBattleCard(theme, 'B'),
-    buildBattleCardTierC(theme),
+    ...['A', 'B', 'C'].map(tier => cp1Card(theme, tier)),
     buildMonsterSlot(theme),
     buildPowerChip(theme),
     buildNodeRowSlot(theme),
@@ -1124,6 +1112,7 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     buildRelicChip(theme),
     ...buildVfxTemplates(impactAnimationId),
     ...buildArtPrimitiveTemplates(),
+    ...['A', 'B', 'C'].flatMap(tier => [cp1Card(theme, tier, 'skill'), cp1Card(theme, tier, 'power'), cp1Card(theme, tier, 'attack', true)]),
     box('BattleStatusChip', 0, 0, 28, 28, [
       img('icon', 0, 0, 25, 25, theme.icon.status.strength, '#FFFFFF'),
       txt('stack', 8, -8, 22, 18, '', 14, '#FFF5DE', { align: 'right', outline: true, outlineColour: '#211E22' }),

@@ -10,7 +10,8 @@ local Session = require("app.session")
 local Motion = require("ui.battle_motion")
 
 local HandInput = require("ui.hand_input")
-local ICONS = require("content.data_rules").theme.icon
+local THEME = require("content.data_rules").theme
+local ICONS = THEME.icon
 
 local DIRTY = Session.DIRTY
 local bitHas = Session.bitHas
@@ -18,16 +19,6 @@ local bitHas = Session.bitHas
 local ViewBattle = {}
 ViewBattle.__index = ViewBattle
 
-local FRAME_TINT = {
-    ironclad = { r = 0.78, g = 0.43, b = 0.31, a = 1 },
--- @FEATURE_START:ineffaCharacter
-    defect = { r = 0.47, g = 0.65, b = 0.79, a = 1 },
--- @FEATURE_END:ineffaCharacter
-    colorless = { r = 0.65, g = 0.64, b = 0.62, a = 1 },
-    status = { r = 0.48, g = 0.49, b = 0.49, a = 1 },
-    curse = { r = 0.34, g = 0.33, b = 0.37, a = 1 },
-}
-local COLOR_UNPLAYABLE = { r = 0.28, g = 0.28, b = 0.32, a = 0.85 }
 local COLOR_WHITE = { r = 1, g = 1, b = 1, a = 1 }
 local COLOR_EMPTY_POTION = { r = 0.66, g = 0.65, b = 0.58, a = 0.45 }
 local COLOR_COST_OK = { r = 1, g = 0.97, b = 0.85, a = 1 }
@@ -66,6 +57,7 @@ function ViewBattle.new(stageRoot, projector, resourceMgr, dispatchFn)
         dispatch = dispatchFn,
         _bound = setmetatable({}, { __mode = "k" }),
         _handSlots = {},
+        _framePaint = setmetatable({}, { __mode = "k" }),
         flight = resourceMgr.cardFlight,
         _nextCardSlotSeq = 1,
         _enemySlotIds = {},
@@ -266,6 +258,30 @@ function ViewBattle:_buildCardSpecs(handLayer, vm)
     return specs
 end
 
+-- Face and foot templates retain the approved paint order. Reused native controls
+-- are recoloured once when class, rarity, type or cost visibility changes.
+function ViewBattle:paintFrame(ctrl, card)
+    local palette = THEME.cardFrame
+    local kind = card.type == "attack" and "attack" or card.type == "power" and "power" or "skill"
+    local class = palette.classes[card.class] or palette.classes.ironclad
+    local rarity = palette.rarities[card.rarity] or palette.rarities.common
+    local previous = self._framePaint[ctrl]
+    if previous and previous.class == class and previous.rarity == rarity and previous.kind == kind
+        and previous.hasCost == card.hasCost then return end
+    local tones = { portrait = class.artWells[kind], costRim = class.cost.rim,
+        costFace = class.cost.face, costLight = class.cost.light }
+    for _, part in ipairs(ctrl:GetChildren()) do
+        local role = part.name:match("^cp1_(%a+)_")
+        if role then
+            local hex = tones[role] or class[role] or rarity[role]
+            self.projector:setImageColor(part, tonumber(hex:sub(2, 3), 16) / 255,
+                tonumber(hex:sub(4, 5), 16) / 255, tonumber(hex:sub(6, 7), 16) / 255, 1)
+            if role:sub(1, 4) == "cost" then self.projector:setVisible(part, card.hasCost ~= false) end
+        end
+    end
+    self._framePaint[ctrl] = { class = class, rarity = rarity, kind = kind, hasCost = card.hasCost }
+end
+
 function ViewBattle:_projectCardVisual(cardCtrl, card, totalCards, index)
     local p = self.projector
     local x, y, rotZ = handSlotPosition(totalCards, index)
@@ -278,7 +294,8 @@ function ViewBattle:_projectCardVisual(cardCtrl, card, totalCards, index)
     p:setText(p:child(cardCtrl, "costText"), card.costText)
     p:setFontColor(p:child(cardCtrl, "costText"), card.playable and COLOR_COST_OK or COLOR_COST_LOW)
     p:setText(p:child(cardCtrl, "descText"), card.previewText)
-    p:setImageColor(p:child(cardCtrl, "frameOuter"), card.playable and (FRAME_TINT[card.class] or FRAME_TINT.ironclad) or COLOR_UNPLAYABLE)
+    self:paintFrame(cardCtrl, card)
+    p:setVisible(p:child(cardCtrl, "costText"), card.hasCost ~= false)
     p:setVisible(p:child(cardCtrl, "artFallback"), card.iconKey == nil)
     local upgPip = p:child(cardCtrl, "upgradePip")
     if upgPip then
