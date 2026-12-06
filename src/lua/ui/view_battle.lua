@@ -752,8 +752,9 @@ function ViewBattle:_projectEnemies(page, vm)
             local intentIcon = p:child(slotCtrl, "intentIcon")
             local mark = p:child(intentIcon, "mark")
             local blade, guard = p:child(intentIcon, "blade"), p:child(intentIcon, "guard")
-            local attack, defend = intent.damage > 0, intent.kind == "defend"
-            p:setVisible(blade, attack or defend)
+            local attack, defend = intent.damage > 0, intent.kind == "defend" or intent.block > 0
+            local arrow = intent.kind == "buff" or intent.kind == "debuff"
+            p:setVisible(blade, attack or defend or arrow)
             p:setVisible(guard, attack)
             p:setRotZ(intentIcon, attack and -32 or 0)
             if attack or defend then
@@ -767,6 +768,18 @@ function ViewBattle:_projectEnemies(page, vm)
                 p:setPos(guard, 0, -7)
                 local r, g, b = 1, 0.31, 0.4
                 if defend then r, g, b = 0.4, 0.79, 1 end
+                p:setImageColor(mark, r, g, b, 1)
+                p:setImageColor(blade, r, g, b, 1)
+            elseif arrow then
+                local down = intent.kind == "debuff"
+                p:setImage(mark, 100003)
+                p:setPos(mark, 0, down and -7 or 7)
+                p:setSize(mark, 24, 16)
+                p:setRotZ(mark, down and 180 or 0)
+                p:setPos(blade, 0, down and 5 or -5)
+                p:setSize(blade, 10, 16)
+                local r, g, b = 0.52, 0.86, 1
+                if down then r, g, b = 1, 0.31, 0.4 end
                 p:setImageColor(mark, r, g, b, 1)
                 p:setImageColor(blade, r, g, b, 1)
             else
