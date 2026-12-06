@@ -7007,6 +7007,314 @@
           "rotation": 0
         }
       ]
+    },
+    "writhing_mass": {
+      "name": "Writhing Mass",
+      "shapes": [
+        {
+          "image": 100002,
+          "x": 3,
+          "y": -12,
+          "w": 65,
+          "h": 48,
+          "colour": "#70586F",
+          "rotation": 0
+        },
+        {
+          "image": 100002,
+          "x": -18,
+          "y": 1,
+          "w": 25,
+          "h": 56,
+          "colour": "#886C83",
+          "rotation": -30
+        },
+        {
+          "image": 100002,
+          "x": 19,
+          "y": 4,
+          "w": 24,
+          "h": 56,
+          "colour": "#8E788B",
+          "rotation": 27
+        },
+        {
+          "image": 100002,
+          "x": 0,
+          "y": 13,
+          "w": 21,
+          "h": 50,
+          "colour": "#B69AA3",
+          "rotation": -12
+        },
+        {
+          "image": 100002,
+          "x": -25,
+          "y": -17,
+          "w": 29,
+          "h": 14,
+          "colour": "#A88A99",
+          "rotation": 23
+        },
+        {
+          "image": 100002,
+          "x": 16,
+          "y": -20,
+          "w": 31,
+          "h": 14,
+          "colour": "#604859",
+          "rotation": -23
+        },
+        {
+          "image": 100002,
+          "x": -7,
+          "y": -6,
+          "w": 11,
+          "h": 11,
+          "colour": "#D5BEA8",
+          "rotation": 0
+        }
+      ]
+    },
+    "giant_head": {
+      "name": "沉思巨像",
+      "shapes": [
+        {
+          "image": 100002,
+          "x": 3,
+          "y": -25,
+          "w": 60,
+          "h": 18,
+          "colour": "#67665A",
+          "rotation": 0
+        },
+        {
+          "image": 100002,
+          "x": 0,
+          "y": 3,
+          "w": 67,
+          "h": 72,
+          "colour": "#77796B",
+          "rotation": 0
+        },
+        {
+          "image": 100003,
+          "x": 15,
+          "y": 1,
+          "w": 38,
+          "h": 49,
+          "colour": "#969784",
+          "rotation": -4
+        },
+        {
+          "image": 100001,
+          "x": -8,
+          "y": 14,
+          "w": 30,
+          "h": 6,
+          "colour": "#52584F",
+          "rotation": 5
+        },
+        {
+          "image": 100001,
+          "x": -13,
+          "y": 8,
+          "w": 10,
+          "h": 3,
+          "colour": "#DED1A6",
+          "rotation": 0
+        },
+        {
+          "image": 100003,
+          "x": -18,
+          "y": 0,
+          "w": 16,
+          "h": 24,
+          "colour": "#B7AF8D",
+          "rotation": 65
+        },
+        {
+          "image": 100001,
+          "x": -6,
+          "y": -11,
+          "w": 25,
+          "h": 4,
+          "colour": "#444D4A",
+          "rotation": -4
+        },
+        {
+          "image": 100002,
+          "x": 21,
+          "y": 8,
+          "w": 13,
+          "h": 20,
+          "colour": "#94917D",
+          "rotation": 0
+        }
+      ]
+    },
+    "nemesis": {
+      "name": "天罚",
+      "shapes": [
+        {
+          "image": 100003,
+          "x": 5,
+          "y": -14,
+          "w": 65,
+          "h": 64,
+          "colour": "#444352",
+          "rotation": 0
+        },
+        {
+          "image": 100003,
+          "x": 0,
+          "y": 11,
+          "w": 50,
+          "h": 52,
+          "colour": "#585465",
+          "rotation": 0
+        },
+        {
+          "image": 100002,
+          "x": -6,
+          "y": 17,
+          "w": 24,
+          "h": 29,
+          "colour": "#CBC7AE",
+          "rotation": 0
+        },
+        {
+          "image": 100002,
+          "x": -13,
+          "y": 19,
+          "w": 7,
+          "h": 7,
+          "colour": "#242235",
+          "rotation": 0
+        },
+        {
+          "image": 100002,
+          "x": 0,
+          "y": 19,
+          "w": 6,
+          "h": 7,
+          "colour": "#242235",
+          "rotation": 0
+        },
+        {
+          "image": 100001,
+          "x": 29,
+          "y": 2,
+          "w": 4,
+          "h": 75,
+          "colour": "#8E8676",
+          "rotation": -18
+        },
+        {
+          "image": 100003,
+          "x": 19,
+          "y": 35,
+          "w": 18,
+          "h": 50,
+          "colour": "#BDCFBF",
+          "rotation": 66
+        },
+        {
+          "image": 100003,
+          "x": -13,
+          "y": -2,
+          "w": 13,
+          "h": 32,
+          "colour": "#ACA68B",
+          "rotation": 35
+        }
+      ]
+    },
+    "reptomancer": {
+      "name": "唤刃蛇使",
+      "shapes": [
+        {
+          "image": 100002,
+          "x": 5,
+          "y": -30,
+          "w": 70,
+          "h": 24,
+          "colour": "#738462",
+          "rotation": 0
+        },
+        {
+          "image": 100002,
+          "x": -9,
+          "y": -19,
+          "w": 48,
+          "h": 23,
+          "colour": "#9EAF7F",
+          "rotation": -21
+        },
+        {
+          "image": 100003,
+          "x": 0,
+          "y": -1,
+          "w": 39,
+          "h": 45,
+          "colour": "#797293",
+          "rotation": 0
+        },
+        {
+          "image": 100002,
+          "x": -6,
+          "y": 23,
+          "w": 27,
+          "h": 29,
+          "colour": "#ACB58D",
+          "rotation": 0
+        },
+        {
+          "image": 100003,
+          "x": 3,
+          "y": 38,
+          "w": 25,
+          "h": 27,
+          "colour": "#696080",
+          "rotation": -12
+        },
+        {
+          "image": 100001,
+          "x": -21,
+          "y": 4,
+          "w": 9,
+          "h": 28,
+          "colour": "#9FA77B",
+          "rotation": -44
+        },
+        {
+          "image": 100003,
+          "x": -30,
+          "y": 8,
+          "w": 11,
+          "h": 35,
+          "colour": "#CBD0C1",
+          "rotation": 24
+        },
+        {
+          "image": 100003,
+          "x": 26,
+          "y": 5,
+          "w": 13,
+          "h": 41,
+          "colour": "#C0CDBD",
+          "rotation": -28
+        },
+        {
+          "image": 100002,
+          "x": -12,
+          "y": 25,
+          "w": 7,
+          "h": 4,
+          "colour": "#F7D28B",
+          "rotation": 0
+        }
+      ]
     }
   }
 }
