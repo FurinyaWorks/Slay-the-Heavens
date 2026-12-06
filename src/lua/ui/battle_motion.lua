@@ -15,7 +15,7 @@ local sin, pi, min, max = math.sin, math.pi, math.min, math.max
 local function clamp(t) return max(0, min(1, t)) end
 
 function Motion.new(rm, p)
-    return setmetatable({ rm = rm, p = p, actors = {}, hits = {}, poses = {} }, Motion)
+    return setmetatable({ rm = rm, p = p, actors = {}, hits = {}, waiting = {}, poses = {} }, Motion)
 end
 
 -- Two staggered bands recycle the same diagonal rain streaks. One group move per depth
@@ -104,12 +104,10 @@ function Motion:add(cue, layer, audio, readouts, contactOnly, crowded)
                 return
             end
         end
-        local first = table.remove(self.hits, 1)
-        if not first.struck then self:sampleHit(first, first.at - first.elapsed) end
-        -- The numeric receipt stays at its actual target until ResourceMgr expires it.
-        self.rm:retire(first.cue.id)
-        self.rm:retire(first.cue.id .. "_breakL")
-        self.rm:retire(first.cue.id .. "_breakR")
+        -- A different recipient still needs a physical contact and a visible
+        -- number. Keep its cue in Lua until an animation slot is free.
+        self.waiting[#self.waiting + 1] = hit
+        return
     end
     self.hits[#self.hits + 1] = hit
     self:sampleHit(hit, 0)
@@ -277,6 +275,21 @@ function Motion:tick(dt)
             table.remove(self.hits, i)
         end
     end
+    for _, hit in ipairs(self.waiting) do
+        hit.elapsed = min(0, hit.elapsed + dt)
+        local fall = self.poses[hit.cue.targetId]
+        if fall and fall.kind == "death" then
+            fall.time = min(fall.time, fall.contact - hit.at - dt)
+        end
+    end
+    while #self.hits < 8 and #self.waiting > 0 do
+        local nextHit = table.remove(self.waiting, 1)
+        if nextHit.repeatLead and not self.rm:get(nextHit.repeatLead.cue.id) then
+            nextHit.contactOnly, nextHit.repeatLead = false, nil
+        end
+        self.hits[#self.hits + 1] = nextHit
+        self:sampleHit(nextHit, 0)
+    end
     for uid, pose in pairs(self.poses) do
         local actor = pose.actor
         local root = self.rm:get(actor.art)
@@ -357,7 +370,7 @@ function Motion:cancel()
     end
     -- Also covers numbers already handed to ResourceMgr after a saturated burst.
     if self.rm:owned("vfx") > 0 then self.rm:retireGroup("vfx") end
-    self.hits, self.poses = {}, {}
+    self.hits, self.waiting, self.poses = {}, {}, {}
 end
 
 return Motion
