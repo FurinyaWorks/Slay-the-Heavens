@@ -14,14 +14,16 @@ local function hexParts(hex)
     return tonumber(hex:sub(2, 3), 16) / 255, tonumber(hex:sub(4, 5), 16) / 255, tonumber(hex:sub(6, 7), 16) / 255
 end
 
--- colorless/status/curse keep their own bodies; every other class follows its energy element.
+-- Body priority: colorless/status/curse > character/class override (Ineffa steel blue) > energy element.
+-- The cost core always follows the element, so overrides never change the energy colour.
 function CardFrame.resolve(card, charId)
     local palette = THEME.cardFrame or {}
     local bodies, rarities = palette.bodies or {}, palette.rarities or {}
     local backdrops = palette.backdrops or {}
     local kind = card.type == "attack" and "attack" or card.type == "power" and "power" or "skill"
     local element = EnergyCore.resolveCardElement(card, charId)
-    local bodyKey = (palette.classBodies or {})[card.class] or element
+    local bodyKey = (palette.classBodies or {})[card.class] or (palette.overrideClassBodies or {})[card.class]
+        or (palette.characterBodies or {})[charId] or element
     local rarityKey = type(card.rarity) == "string" and card.rarity:lower() or nil
     return {
         kind = kind,

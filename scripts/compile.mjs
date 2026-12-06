@@ -883,9 +883,18 @@ function compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext
     frameRarities[alias] = frameRarities[target];
   }
   const classBodies = { ...(cardFramesRaw.classBodies ?? {}) };
-  if (!ineffaCharacter) {
-    delete classBodies.defect;
-    delete classBodies.blue;
+  // Character overrides (e.g. Ineffa's steel-blue nameplate) outrank element bodies but never colorless/status/curse.
+  const overrideClassBodies = {};
+  const characterBodies = {};
+  for (const [charId, o] of Object.entries(cardFramesRaw.characterOverrides ?? {})) {
+    if (charId === 'ineffa' && !ineffaCharacter) continue;
+    for (const role of ['outer', 'body', 'bevel', 'shade']) {
+      if (!hexPattern.test(o[role] ?? '')) throw new Error(`card-frames.json characterOverrides.${charId}.${role} must be #RRGGBB`);
+    }
+    const key = `character:${charId}`;
+    frameBodies[key] = { outer: o.outer, body: o.body, bevel: o.bevel, shade: o.shade, artWell: o.artWell ?? o.shade };
+    characterBodies[charId] = key;
+    for (const cls of o.classes ?? []) overrideClassBodies[cls] = key;
   }
   for (const key of [...Object.values(classBodies), cardFramesRaw.fallbackBody]) {
     if (!frameBodies[key]) throw new Error(`card-frames.json references unknown body '${key}'`);
@@ -923,8 +932,8 @@ function compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext
   }
 
   const compactTheme = {
-    cardFrame: { bodies: frameBodies, rarities: frameRarities, classBodies, fallbackBody: cardFramesRaw.fallbackBody,
-      fallbackRarity: cardFramesRaw.fallbackRarity, backdrops: reference.cardBackdrops },
+    cardFrame: { bodies: frameBodies, rarities: frameRarities, classBodies, overrideClassBodies, characterBodies,
+      fallbackBody: cardFramesRaw.fallbackBody, fallbackRarity: cardFramesRaw.fallbackRarity, backdrops: reference.cardBackdrops },
     energyCores,
     canvas: cleanedTheme.canvas,
     color: cleanedTheme.color,

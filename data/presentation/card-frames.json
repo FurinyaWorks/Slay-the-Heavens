@@ -1,6 +1,9 @@
 {
-  "$comment": "Card frame palette SSOT. Bodies tint cp1 outer/body/bevel/shade and the fallback art well; rarities tint frame/plaque trims with bright metal, while banner/bannerFold use a darker tone of the same hue so the white title stays ≥4.5:1 (build-enforced). Card type stays geometric; cost cores stay in energy-cores.json.",
+  "$comment": "Card frame palette SSOT. Bodies tint cp1 outer/body/bevel/shade and the fallback art well; rarities tint frame/plaque trims with bright metal, while banner/bannerFold use a darker tone of the same hue so the white title stays ≥4.5:1 (build-enforced). Body priority: colorless/status/curse > characterOverrides (charId or listed class) > element body. Card type stays geometric; cost cores stay in energy-cores.json.",
   "classBodies": { "colorless": "colorless", "status": "status", "curse": "curse" },
+  "characterOverrides": {
+    "ineffa": { "classes": ["defect", "blue"], "outer": "#121D28", "body": "#24394D", "bevel": "#9A845C", "shade": "#182634" }
+  },
   "fallbackBody": "colorless",
   "fallbackRarity": "common",
   "bodies": {

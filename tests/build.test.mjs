@@ -323,7 +323,14 @@ test('7-element card frame SSOT compiles into theme.cardFrame and the shared pai
       local fallback = paint({ class = "mystery", rarity = "mythic" }, "geo_traveler")
       assert(fallback.body == "#3F3020" and fallback.banner == "#5D6773", "unknown class/rarity falls back safely")
       if ${expectIneffa ? 'true' : 'false'} then
-        assert(paint({ class = "defect", rarity = "basic" }, "ineffa").body == "#312045", "Ineffa cards adopt the electro body")
+        local ineffa = paint({ class = "defect", rarity = "uncommon", type = "skill" }, "ineffa")
+        assert(ineffa.outer == "#121D28" and ineffa.body == "#24394D" and ineffa.bevel == "#9A845C" and ineffa.shade == "#182634",
+          "Ineffa nameplate override outranks the electro body")
+        assert(CardFrame.resolve({ class = "defect" }, "ineffa").element == "electro", "Ineffa cost core stays electro")
+        assert(paint({ class = "colorless", rarity = "common" }, "ineffa").body == "#47433B", "colorless outranks character override")
+        assert(paint({ class = "ironclad", rarity = "common" }, "geo_traveler").body == "#3F3020", "Geo Traveler has no override")
+      else
+        assert(next(frame.characterBodies) == nil and next(frame.overrideClassBodies) == nil, "ineffa override leaked into default rules")
       end
     `;
     const status = lauxlib.luaL_dostring(L, to_luastring(code));
