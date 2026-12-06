@@ -323,8 +323,7 @@ function ViewNode:_projectRoomCards(page, room)
         p:setVisible(ctrl, true)
         p:setPos(ctrl, offset * 156, isShop and 39 or -71)
         local title = c.name or ""
-        if c.sold then title = title .. " · 已售"
-        elseif c.price then title = title .. " · " .. tostring(c.price) .. "金" end
+        if c.sold then title = title .. " · 已售" end
         local titleCtrl = p:child(ctrl, "titleText")
         p:setText(titleCtrl, title)
         p:setFontColor(titleCtrl, c.upgraded and COLOR_TITLE_UPGRADED or COLOR_TITLE_NORMAL)

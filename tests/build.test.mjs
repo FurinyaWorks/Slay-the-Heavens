@@ -366,3 +366,33 @@ test('native impact candidate rebuild strips the entire probe from the default b
     assert.ok(!content.includes(String(id)) && !content.includes(clip.name), entry.name);
   }
 });
+
+test('compiled card text bakes localisation placeholders and upgraded cards show upgraded text', () => {
+  const srcLua = resolve(ROOT, 'src/lua').replaceAll('\\', '/');
+  for (const contentDir of ['build/reborn/lua', 'build/reborn/ineffa/lua']) {
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const code = `
+      package.path = ${JSON.stringify(`${resolve(ROOT, contentDir).replaceAll('\\', '/')}/?.lua;${srcLua}/?.lua`)}
+      local catalog = require("content.data_cards")
+      local Cards = require("domain.cards")
+      local checked = 0
+      for id, def in pairs(catalog.byId) do
+        for _, field in ipairs({ "text", "upgradeText" }) do
+          local text = def[field]
+          if type(text) == "string" then
+            assert(not text:find("[{}]"), id .. "." .. field .. " leaks a placeholder: " .. text)
+            checked = checked + 1
+          end
+        end
+      end
+      assert(checked > 150, "expected card texts to be checked, got " .. checked)
+      assert(catalog.byId.strike.text:find("6") and Cards.resolveDef(catalog, { cardId = "strike", upgraded = true }).text:find("9"),
+        "upgraded Strike must describe 9 damage")
+      local burnPlus = Cards.resolveDef(catalog, { cardId = "burn", upgraded = true })
+      assert(burnPlus.burnDamage == 4 and burnPlus.text:find("4") and not burnPlus.text:find("2"), "Burn+ text must describe its 4 damage")
+    `;
+    const status = lauxlib.luaL_dostring(L, to_luastring(code));
+    assert.equal(status, lua.LUA_OK, status === lua.LUA_OK ? '' : to_jsstring(lua.lua_tostring(L, -1)));
+  }
+});

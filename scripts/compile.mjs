@@ -331,6 +331,14 @@ function classifyCardBackdrop(card) {
 // Content Compilers
 // ---------------------------------------------------------------------------
 function compileCards({ ineffaCharacter, ext }) {
+  // Localised card text ships as templates ("{effects.0.value}"); bake the numbers in at build time so
+  // no raw placeholder ever reaches the player. Upgraded text resolves against the upgrade-merged card.
+  const fillCardTemplate = (template, card) => (typeof template !== 'string' ? template
+    : template.replace(/\{([\w.]+)\}/g, (token, path) => {
+      const value = path.split('.').reduce((node, key) => (node == null ? undefined : node[key]), card);
+      if (value == null || typeof value === 'object') throw new Error(`card '${card.id}' text placeholder ${token} is unresolved`);
+      return String(value);
+    }));
   const raw = readJson('data/cards.json');
   const zh = readJson('data/presentation/traveler.zh-CN.json');
   const zhCards = zh.cards ?? {};
@@ -355,14 +363,17 @@ function compileCards({ ineffaCharacter, ext }) {
       ...card,
       class: cls,
       name: loc?.name ?? card.name,
-      text: loc?.textTemplate ?? card.text,
-      upgradeText: loc?.upgradeTextTemplate ?? card.upgradeText,
+      text: fillCardTemplate(loc?.textTemplate ?? card.text, card),
+      upgradeText: fillCardTemplate(loc?.upgradeTextTemplate ?? card.upgradeText, { ...card, ...(card.upgrade ?? {}) }),
     };
     // Preserve STS1 Burn upgrade metadata (Burn -> Burn+: 2 -> 4 damage).
     if (merged.id === 'burn') {
       merged.sourceId = merged.sourceId ?? 'Burn';
       merged.burnDamage = merged.burnDamage ?? 2;
       merged.upgrade = { ...(merged.upgrade ?? {}), burnDamage: 4 };
+      // Burn+ deals burnDamage (4); its shared {endTurnDamage} template must describe that, not the base 2.
+      merged.upgradeText = fillCardTemplate(loc?.upgradeTextTemplate ?? card.upgradeText,
+        { ...card, endTurnDamage: merged.upgrade.burnDamage });
     }
     byId[merged.id] = merged;
     byClass[cls].push(merged.id);
