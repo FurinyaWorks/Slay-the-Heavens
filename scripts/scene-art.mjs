@@ -231,56 +231,54 @@ function galleryFloor() {
 }
 
 function basaltSealApproach() {
-  const warmRock = '#694B3C';
-  const sideRock = '#352C34';
-  const fissures = [
-    [[-185, 0], [-110, 112], [-132, 262]],
-    [[57, 47], [108, 113], [101, 202], [151, 254]],
-    [[346, 104], [302, 188], [346, 247]],
-    [[974, 120], [1008, 170], [989, 253]],
-    [[1303, 11], [1220, 98], [1250, 148]],
-    [[1534, 115], [1463, 251], [1512, 318]],
+  const pillar = (x, top, w, foot, face) => [
+    rect('PillarShadow' + x, x, top, w, foot - top, '#39383F'),
+    poly('PillarFace' + x, [[x, top], [x + w * 0.58, top + 8], [x + w * 0.42, foot], [x, foot]], face),
+    line('PillarInlay' + x, [[x + w * 0.32, top + 38], [x + w * 0.24, foot - 28]], '#B79469', 2, 0.5),
+    rect('Cap' + x, x - 8, top - 4, w + 16, 13, '#69584F'),
+    rect('Shoe' + x, x - 8, foot - 11, w + 17, 13, '#554B46'),
   ];
   return [
     ['Depth', [
-      rect('OpaqueSky', left, 0, paintWidth, sceneHeight, '#312333'),
-      rect('CoolStoneShell', left, 82, paintWidth, 368, '#333444'),
-      light('DeepAmethyst', [392, 72, 528, 358], '#8496A3', 0.43),
-      poly('FarSteppedRidge', [[312, 417], [435, 410], [494, 372], [593, 357], [666, 314], [770, 350], [818, 397], [950, 422]], '#58606B'),
-      poly('FarBrokenRidge', [[396, 427], [579, 398], [642, 365], [715, 371], [835, 416], [956, 429]], '#4A4D59'),
+      rect('VioletSky', left, 0, paintWidth, sceneHeight, '#343343'),
+      light('CoolAperture', [289, 49, 767, 415], '#A1B5BA', 0.56),
+      poly('DistantMesa', [[249, 435], [457, 312], [570, 321], [644, 252], [733, 292], [977, 439]], '#66707A'),
+      poly('DistantScree', [[300, 440], [488, 364], [601, 373], [723, 321], [930, 439]], '#515862'),
+      fade('ValleyMist', [335, 304, 644, 138], '#756D72', 'bottom'),
     ]],
     ['Ruins', [
-      poly('WestBasaltWall', [[left, 0], [632, 0], [510, 80], [415, 113], [353, 261], [406, 369], [333, 444], [left, 444]], warmRock),
-      poly('EastBasaltWall', [[696, 0], [right, 0], [right, 438], [933, 438], [850, 359], [916, 285], [866, 189], [849, 112]], '#5E4033'),
-      poly('WestRecess', [[left, 17], [299, 47], [236, 135], [299, 231], [213, 436], [left, 437]], sideRock),
-      poly('EastRecess', [[1034, 58], [right, 21], [right, 438], [1072, 429], [1113, 314], [1046, 220]], sideRock),
-      poly('WestStoneFace', [[-310, 264], [42, 198], [151, 254], [113, 354], [31, 413], [-326, 414]], '#604439'),
-      poly('EastStoneFace', [[1146, 264], [1275, 216], [1548, 260], [1577, 424], [1206, 402]], '#584035'),
-      ...fissures.map((points, index) => line('Fissure' + index, points, '#8D6650', 3, 0.3)),
-      poly('WestHewnBase', [[274, 437], [297, 383], [371, 365], [393, 394], [369, 437]], '#48362F'),
-      poly('EastHewnBase', [[925, 438], [908, 392], [942, 368], [1009, 389], [1032, 438]], '#43332F'),
-      poly('WestButtress', [[377, 337], [457, 333], [436, 392], [432, 416], [375, 432]], '#4B352E'),
-      poly('WestButtressFace', [[379, 338], [407, 341], [404, 397], [375, 430]], '#73523E'),
-      rect('WestMasonry', 365, 324, 199, 22, '#6B4C3B'),
-      rect('WestMasonryShade', 375, 346, 185, 11, '#3C2B2B'),
-      poly('EastButtress', [[810, 343], [908, 337], [911, 428], [849, 416], [828, 377]], '#46332C'),
-      poly('EastButtressFace', [[868, 343], [908, 341], [911, 420], [886, 420]], '#6F4E3C'),
-      rect('EastMasonry', 746, 328, 184, 22, '#664936'),
-      rect('EastMasonryShade', 757, 350, 169, 11, '#3C2B2B'),
-      ...[389, 448, 526, 782, 848, 906].map((x, index) => line('StoneBlockBevel' + index, [[x, 332], [x - 8, 343]], '#8A6550', 2, 0.48)),
-      ...[197, 1162].flatMap((x, index) => [
-        poly('CarvedRockFace' + index, [[x - 34, 219], [x + 9, 190], [x + 29, 239], [x + 19, 332], [x - 42, 364]], '#523B36'),
-        line('CarvedRockVein' + index, [[x + 7, 200], [x + 17, 247], [x - 2, 309], [x - 23, 338]], '#8B634C', 2, 0.37),
-      ]),
-      poly('SealObelisk', [[620, 406], [611, 311], [642, 267], [673, 312], [666, 406]], '#716047'),
-      poly('SealObeliskFace', [[635, 400], [630, 314], [643, 293], [651, 325], [647, 399]], '#9C754B'),
-      line('SealCarving', [[625, 342], [642, 323], [659, 342], [642, 367], [625, 342]], '#D29863', 3, 0.65),
-      rect('SealPlinth', 595, 401, 97, 12, '#503E39'),
-      rect('SealStep', 556, 413, 180, 15, '#614C40'),
-      light('MutedSealReflection', [525, 294, 238, 176], '#D39B62', 0.29),
-      fade('DarkCeiling', [left, 0, paintWidth, 140], '#251E27', 'top'),
+      poly('WestBasalt', [[left, 0], [606, 0], [490, 86], [386, 120], [347, 307], [399, 439], [left, 439]], '#665044'),
+      poly('EastBasalt', [[701, 0], [right, 0], [right, 439], [892, 439], [937, 261], [863, 125]], '#60463A'),
+      poly('WestShadow', [[left, 0], [234, 0], [291, 171], [194, 439], [left, 439]], '#38323A'),
+      poly('EastShadow', [[1115, 0], [right, 0], [right, 439], [1090, 439], [1045, 251]], '#39303A'),
+      line('UpperStratum', [[19, 86], [247, 121], [326, 173]], '#A17D60', 4, 0.42),
+      line('EastStratum', [[948, 183], [1073, 132], [1318, 99]], '#AA8665', 3, 0.42),
+      ...pillar(298, 130, 73, 436, '#76604C'),
+      ...pillar(911, 134, 64, 436, '#695242'),
+      poly('WestLintel', [[264, 111], [505, 91], [553, 112], [511, 138], [270, 153]], '#776051'),
+      poly('EastLintel', [[765, 97], [993, 110], [992, 149], [807, 133]], '#685347'),
+      line('WestCopperSeam', [[277, 133], [503, 116], [529, 116]], '#C09B6D', 2, 0.69),
+      line('EastCopperSeam', [[793, 117], [983, 133]], '#B18E63', 2, 0.59),
+      light('SealGlow', [527, 279, 222, 151], '#D5A774', 0.31),
+      poly('SealObelisk', [[605, 404], [610, 316], [641, 279], [673, 313], [676, 404]], '#6B5C4C'),
+      poly('SealLitFace', [[640, 282], [648, 320], [645, 400], [628, 400]], '#96806A'),
+      line('GeoSeal', [[626, 341], [642, 321], [656, 340], [641, 360], [626, 341]], '#ECC287', 3, 0.82),
+      rect('Plinth', 593, 399, 99, 11, '#514740'),
+      rect('SealSteps', 565, 410, 153, 16, '#645849'),
+      fade('CeilingShade', [left, 0, paintWidth, 124], '#211E2A', 'top'),
     ]],
-    ['Paving', floor(437, ['#625047', '#68574A', '#423730', '#796552', '#705747', '#5C4C42'])],
+    ['Paving', [
+      rect('StoneFloor', left, 430, paintWidth, 300, '#62574F'),
+      rect('DaisLip', left, 430, paintWidth, 7, '#867662'),
+      light('ReflectedDaylight', [324, 425, 664, 101], '#BAB1A3', 0.24),
+      poly('WestFlagstone', [[161, 535], [289, 479], [428, 473], [341, 519]], '#71665B'),
+      poly('EastFlagstone', [[871, 513], [1056, 538], [1310, 646], [1008, 606]], '#584F47'),
+      ...[-272, 21, 300, 995, 1275, 1510].map((x, i) =>
+        line('DepthSeam' + i, [[657 + (x - 657) * 0.24, 435], [x, 721]], '#3E3A38', 2, 0.47)),
+      ...[458, 509, 611].map((y, i) =>
+        line('Course' + i, [[left, y + 10], [635, y - 3], [right, y + 12]], '#49413A', 2, 0.48)),
+      fade('NearDepth', [left, 550, paintWidth, 182], '#211F29', 'bottom'),
+    ]],
   ];
 }
 
