@@ -202,6 +202,11 @@ function ViewMenu:_projectCharSelectPage(vm)
     self:_syncCharSelectPortrait(page, vm)
     local p = self.projector
     p:setVisible(page, true)
+    local isIneffa = vm.charSelect.selectedId == "ineffa"
+    local portrait = p:child(page, "selectionArtHost")
+    local zoom = isIneffa and 1.8 or 12
+    p:setPos(portrait, isIneffa and -440 or 260, isIneffa and -375 or -445)
+    p:setScale(portrait, zoom, zoom, 1)
     self.selectionSettings = vm.charSelect
     p:setText(p:child(page, "detailPanel/goldValue"), "金币 " .. tostring(vm.charSelect.startingGold))
     p:setText(p:child(page, "detailPanel/relicBox/relicName"), "初始遗物 · " .. vm.charSelect.relicName)
@@ -216,13 +221,15 @@ function ViewMenu:_projectCharSelectPage(vm)
     local ineffaSlot = p:child(page, "rosterBar/slotIneffa")
     if ineffaSlot then
         local selected = vm.charSelect.selectedId == "ineffa"
-        p:setVisible(p:child(page, "portraitMargin"), not selected)
         p:setText(p:child(page, "detailPanel/charLore"), selected and "激发充能球，以雷电和精密机关对抗高塔中的敌人。"
             or "以磐岩与烈焰之势直面高塔。")
-        p:setImageColor(p:child(page, "worldBase"), selected and 0.11 or 0.19, selected and 0.18 or 0.11, selected and 0.23 or 0.12, 1)
-        p:setImageColor(p:child(page, "worldMist"), selected and 0.25 or 0.52, selected and 0.75 or 0.38, selected and 0.77 or 0.25, 0.82)
-        p:setImageColor(p:child(page, "worldShard"), 0.23, selected and 0.40 or 0.25, selected and 0.46 or 0.29, 1)
-        p:setImageColor(p:child(page, "worldRim"), 0.37, selected and 0.54 or 0.35, selected and 0.55 or 0.38, 1)
+        p:setImageColor(p:child(page, "worldBase"), selected and 0.11 or 0.22, selected and 0.18 or 0.06, selected and 0.23 or 0.05, 1)
+        p:setImageColor(p:child(page, "worldMist"), selected and 0.25 or 0.90, selected and 0.75 or 0.53, selected and 0.77 or 0.24, 0.82)
+        p:setImageColor(p:child(page, "worldShard"), selected and 0.23 or 0.56, selected and 0.40 or 0.21, selected and 0.46 or 0.09, 1)
+        p:setImageColor(p:child(page, "worldRim"), selected and 0.37 or 0.80, selected and 0.54 or 0.35, selected and 0.55 or 0.14, 1)
+        p:setImageColor(p:child(page, "emberSweep"), selected and 0.20 or 0.82, selected and 0.54 or 0.35, selected and 0.59 or 0.10, 1)
+        p:setImageColor(p:child(page, "emberStreak"), selected and 0.11 or 0.34, selected and 0.24 or 0.09, selected and 0.30 or 0.07, 1)
+        p:setImageColor(p:child(page, "emberTip"), selected and 0.09 or 0.31, selected and 0.22 or 0.08, selected and 0.27 or 0.07, 1)
         local gold, dim = {r=0.95,g=0.80,b=0.53,a=1}, {r=0.29,g=0.23,b=0.26,a=1}
         p:setImageColor(p:child(page, "rosterBar/slotLumine/border"), selected and dim or gold)
         p:setImageColor(p:child(ineffaSlot, "border"), selected and gold or dim)

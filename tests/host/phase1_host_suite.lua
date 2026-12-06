@@ -94,7 +94,6 @@ end
 check("compiled_feature_flag", (DataRules.features.ineffaCharacter == true) == EXPECT_INEFFA,
     "expected ineffaCharacter=" .. tostring(EXPECT_INEFFA) .. ", got " .. tostring(DataRules.features.ineffaCharacter))
 check("art_lumine_battle_464", DataArt.lumine.battle133.count == 464, "got " .. tostring(DataArt.lumine.battle133.count))
-check("art_lumine_select_1600", DataArt.lumine.selection.sourceCount == 1600, "got " .. tostring(DataArt.lumine.selection.count))
 check("art_lumine_slot_457", DataArt.lumine.slot.count == 457, "got " .. tostring(DataArt.lumine.slot.count))
 check("art_chapter_scene_capacity", #DataArt.chapterBattleScene.acts == 3 and DataArt.chapterBattleScene.slotCount <= 250, "got " .. tostring(DataArt.chapterBattleScene.slotCount))
 check("art_title_bg_1039", DataArt.titleArt.background.count == 1039, "got " .. tostring(DataArt.titleArt.background.count))
@@ -172,8 +171,8 @@ assert(ctrl:dispatch("openCharSelect", {}))
 local csGeoRow = host:mark("char_select_geo")
 check("char_select_title_unloaded", rm:owned("TitleBackground") == 0 and rm:owned("TitleLogo") == 0 and rm:owned("PageMenu") == 0,
     "Title art must be destroyed on leaving PageMenu")
-check("char_select_lumine_1600", rm:getSlot("CharSelectPortrait") and rm:getSlot("CharSelectPortrait").primitiveCount == DataArt.lumine.selection.count,
-    "Lumine select fg must be 1600 prims")
+check("char_select_lumine_half_body", rm:getSlot("CharSelectPortrait") and rm:getSlot("CharSelectPortrait").primitiveCount == DataArt.lumine.battle133.count,
+    "Lumine selection must reuse the native full-body art")
 check("char_select_lumine_slot_457", rm:getSlot("CharSlotLumine") and rm:getSlot("CharSlotLumine").primitiveCount == 457,
     "Lumine slot must be 457 prims")
 metrics.pages.charSelectGeo = {
@@ -204,7 +203,7 @@ if EXPECT_INEFFA then
     }
     -- Switch Geo Traveler <-> Ineffa round-trip
     assert(ctrl:dispatch("selectCharacter", { characterId = "geo_traveler" }))
-    check("char_select_switch_back_geo", rm:getSlot("CharSelectPortrait").primitiveCount == DataArt.lumine.selection.count, "back to Lumine 1600")
+    check("char_select_switch_back_geo", rm:getSlot("CharSelectPortrait").primitiveCount == DataArt.lumine.battle133.count, "back to framed Lumine")
     assert(ctrl:dispatch("selectCharacter", { characterId = "ineffa" }))
     check("char_select_switch_back_ineffa", rm:getSlot("CharSelectPortrait").primitiveCount == 1121, "back to Ineffa 1121")
     host:mark("char_select_roundtrip")

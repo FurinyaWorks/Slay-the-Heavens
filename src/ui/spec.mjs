@@ -342,10 +342,11 @@ function buildPageCharSelect(theme, { ineffaCharacter }) {
     img('worldMist', 140, 90, 1250, 980, 106095, '#84603F', { rotation: 50, opacity: 0.82 }),
     img('worldShard', 360, -40, 850, 940, 100003, '#58404A', { rotation: -34 }),
     img('worldRim', 480, 40, 560, 870, 100003, '#735A60', { rotation: -32 }),
+    img('emberSweep', -100, -186, 920, 180, 100003, '#C96C26', { rotation: 18 }),
+    img('emberStreak', 75, 80, 760, 82, 100003, '#713522', { rotation: 36 }),
+    img('emberTip', 438, 283, 655, 95, 100003, '#653323', { rotation: 32 }),
     box('selectionArtHost', 0, 0, bw, bh, []),
-    rect('rightMatte', 1280, 0, 1280, bh, '#1C1821'),
-    rect('portraitMargin', -735, 0, 610, bh, '#221A23'),
-    img('leftScrim', -302, 0, 790, 400, 106095, '#221A23', { rotation: -90 }),
+    img('leftScrim', -560, 0, 1120, 1250, 106095, '#221A23', { rotation: -90 }),
     img('lowerScrim', 0, -320, bw, 260, 106095, '#1A1020', { opacity: 0.8 }),
 
     box('detailPanel', -334, 0, 496, 284, [
