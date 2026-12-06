@@ -78,6 +78,9 @@ end
 local function statusEntry(id, stacks)
     local text = STATUS_BY_ID[id] or {}
     local rule = Actor.statusDef(id)
+    if type(stacks) == "number" and stacks == math.floor(stacks) then
+        stacks = (math.tointeger and math.tointeger(stacks)) or math.floor(stacks)
+    end
     return {
         id = id,
         name = text.name or id,
@@ -252,6 +255,8 @@ local function buildChoice(session, battle, choice, characterId)
             uid = candidate.uid,
             name = preview.name .. (preview.upgraded and "+" or ""),
             class = def.class,
+            element = def.element,
+            backdrop = def.backdrop,
             type = def.type,
             typeLabel = cardTypeLabel(def.type),
             rarity = def.rarity,
@@ -394,6 +399,8 @@ function VmBattle.build(session, afterEvent)
             uid = entry.uid or ("hand_" .. tostring(i)),
             id = cid,
             class = def and def.class,
+            element = def and def.element,
+            backdrop = def and def.backdrop,
             hasCost = not def or def.cost ~= -2,
             name = (entry.name or (def and def.name) or cid) .. (entry.upgraded and "+" or ""),
             cost = cost or 0,

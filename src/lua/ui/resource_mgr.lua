@@ -178,9 +178,18 @@ function ResourceMgr:transferCard(entry, group)
     end
     local foot = self._slots[entry.id .. "_foot"]
     if foot and foot.state ~= "live" then return nil end
+    local upg = self._slots[entry.id .. "_upg"]
+    if upg and upg.state ~= "live" then return nil end
+    local veil = self._slots[entry.id .. "_veil"]
+    if veil and veil.state ~= "live" then return nil end
     move(face, "_face")
     if foot then move(foot, "_foot") end
     if art then move(art, "_art") end
+    if upg then move(upg, "_upg") end
+    if veil then
+        self.projector:setVisible(veil.control, false)
+        move(veil, "_veil")
+    end
     return face.control
 end
 

@@ -37,8 +37,8 @@ test('default bundle build (ineffa-character=false): content, UI capacity, D===S
   assert.ok(receipt.ui.S <= 12, `Static shell S=${receipt.ui.S} exceeds 12`);
   assert.strictEqual(receipt.ui.D, receipt.ui.S + receipt.ui.T);
   assert.strictEqual(manifest.ui.D, manifest.ui.S + manifest.ui.T);
-  assert.strictEqual(receipt.ui.D, 1020);
-  assert.strictEqual(receipt.ui.estimatedCombatHudControls, 700);
+  assert.strictEqual(receipt.ui.D, 1047);
+  assert.strictEqual(receipt.ui.estimatedCombatHudControls, 709);
   assert.strictEqual(Object.keys(receipt.ui.templatePrefabIds).length, receipt.ui.templateCount);
   assert.ok(receipt.ui.maxDirectChildren <= 60, `maxDirectChildren=${receipt.ui.maxDirectChildren} exceeds 60`);
   assert.equal(receipt.ui.assertNativeUiCapacity, 'PASS');
@@ -49,7 +49,7 @@ test('default bundle build (ineffa-character=false): content, UI capacity, D===S
 
   assert.equal(receipt.exclusionAudit.passed, true);
   assert.strictEqual(receipt.exclusionAudit.fullBundleAudit.filesAudited, receipt.bundleSummary.artifactCount);
-  assert.equal(receipt.lua.moduleCount, 46);
+  assert.equal(receipt.lua.moduleCount, 47);
   assert.ok(!existsSync(join(ROOT, 'build/reborn/bundle/lua/platform/mock_host.lua')), 'mock_host.lua must be excluded from bundle');
   assert.ok(!existsSync(join(ROOT, 'build/reborn/bundle/lua/domain/orbs.lua')), 'domain/orbs.lua must be excluded when ineffa-character=false');
 
@@ -103,13 +103,13 @@ test('dual bundle build (ineffa-character=true): enables Ineffa cards/relics/pot
 
   assert.strictEqual(receipt.ui.D, receipt.ui.S + receipt.ui.T);
   assert.strictEqual(manifest.ui.D, manifest.ui.S + manifest.ui.T);
-  assert.strictEqual(receipt.ui.D, 1027);
-  assert.strictEqual(receipt.ui.estimatedCombatHudControls, 701);
+  assert.strictEqual(receipt.ui.D, 1054);
+  assert.strictEqual(receipt.ui.estimatedCombatHudControls, 710);
 
   assert.equal(receipt.dagCheck.ok, true);
   assert.equal(receipt.dagCheck.cycles, 0);
   assert.equal(receipt.exclusionAudit.passed, true);
-  assert.equal(receipt.lua.moduleCount, 47);
+  assert.equal(receipt.lua.moduleCount, 48);
   assert.ok(existsSync(join(ROOT, 'build/reborn/ineffa/bundle/lua/domain/orbs.lua')), 'domain/orbs.lua must be included when ineffa-character=true');
 });
 
@@ -194,7 +194,7 @@ test('packRebornLua minifies and preserves Lua 5.3 token identity while excludin
       outDir: tmpOut,
       ineffaCharacter: false,
     });
-    assert.equal(report.moduleCount, 46);
+    assert.equal(report.moduleCount, 47);
     assert.ok(report.packedBytes < report.rawBytes);
     assert.ok(!existsSync(join(tmpOut, 'platform/mock_host.lua')));
     assert.ok(!existsSync(join(tmpOut, 'domain/orbs.lua')));
@@ -220,6 +220,46 @@ test('compiled hit families retain dedicated catalogued contact sounds', t => {
     block_hit: 50420, block_break: 40201,
   };
   for (const [key, id] of Object.entries(expected)) assert.ok(rules.includes(key + '=' + id), key);
+});
+
+test('7-element energy core SSOT compiles cleanly with Y-offsets, elemental trails, and strict ineffa flag hygiene', () => {
+  const defaultLua = resolve(ROOT, 'build/reborn/lua').replaceAll('\\', '/');
+  const dualLua = resolve(ROOT, 'build/reborn/ineffa/lua').replaceAll('\\', '/');
+  const srcLua = resolve(ROOT, 'src/lua').replaceAll('\\', '/');
+  const verifyLua = (contentDir, expectIneffa) => {
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const code = `
+      package.path = ${JSON.stringify(`${contentDir}/?.lua;${srcLua}/?.lua`)}
+      local rules = require("content.data_rules")
+      local ec = assert(rules.theme.energyCores, "missing energyCores")
+      local EnergyCore = require("ui.energy_core")
+      assert(ec.sizes.battleOrb == 96 and ec.sizes.cardCost == 36 and ec.sizes.inlineIcon == 22)
+      for _, el in ipairs({ "pyro", "geo", "electro", "dendro", "hydro", "cryo", "anemo" }) do
+        local spec = assert(ec.elements[el], "missing element " .. el)
+        assert(spec.assetPath == "art/ui/energy-cores/energy_" .. el .. ".png")
+        assert(type(spec.trailPrimary) == "string" and type(spec.trailGlow) == "string")
+        local expectY = (el == "dendro" or el == "hydro") and 0.08 or 0
+        assert(math.abs((spec.digitOffsetYRatio or 0) - expectY) < 1e-6, "bad Y offset for " .. el)
+      end
+      assert(EnergyCore.resolveCharacterElement("geo_traveler") == "geo")
+      assert(EnergyCore.resolveCardElement({ class = "ironclad" }, "geo_traveler") == "geo")
+      assert(EnergyCore.resolveCardElement({ element = "pyro", class = "ironclad" }, "geo_traveler") == "pyro")
+      if ${expectIneffa ? 'true' : 'false'} then
+        assert(EnergyCore.resolveCharacterElement("ineffa") == "electro")
+        assert(EnergyCore.resolveCardElement({ class = "defect" }, "ineffa") == "electro")
+        local p, g = EnergyCore.trailColors("electro")
+        assert(p.b > p.g and g.b > g.r, "electro trail must be violet-lilac, not red")
+      else
+        assert(ec.bindings.characterToElement.ineffa == nil, "ineffa binding leaked into default rules")
+        assert(ec.bindings.classToElement.defect == nil, "defect binding leaked into default rules")
+      end
+    `;
+    const status = lauxlib.luaL_dostring(L, to_luastring(code));
+    assert.equal(status, lua.LUA_OK, status === lua.LUA_OK ? '' : to_jsstring(lua.lua_tostring(L, -1)));
+  };
+  verifyLua(defaultLua, false);
+  verifyLua(dualLua, true);
 });
 
 test('native impact candidate rebuild strips the entire probe from the default bundle', t => {

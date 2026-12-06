@@ -1,5 +1,6 @@
 -- A lane stays reserved until ResourceMgr confirms destruction of its entire group.
 -- Two lanes, six trail segments each; card art always travels inside the original frame.
+local EnergyCore = require("ui.energy_core")
 local Flight = {}
 Flight.__index = Flight
 local LANES, SEGMENTS = 2, 6
@@ -9,12 +10,18 @@ local destinations = {
     card_returned_to_draw = { x = -598, y = -24, pile = "drawPile" },
     power_played = { x = -320, y = 76, pile = "heroAnchor/heroPowers" },
 }
-local ASH_DURATION, ASH_DISINTEGRATE = 0.54, 0.18
+local ASH_DURATION, ASH_DISINTEGRATE = 0.74, 0.22
+-- { x0, y0, dx, dy, w, h, delay, rot0, drot, r, g, b, maxA, fadeStart, fadeEnd }
 local ashPuffs = {
-    { -34, 44, -19, 39, 101, 108, 0.0 },
-    { 29, 25, 25, 47, 96, 112, 0.1 },
-    { -30, -40, -13, 33, 105, 104, 0.17 },
-    { 31, -43, 28, 32, 93, 111, 0.23 },
+    {   0,  -8,   0, 108, 224, 286, 0.00,   0, -14, 0.043, 0.039, 0.063, 0.94, 0.28, 0.62 }, -- #0B0A10 deep soot-black core column
+    { -54, -22, -56, 126, 208, 178, 0.02, -12, -30, 0.078, 0.071, 0.110, 0.88, 0.30, 0.66 }, -- #14121C lower-left heavy billowing roll
+    {  52,  24,  62, 152, 212, 182, 0.04,  15,  29, 0.118, 0.106, 0.157, 0.82, 0.33, 0.69 }, -- #1E1B28 mid-right billowing dark curl
+    { -34,  68, -42, 184, 198, 214, 0.07, -10, -24, 0.184, 0.165, 0.243, 0.74, 0.36, 0.72 }, -- #2F2A3E upper-left rising charcoal-violet plume
+    {  24,  86,  38, 218, 188, 194, 0.10,  12,  26, 0.306, 0.282, 0.384, 0.56, 0.40, 0.74 }, -- #4E4862 high rising smoky ash-slate crown
+}
+local ashFlecks = {
+    { -34,  12, -34, 242, 11, 30, 0.04, 0.64, -10, -26, 10, 0.047, 0.039, 0.071, 0.92 }, -- #0C0A12 dark charred vertical ash shard (100004)
+    {  30,  24,  48, 238, 28, 28, 0.08, 0.72,  16,  68, -11, 0.839, 0.796, 0.922, 0.74 }, -- #D6CBEB delicate rising pale-ash spark wisp (104003)
 }
 
 function Flight.new(rm, projector)
@@ -67,7 +74,8 @@ end
 function Flight:pulse(dest)
     if not dest then return end
     local page = self.rm:get("PageBattle")
-    local ctrl = page and self.p:child(page, dest.pile)
+    local ctrl = (dest.pile == "exhaustPile" and self.rm:get("BattleExhaustPile"))
+        or (page and self.p:child(page, dest.pile))
     if ctrl then
         self.pulses[ctrl] = 0.15
         self.p:setScale(ctrl, 1.14, 1.14, 1)
@@ -173,11 +181,18 @@ function Flight:mountFlightEffects(f, tier)
             end
         end
     end
-    for i = 1, tier == "A" and SEGMENTS or 3 do
+    local count = tier == "A" and SEGMENTS or 3
+    local c1, c2 = EnergyCore.trailColors(f.element)
+    for i = 1, count do
         local dot = part("_trail" .. i, handLayer, "ArtPrimitiveRect")
         if dot then
+            local k = count > 1 and (i - 1) / (count - 1) or 0
             self.p:setImage(dot, 106056) -- same registered glow as the CP1 frame
-            self.p:setImageColor(dot, 1, 0.54 - i * 0.04, 0.13, 1 - (i - 1) * 0.15)
+            self.p:setImageColor(dot,
+                c1.r + (c2.r - c1.r) * k,
+                c1.g + (c2.g - c1.g) * k,
+                c1.b + (c2.b - c1.b) * k,
+                1 - (i - 1) * 0.15)
             f.trail[#f.trail + 1] = dot
         end
     end
@@ -191,11 +206,12 @@ function Flight:mountAsh(f, x, y)
     if not f.ash then return end
     f.ashPuffs, f.ashGrit = {}, {}
     for i = 1, #ashPuffs do f.ashPuffs[i] = p:child(f.ash, "puff" .. i) end
-    for i = 1, 3 do f.ashGrit[i] = p:child(f.ash, "grit" .. i) end
-    local scale = f.lastScale or f.homeScale
+    for i = 1, #ashFlecks do f.ashGrit[i] = p:child(f.ash, "grit" .. i) end
+    local scale = f.lastScale or f.homeScale or 1
+    f.ashScale = scale
     p:setPos(f.ash, x, y)
     p:setScale(f.ash, scale, scale, 1)
-    p:setRotZ(f.ash, f.lastRot or f.rot)
+    p:setRotZ(f.ash, (f.lastRot or f.rot or 0) * 0.2)
 end
 
 function Flight:availableLane(capacity)
@@ -239,30 +255,69 @@ function Flight:queueAsh(entries, host, tier)
 end
 
 local function sampleAsh(f, p)
-    if f.elapsed >= ASH_DISINTEGRATE and not f.faceGone then
-        p:setVisible(f.face, false)
-        f.faceGone = true
+    local t = f.elapsed
+    if t >= ASH_DISINTEGRATE then
+        if not f.faceGone then
+            p:setVisible(f.face, false)
+            f.faceGone = true
+        end
+    elseif f.face then
+        -- Beat 1 (0.00-0.22s): card subtly draws inward underneath the enveloping smoke veil.
+        local k1 = math.min(1, t / ASH_DISINTEGRATE)
+        local s = (f.ashScale or f.homeScale or 1) * (1 - 0.08 * k1 * k1)
+        p:setScale(f.face, s, s, 1)
     end
     if not f.ash then return end
-    local fade = math.min(1, 1 - (f.elapsed - ASH_DISINTEGRATE) / (ASH_DURATION - ASH_DISINTEGRATE))
-    local drift = (1 - fade)^0.8
     for i, puff in ipairs(f.ashPuffs) do
         local form = ashPuffs[i]
-        local rise = math.min(1, math.max(0, (f.elapsed / ASH_DISINTEGRATE - form[7]) / 0.7))
-        local spread = 0.38 + 0.62 * rise + 0.34 * drift
-        local charcoal = 0.13 + 0.05 * drift + 0.014 * (i % 2)
-        p:setVisible(puff, rise > 0)
-        p:setPos(puff, form[1] + form[3] * drift, form[2] + form[4] * drift)
-        p:setSize(puff, form[5] * spread, form[6] * spread)
-        p:setImageColor(puff, charcoal, charcoal, charcoal + 0.025, rise * fade^0.67)
+        local delay, fadeStart, fadeEnd = form[7], form[14], form[15]
+        local localT = t - delay
+        if localT <= 0 or t >= fadeEnd then
+            p:setVisible(puff, false)
+        else
+            local riseT = math.min(1, localT / 0.13)
+            local rise = 1 - (1 - riseT) * (1 - riseT)
+            local fade = 1
+            if t > fadeStart then
+                local u = math.min(1, (t - fadeStart) / (fadeEnd - fadeStart))
+                fade = (1 - u)^1.08
+            end
+            local alpha = form[13] * rise * fade
+            local progress = math.min(1, localT / (fadeEnd - delay))
+            local drift = 1 - (1 - progress)^1.55
+            local spread = 0.56 + 0.90 * drift
+            -- Subtle cool smoky lift as the plume expands and thins out.
+            local lift = 0.040 * drift
+            p:setVisible(puff, alpha > 0.01)
+            p:setPos(puff, form[1] + form[3] * drift, form[2] + form[4] * drift)
+            p:setSize(puff, form[5] * spread, form[6] * spread)
+            p:setRotZ(puff, form[8] + form[9] * drift)
+            p:setImageColor(puff,
+                math.min(1, form[10] + lift * 0.85),
+                math.min(1, form[11] + lift * 0.80),
+                math.min(1, form[12] + lift * 1.15),
+                alpha)
+        end
     end
-    local out = math.min(1, math.max(0, (f.elapsed - 0.095) / (ASH_DURATION - 0.095)))
     for i, grain in ipairs(f.ashGrit) do
-        local side = i == 2 and 1 or -1
-        p:setVisible(grain, out > 0)
-        p:setPos(grain, side * (24 + (34 + 16 * i) * out), 50 - i * 34 + 122 * out - 138 * out^2)
-        p:setRotZ(grain, side * (25 + (125 + 18 * i) * out))
-        p:setImageColor(grain, 0.095, 0.085, 0.11, fade)
+        local fl = ashFlecks[i]
+        local t0, t1 = fl[7], fl[8]
+        if t <= t0 or t >= t1 then
+            p:setVisible(grain, false)
+        else
+            local u = (t - t0) / (t1 - t0)
+            local rise = 1 - (1 - u)^1.55
+            local fadeIn = math.min(1, u / 0.18)
+            local fadeOut = (1 - u)^1.25
+            local alpha = fl[15] * fadeIn * fadeOut
+            local sway = fl[11] * math.sin(u * math.pi * 1.8)
+            local sz = 1.0 - 0.34 * u
+            p:setVisible(grain, alpha > 0.01)
+            p:setPos(grain, fl[1] + fl[3] * rise + sway, fl[2] + fl[4] * rise)
+            p:setSize(grain, fl[5] * sz, fl[6] * sz)
+            p:setRotZ(grain, fl[9] + fl[10] * u)
+            p:setImageColor(grain, fl[12], fl[13], fl[14], alpha)
+        end
     end
 end
 
@@ -301,7 +356,7 @@ function Flight:start(entry, event, handLayer, capacity, tier)
     if not face then self:pulse(dest); return false end
     self.p:setVisible(self.p:child(face, "readyRim"), false)
 
-    local f = { face = face, group = group, host = handLayer, uid = entry.cardUid, homeScale = entry.scale or 1.09, x = entry.x, y = entry.y, rot = entry.rot,
+    local f = { face = face, group = group, host = handLayer, uid = entry.cardUid, element = entry.element, homeScale = entry.scale or 1.09, x = entry.x, y = entry.y, rot = entry.rot,
         showX = event.played and 0 or entry.x,
         showY = event.played and 350 or entry.y + 54, dest = dest, kind = event.kind,
         elapsed = 0, seq = event.seq, duration = event.played and 1.02 or 0.48,

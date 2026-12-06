@@ -216,6 +216,7 @@ function Session.new(opts)
     local self = setmetatable({
         screen = "menu",
         returnScreen = nil,
+        mapReturnScreen = nil,
         flags = flags,
         qualityTier = qualityTier,
         ascension = ascension,
@@ -861,6 +862,7 @@ function Session:_completeExitToMenu()
     self.settlementVictory = nil
     self.settlementNeedsSave = false
     self.returnScreen = nil
+    self.mapReturnScreen = nil
     self.mapScroll = 0
     clearDeckContext(self)
     self.deckBrowser.filter = "all"

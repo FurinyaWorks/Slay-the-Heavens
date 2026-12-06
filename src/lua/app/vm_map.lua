@@ -244,7 +244,7 @@ function VmMap.build(session)
             y = y,
             inView = (y >= -290 and y <= 290),
             state = state,
-            clickable = inputOpen and (state == "reachable"),
+            clickable = inputOpen and not session.mapReturnScreen and (state == "reachable"),
             iconId = n.type == "boss" and boss.iconId or resolveNodeIcon(n.type),
         }
     end
@@ -285,12 +285,15 @@ function VmMap.build(session)
         end
     end
 
+    local previewReturn = session.mapReturnScreen ~= nil
     local atTerminal = (map.floor or 0) >= (map.terminalFloor or 17)
-    local canAdvanceAct = inputOpen and atTerminal and act < Run.MAX_ACT
+    local canAdvanceAct = inputOpen and not previewReturn and atTerminal and act < Run.MAX_ACT
 
     return {
         version = session.version,
         active = session.screen == "map",
+        previewReturn = previewReturn,
+        returnToBattle = session.mapReturnScreen == "battle",
         act = act,
         actId = map.chapterId or (Run.ACTS[act] and Run.ACTS[act].id) or "Exordium",
         actTitle = resolveActTitle(act),

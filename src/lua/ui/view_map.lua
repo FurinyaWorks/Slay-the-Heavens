@@ -73,6 +73,7 @@ function ViewMap:mountMapPage(vm)
     self._edgeIds = {}
     self._batchIds = {}
     self._canAdvanceAct = vm and vm.canAdvanceAct == true or false
+    self._previewReturn = vm and vm.previewReturn == true or false
 
     self:_bindClick(p:child(page, "topBar/btnDeck/hit"), function() self.dispatch("openDeck", {}) end)
     self:_bindClick(p:child(page, "topBar/btnRelics/hit"), function() self.dispatch("openRelics", {}) end)
@@ -80,7 +81,9 @@ function ViewMap:mountMapPage(vm)
     self:_bindClick(p:child(page, "btnScrollUp/hit"), function() self.dispatch("scrollMap", { delta = 120 }) end)
     self:_bindClick(p:child(page, "btnScrollDown/hit"), function() self.dispatch("scrollMap", { delta = -120 }) end)
     self:_bindClick(p:child(page, "btnReturn/hit"), function()
-        if self._canAdvanceAct then
+        if self._previewReturn then
+            self.dispatch("closeMap", {})
+        elseif self._canAdvanceAct then
             self.dispatch("advanceAct", {})
         else
             self.dispatch("scrollMap", { value = 0 })
@@ -285,14 +288,17 @@ end
 function ViewMap:_projectControls(page, vm)
     local p = self.projector
     self._canAdvanceAct = vm.canAdvanceAct == true
+    self._previewReturn = vm.previewReturn == true
     p:setText(p:child(page, "legendPanel/title"), vm.actTitle or "地图图例")
     p:setInteractable(p:child(page, "btnScrollUp/hit"), vm.controls.canScrollUp)
     p:setInteractable(p:child(page, "btnScrollDown/hit"), vm.controls.canScrollDown)
     local btnRet = p:child(page, "btnReturn")
     if btnRet then
-        local showBtn = vm.canAdvanceAct or (vm.scrollOffset or 0) > 0
+        local showBtn = vm.previewReturn or vm.canAdvanceAct or (vm.scrollOffset or 0) > 0
         p:setVisible(btnRet, showBtn)
-        p:setText(p:child(btnRet, "label"), vm.canAdvanceAct and "进入下一幕" or "回到起点")
+        local label = vm.previewReturn and (vm.returnToBattle and "返回战斗" or "返回当前")
+            or (vm.canAdvanceAct and "进入下一幕" or "回到起点")
+        p:setText(p:child(btnRet, "label"), label)
         p:setInteractable(p:child(btnRet, "hit"), showBtn)
     end
 end
