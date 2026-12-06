@@ -11,7 +11,7 @@ function Hand:card(entry)
     local i = entry.handIndex
     local vm = self.vm
     local card = i and vm and vm.hand[i]
-    if self.open and not self.view.waitingForFlight and self.view._handSlots[i] == entry
+    if self.open and not self.view.waitingQuality and not self.view.waitingForFlight and self.view._handSlots[i] == entry
         and card and card.uid == entry.cardUid then return card end
 end
 

@@ -126,6 +126,7 @@ function ViewBattle:mountBattlePage(vm)
         parent = heroHost,
     }))
 
+    self.waitingQuality = nil
     self.waitingForFlight = false
     self.eventCursor = vm.eventCount
     self.motion = Motion.new(rm, p)
@@ -282,6 +283,25 @@ function ViewBattle:_bindHandEntryClick(cardCtrl, entry)
     self.input:bind(cardCtrl, entry)
 end
 
+function ViewBattle:_adoptQualityCards(specs, hand)
+    local rm = self.resourceMgr
+    self._handSlots = {}
+    self._renderedTier = rm:activeQualityTier()
+    self._nextCardSlotSeq = math.max(self._nextCardSlotSeq, #specs + 1)
+    for i, spec in ipairs(specs) do
+        local ctrl = rm:get(spec.id)
+        if ctrl then
+            local entry = { id = spec.id, artId = spec.id .. "_art", cardUid = spec.cardUid,
+                artKey = spec.artKey, handIndex = i }
+            self._handSlots[i] = entry
+            self:_bindHandEntryClick(ctrl, entry)
+            if hand[i] and hand[i].uid == entry.cardUid then
+                self:_projectCardVisual(ctrl, hand[i], #hand, i)
+            end
+        end
+    end
+end
+
 function ViewBattle:_projectHand(page, vm)
     local rm = self.resourceMgr
     local p = self.projector
@@ -311,53 +331,24 @@ function ViewBattle:_projectHand(page, vm)
     self.eventCursor = vm.eventCount
     if vm.reshuffled then self.flight:pulse({ pile = "discardPile" }) end
     if vm.drawn and next(vm.drawn) then self.flight:pulse({ pile = "drawPile" }) end
-    -- Atomic 3-Tier Quality Switch when tier changed.
+    -- A deferred switch may finish after commands changed the hand. Adopt only
+    -- the confirmed batch, then reconcile its UIDs against this frame's projection.
+    if self.waitingQuality then
+        if rm:qualitySwitchPending() then return end
+        self:_adoptQualityCards(self.waitingQuality, hand)
+        self.waitingQuality = nil
+    end
     if self._renderedTier ~= tier then
         self.flight:clear()
         local specs = self:_buildCardSpecs(handLayer, vm)
-        local ok, statusOrErr = rm:switchQualityTier(tier, specs)
-        if not ok then
-            self._renderedTier = rm:activeQualityTier()
-            self._handSlots = {}
-            for i = 1, #specs do
-                local c = rm:get(specs[i].id)
-                if c then
-                    local entry = {
-                        id = specs[i].id,
-                        artId = specs[i].id .. "_art",
-                        cardUid = hand[i] and hand[i].uid,
-                        artKey = specs[i].artKey,
-                        handIndex = i,
-                    }
-                    self._handSlots[i] = entry
-                    self:_bindHandEntryClick(c, entry)
-                    if hand[i] then
-                        self:_projectCardVisual(c, hand[i], #hand, i)
-                    end
-                end
-            end
-            error(statusOrErr, 0)
+        local ok, status = rm:switchQualityTier(tier, specs)
+        if status == "awaiting_confirm_destroy" then
+            self.waitingQuality = specs
+            self.input.open = false
+            return
         end
-        self._handSlots = {}
-        for i = 1, #specs do
-            local entry = {
-                id = specs[i].id,
-                artId = specs[i].id .. "_art",
-                cardUid = hand[i] and hand[i].uid,
-                artKey = specs[i].artKey,
-                handIndex = i,
-            }
-            self._handSlots[i] = entry
-            local c = rm:get(entry.id)
-            if c then
-                self:_bindHandEntryClick(c, entry)
-                if hand[i] then
-                    self:_projectCardVisual(c, hand[i], #hand, i)
-                end
-            end
-        end
-        self._renderedTier = rm:activeQualityTier()
-        rm:setQualityCardSpecs(specs)
+        self:_adoptQualityCards(specs, hand)
+        if not ok then error(status, 0) end
         return
     end
 

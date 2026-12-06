@@ -198,7 +198,13 @@ function Flight:step(dt)
                 p:setSize(f.ember, 163, 14 + 5 * math.sin(t * 40))
                 p:setPos(f.ember, 0, -108 + 216 * burn)
             end
-            for _, back in ipairs(f.back) do p:setVisible(back, turn >= 0.5) end
+            if #f.back > 0 and turn >= 0.5 and not f.flipped then
+                f.flipped = true
+                for _, name in ipairs({ "costCore", "costRim", "costRing", "costText", "roleBadge", "roleRing" }) do
+                    p:setVisible(p:child(f.face, name), false)
+                end
+                for _, back in ipairs(f.back) do p:setVisible(back, true) end
+            end
             local prevX, prevY = x, y
             for i, dot in ipairs(f.trail) do
                 local tailStart = f.release + (1 - f.release) * 0.12
@@ -207,7 +213,7 @@ function Flight:step(dt)
                 local dx, dy = prevX - tailX, prevY - tailY
                 local length = math.sqrt(dx * dx + dy * dy)
                 p:setPos(dot, (prevX + tailX) / 2, (prevY + tailY) / 2)
-                p:setSize(dot, length + 9, 21 - i * 2.9)
+                p:setSize(dot, length * 1.85 + 9, 21 - i * 2.9)
                 p:setRotZ(dot, math.deg(math.atan(dy, dx)))
                 p:setVisible(dot, length > 0.3)
                 prevX, prevY = tailX, tailY

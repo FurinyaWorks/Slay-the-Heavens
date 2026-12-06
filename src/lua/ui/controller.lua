@@ -261,6 +261,11 @@ function Controller:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
         return true, false
     end
 
+    if self.resourceMgr:activePage() == "PageBattle" and targetPage ~= "PageBattle" then
+        self.viewBattle.waitingQuality, self.viewBattle.waitingForFlight = nil, false
+        self.viewBattle._handSlots = {}
+        self.viewBattle.input.vm, self.viewBattle.input.layoutTime = nil, nil
+    end
     local mountedNow = false
     local ok, status = self.resourceMgr:transitionPage(targetPage, function()
         mountedNow = true
@@ -301,6 +306,7 @@ function Controller:sync()
     if version == self.lastRenderedVersion
         and pendingMask == DIRTY.NONE
         and not screenChanged
+        and not self.viewBattle.waitingQuality
         and not self.viewBattle.waitingForFlight
         and not self.resourceMgr:hasPendingTransition()
     then
@@ -334,7 +340,7 @@ function Controller:sync()
         motion:cancel()
     end
     local ready, freshlyMounted = self:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
-    if self.viewBattle.waitingForFlight then dirtyMask = Session.bitOr(dirtyMask, DIRTY.HAND) end
+    if self.viewBattle.waitingQuality or self.viewBattle.waitingForFlight then dirtyMask = Session.bitOr(dirtyMask, DIRTY.HAND) end
     if freshlyMounted then
         -- Freshly mounted page needs all sections projected once.
         dirtyMask = DIRTY.ALL

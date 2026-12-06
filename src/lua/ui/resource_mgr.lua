@@ -197,6 +197,10 @@ function ResourceMgr:destroyErrors()
     return self._destroyErrors
 end
 
+function ResourceMgr:qualitySwitchPending()
+    return self._pendingQualitySwitch ~= nil
+end
+
 function ResourceMgr:setQualityCardSpecs(specs)
     self._qualityCardSpecs = specs or {}
 end
@@ -597,6 +601,8 @@ function ResourceMgr:retirePage(pageId)
             allDone = false
         end
     elseif pageId == "PageBattle" then
+        self._pendingQualitySwitch = nil
+        self._qualityCardSpecs = {}
         if not self:retireScope("battle") then
             allDone = false
         end
