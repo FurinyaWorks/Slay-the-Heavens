@@ -76,11 +76,12 @@ function Motion:add(cue, layer, audio, readouts, contactOnly)
     end
     -- Successive casts may overlap the same sweep. Keep its existing silhouette
     -- and register the later strike at its own position and contact time.
-    if cue.sound and not contactOnly and (cue.kind == "bite" or cue.kind == "sweep") then
+    if cue.sound and not contactOnly and (cue.kind == "bite" or cue.kind == "sweep" or cue.kind == "wide") then
         for _, earlier in ipairs(self.hits) do
             if not earlier.contactOnly and earlier.cue.kind == cue.kind
                     and earlier.cue.sourceId == cue.sourceId and not earlier.struck then
                 hit.contactOnly = true
+                if cue.kind == "wide" and earlier.cue.targetId == cue.targetId then hit.repeatLead = earlier end
                 break
             end
         end
@@ -149,6 +150,10 @@ function Motion:sampleHit(hit, dt)
             if cue.breakGuard or hit.breakGuard then
                 hit.left = self:mount(hit, "_breakL", "VfxGuardBreakLeft", actor.x, actor.y)
                 hit.right = self:mount(hit, "_breakR", "VfxGuardBreakRight", actor.x, actor.y)
+            elseif hit.repeatLead and hit.repeatLead.effect then
+                -- The second beam crosses the same target. Re-flash its existing
+                -- full-width paint at this contact while the new receipt rises.
+                hit.repeatLead.flareTime = hit.repeatLead.elapsed
             elseif hit.contactOnly then
                 hit.effect = self:mount(hit, "", "VfxShard", actor.x, actor.y)
                 if hit.effect then
@@ -183,7 +188,8 @@ function Motion:sampleHit(hit, dt)
         return
     end
     if Material.contact[cue.kind] then
-        Material.sample(hit, p, self.actors, t, tail)
+        local paintTail = hit.flareTime and clamp((t - hit.flareTime) / max(.001, hit.duration - hit.flareTime)) or tail
+        Material.sample(hit, p, self.actors, t, paintTail)
     elseif hit.profile then
         EnemyFx.sample(hit, p, t, tail)
     elseif cue.kind == "bite" then
