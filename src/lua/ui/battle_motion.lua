@@ -56,7 +56,7 @@ function Motion:pose(uid, kind, duration, contactTime)
     self.poses[uid] = { actor = actor, kind = kind, time = 0, duration = duration, contact = contactTime }
 end
 
-function Motion:add(cue, layer, audio)
+function Motion:add(cue, layer, audio, readouts)
     local actor = self.actors[cue.targetId] or (cue.targetId == "hero" and self.actors.player)
     -- Synthetic cues from the legacy Host API sometimes identify only an enemy index.
     if not actor and not cue.sound then actor = self.actors[cue.targetId == "enemy_2" and 2 or 1] end
@@ -84,16 +84,16 @@ function Motion:add(cue, layer, audio)
     self.hits[#self.hits + 1] = hit
     if cue.sound then
         -- Reserve the target's pending readout during anticipation; contact reveals it.
-        hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 36, actor.y - 19)
+        hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 56, actor.y + 51, readouts)
         if hit.number then self.p:setVisible(hit.number, false) end
     end
     self:sampleHit(hit, 0)
 end
 
-function Motion:mount(hit, suffix, template, x, y)
+function Motion:mount(hit, suffix, template, x, y, parent)
     if self.rm:owned("vfx") >= 24 then return end
     local cue = hit.cue
-    local ctrl = self.rm:spawnVfx(cue.id .. suffix, template, hit.layer, hit.duration + (cue.delay or 0), cue)
+    local ctrl = self.rm:spawnVfx(cue.id .. suffix, template, parent or hit.layer, hit.duration + (cue.delay or 0), cue)
     if ctrl then
         self.p:setPos(ctrl, x, y)
         self.p:setVisible(ctrl, true)
@@ -139,7 +139,7 @@ function Motion:sampleHit(hit, dt)
     end
     local tail = clamp((t - hit.at) / max(0.001, hit.duration - hit.at))
     if hit.number and hit.struck then
-        p:setPos(hit.number, actor.x + 36, actor.y - 19 + 53 * (1 - (1-tail)^2))
+        p:setPos(hit.number, actor.x + 56, actor.y + 51 + 30 * (1 - (1-tail)^2))
         local pop = 1 + 0.22 * sin(pi * min(1, tail * 3))
         p:setScale(hit.number, pop, pop)
     end

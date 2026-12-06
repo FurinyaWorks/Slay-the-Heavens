@@ -546,6 +546,7 @@ function buildPageBattle(theme, { ineffaCharacter }) {
     box('handLayer', 0, -290, 1120, 240, []),
     // Empty active-only VFX host (ZERO dormant VFX controls at rest!).
     box('vfxLayer', 0, 0, bw, bh, [], { raycastTarget: false }),
+    box('readoutLayer', 0, 0, bw, bh, [], { raycastTarget: false }),
     // Aim targeting arrow host (active only during drag/target).
     box('aimArrowHost', 0, 0, bw, bh, [], { visible: false, raycastTarget: false }),
 
@@ -963,7 +964,7 @@ function buildRelicChip(theme) {
 // ---------------------------------------------------------------------------
 // Active-only Dynamic VFX Templates (0 controls at rest!)
 // ---------------------------------------------------------------------------
-function buildVfxTemplates(impactAnimationId) {
+function buildVfxTemplates(impactAnimationId, theme) {
   return [
     box('ForestRain', 0, 0, 1280, 720, [
       ...[0, 1].map(depth => box('band' + depth, 0, 0, 1280, 720,
@@ -999,9 +1000,10 @@ function buildVfxTemplates(impactAnimationId) {
         img('facet' + i, n * 30 - 3, -4, 12, 59 - Math.abs(n) * 15, 100003, '#FAD994', { rotation: -n * 22, raycastTarget: false }),
       ]),
     ], { raycastTarget: false }),
-    box('VfxGuard', 0, 0, 84, 84, [
-      img('shell', 0, 0, 74, 76, 102014, '#BBEBEF', { raycastTarget: false }),
-      img('halo', 0, 0, 92, 92, 100006, '#71BAD3', { raycastTarget: false }),
+    box('VfxGuard', 0, 0, 132, 126, [
+      img('shell', 0, 0, 129, 124, theme.icon.status.dexterity, '#638090', { opacity: 0.58, raycastTarget: false }),
+      img('rim', 0, 0, 129, 124, theme.icon.intent.defend, '#B5DAE9', { opacity: 0.52, raycastTarget: false }),
+      txt('caption', 48, 33, 48, 21, '护盾', 14, '#E1F3FA', { outline: true, raycastTarget: false }),
     ], { raycastTarget: false }),
     box('VfxGuardBreak', 0, 0, 102, 86, [-1, 1].map(side =>
       img(side > 0 ? 'right' : 'left', 0, 0, 74, 76, 102014, '#BDE8F2', {
@@ -1176,7 +1178,7 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     buildNodeRowSlot(theme),
     buildShopItemSlot(theme),
     buildRelicChip(theme),
-    ...buildVfxTemplates(impactAnimationId),
+    ...buildVfxTemplates(impactAnimationId, theme),
     ...buildArtPrimitiveTemplates(),
     cp1FocusRim(theme),
     ...['A', 'B', 'C'].flatMap(tier => [cp1Card(theme, tier, 'skill'), cp1Card(theme, tier, 'power'), cp1Card(theme, tier, 'attack', true)]),
