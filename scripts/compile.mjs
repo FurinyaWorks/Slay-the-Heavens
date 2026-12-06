@@ -864,12 +864,19 @@ function compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext
     frameBodies[key] = { outer: b.outer, body: b.body, bevel: b.bevel, shade: b.shade, artWell: b.artWell ?? b.shade };
   }
   const frameRarities = {};
+  // WCAG relative luminance; the banner carries the white title text, so it must stay >= 4.5:1 against white.
+  const luminance = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
   for (const [key, r] of Object.entries(cardFramesRaw.rarities)) {
-    for (const tone of ['main', 'highlight', 'fold']) {
+    for (const tone of ['main', 'highlight', 'fold', 'banner', 'bannerFold']) {
       if (!hexPattern.test(r[tone] ?? '')) throw new Error(`card-frames.json rarities.${key}.${tone} must be #RRGGBB`);
     }
-    frameRarities[key] = { frame: r.main, banner: r.main, frameHighlight: r.highlight, bannerHighlight: r.highlight,
-      plaque: r.highlight, frameShadow: r.fold, bannerFold: r.fold };
+    if (1.05 / (luminance(r.banner) + 0.05) < 4.5) {
+      throw new Error(`card-frames.json rarities.${key}.banner is too light for white title text (< 4.5:1)`);
+    }
+    frameRarities[key] = { frame: r.main, banner: r.banner, frameHighlight: r.highlight, bannerHighlight: r.highlight,
+      plaque: r.highlight, frameShadow: r.fold, bannerFold: r.bannerFold };
   }
   for (const [alias, target] of Object.entries(cardFramesRaw.rarityAliases ?? {})) {
     if (!frameRarities[target]) throw new Error(`card-frames.json rarity alias '${alias}' -> unknown '${target}'`);

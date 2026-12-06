@@ -1,5 +1,5 @@
 {
-  "$comment": "Card frame palette SSOT. Bodies tint cp1 outer/body/bevel/shade and the fallback art well; rarities tint frame/banner/plaque trims. Card type stays geometric; cost cores stay in energy-cores.json.",
+  "$comment": "Card frame palette SSOT. Bodies tint cp1 outer/body/bevel/shade and the fallback art well; rarities tint frame/plaque trims with bright metal, while banner/bannerFold use a darker tone of the same hue so the white title stays ≥4.5:1 (build-enforced). Card type stays geometric; cost cores stay in energy-cores.json.",
   "classBodies": { "colorless": "colorless", "status": "status", "curse": "curse" },
   "fallbackBody": "colorless",
   "fallbackRarity": "common",
@@ -16,11 +16,11 @@
     "curse": { "outer": "#0D0910", "body": "#1E1421", "bevel": "#3B2642", "shade": "#150F18" }
   },
   "rarities": {
-    "basic": { "main": "#9AA2AD", "highlight": "#CBD2DB", "fold": "#5E6670" },
-    "common": { "main": "#C8CFD8", "highlight": "#EEF3F8", "fold": "#7A8491" },
-    "uncommon": { "main": "#4CC9F0", "highlight": "#B8F2FF", "fold": "#1B75A6" },
-    "rare": { "main": "#F7C948", "highlight": "#FFF3B8", "fold": "#9C6B0E" },
-    "curse": { "main": "#6E6478", "highlight": "#A398AE", "fold": "#3B3344" }
+    "basic": { "main": "#9AA2AD", "highlight": "#CBD2DB", "fold": "#5E6670", "banner": "#4E5661", "bannerFold": "#30363E" },
+    "common": { "main": "#C8CFD8", "highlight": "#EEF3F8", "fold": "#7A8491", "banner": "#5D6773", "bannerFold": "#3A424C" },
+    "uncommon": { "main": "#4CC9F0", "highlight": "#B8F2FF", "fold": "#1B75A6", "banner": "#1B6FA0", "bannerFold": "#0F4466" },
+    "rare": { "main": "#F7C948", "highlight": "#FFF3B8", "fold": "#9C6B0E", "banner": "#94660C", "bannerFold": "#5E3F07" },
+    "curse": { "main": "#6E6478", "highlight": "#A398AE", "fold": "#3B3344", "banner": "#5A5064", "bannerFold": "#3B3344" }
   },
   "rarityAliases": { "special": "basic", "starter": "basic" }
 }

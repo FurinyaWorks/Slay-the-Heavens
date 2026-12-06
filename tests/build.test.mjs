@@ -274,6 +274,13 @@ test('7-element card frame SSOT compiles into theme.cardFrame and the shared pai
     const l = lightness(ssot.bodies[el].body);
     assert.ok(l >= 0.157 - 1e-3 && l <= 0.198 + 1e-3, `${el} body lightness ${l}`);
   }
+  // Banners carry the white card title: every rarity banner must keep WCAG >= 4.5:1 against white.
+  const luminance = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const [key, r] of Object.entries(ssot.rarities)) {
+    assert.ok(1.05 / (luminance(r.banner) + 0.05) >= 4.5, `${key} banner ${r.banner} too light for white title`);
+  }
   const srcLua = resolve(ROOT, 'src/lua').replaceAll('\\', '/');
   const verifyLua = (contentDir, expectIneffa) => {
     const L = lauxlib.luaL_newstate();
@@ -303,18 +310,18 @@ test('7-element card frame SSOT compiles into theme.cardFrame and the shared pai
       end
       local geo = paint({ class = "ironclad", rarity = "rare", type = "attack" }, "geo_traveler")
       assert(geo.outer == "#241A10" and geo.body == "#3F3020" and geo.bevel == "#634D34" and geo.shade == "#221B14")
-      assert(geo.banner == "#F7C948" and geo.frame == "#F7C948" and geo.bannerHighlight == "#FFF3B8" and geo.bannerFold == "#9C6B0E")
+      assert(geo.banner == "#94660C" and geo.frame == "#F7C948" and geo.bannerHighlight == "#FFF3B8" and geo.bannerFold == "#5E3F07")
       local hydro = paint({ class = "ironclad", element = "hydro", rarity = "uncommon", type = "skill" }, "geo_traveler")
       assert(hydro.body == "#172B4D" and hydro.frame == "#4CC9F0" and hydro.frameShadow == "#1B75A6")
       local cryo = paint({ class = "ironclad", element = "cryo", rarity = "common", type = "power" }, "geo_traveler")
-      assert(cryo.body == "#334550" and cryo.banner == "#C8CFD8" and cryo.frameShadow == "#6E4E1B", "power rim keeps backdrop glow ring")
+      assert(cryo.body == "#334550" and cryo.banner == "#5D6773" and cryo.frame == "#C8CFD8" and cryo.frameShadow == "#6E4E1B", "power rim keeps backdrop glow ring")
       local colorless = paint({ class = "colorless", element = "pyro", rarity = "special", type = "skill" }, "geo_traveler")
-      assert(colorless.body == "#47433B" and colorless.banner == "#9AA2AD", "colorless body + special->basic trim")
+      assert(colorless.body == "#47433B" and colorless.banner == "#4E5661", "colorless body + special->basic trim")
       assert(paint({ class = "status", rarity = "common" }, "geo_traveler").body == "#282D33")
       local curse = paint({ class = "curse", rarity = "curse" }, "geo_traveler")
-      assert(curse.body == "#1E1421" and curse.banner == "#6E6478")
+      assert(curse.body == "#1E1421" and curse.banner == "#5A5064")
       local fallback = paint({ class = "mystery", rarity = "mythic" }, "geo_traveler")
-      assert(fallback.body == "#3F3020" and fallback.banner == "#C8CFD8", "unknown class/rarity falls back safely")
+      assert(fallback.body == "#3F3020" and fallback.banner == "#5D6773", "unknown class/rarity falls back safely")
       if ${expectIneffa ? 'true' : 'false'} then
         assert(paint({ class = "defect", rarity = "basic" }, "ineffa").body == "#312045", "Ineffa cards adopt the electro body")
       end
