@@ -5,9 +5,15 @@ Flight.__index = Flight
 local LANES, SEGMENTS = 2, 6
 local destinations = {
     card_discarded = { x = 600, y = -24, pile = "discardPile" },
-    card_exhausted = { x = 600, y = 92, pile = "exhaustPile" },
     card_returned_to_draw = { x = -598, y = -24, pile = "drawPile" },
     power_played = { x = -320, y = 76, pile = "heroAnchor/heroPowers" },
+}
+local ASH_DURATION, ASH_DISINTEGRATE = 0.54, 0.18
+local ashPuffs = {
+    { -34, 44, -19, 39, 101, 108, 0.0 },
+    { 29, 25, 25, 47, 96, 112, 0.1 },
+    { -30, -40, -13, 33, 105, 104, 0.17 },
+    { 31, -43, 28, 32, 93, 111, 0.23 },
 }
 
 function Flight.new(rm, projector)
@@ -75,6 +81,11 @@ function Flight:finish(lane, receive)
         self.rm:retireGroup(f.group)
         self.lanes[lane] = nil
     end
+end
+
+function Flight:raise(f)
+    self.p.nativeApi.setAsLastSibling(f.face)
+    if f.ash then self.p.nativeApi.setAsLastSibling(f.ash) end
 end
 
 -- Quality changes replace card controls, not their UIDs or their deal clock.
@@ -159,13 +170,6 @@ function Flight:mountFlightEffects(f, tier)
             end
         end
     end
-    if f.kind == "card_exhausted" then
-        f.char = part("_char", face, "ArtPrimitiveRect")
-        f.ember = part("_ember", face, "ArtPrimitiveRect")
-        self.p:setImageColor(f.char, 0.10, 0.07, 0.06, 0.92)
-        self.p:setImage(f.ember, 106056)
-        self.p:setImageColor(f.ember, 1, 0.46, 0.08, 0.98)
-    end
     for i = 1, tier == "A" and SEGMENTS or 3 do
         local dot = part("_trail" .. i, handLayer, "ArtPrimitiveRect")
         if dot then
@@ -176,16 +180,64 @@ function Flight:mountFlightEffects(f, tier)
     end
 end
 
+function Flight:startAsh(f)
+    local x, y = position(f, f.elapsed / f.duration)
+    local group, p = f.group, self.p
+    f.ash = self.rm:mount({ id = group .. "_ash", group = group, scope = "battle", pageId = "PageBattle",
+        templateId = "VfxCardAsh", parent = f.host })
+    f.elapsed = 0
+    if not f.ash then return end
+    f.ashPuffs, f.ashGrit = {}, {}
+    for i = 1, #ashPuffs do f.ashPuffs[i] = p:child(f.ash, "puff" .. i) end
+    for i = 1, 3 do f.ashGrit[i] = p:child(f.ash, "grit" .. i) end
+    local scale = f.lastScale or f.homeScale
+    p:setPos(f.ash, x, y)
+    p:setScale(f.ash, scale, scale, 1)
+    p:setRotZ(f.ash, f.lastRot or f.rot)
+end
+
+local function sampleAsh(f, p)
+    if f.elapsed >= ASH_DISINTEGRATE and not f.faceGone then
+        p:setVisible(f.face, false)
+        f.faceGone = true
+    end
+    if not f.ash then return end
+    local fade = math.min(1, 1 - (f.elapsed - ASH_DISINTEGRATE) / (ASH_DURATION - ASH_DISINTEGRATE))
+    local drift = (1 - fade)^0.8
+    for i, puff in ipairs(f.ashPuffs) do
+        local form = ashPuffs[i]
+        local rise = math.min(1, math.max(0, (f.elapsed / ASH_DISINTEGRATE - form[7]) / 0.7))
+        local spread = 0.38 + 0.62 * rise + 0.34 * drift
+        local charcoal = 0.13 + 0.05 * drift + 0.014 * (i % 2)
+        p:setVisible(puff, rise > 0)
+        p:setPos(puff, form[1] + form[3] * drift, form[2] + form[4] * drift)
+        p:setSize(puff, form[5] * spread, form[6] * spread)
+        p:setImageColor(puff, charcoal, charcoal, charcoal + 0.025, rise * fade^0.67)
+    end
+    local out = math.min(1, math.max(0, (f.elapsed - 0.095) / (ASH_DURATION - 0.095)))
+    for i, grain in ipairs(f.ashGrit) do
+        local side = i == 2 and 1 or -1
+        p:setVisible(grain, out > 0)
+        p:setPos(grain, side * (24 + (34 + 16 * i) * out), 50 - i * 34 + 122 * out - 138 * out^2)
+        p:setRotZ(grain, side * (25 + (125 + 18 * i) * out))
+        p:setImageColor(grain, 0.095, 0.085, 0.11, fade)
+    end
+end
+
 -- A played card can leave the hand before its suspended effect is resolved.
 -- Its original face stays in the same lane until its own UID receives a route.
 function Flight:resolveHeld(departures, tier)
     for _, f in pairs(self.lanes) do
-        local event = not f.dest and departures and departures[f.uid]
+        local event = not f.kind and departures and departures[f.uid]
         if event then
             f.kind = event.kind
-            f.dest = self:destination(event.kind, f.host)
-            self:mountFlightEffects(f, tier)
-            self.p.nativeApi.setAsLastSibling(f.face)
+            if event.kind == "card_exhausted" then
+                self:startAsh(f)
+            else
+                f.dest = self:destination(event.kind, f.host)
+                if f.dest then self:mountFlightEffects(f, tier) end
+            end
+            self:raise(f)
         end
     end
 end
@@ -215,8 +267,12 @@ function Flight:start(entry, event, handLayer, capacity, tier)
         elapsed = 0, duration = event.played and 1.02 or 0.48,
         rise = event.played and 0.17 or 0.1, release = event.played and 0.41 or 0.13, trail = {}, back = {} }
     self.lanes[lane] = f
-    if dest then self:mountFlightEffects(f, tier) end
-    self.p.nativeApi.setAsLastSibling(face)
+    if f.kind == "card_exhausted" then
+        self:startAsh(f)
+    elseif dest then
+        self:mountFlightEffects(f, tier)
+    end
+    self:raise(f)
     return true
 end
 
@@ -271,7 +327,7 @@ end
 function Flight:active()
     if #self.waitingDraws > 0 or next(self.draws) or next(self.pulses) then return true end
     for _, f in pairs(self.lanes) do
-        if f.dest or f.elapsed < f.rise * f.duration then return true end
+        if f.kind == "card_exhausted" or f.dest or f.elapsed < f.rise * f.duration then return true end
     end
     return false
 end
@@ -290,6 +346,14 @@ function Flight:step(dt)
     end
     for lane, f in pairs(self.lanes) do
         f.elapsed = f.elapsed + dt
+        if f.kind == "card_exhausted" then
+            if f.elapsed >= ASH_DURATION then
+                self:finish(lane, false)
+            else
+                sampleAsh(f, p)
+            end
+            goto nextFlight
+        end
         if not f.dest then f.elapsed = math.min(f.elapsed, f.rise * f.duration) end
         local t = math.min(1, f.elapsed / f.duration)
         if t >= 1 then
@@ -313,15 +377,6 @@ function Flight:step(dt)
             p:setPos(f.face, x, y)
             p:setScale(f.face, scale * math.max(0.02, flip), scale, 1)
             p:setRotZ(f.face, rot)
-            if f.char then
-                local burn = math.min(1, trip * 1.65)
-                p:setVisible(f.char, burn > 0)
-                p:setSize(f.char, 156, math.max(1, 216 * burn))
-                p:setPos(f.char, 0, -108 + 108 * burn)
-                p:setVisible(f.ember, burn > 0 and burn < 1)
-                p:setSize(f.ember, 163, 14 + 5 * math.sin(t * 40))
-                p:setPos(f.ember, 0, -108 + 216 * burn)
-            end
             if #f.back > 0 and turn >= 0.5 and not f.flipped then
                 f.flipped = true
                 for _, part in ipairs(f.face:GetChildren()) do p:setVisible(part, false) end
@@ -341,6 +396,7 @@ function Flight:step(dt)
                 prevX, prevY = tailX, tailY
             end
         end
+        ::nextFlight::
     end
     return true
 end

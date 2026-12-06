@@ -171,7 +171,8 @@ local rm = Entry.getResourceMgr()
 local bootRow = host:mark("cold_boot_title")
 
 check("title_static_S_10", host.S == 10, "S=" .. tostring(host.S))
-check("title_templates_T", host.T == (EXPECT_INEFFA and 1009 or 1002), "T=" .. tostring(host.T))
+-- Eight additional definitions comprise the card ash root, four puffs and three pieces of grit.
+check("title_templates_T", host.T == (EXPECT_INEFFA and 1017 or 1010), "T=" .. tostring(host.T))
 check("title_D_eq_S_plus_T", host.D == host.S + host.T, "D=" .. tostring(host.D))
 check("title_bg_mounted_1039", rm:getSlot("TitleBackground") and rm:getSlot("TitleBackground").primitiveCount == 1039, "TitleBackground prims")
 check("title_logo_mounted_657", rm:getSlot("TitleLogo") and rm:getSlot("TitleLogo").primitiveCount == 657, "TitleLogo prims")
@@ -1297,12 +1298,20 @@ do
         end
         local burned, returned = assert(lane(warcry.uid)), assert(lane(selected.uid))
         assert(burned.face == warFace and resources:get(burned.group .. "_art") == warArt)
-        assert(burned.dest.pile == "exhaustPile" and burned.char and burned.ember)
+        assert(burned.kind == "card_exhausted" and burned.ash and not burned.dest and #burned.trail == 0)
         assert(returned.face == topFace and resources:get(returned.group .. "_art") == topArt)
         assert(returned.dest.pile == "drawPile")
         assert(battle.exhaust[#battle.exhaust].uid == warcry.uid and battle.draw[#battle.draw].uid == selected.uid)
+        local originX, originY = warFace.anchoredPositionX, warFace.anchoredPositionY
+        assert(burned.ash.anchoredPositionX == originX and burned.ash.anchoredPositionY == originY)
+        Entry.update(0.1)
+        assert(warFace.visible and burned.ashPuffs[1].visible)
+        Entry.update(0.13)
+        assert(not warFace.visible and burned.ashPuffs[1].visible)
+        assert(warFace.anchoredPositionX == originX and warFace.anchoredPositionY == originY)
         for _ = 1, 30 do Entry.update(0.05) end
         assert(not next(resources.cardFlight.lanes))
+        assert(resources:owned(burned.group) == 0 and resources:owned(returned.group) == 0)
         check(automatic and "warcry_auto_uid_routes" or "warcry_pointer_uid_routes", Entry.destroy())
     end
     checkWarcry(false)
@@ -1381,6 +1390,30 @@ do
         endingLiveAfterDestroy = choiceHost.live,
         maxDirectChildren = choiceHost.maxDirectChildrenSeen,
     }
+end
+
+do
+    local Session = require("app.session")
+    local probeHost = MockHost.new()
+    local controller, state = Entry.start({ env = probeHost.env, seed = "1" })
+    assert(controller:dispatch("startRun", {}))
+    assert(controller:dispatch("startBattle", { encounterId = "elite_sentries" }))
+    local battle, view, resources = state.battle, controller.viewBattle, controller.resourceMgr
+    assert(view.motion.poses.player == nil, "battle entry must leave the player art static")
+    local first, second = battle:createCard("dazed"), battle:createCard("dazed")
+    battle.hand, battle.draw, battle.discard = { first, second }, {}, {}
+    state:markDirty(Session.DIRTY.HAND)
+    controller:sync()
+    assert(controller:dispatch("endTurn", {}))
+    local byUid = {}
+    for _, flight in pairs(resources.cardFlight.lanes) do byUid[flight.uid] = flight end
+    assert(byUid[first.uid].kind == "card_exhausted" and byUid[second.uid].kind == "card_exhausted")
+    assert(byUid[first.uid].ash ~= byUid[second.uid].ash and byUid[first.uid].face ~= byUid[second.uid].face)
+    assert(not byUid[first.uid].dest and not byUid[second.uid].dest)
+    assert(controller:dispatch("openDeck", {}))
+    assert(resources:owned("card_flight_1") == 0 and resources:owned("card_flight_2") == 0)
+    assert(not next(resources.cardFlight.lanes))
+    check("concurrent_exhaust_cleans_up_on_overlay", Entry.destroy())
 end
 
 metrics.assertions = {

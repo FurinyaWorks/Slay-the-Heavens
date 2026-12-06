@@ -960,6 +960,11 @@ function buildVfxTemplates(impactAnimationId, theme) {
     box('VfxEnemyAttack', 0, 0, 128, 128, ['trail', 'edge', 'core'].map(name =>
       img(name, 0, 0, 1, 1, 100001, '#FFFFFF', { raycastTarget: false })
     ), { raycastTarget: false }),
+    box('VfxCardAsh', 0, 0, 160, 220, [
+      // The native cluster sprite already used by the forest scene supplies the soft silhouette.
+      ...[1, 2, 3, 4].map(i => img('puff' + i, 0, 0, 1, 1, 105210, '#232328', { visible: false, raycastTarget: false })),
+      ...[1, 2, 3].map(i => img('grit' + i, 0, 0, 4 + i * 2, 3 + i, 100003, '#19171D', { visible: false, raycastTarget: false })),
+    ], { raycastTarget: false }),
     box('VfxHeavy', 0, 0, 140, 96, [
       img('shock', 0, -31, 126, 28, 100006, '#E5BB73', { raycastTarget: false }),
       ...[-1, 0, 1].flatMap((n, i) => [

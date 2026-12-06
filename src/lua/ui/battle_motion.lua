@@ -137,7 +137,8 @@ function Motion:sampleHit(hit, dt)
     if t < 0 then return end
     if not hit.poseStarted and cue.sourceId and cue.sourceId ~= cue.targetId and not cue.orbMode and not cue.trigger then
         hit.poseStarted = true
-        local pose = hit.groundStrike and "overhead" or cue.enemyStyle and EnemyFx.pose(cue.enemyStyle) or (cue.kind == "heavy" and "heavy" or "attack")
+        local pose = cue.sourceId == "player" and "playerStrike" or cue.enemyStyle and EnemyFx.pose(cue.enemyStyle)
+            or (cue.kind == "heavy" and "heavy" or "attack")
         self:pose(cue.sourceId, pose, hit.duration, hit.at)
     end
     if not hit.contactOnly and (t >= hit.at or hit.groundStrike or cue.enemyStyle or cue.kind == "bite" or cue.kind == "crescent" or Material.contact[cue.kind]) and not hit.started then
@@ -243,7 +244,7 @@ function Motion:sampleHit(hit, dt)
     elseif cue.kind == "crescent" or cue.kind == "slash" then
         Slash.sample(self, hit, self.actors[cue.sourceId] or actor)
     elseif hit.groundStrike then
-        Heavy.sample(hit, p, self.actors[cue.sourceId] or actor)
+        Heavy.sample(hit, p)
     elseif cue.kind == "heavy" then
         p:setScale(hit.effect, 0.86 + 0.45 * tail, 0.62 + 0.58 * sin(pi * tail))
     elseif cue.kind == "sweep" then
@@ -332,13 +333,20 @@ function Motion:tick(dt)
         local x, y, angle, sx, sy = 0, 0, 0, 1, 1
         if pose.kind == "arrive" then
             x, y = 24 * (1 - t)^2, 8 * (1 - t)^2
-        elseif pose.kind == "overhead" then
-            x,y,angle,sx,sy = Heavy.swing(pose.time,pose.contact,pose.duration)
+        elseif pose.kind == "playerStrike" then
+            local lead = clamp(pose.time / max(0.05, pose.contact))
+            local rebound = 1 - clamp((pose.time - pose.contact) / max(0.05, pose.duration - pose.contact))
+            x = 18 * lead^2 * rebound^2
+            sx, sy = 1 + 0.025 * lead * rebound, 1 - 0.02 * lead * rebound
         elseif pose.kind == "stagger" then
             x,y,angle,sx,sy = Heavy.stagger(pose.time,actor.boss)
         elseif pose.kind == "hurt" then
             local kick = sin(pi * t) * (1 - t)
-            x, angle = -side * 23 * kick, side * 11 * kick
+            if uid == "player" then
+                x, sx, sy = -22 * kick, 1 + 0.045 * kick, 1 - 0.04 * kick
+            else
+                x, angle = 23 * kick, -11 * kick
+            end
         elseif pose.kind == "death" then
             local fall = clamp((pose.time - pose.contact) / (actor.boss and 0.60 or 0.23))
             local eased = 1 - (1 - fall)^2
@@ -364,8 +372,6 @@ function Motion:tick(dt)
             local u = clamp(pose.time / pose.contact)
             local back = 1 - clamp((pose.time - pose.contact) / (pose.duration - pose.contact))
             x, y, angle = side * 65 * u * back, 39 * sin(pi * u) * back, -side * 19 * u * back
-        elseif pose.kind == "breath" then
-            y, sy = 1.8 * sin(pi * t)^2, 1 + 0.016 * sin(pi * t)^2
         else
             local forward = pose.kind == "heavy" and 46 or 32
             local lead = clamp(pose.time / max(0.001, pose.contact))

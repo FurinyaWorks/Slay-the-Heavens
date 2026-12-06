@@ -293,7 +293,6 @@ function ViewBattle:mountBattlePage(vm)
         if page then self:_showHeroHealth(page, hold.hero, hold.hero.hp) end
     end
     self.motion:actor("player", "BattleHeroPortrait", -276, -35)
-    if vm.qualityTier ~= "C" then self.motion:pose("player", "breath", 0.46, 0) end
     self._handSlots = {}
     self._enemySlotIds = {}
     self._enemySeats, self._departingEnemyArt, self._vacatedPositions = {}, {}, {}
@@ -569,7 +568,7 @@ function ViewBattle:restoreOrder()
         local face = self.resourceMgr:get(e.id)
         if face then self.projector.nativeApi.setAsLastSibling(face) end
     end
-    for _, lane in pairs(self.flight.lanes) do self.projector.nativeApi.setAsLastSibling(lane.face) end
+    for _, lane in pairs(self.flight.lanes) do self.flight:raise(lane) end
 end
 
 function ViewBattle:_buildCardSpecs(handLayer, vm)
