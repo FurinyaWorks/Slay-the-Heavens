@@ -45,7 +45,15 @@
       "blue": "electro"
     }
   },
-  "order": ["pyro", "geo", "electro", "dendro", "hydro", "cryo", "anemo"],
+  "order": [
+    "pyro",
+    "geo",
+    "electro",
+    "dendro",
+    "hydro",
+    "cryo",
+    "anemo"
+  ],
   "elements": {
     "pyro": {
       "id": "pyro",
@@ -53,36 +61,215 @@
       "assetPath": "art/ui/energy-cores/energy_pyro.png",
       "shape": "circle",
       "digitOffsetYRatio": 0.0,
+      "hudDigitOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "cardDigitOffset": {
+        "x": 0,
+        "y": 0
+      },
       "trailPrimary": "#FF6B35",
       "trailGlow": "#E6392E",
       "palette": {
-        "aura": "#F0501E",
-        "rimTop": "#F28E4C",
-        "rimMid": "#C84E24",
-        "rimBot": "#7E2812",
-        "coreTop": "#FF7E24",
-        "coreMid": "#D92C10",
-        "coreBot": "#99180B",
-        "innerCore": "#8F170C",
-        "accentA": "#FFE27A",
-        "accentB": "#FF9D2E",
+        "aura": "#D94414",
+        "rimTop": "#E85A1B",
+        "rimMid": "#8F1F0F",
+        "rimBot": "#6E180F",
+        "coreTop": "#F26A1B",
+        "coreMid": "#CC3B14",
+        "coreBot": "#8C1E0E",
+        "innerCore": "#B83214",
+        "accentA": "#FF9E2C",
+        "accentB": "#FFB94E",
         "text": "#FFFFFF",
-        "textOutline": "#1A0906"
+        "textOutline": "#1A0704"
       },
       "depleted": {
-        "aura": "#89726B",
-        "rimTop": "#8A7C72",
-        "rimMid": "#72615B",
-        "rimBot": "#483C38",
-        "coreTop": "#917F72",
-        "coreMid": "#7C635F",
-        "coreBot": "#574543",
-        "innerCore": "#52403F",
-        "accentA": "#918D7E",
-        "accentB": "#918374",
+        "aura": "#7C6660",
+        "rimTop": "#847067",
+        "rimMid": "#52423F",
+        "rimBot": "#3F3231",
+        "coreTop": "#8A776B",
+        "coreMid": "#74605A",
+        "coreBot": "#50403E",
+        "innerCore": "#695652",
+        "accentA": "#918473",
+        "accentB": "#918778",
         "text": "#FFFFFF",
-        "textOutline": "#140D0B"
-      }
+        "textOutline": "#16100F"
+      },
+      "hudLayers": [
+        {
+          "slot": "aura",
+          "sprite": 106057,
+          "x": 0,
+          "y": 0,
+          "w": 122,
+          "h": 122,
+          "rot": 0,
+          "color": "aura",
+          "alpha": 0.3,
+          "depletedAlpha": 0.12
+        },
+        {
+          "slot": "rimA",
+          "sprite": 100002,
+          "x": 0,
+          "y": 0,
+          "w": 94,
+          "h": 94,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimB",
+          "sprite": 100002,
+          "x": -0.8,
+          "y": 0.8,
+          "w": 86,
+          "h": 86,
+          "rot": 0,
+          "color": "coreBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimC",
+          "sprite": 100002,
+          "x": -2.6,
+          "y": 2.8,
+          "w": 81,
+          "h": 81,
+          "rot": 0,
+          "color": "rimTop",
+          "alpha": 1
+        },
+        {
+          "slot": "rimD",
+          "sprite": 100002,
+          "x": 2.2,
+          "y": -2.4,
+          "w": 79,
+          "h": 79,
+          "rot": 0,
+          "color": "coreBot",
+          "alpha": 0.82
+        },
+        {
+          "slot": "coreA",
+          "sprite": 100002,
+          "x": -0.8,
+          "y": 0.8,
+          "w": 76,
+          "h": 76,
+          "rot": 0,
+          "color": "coreMid",
+          "alpha": 1
+        },
+        {
+          "slot": "coreB",
+          "sprite": 100003,
+          "x": -12.5,
+          "y": 20.0,
+          "w": 34,
+          "h": 26,
+          "rot": 26,
+          "color": "coreTop",
+          "alpha": 0.9
+        },
+        {
+          "slot": "coreC",
+          "sprite": 100003,
+          "x": 13.5,
+          "y": 16.0,
+          "w": 24,
+          "h": 21,
+          "rot": -24,
+          "color": "coreTop",
+          "alpha": 0.65
+        },
+        {
+          "slot": "innerCore",
+          "sprite": 100002,
+          "x": 0,
+          "y": -1,
+          "w": 55.5,
+          "h": 55.5,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 0.94
+        },
+        {
+          "slot": "accentA",
+          "sprite": 100002,
+          "x": -16.5,
+          "y": 21.0,
+          "w": 23,
+          "h": 10.5,
+          "rot": 38,
+          "color": "accentA",
+          "alpha": 0.9,
+          "depletedAlpha": 0.42
+        }
+      ],
+      "cardLayers": [
+        {
+          "slot": "cp1_costRimA_0",
+          "sprite": 100002,
+          "x": 0,
+          "y": 0,
+          "w": 35.5,
+          "h": 35.5,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimB_0",
+          "sprite": 100002,
+          "x": -0.9,
+          "y": 1.0,
+          "w": 30.5,
+          "h": 30.5,
+          "rot": 0,
+          "color": "rimTop",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimC_0",
+          "sprite": 100002,
+          "x": 0.7,
+          "y": -0.8,
+          "w": 29.2,
+          "h": 29.2,
+          "rot": 0,
+          "color": "coreMid",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimD_0",
+          "sprite": 100002,
+          "x": -5.2,
+          "y": 6.2,
+          "w": 12.0,
+          "h": 6.5,
+          "rot": 38,
+          "color": "accentA",
+          "alpha": 0.88
+        },
+        {
+          "slot": "cp1_costCore_0",
+          "sprite": 100002,
+          "x": 0.2,
+          "y": -0.4,
+          "w": 23.8,
+          "h": 23.8,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 1
+        }
+      ]
     },
     "geo": {
       "id": "geo",
@@ -90,73 +277,420 @@
       "assetPath": "art/ui/energy-cores/energy_geo.png",
       "shape": "hex_pointed",
       "digitOffsetYRatio": 0.0,
+      "hudDigitOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "cardDigitOffset": {
+        "x": 0,
+        "y": 0
+      },
       "trailPrimary": "#FFD65A",
       "trailGlow": "#D98412",
       "palette": {
-        "aura": "#F0A428",
-        "rimTop": "#F5C85E",
-        "rimMid": "#CA8220",
-        "rimBot": "#8C4C10",
-        "coreTop": "#FFD44F",
-        "coreMid": "#DA8010",
-        "coreBot": "#A65008",
-        "innerCore": "#BF660A",
-        "accentA": "#FFF2A8",
+        "aura": "#E89B22",
+        "rimTop": "#E5AF44",
+        "rimMid": "#A66318",
+        "rimBot": "#5E3209",
+        "coreTop": "#FFD04A",
+        "coreMid": "#CE7914",
+        "coreBot": "#804009",
+        "innerCore": "#A36819",
+        "accentA": "#FFF0A0",
         "accentB": "#FFB830",
         "text": "#FFFFFF",
-        "textOutline": "#140D05"
+        "textOutline": "#140C04"
       },
       "depleted": {
-        "aura": "#897E6C",
-        "rimTop": "#8C8576",
-        "rimMid": "#73695B",
-        "rimBot": "#50473E",
+        "aura": "#847968",
+        "rimTop": "#837B6C",
+        "rimMid": "#5F554A",
+        "rimBot": "#362F29",
         "coreTop": "#918B78",
-        "coreMid": "#7C6F5F",
-        "coreBot": "#5F5248",
-        "innerCore": "#6D6053",
-        "accentA": "#918F85",
+        "coreMid": "#75695B",
+        "coreBot": "#494038",
+        "innerCore": "#5D5549",
+        "accentA": "#918F84",
         "accentB": "#918774",
         "text": "#FFFFFF",
-        "textOutline": "#140E08"
-      }
+        "textOutline": "#14110E"
+      },
+      "hudLayers": [
+        {
+          "slot": "aura",
+          "sprite": 106057,
+          "x": 0,
+          "y": 0,
+          "w": 124,
+          "h": 124,
+          "rot": 0,
+          "color": "aura",
+          "alpha": 0.3,
+          "depletedAlpha": 0.12
+        },
+        {
+          "slot": "rimA",
+          "sprite": 100001,
+          "x": 0,
+          "y": 0,
+          "w": 83.2,
+          "h": 48.6,
+          "rot": 0,
+          "color": "rimMid",
+          "alpha": 1
+        },
+        {
+          "slot": "rimB",
+          "sprite": 100003,
+          "x": 0,
+          "y": 36.0,
+          "w": 83.2,
+          "h": 24.0,
+          "rot": 0,
+          "color": "rimTop",
+          "alpha": 1
+        },
+        {
+          "slot": "rimC",
+          "sprite": 100003,
+          "x": 0,
+          "y": -36.0,
+          "w": 83.2,
+          "h": 24.0,
+          "rot": 180,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "coreA",
+          "sprite": 100001,
+          "x": 0,
+          "y": 0,
+          "w": 73.0,
+          "h": 42.8,
+          "rot": 0,
+          "color": "coreMid",
+          "alpha": 1
+        },
+        {
+          "slot": "coreB",
+          "sprite": 100003,
+          "x": 0,
+          "y": 31.6,
+          "w": 73.0,
+          "h": 21.1,
+          "rot": 0,
+          "color": "coreTop",
+          "alpha": 1
+        },
+        {
+          "slot": "coreC",
+          "sprite": 100003,
+          "x": 0,
+          "y": -31.6,
+          "w": 73.0,
+          "h": 21.1,
+          "rot": 180,
+          "color": "coreBot",
+          "alpha": 1
+        },
+        {
+          "slot": "innerCore",
+          "sprite": 100002,
+          "x": 0,
+          "y": -1.0,
+          "w": 54.0,
+          "h": 54.0,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 0.86
+        },
+        {
+          "slot": "accentA",
+          "sprite": 100003,
+          "x": -16.0,
+          "y": 22.0,
+          "w": 28.0,
+          "h": 9.0,
+          "rot": 30,
+          "color": "accentA",
+          "alpha": 0.78,
+          "depletedAlpha": 0.36
+        }
+      ],
+      "cardLayers": [
+        {
+          "slot": "cp1_costRimA_0",
+          "sprite": 100001,
+          "x": 0,
+          "y": 0,
+          "w": 31.2,
+          "h": 18.4,
+          "rot": 0,
+          "color": "rimMid",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimB_0",
+          "sprite": 100003,
+          "x": 0,
+          "y": 13.5,
+          "w": 31.2,
+          "h": 9.0,
+          "rot": 0,
+          "color": "rimTop",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimC_0",
+          "sprite": 100003,
+          "x": 0,
+          "y": -13.5,
+          "w": 31.2,
+          "h": 9.0,
+          "rot": 180,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimD_0",
+          "sprite": 100003,
+          "x": 0,
+          "y": 10.6,
+          "w": 26.2,
+          "h": 8.2,
+          "rot": 0,
+          "color": "coreTop",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costCore_0",
+          "sprite": 100002,
+          "x": 0,
+          "y": -1.0,
+          "w": 24.2,
+          "h": 24.2,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 1
+        }
+      ]
     },
     "electro": {
       "id": "electro",
       "label": "雷",
       "assetPath": "art/ui/energy-cores/energy_electro.png",
-      "shape": "chamfered_square",
+      "shape": "chamfered_octagon",
       "digitOffsetYRatio": 0.0,
+      "hudDigitOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "cardDigitOffset": {
+        "x": 0,
+        "y": 0
+      },
       "trailPrimary": "#CF74FF",
       "trailGlow": "#7C32E0",
       "palette": {
-        "aura": "#A842FF",
-        "rimTop": "#CDB8F6",
-        "rimMid": "#B59BE8",
-        "rimBot": "#8E70CC",
-        "coreTop": "#B838FF",
-        "coreMid": "#9820F0",
-        "coreBot": "#7A18D4",
-        "innerCore": "#3C0E7A",
-        "accentA": "#F6C4FF",
-        "accentB": "#DD74FF",
+        "aura": "#7840E6",
+        "rimTop": "#7C49D9",
+        "rimMid": "#2D1960",
+        "rimBot": "#1E103D",
+        "coreTop": "#8A54EB",
+        "coreMid": "#4B2590",
+        "coreBot": "#2B1859",
+        "innerCore": "#562BA3",
+        "accentA": "#E4CCFF",
+        "accentB": "#A87BFF",
         "text": "#FFFFFF",
-        "textOutline": "#120820"
+        "textOutline": "#100820"
       },
       "depleted": {
-        "aura": "#857691",
-        "rimTop": "#86838C",
-        "rimMid": "#7D7984",
-        "rimBot": "#6B6774",
-        "coreTop": "#877591",
-        "coreMid": "#7C6B89",
-        "coreBot": "#6C5E79",
-        "innerCore": "#3D3646",
-        "accentA": "#908991",
-        "accentB": "#8D7E91",
+        "aura": "#736B83",
+        "rimTop": "#6E677C",
+        "rimMid": "#2F2D37",
+        "rimBot": "#242129",
+        "coreTop": "#787086",
+        "coreMid": "#484352",
+        "coreBot": "#2C2933",
+        "innerCore": "#524C5D",
+        "accentA": "#8E8A91",
+        "accentB": "#857F91",
         "text": "#FFFFFF",
-        "textOutline": "#120B1C"
-      }
+        "textOutline": "#16131B"
+      },
+      "hudLayers": [
+        {
+          "slot": "aura",
+          "sprite": 106057,
+          "x": 0,
+          "y": 0,
+          "w": 122,
+          "h": 122,
+          "rot": 0,
+          "color": "aura",
+          "alpha": 0.28,
+          "depletedAlpha": 0.12
+        },
+        {
+          "slot": "rimA",
+          "sprite": 100001,
+          "x": 0,
+          "y": 0,
+          "w": 88.0,
+          "h": 52.0,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimB",
+          "sprite": 100001,
+          "x": 0,
+          "y": 0,
+          "w": 52.0,
+          "h": 88.0,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimC",
+          "sprite": 100001,
+          "x": 0,
+          "y": 0,
+          "w": 25.46,
+          "h": 98.99,
+          "rot": -45,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimD",
+          "sprite": 100001,
+          "x": 0,
+          "y": 0,
+          "w": 25.46,
+          "h": 98.99,
+          "rot": 45,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "coreA",
+          "sprite": 100001,
+          "x": -1.9,
+          "y": 1.9,
+          "w": 76.0,
+          "h": 45.0,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 1
+        },
+        {
+          "slot": "coreB",
+          "sprite": 100001,
+          "x": -1.9,
+          "y": 1.9,
+          "w": 45.0,
+          "h": 76.0,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 1
+        },
+        {
+          "slot": "coreC",
+          "sprite": 100001,
+          "x": -1.9,
+          "y": 1.9,
+          "w": 21.92,
+          "h": 85.56,
+          "rot": -45,
+          "color": "innerCore",
+          "alpha": 1
+        },
+        {
+          "slot": "innerCore",
+          "sprite": 100001,
+          "x": -1.9,
+          "y": 1.9,
+          "w": 21.92,
+          "h": 85.56,
+          "rot": 45,
+          "color": "innerCore",
+          "alpha": 1
+        },
+        {
+          "slot": "accentA",
+          "sprite": 100004,
+          "x": -22.2,
+          "y": 22.2,
+          "w": 34.0,
+          "h": 7.6,
+          "rot": 45,
+          "color": "accentA",
+          "alpha": 0.94,
+          "depletedAlpha": 0.42
+        }
+      ],
+      "cardLayers": [
+        {
+          "slot": "cp1_costRimA_0",
+          "sprite": 100001,
+          "x": 0,
+          "y": 0,
+          "w": 35.0,
+          "h": 20.0,
+          "rot": 0,
+          "color": "rimMid",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimB_0",
+          "sprite": 100001,
+          "x": 0,
+          "y": 0,
+          "w": 10.61,
+          "h": 38.89,
+          "rot": -45,
+          "color": "coreBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimC_0",
+          "sprite": 100001,
+          "x": 0,
+          "y": 0,
+          "w": 20.0,
+          "h": 35.0,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimD_0",
+          "sprite": 100001,
+          "x": 0,
+          "y": 0,
+          "w": 10.61,
+          "h": 38.89,
+          "rot": 45,
+          "color": "innerCore",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costCore_0",
+          "sprite": 100004,
+          "x": -10.8,
+          "y": 10.8,
+          "w": 14.8,
+          "h": 3.5,
+          "rot": 45,
+          "color": "accentA",
+          "alpha": 0.94
+        }
+      ]
     },
     "dendro": {
       "id": "dendro",
@@ -164,36 +698,215 @@
       "assetPath": "art/ui/energy-cores/energy_dendro.png",
       "shape": "rounded_triangle",
       "digitOffsetYRatio": 0.08,
+      "hudDigitOffset": {
+        "x": 0,
+        "y": -6.8
+      },
+      "cardDigitOffset": {
+        "x": 0,
+        "y": -2.3
+      },
       "trailPrimary": "#7CE64A",
       "trailGlow": "#2EA834",
       "palette": {
-        "aura": "#52D638",
-        "rimTop": "#D8E468",
-        "rimMid": "#9EBA3E",
-        "rimBot": "#688224",
-        "coreTop": "#8AF03C",
-        "coreMid": "#30A822",
-        "coreBot": "#1C7A18",
-        "innerCore": "#115A16",
-        "accentA": "#D2FF78",
-        "accentB": "#7CE832",
+        "aura": "#3EA834",
+        "rimTop": "#58B83A",
+        "rimMid": "#1D5E2B",
+        "rimBot": "#164A23",
+        "coreTop": "#68C93E",
+        "coreMid": "#277A32",
+        "coreBot": "#1B5B29",
+        "innerCore": "#2E8538",
+        "accentA": "#A8E64C",
+        "accentB": "#7CE043",
         "text": "#FFFFFF",
-        "textOutline": "#08180A"
+        "textOutline": "#08170A"
       },
       "depleted": {
-        "aura": "#677A63",
-        "rimTop": "#808270",
-        "rimMid": "#666A58",
-        "rimBot": "#464A3D",
-        "coreTop": "#7A896F",
-        "coreMid": "#4F604D",
-        "coreBot": "#384638",
-        "innerCore": "#29332A",
-        "accentA": "#8B917E",
-        "accentB": "#75846A",
+        "aura": "#51604F",
+        "rimTop": "#5B6957",
+        "rimMid": "#2C362E",
+        "rimBot": "#232A25",
+        "coreTop": "#65735F",
+        "coreMid": "#3A463B",
+        "coreBot": "#2B342D",
+        "innerCore": "#3F4C41",
+        "accentA": "#7A836D",
+        "accentB": "#718069",
         "text": "#FFFFFF",
-        "textOutline": "#0B140C"
-      }
+        "textOutline": "#0F1410"
+      },
+      "hudLayers": [
+        {
+          "slot": "aura",
+          "sprite": 106057,
+          "x": 0,
+          "y": -2,
+          "w": 120,
+          "h": 120,
+          "rot": 0,
+          "color": "aura",
+          "alpha": 0.28,
+          "depletedAlpha": 0.12
+        },
+        {
+          "slot": "rimA",
+          "sprite": 100002,
+          "x": 0,
+          "y": -22.0,
+          "w": 85.0,
+          "h": 42.0,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimB",
+          "sprite": 100002,
+          "x": 15.16,
+          "y": 4.25,
+          "w": 85.0,
+          "h": 42.0,
+          "rot": -60,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimC",
+          "sprite": 100002,
+          "x": -15.16,
+          "y": 4.25,
+          "w": 85.0,
+          "h": 42.0,
+          "rot": 60,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimD",
+          "sprite": 100002,
+          "x": 0,
+          "y": -19.0,
+          "w": 74.0,
+          "h": 34.0,
+          "rot": 0,
+          "color": "coreBot",
+          "alpha": 1
+        },
+        {
+          "slot": "coreA",
+          "sprite": 100002,
+          "x": 12.56,
+          "y": 2.75,
+          "w": 74.0,
+          "h": 34.0,
+          "rot": -60,
+          "color": "coreMid",
+          "alpha": 1
+        },
+        {
+          "slot": "coreB",
+          "sprite": 100002,
+          "x": -12.56,
+          "y": 2.75,
+          "w": 74.0,
+          "h": 34.0,
+          "rot": 60,
+          "color": "coreTop",
+          "alpha": 1
+        },
+        {
+          "slot": "coreC",
+          "sprite": 100003,
+          "x": 0,
+          "y": -2.0,
+          "w": 62.0,
+          "h": 54.0,
+          "rot": 0,
+          "color": "coreMid",
+          "alpha": 1
+        },
+        {
+          "slot": "innerCore",
+          "sprite": 100002,
+          "x": 0,
+          "y": -7.5,
+          "w": 53.0,
+          "h": 47.0,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 0.96
+        },
+        {
+          "slot": "accentA",
+          "sprite": 100002,
+          "x": -13.0,
+          "y": 12.0,
+          "w": 28.0,
+          "h": 9.0,
+          "rot": 60,
+          "color": "accentA",
+          "alpha": 0.9,
+          "depletedAlpha": 0.42
+        }
+      ],
+      "cardLayers": [
+        {
+          "slot": "cp1_costRimA_0",
+          "sprite": 100002,
+          "x": 0,
+          "y": -8.8,
+          "w": 34.5,
+          "h": 17.0,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimB_0",
+          "sprite": 100002,
+          "x": 6.06,
+          "y": 1.7,
+          "w": 34.5,
+          "h": 17.0,
+          "rot": -60,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimC_0",
+          "sprite": 100002,
+          "x": -6.06,
+          "y": 1.7,
+          "w": 34.5,
+          "h": 17.0,
+          "rot": 60,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimD_0",
+          "sprite": 100002,
+          "x": -4.7,
+          "y": 0.9,
+          "w": 28.0,
+          "h": 12.2,
+          "rot": 60,
+          "color": "coreTop",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costCore_0",
+          "sprite": 100002,
+          "x": 0.0,
+          "y": -3.3,
+          "w": 23.8,
+          "h": 21.0,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 1
+        }
+      ]
     },
     "hydro": {
       "id": "hydro",
@@ -201,110 +914,625 @@
       "assetPath": "art/ui/energy-cores/energy_hydro.png",
       "shape": "teardrop",
       "digitOffsetYRatio": 0.08,
+      "hudDigitOffset": {
+        "x": 0,
+        "y": -8.2
+      },
+      "cardDigitOffset": {
+        "x": 0,
+        "y": -3.2
+      },
       "trailPrimary": "#4DB8FF",
       "trailGlow": "#1A75E6",
       "palette": {
-        "aura": "#28A4FF",
-        "rimTop": "#C4E4FC",
-        "rimMid": "#8CBCE8",
-        "rimBot": "#5A8AC2",
-        "coreTop": "#48C8FF",
-        "coreMid": "#1682EE",
-        "coreBot": "#0D5EC8",
-        "innerCore": "#0A469E",
-        "accentA": "#B2F4FF",
-        "accentB": "#42C0FF",
+        "aura": "#1E74E0",
+        "rimTop": "#3B94EB",
+        "rimMid": "#144891",
+        "rimBot": "#103A75",
+        "coreTop": "#3896F0",
+        "coreMid": "#1D67C2",
+        "coreBot": "#12468C",
+        "innerCore": "#1B60B8",
+        "accentA": "#8AD8FF",
+        "accentB": "#52AEFF",
         "text": "#FFFFFF",
-        "textOutline": "#071022"
+        "textOutline": "#061022"
       },
       "depleted": {
-        "aura": "#738491",
-        "rimTop": "#888C90",
-        "rimMid": "#777E84",
-        "rimBot": "#60676F",
-        "coreTop": "#778A91",
-        "coreMid": "#697888",
-        "coreBot": "#576372",
-        "innerCore": "#454E5A",
-        "accentA": "#869091",
-        "accentB": "#768891",
+        "aura": "#647080",
+        "rimTop": "#6D7A86",
+        "rimMid": "#414853",
+        "rimBot": "#343A43",
+        "coreTop": "#6F7C89",
+        "coreMid": "#57626F",
+        "coreBot": "#3E4650",
+        "innerCore": "#535C69",
+        "accentA": "#818C91",
+        "accentB": "#798691",
         "text": "#FFFFFF",
-        "textOutline": "#0A101A"
-      }
+        "textOutline": "#13171D"
+      },
+      "hudLayers": [
+        {
+          "slot": "aura",
+          "sprite": 106057,
+          "x": 0,
+          "y": -2,
+          "w": 120,
+          "h": 122,
+          "rot": 0,
+          "color": "aura",
+          "alpha": 0.28,
+          "depletedAlpha": 0.12
+        },
+        {
+          "slot": "rimA",
+          "sprite": 100002,
+          "x": 0,
+          "y": -8.0,
+          "w": 76.0,
+          "h": 76.0,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimB",
+          "sprite": 100003,
+          "x": 0,
+          "y": 32.37,
+          "w": 54.0,
+          "h": 27.26,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimC",
+          "sprite": 100002,
+          "x": 0.8,
+          "y": -8.8,
+          "w": 66.4,
+          "h": 66.4,
+          "rot": 0,
+          "color": "coreBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimD",
+          "sprite": 100003,
+          "x": 0,
+          "y": 27.28,
+          "w": 47.2,
+          "h": 23.85,
+          "rot": 0,
+          "color": "coreMid",
+          "alpha": 1
+        },
+        {
+          "slot": "coreA",
+          "sprite": 100002,
+          "x": -1.8,
+          "y": -6.2,
+          "w": 62.0,
+          "h": 62.0,
+          "rot": 0,
+          "color": "coreTop",
+          "alpha": 0.92
+        },
+        {
+          "slot": "coreB",
+          "sprite": 100003,
+          "x": -0.8,
+          "y": 25.82,
+          "w": 43.0,
+          "h": 21.37,
+          "rot": 0,
+          "color": "coreTop",
+          "alpha": 0.86
+        },
+        {
+          "slot": "coreC",
+          "sprite": 100002,
+          "x": 2.5,
+          "y": -10.5,
+          "w": 58.0,
+          "h": 58.0,
+          "rot": 0,
+          "color": "coreBot",
+          "alpha": 0.65
+        },
+        {
+          "slot": "innerCore",
+          "sprite": 100002,
+          "x": 0,
+          "y": -8.2,
+          "w": 52.0,
+          "h": 52.0,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 0.95
+        },
+        {
+          "slot": "accentA",
+          "sprite": 100002,
+          "x": -14.5,
+          "y": 10.5,
+          "w": 22.0,
+          "h": 8.5,
+          "rot": 54,
+          "color": "accentA",
+          "alpha": 0.9,
+          "depletedAlpha": 0.42
+        }
+      ],
+      "cardLayers": [
+        {
+          "slot": "cp1_costRimA_0",
+          "sprite": 100002,
+          "x": 0,
+          "y": -3.0,
+          "w": 29.0,
+          "h": 29.0,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimB_0",
+          "sprite": 100003,
+          "x": 0,
+          "y": 12.45,
+          "w": 20.79,
+          "h": 10.69,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimC_0",
+          "sprite": 100003,
+          "x": -0.3,
+          "y": 9.93,
+          "w": 17.2,
+          "h": 8.55,
+          "rot": 0,
+          "color": "coreTop",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimD_0",
+          "sprite": 100002,
+          "x": -0.6,
+          "y": -2.5,
+          "w": 24.4,
+          "h": 24.4,
+          "rot": 0,
+          "color": "coreTop",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costCore_0",
+          "sprite": 100002,
+          "x": 0.4,
+          "y": -3.3,
+          "w": 21.8,
+          "h": 21.8,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 1
+        }
+      ]
     },
     "cryo": {
       "id": "cryo",
       "label": "冰",
       "assetPath": "art/ui/energy-cores/energy_cryo.png",
-      "shape": "diamond",
+      "shape": "acute_diamond",
       "digitOffsetYRatio": 0.0,
+      "hudDigitOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "cardDigitOffset": {
+        "x": 0,
+        "y": 0
+      },
       "trailPrimary": "#9CEBFF",
       "trailGlow": "#38B2E6",
       "palette": {
-        "aura": "#6AD8FF",
-        "rimTop": "#DCF6FF",
-        "rimMid": "#9EDAF5",
-        "rimBot": "#6CA8CE",
-        "coreTop": "#7CE6FF",
-        "coreMid": "#2CB4EE",
-        "coreBot": "#1A88CC",
-        "innerCore": "#1074B0",
-        "accentA": "#F0FCFF",
-        "accentB": "#8CE8FF",
+        "aura": "#48AEE0",
+        "rimTop": "#6EC2EA",
+        "rimMid": "#28658F",
+        "rimBot": "#153D5E",
+        "coreTop": "#76C8EE",
+        "coreMid": "#3785B8",
+        "coreBot": "#1B4E73",
+        "innerCore": "#2E74A3",
+        "accentA": "#D9F6FF",
+        "accentB": "#9CE5FA",
         "text": "#FFFFFF",
-        "textOutline": "#081620"
+        "textOutline": "#07141E"
       },
       "depleted": {
-        "aura": "#7C8C91",
-        "rimTop": "#8C9091",
-        "rimMid": "#7F888C",
-        "rimBot": "#677075",
-        "coreTop": "#7F8E91",
-        "coreMid": "#6C7F88",
-        "coreBot": "#5B6B74",
-        "innerCore": "#4E5C64",
-        "accentA": "#8F9191",
-        "accentB": "#818E91",
+        "aura": "#6A7980",
+        "rimTop": "#748085",
+        "rimMid": "#434C52",
+        "rimBot": "#2B3136",
+        "coreTop": "#778288",
+        "coreMid": "#566269",
+        "coreBot": "#353C42",
+        "innerCore": "#4C565D",
+        "accentA": "#8C9091",
+        "accentB": "#818C8E",
         "text": "#FFFFFF",
-        "textOutline": "#0B141A"
-      }
+        "textOutline": "#121619"
+      },
+      "hudLayers": [
+        {
+          "slot": "aura",
+          "sprite": 106057,
+          "x": 0,
+          "y": 0,
+          "w": 114,
+          "h": 126,
+          "rot": 0,
+          "color": "aura",
+          "alpha": 0.26,
+          "depletedAlpha": 0.11
+        },
+        {
+          "slot": "rimA",
+          "sprite": 100004,
+          "x": 0,
+          "y": 0,
+          "w": 82.0,
+          "h": 96.0,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimB",
+          "sprite": 100004,
+          "x": 0,
+          "y": 0,
+          "w": 72.0,
+          "h": 85.0,
+          "rot": 0,
+          "color": "coreBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimC",
+          "sprite": 100003,
+          "x": -18.0,
+          "y": 0,
+          "w": 85.0,
+          "h": 36.0,
+          "rot": 90,
+          "color": "coreMid",
+          "alpha": 1
+        },
+        {
+          "slot": "rimD",
+          "sprite": 100003,
+          "x": 0,
+          "y": 21.25,
+          "w": 72.0,
+          "h": 42.5,
+          "rot": 0,
+          "color": "coreTop",
+          "alpha": 1
+        },
+        {
+          "slot": "coreA",
+          "sprite": 100003,
+          "x": 18.0,
+          "y": 0,
+          "w": 85.0,
+          "h": 36.0,
+          "rot": -90,
+          "color": "coreBot",
+          "alpha": 0.52
+        },
+        {
+          "slot": "innerCore",
+          "sprite": 100004,
+          "x": 0,
+          "y": 0,
+          "w": 54.0,
+          "h": 64.0,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 0.94
+        },
+        {
+          "slot": "accentA",
+          "sprite": 100004,
+          "x": -14.8,
+          "y": 17.5,
+          "w": 30.0,
+          "h": 7.2,
+          "rot": 49.7,
+          "color": "accentA",
+          "alpha": 0.92,
+          "depletedAlpha": 0.42
+        }
+      ],
+      "cardLayers": [
+        {
+          "slot": "cp1_costRimA_0",
+          "sprite": 100004,
+          "x": 0,
+          "y": 0,
+          "w": 33.0,
+          "h": 39.0,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimB_0",
+          "sprite": 100004,
+          "x": 0,
+          "y": 0,
+          "w": 28.0,
+          "h": 33.2,
+          "rot": 0,
+          "color": "coreBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimC_0",
+          "sprite": 100003,
+          "x": -7.0,
+          "y": 0,
+          "w": 33.2,
+          "h": 14.0,
+          "rot": 90,
+          "color": "coreMid",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimD_0",
+          "sprite": 100003,
+          "x": 0,
+          "y": 8.3,
+          "w": 28.0,
+          "h": 16.6,
+          "rot": 0,
+          "color": "coreTop",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costCore_0",
+          "sprite": 100004,
+          "x": 0,
+          "y": 0,
+          "w": 22.0,
+          "h": 26.0,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 1
+        }
+      ]
     },
     "anemo": {
       "id": "anemo",
       "label": "风",
       "assetPath": "art/ui/energy-cores/energy_anemo.png",
-      "shape": "pinwheel_4",
+      "shape": "wind_vortex",
       "digitOffsetYRatio": 0.0,
+      "hudDigitOffset": {
+        "x": 0,
+        "y": 0
+      },
+      "cardDigitOffset": {
+        "x": 0,
+        "y": 0
+      },
       "trailPrimary": "#6EF0D0",
       "trailGlow": "#28B899",
       "palette": {
-        "aura": "#38DCB8",
-        "rimTop": "#C4F2E8",
-        "rimMid": "#88CFC2",
-        "rimBot": "#589A90",
-        "coreTop": "#5EEED0",
-        "coreMid": "#20BCA0",
-        "coreBot": "#148E7E",
-        "innerCore": "#117068",
-        "accentA": "#CCFFF4",
-        "accentB": "#6CF2D8",
+        "aura": "#24B5A0",
+        "rimTop": "#3AC4B2",
+        "rimMid": "#14635D",
+        "rimBot": "#0E4A47",
+        "coreTop": "#44D4BD",
+        "coreMid": "#239B8D",
+        "coreBot": "#115A55",
+        "innerCore": "#1E8277",
+        "accentA": "#8FF2DE",
+        "accentB": "#5CE3CC",
         "text": "#FFFFFF",
-        "textOutline": "#071816"
+        "textOutline": "#061614"
       },
       "depleted": {
-        "aura": "#667D78",
-        "rimTop": "#838A89",
-        "rimMid": "#6C7674",
-        "rimBot": "#4E5856",
-        "coreTop": "#738883",
-        "coreMid": "#556B67",
-        "coreBot": "#40514F",
-        "innerCore": "#32403F",
-        "accentA": "#8A9190",
-        "accentB": "#778A86",
+        "aura": "#536764",
+        "rimTop": "#5C706D",
+        "rimMid": "#2D3838",
+        "rimBot": "#222A2A",
+        "coreTop": "#647976",
+        "coreMid": "#475856",
+        "coreBot": "#293333",
+        "innerCore": "#3C4A49",
+        "accentA": "#7C8A87",
+        "accentB": "#6E817E",
         "text": "#FFFFFF",
-        "textOutline": "#0A1412"
-      }
+        "textOutline": "#0E1414"
+      },
+      "hudLayers": [
+        {
+          "slot": "aura",
+          "sprite": 106057,
+          "x": 0,
+          "y": 0,
+          "w": 120,
+          "h": 120,
+          "rot": 0,
+          "color": "aura",
+          "alpha": 0.28,
+          "depletedAlpha": 0.12
+        },
+        {
+          "slot": "rimA",
+          "sprite": 100002,
+          "x": 0,
+          "y": 0,
+          "w": 74.0,
+          "h": 74.0,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimB",
+          "sprite": 100004,
+          "x": -8.5,
+          "y": 26.15,
+          "w": 33.0,
+          "h": 65.0,
+          "rot": 94.0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimC",
+          "sprite": 100004,
+          "x": 8.5,
+          "y": -26.15,
+          "w": 33.0,
+          "h": 65.0,
+          "rot": 274.0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "rimD",
+          "sprite": 100002,
+          "x": 0,
+          "y": 0,
+          "w": 65.0,
+          "h": 65.0,
+          "rot": 0,
+          "color": "coreBot",
+          "alpha": 1
+        },
+        {
+          "slot": "coreA",
+          "sprite": 100004,
+          "x": 7.76,
+          "y": -23.87,
+          "w": 23.76,
+          "h": 52.0,
+          "rot": 274.0,
+          "color": "rimMid",
+          "alpha": 1
+        },
+        {
+          "slot": "coreB",
+          "sprite": 100004,
+          "x": -7.76,
+          "y": 23.87,
+          "w": 23.76,
+          "h": 52.0,
+          "rot": 94.0,
+          "color": "coreTop",
+          "alpha": 1
+        },
+        {
+          "slot": "coreC",
+          "sprite": 100002,
+          "x": -1.5,
+          "y": 1.5,
+          "w": 59.0,
+          "h": 59.0,
+          "rot": 0,
+          "color": "coreMid",
+          "alpha": 1
+        },
+        {
+          "slot": "innerCore",
+          "sprite": 100002,
+          "x": 0,
+          "y": 0,
+          "w": 53.5,
+          "h": 53.5,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 0.98
+        },
+        {
+          "slot": "accentA",
+          "sprite": 100004,
+          "x": -6.51,
+          "y": 26.1,
+          "w": 11.88,
+          "h": 39.0,
+          "rot": 90.0,
+          "color": "accentA",
+          "alpha": 0.92,
+          "depletedAlpha": 0.42
+        }
+      ],
+      "cardLayers": [
+        {
+          "slot": "cp1_costRimA_0",
+          "sprite": 100002,
+          "x": 0,
+          "y": 0,
+          "w": 29.23,
+          "h": 29.23,
+          "rot": 0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimB_0",
+          "sprite": 100004,
+          "x": -3.36,
+          "y": 10.33,
+          "w": 13.04,
+          "h": 25.68,
+          "rot": 94.0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimC_0",
+          "sprite": 100004,
+          "x": 3.36,
+          "y": -10.33,
+          "w": 13.04,
+          "h": 25.68,
+          "rot": 274.0,
+          "color": "rimBot",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costRimD_0",
+          "sprite": 100004,
+          "x": -3.11,
+          "y": 9.58,
+          "w": 8.34,
+          "h": 19.51,
+          "rot": 94.0,
+          "color": "coreTop",
+          "alpha": 1
+        },
+        {
+          "slot": "cp1_costCore_0",
+          "sprite": 100002,
+          "x": 0,
+          "y": 0,
+          "w": 22.8,
+          "h": 22.8,
+          "rot": 0,
+          "color": "innerCore",
+          "alpha": 1
+        }
+      ]
     }
   }
 }
