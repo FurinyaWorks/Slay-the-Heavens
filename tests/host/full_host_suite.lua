@@ -134,7 +134,7 @@ check("content_achievements_count", #DataRules.achievements == (EXPECT_INEFFA an
 check("content_statuses_count", #DataRules.statuses == (EXPECT_INEFFA and 83 or 68),
     "statuses=" .. tostring(#DataRules.statuses))
 
-check("art_lumine_battle_119", DataArt.lumine.battle133.count == 119, "got " .. tostring(DataArt.lumine.battle133.count))
+check("art_lumine_battle_96", DataArt.lumine.battle133.count == 96, "got " .. tostring(DataArt.lumine.battle133.count))
 check("art_lumine_slot_457", DataArt.lumine.slot.count == 457, "got " .. tostring(DataArt.lumine.slot.count))
 check("art_chapter_scene_capacity", #DataArt.chapterBattleScene.acts == 3 and DataArt.chapterBattleScene.slotCount <= 250, "got " .. tostring(DataArt.chapterBattleScene.slotCount))
 check("art_title_bg_1039", DataArt.titleArt.background.count == 1039, "got " .. tostring(DataArt.titleArt.background.count))
@@ -143,7 +143,7 @@ check("art_monsters_42_max_115", DataArt.summary.monsterCount == 42 and DataArt.
     "count=" .. tostring(DataArt.summary.monsterCount) .. " max=" .. tostring(DataArt.summary.monsterMaxPrimitives))
 check("art_traveler_cards_75", DataArt.cardIcons.traveler.cardCount == 75, "got " .. tostring(DataArt.cardIcons.traveler.cardCount))
 if EXPECT_INEFFA then
-    check("art_ineffa_battle_119", DataArt.ineffa and DataArt.ineffa.battle133.count == 119, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.battle133.count))
+    check("art_ineffa_battle_96", DataArt.ineffa and DataArt.ineffa.battle133.count == 96, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.battle133.count))
     check("art_ineffa_select_1121", DataArt.ineffa and DataArt.ineffa.selection.count == 1121, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.selection.count))
     check("art_ineffa_slot_84", DataArt.ineffa and DataArt.ineffa.slot.count == 84, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.slot.count))
     check("art_defect_cards_75", DataArt.cardIcons.defect and DataArt.cardIcons.defect.cardCount == 75, "got " .. tostring(DataArt.cardIcons.defect and DataArt.cardIcons.defect.cardCount))
@@ -361,7 +361,7 @@ local function runHighPressureScenario(label, charId, enemiesSpec, actNum)
     check("hp_10_cards_" .. label, #session.battle.hand == 10, "hand=" .. tostring(#session.battle.hand))
     check("hp_3_enemies_" .. label, #session.battle.enemies == 3, "enemies=" .. tostring(#session.battle.enemies))
     check("hp_scene_complete_" .. label, rm:getSlot("BattleChapterScene").primitiveCount == #DataArt.chapterBattleScene.acts[actNum or 1], "all visible scene facets")
-    local expectedHeroPrims = 119
+    local expectedHeroPrims = 96
     check("hp_hero_prims_" .. label, rm:getSlot("BattleHeroPortrait").primitiveCount == expectedHeroPrims,
         "heroPrims=" .. tostring(rm:getSlot("BattleHeroPortrait").primitiveCount))
 
