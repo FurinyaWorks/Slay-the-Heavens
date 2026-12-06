@@ -75,6 +75,8 @@
   },
   "rawReport": {
     "path": "task-100-1-v25-latest-natural-visual-raw-20261109.json.gz",
+    "archiveUrl": "https://drive.google.com/file/d/1vxpFqo8pE9ZnGoDJxZOIBRPyLWx5dW_g/view",
+    "archiveMember": "docs/evidence/task-100-1-v25-latest-natural-visual-raw-20261109.json.gz",
     "sha256": "deb17ea6825cde68d302eab559af108c3dc0e1a2d03314797a140f777a3aedf6",
     "bytes": 694180,
     "uncompressedSha256": "20e113d8ed4c644aeeb5e452c7fe810bd7a139397eb349183cc8c6289e9216d7",
