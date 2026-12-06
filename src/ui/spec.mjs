@@ -448,6 +448,68 @@ function buildMapEdge() {
 // PageBattle (~110-115 controls, pruned combat HUD)
 // ZERO reward UI inside battle, ZERO hidden legacy compat nodes, ZERO 44-node dormant VFX!
 // ---------------------------------------------------------------------------
+// Faceted native plate used for the energy gem and the clipped-corner end-turn key.
+function hexPlate(name, w, h, tip, colour) {
+  return [
+    rect(name + 'Body', 0, 0, w - tip * 2, h, colour),
+    img(name + 'Left', -(w - tip) / 2, 0, h, tip, 100003, colour, { rotation: 90 }),
+    img(name + 'Right', (w - tip) / 2, 0, h, tip, 100003, colour, { rotation: -90 }),
+  ];
+}
+
+function combatTopBar(theme) {
+  const ic = theme.icon;
+  const ink = { outline: true, outlineColour: '#221C23' };
+  return box('topBar', 0, 333, 1280, 54, [
+    rect('bg', 0, 0, 1280, 54, '#467388'),
+    rect('rule', 0, -26, 1280, 2, '#20313A'),
+    box('btnBack', -604, 0, 62, 50, [
+      txt('arrow', 0, 0, 54, 54, '⬅', 34, '#ECDDB6', ink),
+      hit('hit', 0, 0, 62, 50),
+    ]),
+    img('hpIcon', -543, 0, 33, 33, ic.hp, '#DE5C68'),
+    txt('hpText', -477, 0, 92, 38, '', 21, '#F68C8C', { ...ink, align: 'left' }),
+    img('goldIcon', -406, 0, 34, 34, ic.gold),
+    txt('goldText', -353, 0, 62, 38, '', 21, '#F5D682', { ...ink, align: 'left' }),
+    rect('rackRim', -243, 0, 146, 46, '#162735'),
+    rect('rackWell', -243, 0, 142, 42, '#314352'),
+    ...[1, 2, 3].map((i) => box(`potionSlot${i}`, -289 + (i - 1) * 45, 0, 44, 42, [
+      img('icon', 0, 0, 39, 39, ic.potion.skill_potion),
+      hit('hit', 0, 0, 44, 42),
+    ])),
+    // Stage information occupies the parchment position; the hero name is on the actor.
+    txt('floorText', 404, 0, 122, 32, '', 15, '#F4E4BC', ink),
+    box('btnDeck', 529, 0, 93, 50, [
+      img('cards', -20, 0, 40, 40, ic.deck),
+      txt('label', 14, 0, 48, 36, '', 20, '#F6E4BF', ink),
+      hit('hit', 0, 0, 93, 50),
+    ]),
+    box('btnPause', 607, 0, 54, 50, [
+      img('edge', 0, 0, 40, 40, ic.settings, '#1C2E35'),
+      img('gear', 0, 0, 33, 33, ic.settings, '#AFC0BF'),
+      hit('hit', 0, 0, 54, 50),
+    ]),
+    box('btnRelics', -480, -50, 308, 43, [
+      ...Array.from({ length: 7 }, (_, i) => img('relic' + (i + 1), -138 + i * 43, 0, 36, 36,
+        100001, '#FFFFFF', { visible: false })),
+      txt('overflow', 145, 0, 56, 30, '', 16, '#F5E1AA', { ...ink, visible: false }),
+      hit('hit', -138, 0, 42, 43),
+    ]),
+  ]);
+}
+
+function combatPile(name, x, direction, colour) {
+  const edge = '#AEBCB3';
+  return box(name, x, -314, 60, 60, [
+    rect('back', -5, -3, 37, 47, '#596761'),
+    rect('rim', 0, 1, 38, 49, edge),
+    rect('face', 0, 1, 33, 44, colour),
+    txt('arrow', 0, 2, 40, 42, direction, 28, '#E2ECE2'),
+    txt('count', 17, -21, 25, 25, '0', 15, '#F9F2CD', { background: colour, outline: true }),
+    hit('hit', 0, 0, 66, 68),
+  ]);
+}
+
 function buildPageBattle(theme, { ineffaCharacter }) {
   const c = theme.color;
   const ic = theme.icon;
@@ -475,10 +537,7 @@ function buildPageBattle(theme, { ineffaCharacter }) {
   return box('PageBattle', 0, 0, bw, bh, [
     // Dynamic chapter battle scene mount (250 slots instantiated on enter, destroyed on leave).
     box('sceneHost', 0, 0, bw, bh, []),
-    // Compact combat top bar with 3 direct-projected potion slots.
-    topBarTemplate('topBar', { includeMap: true, includePotions: true }, theme),
-    // Dynamic relic icon strip host.
-    box('relicStripHost', 0, 290, 1200, 36, []),
+    combatTopBar(theme),
     // Hero anchor + stats + dynamic portrait & power containers.
     box('heroAnchor', -276, -48, 220, 260, heroChildren),
     // Dynamic enemy host (MonsterSlot instances spawned per encounter).
@@ -490,41 +549,30 @@ function buildPageBattle(theme, { ineffaCharacter }) {
     // Aim targeting arrow host (active only during drag/target).
     box('aimArrowHost', 0, 0, bw, bh, [], { visible: false, raycastTarget: false }),
 
-    // Energy orb (bottom-left).
-    box('energyOrb', -548, -220, 82, 82, [
-      img('rim', 0, 0, 82, 82, 100006, c.gold),
-      img('core', 0, 0, 68, 68, 100002, c.energy),
-      txt('text', 0, 0, 74, 36, '3/3', 24, c.textOnLight, { outline: true, outlineColour: '#332010' }),
-      hit('hit', 0, 0, 86, 86),
+    box('energyOrb', -532, -236, 62, 57, [
+      ...hexPlate('rim', 62, 55, 15, '#351A2B'),
+      ...hexPlate('ruby', 57, 50, 14, '#A62E5E'),
+      rect('glint', -2, 20, 25, 3, '#F1819F'),
+      txt('text', 0, 0, 60, 40, '3/3', 23, '#FFF2DE', { outline: true, outlineColour: '#65223D' }),
+      hit('hit', 0, 0, 68, 62),
     ]),
-
-    // Draw pile (bottom-left).
-    box('drawPile', -572, -310, 72, 72, [
-      rect('plate', 0, 0, 64, 64, c.panelRaised),
-      img('icon', 0, 4, 34, 34, ic.drawPile ?? 105046, c.goldBright),
-      txt('count', 0, -20, 60, 24, '5', 16, c.text),
-      hit('hit', 0, 0, 76, 76),
-    ]),
-
-    // Discard pile (bottom-right).
-    box('discardPile', 572, -310, 72, 72, [
-      rect('plate', 0, 0, 64, 64, c.panelRaised),
-      img('icon', 0, 4, 34, 34, ic.discardPile ?? 105046, c.textDim),
-      txt('count', 0, -20, 60, 24, '0', 16, c.text),
-      hit('hit', 0, 0, 76, 76),
-    ]),
+    combatPile('drawPile', -598, '➜', '#50746B'),
+    combatPile('discardPile', 600, '↩', '#445F70'),
 
     // Exhaust pile (bottom-right, above discard, shown when count > 0).
-    box('exhaustPile', 572, -234, 56, 56, [
+    box('exhaustPile', 600, -198, 56, 56, [
       rect('plate', 0, 0, 52, 52, c.panelSunken),
       txt('count', 0, 0, 48, 26, '0', 16, c.debuff),
       hit('hit', 0, 0, 60, 60),
     ], { visible: false }),
 
     // End Turn button.
-    compactButton('endTurnBtn', 520, -158, 156, 52, '结束回合', {
-      bg: '#243942', border: '#6D8F96', ink: '#FFF8E7', fontSize: 22,
-    }),
+    box('endTurnBtn', 504, -252, 150, 46, [
+      ...hexPlate('outline', 150, 38, 9, '#BABDA6'),
+      ...hexPlate('face', 144, 32, 8, '#304A54'),
+      txt('label', 0, 0, 124, 32, '结束回合', 17, '#F9F0D6', { outline: true }),
+      hit('hit', 0, 0, 150, 48),
+    ]),
 
     // Lightweight turn notice banner (3 nodes, hidden at rest).
     box('turnBanner', 0, 212, 460, 60, [

@@ -4,8 +4,8 @@ local Flight = {}
 Flight.__index = Flight
 local LANES, SEGMENTS = 2, 6
 local destinations = {
-    card_discarded = { x = 572, y = -20, pile = "discardPile" },
-    card_exhausted = { x = 572, y = 56, pile = "exhaustPile" },
+    card_discarded = { x = 600, y = -24, pile = "discardPile" },
+    card_exhausted = { x = 600, y = 92, pile = "exhaustPile" },
     power_played = { x = -320, y = 76, pile = "heroAnchor/heroPowers" },
 }
 

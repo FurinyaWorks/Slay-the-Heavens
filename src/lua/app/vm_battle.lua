@@ -374,6 +374,11 @@ function VmBattle.build(session, afterEvent)
         end
     end
 
+    local relicIds = {}
+    for index, relic in ipairs((run and run.relics) or {}) do
+        if index > 7 then break end
+        relicIds[index] = type(relic) == "table" and relic.id or relic
+    end
     local sceneSlots = (DataArt and DataArt.chapterBattleScene and DataArt.chapterBattleScene.slotCount) or 250
 
     return {
@@ -389,6 +394,7 @@ function VmBattle.build(session, afterEvent)
         chapterKey = "act" .. tostring(act),
         sceneKey = "chapter_scene:" .. tostring(act),
         scenePrimitives = sceneSlots,
+        relicIds = relicIds,
         relicCount = (run and run.relics) and #run.relics or 0,
         deckCount = (run and run.deck) and #run.deck or 0,
         hero = hero,

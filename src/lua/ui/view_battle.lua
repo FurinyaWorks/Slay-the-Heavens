@@ -136,6 +136,7 @@ function ViewBattle:mountBattlePage(vm)
     self:_bindClick(p:child(page, "endTurnBtn/hit"), function() self.dispatch("endTurn", {}) end)
     self:_bindClick(p:child(page, "topBar/btnDeck/hit"), function() self.dispatch("openDeck", {}) end)
     self:_bindClick(p:child(page, "topBar/btnRelics/hit"), function() self.dispatch("openRelics", {}) end)
+    self:_bindClick(p:child(page, "topBar/btnBack/hit"), function() self.dispatch("togglePause", {}) end)
     self:_bindClick(p:child(page, "topBar/btnPause/hit"), function() self.dispatch("togglePause", {}) end)
 
     for i = 1, 3 do
@@ -212,12 +213,28 @@ function ViewBattle:_projectHud(page, vm)
         return
     end
     local hpStr = hpLabel(hero.hp, hero.maxHp)
-    p:setText(p:child(page, "topBar/heroName"), hero.name)
     p:setText(p:child(page, "topBar/hpText"), hpStr)
     p:setText(p:child(page, "topBar/goldText"), tostring(hero.gold))
     p:setText(p:child(page, "topBar/floorText"), "第 " .. tostring(vm.act or 1) .. " 幕 · " .. tostring(vm.floor or 1) .. " 层")
-    p:setText(p:child(page, "topBar/btnRelics/label"), "遗物 " .. tostring(vm.relicCount or 0))
-    p:setText(p:child(page, "topBar/btnDeck/label"), "牌组 " .. tostring(vm.deckCount or 0))
+    p:setText(p:child(page, "topBar/btnDeck/label"), tostring(vm.deckCount or 0))
+    local strip = p:child(page, "topBar/btnRelics")
+    local ids = vm.relicIds or {}
+    for i = 1, 7 do
+        local ctrl = p:child(strip, "relic" .. i)
+        local id = ids[i]
+        p:setVisible(ctrl, id ~= nil)
+        if id then
+            local entry = THEME.officialAssets.battleRelicIcons[id] or ICONS.relic[id]
+            p:setImage(ctrl, type(entry) == "table" and entry.id or entry or 105071)
+        end
+    end
+    local overflow = p:child(strip, "overflow")
+    local extra = (vm.relicCount or #ids) - #ids
+    p:setVisible(overflow, extra > 0)
+    if extra > 0 then p:setText(overflow, "+" .. extra) end
+    local width = math.max(1, #ids) * 43 + (extra > 0 and 50 or 0)
+    p:setSize(p:child(strip, "hit"), width, 43)
+    p:setPos(p:child(strip, "hit"), -159 + width / 2, 0)
 
     p:setText(p:child(page, "heroAnchor/heroName"), hero.name)
     p:setText(p:child(page, "heroAnchor/hpText"), hpStr)
@@ -710,6 +727,8 @@ function ViewBattle:_projectPotions(page, vm)
             local icon = p:child(slotCtrl, "icon")
             local hit = p:child(slotCtrl, "hit")
             if icon then
+                local sprite = ICONS.potion[potion.id] or ICONS.potion.skill_potion
+                p:setImage(icon, type(sprite) == "table" and sprite.id or sprite)
                 p:setImageColor(icon, potion.empty and COLOR_EMPTY_POTION or COLOR_WHITE)
             end
             if hit then
