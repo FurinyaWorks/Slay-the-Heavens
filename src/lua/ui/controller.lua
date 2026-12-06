@@ -241,7 +241,7 @@ function Controller:sync()
     local screen = self.session.screen
     local rm = self.resourceMgr
 
-    if screen ~= "battle" or self.session.pauseOpen or self.session.exitOpen then
+    if screen ~= "battle" or self.session:hasModalOverlay() then
         self.viewBattle.flight:clear()
         self.viewBattle.input.open = false
         self.viewBattle.input:reset()

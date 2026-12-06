@@ -34,6 +34,7 @@ function Hand:clearMarks()
 end
 
 function Hand:focus(entry)
+    if entry then self.rm.cardFlight:stopDraws() end
     if self.focused == entry then return end
     self:clearMarks()
     self.focused, self.layoutTime = entry, 0.14
@@ -200,6 +201,7 @@ function Hand:bind(ctrl, entry)
             if not self:card(entry) then return end
             local x, y = api.pointerStage(event)
             if not x or not y then return end
+            self.rm.cardFlight:stopDraws()
             self:reset()
             entry.suppressClick = false
             self.press = { entry = entry, uid = entry.cardUid, touch = event and event.touchId, age = 0,

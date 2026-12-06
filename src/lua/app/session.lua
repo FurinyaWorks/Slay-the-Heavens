@@ -414,6 +414,10 @@ function Session:setSelectedCharacter(characterId)
     return true, nil
 end
 
+function Session:hasModalOverlay()
+    return self.pauseOpen or self.exitOpen or self.relicsOpen or self.settingsOpen
+end
+
 function Session:setPauseOpen(open)
     local nextVal = open == true
     if self.pauseOpen == nextVal then

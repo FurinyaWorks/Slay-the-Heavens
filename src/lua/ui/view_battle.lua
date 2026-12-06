@@ -275,7 +275,9 @@ function ViewBattle:_projectHand(page, vm)
     local handLayer = p:child(page, "handLayer") or page
     local hand = vm.hand
     local tier = vm.qualityTier
+    self.flight:stopDraws()
     self.input:reset()
+    self.input.layoutTime = nil
     self.input.vm, self.input.open = vm, vm.controls.canEndTurn
 
     -- Hidden frames awaiting native destruction still count against the ten-face limit.
@@ -283,6 +285,8 @@ function ViewBattle:_projectHand(page, vm)
     p:setVisible(handLayer, not self.waitingForFlight)
     if self.waitingForFlight then return end
     self.eventCursor = vm.eventCount
+    if vm.reshuffled then self.flight:pulse({ pile = "discardPile" }) end
+    if vm.drawn and next(vm.drawn) then self.flight:pulse({ pile = "drawPile" }) end
     -- Atomic 3-Tier Quality Switch when tier changed.
     if self._renderedTier ~= tier then
         self.flight:clear()
@@ -467,6 +471,7 @@ function ViewBattle:_projectHand(page, vm)
         entry.x, entry.y, entry.rot = handSlotPosition(#hand, i)
         entry.scale = 1
         self:_projectCardVisual(cardCtrl, card, #hand, i)
+        if vm.drawn and vm.drawn[card.uid] then self.flight:draw(entry, tier) end
         nextSlots[i] = entry
         specsForRollback[i] = {
             id = "BattleCard_" .. tostring(i),

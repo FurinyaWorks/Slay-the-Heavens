@@ -192,8 +192,7 @@ function VmBattle.build(session, afterEvent)
     local floorNum = (run and run.floor) or 1
 
     local inputOpen = (session.screen == "battle")
-        and (not session.pauseOpen)
-        and (not session.exitOpen)
+        and not Session.hasModalOverlay(session)
         and (outcome == nil)
         and (session.settlementState == "idle")
 
@@ -360,11 +359,14 @@ function VmBattle.build(session, afterEvent)
         }
     end
 
-    local departures, played = {}, {}
+    local departures, played, drawn = {}, {}, {}
+    local reshuffled = false
     local events = battle.events or {}
-    for i = (afterEvent or #events) + 1, #events do
+    for i = (afterEvent or 0) + 1, #events do
         local ev = events[i]
-        if ev.kind == "card_played" then played[ev.uid] = true
+        if ev.kind == "reshuffle" then reshuffled = true
+        elseif ev.kind == "card_drawn" then drawn[ev.uid] = true
+        elseif ev.kind == "card_played" then played[ev.uid] = true
         elseif ev.kind == "card_discarded" or ev.kind == "card_exhausted" or ev.kind == "power_played" then
             departures[ev.uid] = { kind = ev.kind, played = played[ev.uid] }
         end
@@ -403,6 +405,8 @@ function VmBattle.build(session, afterEvent)
         },
         vfxCues = cues,
         departures = departures,
+        drawn = drawn,
+        reshuffled = reshuffled,
         eventCount = #events,
         controls = {
             canEndTurn = inputOpen,

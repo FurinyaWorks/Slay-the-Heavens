@@ -460,13 +460,18 @@ assert(ctrl:dispatch("startBattle", {
 -- Exercise the registered cursor listeners before timing the normal play command.
 do
     local input = ctrl.viewBattle.input
-    local e = ctrl.viewBattle._handSlots[1]
+    local attackIndex
+    for i, item in ipairs(input.vm.hand) do
+        if item.playable and item.targetMode == "single" and item.targetPreview[1] then attackIndex = i; break end
+    end
+    local e = assert(ctrl.viewBattle._handSlots[attackIndex], "targeted card in benchmark fixture")
     local listeners = e.hit.listeners
     local function pointer(x, y, touch)
         return { touchId = touch or 2, GetUIPos = function() return x + host.width/2, y + host.height/2 end }
     end
     local initial = #session.battle.hand
-    local held, target = pointer(e.x, -290), pointer(50, -48)
+    local first = rm:get("MonsterSlot_" .. tostring(input.vm.enemies[1].uid))
+    local held, target = pointer(e.x, -290), pointer(240 + first.anchoredPositionX, -48 + first.anchoredPositionY)
     listeners.down(held)
     Entry.update(0.34)
     check("hand_long_press_inspects", input.focused == e and input.press.held == true)

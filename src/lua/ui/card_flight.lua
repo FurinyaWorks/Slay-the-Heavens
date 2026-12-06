@@ -10,17 +10,18 @@ local destinations = {
 }
 
 function Flight.new(rm, projector)
-    return setmetatable({ rm = rm, p = projector, lanes = {}, pulses = {} }, Flight)
+    return setmetatable({ rm = rm, p = projector, lanes = {}, pulses = {}, draws = {}, waitingDraws = {} }, Flight)
 end
 
 local function position(f, t)
-    if t < 0.28 then
-        local k = 1 - (1 - t / 0.28)^3
+    if t < f.release then
+        local rise = math.min(1, t / f.rise)
+        local k = 1 - (1 - rise)^2
         return f.x + (f.showX - f.x) * k, f.y + (f.showY - f.y) * k
     end
-    local k = (t - 0.28) / 0.72
+    local k = (t - f.release) / (1 - f.release)
     return f.showX + (f.dest.x - f.showX) * k,
-        f.showY + (f.dest.y - f.showY) * k + 4 * k * (1 - k) * 148
+        f.showY + (f.dest.y - f.showY) * k + 4 * k * (1 - k) * 190
 end
 
 function Flight:receive(kind)
@@ -46,7 +47,19 @@ function Flight:finish(lane, receive)
     end
 end
 
+function Flight:stopDraws()
+    for _, waiting in ipairs(self.waitingDraws) do self.p:setVisible(waiting.ctrl, true) end
+    self.waitingDraws = {}
+    for entry, draw in pairs(self.draws) do
+        self.p:setPos(draw.ctrl, entry.x, entry.y)
+        self.p:setRotZ(draw.ctrl, entry.rot)
+        self.p:setScale(draw.ctrl, 1, 1, 1)
+        self.draws[entry] = nil
+    end
+end
+
 function Flight:clear()
+    self:stopDraws()
     for i = 1, LANES do self:finish(i, false) end
     for ctrl in pairs(self.pulses) do self.p:setScale(ctrl, 1, 1, 1) end
     self.pulses = {}
@@ -64,32 +77,40 @@ function Flight:start(entry, event, handLayer, capacity, tier)
     if not face then self:pulse(dest); return false end
 
     local f = { face = face, group = group, x = entry.x, y = entry.y, rot = entry.rot,
-        showX = event.played and entry.x * 0.3 or entry.x,
-        showY = event.played and 210 or entry.y + 54, dest = dest, kind = event.kind,
-        elapsed = 0, duration = event.played and 0.63 or 0.44, trail = {}, back = {} }
+        showX = event.played and 0 or entry.x,
+        showY = event.played and 350 or entry.y + 54, dest = dest, kind = event.kind,
+        elapsed = 0, duration = event.played and 1.02 or 0.48,
+        rise = event.played and 0.17 or 0.1, release = event.played and 0.41 or 0.13, trail = {}, back = {} }
     self.lanes[lane] = f
     local function part(id, parent, template)
         return self.rm:mount({ id = group .. id, group = group, scope = "battle", pageId = "PageBattle",
             templateId = template, parent = parent })
     end
     if event.kind == "card_discarded" then
-        -- Three stacked shapes form an opaque bordered back with a gold compass seal.
-        for i, layer in ipairs({ {158,218,0.81,0.64,0.38}, {147,207,0.14,0.19,0.24},
-                {64,84,0.86,0.70,0.43,100004} }) do
+        -- Brown leather back, near-black upper well and fine gilt rim from the reference.
+        for i, layer in ipairs({ {160,220,0.68,0.48,0.28,0}, {153,213,0.49,0.31,0.20,0},
+                {143,131,0.13,0.095,0.075,36} }) do
             local ctrl = part("_back" .. i, face, "ArtPrimitiveRect")
             if ctrl then
                 self.p:setSize(ctrl, layer[1], layer[2])
                 self.p:setImageColor(ctrl, layer[3], layer[4], layer[5], 1)
-                if layer[6] then self.p:setImage(ctrl, layer[6]) end
+                self.p:setPos(ctrl, 0, layer[6])
                 f.back[#f.back + 1] = ctrl
             end
         end
+    end
+    if event.kind == "card_exhausted" then
+        f.char = part("_char", face, "ArtPrimitiveRect")
+        f.ember = part("_ember", face, "ArtPrimitiveRect")
+        self.p:setImageColor(f.char, 0.10, 0.07, 0.06, 0.92)
+        self.p:setImage(f.ember, 106056)
+        self.p:setImageColor(f.ember, 1, 0.46, 0.08, 0.98)
     end
     for i = 1, tier == "A" and SEGMENTS or 3 do
         local dot = part("_trail" .. i, handLayer, "ArtPrimitiveRect")
         if dot then
             self.p:setImage(dot, 106056) -- same registered glow as the CP1 frame
-            self.p:setImageColor(dot, 1, f.kind == "card_exhausted" and 0.42 or 0.83, 0.48, 0.88 - i * 0.09)
+            self.p:setImageColor(dot, 1, 0.54 - i * 0.04, 0.13, 1 - (i - 1) * 0.15)
             f.trail[#f.trail + 1] = dot
         end
     end
@@ -105,13 +126,48 @@ function Flight:trim(handSize)
     return true
 end
 
+function Flight:draw(entry, tier)
+    if tier == "C" then return end
+    local ctrl = self.rm:get(entry.id)
+    -- Awaiting cards already belong to the hand: no overlay copies or additional nodes.
+    self.waitingDraws[#self.waitingDraws + 1] = { entry = entry, ctrl = ctrl }
+    self.p:setVisible(ctrl, false)
+end
+
+local function deal(self, dt)
+    local active = 0
+    for _ in pairs(self.draws) do active = active + 1 end
+    for i = 1, LANES do
+        if self.rm:getSlot("card_flight_" .. i .. "_face") then active = active + 1 end
+    end
+    while active < LANES and #self.waitingDraws > 0 do
+        local draw = table.remove(self.waitingDraws, 1)
+        draw.elapsed = -0.065 * active
+        self.draws[draw.entry] = draw
+        self.p:setVisible(draw.ctrl, true)
+        active = active + 1
+    end
+    for entry, draw in pairs(self.draws) do
+        draw.elapsed = draw.elapsed + dt
+        local t = math.min(1, math.max(0, draw.elapsed / 0.28))
+        local k = 1 - (1 - t)^2
+        self.p:setPos(draw.ctrl, entry.x * (0.24 + 0.76 * k),
+            entry.y - 168 * (1 - k) + 40 * t * (1 - t))
+        self.p:setRotZ(draw.ctrl, -8 + (entry.rot + 8) * k)
+        local scale = 0.82 + 0.18 * k
+        self.p:setScale(draw.ctrl, scale, scale, 1)
+        if t == 1 then self.draws[entry] = nil end
+    end
+end
+
 function Flight:active()
-    return next(self.lanes) ~= nil or next(self.pulses) ~= nil
+    return #self.waitingDraws > 0 or next(self.draws) ~= nil or next(self.lanes) ~= nil or next(self.pulses) ~= nil
 end
 
 function Flight:step(dt)
     if not self:active() then return false end
     local p = self.p
+    deal(self, dt)
     for ctrl, remaining in pairs(self.pulses) do
         remaining = math.max(0, remaining - dt)
         local scale = 1 + 0.14 * remaining / 0.15
@@ -125,20 +181,33 @@ function Flight:step(dt)
             self:finish(lane, true)
         else
             local x, y = position(f, t)
-            local trip = math.max(0, (t - 0.28) / 0.72)
-            local scale = 1 + 0.10 * math.sin(t * math.pi) - 0.88 * trip
-            local flip = f.kind == "card_discarded" and math.abs(math.cos(trip * math.pi)) or 1
+            local trip = math.max(0, (t - f.release) / (1 - f.release))
+            local turn = math.min(1, trip / 0.095)
+            local shrink = math.min(1, trip / 0.35)
+            local scale = 0.075 + 0.925 * (1 - shrink)^1.45
+            local flip = f.kind == "card_discarded" and math.abs(math.cos(turn * math.pi)) or 1
             p:setPos(f.face, x, y)
             p:setScale(f.face, scale * math.max(0.02, flip), scale, 1)
-            p:setRotZ(f.face, f.rot * (1 - t) + 30 * trip * trip)
-            for _, back in ipairs(f.back) do p:setVisible(back, trip >= 0.5) end
+            p:setRotZ(f.face, f.rot * math.max(0, 1 - t / f.rise) - 41 * turn - 31 * shrink)
+            if f.char then
+                local burn = math.min(1, trip * 1.65)
+                p:setVisible(f.char, burn > 0)
+                p:setSize(f.char, 156, math.max(1, 216 * burn))
+                p:setPos(f.char, 0, -108 + 108 * burn)
+                p:setVisible(f.ember, burn > 0 and burn < 1)
+                p:setSize(f.ember, 163, 14 + 5 * math.sin(t * 40))
+                p:setPos(f.ember, 0, -108 + 216 * burn)
+            end
+            for _, back in ipairs(f.back) do p:setVisible(back, turn >= 0.5) end
             local prevX, prevY = x, y
             for i, dot in ipairs(f.trail) do
-                local tailX, tailY = position(f, math.max(0, t - i * 0.024))
+                local tailStart = f.release + (1 - f.release) * 0.12
+                local trailAge = math.min(math.max(0, t - tailStart), 0.46)
+                local tailX, tailY = position(f, t - trailAge * i / #f.trail)
                 local dx, dy = prevX - tailX, prevY - tailY
                 local length = math.sqrt(dx * dx + dy * dy)
                 p:setPos(dot, (prevX + tailX) / 2, (prevY + tailY) / 2)
-                p:setSize(dot, length + 16, 17 - i * 1.6)
+                p:setSize(dot, length + 9, 21 - i * 2.9)
                 p:setRotZ(dot, math.deg(math.atan(dy, dx)))
                 p:setVisible(dot, length > 0.3)
                 prevX, prevY = tailX, tailY

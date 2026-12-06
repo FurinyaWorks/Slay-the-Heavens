@@ -504,7 +504,7 @@ function handlers.playCard(session, payload)
     if session.screen ~= "battle" or not session.battle then
         return false, "not_in_battle"
     end
-    if session.pauseOpen or session.exitOpen or isBusySettling(session) then
+    if Session.hasModalOverlay(session) or isBusySettling(session) then
         return false, "input_blocked"
     end
     if payload.targetIndex ~= nil and not isPositiveInt(payload.targetIndex) then
@@ -556,7 +556,7 @@ function handlers.usePotion(session, payload)
     if session.screen ~= "battle" or not session.battle or not session.run then
         return false, "not_in_battle"
     end
-    if session.pauseOpen or session.exitOpen or isBusySettling(session) then
+    if Session.hasModalOverlay(session) or isBusySettling(session) then
         return false, "input_blocked"
     end
 
@@ -605,7 +605,7 @@ function handlers.discardPotion(session, payload)
     if not session.run then
         return false, "no_active_run"
     end
-    if session.pauseOpen or session.exitOpen or isBusySettling(session) then
+    if Session.hasModalOverlay(session) or isBusySettling(session) then
         return false, "input_blocked"
     end
 
@@ -632,7 +632,7 @@ function handlers.endTurn(session, payload)
     if session.screen ~= "battle" or not session.battle then
         return false, "not_in_battle"
     end
-    if session.pauseOpen or session.exitOpen or isBusySettling(session) then
+    if Session.hasModalOverlay(session) or isBusySettling(session) then
         return false, "input_blocked"
     end
 
@@ -669,7 +669,7 @@ function handlers.resolveChoice(session, payload)
     if session.screen ~= "node" and session.screen ~= "map" and session.screen ~= "battle" then
         return false, "no_choice_screen"
     end
-    if session.pauseOpen or session.exitOpen or isBusySettling(session) then
+    if Session.hasModalOverlay(session) or isBusySettling(session) then
         return false, "input_blocked"
     end
 
