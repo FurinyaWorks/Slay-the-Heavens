@@ -853,21 +853,53 @@ function compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext
   // Compact runtime theme tokens (strip prose notes & unreferenced debug blobs).
   const official = cleanedTheme.officialAssets;
   const reference = official.stsCardReference;
-  const cardRarity = { ...reference.rarity };
-  for (const kind of ['uncommon', 'rare']) {
-    const [frame, frameShadow, frameSeam, frameHighlight] = cleanedTheme.cardSkin.rarities[kind];
-    cardRarity[kind] = { frame, frameShadow, frameSeam, frameHighlight, plaque: frameHighlight,
-      banner: official.battleBannerByRarity[kind], bannerFold: frameShadow, bannerHighlight: frameHighlight };
+  // Card frame palette SSOT: matte element/class bodies + metal rarity trims, keyed by cp1 role names.
+  const cardFramesRaw = readJson('data/presentation/card-frames.json');
+  const hexPattern = /^#[0-9A-F]{6}$/;
+  const frameBodies = {};
+  for (const [key, b] of Object.entries(cardFramesRaw.bodies)) {
+    for (const role of ['outer', 'body', 'bevel', 'shade']) {
+      if (!hexPattern.test(b[role] ?? '')) throw new Error(`card-frames.json bodies.${key}.${role} must be #RRGGBB`);
+    }
+    frameBodies[key] = { outer: b.outer, body: b.body, bevel: b.bevel, shade: b.shade, artWell: b.artWell ?? b.shade };
   }
-  const frameClasses = { ironclad: { ...reference.character, artWells: official.battleArtWells, cost: { ...reference.cost, face: cleanedTheme.color.geo } } };
-  for (const [key, profile] of Object.entries(reference.classProfiles)) {
-    frameClasses[key === 'ineffa' ? 'defect' : key] = { ...profile.body, artWells: profile.artWells ?? official.battleArtWells, cost: profile.cost };
+  const frameRarities = {};
+  // WCAG relative luminance; the banner carries the white title text, so it must stay >= 4.5:1 against white.
+  const luminance = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const [key, r] of Object.entries(cardFramesRaw.rarities)) {
+    for (const tone of ['main', 'highlight', 'fold', 'banner', 'bannerFold']) {
+      if (!hexPattern.test(r[tone] ?? '')) throw new Error(`card-frames.json rarities.${key}.${tone} must be #RRGGBB`);
+    }
+    if (1.05 / (luminance(r.banner) + 0.05) < 4.5) {
+      throw new Error(`card-frames.json rarities.${key}.banner is too light for white title text (< 4.5:1)`);
+    }
+    frameRarities[key] = { frame: r.main, banner: r.banner, frameHighlight: r.highlight, bannerHighlight: r.highlight,
+      plaque: r.highlight, frameShadow: r.fold, bannerFold: r.bannerFold };
   }
-  for (const kind of ['status', 'curse']) {
-    const material = official.battleCardBodyMaterials[kind];
-    frameClasses[kind] = { outer: material.outerBevel, body: material.innerWell, shade: material.paperBevel, bevel: material.leftCatchlight,
-      artWells: { skill: material.artWell }, cost: reference.classProfiles[kind].cost };
+  for (const [alias, target] of Object.entries(cardFramesRaw.rarityAliases ?? {})) {
+    if (!frameRarities[target]) throw new Error(`card-frames.json rarity alias '${alias}' -> unknown '${target}'`);
+    frameRarities[alias] = frameRarities[target];
   }
+  const classBodies = { ...(cardFramesRaw.classBodies ?? {}) };
+  // Character overrides (e.g. Ineffa's steel-blue nameplate) outrank element bodies but never colorless/status/curse.
+  const overrideClassBodies = {};
+  const characterBodies = {};
+  for (const [charId, o] of Object.entries(cardFramesRaw.characterOverrides ?? {})) {
+    if (charId === 'ineffa' && !ineffaCharacter) continue;
+    for (const role of ['outer', 'body', 'bevel', 'shade']) {
+      if (!hexPattern.test(o[role] ?? '')) throw new Error(`card-frames.json characterOverrides.${charId}.${role} must be #RRGGBB`);
+    }
+    const key = `character:${charId}`;
+    frameBodies[key] = { outer: o.outer, body: o.body, bevel: o.bevel, shade: o.shade, artWell: o.artWell ?? o.shade };
+    characterBodies[charId] = key;
+    for (const cls of o.classes ?? []) overrideClassBodies[cls] = key;
+  }
+  for (const key of [...Object.values(classBodies), cardFramesRaw.fallbackBody]) {
+    if (!frameBodies[key]) throw new Error(`card-frames.json references unknown body '${key}'`);
+  }
+  if (!frameRarities[cardFramesRaw.fallbackRarity]) throw new Error('card-frames.json fallbackRarity is unknown');
   const energyCoresRaw = readJson('data/presentation/energy-cores.json');
   for (const elKey of energyCoresRaw.order ?? Object.keys(energyCoresRaw.elements ?? {})) {
     const spec = energyCoresRaw.elements?.[elKey];
@@ -895,9 +927,13 @@ function compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext
     order: energyCoresRaw.order,
     elements: energyCoresRaw.elements,
   };
+  for (const elKey of energyCoresRaw.order ?? []) {
+    if (!frameBodies[elKey]) throw new Error(`card-frames.json is missing a body for element '${elKey}'`);
+  }
 
   const compactTheme = {
-    cardFrame: { classes: frameClasses, rarities: cardRarity, backdrops: reference.cardBackdrops },
+    cardFrame: { bodies: frameBodies, rarities: frameRarities, classBodies, overrideClassBodies, characterBodies,
+      fallbackBody: cardFramesRaw.fallbackBody, fallbackRarity: cardFramesRaw.fallbackRarity, backdrops: reference.cardBackdrops },
     energyCores,
     canvas: cleanedTheme.canvas,
     color: cleanedTheme.color,
