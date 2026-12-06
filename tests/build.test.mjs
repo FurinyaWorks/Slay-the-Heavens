@@ -37,7 +37,7 @@ test('default bundle build (ineffa-character=false): content, UI capacity, D===S
   assert.ok(receipt.ui.S <= 12, `Static shell S=${receipt.ui.S} exceeds 12`);
   assert.strictEqual(receipt.ui.D, receipt.ui.S + receipt.ui.T);
   assert.strictEqual(manifest.ui.D, manifest.ui.S + manifest.ui.T);
-  assert.strictEqual(receipt.ui.D, 640);
+  assert.strictEqual(receipt.ui.D, 666);
   assert.strictEqual(receipt.ui.estimatedCombatHudControls, 521);
   assert.strictEqual(Object.keys(receipt.ui.templatePrefabIds).length, receipt.ui.templateCount);
   assert.ok(receipt.ui.maxDirectChildren <= 60, `maxDirectChildren=${receipt.ui.maxDirectChildren} exceeds 60`);
@@ -49,7 +49,7 @@ test('default bundle build (ineffa-character=false): content, UI capacity, D===S
 
   assert.equal(receipt.exclusionAudit.passed, true);
   assert.strictEqual(receipt.exclusionAudit.fullBundleAudit.filesAudited, receipt.bundleSummary.artifactCount);
-  assert.equal(receipt.lua.moduleCount, 40);
+  assert.equal(receipt.lua.moduleCount, 41);
   assert.ok(!existsSync(join(ROOT, 'build/reborn/bundle/lua/platform/mock_host.lua')), 'mock_host.lua must be excluded from bundle');
   assert.ok(!existsSync(join(ROOT, 'build/reborn/bundle/lua/domain/orbs.lua')), 'domain/orbs.lua must be excluded when ineffa-character=false');
 
@@ -103,13 +103,13 @@ test('dual bundle build (ineffa-character=true): enables Ineffa cards/relics/pot
 
   assert.strictEqual(receipt.ui.D, receipt.ui.S + receipt.ui.T);
   assert.strictEqual(manifest.ui.D, manifest.ui.S + manifest.ui.T);
-  assert.strictEqual(receipt.ui.D, 647);
+  assert.strictEqual(receipt.ui.D, 673);
   assert.strictEqual(receipt.ui.estimatedCombatHudControls, 522);
 
   assert.equal(receipt.dagCheck.ok, true);
   assert.equal(receipt.dagCheck.cycles, 0);
   assert.equal(receipt.exclusionAudit.passed, true);
-  assert.equal(receipt.lua.moduleCount, 41);
+  assert.equal(receipt.lua.moduleCount, 42);
   assert.ok(existsSync(join(ROOT, 'build/reborn/ineffa/bundle/lua/domain/orbs.lua')), 'domain/orbs.lua must be included when ineffa-character=true');
 });
 
@@ -179,7 +179,7 @@ test('packRebornLua minifies and preserves Lua 5.3 token identity while excludin
       outDir: tmpOut,
       ineffaCharacter: false,
     });
-    assert.equal(report.moduleCount, 40);
+    assert.equal(report.moduleCount, 41);
     assert.ok(report.packedBytes < report.rawBytes);
     assert.ok(!existsSync(join(tmpOut, 'platform/mock_host.lua')));
     assert.ok(!existsSync(join(tmpOut, 'domain/orbs.lua')));
