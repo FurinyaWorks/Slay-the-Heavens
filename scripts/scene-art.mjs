@@ -529,24 +529,29 @@ function projectedFace(vertices) {
   return null;
 }
 
-/** The two edges share their tips. Independent outer/inner profiles make a tapered blade. */
+// The catalogue brush has a smooth right-hand curve. Its transparent image is
+// clipped at x=.57. Two native triangles per layer continue the measured outer
+// and inner contours from that cut into a shared zero-width tip.
 export function slashBladeFaces() {
-  const sections = [
-    [-83, -39, -39], [-56, -2, -9], [-21, 17, 4],
-    [18, 19, 4], [52, 5, -3], [82, -32, -32],
-  ];
-  const outside = sections.map(([y, x]) => [x, y]);
-  const inside = sections.map(([y, , x]) => [x, y]);
   const faces = [];
-  const add = (a, b, c, colour) => {
-    // A 45-degree working axis lets every acute edge use a single projected triangle.
-    const geometry = projectedFace([a, b, c].map(([x, y]) => [(x - y) * Math.SQRT1_2, (x + y) * Math.SQRT1_2]));
-    if (!geometry) throw new Error('Slash edge cannot be projected into one native triangle');
-    faces.push({ ...geometry, colour });
-  };
-  for (let i = 0; i < sections.length - 1; i++) {
-    if (i > 0) add(inside[i], outside[i], inside[i + 1], '#B5F1F7');
-    if (i < sections.length - 2) add(outside[i], outside[i + 1], inside[i + 1], '#F1FFF5');
+  const originalHeight = 212, centreX = 148;
+  const point = (x, y) => [x - centreX, originalHeight / 2 - y];
+  for (const [width, height, left, top, tipOffset, colour] of [
+    [225, 212, 0, 0, 0, '#90E4F0'], [184.5, 207.76, 33, 2, 2, '#F2FFF4'],
+  ]) {
+    const position = point(left + width / 2, top + height / 2);
+    faces.push({position, size:[width,height], rotation:0, rx:0, ry:0,
+      image:registry.image.assets.bladeBrush.id, fill:{shape:'horizontal', from:'right', amount:0.43}, colour});
+    const cut = left + width * 0.57 + 0.35;
+    const tip = (tx, ty, firstY, lastY) => {
+      const vertices = [point(tx + tipOffset, ty), point(cut, top + firstY * height / originalHeight),
+        point(cut, top + lastY * height / originalHeight)];
+      const face = projectedFace(vertices);
+      if (!face) throw new Error('Cannot project knife point into one native triangle');
+      faces.push({ ...face, image:100003, colour });
+    };
+    tip(69, 13 + tipOffset / 2, 29, 60);
+    tip(75, 197 - tipOffset / 2, 164, 182);
   }
   return faces;
 }

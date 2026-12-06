@@ -157,6 +157,12 @@
         "observedMotif": "small white pointed flare and sparks",
         "use": "cut contact glint",
         "deviceVisual": "unverified"
+      },
+      "bladeBrush": {
+        "id": 105281,
+        "observedMotif": "open round brushstroke, tapering at its lower tip",
+        "use": "cropped blade belly with native zero-width terminals",
+        "deviceVisual": "unverified"
       }
     }
   }

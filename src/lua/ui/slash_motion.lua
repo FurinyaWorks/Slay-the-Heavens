@@ -25,8 +25,14 @@ local contactInk = {
     {104003, 11,  1,  33, 29, 1.00, 1.00, 0.92, 0.96},
 }
 local function contactReady(hit, p)
+    local slot = 0
     for i, facet in ipairs(hit.bladeFacets) do
-        local ink = contactInk[i]
+        -- The two clipped brush controls retain their crop. Use only unclipped tips for highlights.
+        local ink
+        if i ~= 1 and i ~= 4 then
+            slot = slot + 1
+            ink = contactInk[slot]
+        end
         p:setVisible(facet, ink ~= nil)
         if ink then
             p:setImage(facet, ink[1])
@@ -56,7 +62,7 @@ function Slash.sample(motion, hit, source)
                 y + rise * (upstroke and 27 or 39) * sin(pi * u))
             -- The return stroke cuts across the preceding plane.
             local roll = upstroke and (20 - 32 * u) or (-39 + 27 * u)
-            p:setRotZ(effect, (fromLeft and 0 or 180) - 45 + direction * roll)
+            p:setRotZ(effect, (fromLeft and 0 or 180) + direction * roll)
             p:setScale(effect, 0.70 + 0.33 * sin(pi * u * 0.75),
                 0.54 + 0.54 * min(1, u * 3.5))
             return

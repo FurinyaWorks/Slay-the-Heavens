@@ -988,9 +988,9 @@ function buildVfxTemplates(impactAnimationId, theme) {
       ], { raycastTarget: false })
     ), { raycastTarget: false }),
     box('VfxCrescent', 0, 0, 124, 180,
-      slashBladeFaces().map(({ position, size, rotation, colour }, i) =>
-        img('facet' + (i + 1), ...position, ...size, 100003, colour, {
-          rotation, raycastTarget: false,
+      slashBladeFaces().map(({ position, size, rotation, colour, image, fill }, i) =>
+        img('facet' + (i + 1), ...position, ...size, image, colour, {
+          rotation, ...(fill ? { fill } : {}), raycastTarget: false,
         })), { raycastTarget: false }),
     box('VfxCardMaterial', 0, 0, 120, 120, [1, 2, 3].map(i =>
       img('ink' + i, 0, 0, 1, 1, 100001, '#FFFFFF', { raycastTarget: false })), { raycastTarget: false }),
