@@ -420,7 +420,8 @@ function Controller:update(dt)
     local coverWasActive = self.coverPhase ~= nil
     self:_stepCover(math.max(0, dt or 0))
     local motion = self.viewBattle.motion
-    local hasMotion = motion and (motion.rain ~= nil or #motion.hits > 0 or next(motion.poses) ~= nil)
+    local hasMotion = motion and (motion.rain ~= nil or #motion.hits > 0 or next(motion.poses) ~= nil
+        or (motion.intents and next(motion.intents) ~= nil))
     if hasMotion and dt and dt > 0 then motion:tick(dt) end
     local hasSaveTimer = self.session.settlementState == "saving"
     local hasResourceWork = self.resourceMgr:hasPendingWork()

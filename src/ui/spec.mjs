@@ -103,10 +103,10 @@ function rect(name, x, y, w, h, colour, extra = {}) {
 function txt(name, x, y, w, h, content = '', fontSize = 20, colour = '#ECE6DA', extra = {}) {
   const size = Math.max(14, Math.round(fontSize));
   const tone = splitHex(colour);
-  const { align = 'centre', valign = 'middle', outline, outlineColour, background, ...rest } = extra;
+  const { align = 'centre', valign = 'middle', outline, outlineColour, background, minFontSize = 14, autoSize = true, ...rest } = extra;
   // In a native textbox a complete line needs 1.2 em plus the inset (0.25 em + 4).
   // Keep the intended maximum for long descriptions and the 14 px readability floor.
-  const minimum = 14;
+  const minimum = Math.max(14, Math.round(minFontSize));
   const height = Math.max(h, Math.ceil(1.45 * minimum + 4));
   const textSpec = {
     content,
@@ -115,7 +115,7 @@ function txt(name, x, y, w, h, content = '', fontSize = 20, colour = '#ECE6DA', 
     colour: tone.colour,
     align,
     valign,
-    autoSize: true,
+    autoSize,
   };
   if (background) {
     textSpec.background = splitHex(background).colour;
@@ -872,7 +872,6 @@ function cp1Card(theme, tier, type = 'attack', foot = false) {
 // MonsterSlot (~14 controls; block badge & hybrid intent secondary mounted on demand) & PowerChip
 // ---------------------------------------------------------------------------
 function buildMonsterSlot(theme) {
-  const c = theme.color;
   const ic = theme.icon;
   return box('MonsterSlot', 0, 0, 168, 220, [
     img('groundShadow', 0, -84, 164, 30, 106057, '#05090C', { opacity: 0.68, raycastTarget: false }),
@@ -882,11 +881,17 @@ function buildMonsterSlot(theme) {
     rect('hpFill', 0, -96, 148, 14, '#D94452', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
     rect('hpGhost', 0, -90.5, 148, 3, '#F8A6A8', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
     txt('hpText', 0, -96, 154, 25, '', 14, '#FFF9F2', { outline: true, outlineColour: '#100C0E' }),
-    box('intentIcon', 0, 114, 44, 44, [
-      img('mark', 0, 0, 36, 36, ic.intent?.unknown ?? 102031, c.text, { raycastTarget: false }),
-      hit('hit', 0, 0, 88, 46),
-    ]),
-    txt('intentValue', -10, 102, 76, 26, '', 18, '#F7F5F0', { align: 'centre', outline: true, outlineColour: '#14181E' }),
+    img('intentHalo', 0, 114, 56, 56, ic.intent?.halo ?? 106055, '#05080F', { opacity: 0.48, raycastTarget: false }),
+    img('intentMark', 0, 114, 42, 42, ic.intent?.unknown ?? 109029, '#FFFFFF', { raycastTarget: false }),
+    txt('intentValue', 26, 97, 96, 38, '', 20, '#FFFDF8', {
+      align: 'left',
+      minFontSize: 16,
+      autoSize: false,
+      outline: true,
+      outlineColour: '#0E1218',
+      raycastTarget: false,
+    }),
+    hit('intentHit', 0, 110, 96, 58),
     box('powerContainer', 0, -135, 156, 30, []),
     hit('hit', 0, 0, 152, 180),
   ], { blockCursor: true });
@@ -1000,7 +1005,7 @@ function buildVfxTemplates(impactAnimationId, theme) {
     ], { raycastTarget: false }),
     box('VfxGuard', 0, 0, 132, 126, [
       img('shell', 0, 0, 129, 124, theme.icon.status.dexterity, '#638090', { opacity: 0.58, raycastTarget: false }),
-      img('rim', 0, 0, 129, 124, theme.icon.intent.defend, '#B5DAE9', { opacity: 0.52, raycastTarget: false }),
+      img('rim', 0, 0, 129, 124, 102036, '#B5DAE9', { opacity: 0.52, raycastTarget: false }),
       txt('caption', 48, 33, 48, 21, '护盾', 14, '#E1F3FA', { outline: true, raycastTarget: false }),
     ], { raycastTarget: false }),
     ...['Left', 'Right'].map(side =>
@@ -1189,7 +1194,7 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     txt('BattleStatusStack', 0, 0, 28, 25, '', 14, '#FFF6E5',
       { align: 'right', outline: true, outlineColour: '#120E14', raycastTarget: false }),
     box('BattleBlockBadge', 0, 0, 34, 34, [
-      img('badge', 0, 0, 32, 34, theme.icon.intent?.defend ?? 102036, '#76C8FA', { raycastTarget: false }),
+      img('badge', 0, 0, 32, 34, 102036, '#76C8FA', { raycastTarget: false }),
       txt('text', 0, 1.5, 34, 25, '0', 15, '#FFFFFF', { outline: true, outlineColour: '#0B1F30', raycastTarget: false }),
     ], { raycastTarget: false }),
     box('BattleExhaustPile', 604, -168, 46, 38, [

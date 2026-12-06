@@ -1549,11 +1549,12 @@ function Combat:view()
     local enemiesView = {}
     for i, enemy in ipairs(self.enemies) do
         local intent = EnemyAI.currentIntent(enemy)
-        local intentDmg, intentHits = nil, 1
+        local intentDmg, intentBaseDmg, intentHits = nil, nil, 1
         if intent and Actor.isActive(enemy) then
             for _, eff in ipairs(intent.effects or {}) do
-                if eff.op == "damage" or eff.op == "damageAll" then
-                    intentDmg = Actor.calcAttackDamage(self, enemy, self.player, eff.value or 0, eff.fixed)
+                if eff.op == "damage" or eff.op == "damageAll" or eff.op == "enemyVampireDamage" then
+                    intentBaseDmg = eff.value or 0
+                    intentDmg = Actor.calcAttackDamage(self, enemy, self.player, intentBaseDmg, eff.fixed)
                     intentHits = eff.times or 1
                     break
                 end
@@ -1572,6 +1573,7 @@ function Combat:view()
                 id = intent.id,
                 kind = intent.kind,
                 damage = intentDmg,
+                baseDamage = intentBaseDmg,
                 hits = intentHits,
             } or nil,
         }

@@ -1062,25 +1062,51 @@ function compileArt({ ineffaCharacter, rawTheme, enemies }) {
     },
   };
 
-  // 2. All 42 refined monsters
+  // 2. All 42 refined monsters + compile-time per-enemy intentBaseY (0 runtime loops)
   const refinedRaw = readJson('data/release/refined-monster-art.json');
   const monsters = {};
+  const monsterIntentY = {};
+  const INTENT_Y_OVERRIDES = { hexaghost: 142 };
+  const isDegenerateAxis = deg => Math.abs(Math.abs(deg || 0) - 90) < 5;
+  const resolveIntentY = (enemyId, solidTop) => {
+    if (INTENT_Y_OVERRIDES[enemyId] !== undefined) return INTENT_Y_OVERRIDES[enemyId];
+    if (enemyId === 'collector') {
+      return Math.max(128, Math.min(154, Math.floor(Math.max(solidTop, 118) + 26 + 0.5)));
+    }
+    return Math.max(104, Math.min(166, Math.floor(solidTop + 26 + 0.5)));
+  };
   let monsterTotalPrimitives = 0;
   let monsterMaxPrimitives = 0;
   for (const asset of refinedRaw.assets) {
-    const rows = (asset.slots ?? []).map(slot => [
-      shapeCode(slot.image),
-      round2(slot.position?.[0] ?? 0),
-      round2(slot.position?.[1] ?? 0),
-      round2(slot.size?.[0] ?? 1),
-      round2(slot.size?.[1] ?? 1),
-      round2(Array.isArray(slot.rotation) ? (slot.rotation[2] ?? 0) : (slot.rotation ?? 0)),
-      slot.colour?.[0] ?? 255,
-      slot.colour?.[1] ?? 255,
-      slot.colour?.[2] ?? 255,
-      slot.colour?.[3] ?? 255,
-      ...artTransform(slot.scale?.[0], slot.scale?.[1], slot.rotation?.[0], slot.rotation?.[1]),
-    ]);
+    const scale = asset.enemyId === 'collector' ? 2.08 : 1.78;
+    let solidTop = -Infinity;
+    const rows = (asset.slots ?? []).map(slot => {
+      const rotX = Array.isArray(slot.rotation) ? (slot.rotation[0] ?? 0) : 0;
+      const rotY = Array.isArray(slot.rotation) ? (slot.rotation[1] ?? 0) : 0;
+      const rotZ = Array.isArray(slot.rotation) ? (slot.rotation[2] ?? 0) : (slot.rotation ?? 0);
+      const alpha = slot.colour?.[3] ?? 255;
+      const w = Math.abs((slot.size?.[0] ?? 0) * (slot.scale?.[0] ?? 1));
+      const h = Math.abs((slot.size?.[1] ?? 0) * (slot.scale?.[1] ?? 1));
+      if (alpha > 0 && !isDegenerateAxis(rotX) && !isDegenerateAxis(rotY) && Math.min(w, h) >= 4 && Math.max(w, h) <= 250) {
+        const rad = (rotZ * Math.PI) / 180;
+        const halfH = (w * Math.abs(Math.sin(rad)) + h * Math.abs(Math.cos(rad))) / 2;
+        const top = ((slot.position?.[1] ?? 0) + halfH) * scale;
+        if (top > solidTop) solidTop = top;
+      }
+      return [
+        shapeCode(slot.image),
+        round2(slot.position?.[0] ?? 0),
+        round2(slot.position?.[1] ?? 0),
+        round2(slot.size?.[0] ?? 1),
+        round2(slot.size?.[1] ?? 1),
+        round2(rotZ),
+        slot.colour?.[0] ?? 255,
+        slot.colour?.[1] ?? 255,
+        slot.colour?.[2] ?? 255,
+        alpha,
+        ...artTransform(slot.scale?.[0], slot.scale?.[1], rotX, rotY),
+      ];
+    });
     monsterTotalPrimitives += rows.length;
     if (rows.length > monsterMaxPrimitives) monsterMaxPrimitives = rows.length;
     monsters[asset.enemyId] = {
@@ -1088,6 +1114,7 @@ function compileArt({ ineffaCharacter, rawTheme, enemies }) {
       batchSize: 60,
       rows,
     };
+    monsterIntentY[asset.enemyId] = resolveIntentY(asset.enemyId, Number.isFinite(solidTop) ? solidTop : 88);
   }
 
   // Some production enemies have only the small native silhouette. Compile
@@ -1097,14 +1124,24 @@ function compileArt({ ineffaCharacter, rawTheme, enemies }) {
     if (monsters[id]) continue;
     const shapes = lowcost.assets[id]?.shapes;
     if (!shapes?.length || shapes.length > lowcost.capacity) throw new Error(`Missing or oversized native art for ${id}`);
+    const scale = id === 'collector' ? 2.08 : 1.78;
+    let solidTop = -Infinity;
     const rows = shapes.map(({ image, x, y, w, h, rotation, colour }) => {
       if (![100001, 100002, 100003].includes(image) || !(w > 0 && h > 0) || !/^#[0-9a-f]{6}$/i.test(colour)) {
         throw new Error(`Invalid native shape in ${id}`);
       }
+      const rotZ = rotation ?? 0;
+      if (Math.min(w, h) >= 4 && Math.max(w, h) <= 250) {
+        const rad = (rotZ * Math.PI) / 180;
+        const halfH = (w * Math.abs(Math.sin(rad)) + h * Math.abs(Math.cos(rad))) / 2;
+        const top = (y + halfH) * scale;
+        if (top > solidTop) solidTop = top;
+      }
       const rgb = [1, 3, 5].map(start => parseInt(colour.slice(start, start + 2), 16));
-      return [shapeCode(image), x, y, w, h, rotation ?? 0, ...rgb, 255];
+      return [shapeCode(image), x, y, w, h, rotZ, ...rgb, 255];
     });
     monsters[id] = { count: rows.length, batchSize: 60, rows };
+    monsterIntentY[id] = resolveIntentY(id, Number.isFinite(solidTop) ? solidTop : 88);
     enemy.artSlots = rows.length;
     monsterTotalPrimitives += rows.length;
     monsterMaxPrimitives = Math.max(monsterMaxPrimitives, rows.length);
@@ -1180,6 +1217,7 @@ function compileArt({ ineffaCharacter, rawTheme, enemies }) {
     maxDirectChildrenPerGroup: 60,
     lumine,
     monsters,
+    monsterIntentY,
     cardIcons,
     chapterBattleScene,
     slashBladeAxes: slashBladeFaces().map(({ rx, ry, rotation }) => [round2(rx), round2(ry), round2(rotation)]),
@@ -1344,6 +1382,32 @@ export function compileReborn(options = {}) {
     ['impactBrush', 'pointFlash', 'groundCrack', 'cluster', 'stone']
       .map(key => [key, registry.image.assets[key].id]),
   );
+  const intentRegistryKeys = {
+    halo: 'intentHalo',
+    attackT1: 'intentAttackT1',
+    attackT2: 'intentAttackT2',
+    attackT3: 'intentAttackT3',
+    attackT4: 'intentAttackT4',
+    attackT5: 'intentAttackT5',
+    attackT6: 'intentAttackT6',
+    defend: 'intentDefend',
+    buff: 'intentBuff',
+    debuff: 'intentDebuff',
+    strongDebuff: 'intentStrongDebuff',
+    defendBuff: 'intentDefendBuff',
+    unknown: 'intentUnknown',
+    stunned: 'intentStunned',
+    escape: 'intentEscape',
+    split: 'intentSplit',
+    charge: 'intentCharge',
+    heal: 'intentHeal',
+  };
+  for (const [themeKey, regKey] of Object.entries(intentRegistryKeys)) {
+    const regId = registry.image.assets[regKey]?.id;
+    if (cleanedTheme.icon.intent?.[themeKey] !== regId) {
+      throw new Error(`Intent image catalog mismatch for ${themeKey}: theme=${cleanedTheme.icon.intent?.[themeKey]} registry=${regId}`);
+    }
+  }
   dataRules.sound = {};
   for (const [id, entry] of Object.entries(registry.sound.assets)) {
     if (cleanedTheme.sound[entry.use] !== Number(id)) throw new Error(`Sound catalog mismatch for ${entry.use}`);

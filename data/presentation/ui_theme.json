@@ -692,11 +692,24 @@
     "remove": 100108,
     "intent": {
       "attack": 102035,
+      "attackT1": 102012,
+      "attackT2": 102051,
+      "attackT3": 110029,
+      "attackT4": 102035,
+      "attackT5": 110031,
+      "attackT6": 103133,
       "defend": 102036,
-      "buff": 102020,
+      "buff": 110010,
       "debuff": 102045,
-      "unknown": 100114,
-      "sleep": 100129,
+      "strongDebuff": 102034,
+      "defendBuff": 110021,
+      "unknown": 109029,
+      "stunned": 110036,
+      "escape": 110033,
+      "split": 100151,
+      "charge": 105239,
+      "heal": 103134,
+      "halo": 106055,
       "verify": true
     },
     "node": {
@@ -1780,13 +1793,13 @@
       "delay": 0.35
     },
     "intent": {
-      "size": 38.666666666666664,
-      "offsetY": 104,
-      "badge": 22,
-      "valueWidth": 64,
-      "note": "攻击只写数字（含力量/虚弱/易伤修正，多段写 9×2）；其余意图在同一位置写两字类型名（防御/强化/削弱/蓄能…），颜色同图标，不写层数，避免与身上状态混淆。",
-      "portraitGap": 10.666666666666666,
-      "numberSize": 15
+      "size": 42,
+      "offsetY": 114,
+      "badge": 34,
+      "valueWidth": 96,
+      "note": "攻击意图按修正后预期总伤（单段×段数）分 6 档武器剪影（<5/5-9/10-14/15-19/20-29/30+）并在左下角左对齐显示暖白数值（多段写 N×M）；非攻击意图纯图标展示、下方不写中文标签（沉睡显示描边 Zzz），完整说明统一收入 Tooltip。",
+      "portraitGap": 26,
+      "numberSize": 20
     },
     "map": {
       "floorGap": 76,

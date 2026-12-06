@@ -29,8 +29,56 @@ local COLOR_TITLE_NORMAL = { r = 1.00, g = 0.98, b = 0.94, a = 1 }
 local COLOR_TITLE_UPGRADED = { r = 0.56, g = 0.98, b = 0.48, a = 1 }
 local COLOR_NAME_IDLE = { r = 0.93, g = 0.91, b = 0.85, a = 1 }
 local COLOR_NAME_TARGET = { r = 1.00, g = 0.89, b = 0.44, a = 1 }
-local COLOR_INTENT_DMG = { r = 0.97, g = 0.96, b = 0.94, a = 1 }
-local COLOR_INTENT_TEXT = { r = 0.92, g = 0.90, b = 0.85, a = 1 }
+local COLOR_INTENT_DMG = { r = 1.000, g = 0.992, b = 0.973, a = 1 }
+local COLOR_INTENT_SLEEP = { r = 0.796, g = 0.918, b = 1.000, a = 1 }
+local INTENT_HALO_ID = ICONS.intent.halo or 106055
+local INTENT_HALO_PROFILES = {
+    default         = { w = 56, h = 56, color = { r = 0.020, g = 0.031, b = 0.059, a = 0.48 } },
+    heavyOrCompound = { w = 64, h = 64, color = { r = 0.020, g = 0.031, b = 0.059, a = 0.50 } },
+    lethalT6        = { w = 68, h = 68, color = { r = 0.165, g = 0.020, b = 0.031, a = 0.56 } },
+    sleep           = { w = 58, h = 42, color = { r = 0.020, g = 0.031, b = 0.059, a = 0.48 } },
+}
+local INTENT_ATTACK_TIERS = {
+    { max = 4,  id = ICONS.intent.attackT1 or 102012, w = 30, h = 30, color = { r = 0.965, g = 0.659, b = 0.620, a = 1 }, halo = "default",         dySimple = -17, dyCompound = -18 },
+    { max = 9,  id = ICONS.intent.attackT2 or 102051, w = 40, h = 36, color = { r = 0.949, g = 0.482, b = 0.408, a = 1 }, halo = "default",         dySimple = -17, dyCompound = -18 },
+    { max = 14, id = ICONS.intent.attackT3 or 110029, w = 42, h = 39, color = { r = 0.922, g = 0.333, b = 0.267, a = 1 }, halo = "default",         dySimple = -17, dyCompound = -18 },
+    { max = 19, id = ICONS.intent.attackT4 or 102035, w = 43, h = 40, color = { r = 0.878, g = 0.227, b = 0.208, a = 1 }, halo = "default",         dySimple = -17, dyCompound = -18 },
+    { max = 29, id = ICONS.intent.attackT5 or 110031, w = 48, h = 49, color = { r = 0.941, g = 0.157, b = 0.220, a = 1 }, halo = "heavyOrCompound", dySimple = -20, dyCompound = -21 },
+    {           id = ICONS.intent.attackT6 or 103133, w = 54, h = 52, color = { r = 1.000, g = 1.000, b = 1.000, a = 1 }, halo = "lethalT6",        dySimple = -20, dyCompound = -21 },
+}
+local INTENT_GLYPHS = {
+    defend        = { id = ICONS.intent.defend or 102036,       w = 36, h = 42, color = { r = 0.424, g = 0.824, b = 0.980, a = 1 }, halo = "default" },
+    buff          = { id = ICONS.intent.buff or 110010,         w = 40, h = 43, color = { r = 1.000, g = 1.000, b = 1.000, a = 1 }, halo = "default" },
+    debuff        = { id = ICONS.intent.debuff or 102045,       w = 40, h = 38, color = { r = 0.596, g = 0.878, b = 0.408, a = 1 }, halo = "default" },
+    strong_debuff = { id = ICONS.intent.strongDebuff or 102034, w = 46, h = 48, color = { r = 0.878, g = 0.400, b = 1.000, a = 1 }, halo = "heavyOrCompound" },
+    defend_buff   = { id = ICONS.intent.defendBuff or 110021,   w = 44, h = 44, color = { r = 1.000, g = 1.000, b = 1.000, a = 1 }, halo = "default" },
+    unknown       = { id = ICONS.intent.unknown or 109029,      w = 32, h = 43, color = { r = 0.961, g = 0.863, b = 0.525, a = 1 }, halo = "default" },
+    stunned       = { id = ICONS.intent.stunned or 110036,      w = 44, h = 39, color = { r = 1.000, g = 0.898, b = 0.498, a = 1 }, halo = "default" },
+    sleep         = { textOnly = true, halo = "sleep" },
+    escape        = { id = ICONS.intent.escape or 110033,       w = 46, h = 31, color = { r = 0.961, g = 0.725, b = 0.420, a = 1 }, halo = "default" },
+    split         = { id = ICONS.intent.split or 100151,        w = 40, h = 40, color = { r = 0.549, g = 0.886, b = 0.486, a = 1 }, halo = "default" },
+    charge        = { id = ICONS.intent.charge or 105239,       w = 42, h = 42, color = { r = 1.000, g = 1.000, b = 1.000, a = 1 }, halo = "default" },
+    heal          = { id = ICONS.intent.heal or 103134,         w = 42, h = 41, color = { r = 1.000, g = 1.000, b = 1.000, a = 1 }, halo = "default" },
+}
+local INTENT_HYBRID_BACK = {
+    defend        = { id = ICONS.intent.defend or 102036,       w = 34, h = 40, dx =  9, dy = 3, color = { r = 0.353, g = 0.784, b = 0.980, a = 0.80 } },
+    buff          = { id = ICONS.intent.buff or 110010,         w = 36, h = 39, dx = 11, dy = 6, color = { r = 1.000, g = 0.878, b = 0.510, a = 0.84 } },
+    debuff        = { id = ICONS.intent.debuff or 102045,       w = 34, h = 32, dx = 11, dy = 5, color = { r = 0.608, g = 0.890, b = 0.420, a = 0.84 } },
+    strong_debuff = { id = ICONS.intent.strongDebuff or 102034, w = 34, h = 36, dx = 12, dy = 5, color = { r = 0.878, g = 0.400, b = 1.000, a = 0.86 } },
+}
+local COMPOUND_FRONT_DX, COMPOUND_FRONT_DY = -5, -2
+
+local function resolveAttackTier(totalDamage, explicitTier)
+    if explicitTier and INTENT_ATTACK_TIERS[explicitTier] then
+        return INTENT_ATTACK_TIERS[explicitTier], explicitTier
+    end
+    local total = totalDamage or 0
+    for i = 1, #INTENT_ATTACK_TIERS do
+        local tier = INTENT_ATTACK_TIERS[i]
+        if not tier.max or total <= tier.max then return tier, i end
+    end
+    return INTENT_ATTACK_TIERS[#INTENT_ATTACK_TIERS], #INTENT_ATTACK_TIERS
+end
 local STATUS_TONES = {
     buff = { r = 0.86, g = 0.74, b = 0.44, a = 1 },
     debuff = { r = 0.68, g = 0.54, b = 0.84, a = 1 },
@@ -50,14 +98,6 @@ local STATUS_ID_TONES = {
     spore_cloud = { r = 0.68, g = 0.54, b = 0.86, a = 1 },
     thorns = { r = 0.85, g = 0.62, b = 0.34, a = 1 },
     regen = { r = 0.46, g = 0.78, b = 0.50, a = 1 },
-}
-local INTENT_TONES = {
-    attack = { r = 0.86, g = 0.22, b = 0.20, a = 1 },
-    defend = { r = 0.36, g = 0.67, b = 0.87, a = 1 },
-    buff = { r = 0.87, g = 0.72, b = 0.36, a = 1 },
-    debuff = { r = 0.63, g = 0.47, b = 0.81, a = 1 },
-    unknown = { r = 0.87, g = 0.83, b = 0.72, a = 1 },
-    sleep = { r = 0.76, g = 0.82, b = 0.86, a = 1 },
 }
 local CLASS_CREST_THEMES = {
     geo_traveler = {
@@ -122,6 +162,10 @@ local function enemySlotPosition(enemies, index)
     if count == 3 and enemies[1].id == "collector" then
         return ({ 36, -153, 225 })[index], index == 1 and 12 or 0
     end
+    if count >= 5 then
+        local spacing = math.min(154, 616 / math.max(1, count - 1))
+        return (index - (count + 1) / 2) * spacing + 12, 0
+    end
     local spacing = count == 2 and 248 or math.min(179, 670 / math.max(1, count - 1))
     return (index - (count + 1) / 2) * spacing + 34, 0
 end
@@ -142,6 +186,7 @@ function ViewBattle.new(stageRoot, projector, resourceMgr, dispatchFn)
         flight = resourceMgr.cardFlight,
         _nextCardSlotSeq = 1,
         _enemySlotIds = {},
+        _intentState = {},
         _powerChipIds = {},
         _orbSlotIds = {},
         _renderedTier = nil,
@@ -400,6 +445,7 @@ function ViewBattle:mountBattlePage(vm)
     self.motion:actor("player", "BattleHeroPortrait", -276, -35)
     self._handSlots = {}
     self._enemySlotIds = {}
+    self._intentState = {}
     self._enemySeats, self._departingEnemyArt, self._vacatedPositions = {}, {}, {}
     self.waitingEnemyArt = false
     self._powerChipIds = {}
@@ -1407,6 +1453,8 @@ function ViewBattle:_enemyFormation(enemies)
                 selected[uid], spare = true, spare - 1
             else
                 motion.poses[uid] = nil
+                motion:clearIntent(uid)
+                self._intentState[uid] = nil
                 self._vacatedPositions[uid] = true
                 rm:retire("MonsterBlock_" .. tostring(uid))
                 rm:retire("MonsterIntentSec_" .. tostring(uid))
@@ -1492,7 +1540,7 @@ function ViewBattle:_projectEnemies(page, vm)
             end
 
             if self.motion:revive(enemy.uid) then
-                for _, name in ipairs({"intentIcon", "intentValue", "name", "hpText", "hpFill", "hpGhost", "hpTrack", "hit"}) do
+                for _, name in ipairs({"intentHalo", "intentMark", "intentValue", "intentHit", "name", "hpText", "hpFill", "hpGhost", "hpTrack", "hit"}) do
                     p:setVisible(p:child(slotCtrl, name), true)
                 end
             end
@@ -1500,7 +1548,7 @@ function ViewBattle:_projectEnemies(page, vm)
             p:setVisible(slotCtrl, true)
             p:setPos(slotCtrl, x, y)
             local isCollector = enemy.id == "collector"
-            local intentBaseY = isCollector and 130 or 114
+            local intentBaseY = enemy.intentBaseY or (isCollector and 144 or 114)
             if isCollector then
                 p:setScale(p:child(slotCtrl, "artHost"), 2.08, 2.08)
             end
@@ -1520,58 +1568,188 @@ function ViewBattle:_projectEnemies(page, vm)
                 self._enemySlotIds[blockSlotId] = true
             end
             local intent, uid = enemy.intent, enemy.uid
-            local intentIcon = p:child(slotCtrl, "intentIcon")
+            local intentHalo = p:child(slotCtrl, "intentHalo")
+            local intentMark = p:child(slotCtrl, "intentMark")
             local intentValue = p:child(slotCtrl, "intentValue")
-            local intentHit = p:child(intentIcon, "hit")
-            p:setVisible(intentIcon, intent ~= nil)
-            p:setVisible(intentValue, intent ~= nil)
+            local intentHit = p:child(slotCtrl, "intentHit")
+            local secSlotId = "MonsterIntentSec_" .. tostring(uid)
+            p:setVisible(intentHit, intent ~= nil)
             p:setInteractable(intentHit, intent ~= nil)
-            p:setText(intentValue, intent and intent.label or "")
             if intent then
-                p:setPos(intentIcon, 0, intentBaseY)
-                local hasDamage = intent.damage and intent.damage > 0
-                if hasDamage then
-                    local multiHit = intent.hits and intent.hits > 1
-                    p:setPos(intentValue, multiHit and -4 or -11, intentBaseY - 11)
-                    p:setFontColor(intentValue, COLOR_INTENT_DMG)
-                else
-                    p:setPos(intentValue, 0, intentBaseY - 21)
-                    p:setFontColor(intentValue, COLOR_INTENT_TEXT)
-                end
-                local mark = p:child(intentIcon, "mark")
-                p:setImage(mark, ICONS.intent[intent.kind] or ICONS.intent.unknown)
-                p:setImageColor(mark, INTENT_TONES[intent.kind] or INTENT_TONES.unknown)
-                local secSlotId = "MonsterIntentSec_" .. tostring(uid)
-                if intent.secondary then
-                    local secondary = rm:get(secSlotId) or rm:mount({
+                p:setPos(intentHit, 0, intentBaseY - 4)
+                local primary = intent.primary or intent.kind or "unknown"
+                local secondary = intent.secondary
+                local isAttack = primary == "attack"
+                local isSleep = primary == "sleep"
+                local totalDmg = intent.totalDamage or ((intent.damage or 0) * (intent.hits or 1))
+                local attackTier, tierIdx = nil, 0
+                if isAttack then attackTier, tierIdx = resolveAttackTier(totalDmg, intent.attackTier) end
+                local primaryGlyph = isAttack and attackTier or (INTENT_GLYPHS[primary] or INTENT_GLYPHS.unknown)
+                local hasMark = not primaryGlyph.textOnly
+                local displayText = intent.displayText or intent.label or ""
+                local hasValue = (isAttack or isSleep) and displayText ~= ""
+                local frontCtrl, markColor, frontColor = nil, primaryGlyph.color, nil
+                local markX, markY = 0, intentBaseY
+                local frontX, frontY = COMPOUND_FRONT_DX, intentBaseY + COMPOUND_FRONT_DY
+
+                if secondary and hasMark then
+                    local existingFront = rm:get(secSlotId)
+                    local front = existingFront or rm:mount({
                         id = secSlotId,
                         scope = "battle",
                         pageId = "PageBattle",
                         group = "battle_enemies",
                         confirmDestroy = true,
                         templateId = "BattleStatusChip",
-                        parent = intentIcon,
+                        parent = slotCtrl,
                     })
-                    if secondary then
+                    if front then
+                        if not existingFront then
+                            local api = p.nativeApi
+                            if api and type(api.setAsLastSibling) == "function" then
+                                api.setAsLastSibling(intentValue)
+                                api.setAsLastSibling(intentHit)
+                            end
+                        end
                         keep[secSlotId] = true
                         self._enemySlotIds[secSlotId] = true
-                        p:setVisible(secondary, true)
-                        p:setPos(secondary, 14, 11)
-                        p:setSize(secondary, 18, 18)
-                        p:setImage(secondary, ICONS.intent[intent.secondary])
-                        p:setImageColor(secondary, INTENT_TONES[intent.secondary] or INTENT_TONES.unknown)
+                        local backSpec = INTENT_HYBRID_BACK[secondary] or INTENT_HYBRID_BACK.debuff
+                        markX, markY = backSpec.dx, intentBaseY + backSpec.dy
+                        p:setSize(intentMark, backSpec.w, backSpec.h)
+                        p:setImage(intentMark, backSpec.id)
+                        markColor = backSpec.color
+
+                        p:setVisible(front, true)
+                        p:setSize(front, primaryGlyph.w, primaryGlyph.h)
+                        p:setImage(front, primaryGlyph.id)
+                        frontCtrl, frontColor = front, primaryGlyph.color
+                    else
+                        p:setSize(intentMark, primaryGlyph.w, primaryGlyph.h)
+                        p:setImage(intentMark, primaryGlyph.id)
                     end
-                elseif rm:getSlot(secSlotId) then
+                else
+                    if rm:getSlot(secSlotId) then
+                        p:setVisible(rm:get(secSlotId), false)
+                        rm:retire(secSlotId)
+                    end
+                    if hasMark then
+                        p:setSize(intentMark, primaryGlyph.w, primaryGlyph.h)
+                        p:setImage(intentMark, primaryGlyph.id)
+                    end
+                end
+
+                local haloProfileKey = (isAttack and tierIdx >= 6) and "lethalT6"
+                    or (frontCtrl ~= nil and "heavyOrCompound")
+                    or primaryGlyph.halo or "default"
+                local haloSpec = INTENT_HALO_PROFILES[haloProfileKey] or INTENT_HALO_PROFILES.default
+                p:setVisible(intentHalo, true)
+                p:setImage(intentHalo, INTENT_HALO_ID)
+                p:setSize(intentHalo, haloSpec.w, haloSpec.h)
+                p:setVisible(intentMark, hasMark)
+
+                local valX, valY, valColor, valScale
+                if isSleep then
+                    valX, valY, valColor, valScale = 34, intentBaseY, COLOR_INTENT_SLEEP, 1.10
+                elseif isAttack then
+                    if frontCtrl then
+                        valX = 23
+                        valY = intentBaseY + (attackTier.dyCompound or -18)
+                    else
+                        valX = tierIdx >= 5 and 25 or 26
+                        valY = intentBaseY + (attackTier.dySimple or -17)
+                    end
+                    valColor, valScale = COLOR_INTENT_DMG, 1.0
+                else
+                    valX, valY, valColor, valScale = 26, intentBaseY - 17, COLOR_INTENT_DMG, 1.0
+                end
+                p:setVisible(intentValue, hasValue)
+                p:setText(intentValue, hasValue and displayText or "")
+
+                local sig = tostring(primary) .. "|" .. tostring(secondary or "") .. "|" .. tostring(intent.strongDebuff == true) .. "|" .. tostring(vm.turn or 1)
+                local prev = self._intentState[uid]
+                self._intentState[uid] = { sig = sig, dmg = totalDmg, tier = tierIdx }
+                local animSpec = {
+                    slot = slotCtrl,
+                    halo = intentHalo,
+                    mark = intentMark,
+                    front = frontCtrl,
+                    value = intentValue,
+                    haloX = 0,
+                    haloY = intentBaseY,
+                    haloColor = haloSpec.color,
+                    markX = markX,
+                    markY = markY,
+                    markColor = markColor,
+                    hasMark = hasMark,
+                    frontX = frontX,
+                    frontY = frontY,
+                    frontColor = frontColor,
+                    valX = valX,
+                    valY = valY,
+                    valColor = valColor,
+                    valScale = valScale,
+                    hasValue = hasValue,
+                    tierChanged = prev ~= nil and prev.tier ~= tierIdx,
+                }
+                local function snapIntentRest()
+                    p:setPos(intentHalo, 0, intentBaseY)
+                    p:setScale(intentHalo, 1, 1)
+                    p:setImageColor(intentHalo, haloSpec.color)
+                    if hasMark then
+                        p:setPos(intentMark, markX, markY)
+                        p:setScale(intentMark, 1, 1)
+                        p:setImageColor(intentMark, markColor)
+                    end
+                    if frontCtrl then
+                        p:setPos(frontCtrl, frontX, frontY)
+                        p:setScale(frontCtrl, 1, 1)
+                        p:setImageColor(frontCtrl, frontColor)
+                    end
+                    if hasValue then
+                        p:setPos(intentValue, valX, valY)
+                        p:setScale(intentValue, valScale, valScale)
+                        p:setFontColor(intentValue, valColor)
+                    else
+                        p:setScale(intentValue, 1, 1)
+                    end
+                end
+                if vm.qualityTier ~= "C" then
+                    if prev == nil or prev.sig ~= sig then
+                        self.motion:playIntent(uid, "enter", animSpec)
+                    elseif isAttack and hasValue and prev.dmg ~= totalDmg then
+                        self.motion:playIntent(uid, "pulse", animSpec)
+                    elseif not self.motion:syncIntentTarget(uid, animSpec) then
+                        snapIntentRest()
+                    end
+                else
+                    self.motion:clearIntent(uid)
+                    snapIntentRest()
+                end
+                self:_bindInspection(intentHit, function(hover) self:_inspectEnemy(uid, hover) end)
+            else
+                p:setVisible(intentHalo, false)
+                p:setVisible(intentMark, false)
+                p:setVisible(intentValue, false)
+                p:setText(intentValue, "")
+                if rm:getSlot(secSlotId) then
                     p:setVisible(rm:get(secSlotId), false)
                     rm:retire(secSlotId)
                 end
-                self:_bindInspection(intentHit, function(hover) self:_inspectEnemy(uid, hover) end)
+                self.motion:clearIntent(uid)
+                self._intentState[uid] = nil
             end
             self:_bindInspection(p:child(slotCtrl, "hit"), function(hover) self:_inspectEnemy(uid, hover) end)
 
             local enemyPowersHost = p:child(slotCtrl, "powerContainer") or slotCtrl
             self:_reconcilePowerChips(enemyPowersHost, "enemy_" .. tostring(uid), enemy.statuses, uid)
         else
+            self.motion:clearIntent(enemy.uid)
+            self._intentState[enemy.uid] = nil
+            local secSlotId = "MonsterIntentSec_" .. tostring(enemy.uid)
+            if rm:getSlot(secSlotId) then
+                p:setVisible(rm:get(secSlotId), false)
+                rm:retire(secSlotId)
+            end
             self:_reconcilePowerChips(enemyLayer, "enemy_" .. tostring(enemy.uid), {})
             self:_syncBlockBadge(blockSlotId, nil, 0, 0, 0, "battle_enemies")
             local slot = rm:get(slotId)
@@ -1579,10 +1757,11 @@ function ViewBattle:_projectEnemies(page, vm)
                 self.motion:pose(enemy.uid, "death", enemy.departure == "dissolve" and 0.96 or 0.74, 0.15)
                 if self.motion.poses[enemy.uid] then
                     keep[slotId], keep[artSlotId] = true, true
-                    for _, name in ipairs({"intentIcon", "intentValue", "name", "hpText", "hpFill",
+                    for _, name in ipairs({"intentHalo", "intentMark", "intentValue", "intentHit", "name", "hpText", "hpFill",
                         "hpGhost", "hpTrack", "hit"}) do
                         p:setVisible(p:child(slot, name), false)
                     end
+                    p:setInteractable(p:child(slot, "intentHit"), false)
                 end
             end
         end

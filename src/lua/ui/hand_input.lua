@@ -208,12 +208,13 @@ function Hand:aim(entry, card, x, y)
     local estimate = target and card.targetPreview[target]
     local label = estimate and self:part("damage", true) or self.marks.damage
     if estimate then
-        local isCollector = self.vm.enemies[target] and self.vm.enemies[target].id == "collector"
+        local enemy = self.vm.enemies[target]
+        local intentBaseY = (enemy and enemy.intentBaseY) or (enemy and enemy.id == "collector" and 144 or 114)
         p:setText(label, estimate)
         p:setSize(label, 210, 46)
         p:setScale(label, 0.92, 0.92, 1)
         p:setFontColor(label, 1.0, 0.88, 0.48, 1)
-        p:setPos(label, tx, ty + (isCollector and 172 or 160))
+        p:setPos(label, tx, ty + intentBaseY + 48)
     end
     p:setVisible(label, estimate ~= nil)
     return target
