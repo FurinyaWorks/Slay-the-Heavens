@@ -12,6 +12,7 @@
 --   5. Zero Pause/Deck Retention overlays + Dynamic Active-Only VFX (0 at rest).
 -- Strictly adheres to ui -> content DAG (zero platform/ imports, zero lazy require).
 
+local CardFlight = require("ui.card_flight")
 local DataArt = require("content.data_art")
 
 local ResourceMgr = {}
@@ -124,7 +125,7 @@ ResourceMgr.resolveArtAsset = resolveArtAsset
 
 function ResourceMgr.new(nativeApi, projector)
     assert(type(nativeApi) == "table", "ResourceMgr.new requires nativeApi")
-    return setmetatable({
+    local self = setmetatable({
         nativeApi = nativeApi,
         projector = projector,
         _slots = {},
@@ -141,6 +142,8 @@ function ResourceMgr.new(nativeApi, projector)
         _destroyErrors = {},
         _orphanSeq = 0,
     }, ResourceMgr)
+    self.cardFlight = CardFlight.new(self, projector)
+    return self
 end
 
 function ResourceMgr:get(id)
@@ -156,6 +159,22 @@ end
 
 function ResourceMgr:getSlot(id)
     return self._slots[id]
+end
+
+-- Transfer both records atomically. Physical parentage preserves the original CP1 subtree.
+function ResourceMgr:transferCard(entry, group)
+    local face, art = self._slots[entry.id], self._slots[entry.artId]
+    if not face or face.state ~= "live" or face.group ~= "battle_cards"
+        or (entry.artKey and (not art or art.state ~= "live" or art.group ~= "battle_cards"))
+        or self:owned(group) ~= 0 then return nil end
+    local function move(slot, suffix)
+        self._slots[slot.id] = nil
+        slot.id, slot.group = group .. suffix, group
+        self._slots[slot.id] = slot
+    end
+    move(face, "_face")
+    if art then move(art, "_art") end
+    return face.control
 end
 
 function ResourceMgr:activePage()
@@ -209,7 +228,7 @@ function ResourceMgr:hasPendingTransition()
 end
 
 function ResourceMgr:hasPendingWork()
-    return self._retiringCount > 0
+    return self.cardFlight:active() or self._retiringCount > 0
         or self._vfxCount > 0
         or self._pendingTransition ~= nil
         or self._pendingQualitySwitch ~= nil
@@ -784,7 +803,7 @@ function ResourceMgr:update(dt)
         return false
     end
     local step = type(dt) == "number" and dt > 0 and dt or 0
-    local changed = false
+    local changed = self.cardFlight:step(step)
 
     -- 1. Retry deferred confirmDestroy every 0.25s with bounded retry diagnostics.
     if self._retiringCount > 0 then
@@ -871,6 +890,7 @@ function ResourceMgr:update(dt)
 end
 
 function ResourceMgr:releaseAll()
+    self.cardFlight:clear()
     self._pendingTransition = nil
     self._pendingQualitySwitch = nil
     self._activePageId = nil

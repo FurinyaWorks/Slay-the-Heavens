@@ -240,8 +240,11 @@ function Controller:sync()
     local screen = self.session.screen
     local rm = self.resourceMgr
 
+    if screen ~= "battle" or self.session.pauseOpen or self.session.exitOpen then
+        self.viewBattle.flight:clear()
+    end
     local menuVm = VmMenu.build(self.session)
-    local battleVm = (screen == "battle" or self.session.battle ~= nil) and VmBattle.build(self.session) or nil
+    local battleVm = (screen == "battle" or self.session.battle ~= nil) and VmBattle.build(self.session, self.viewBattle.eventCursor) or nil
     local mapVm = (screen == "map" or (screen == "deck" and rm:activePage() == "PageMap")) and VmMap.build(self.session) or nil
     local needsNodeVm = (screen == "node")
         or (screen == "deck")

@@ -470,9 +470,17 @@ metrics.pages.battleStandard = {
 -- Paired `combat-turn`
 local prevTurn = session.battle.turn
 local enemy1HpBefore = session.battle.enemies[1].hp
+local outgoing = ctrl.viewBattle._handSlots[1]
+local originalFace, originalArt = rm:get(outgoing.id), rm:get(outgoing.artId)
 local tTurn = nowMs()
 local okPlay, errPlay = ctrl:dispatch("playCard", { handIndex = 1, targetIndex = 1 })
 check("bench_playCard_ok", okPlay == true, tostring(errPlay))
+check("flight_reuses_face_and_art", rm:get("card_flight_1_face") == originalFace
+    and rm:get("card_flight_1_art") == originalArt, "exact CP1 frame and illustration handoff")
+check("flight_old_input_disabled", outgoing.handIndex == nil and not rm:get(outgoing.id),
+    "departed hand entry cannot dispatch a second play")
+check("flight_trail_bounded", #rm.cardFlight.lanes[1].trail == 6 and rm:owned("card_flight_1") <= 11)
+
 local okPot, errPot = ctrl:dispatch("usePotion", { slotIndex = 1, targetIndex = 1 })
 check("bench_usePotion_ok", okPot == true, tostring(errPot))
 local okEnd, errEnd = ctrl:dispatch("endTurn", {})

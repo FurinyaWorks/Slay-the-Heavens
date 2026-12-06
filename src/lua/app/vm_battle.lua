@@ -156,7 +156,7 @@ local function cardTypeLabel(cardType)
     return "卡牌"
 end
 
-function VmBattle.build(session)
+function VmBattle.build(session, afterEvent)
     assert(type(session) == "table", "VmBattle.build requires session")
     local battle = session.battle
     local run = session.run
@@ -345,6 +345,16 @@ function VmBattle.build(session)
         }
     end
 
+    local departures, played = {}, {}
+    local events = battle.events or {}
+    for i = (afterEvent or #events) + 1, #events do
+        local ev = events[i]
+        if ev.kind == "card_played" then played[ev.uid] = true
+        elseif ev.kind == "card_discarded" or ev.kind == "card_exhausted" or ev.kind == "power_played" then
+            departures[ev.uid] = { kind = ev.kind, played = played[ev.uid] }
+        end
+    end
+
     local sceneSlots = (DataArt and DataArt.chapterBattleScene and DataArt.chapterBattleScene.slotCount) or 250
 
     return {
@@ -377,6 +387,8 @@ function VmBattle.build(session)
             exhaustCount = (view and view.exhaustCount) or (battle.exhaust and #battle.exhaust) or 0,
         },
         vfxCues = cues,
+        departures = departures,
+        eventCount = #events,
         controls = {
             canEndTurn = inputOpen,
             canOpenDeck = run ~= nil and not session.pauseOpen and not session.exitOpen,

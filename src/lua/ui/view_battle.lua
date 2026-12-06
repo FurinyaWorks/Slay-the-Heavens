@@ -62,6 +62,7 @@ function ViewBattle.new(stageRoot, projector, resourceMgr, dispatchFn)
         dispatch = dispatchFn,
         _bound = setmetatable({}, { __mode = "k" }),
         _handSlots = {},
+        flight = resourceMgr.cardFlight,
         _nextCardSlotSeq = 1,
         _enemySlotIds = {},
         _powerChipIds = {},
@@ -77,7 +78,7 @@ function ViewBattle:_bindClick(ctrl, handler)
     local api = self.projector.nativeApi
     if api and type(api.addCursorListener) == "function" then
         api.addCursorListener(ctrl, "click", handler)
-        self._bound[ctrl] = true
+        self._bound[ctrl] = handler
     end
 end
 
@@ -119,6 +120,7 @@ function ViewBattle:mountBattlePage(vm)
         parent = heroHost,
     }))
 
+    self.eventCursor = vm.eventCount
     self._handSlots = {}
     self._enemySlotIds = {}
     self._powerChipIds = {}
@@ -270,8 +272,10 @@ function ViewBattle:_projectHand(page, vm)
     local hand = vm.hand
     local tier = vm.qualityTier
 
+    self.eventCursor = vm.eventCount
     -- Atomic 3-Tier Quality Switch when tier changed.
     if self._renderedTier ~= tier then
+        self.flight:clear()
         local specs = self:_buildCardSpecs(handLayer, vm)
         local ok, statusOrErr = rm:switchQualityTier(tier, specs)
         if not ok then
@@ -333,6 +337,25 @@ function ViewBattle:_projectHand(page, vm)
                 usedOld[j] = true
                 assigned[i] = old
                 break
+            end
+        end
+    end
+
+    self.flight:trim(#hand)
+    for j, old in ipairs(oldSlots) do
+        local ev = vm.departures and vm.departures[old.cardUid]
+        if ev and not usedOld[j] then
+            local ctrl = rm:get(old.id)
+            if ctrl then
+                local hit = p:child(ctrl, "hit") or ctrl
+                old.x, old.y, old.rot = handSlotPosition(#oldSlots, j)
+                if self.flight:start(old, ev, handLayer, 10 - #hand, tier) then
+                    usedOld[j] = true
+                    old.handIndex = nil
+                    p:setInteractable(hit, false)
+                    p.nativeApi.removeCursorListener(hit, "click", self._bound[hit])
+                    self._bound[hit] = nil
+                end
             end
         end
     end
