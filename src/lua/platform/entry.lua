@@ -27,6 +27,11 @@ local activeState = {
 }
 
 function Entry.start(opts)
+    if activeState.controller then
+        -- Reconnect may deliver OnStart before the previous OnDestroy.
+        -- Keep its retire trace and let the caller retry if native teardown is deferred.
+        assert(Entry.destroy())
+    end
     opts = opts or {}
     local nativeApi = opts.nativeApi or NativeApi.new({
         env = opts.env,
@@ -59,6 +64,7 @@ function Entry.start(opts)
 
     local controller = Controller.new({
         stageRoot = stage,
+        cover = projector:child(root, "pageReveal"),
         nativeApi = nativeApi,
         projector = projector,
         resourceMgr = resourceMgr,
@@ -95,6 +101,7 @@ function Entry.update(dt)
         local mobile = api.isMobile()
         if w ~= activeState.canvasW or h ~= activeState.canvasH or mobile ~= activeState.isMobile then
             Viewport.apply(activeState.root, w, h, mobile, activeState.projector)
+            ctrl.viewBattle:refreshFeet(false)
             activeState.canvasW = w
             activeState.canvasH = h
             activeState.isMobile = mobile
@@ -106,11 +113,13 @@ end
 
 function Entry.destroy()
     local ctrl = activeState.controller
+    local session = activeState.session
     local api = activeState.nativeApi
     local rm = activeState.resourceMgr
     local released = true
     local destroyErr = nil
 
+    if session then session:interruptSave() end
     if ctrl then
         local ok, res = pcall(ctrl.destroy, ctrl)
         if not ok then

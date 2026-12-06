@@ -212,6 +212,7 @@ function Rooms.createCombatRewards(run, opts)
     opts = opts or {}
     local tier = opts.tier or "normal"
     local allEscaped = opts.allEscaped == true
+    local eventRewards = opts.eventRewards or {}
     local treasureRng = streamRng(run, "treasureRng")
     local miscRng = streamRng(run, "miscRng")
     local potionRng = streamRng(run, "potionRng")
@@ -240,6 +241,10 @@ function Rooms.createCombatRewards(run, opts)
         local bonus = floor(f32(f32(baseGold) * f32(0.25)) + 0.5)
         baseGold = baseGold + bonus
     end
+    if (eventRewards.bonusGold or 0) > 0 then
+        baseGold = baseGold + eventRewards.bonusGold
+        hasGoldStream = true
+    end
 
     -- 2. Elite Relic rewards (before potion roll to determine rewardCount)
     local relics = {}
@@ -252,6 +257,13 @@ function Rooms.createCombatRewards(run, opts)
             local draw2 = rollRelicFromRunPool(run, rTier2, { room = "elite", noncamp = true })
             relics[#relics + 1] = { id = draw2.id, claimed = false }
         end
+    end
+    local eventRelic = eventRewards.bonusRelic
+    if eventRewards.bonusRelicRarity then
+        eventRelic = rollRelicFromRunPool(run, eventRewards.bonusRelicRarity, { room = "event" }).id
+    end
+    if eventRelic then
+        relics[#relics + 1] = { id = eventRelic, claimed = false }
     end
 
     -- 3. Potion drop (exact STS1 AbstractRoom order: BEFORE card reward rolls!)
@@ -1108,15 +1120,14 @@ function Rooms.claimBossTreasure(run, flow, choice)
         return false, "invalid_boss_relic_choice"
     end
     if choice > 0 then
-        if flow.chest and not flow.chest.opened then
-            flow.chest.opened = true
-        end
         local item = items[choice]
         if not item or item.kind ~= "relic" then
             return false, "invalid_boss_relic_choice"
         end
+        if item.available == false then return false, "boss_relic_unavailable" end
         local ok, reason = run:obtainRelic(item.id)
         if not ok then return false, reason end
+        if flow.chest then flow.chest.opened = true end
         flow.chosenRelic = item.id
         table.remove(items, choice)
     end

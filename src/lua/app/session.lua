@@ -7,6 +7,7 @@ local DataArt = require("content.data_art")
 
 local Session = {}
 Session.__index = Session
+Session.BATTLE_CHOICE_PAGE_SIZE = 5
 
 Session.SCREENS = {
     menu = true,
@@ -49,9 +50,9 @@ Session.CHARACTERS = {
         selectionPortrait = "lumine_selection",
         slotPortrait = "lumine_slot",
         battlePortrait = "lumine_battle",
-        selectionPrimitives = artCount(DataArt and DataArt.lumine and DataArt.lumine.selection, 1600),
+        selectionPrimitives = artCount(DataArt and DataArt.lumine and DataArt.lumine.selection, 464),
         slotPrimitives = artCount(DataArt and DataArt.lumine and DataArt.lumine.slot, 457),
-        battlePrimitives = artCount(DataArt and DataArt.lumine and DataArt.lumine.battle133, 464),
+        battlePrimitives = artCount(DataArt and DataArt.lumine and DataArt.lumine.battle133, 96),
     },
 -- @FEATURE_START:ineffaCharacter
     ineffa = {
@@ -67,7 +68,7 @@ Session.CHARACTERS = {
         battlePortrait = "ineffa_battle",
         selectionPrimitives = artCount(DataArt and DataArt.ineffa and DataArt.ineffa.selection, 1121),
         slotPrimitives = artCount(DataArt and DataArt.ineffa and DataArt.ineffa.slot, 84),
-        battlePrimitives = artCount(DataArt and DataArt.ineffa and DataArt.ineffa.battle133, 499),
+        battlePrimitives = artCount(DataArt and DataArt.ineffa and DataArt.ineffa.battle133, 96),
     },
 -- @FEATURE_END:ineffaCharacter
 }
@@ -252,6 +253,7 @@ function Session.new(opts)
         -- Settlement & conditional save state machine
         settlementState = "idle",
         settlementVictory = nil,
+        settlementNeedsSave = false,
         settlementError = nil,
         settlementAttempts = 0,
         settlementKey = nil,
@@ -331,6 +333,22 @@ function Session:setQualityTierRaw(tier)
     return true, nil
 end
 
+function Session:pendingBattleChoice()
+    local battle = self.battle
+    if self.screen ~= "battle" or not battle or not battle.queue or self.settlementState ~= "idle"
+        or self:hasModalOverlay() or battle:outcome() ~= nil then
+        return nil
+    end
+    return battle.queue:getPendingChoice()
+end
+
+local function clearDeckContext(session)
+    local context = session.roomDeckChoice or session.battleDeckPile
+    if not context then return end
+    session.deckBrowser = context.previousBrowser
+    session.roomDeckChoice, session.battleDeckPile = nil, nil
+end
+
 function Session:setScreen(nextScreen, dirtyBits)
     assert(Session.SCREENS[nextScreen], "invalid screen: " .. tostring(nextScreen))
     if self.screen == nextScreen then
@@ -352,6 +370,7 @@ function Session:setScreen(nextScreen, dirtyBits)
     end
     local bits = dirtyBits or defaultBits
     if prevScreen == "deck" then
+        clearDeckContext(self)
         bits = bitOr(bits, bitOr(DIRTY.OVERLAY, DIRTY.DECK))
     end
     self:markDirty(bits)
@@ -412,6 +431,10 @@ function Session:setSelectedCharacter(characterId)
     self.selectedCharacter = characterId
     self:markDirty(DIRTY.MENU)
     return true, nil
+end
+
+function Session:hasModalOverlay()
+    return self.pauseOpen or self.exitOpen or self.relicsOpen or self.settingsOpen
 end
 
 function Session:setPauseOpen(open)
@@ -743,10 +766,36 @@ function Session:_dispatchSettle(victory)
     return false, lastErr
 end
 
--- Conditional Save & Settle Stage Contract:
--- - When saveEnabled == true and persistence required: enter "saving", await onSaveAck(ok, err).
---   On failure/timeout, enter explicit "error" state (retryable/cancelable).
--- - When saveEnabled == false (default) or no write needed: bypass save immediately -> settle.
+function Session:_startSave(pending)
+    local dirty = bitOr(DIRTY.MENU, DIRTY.OVERLAY)
+    if type(self.saveAdapter) ~= "table" or type(self.saveAdapter.save) ~= "function" then
+        self.settlementState = "error"
+        self.settlementError = "missing_save_adapter"
+        self:markDirty(dirty)
+        return false, self.settlementError
+    end
+
+    self.settlementState = "saving"
+    self.settlementError = nil
+    self.savePending = pending
+    self:markDirty(dirty)
+
+    local snapshot = self:buildPersistenceSnapshot(pending.reason, pending.victory)
+    local ok, err = pcall(self.saveAdapter.save, self.saveAdapter, snapshot, function(ackOk, ackErr)
+        self:onSaveAck(pending, ackOk, ackErr)
+    end)
+    if not ok and self.savePending == pending then
+        self:onSaveAck(pending, false, err)
+    end
+    if self.settlementState == "error" then
+        return false, self.settlementError
+    end
+    if self.settlementState == "settled" or self.settlementState == "saving" then
+        return true, self.settlementState
+    end
+    return true, nil
+end
+
 function Session:requestSettle(victory, opts)
     opts = opts or {}
     local isVictory = victory == true
@@ -759,49 +808,18 @@ function Session:requestSettle(victory, opts)
         return false, "settlement_in_progress"
     end
 
-    local requireSave = opts.requireSave ~= false
-    local needsSave = (self.flags.saveEnabled == true) and requireSave
-    if needsSave then
-        if type(self.saveAdapter) ~= "table" or type(self.saveAdapter.save) ~= "function" then
-            self.settlementState = "error"
-            self.settlementVictory = isVictory
-            self.settlementError = "missing_save_adapter"
-            self:markDirty(bitOr(DIRTY.MENU, DIRTY.OVERLAY))
-            return false, self.settlementError
-        end
-
-        self.settlementState = "saving"
-        self.settlementVictory = isVictory
-        self.settlementError = nil
-        self.savePending = {
+    self.settlementVictory = isVictory
+    self.settlementNeedsSave = self.flags.saveEnabled == true and opts.requireSave ~= false
+    self.pauseOpen = false
+    self.exitOpen = false
+    self:setScreen("settled")
+    if self.settlementNeedsSave then
+        return self:_startSave({
             reason = "settle",
             victory = isVictory,
             elapsed = 0,
             timeout = opts.timeout or self.saveTimeoutSeconds,
-        }
-        self:markDirty(bitOr(DIRTY.MENU, DIRTY.OVERLAY))
-
-        local snapshot = self:buildPersistenceSnapshot("settle", isVictory)
-        local ok, err = pcall(self.saveAdapter.save, self.saveAdapter, snapshot, function(ackOk, ackErr)
-            self:onSaveAck(ackOk, ackErr)
-        end)
-        if not ok then
-            self.savePending = nil
-            self.settlementState = "error"
-            self.settlementError = tostring(err)
-            self:markDirty(bitOr(DIRTY.MENU, DIRTY.OVERLAY))
-            return false, self.settlementError
-        end
-        if self.settlementState == "error" then
-            return false, self.settlementError
-        end
-        if self.settlementState == "settled" then
-            return true, "settled"
-        end
-        if self.settlementState == "saving" then
-            return true, "saving"
-        end
-        return true, self.settlementState
+        })
     end
 
     return self:_dispatchSettle(isVictory)
@@ -815,44 +833,12 @@ function Session:requestExitPersistence()
 
     local needsSave = (self.flags.saveEnabled == true) and (self.run ~= nil)
     if needsSave then
-        if type(self.saveAdapter) ~= "table" or type(self.saveAdapter.save) ~= "function" then
-            self.settlementState = "error"
-            self.settlementError = "missing_save_adapter"
-            self:markDirty(DIRTY.OVERLAY)
-            return false, self.settlementError
-        end
-
-        self.settlementState = "saving"
-        self.settlementError = nil
-        self.savePending = {
+        self.settlementVictory = nil
+        return self:_startSave({
             reason = "exit",
-            victory = nil,
             elapsed = 0,
             timeout = self.saveTimeoutSeconds,
-        }
-        self:markDirty(DIRTY.OVERLAY)
-
-        local snapshot = self:buildPersistenceSnapshot("exit", nil)
-        local ok, err = pcall(self.saveAdapter.save, self.saveAdapter, snapshot, function(ackOk, ackErr)
-            self:onSaveAck(ackOk, ackErr)
-        end)
-        if not ok then
-            self.savePending = nil
-            self.settlementState = "error"
-            self.settlementError = tostring(err)
-            self:markDirty(DIRTY.OVERLAY)
-            return false, self.settlementError
-        end
-        if self.settlementState == "error" then
-            return false, self.settlementError
-        end
-        if self.settlementState == "settled" then
-            return true, "settled"
-        end
-        if self.settlementState == "saving" then
-            return true, "saving"
-        end
-        return true, nil
+        })
     end
 
     self:_completeExitToMenu()
@@ -865,6 +851,7 @@ function Session:_completeExitToMenu()
     self.relicsOpen = false
     self.settingsOpen = false
     self.battle = nil
+    self.battleChoice = nil
     self.node = nil
     self.run = nil
     self.vfxQueue = {}
@@ -872,8 +859,10 @@ function Session:_completeExitToMenu()
     self.settlementState = "idle"
     self.settlementError = nil
     self.settlementVictory = nil
+    self.settlementNeedsSave = false
     self.returnScreen = nil
     self.mapScroll = 0
+    clearDeckContext(self)
     self.deckBrowser.filter = "all"
     self.deckBrowser.sortMode = "obtain"
     self.deckBrowser.page = 1
@@ -883,16 +872,16 @@ function Session:_completeExitToMenu()
     self:markDirty(bitOr(DIRTY.MENU, bitOr(DIRTY.OVERLAY, bitOr(DIRTY.RELICS, DIRTY.SETTINGS))))
 end
 
--- Explicit persistence ack callback (sync or async).
-function Session:onSaveAck(ok, err)
-    if self.settlementState ~= "saving" or not self.savePending then
-        return false, "no_pending_save"
+-- An adapter can report an ACK after its deadline, including during another request.
+function Session:onSaveAck(pending, ok, err)
+    if self.settlementState ~= "saving" or not pending or pending ~= self.savePending then
+        return false, "stale_save_ack"
     end
-    local pending = self.savePending
     self.savePending = nil
 
     if ok == true then
         if pending.reason == "settle" then
+            self.settlementNeedsSave = false
             return self:_dispatchSettle(pending.victory)
         end
         self:_completeExitToMenu()
@@ -916,13 +905,16 @@ function Session:tickSaveTimeout(dt)
     end
     self.savePending.elapsed = self.savePending.elapsed + step
     if self.savePending.elapsed >= self.savePending.timeout then
-        self.savePending = nil
-        self.settlementState = "error"
-        self.settlementError = "save_timeout"
-        self:markDirty(bitOr(DIRTY.MENU, DIRTY.OVERLAY))
+        self:onSaveAck(self.savePending, false, "save_timeout")
         return true
     end
     return false
+end
+
+function Session:interruptSave()
+    if self.savePending then
+        self:onSaveAck(self.savePending, false, "save_interrupted")
+    end
 end
 
 function Session:retrySettlement()
@@ -933,7 +925,7 @@ function Session:retrySettlement()
         local victory = self.settlementVictory
         self.settlementState = "idle"
         self.settlementError = nil
-        return self:requestSettle(victory)
+        return self:requestSettle(victory, { requireSave = self.settlementNeedsSave })
     end
     self.settlementState = "idle"
     self.settlementError = nil

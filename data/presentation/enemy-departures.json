@@ -1,0 +1,12 @@
+{
+  "flatten": [
+    "acid_slime_s", "acid_slime_m", "acid_slime_l",
+    "spike_slime_s", "spike_slime_m", "spike_slime_l",
+    "slime_boss", "red_louse", "green_louse"
+  ],
+  "dissolve": [
+    "sentry", "hexaghost", "spheric_guardian", "torch_head", "collector", "bronze_orb",
+    "orb_walker", "repulsor", "spiker", "exploder", "transient", "giant_head",
+    "nemesis", "snake_dagger", "darkling"
+  ]
+}

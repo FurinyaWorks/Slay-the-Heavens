@@ -93,17 +93,16 @@ end
 -- Verify compiled feature flags & real data_art counts before running host scenarios
 check("compiled_feature_flag", (DataRules.features.ineffaCharacter == true) == EXPECT_INEFFA,
     "expected ineffaCharacter=" .. tostring(EXPECT_INEFFA) .. ", got " .. tostring(DataRules.features.ineffaCharacter))
-check("art_lumine_battle_464", DataArt.lumine.battle133.count == 464, "got " .. tostring(DataArt.lumine.battle133.count))
-check("art_lumine_select_1600", DataArt.lumine.selection.count == 1600, "got " .. tostring(DataArt.lumine.selection.count))
+check("art_lumine_battle_96", DataArt.lumine.battle133.count == 96, "got " .. tostring(DataArt.lumine.battle133.count))
 check("art_lumine_slot_457", DataArt.lumine.slot.count == 457, "got " .. tostring(DataArt.lumine.slot.count))
-check("art_chapter_scene_250", DataArt.chapterBattleScene.slotCount == 250, "got " .. tostring(DataArt.chapterBattleScene.slotCount))
+check("art_chapter_scene_capacity", #DataArt.chapterBattleScene.acts == 3 and DataArt.chapterBattleScene.slotCount <= 250, "got " .. tostring(DataArt.chapterBattleScene.slotCount))
 check("art_title_bg_1039", DataArt.titleArt.background.count == 1039, "got " .. tostring(DataArt.titleArt.background.count))
 check("art_title_logo_657", DataArt.titleArt.logo.count == 657, "got " .. tostring(DataArt.titleArt.logo.count))
-check("art_monsters_42_max_115", DataArt.summary.monsterCount == 42 and DataArt.summary.monsterMaxPrimitives == 115,
+check("art_monsters_60_max_115", DataArt.summary.monsterCount == 60 and DataArt.summary.monsterMaxPrimitives == 115,
     "count=" .. tostring(DataArt.summary.monsterCount) .. " max=" .. tostring(DataArt.summary.monsterMaxPrimitives))
 check("art_traveler_cards_75", DataArt.cardIcons.traveler.cardCount == 75, "got " .. tostring(DataArt.cardIcons.traveler.cardCount))
 if EXPECT_INEFFA then
-    check("art_ineffa_battle_499", DataArt.ineffa and DataArt.ineffa.battle133.count == 499, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.battle133.count))
+    check("art_ineffa_battle_96", DataArt.ineffa and DataArt.ineffa.battle133.count == 96, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.battle133.count))
     check("art_ineffa_select_1121", DataArt.ineffa and DataArt.ineffa.selection.count == 1121, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.selection.count))
     check("art_ineffa_slot_84", DataArt.ineffa and DataArt.ineffa.slot.count == 84, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.slot.count))
     check("art_defect_cards_75", DataArt.cardIcons.defect and DataArt.cardIcons.defect.cardCount == 75, "got " .. tostring(DataArt.cardIcons.defect and DataArt.cardIcons.defect.cardCount))
@@ -131,7 +130,7 @@ local rm = Entry.getResourceMgr()
 local bootRow = host:mark("cold_boot_title")
 
 check("title_static_S_10", host.S == 10, "S=" .. tostring(host.S))
-check("title_templates_T", host.T == (EXPECT_INEFFA and 637 or 630), "T=" .. tostring(host.T))
+check("title_templates_T", host.T == (EXPECT_INEFFA and 1017 or 1010), "T=" .. tostring(host.T))
 check("title_D_eq_S_plus_T", host.D == host.S + host.T, "D=" .. tostring(host.D))
 check("title_bg_mounted_1039", rm:getSlot("TitleBackground") and rm:getSlot("TitleBackground").primitiveCount == 1039, "TitleBackground prims")
 check("title_logo_mounted_657", rm:getSlot("TitleLogo") and rm:getSlot("TitleLogo").primitiveCount == 657, "TitleLogo prims")
@@ -172,8 +171,8 @@ assert(ctrl:dispatch("openCharSelect", {}))
 local csGeoRow = host:mark("char_select_geo")
 check("char_select_title_unloaded", rm:owned("TitleBackground") == 0 and rm:owned("TitleLogo") == 0 and rm:owned("PageMenu") == 0,
     "Title art must be destroyed on leaving PageMenu")
-check("char_select_lumine_1600", rm:getSlot("CharSelectPortrait") and rm:getSlot("CharSelectPortrait").primitiveCount == 1600,
-    "Lumine select fg must be 1600 prims")
+check("char_select_lumine_half_body", rm:getSlot("CharSelectPortrait") and rm:getSlot("CharSelectPortrait").primitiveCount == DataArt.lumine.selection.count,
+    "Lumine selection must reuse the native full-body art")
 check("char_select_lumine_slot_457", rm:getSlot("CharSlotLumine") and rm:getSlot("CharSlotLumine").primitiveCount == 457,
     "Lumine slot must be 457 prims")
 metrics.pages.charSelectGeo = {
@@ -204,7 +203,7 @@ if EXPECT_INEFFA then
     }
     -- Switch Geo Traveler <-> Ineffa round-trip
     assert(ctrl:dispatch("selectCharacter", { characterId = "geo_traveler" }))
-    check("char_select_switch_back_geo", rm:getSlot("CharSelectPortrait").primitiveCount == 1600, "back to Lumine 1600")
+    check("char_select_switch_back_geo", rm:getSlot("CharSelectPortrait").primitiveCount == DataArt.lumine.selection.count, "back to framed Lumine")
     assert(ctrl:dispatch("selectCharacter", { characterId = "ineffa" }))
     check("char_select_switch_back_ineffa", rm:getSlot("CharSelectPortrait").primitiveCount == 1121, "back to Ineffa 1121")
     host:mark("char_select_roundtrip")
@@ -294,8 +293,8 @@ local function runHighPressureScenario(label, charId, enemiesSpec, actNum)
     -- Verify 10 cards in hand, 3 enemies, 3 potions, real portrait & scene
     check("hp_10_cards_" .. label, #session.battle.hand == 10, "hand=" .. tostring(#session.battle.hand))
     check("hp_3_enemies_" .. label, #session.battle.enemies == 3, "enemies=" .. tostring(#session.battle.enemies))
-    check("hp_scene_250_" .. label, rm:getSlot("BattleChapterScene").primitiveCount == 250, "scene=250")
-    local expectedHeroPrims = charId == "ineffa" and 499 or 464
+    check("hp_scene_complete_" .. label, rm:getSlot("BattleChapterScene").primitiveCount == #DataArt.chapterBattleScene.acts[actNum or 1], "all visible scene facets")
+    local expectedHeroPrims = 96
     check("hp_hero_prims_" .. label, rm:getSlot("BattleHeroPortrait").primitiveCount == expectedHeroPrims,
         "heroPrims=" .. tostring(rm:getSlot("BattleHeroPortrait").primitiveCount))
 
@@ -350,7 +349,7 @@ local function runHighPressureScenario(label, charId, enemiesSpec, actNum)
         enemies = enemiesSpec,
         handCount = #session.battle.hand,
         heroPrimitives = expectedHeroPrims,
-        scenePrimitives = 250,
+        scenePrimitives = #DataArt.chapterBattleScene.acts[actNum or 1],
         tierA = { live = liveA, liveWithVfx = tierAWithVfxLive, peak = peakA },
         tierB = { live = liveB, peak = peakB },
         tierC = { live = liveC, peak = peakC },
@@ -493,7 +492,9 @@ metrics.lifecycle.pause = {
 local preDeckLive = host.live
 assert(ctrl:dispatch("openDeck", {}))
 local deckOpenLive = host.live
-check("deck_opened", rm:owned("OverlayDeck") > 0 and deckOpenLive > preDeckLive, "deckOpenLive=" .. tostring(deckOpenLive))
+check("deck_opened", rm:activePage() == "PageDeck" and rm:get("OverlayDeck_card_1") ~= nil
+    and rm:owned("PageBattle") == 0 and rm:owned("battle") == 0 and deckOpenLive < preDeckLive,
+    "deckOpenLive=" .. tostring(deckOpenLive))
 assert(ctrl:dispatch("closeDeck", {}))
 check("deck_close_zero_retention", rm:owned("OverlayDeck") == 0 and host.live == preDeckLive,
     "live=" .. tostring(host.live) .. " expected=" .. tostring(preDeckLive))

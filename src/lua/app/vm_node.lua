@@ -6,10 +6,12 @@
 
 local Session = require("app.session")
 local Cards = require("domain.cards")
+local Events = require("domain.events")
 local Relics = require("domain.relics")
 local Potions = require("domain.potions")
 
 local DataRules = require("content.data_rules")
+local ICONS = DataRules.theme.icon
 
 local VmNode = {}
 
@@ -60,6 +62,8 @@ local FILTER_LABELS = {
     curse = "诅咒",
     upgraded = "已升级",
 }
+
+local PILE_LABELS = { draw = "抽牌堆", discard = "弃牌堆", exhaust = "消耗堆" }
 
 local ROOM_BADGES = {
     reward = "战利品",
@@ -229,8 +233,12 @@ local function buildDeckVm(session)
     local sortMode = db.sortMode or "obtain"
     local pageSize = db.pageSize or DEFAULT_PAGE_SIZE
     local upgradePreview = db.upgradePreview == true
-    local rawDeck = (run and run.deck) or {}
+    local pile = session.screen == "deck" and session.battleDeckPile
+    local battle = pile and session.battle
+    local rawDeck = (battle and battle[pile.id]) or (run and run.deck) or {}
     local catalog = run and run.cardCatalog or nil
+    local choice = session.screen == "deck" and session.roomDeckChoice
+    local selectedCard = nil
 
     local filtered = {}
     for i = 1, #rawDeck do
@@ -242,6 +250,17 @@ local function buildDeckVm(session)
             keep = entry.upgraded == true
         else
             keep = entry.type == filter
+        end
+        if choice then
+            if choice.action == "chooseEventOption" then
+                keep = Events.cardChoiceEligible(run, choice.node.eventState, rawDeck[i], choice.kind)
+            elseif choice.kind == "upgrade" then
+                keep = entry.canUpgrade
+            else
+                keep = Cards.isRemovable(catalog, rawDeck[i])
+            end
+            entry.selected = keep and entry.uid == choice.selectedUid
+            if entry.selected then selectedCard = entry.name end
         end
         if keep then
             filtered[#filtered + 1] = entry
@@ -293,6 +312,10 @@ local function buildDeckVm(session)
         canPrev = page > 1,
         canNext = page < totalPages,
         cards = pageCards,
+        pileLabel = pile and PILE_LABELS[pile.id] or nil,
+        roomChoice = choice and {
+            kind = choice.kind, selectedCard = selectedCard, error = choice.error,
+        } or nil,
     }
 end
 
@@ -395,6 +418,10 @@ local function buildRoomVm(session)
     local relicCatalog = run.relicCatalog
     local potionCatalog = run.potionCatalog
     local gold = run.gold or 0
+    local potionFull = true
+    for i = 1, run.potionSlots or MAX_POTIONS do
+        if not run.potions[i] then potionFull = false; break end
+    end
     local inputOpen = (session.screen == "node")
         and (not session.pauseOpen)
         and (not session.exitOpen)
@@ -420,14 +447,15 @@ local function buildRoomVm(session)
         local rewardGold = node.gold or 0
         local goldClaimed = node.goldClaimed == true or rewardGold <= 0
         detail.gold = { amount = rewardGold, claimed = goldClaimed }
-        if not goldClaimed then
+        if rewardGold > 0 then
             actions[#actions + 1] = {
                 id = "reward_gold",
                 command = "claimRewardGold",
                 payload = {},
                 label = "金币 +" .. tostring(rewardGold),
-                shortLabel = tostring(rewardGold) .. "G",
-                enabled = inputOpen,
+                icon = ICONS.gold,
+                sublabel = goldClaimed and "已领取" or "领取",
+                enabled = inputOpen and not goldClaimed,
             }
         end
 
@@ -444,21 +472,22 @@ local function buildRoomVm(session)
                 description = (rdef and rdef.description) or "",
                 claimed = claimed,
             }
-            if not claimed then
-                actions[#actions + 1] = {
-                    id = "reward_relic_" .. tostring(i),
-                    command = "claimRewardRelic",
-                    payload = { idx = i },
-                    label = "遗物：" .. rname,
-                    shortLabel = "遗",
-                    enabled = inputOpen,
-                }
-            end
+            actions[#actions + 1] = {
+                id = "reward_relic_" .. tostring(i),
+                command = "claimRewardRelic",
+                payload = { idx = i },
+                label = rname,
+                icon = resolveRelicIcon(rid),
+                sublabel = claimed and "已领取" or "领取遗物",
+                enabled = inputOpen and not claimed,
+            }
         end
 
         local rawPotions = node.potions
         if (not rawPotions or #rawPotions == 0) and node.potion then
-            rawPotions = { { id = node.potion, claimed = node.potionClaimed == true } }
+            local potion = node.potion
+            local id = type(potion) == "table" and potion.id or potion
+            rawPotions = { { id = id, claimed = node.potionClaimed == true } }
         end
         detail.potions = {}
         for i, entry in ipairs(rawPotions or {}) do
@@ -473,36 +502,37 @@ local function buildRoomVm(session)
                 description = (pdef and pdef.description) or "",
                 claimed = claimed,
             }
-            if not claimed then
-                actions[#actions + 1] = {
-                    id = "reward_potion_" .. tostring(i),
-                    command = "claimRewardPotion",
-                    payload = { idx = i },
-                    label = "药水：" .. pname,
-                    shortLabel = "药",
-                    enabled = inputOpen,
-                }
-            end
+            local blocked = run:hasRelic("sozu")
+            actions[#actions + 1] = {
+                id = "reward_potion_" .. tostring(i),
+                command = "claimRewardPotion",
+                payload = { idx = i },
+                label = pname,
+                icon = ICONS.potion[pid] or ICONS.potion.skill_potion,
+                sublabel = claimed and "已领取" or blocked and "无法领取" or potionFull and "药水已满" or "领取药水",
+                enabled = inputOpen and not claimed and not blocked and not potionFull,
+            }
         end
 
-        local activeBundle = nil
+        local activeBundle, activeIndex
         if type(node.cardBundles) == "table" then
-            for _, b in ipairs(node.cardBundles) do
+            for i, b in ipairs(node.cardBundles) do
                 if b and not b.claimed and not b.skipped then
-                    activeBundle = b
+                    activeBundle, activeIndex = b, i
                     break
                 end
             end
         end
         local rawRewardCards = (activeBundle and activeBundle.cards) or node.cards or {}
-        detail.cardClaimed = (activeBundle == nil and type(node.cardBundles) == "table") or (node.cardClaimed == true)
+        detail.cardClaimed = activeBundle == nil and (type(node.cardBundles) == "table" or node.cardClaimed == true)
+        detail.bundleIdx = activeIndex
         detail.cards = {}
         if not detail.cardClaimed then
             for i, c in ipairs(rawRewardCards) do
                 local cardVm = buildCardEntry(catalog, c, i, false)
                 cardVm.index = i
                 cardVm.command = "claimRewardCard"
-                cardVm.payload = { idx = i }
+                cardVm.payload = { idx = i, bundleIdx = activeIndex }
                 cardVm.enabled = inputOpen
                 detail.cards[i] = cardVm
                 cards[#cards + 1] = cardVm
@@ -519,7 +549,7 @@ local function buildRoomVm(session)
             local cardVm = buildCardEntry(catalog, item, i, false)
             local price = item.price or 50
             local sold = item.sold == true
-            local affordable = (not sold) and (gold >= price)
+            local affordable = (not sold) and not item.unavailable and (gold >= price)
             cardVm.index = i
             cardVm.price = price
             cardVm.onSale = item.onSale == true
@@ -529,9 +559,7 @@ local function buildRoomVm(session)
             cardVm.payload = { idx = i }
             cardVm.enabled = inputOpen and affordable
             detail.cards[i] = cardVm
-            if not sold then
-                cards[#cards + 1] = cardVm
-            end
+            cards[#cards + 1] = cardVm
         end
 
         detail.relics = {}
@@ -541,7 +569,7 @@ local function buildRoomVm(session)
             local rname = (rdef and rdef.name) or tostring(rid)
             local price = item.price or 150
             local sold = item.sold == true
-            local affordable = (not sold) and (gold >= price)
+            local affordable = (not sold) and not item.unavailable and (gold >= price)
             detail.relics[i] = {
                 index = i,
                 id = rid,
@@ -551,16 +579,15 @@ local function buildRoomVm(session)
                 sold = sold,
                 affordable = affordable,
             }
-            if not sold then
-                actions[#actions + 1] = {
-                    id = "shop_relic_" .. tostring(i),
-                    command = "buyShopRelic",
-                    payload = { idx = i },
-                    label = rname .. " (" .. tostring(price) .. "G)",
-                    shortLabel = tostring(price),
-                    enabled = inputOpen and affordable,
-                }
-            end
+            actions[#actions + 1] = {
+                id = "shop_relic_" .. tostring(i),
+                command = "buyShopRelic",
+                payload = { idx = i },
+                label = rname,
+                icon = resolveRelicIcon(rid),
+                sublabel = sold and "已售" or tostring(price) .. " 金",
+                enabled = inputOpen and affordable,
+            }
         end
 
         detail.potions = {}
@@ -570,7 +597,8 @@ local function buildRoomVm(session)
             local pname = (pdef and pdef.name) or tostring(pid)
             local price = item.price or 50
             local sold = item.sold == true
-            local affordable = (not sold) and (gold >= price)
+            local blocked = run:hasRelic("sozu")
+            local affordable = (not sold) and not item.unavailable and not potionFull and not blocked and (gold >= price)
             detail.potions[i] = {
                 index = i,
                 id = pid,
@@ -580,37 +608,39 @@ local function buildRoomVm(session)
                 sold = sold,
                 affordable = affordable,
             }
-            if not sold then
-                actions[#actions + 1] = {
-                    id = "shop_potion_" .. tostring(i),
-                    command = "buyShopPotion",
-                    payload = { idx = i },
-                    label = pname .. " (" .. tostring(price) .. "G)",
-                    shortLabel = tostring(price),
-                    enabled = inputOpen and affordable,
-                }
-            end
+            actions[#actions + 1] = {
+                id = "shop_potion_" .. tostring(i),
+                command = "buyShopPotion",
+                payload = { idx = i },
+                label = pname,
+                icon = ICONS.potion[pid] or ICONS.potion.skill_potion,
+                sublabel = sold and "已售" or blocked and "无法购买" or potionFull and "药水已满" or tostring(price) .. " 金",
+                enabled = inputOpen and affordable,
+            }
         end
 
         local purgeCost = node.purgePrice or node.purgeCost or 75
         local purgeUsed = node.purgeUsed == true
-        local canPurge = (not purgeUsed) and (gold >= purgeCost) and (#(run.deck or {}) > 0)
+        local hasRemovable = false
+        for _, card in ipairs(run.deck or {}) do
+            if Cards.isRemovable(catalog, card) then hasRemovable = true; break end
+        end
+        local canPurge = (not purgeUsed) and (gold >= purgeCost) and hasRemovable
         detail.purge = {
             cost = purgeCost,
             used = purgeUsed,
             affordable = gold >= purgeCost,
             canPurge = canPurge,
         }
-        if not purgeUsed then
-            actions[#actions + 1] = {
-                id = "shop_purge",
-                command = "removeShopCard",
-                payload = { cardIdx = 1 },
-                label = "移除卡牌 (" .. tostring(purgeCost) .. "G)",
-                shortLabel = "移",
-                enabled = inputOpen and canPurge,
-            }
-        end
+        actions[#actions + 1] = {
+            id = "shop_purge",
+            command = "openRoomDeckChoice",
+            payload = { action = "removeShopCard" },
+            label = "移除卡牌",
+            icon = ICONS.remove,
+            sublabel = purgeUsed and "已使用" or tostring(purgeCost) .. " 金",
+            enabled = inputOpen and canPurge,
+        }
     elseif kind == "camp" then
         title = node.title or "营火休整"
         local acted = (node.used == true) or (node.acted == true)
@@ -644,8 +674,8 @@ local function buildRoomVm(session)
             id = "smith",
             label = "锻造（升级一张卡牌）",
             enabled = inputOpen and canSmith,
-            command = "campSmith",
-            payload = { cardIdx = firstUpIdx or 1 },
+            command = "openRoomDeckChoice",
+            payload = { action = "campSmith" },
         }
 
         if run:hasRelic("shovel") then
@@ -674,8 +704,8 @@ local function buildRoomVm(session)
                 id = "toke",
                 label = "熏烟（移除一张卡牌）",
                 enabled = inputOpen and (not acted) and (#(run.deck or {}) > 0),
-                command = "campToke",
-                payload = { cardIdx = 1 },
+                command = "openRoomDeckChoice",
+                payload = { action = "campToke" },
             }
         end
 
@@ -686,7 +716,7 @@ local function buildRoomVm(session)
                 command = opt.command,
                 payload = opt.payload,
                 label = opt.label,
-                shortLabel = tostring(i),
+                icon = opt.id == "rest" and ICONS.hp or opt.id == "smith" and ICONS.upgrade or ICONS.info,
                 enabled = opt.enabled,
             }
         end
@@ -699,9 +729,11 @@ local function buildRoomVm(session)
         detail.resolved = resolved
         detail.resultText = node.resultText
         detail.options = {}
+        local hasAvailableOption = false
         if not resolved then
             for i, opt in ipairs(node.options or {}) do
                 local enabled = inputOpen and (opt.enabled ~= false)
+                hasAvailableOption = hasAvailableOption or opt.enabled ~= false
                 local entry = {
                     index = i,
                     id = opt.id or ("opt_" .. tostring(i)),
@@ -713,22 +745,24 @@ local function buildRoomVm(session)
                 detail.options[i] = entry
                 actions[#actions + 1] = {
                     id = "event_opt_" .. tostring(i),
-                    command = "chooseEventOption",
-                    payload = { optIdx = i },
+                    command = opt.cardChoice and "openRoomDeckChoice" or "chooseEventOption",
+                    payload = opt.cardChoice and { action = "chooseEventOption", optIdx = i } or { optIdx = i },
                     label = entry.label,
-                    shortLabel = tostring(i),
+                    sublabel = entry.reason or "",
                     enabled = enabled,
                 }
             end
+            if not hasAvailableOption then body = "当前没有可选操作，可以离开。" end
         end
-        canProceed = inputOpen and (resolved or #actions == 0)
+        canProceed = inputOpen and (resolved or not hasAvailableOption)
     elseif kind == "treasure" then
-        title = node.title or (node.isBossChest and "首领宝箱" or "遗迹宝箱")
+        local bossChest = node.roomKind == "boss_treasure"
+        title = node.title or ((bossChest or node.isBossChest) and "首领宝箱" or "遗迹宝箱")
         local opened = node.opened == true
         body = opened and (node.resultText or "宝箱已开启，收获已收入囊中。") or "前方矗立着一只古老的宝箱，散发着微光。"
         proceedLabel = "继续前进"
         detail.opened = opened
-        detail.isBossChest = node.isBossChest == true
+        detail.isBossChest = bossChest or node.isBossChest == true
         detail.gold = node.gold or 0
         detail.relics = node.relics or {}
         detail.canOpen = inputOpen and (not opened)
@@ -742,7 +776,22 @@ local function buildRoomVm(session)
                 shortLabel = "开",
                 enabled = inputOpen,
             }
+        elseif bossChest and not node.complete then
+            body = "从下列遗物中选择一件。"
+            for i, item in ipairs(node.reward.items) do
+                local relic = Relics.lookup(relicCatalog, item.id)
+                actions[#actions + 1] = {
+                    id = "boss_treasure_" .. tostring(i),
+                    command = "claimBossTreasure",
+                    payload = { idx = i },
+                    label = relic and relic.name or tostring(item.id),
+                    desc = relic and relic.description or "",
+                    shortLabel = "遗",
+                    enabled = inputOpen and item.available ~= false,
+                }
+            end
         end
+        if bossChest and not node.complete then proceedLabel = "跳过遗物" end
     end
 
     return {

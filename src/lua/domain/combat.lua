@@ -19,6 +19,7 @@ local Combat = {}
 Combat.__index = Combat
 
 Combat.MAX_HAND = 10
+Combat.PANACHE_INTERVAL = 5
 
 local max = math.max
 local min = math.min
@@ -216,6 +217,8 @@ function Combat.new(config)
                 upgraded = entry.upgraded,
                 upgrades = entry.upgrades,
                 cost = entry.cost,
+                damageBonus = entry.damageBonus,
+                blockBonus = entry.blockBonus,
             })
         end
         self.draw[#self.draw + 1] = inst
@@ -257,6 +260,7 @@ function Combat.new(config)
     -- 3. Enemy death hook (Bronze Orb stasis return, minion flee on leader death)
     self.bus:on("actor_died", function(payload)
         if payload.actor and not payload.actor.isPlayer then
+            self:emit("enemy_died", { enemy = payload.actor.id })
             EnemyAI.onEnemyDied(self, payload.actor)
         end
     end, { priority = 5, owner = "core:enemy_death" })
@@ -312,9 +316,30 @@ function Combat:cloneCard(instance)
         upgrades = instance.upgrades,
         cost = instance.cost,
         costForTurn = instance.costForTurn,
+        damageBonus = instance.damageBonus,
+        blockBonus = instance.blockBonus,
         temporary = true,
     })
 end
+
+function Combat:growPermanentCard(card, field, bonus)
+    card[field] = (card[field] or 0) + bonus
+    if not card.temporary then
+        self.permanentCardGrowth = self.permanentCardGrowth or {}
+        local growth = self.permanentCardGrowth[card.uid] or {}
+        growth[field] = card[field]
+        self.permanentCardGrowth[card.uid] = growth
+    end
+end
+
+-- @FEATURE_START:ineffaCharacter
+function Combat:recycleCard(card)
+    local cost = Cards.effectiveCost(self, card)
+    local energy = cost == -1 and self.energy or (cost or 0)
+    self:gainEnergy(energy, "recycle")
+    self:exhaustCard(card, self.hand)
+end
+-- @FEATURE_END:ineffaCharacter
 
 function Combat:emit(kind, detail)
     self._eventSeq = self._eventSeq + 1
@@ -364,19 +389,46 @@ function Combat:enqueueTop(action)
 end
 
 function Combat:suspendForChoice(choiceSpec)
+    choiceSpec.id = self._eventSeq + 1
     self:emit("choice_requested", choiceSpec)
     return self.queue:suspendForChoice(choiceSpec)
 end
 
-function Combat:cardPoolByType(kind)
+function Combat:choiceCandidates()
+    local choice = self.queue:getPendingChoice()
+    local candidates = {}
+    if not choice then
+        return candidates
+    end
+    for index, cardId in ipairs(choice.options or {}) do
+        candidates[#candidates + 1] = { index = index, cardId = cardId }
+    end
+    local pile = choice.pile and self[choice.pile] or {}
+    if choice.eligibleIndices then
+        for _, index in ipairs(choice.eligibleIndices) do
+            local card = pile[index]
+            candidates[#candidates + 1] = { index = index, cardId = card.cardId, uid = card.uid, card = card }
+        end
+    else
+        for index, card in ipairs(pile) do
+            candidates[#candidates + 1] = { index = index, cardId = card.cardId, uid = card.uid, card = card }
+        end
+    end
+    return candidates
+end
+
+function Combat:cardPoolByType(kind, excludeHealing, excludeId)
     local out = {}
     local src = self.cardCatalog or Cards.defaultCatalog()
     local list = src and (src.cards or src.byId) or {}
     local function consider(def)
-        if type(def) ~= "table" or not def.id then
+        if type(def) ~= "table" or not def.id or def.id == excludeId then
             return
         end
         if def.type == "status" or def.type == "curse" or def.rarity == "basic" or def.rarity == "special" then
+            return
+        end
+        if excludeHealing and def.healing then
             return
         end
         if kind == "any" or kind == nil then
@@ -401,7 +453,7 @@ function Combat:cardPoolByType(kind)
         end
     end
     table.sort(out)
-    if #out == 0 then
+    if #out == 0 and not excludeHealing then
         out[1] = kind == "skill" and "defend" or "strike"
     end
     return out
@@ -507,11 +559,25 @@ function Combat:drawCards(count)
         if def.type == "status" or def.type == "curse" then
             local fb = Actor.getStatus(self.player, "fire_breathing")
             if fb > 0 then
-                self:enqueueBottom({ op = "damageAll", value = fb, fixed = true, source = self.player })
+                self:enqueueBottom({ op = "damageAll", value = fb, fixed = true, source = self.player, feedbackSource = "fire_breathing" })
             end
         end
     end
     return drawn
+end
+
+function Combat:putOnDrawPile(pileName, index, atBottom)
+    local card = table.remove(self[pileName], index)
+    if atBottom then
+        local definition = Cards.resolveDef(self.cardCatalog, card)
+        if (card.cost or definition.cost or 0) > 0 then
+            card.freeToPlayOnce = true
+        end
+        table.insert(self.draw, 1, card)
+    else
+        self.draw[#self.draw + 1] = card
+    end
+    self:emit("card_returned_to_draw", { uid = card.uid, cardId = card.cardId, from = pileName })
 end
 
 local function removeFromPile(pile, card)
@@ -682,7 +748,7 @@ function Combat:_executeQueueAction(action)
         return
     end
     if action.kind == "card_cleanup" then
-        self:_finishCardDisposal(action.card, action.def, action.exhaustOverride)
+        self:_finishCardDisposal(action)
         return
     end
     if action.kind == "replay_card" then
@@ -701,6 +767,9 @@ function Combat:_executeQueueAction(action)
 end
 
 function Combat:_drainQueue()
+    if self.queue:isDraining() then
+        return
+    end
     self.queue:drain(function(action)
         self:_executeQueueAction(action)
     end, function()
@@ -708,10 +777,33 @@ function Combat:_drainQueue()
     end)
     self:_sampleMilestones()
     self:_checkSettlement()
+    if self.forceEndPlayerTurn and self.phase == "player" and not self.queue:isSuspended() then
+        self.forceEndPlayerTurn = false
+        self:endTurn()
+    end
+end
+
+function Combat:_tickBombs()
+    local remaining = {}
+    for _, bomb in ipairs(self.pendingBombs or {}) do
+        bomb.turns = bomb.turns - 1
+        if bomb.turns > 0 then
+            remaining[#remaining + 1] = bomb
+        else
+            self:enqueueBottom({ op = "damageAll", value = bomb.damage, fixed = true, feedbackSource = "the_bomb" })
+        end
+    end
+    self.pendingBombs = remaining
+    local before = Actor.getStatus(self.player, "colorless_bomb")
+    local after = remaining[1] and remaining[1].turns or 0
+    if after ~= before then
+        Actor.applyStatus(self, self.player, "colorless_bomb", after - before, self.player)
+    end
 end
 
 function Combat:_startPlayerTurn()
     self.turn = self.turn + 1
+    local turn = self.turn
     self.phase = "player"
     self.cardsPlayedThisTurn = 0
     self.echoFormUsedThisTurn = 0
@@ -732,6 +824,10 @@ function Combat:_startPlayerTurn()
         Actor.resetBlockAtTurnStart(self, self.player)
     end
     Actor.tickTurnStart(self, self.player)
+    local panache = Actor.getStatus(self.player, "panache")
+    if panache > 0 and panache ~= Combat.PANACHE_INTERVAL then
+        Actor.applyStatus(self, self.player, "panache", Combat.PANACHE_INTERVAL - panache, self.player)
+    end
     if self:_checkSettlement() then
         return
     end
@@ -761,7 +857,28 @@ function Combat:_startPlayerTurn()
 
     -- Post-draw hooks (Bag of Preparation, Pocketwatch, Warped Tongs, Enchiridion, Toolbox)
     self.bus:emit("player_turn_start_post_draw", { combat = self, turn = self.turn })
+-- @FEATURE_START:ineffaCharacter
+    local helloWorld = Actor.getStatus(self.player, "hello_world")
+    if helloWorld > 0 then
+        self:enqueueBottom({ op = "defectFinal", action = "generate", rarity = "common", value = helloWorld })
+    end
+    local creativeAi = Actor.getStatus(self.player, "creative_ai")
+    if creativeAi > 0 then
+        self:enqueueBottom({ op = "defectFinal", action = "generate", cardType = "power", value = creativeAi })
+    end
+-- @FEATURE_END:ineffaCharacter
+    local magnetism = Actor.getStatus(self.player, "magnetism")
+    if magnetism > 0 then
+        self:enqueueBottom({ op = "colorless", kind = "generateColorless", value = magnetism })
+    end
+    local mayhem = Actor.getStatus(self.player, "mayhem")
+    if mayhem > 0 then
+        self:enqueueBottom({ op = "playTop", value = mayhem })
+    end
     self:_drainQueue()
+    if self.turn ~= turn or self:outcome() then
+        return
+    end
     self:_sampleMilestones()
 
     self:emit("turn_start", { turn = self.turn, energy = self.energy, handSize = #self.hand })
@@ -830,7 +947,8 @@ function Combat:_executeCardEffects(card, def, target, xValue, isReplay)
     end
 end
 
-function Combat:_finishCardDisposal(card, def, exhaustOverride)
+function Combat:_finishCardDisposal(action)
+    local card, def = action.card, action.def
     -- Clear Vigor after an Attack card finishes.
     if def.type == "attack" and Actor.getStatus(self.player, "vigor") > 0 then
         Actor.removeStatus(self, self.player, "vigor")
@@ -840,7 +958,7 @@ function Combat:_finishCardDisposal(card, def, exhaustOverride)
     EnemyAI.flush(self, self.player)
 
     -- Card destination: Power -> removed; Exhaust or Corruption-on-Skill -> exhaust pile; else -> discard pile.
-    local shouldExhaust = exhaustOverride == true or def.exhaust == true
+    local shouldExhaust = action.exhaustOverride == true or def.exhaust == true
         or (def.type == "skill" and Actor.getStatus(self.player, "corruption") > 0)
         or (def.type == "status" and self:hasRelic("medical_kit"))
         or (def.type == "curse" and self:hasRelic("blue_candle"))
@@ -853,13 +971,24 @@ function Combat:_finishCardDisposal(card, def, exhaustOverride)
         self:emit("power_played", { uid = card.uid, cardId = card.cardId })
     elseif shouldExhaust then
         self:exhaustCard(card)
+-- @FEATURE_START:ineffaCharacter
+    elseif action.rebound then
+        self.draw[#self.draw + 1] = card
+        self:emit("card_returned_to_draw", { uid = card.uid, cardId = card.cardId, from = "hand" })
+-- @FEATURE_END:ineffaCharacter
     else
         self:discardCard(card)
     end
     self:_sampleMilestones()
-    if self.forceEndPlayerTurn and self.phase == "player" and not self:outcome() then
-        self.forceEndPlayerTurn = false
-        self:endTurn()
+end
+
+function Combat:_countPanache()
+    local remaining = Actor.getStatus(self.player, "panache")
+    if remaining > 1 then
+        Actor.reduceStatus(self, self.player, "panache", 1)
+    elseif remaining == 1 then
+        Actor.applyStatus(self, self.player, "panache", Combat.PANACHE_INTERVAL - 1, self.player)
+        return self.player.panacheDamage
     end
 end
 
@@ -949,7 +1078,11 @@ function Combat:playCardInstance(card, target, opts)
     self.bus:emit("on_card_played", { card = card, def = def, target = target })
 
     -- Queue card's effects
+    local panacheDamage = self:_countPanache()
     self:_executeCardEffects(card, def, target, xValue, false)
+    if panacheDamage then
+        self:enqueueBottom({ op = "damageAll", value = panacheDamage, fixed = true, feedbackSource = "panache" })
+    end
 
     -- Check replay triggers (Double Tap / Amplify / Duplication / Necronomicon)
     local replay = false
@@ -979,7 +1112,14 @@ function Combat:playCardInstance(card, target, opts)
     end
 
     -- Queue card disposal after all effects & choices resolve
-    self:enqueueBottom({ kind = "card_cleanup", card = card, def = def, exhaustOverride = opts.exhaustOverride })
+    local cleanup = { kind = "card_cleanup", card = card, def = def, exhaustOverride = opts.exhaustOverride }
+-- @FEATURE_START:ineffaCharacter
+    if Actor.getStatus(self.player, "rebound") > 0 then
+        Actor.reduceStatus(self, self.player, "rebound", 1)
+        cleanup.rebound = true
+    end
+-- @FEATURE_END:ineffaCharacter
+    self:enqueueBottom(cleanup)
     self:_drainQueue()
 end
 
@@ -1061,7 +1201,7 @@ end
 -- Resolve a suspended choice (e.g. exhaust_hand, discard_hand, upgrade_hand, discard_to_draw, discover_card, etc.).
 -- `selection` may be a single index, array of indices, or `{ indices = { ... } }`.
 function Combat:resolveChoice(selection)
-    return self.queue:resolveChoice(selection, function(choice, sel)
+    local ok, reason = self.queue:resolveChoice(selection, function(choice, sel)
         local indices = {}
         if type(sel) == "number" then
             indices = { sel }
@@ -1074,7 +1214,7 @@ function Combat:resolveChoice(selection)
 
         if choice.kind == "discover_card" then
             local idx = indices[1]
-            if type(idx) ~= "number" or idx < 1 or idx > #choice.options then
+            if #indices ~= 1 or type(idx) ~= "number" or idx % 1 ~= 0 or idx < 1 or idx > #choice.options then
                 return false, "invalid_discover_index"
             end
             local chosenId = choice.options[idx]
@@ -1128,6 +1268,10 @@ function Combat:resolveChoice(selection)
             for _, idx in ipairs(indices) do
                 self:exhaustCard(self.hand[idx], self.hand)
             end
+-- @FEATURE_START:ineffaCharacter
+        elseif choice.kind == "recycle_hand" then
+            self:recycleCard(self.hand[indices[1]])
+-- @FEATURE_END:ineffaCharacter
         elseif choice.kind == "discard_hand" then
             for _, idx in ipairs(indices) do
                 self:discardCard(self.hand[idx], self.hand)
@@ -1146,15 +1290,13 @@ function Combat:resolveChoice(selection)
                 Cards.upgrade(self.cardCatalog, c)
                 self:emit("card_upgraded", { uid = c.uid, cardId = c.cardId })
             end
-        elseif choice.kind == "hand_to_draw" then
+        elseif choice.kind == "hand_to_draw" or choice.kind == "hand_to_draw_bottom" then
             for _, idx in ipairs(indices) do
-                local c = table.remove(self.hand, idx)
-                self.draw[#self.draw + 1] = c
+                self:putOnDrawPile("hand", idx, choice.kind == "hand_to_draw_bottom")
             end
         elseif choice.kind == "discard_to_draw" then
             for _, idx in ipairs(indices) do
-                local c = table.remove(self.discard, idx)
-                self.draw[#self.draw + 1] = c
+                self:putOnDrawPile("discard", idx)
             end
         elseif choice.kind == "discard_to_hand" then
             for _, idx in ipairs(indices) do
@@ -1197,11 +1339,11 @@ function Combat:resolveChoice(selection)
 
         self:emit("choice_resolved", { kind = choice.kind, count = #indices })
         return true
-    end, function(action)
-        self:_executeQueueAction(action)
-    end, function()
-        return self:outcome() ~= nil
     end)
+    if ok then
+        self:_drainQueue()
+    end
+    return ok, reason
 end
 
 -- End player turn -> end-of-turn orb/card/status phase -> enemy turns -> round end -> next player turn.
@@ -1310,6 +1452,9 @@ function Combat:endTurn()
 
     -- 5. Player turn-end status ticks (Metallicize, Plated Armor, Combust, Regen, Temp Str/Dex, Entangled, etc.)
     Actor.tickTurnEnd(self, self.player)
+    if not self:outcome() and self.pendingBombs then
+        self:_tickBombs()
+    end
     self:_drainQueue()
     if self:_checkSettlement() then
         return true

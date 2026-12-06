@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 import { buildUiSpec } from '../src/ui/spec.mjs';
-import { chapterBattleScenes, lumineSelectionBackground } from './scene-art.mjs';
+import { chapterBattleScenes, slashBladeFaces } from './scene-art.mjs';
 
 const require = createRequire(import.meta.url);
 const luaparse = require('luaparse');
@@ -26,11 +26,14 @@ const ROOT = resolve(import.meta.dirname, '..');
 export function parseArgs(argv = process.argv.slice(2)) {
   const opts = {
     ineffaCharacter: false,
+    nativeImpact: false,
     saveEnabled: false,
     outDir: 'build/reborn',
   };
   for (const arg of argv) {
-    if (arg.startsWith('--feature=ineffa-character=')) {
+    if (arg.startsWith('--feature=native-impact=')) {
+      opts.nativeImpact = parseBool(arg.slice('--feature=native-impact='.length), arg);
+    } else if (arg.startsWith('--feature=ineffa-character=')) {
       opts.ineffaCharacter = parseBool(arg.split('=')[2], arg);
     } else if (arg.startsWith('--ineffa-character=')) {
       opts.ineffaCharacter = parseBool(arg.split('=')[1], arg);
@@ -396,7 +399,27 @@ function compileEnemies({ acts234, ext }) {
     };
   }
 
-  return { byId, byAct, encounters, pools, refinedArtMonsterCount: refinedArt.assets.length };
+  const attackStyles = readJson('data/presentation/enemy-attacks.json');
+  const departures = readJson('data/presentation/enemy-departures.json');
+  for (const [motion, ids] of Object.entries(departures)) {
+    if (!['flatten', 'dissolve'].includes(motion)) throw new Error(`Invalid enemy departure motion: ${motion}`);
+    for (const id of ids) {
+      if (!byId[id] || byId[id].departure) throw new Error(`Invalid enemy departure assignment: ${id}`);
+      byId[id].departure = motion;
+    }
+  }
+  for (const [enemyId, enemy] of Object.entries(byId)) {
+    const styles = attackStyles[enemyId];
+    if (!styles) throw new Error(`Missing attack presentation for ${enemyId}`);
+    const attacks = new Set(enemy.intents.filter(intent =>
+      intent.effects?.some(effect => ['damage', 'enemyVampireDamage'].includes(effect.op)) ||
+      (enemyId === 'exploder' && intent.id === 'wait') // The armed fuse deals its damage in AI.afterAction.
+    ).map(intent => intent.id));
+    for (const id of new Set([...attacks, ...Object.keys(styles)])) {
+      if (attacks.has(id) !== Boolean(styles[id])) throw new Error(`Attack presentation mismatch: ${enemyId}.${id}`);
+    }
+  }
+  return { byId, byAct, encounters, pools, attackStyles, refinedArtMonsterCount: refinedArt.assets.length };
 }
 
 function compileRelics({ ineffaCharacter, ext }) {
@@ -685,7 +708,25 @@ function compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext
   ];
 
   // Compact runtime theme tokens (strip prose notes & unreferenced debug blobs).
+  const official = cleanedTheme.officialAssets;
+  const reference = official.stsCardReference;
+  const cardRarity = { ...reference.rarity };
+  for (const kind of ['uncommon', 'rare']) {
+    const [frame, frameShadow, frameSeam, frameHighlight] = cleanedTheme.cardSkin.rarities[kind];
+    cardRarity[kind] = { frame, frameShadow, frameSeam, frameHighlight, plaque: frameHighlight,
+      banner: official.battleBannerByRarity[kind], bannerFold: frameShadow, bannerHighlight: frameHighlight };
+  }
+  const frameClasses = { ironclad: { ...reference.character, artWells: official.battleArtWells, cost: { ...reference.cost, face: cleanedTheme.color.geo } } };
+  for (const [key, profile] of Object.entries(reference.classProfiles)) {
+    frameClasses[key === 'ineffa' ? 'defect' : key] = { ...profile.body, artWells: profile.artWells ?? official.battleArtWells, cost: profile.cost };
+  }
+  for (const kind of ['status', 'curse']) {
+    const material = official.battleCardBodyMaterials[kind];
+    frameClasses[kind] = { outer: material.outerBevel, body: material.innerWell, shade: material.paperBevel, bevel: material.leftCatchlight,
+      artWells: { skill: material.artWell }, cost: reference.classProfiles[kind].cost };
+  }
   const compactTheme = {
+    cardFrame: { classes: frameClasses, rarities: cardRarity },
     canvas: cleanedTheme.canvas,
     color: cleanedTheme.color,
     font: cleanedTheme.font,
@@ -744,14 +785,24 @@ function shapeCode(imageId) {
   return 1;
 }
 
+// Optional transform columns follow RGBA: scaleY, image override, rotationX/Y, scaleX.
+// Trim default suffixes to keep the production bundle small.
+function artTransform(sx = 1, sy = 1, rx = 0, ry = 0, image = 0) {
+  const values = [sy, image, +rx.toFixed(4), +ry.toFixed(4), sx];
+  const defaults = [1, 0, 0, 0, 1];
+  while (values.length && values.at(-1) === defaults[values.length - 1]) values.pop();
+  return values;
+}
+
 function compactStandardRow(r) {
   // Standard native row: [img, x, y, w, h, px, py, ax1, ay1, ax2, ay2, sx, sy, rot, R, G, B, A, ...]
   return [
-    shapeCode(r[0]),
+    r[20] === 1 ? 4 : shapeCode(r[0]),
     round2(r[1]), round2(r[2]),
     round2(r[3]), round2(r[4]),
     round2(r[13] ?? 0),
     r[14] ?? 255, r[15] ?? 255, r[16] ?? 255, r[17] ?? 255,
+    ...artTransform(r[11], r[12], r[18], r[19]),
   ];
 }
 
@@ -800,27 +851,27 @@ function compactCardIconPack(relPath) {
   };
 }
 
-function compileArt({ ineffaCharacter, rawTheme }) {
+function compileArt({ ineffaCharacter, rawTheme, enemies }) {
   // 1. Lumine (Traveler-Geo) real art JSONs
-  const lumineBattleRaw = readJson('art/characters/traveler-geo/portraits/battle133/lumine-native-v1.json');
-  const lumineSelectExpanded = lumineSelectionBackground(ROOT);
+  const lumineSelectionRaw = readJson('art/characters/traveler-geo/portraits/battle133/lumine-native-v1.json');
+  const lumineBattleRaw = readJson('art/characters/traveler-geo/portraits/battle133/battle-stage-fit.json');
   const selBudgetRaw = readJson('art/performance/selection-budget-v1.json');
   const lumineIdleRaw = readJson('art/characters/traveler-geo/idle-approved-v1/native-idle-210.json');
 
   const lumine = {
+    selection: {
+      width: lumineSelectionRaw.width,
+      height: lumineSelectionRaw.height,
+      count: lumineSelectionRaw.count,
+      batchSize: 60,
+      rows: lumineSelectionRaw.rows.map(compactStandardRow),
+    },
     battle133: {
       width: lumineBattleRaw.width,
       height: lumineBattleRaw.height,
       count: lumineBattleRaw.count,
       batchSize: 60,
       rows: lumineBattleRaw.rows.map(compactStandardRow),
-    },
-    selection: {
-      width: lumineSelectExpanded.width,
-      height: lumineSelectExpanded.height,
-      count: lumineSelectExpanded.count,
-      batchSize: 60,
-      rows: lumineSelectExpanded.rows.map(compactStandardRow),
     },
     slot: {
       width: selBudgetRaw.assets.avatar96.width,
@@ -856,6 +907,7 @@ function compileArt({ ineffaCharacter, rawTheme }) {
       slot.colour?.[1] ?? 255,
       slot.colour?.[2] ?? 255,
       slot.colour?.[3] ?? 255,
+      ...artTransform(slot.scale?.[0], slot.scale?.[1], slot.rotation?.[0], slot.rotation?.[1]),
     ]);
     monsterTotalPrimitives += rows.length;
     if (rows.length > monsterMaxPrimitives) monsterMaxPrimitives = rows.length;
@@ -866,6 +918,26 @@ function compileArt({ ineffaCharacter, rawTheme }) {
     };
   }
 
+  // Some production enemies have only the small native silhouette. Compile
+  // just the missing IDs; detailed art stays authoritative where it exists.
+  const lowcost = readJson('data/presentation/lowcost-enemy-art.json');
+  for (const [id, enemy] of Object.entries(enemies)) {
+    if (monsters[id]) continue;
+    const shapes = lowcost.assets[id]?.shapes;
+    if (!shapes?.length || shapes.length > lowcost.capacity) throw new Error(`Missing or oversized native art for ${id}`);
+    const rows = shapes.map(({ image, x, y, w, h, rotation, colour }) => {
+      if (![100001, 100002, 100003].includes(image) || !(w > 0 && h > 0) || !/^#[0-9a-f]{6}$/i.test(colour)) {
+        throw new Error(`Invalid native shape in ${id}`);
+      }
+      const rgb = [1, 3, 5].map(start => parseInt(colour.slice(start, start + 2), 16));
+      return [shapeCode(image), x, y, w, h, rotation ?? 0, ...rgb, 255];
+    });
+    monsters[id] = { count: rows.length, batchSize: 60, rows };
+    enemy.artSlots = rows.length;
+    monsterTotalPrimitives += rows.length;
+    monsterMaxPrimitives = Math.max(monsterMaxPrimitives, rows.length);
+  }
+
   // 3. Card icons (Traveler always; Defect ONLY when ineffaCharacter=true)
   const travelerCardIcons = compactCardIconPack('art/cards/traveler-geo-transparent/native-icons-120x82.json');
   const cardIcons = {
@@ -874,18 +946,21 @@ function compileArt({ ineffaCharacter, rawTheme }) {
 
   // 4. Chapter battle scenes (Acts 1, 2, 3)
   const chapterRaw = chapterBattleScenes(rawTheme);
+  const compactScene = actSlots => actSlots.map(slot => (slot === false ? false : [
+    slot[10] ? 4 : shapeCode(slot[0]),
+    round2(slot[1]), round2(slot[2]),
+    round2(slot[3]), round2(slot[4]),
+    round2(slot[9] ?? 0),
+    slot[11] ?? 255, slot[12] ?? 255, slot[13] ?? 255, slot[14] ?? 255,
+    ...(slot[15] || slot[16] ? [1, 0, slot[15], slot[16]] :
+      slot[10] ? [slot[8]] : slot[0] > 100006 ? [1, slot[0]] : []),
+  ]));
   const chapterBattleScene = {
     slotCount: chapterRaw.slotCount,
     batchSize: chapterRaw.batchSize,
-    acts: chapterRaw.rows.map(actSlots =>
-      actSlots.map(slot => (slot === false ? false : [
-        shapeCode(slot[0]),
-        round2(slot[1]), round2(slot[2]),
-        round2(slot[3]), round2(slot[4]),
-        round2(slot[9] ?? 0),
-        slot[11] ?? 255, slot[12] ?? 255, slot[13] ?? 255, slot[14] ?? 255,
-      ])),
-    ),
+    acts: chapterRaw.rows.map(compactScene),
+    collector: compactScene(chapterRaw.collector),
+    hexaghost: compactScene(chapterRaw.hexaghost),
   };
 
   // 5. Title art (background + logo)
@@ -923,20 +998,26 @@ function compileArt({ ineffaCharacter, rawTheme }) {
     titleLogoPrimitives: titleArt.logo.count,
   };
 
+  const fallbackInk = hexToRgb(rawTheme.officialAssets.stsCardReference.portraitInk);
+  const cardFallback = Object.fromEntries(['attack', 'skill', 'power'].map(kind => [
+    kind, { count: 1, rows: [[1, 0, 0, 48, 48, 0, ...fallbackInk, 255, 1, rawTheme.icon.cardArt[kind]]] },
+  ]));
   const art = {
-    rowFormat: 'shapeCode(1=rect,2=circle,3=tri),x,y,w,h,rot,r,g,b,a',
+    cardFallback,
+    rowFormat: 'shapeCode(1=rect,2=circle,3=tri,4=rightHalfTri),x,y,w,h,rotZ,r,g,b,a[,scaleY,image,rotX,rotY,scaleX]',
     maxDirectChildrenPerGroup: 60,
     lumine,
     monsters,
     cardIcons,
     chapterBattleScene,
+    slashBladeAxes: slashBladeFaces().map(({ rx, ry, rotation }) => [round2(rx), round2(ry), round2(rotation)]),
     titleArt,
     summary,
   };
 
   // 6. Ineffa art & Defect card icons ONLY when ineffaCharacter=true!
   if (ineffaCharacter) {
-    const ineffaBattleRaw = readJson('art/characters/defect-ineffa/battle133/ineffa-battle-native-v1.json');
+    const ineffaBattleRaw = readJson('art/characters/defect-ineffa/battle133/battle-stage-fit.json');
     const ineffaSelectRaw = readJson('art/characters/defect-ineffa/selection/ineffa-selection-fg.json');
     const ineffaSlotRaw = readJson('art/characters/defect-ineffa/slot/ineffa-slot-icon.json');
     const defectCardIcons = compactCardIconPack('art/cards/defect-ineffa-transparent/native-icons-120x82.json');
@@ -1062,6 +1143,7 @@ export function compileReborn(options = {}) {
   const t0 = performance.now();
   const ineffaCharacter = options.ineffaCharacter === true;
   const saveEnabled = options.saveEnabled === true;
+  const nativeImpact = options.nativeImpact === true;
   const outDir = resolve(ROOT, options.outDir ?? 'build/reborn');
   const contentDir = join(outDir, 'lua', 'content');
   const uiDir = join(outDir, 'ui');
@@ -1075,7 +1157,9 @@ export function compileReborn(options = {}) {
   const ext = loadPureJsonSsotExt({ ineffaCharacter });
 
   // 1. Build UI spec & validate strictly (including repo assertNativeUiCapacity)
-  const uiSpec = buildUiSpec({ theme: cleanedTheme, ineffaCharacter, saveEnabled });
+  const registry = readJson('data/presentation/official_asset_registry.json');
+  const impactAnimationId = nativeImpact ? registry.uiAnimation.assets.impact.id : undefined;
+  const uiSpec = buildUiSpec({ theme: cleanedTheme, ineffaCharacter, saveEnabled, impactAnimationId });
 
   // 2. Compile all content modules
   const dataCards = compileCards({ ineffaCharacter, ext });
@@ -1084,7 +1168,16 @@ export function compileReborn(options = {}) {
   const dataPotions = compilePotions({ ineffaCharacter, ext });
   const dataEvents = compileEvents();
   const dataRules = compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext });
-  const dataArt = compileArt({ ineffaCharacter, rawTheme });
+  dataRules.groundStrikeImages = Object.fromEntries(
+    ['impactBrush', 'pointFlash', 'groundCrack', 'cluster', 'stone']
+      .map(key => [key, registry.image.assets[key].id]),
+  );
+  dataRules.sound = {};
+  for (const [id, entry] of Object.entries(registry.sound.assets)) {
+    if (cleanedTheme.sound[entry.use] !== Number(id)) throw new Error(`Sound catalog mismatch for ${entry.use}`);
+    dataRules.sound[entry.use] = Number(id);
+  }
+  const dataArt = compileArt({ ineffaCharacter, rawTheme, enemies: dataEnemies.byId });
 
   const luaModules = [
     ['data_cards.lua', dataCards],
@@ -1148,6 +1241,7 @@ export function compileReborn(options = {}) {
     schemaVersion: 1,
     compiler: 'scripts/compile.mjs',
     features: {
+      nativeImpact,
       ineffaCharacter,
       saveEnabled,
       maxAscension: 14,

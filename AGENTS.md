@@ -6,6 +6,8 @@
 - [SPDD](docs/specs/workflow/spdd-governance.md) 和 [REASONS 与架构约束](docs/ENGINEERING.md#关键架构变更)用于跨模块状态、依赖和生命周期改动。[架构](docs/ARCHITECTURE.md)、[范围](docs/SCOPE.md)、[设计参考](docs/design/UI_REFERENCES.md)和[角色生产](docs/design/characters/PRODUCTION.md)约束相关改动。
 - 保持有效断言与[质量门禁](docs/ENGINEERING_QUALITY.md#质量门禁与测试金字塔)（严禁削弱语义或领域断言）。未完成功能沿用[候选 Feature Flag](docs/ENGINEERING.md#候选-feature-flag)，分别验证同一候选的启用和关闭配置，确认正式包清单与打包产物彻底排除未完成功能及专属资源。
 
+- 涉及官方特效、图片、图标与音效选型时，优先通过 `ugc-asset-search` 检索并核对资源类别及 ID。
+
 ## 隔离环境验证
 
 | 需要验证 | 现有入口 |

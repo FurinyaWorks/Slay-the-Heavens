@@ -4,6 +4,7 @@
 -- ServerSignal, PlayAudio2D, and optional saveAdapter hook.
 -- NEVER swallows errors silently. Zero lazy require() calls.
 
+local Viewport = require("platform.viewport")
 local UiSpec = require("content.ui_spec")
 local DataRules = require("content.data_rules")
 
@@ -111,6 +112,8 @@ function NativeApi.new(opts)
         local enumTbl = resolveEnum(env)
         local map = enumTbl and enumTbl.CursorEventType
         if map then
+            if eventName == "enter" and map.CursorEnter ~= nil then return map.CursorEnter end
+            if eventName == "exit" and map.CursorExit ~= nil then return map.CursorExit end
             if eventName == "click" and map.CursorClick ~= nil then return map.CursorClick end
             if eventName == "down" and map.CursorDown ~= nil then return map.CursorDown end
             if eventName == "up" and map.CursorUp ~= nil then return map.CursorUp end
@@ -222,14 +225,19 @@ function NativeApi.new(opts)
         return control:RemoveCursorEventListener(cursorEventValue(eventName), handler)
     end
 
+    -- UI theme and art channels are normalized; Miliastra Color constructors take bytes.
+    local function channelByte(value)
+        return math.floor(math.max(0, math.min(1, value)) * 255 + 0.5)
+    end
+
     function api.color(r, g, b, a)
         local c = resolveColor(env)
         local alpha = a ~= nil and a or 1
         if type(c) == "function" or (type(c) == "table" and getmetatable(c) and getmetatable(c).__call) then
-            return c(r, g, b, alpha)
+            return c(channelByte(r), channelByte(g), channelByte(b), channelByte(alpha))
         end
         if type(c) == "table" and type(c.FromRGBA) == "function" then
-            return c.FromRGBA(r, g, b, alpha)
+            return c.FromRGBA(channelByte(r), channelByte(g), channelByte(b), channelByte(alpha))
         end
         return { r = r, g = g, b = b, a = alpha }
     end
@@ -269,6 +277,13 @@ function NativeApi.new(opts)
         local g = assert(resolveGame(env), "NativeApi.getCanvasSize: game global unavailable")
         assert(type(g.GetUICanvasSize) == "function", "NativeApi.getCanvasSize: GetUICanvasSize unavailable")
         return g.GetUICanvasSize()
+    end
+
+    function api.pointerStage(event)
+        if not event or type(event.GetUIPos) ~= "function" then return nil end
+        local x, y = event:GetUIPos()
+        local width, height = api.getCanvasSize()
+        return Viewport.toStage(x, y, width, height)
     end
 
     function api.isMobile()

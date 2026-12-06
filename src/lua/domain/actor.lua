@@ -113,7 +113,8 @@ Actor.STATUS_DEFS = {
     magnetism = { id = "magnetism", kind = "buff", stack = "intensity", decay = "none" },
     mayhem = { id = "mayhem", kind = "buff", stack = "intensity", decay = "none" },
     panache = { id = "panache", kind = "buff", stack = "intensity", decay = "none" },
-    sadistic = { id = "sadistic", kind = "buff", stack = "intensity", decay = "none" },
+    colorless_bomb = { id = "colorless_bomb", kind = "buff", stack = "duration", decay = "none" },
+    sadistic_nature = { id = "sadistic_nature", kind = "buff", stack = "intensity", decay = "none" },
 }
 
 local function copyTable(v)
@@ -357,10 +358,11 @@ function Actor.applyStatus(ctx, target, id, amount, source, sourceIsMonster)
     })
 
     -- Sadistic Nature: when player applies a debuff to an enemy, deal sadistic fixed damage.
-    if ctx and source == ctx.player and target ~= ctx.player and Actor.isArtifactEligible(id, amount) then
-        local sadistic = Actor.getStatus(ctx.player, "sadistic")
+    if ctx and source == ctx.player and target ~= ctx.player and id ~= "shackled"
+        and value ~= before and Actor.isArtifactEligible(id, amount) then
+        local sadistic = Actor.getStatus(ctx.player, "sadistic_nature")
         if sadistic > 0 then
-            Actor.dealDamage(ctx, ctx.player, target, sadistic, true)
+            Actor.dealDamage(ctx, ctx.player, target, sadistic, true, { feedbackSource = "sadistic_nature" })
         end
     end
 
@@ -551,7 +553,7 @@ function Actor.gainBlock(ctx, actor, base, fixed)
     if ctx and actor == ctx.player and gained > 0 then
         local jug = Actor.getStatus(actor, "juggernaut")
         if jug > 0 and ctx.enqueueBottom then
-            ctx:enqueueBottom({ op = "damageRandom", value = jug, fixed = true, source = actor })
+            ctx:enqueueBottom({ op = "damageRandom", value = jug, fixed = true, source = actor, feedbackSource = "juggernaut" })
         end
     end
     return actual
@@ -709,7 +711,13 @@ function Actor.dealDamage(ctx, source, target, base, fixed, opts)
         amount = lost,
         blocked = absorbed,
         fixed = fixed == true,
-        reason = opts.reason,
+        reason = opts.reason or opts.feedbackSource,
+        cardUid = opts.card and opts.card.uid,
+        cardId = opts.card and (opts.card.cardId or opts.card.id),
+        orbMode = opts.orbMode,
+        orbGroup = opts.orbGroup,
+        orbIndex = opts.orbIndex,
+        hitAll = opts.hitAll,
     })
 
     if lost > 0 and ctx and target == ctx.player then
@@ -995,6 +1003,11 @@ function Actor.tickTurnEnd(ctx, actor)
         end
     end
     -- Turn-end-minus-1 powers (Equilibrium, Double Damage).
+-- @FEATURE_START:ineffaCharacter
+    if Actor.getStatus(actor, "rebound") > 0 then
+        Actor.removeStatus(ctx, actor, "rebound")
+    end
+-- @FEATURE_END:ineffaCharacter
     for _, id in ipairs({ "equilibrium", "double_damage" }) do
         if Actor.getStatus(actor, id) > 0 then
             Actor.reduceStatus(ctx, actor, id, 1)

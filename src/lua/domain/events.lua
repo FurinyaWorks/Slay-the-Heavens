@@ -43,6 +43,7 @@ local function pickCardUid(run, payload, predicate)
                 return c.uid
             end
         end
+        return nil
     end
     for _, c in ipairs(run.deck or {}) do
         if not predicate or predicate(c) then
@@ -50,6 +51,21 @@ local function pickCardUid(run, payload, predicate)
         end
     end
     return nil
+end
+
+local function selectedRemovableCard(run, payload)
+    if not payload or not payload.cardUid then return nil end
+    return pickCardUid(run, payload, function(card)
+        return Cards.isRemovable(run.cardCatalog, card)
+    end)
+end
+
+local function payToRemoveCard(run, payload, cost)
+    if run.gold < cost then return false, "insufficient_gold" end
+    local uid = selectedRemovableCard(run, payload)
+    if not uid or not run:removeCard(uid) then return false, "no_removable_card" end
+    run.gold = run.gold - cost
+    return true
 end
 
 local function takeDamage(run, amount)
@@ -680,8 +696,18 @@ Events.register("scrap_ooze", {
 
 -- 16. Wheel of Change
 Events.register("wheel", {
-    act = "shared", choices = { "spin", "accept", "claim_relic", "skip_relic", "purge", "leave" },
-    choose = function(run, _, cid, payload)
+    act = "shared", choices = { "spin", "leave" },
+    options = function(_, state)
+        if state.step == "wheel_choose_card" then return { { choice = "purge", enabled = true } } end
+        return { { choice = "spin", enabled = true }, { choice = "leave", enabled = true } }
+    end,
+    choose = function(run, state, cid, payload)
+        if state.step == "wheel_choose_card" then
+            if cid ~= "purge" then return nil, "invalid_choice" end
+            local uid = selectedRemovableCard(run, payload)
+            if not uid or not run:removeCard(uid) then return nil, "no_removable_card" end
+            return done("wheel_remove")
+        end
         if cid == "spin" or cid == "accept" then
             local roll = Rng.randomInt(eventRng(run), 5)
             if roll == 0 then
@@ -697,15 +723,14 @@ Events.register("wheel", {
                 run:obtainCard("decay")
                 return done("wheel_curse")
             elseif roll == 4 then
-                local uid = pickCardUid(run, payload, function(c) return Cards.isRemovable(run.cardCatalog, c) end)
-                if uid then run:removeCard(uid) end
-                return done("wheel_remove")
+                state.step = "wheel_choose_card"
+                return { done = false, summary = "wheel_choose_card" }
             else
                 takeDamage(run, floor(run.maxHp * 0.10 + 0.5))
                 return done("wheel_shiv")
             end
-        elseif cid == "leave" or cid == "skip_relic" then return done("left") end
-        return done("wheel_" .. tostring(cid))
+        elseif cid == "leave" then return done("left") end
+        return nil, "invalid_choice"
     end,
 })
 
@@ -775,13 +800,17 @@ Events.register("we_meet_again", {
 
 -- 20. Old Beggar
 Events.register("beggar", {
-    act = 2, choices = { "donate", "purge", "confirm", "leave" },
+    act = 2, choices = { "donate", "leave" },
+    options = function(run)
+        return {
+            { choice = "donate", enabled = run.gold >= 75, reason = run.gold < 75 and "金币不足" or nil },
+            { choice = "leave", enabled = true },
+        }
+    end,
     choose = function(run, _, cid, payload)
         if cid == "donate" or cid == "purge" or cid == "confirm" then
-            if run.gold < 75 then return nil, "insufficient_gold" end
-            run.gold = run.gold - 75
-            local uid = pickCardUid(run, payload, function(c) return Cards.isRemovable(run.cardCatalog, c) end)
-            if uid then run:removeCard(uid) end
+            local ok, err = payToRemoveCard(run, payload, 75)
+            if not ok then return nil, err end
             return done("beggar_purged")
         elseif cid == "leave" then return done("left") end
         return nil, "invalid_choice"
@@ -1352,31 +1381,36 @@ Events.register("vampires", {
 })
 
 -- 46. Designer In-Spire
+local DESIGNER_COSTS = { adjust = 40, cleanup = 60, full = 90, transform = 60 }
 Events.register("designer", {
     act = 2, choices = { "continue", "adjust", "cleanup", "full", "punch", "upgrade", "remove", "full_remove", "transform", "leave" },
+    options = function(run)
+        local choices = {}
+        for _, choice in ipairs({ "adjust", "cleanup", "full", "transform", "punch", "leave" }) do
+            local enabled = run.gold >= (DESIGNER_COSTS[choice] or 0)
+            choices[#choices + 1] = { choice = choice, enabled = enabled, reason = not enabled and "金币不足" or nil }
+        end
+        return choices
+    end,
     choose = function(run, _, cid, payload)
         if cid == "continue" then return { done = false, summary = "designer_choose" }
         elseif cid == "adjust" or cid == "upgrade" then
-            if run.gold < 40 then return nil, "insufficient_gold" end
-            run.gold = run.gold - 40
+            if run.gold < DESIGNER_COSTS.adjust then return nil, "insufficient_gold" end
+            run.gold = run.gold - DESIGNER_COSTS.adjust
             if run.upgradeRandomCards then run:upgradeRandomCards(2) end
             return done("designer_adjusted")
         elseif cid == "cleanup" or cid == "remove" then
-            if run.gold < 60 then return nil, "insufficient_gold" end
-            run.gold = run.gold - 60
-            local uid = pickCardUid(run, payload, function(c) return Cards.isRemovable(run.cardCatalog, c) end)
-            if uid then run:removeCard(uid) end
+            local ok, err = payToRemoveCard(run, payload, DESIGNER_COSTS.cleanup)
+            if not ok then return nil, err end
             return done("designer_cleaned")
         elseif cid == "transform" then
-            if run.gold < 60 then return nil, "insufficient_gold" end
-            run.gold = run.gold - 60
+            if run.gold < DESIGNER_COSTS.transform then return nil, "insufficient_gold" end
+            run.gold = run.gold - DESIGNER_COSTS.transform
             if run.transformRandomCards then run:transformRandomCards(2, false) end
             return done("designer_transformed")
         elseif cid == "full" or cid == "full_remove" then
-            if run.gold < 90 then return nil, "insufficient_gold" end
-            run.gold = run.gold - 90
-            local uid = pickCardUid(run, payload, function(c) return Cards.isRemovable(run.cardCatalog, c) end)
-            if uid then run:removeCard(uid) end
+            local ok, err = payToRemoveCard(run, payload, DESIGNER_COSTS.full)
+            if not ok then return nil, err end
             if run.upgradeRandomCards then run:upgradeRandomCards(1) end
             return done("designer_full")
         elseif cid == "punch" then
@@ -1456,6 +1490,40 @@ Events.register("nloth", {
 
 function Events.get(id)
     return REGISTRY[id]
+end
+
+local CARD_CHOICES = {
+    cleric = { purify = "remove" },
+    purifier = { pray = "remove" },
+    upgrade_shrine = { upgrade = "upgrade" },
+    golden_wing = { endure_damage = "remove", purge = "remove" },
+    living_wall = { forget = "remove", change = "remove", grow = "upgrade" },
+    accursed_blacksmith = { forge = "upgrade" },
+    bonfire = { approach = "remove", offer = "remove" },
+    transmogrifier = { change = "remove" },
+    we_meet_again = { trade_card = "remove" },
+    beggar = { donate = "remove", purge = "remove", confirm = "remove" },
+    back_to_basics = { elegance = "remove", purge = "remove" },
+    duplicator = { copy = "any", select = "any" },
+    designer = { cleanup = "remove", remove = "remove", full = "remove", full_remove = "remove" },
+    wheel = { purge = "remove" },
+}
+
+function Events.cardChoiceKind(state, optionId)
+    if state.id == "neow" and state.stage == "neow_choose_card" and optionId == "select" then
+        return state.selectedType == "UPGRADE_CARD" and "upgrade" or "remove"
+    end
+    local choices = CARD_CHOICES[state.id]
+    return choices and choices[optionId]
+end
+
+function Events.cardChoiceEligible(run, state, card, choiceKind)
+    for _, uid in ipairs(state.selectedUids or {}) do
+        if uid == card.uid then return false end
+    end
+    if choiceKind == "upgrade" then return Cards.canUpgrade(run.cardCatalog, card) end
+    if choiceKind == "remove" then return Cards.isRemovable(run.cardCatalog, card) end
+    return choiceKind == "any"
 end
 
 function Events.create(run, eventId)

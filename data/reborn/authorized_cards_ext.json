@@ -12,6 +12,7 @@
       "cost": -2,
       "target": "SELF",
       "ethereal": true,
+      "onDrawLoseEnergy": 1,
       "effects": [],
       "text": "不能打出。抽到时失去 1 点能量。虚无。"
     }
@@ -59,8 +60,10 @@
             "op": "damage",
             "value": 10
           }
-        ]
-      }
+        ],
+        "text": "对目标造成10点伤害。"
+      },
+      "text": "对目标造成7点伤害。"
     },
     {
       "color": "colorless",
@@ -93,8 +96,10 @@
             "op": "draw",
             "value": 1
           }
-        ]
-      }
+        ],
+        "text": "造成6点伤害，随后抽1张。"
+      },
+      "text": "造成3点伤害，随后抽1张。"
     },
     {
       "color": "colorless",
@@ -121,8 +126,10 @@
             "op": "damageAll",
             "value": 12
           }
-        ]
-      }
+        ],
+        "text": "开局入手。对所有敌人造成12点伤害。消耗。"
+      },
+      "text": "开局入手。对所有敌人造成8点伤害。消耗。"
     },
     {
       "color": "colorless",
@@ -147,8 +154,10 @@
             "op": "block",
             "value": 9
           }
-        ]
-      }
+        ],
+        "text": "获得9点格挡。"
+      },
+      "text": "获得6点格挡。"
     },
     {
       "color": "colorless",
@@ -181,8 +190,10 @@
             "op": "draw",
             "value": 1
           }
-        ]
-      }
+        ],
+        "text": "获得4点格挡并抽1张。"
+      },
+      "text": "获得2点格挡并抽1张。"
     },
     {
       "color": "colorless",
@@ -209,8 +220,10 @@
             "op": "heal",
             "value": 6
           }
-        ]
-      }
+        ],
+        "text": "恢复6点生命。消耗。"
+      },
+      "text": "恢复4点生命。消耗。"
     },
     {
       "color": "colorless",
@@ -238,8 +251,10 @@
             "status": "artifact",
             "value": 2
           }
-        ]
-      }
+        ],
+        "text": "获得2层人工制品。每层抵挡一次减益。消耗。"
+      },
+      "text": "获得1层人工制品，抵挡下次减益。消耗。"
     },
     {
       "color": "colorless",
@@ -267,8 +282,10 @@
             "value": 2
           }
         ],
-        "target": "ALL_ENEMY"
-      }
+        "target": "ALL_ENEMY",
+        "text": "令所有敌人虚弱2回合。"
+      },
+      "text": "令一个敌人虚弱2回合。"
     },
     {
       "color": "colorless",
@@ -296,8 +313,10 @@
             "value": 2
           }
         ],
-        "target": "ALL_ENEMY"
-      }
+        "target": "ALL_ENEMY",
+        "text": "令所有敌人易伤2回合。"
+      },
+      "text": "令一个敌人易伤2回合。"
     },
     {
       "color": "colorless",
@@ -323,8 +342,10 @@
             "op": "draw",
             "value": 4
           }
-        ]
-      }
+        ],
+        "text": "抽4张牌。消耗。"
+      },
+      "text": "抽3张牌。消耗。"
     },
     {
       "color": "colorless",
@@ -347,7 +368,8 @@
       "type": "skill",
       "upgrade": {
         "cost": 1
-      }
+      },
+      "text": "本场战斗升级各牌堆及手中的牌。消耗。"
     },
     {
       "color": "colorless",
@@ -375,8 +397,10 @@
             "op": "colorless",
             "value": 15
           }
-        ]
-      }
+        ],
+        "text": "令目标失去15点力量，目标回合结束时恢复。消耗。"
+      },
+      "text": "令目标失去9点力量，目标回合结束时恢复。消耗。"
     },
     {
       "color": "colorless",
@@ -411,8 +435,10 @@
             "op": "draw",
             "value": 2
           }
-        ]
-      }
+        ],
+        "text": "把弃牌并入抽牌堆洗匀，再抽2张。"
+      },
+      "text": "把弃牌并入抽牌堆洗匀，再抽1张。"
     },
     {
       "color": "colorless",
@@ -435,8 +461,10 @@
       "target": "SELF",
       "type": "skill",
       "upgrade": {
-        "exhaust": false
-      }
+        "exhaust": false,
+        "text": "三张随机牌中选一张入手，本回合费用为0。"
+      },
+      "text": "三张随机牌中选一张入手，本回合费用为0。消耗。"
     },
     {
       "color": "colorless",
@@ -463,8 +491,10 @@
             "op": "colorless",
             "value": 1
           }
-        ]
-      }
+        ],
+        "text": "将手中费用高于1的牌降至1费，持续本场战斗。"
+      },
+      "text": "将手中费用高于1的牌降至1费，持续本回合。"
     },
     {
       "color": "colorless",
@@ -491,8 +521,10 @@
             "op": "colorless",
             "value": 1
           }
-        ]
-      }
+        ],
+        "text": "可将任意张手牌置于抽牌堆底，下次打出时免除固定能量费用。"
+      },
+      "text": "选一张手牌置于抽牌堆底，下次打出时免除固定能量费用。"
     },
     {
       "color": "colorless",
@@ -519,8 +551,10 @@
             "op": "colorless",
             "value": 3
           }
-        ]
-      }
+        ],
+        "text": "手中没有攻击牌时，抽3张。"
+      },
+      "text": "手中没有攻击牌时，抽2张。"
     },
     {
       "color": "colorless",
@@ -548,8 +582,10 @@
             "op": "colorless",
             "value": 2
           }
-        ]
-      }
+        ],
+        "text": "将2张随机无色牌加入手牌。消耗。"
+      },
+      "text": "将1张随机无色牌加入手牌。消耗。"
     },
     {
       "color": "colorless",
@@ -572,7 +608,8 @@
       "type": "skill",
       "upgrade": {
         "cost": 0
-      }
+      },
+      "text": "随机一张有固定费用的手牌在本场变为0费。消耗。"
     },
     {
       "color": "colorless",
@@ -594,7 +631,8 @@
       "type": "attack",
       "upgrade": {
         "cost": 1
-      }
+      },
+      "text": "开局入手。伤害随抽牌堆张数增加，每张提供1点基础伤害。"
     },
     {
       "color": "colorless",
@@ -630,8 +668,10 @@
             "status": "no_block",
             "value": 2
           }
-        ]
-      }
+        ],
+        "text": "获得40点格挡。随后获得2层无法格挡。消耗。"
+      },
+      "text": "获得30点格挡。随后获得2层无法格挡。消耗。"
     },
     {
       "color": "colorless",
@@ -659,8 +699,10 @@
             "op": "colorless",
             "value": 5
           }
-        ]
-      }
+        ],
+        "text": "可选至多5张手牌消耗。此牌也消耗。"
+      },
+      "text": "可选至多3张手牌消耗。此牌也消耗。"
     },
     {
       "color": "colorless",
@@ -690,8 +732,10 @@
             "op": "colorless",
             "value": 5
           }
-        ]
-      }
+        ],
+        "text": "洗入5张随机技能牌，本场均为0费。消耗。"
+      },
+      "text": "洗入3张随机技能牌，本场均为0费。消耗。"
     },
     {
       "color": "colorless",
@@ -721,8 +765,10 @@
             "op": "colorless",
             "value": 5
           }
-        ]
-      }
+        ],
+        "text": "洗入5张随机攻击牌，本场均为0费。消耗。"
+      },
+      "text": "洗入3张随机攻击牌，本场均为0费。消耗。"
     },
     {
       "color": "colorless",
@@ -749,8 +795,10 @@
             "op": "colorless",
             "value": 25
           }
-        ]
-      }
+        ],
+        "text": "造成25点伤害。击杀非召唤敌人获得25金币。"
+      },
+      "text": "造成20点伤害。击杀非召唤敌人获得20金币。"
     },
     {
       "color": "colorless",
@@ -772,7 +820,8 @@
       "type": "power",
       "upgrade": {
         "cost": 1
-      }
+      },
+      "text": "己方回合开始时，将1张随机非治疗无色牌加入手牌。"
     },
     {
       "color": "colorless",
@@ -794,7 +843,8 @@
       "type": "power",
       "upgrade": {
         "cost": 1
-      }
+      },
+      "text": "每回合完成抽牌后，免费打出抽牌堆顶一张牌。"
     },
     {
       "color": "colorless",
@@ -821,8 +871,10 @@
             "op": "colorless",
             "value": 14
           }
-        ]
-      }
+        ],
+        "text": "每回合每打出5张牌，对所有敌人造成14点伤害。"
+      },
+      "text": "每回合每打出5张牌，对所有敌人造成10点伤害。"
     },
     {
       "color": "colorless",
@@ -849,8 +901,10 @@
             "status": "sadistic_nature",
             "value": 7
           }
-        ]
-      }
+        ],
+        "text": "对敌人成功施加减益时，追加7点伤害。"
+      },
+      "text": "对敌人成功施加减益时，追加5点伤害。"
     },
     {
       "color": "colorless",
@@ -873,8 +927,10 @@
       "target": "SELF",
       "type": "skill",
       "upgrade": {
-        "exhaust": false
-      }
+        "exhaust": false,
+        "text": "从抽牌堆挑选1张技能牌入手。"
+      },
+      "text": "从抽牌堆挑选1张技能牌入手。消耗。"
     },
     {
       "color": "colorless",
@@ -897,8 +953,10 @@
       "target": "SELF",
       "type": "skill",
       "upgrade": {
-        "exhaust": false
-      }
+        "exhaust": false,
+        "text": "从抽牌堆挑选1张攻击牌入手。"
+      },
+      "text": "从抽牌堆挑选1张攻击牌入手。消耗。"
     },
     {
       "color": "colorless",
@@ -925,8 +983,10 @@
             "op": "colorless",
             "value": 50
           }
-        ]
-      }
+        ],
+        "text": "第三次己方回合结束时，对所有敌人造成50点伤害。"
+      },
+      "text": "第三次己方回合结束时，对所有敌人造成40点伤害。"
     },
     {
       "color": "colorless",
@@ -951,8 +1011,10 @@
       "target": "SELF",
       "type": "skill",
       "upgrade": {
-        "exhaust": false
-      }
+        "exhaust": false,
+        "text": "抽2张牌，再把1张手牌放回抽牌堆顶。"
+      },
+      "text": "抽2张牌，再把1张手牌放回抽牌堆顶。消耗。"
     },
     {
       "color": "colorless",
@@ -981,8 +1043,10 @@
             "op": "colorless",
             "value": 1
           }
-        ]
-      }
+        ],
+        "text": "生成X张已升级的无色牌，本回合费用为0。消耗。"
+      },
+      "text": "生成X张无色牌，本回合费用为0。消耗。"
     },
     {
       "color": "colorless",
@@ -1010,8 +1074,10 @@
             "op": "colorless",
             "value": 4
           }
-        ]
-      }
+        ],
+        "text": "随机从抽牌堆找至多4张攻击牌入手。消耗。"
+      },
+      "text": "随机从抽牌堆找至多3张攻击牌入手。消耗。"
     },
     {
       "color": "colorless",
@@ -1034,8 +1100,10 @@
       "target": "SELF",
       "type": "skill",
       "upgrade": {
-        "ethereal": false
-      }
+        "ethereal": false,
+        "text": "获得1层无实体。消耗。"
+      },
+      "text": "获得1层无实体。留在手中会于回合结束时消耗。"
     },
     {
       "color": "colorless",
@@ -1069,8 +1137,10 @@
             "op": "heal",
             "value": 3
           }
-        ]
-      }
+        ],
+        "text": "造成8点伤害并恢复3点生命。"
+      },
+      "text": "造成7点伤害并恢复2点生命。"
     },
     {
       "color": "colorless",
@@ -1105,8 +1175,10 @@
             "status": "strength",
             "value": 3
           }
-        ]
-      }
+        ],
+        "text": "失去3点生命，获得3点力量。"
+      },
+      "text": "失去3点生命，获得2点力量。"
     },
     {
       "color": "colorless",
@@ -1136,8 +1208,10 @@
             "op": "colorless",
             "value": 5
           }
-        ]
-      }
+        ],
+        "text": "造成15点伤害。击杀非召唤敌人可永久增加5点伤害。消耗。"
+      },
+      "text": "造成15点伤害。击杀非召唤敌人可永久增加3点伤害。消耗。"
     }
   ],
   "colorlessPools": {
@@ -3249,10 +3323,6 @@
           "action": "genetic",
           "op": "defectFinal",
           "value": 2
-        },
-        {
-          "op": "block",
-          "value": 1
         }
       ],
       "exhaust": true,
@@ -3270,10 +3340,6 @@
             "action": "genetic",
             "op": "defectFinal",
             "value": 3
-          },
-          {
-            "op": "block",
-            "value": 1
           }
         ]
       },

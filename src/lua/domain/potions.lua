@@ -291,6 +291,7 @@ function Potions.use(ctx, slotIdx, targetIdx)
                     end
                 end
             else
+                eff.feedbackSource = id
                 Effects.applyOne(ctx, eff, ctx.player, target)
             end
         end

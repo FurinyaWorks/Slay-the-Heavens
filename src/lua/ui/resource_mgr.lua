@@ -12,6 +12,7 @@
 --   5. Zero Pause/Deck Retention overlays + Dynamic Active-Only VFX (0 at rest).
 -- Strictly adheres to ui -> content DAG (zero platform/ imports, zero lazy require).
 
+local CardFlight = require("ui.card_flight")
 local DataArt = require("content.data_art")
 
 local ResourceMgr = {}
@@ -40,6 +41,7 @@ local SHAPE_TEMPLATES = {
     [1] = "ArtPrimitiveRect",
     [2] = "ArtPrimitiveCircle",
     [3] = "ArtPrimitiveTriangle",
+    [4] = "ArtSceneHalfTriangle",
 }
 
 local function isControlAlive(ctrl)
@@ -73,10 +75,10 @@ local function resolveArtAsset(artKey)
         return DataArt.titleArt and DataArt.titleArt.background
     elseif artKey == "title_logo" then
         return DataArt.titleArt and DataArt.titleArt.logo
-    elseif artKey == "lumine_battle" then
-        return DataArt.lumine and DataArt.lumine.battle133
     elseif artKey == "lumine_selection" then
         return DataArt.lumine and DataArt.lumine.selection
+    elseif artKey == "lumine_battle" then
+        return DataArt.lumine and DataArt.lumine.battle133
     elseif artKey == "lumine_slot" then
         return DataArt.lumine and DataArt.lumine.slot
 -- @FEATURE_START:ineffaCharacter
@@ -93,15 +95,19 @@ local function resolveArtAsset(artKey)
             return nil
         end
         local actNum = tonumber(artKey:sub(15)) or 1
-        local actRows = scene.acts and (scene.acts[actNum] or scene.acts[1])
+        local actRows = artKey == "chapter_scene:collector" and scene.collector
+            or artKey == "chapter_scene:hexaghost" and scene.hexaghost
+            or scene.acts and (scene.acts[actNum] or scene.acts[1])
         if not actRows then
             return nil
         end
         return {
-            count = scene.slotCount or #actRows,
+            count = #actRows,
             rows = actRows,
             isScene = true,
         }
+    elseif artKey:sub(1, 14) == "card_fallback:" then
+        return DataArt.cardFallback and DataArt.cardFallback[artKey:sub(15)]
     elseif artKey:sub(1, 8) == "monster:" then
         local enemyId = artKey:sub(9)
         return DataArt.monsters and DataArt.monsters[enemyId]
@@ -123,7 +129,7 @@ ResourceMgr.resolveArtAsset = resolveArtAsset
 
 function ResourceMgr.new(nativeApi, projector)
     assert(type(nativeApi) == "table", "ResourceMgr.new requires nativeApi")
-    return setmetatable({
+    local self = setmetatable({
         nativeApi = nativeApi,
         projector = projector,
         _slots = {},
@@ -140,6 +146,8 @@ function ResourceMgr.new(nativeApi, projector)
         _destroyErrors = {},
         _orphanSeq = 0,
     }, ResourceMgr)
+    self.cardFlight = CardFlight.new(self, projector)
+    return self
 end
 
 function ResourceMgr:get(id)
@@ -155,6 +163,25 @@ end
 
 function ResourceMgr:getSlot(id)
     return self._slots[id]
+end
+
+-- Transfer both records atomically. Physical parentage preserves the original CP1 subtree.
+function ResourceMgr:transferCard(entry, group)
+    local face, art = self._slots[entry.id], self._slots[entry.artId]
+    if not face or face.state ~= "live" or face.group ~= "battle_cards"
+        or (entry.artKey and (not art or art.state ~= "live" or art.group ~= "battle_cards"))
+        or self:owned(group) ~= 0 then return nil end
+    local function move(slot, suffix)
+        self._slots[slot.id] = nil
+        slot.id, slot.group = group .. suffix, group
+        self._slots[slot.id] = slot
+    end
+    local foot = self._slots[entry.id .. "_foot"]
+    if foot and foot.state ~= "live" then return nil end
+    move(face, "_face")
+    if foot then move(foot, "_foot") end
+    if art then move(art, "_art") end
+    return face.control
 end
 
 function ResourceMgr:activePage()
@@ -175,6 +202,10 @@ end
 
 function ResourceMgr:destroyErrors()
     return self._destroyErrors
+end
+
+function ResourceMgr:qualitySwitchPending()
+    return self._pendingQualitySwitch ~= nil
 end
 
 function ResourceMgr:setQualityCardSpecs(specs)
@@ -208,7 +239,7 @@ function ResourceMgr:hasPendingTransition()
 end
 
 function ResourceMgr:hasPendingWork()
-    return self._retiringCount > 0
+    return self.cardFlight:active() or self._retiringCount > 0
         or self._vfxCount > 0
         or self._pendingTransition ~= nil
         or self._pendingQualitySwitch ~= nil
@@ -273,7 +304,111 @@ end
 
 -- Instantiates a REAL compiled 2D art asset from content/data_art.lua using
 -- ArtGroup60 batching (<= 60 direct children per container) and ArtPrimitive{Rect,Circle,Triangle}.
-function ResourceMgr:_instantiateArtTree(artKey, parent)
+local function emitArtRow(api, proj, container, row)
+    local ok, prim = pcall(api.instantiate, SHAPE_TEMPLATES[row[1]] or "ArtPrimitiveRect", container)
+    if not ok or not prim then return nil, tostring(prim or "art_primitive_failed") end
+    if row[12] and row[12] ~= 0 then
+        if proj then proj:setImage(prim, row[12]) else api.setImage(prim, row[12]) end
+    end
+    local sx, sy = row[15] or 1, row[11] or 1
+    if sx ~= 1 or sy ~= 1 then
+        if proj then proj:setScale(prim, sx, sy, 1) else api.setLocalScale(prim, sx, sy, 1) end
+    end
+    local rx, ry, rz = row[13] or 0, row[14] or 0, row[6] or 0
+    if rx ~= 0 or ry ~= 0 or rz ~= 0 then
+        if proj then proj:setRotation(prim, rx, ry, rz) else api.setLocalRotation(prim, rx, ry, rz) end
+    end
+    if proj then
+        proj:setPos(prim, row[2] or 0, row[3] or 0)
+        proj:setSize(prim, row[4] or 1, row[5] or 1)
+        proj:setImageColor(prim, (row[7] or 255) / 255, (row[8] or 255) / 255, (row[9] or 255) / 255, (row[10] or 255) / 255)
+        proj:setVisible(prim, true)
+    else
+        api.setAnchoredPosition(prim, row[2] or 0, row[3] or 0)
+        api.setSizeDelta(prim, row[4] or 1, row[5] or 1)
+        prim.imageColor = api.color((row[7] or 255) / 255, (row[8] or 255) / 255, (row[9] or 255) / 255, (row[10] or 255) / 255)
+        api.setVisible(prim, true)
+    end
+    return prim
+end
+
+-- Retain the projected center and both oriented half-extent vectors, including
+-- the native Z-X-Y projection and the original bottom-pivot half triangles.
+local function projectedFacet(row)
+    local rz, rx, ry = math.rad(row[6]), math.rad(row[13] or 0), math.rad(row[14] or 0)
+    local cz, sz, cx, sx, cy, sy = math.cos(rz), math.sin(rz), math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry)
+    local a, b = (cy * cz + sy * sx * sz) * (row[15] or 1), cx * sz * (row[15] or 1)
+    local c, d = (-cy * sz + sy * sx * cz) * (row[11] or 1), cx * cz * (row[11] or 1)
+    local w, h = row[4] / 2, row[5] / 2
+    local x, y = row[2], row[3]
+    if row[1] == 4 then x, y = x + a * w / 2 + c * h, y + b * w / 2 + d * h; w = w / 2 end
+    return { x = x, y = y + 37.5, ax = a*w, ay = b*w, bx = c*h, by = d*h }
+end
+
+local function occluded(facet, cover)
+    if type(cover) ~= "table" then return cover == -math.huge end
+    local c, s = cover.c, cover.s
+    local x = cover.x + c * facet.x - s * facet.y
+    local y = cover.y + s * facet.x + c * facet.y
+    local w = math.abs(c * facet.ax - s * facet.ay) + math.abs(c * facet.bx - s * facet.by)
+    local h = math.abs(s * facet.ax + c * facet.ay) + math.abs(s * facet.bx + c * facet.by)
+    return math.abs(x) + w < 69 and math.abs(y) + h < 99
+end
+
+local function sameCover(a, b)
+    if a == b then return true end
+    return type(a) == "table" and type(b) == "table"
+        and a.x == b.x and a.y == b.y and a.c == b.c and a.s == b.s
+end
+
+local facetBoundsCache = setmetatable({}, { __mode = "k" })
+local function facetBounds(rows)
+    if not facetBoundsCache[rows] then
+        local bounds = {}
+        for i, row in ipairs(rows) do bounds[i] = projectedFacet(row) end
+        facetBoundsCache[rows] = bounds
+    end
+    return facetBoundsCache[rows]
+end
+
+function ResourceMgr:setCardArtClip(id, cover)
+    local slot = self._slots[id]
+    if not slot or slot.state ~= "live" or not slot.pieces or sameCover(slot.clip, cover) then return true end
+    local order, complete = false, true
+    for i, row in ipairs(slot.rows) do
+        local ctrl = slot.pieces[i]
+        local pending = slot.pendingRows and slot.pendingRows[i]
+        if pending and not self:getSlot(pending) then
+            slot.pendingRows[i], slot.pieces[i], ctrl, pending = nil, nil, nil, nil
+        end
+        local hidden = occluded(slot.bounds[i], cover)
+        if pending then complete = false
+        elseif hidden and ctrl then
+            local ok, result = pcall(self.nativeApi.destroy, ctrl)
+            if ok and result ~= false and not isControlAlive(ctrl) then
+                slot.pieces[i] = nil
+            else
+                slot.pendingRows = slot.pendingRows or {}
+                slot.pendingRows[i] = self:_enqueueOrphanRetire(ctrl, "card_art_clip", not ok and tostring(result) or nil)
+                complete = false
+            end
+        elseif not hidden and (not ctrl or not isControlAlive(ctrl)) then
+            slot.pieces[i] = assert(emitArtRow(self.nativeApi, self.projector, slot.control, row))
+            order = true
+        end
+    end
+    if order then
+        for i = 1, #slot.rows do
+            local ctrl = slot.pieces[i]
+            if ctrl and isControlAlive(ctrl) then self.nativeApi.setAsLastSibling(ctrl) end
+        end
+    end
+    if not complete then self.clipRetry = true end
+    slot.clip = complete and cover or nil
+    return complete
+end
+
+function ResourceMgr:_instantiateArtTree(artKey, parent, cover)
     local asset = resolveArtAsset(artKey)
     if not asset then
         return nil, "art_asset_unavailable:" .. tostring(artKey)
@@ -298,6 +433,8 @@ function ResourceMgr:_instantiateArtTree(artKey, parent)
         return nil, tostring(err)
     end
 
+    local tracked = cover and total <= ResourceMgr.MAX_BATCH_CHILDREN
+    local bounds, pieces = tracked and facetBounds(rows), tracked and {}
     local batchSize = ResourceMgr.MAX_BATCH_CHILDREN
     local needsBatches = total > batchSize
     local batchCount = needsBatches and math.ceil(total / batchSize) or 1
@@ -317,28 +454,10 @@ function ResourceMgr:_instantiateArtTree(artKey, parent)
         for i = rowIdx, limit do
             local row = rows[i]
             if row and row ~= false then
-                local shapeTpl = SHAPE_TEMPLATES[row[1]] or "ArtPrimitiveRect"
-                local okPrim, prim = pcall(api.instantiate, shapeTpl, container)
-                if not okPrim or not prim then
-                    return failCleanup(prim or "art_primitive_failed")
-                end
-                if proj then
-                    proj:setPos(prim, row[2] or 0, row[3] or 0)
-                    proj:setSize(prim, row[4] or 1, row[5] or 1)
-                    local rot = row[6] or 0
-                    if rot ~= 0 then
-                        proj:setRotZ(prim, rot)
-                    end
-                    proj:setImageColor(prim, (row[7] or 255) / 255, (row[8] or 255) / 255, (row[9] or 255) / 255, (row[10] or 255) / 255)
-                    proj:setVisible(prim, true)
-                else
-                    api.setAnchoredPosition(prim, row[2] or 0, row[3] or 0)
-                    api.setSizeDelta(prim, row[4] or 1, row[5] or 1)
-                    if (row[6] or 0) ~= 0 then
-                        api.setLocalRotation(prim, 0, 0, row[6])
-                    end
-                    prim.imageColor = api.color((row[7] or 255) / 255, (row[8] or 255) / 255, (row[9] or 255) / 255, (row[10] or 255) / 255)
-                    api.setVisible(prim, true)
+                if not bounds or not occluded(bounds[i], cover) then
+                    local prim, err = emitArtRow(api, proj, container, row)
+                    if not prim then return failCleanup(err) end
+                    if pieces then pieces[i] = prim end
                 end
             else
                 -- Inactive chapter battle scene slot: instantiate exact slot budget control (hidden).
@@ -365,7 +484,7 @@ function ResourceMgr:_instantiateArtTree(artKey, parent)
         api.setVisible(rootGroup, true)
     end
 
-    return rootGroup, total
+    return rootGroup, total, pieces, bounds, rows
 end
 
 function ResourceMgr:mountArt(spec)
@@ -391,7 +510,7 @@ function ResourceMgr:mountArt(spec)
         end
     end
 
-    local rootGroup, countOrErr = self:_instantiateArtTree(spec.artKey, spec.parent)
+    local rootGroup, countOrErr, pieces, bounds, rows = self:_instantiateArtTree(spec.artKey, spec.parent, spec.clip)
     if not rootGroup then
         return nil, tostring(countOrErr)
     end
@@ -405,6 +524,7 @@ function ResourceMgr:mountArt(spec)
         templateId = "ArtGroup60",
         artKey = spec.artKey,
         primitiveCount = countOrErr,
+        pieces = pieces, bounds = bounds, rows = pieces and rows, clip = spec.clip,
         parent = spec.parent,
         control = rootGroup,
         state = "live",
@@ -451,6 +571,7 @@ function ResourceMgr:_enqueueOrphanRetire(ctrl, label, initialErr)
             attempt = 0,
         }
     end
+    return id
 end
 
 function ResourceMgr:_attemptDestroySlot(slot)
@@ -573,6 +694,8 @@ function ResourceMgr:retirePage(pageId)
             allDone = false
         end
     elseif pageId == "PageBattle" then
+        self._pendingQualitySwitch = nil
+        self._qualityCardSpecs = {}
         if not self:retireScope("battle") then
             allDone = false
         end
@@ -603,19 +726,22 @@ end
 
 function ResourceMgr:_completePageTransition(transition)
     self._pendingTransition = nil
-    self._activePageId = transition.targetPage
+    self._activePageId = nil
     if type(transition.mountFn) == "function" then
         local ok, err = pcall(transition.mountFn, self)
         if not ok then
+            self:retirePage(transition.targetPage)
             return false, tostring(err)
         end
     end
     if type(transition.revealFn) == "function" then
         local ok, err = pcall(transition.revealFn, self)
         if not ok then
+            self:retirePage(transition.targetPage)
             return false, tostring(err)
         end
     end
+    self._activePageId = transition.targetPage
     return true, nil
 end
 
@@ -625,7 +751,10 @@ function ResourceMgr:transitionPage(targetPageId, mountFn, revealFn)
         return true, "already_active"
     end
 
-    local departing = self._activePageId
+    if self._pendingTransition and self._pendingTransition.targetPage == targetPageId then
+        return true, "awaiting_confirm_destroy"
+    end
+    local departing = self._activePageId or (self._pendingTransition and self._pendingTransition.departingPage)
     if departing and departing ~= targetPageId then
         self:retirePage(departing)
     end
@@ -635,7 +764,7 @@ function ResourceMgr:transitionPage(targetPageId, mountFn, revealFn)
     end
 
     local transition = {
-        departingPage = departing ~= targetPageId and departing or nil,
+        departingPage = departing,
         targetPage = targetPageId,
         mountFn = mountFn,
         revealFn = revealFn,
@@ -670,6 +799,17 @@ function ResourceMgr:closeOverlay(overlayId)
     return self:retireGroup(overlayId)
 end
 
+-- A new strike can reopen the same jaws while the preceding receipt continues
+-- to rise. Transfer that drawing alone, retaining real native identity and order.
+function ResourceMgr:renewVfx(oldId, id, duration, meta)
+    local slot = self._slots[oldId]
+    if self._slots[id] or not slot or slot.scope ~= "vfx" or not self:get(oldId) then return nil end
+    self._slots[oldId] = nil
+    slot.id, slot.elapsed, slot.duration, slot.meta = id, 0, duration, meta
+    self._slots[id] = slot
+    return slot.control
+end
+
 function ResourceMgr:spawnVfx(id, templateId, parent, duration, meta)
     assert(type(id) == "string" and #id > 0, "vfx id required")
     return self:mount({
@@ -684,9 +824,15 @@ function ResourceMgr:spawnVfx(id, templateId, parent, duration, meta)
     })
 end
 
+function ResourceMgr:cardTemplate(tier, cardType)
+    local suffix = ""
+    if cardType == "power" then suffix = "Power"
+    elseif cardType and cardType ~= "attack" then suffix = "Skill" end
+    return "BattleCardTier" .. tier .. suffix
+end
+
 function ResourceMgr:_mountCardBatch(tier, cardSpecs)
     local mountedIds = {}
-    local templateName = "BattleCardTier" .. tier
     local proj = self.projector
     for i = 1, #cardSpecs do
         local spec = cardSpecs[i]
@@ -697,7 +843,7 @@ function ResourceMgr:_mountCardBatch(tier, cardSpecs)
             pageId = "PageBattle",
             group = "battle_cards",
             confirmDestroy = true,
-            templateId = templateName,
+            templateId = self:cardTemplate(tier, spec.cardType),
             parent = spec.parent,
             meta = { tier = tier, cardUid = spec.cardUid, index = i },
         })
@@ -720,6 +866,7 @@ function ResourceMgr:_mountCardBatch(tier, cardSpecs)
                 confirmDestroy = true,
                 artKey = spec.artKey,
                 parent = artHost,
+                clip = spec.clip or math.huge,
             })
             if not artCtrl then
                 for j = #mountedIds, 1, -1 do
@@ -777,7 +924,7 @@ function ResourceMgr:update(dt)
         return false
     end
     local step = type(dt) == "number" and dt > 0 and dt or 0
-    local changed = false
+    local changed = self.cardFlight:step(step)
 
     -- 1. Retry deferred confirmDestroy every 0.25s with bounded retry diagnostics.
     if self._retiringCount > 0 then
@@ -864,6 +1011,7 @@ function ResourceMgr:update(dt)
 end
 
 function ResourceMgr:releaseAll()
+    self.cardFlight:clear()
     self._pendingTransition = nil
     self._pendingQualitySwitch = nil
     self._activePageId = nil

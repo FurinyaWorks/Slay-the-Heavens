@@ -42,6 +42,26 @@ function runLuaWithUserdataFactory(script, { contentDir = resolve(ROOT, 'build/r
   }
 }
 
+// Normalized art rows and theme swatches share one byte-valued native boundary.
+runLuaWithUserdataFactory(`
+local Native = require("platform.native_api")
+local Projector = require("ui.projector")
+local function pack(r, g, b, a)
+    return ((a * 256.0 + r) * 256 + g) * 256 + b
+end
+for _, ctor in ipairs({pack, {FromRGBA = pack}}) do
+    local api = Native.new({env = {Color = ctor}})
+    local projector, object = Projector.new(api), {}
+    assert(api.color(0, 0, 0, 0) == 0)
+    assert(api.color(1, 1, 1) == 4294967295.0)
+    assert(projector:setImageColor(object, {r=1, g=0.5, b=0, a=0.5}))
+    assert(object.imageColor == pack(255, 128, 0, 128))
+    assert(not projector:setImageColor(object, 1, 0.5, 0, 0.5))
+    assert(projector:setFontColor(object, 0, 0, 0, 0))
+    assert(not projector:setFontColor(object, {r=0, g=0, b=0, a=0}))
+end
+`)
+
 // 1. Userdata Projector & CursorArea Fallback Test
 runLuaWithUserdataFactory(`
 local Projector = require("ui.projector")
@@ -300,3 +320,59 @@ assert(rmRb:lastError() == errSw)
 `);
 
 console.log('[reborn:projector-userdata] PASS | userdata Projector + live globals + 2-arg prefabId + BGM/SFX signals + ResourceMgr/Entry safety verified');
+
+runLuaWithUserdataFactory(`
+local Mock = require("platform.mock_host")
+local spec = require("content.ui_spec")
+local Entry = require("platform.entry")
+local host = Mock.new({uiSpec=spec})
+local ctrl, session = Entry.start({env=host.env})
+local rm, p = ctrl.resourceMgr, ctrl.projector
+local cover = ctrl.cover
+local function click(root,path) p:child(root,path).listeners.click() end
+assert(ctrl.coverPhase=="in" and rm:get("PageMenu"))
+Entry.update(0.23)
+click(rm:get("PageMenu"),"btnStart/hit")
+assert(ctrl.coverPhase=="out" and session.screen=="char_select" and rm:activePage()=="PageMenu")
+Entry.update(0.07)
+assert(p:child(cover,"veil").imageColor.a > 0.4 and p:child(cover,"veil").imageColor.a < 0.6)
+Entry.update(0.07)
+assert(ctrl.coverPhase=="in" and rm:activePage()=="PageCharSelect")
+Entry.update(0.22)
+assert(not ctrl.coverPhase and not cover.visible)
+click(rm:get("PageCharSelect"),"btnBack/hit")
+host:injectInstantiateFailure(1, "failed cover probe")
+Entry.update(0.15)
+assert(ctrl.coverPhase=="failed" and not rm:activePage() and p:child(cover,"retry").visible)
+click(cover,"blocker")
+Entry.update(0.01)
+assert(ctrl.coverPhase=="in" and rm:get("PageMenu"))
+Entry.update(0.23)
+click(rm:get("PageMenu"),"btnStart/hit")
+host:injectDestroyDeferral(2)
+Entry.update(0.15)
+assert(ctrl.coverPhase=="waiting" and rm:hasPendingTransition() and not rm:get("PageCharSelect"))
+Entry.update(0.1)
+assert(ctrl.coverPhase=="waiting")
+Entry.update(0.25)
+assert(ctrl.coverPhase=="in" and rm:get("PageCharSelect"))
+-- A later authoritative route must cancel the old reveal without replaying its mount.
+assert(ctrl:dispatch("returnToMenu", {}))
+assert(not ctrl.coverPhase and rm:activePage()=="PageMenu")
+click(rm:get("PageMenu"),"btnStart/hit")
+assert(ctrl.coverPhase=="out")
+assert(Entry.destroy())
+assert(not cover.visible and not ctrl.coverPhase)
+assert(p:child(cover,"blocker").listeners.click==nil)
+host:injectInstantiateFailure(1, "failed on reentry")
+local second = Entry.start({env=host.env})
+assert(second.coverPhase=="failed")
+click(cover,"blocker")
+Entry.update(0.01)
+assert(second.coverPhase=="in" and second.resourceMgr:get("PageMenu"))
+local reconnected = Entry.start({env=host.env})
+assert(second.destroyed and second.resourceMgr:totalOwned()==0)
+assert(reconnected.coverPhase=="in" and reconnected.resourceMgr:get("PageMenu"))
+assert(Entry.destroy())
+assert(p:child(cover,"blocker").listeners.click==nil)
+`);

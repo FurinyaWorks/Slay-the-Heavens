@@ -131,20 +131,19 @@ check("content_events_count", countMapKeys(DataEvents.byId) == 49,
     "events=" .. tostring(countMapKeys(DataEvents.byId)))
 check("content_achievements_count", #DataRules.achievements == (EXPECT_INEFFA and 19 or 16),
     "achievements=" .. tostring(#DataRules.achievements))
-check("content_statuses_count", #DataRules.statuses == (EXPECT_INEFFA and 83 or 68),
+check("content_statuses_count", #DataRules.statuses == (EXPECT_INEFFA and 84 or 69),
     "statuses=" .. tostring(#DataRules.statuses))
 
-check("art_lumine_battle_464", DataArt.lumine.battle133.count == 464, "got " .. tostring(DataArt.lumine.battle133.count))
-check("art_lumine_select_1600", DataArt.lumine.selection.count == 1600, "got " .. tostring(DataArt.lumine.selection.count))
+check("art_lumine_battle_96", DataArt.lumine.battle133.count == 96, "got " .. tostring(DataArt.lumine.battle133.count))
 check("art_lumine_slot_457", DataArt.lumine.slot.count == 457, "got " .. tostring(DataArt.lumine.slot.count))
-check("art_chapter_scene_250", DataArt.chapterBattleScene.slotCount == 250, "got " .. tostring(DataArt.chapterBattleScene.slotCount))
+check("art_chapter_scene_capacity", #DataArt.chapterBattleScene.acts == 3 and DataArt.chapterBattleScene.slotCount <= 250, "got " .. tostring(DataArt.chapterBattleScene.slotCount))
 check("art_title_bg_1039", DataArt.titleArt.background.count == 1039, "got " .. tostring(DataArt.titleArt.background.count))
 check("art_title_logo_657", DataArt.titleArt.logo.count == 657, "got " .. tostring(DataArt.titleArt.logo.count))
-check("art_monsters_42_max_115", DataArt.summary.monsterCount == 42 and DataArt.summary.monsterMaxPrimitives == 115,
+check("art_monsters_60_max_115", DataArt.summary.monsterCount == 60 and DataArt.summary.monsterMaxPrimitives == 115,
     "count=" .. tostring(DataArt.summary.monsterCount) .. " max=" .. tostring(DataArt.summary.monsterMaxPrimitives))
 check("art_traveler_cards_75", DataArt.cardIcons.traveler.cardCount == 75, "got " .. tostring(DataArt.cardIcons.traveler.cardCount))
 if EXPECT_INEFFA then
-    check("art_ineffa_battle_499", DataArt.ineffa and DataArt.ineffa.battle133.count == 499, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.battle133.count))
+    check("art_ineffa_battle_96", DataArt.ineffa and DataArt.ineffa.battle133.count == 96, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.battle133.count))
     check("art_ineffa_select_1121", DataArt.ineffa and DataArt.ineffa.selection.count == 1121, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.selection.count))
     check("art_ineffa_slot_84", DataArt.ineffa and DataArt.ineffa.slot.count == 84, "got " .. tostring(DataArt.ineffa and DataArt.ineffa.slot.count))
     check("art_defect_cards_75", DataArt.cardIcons.defect and DataArt.cardIcons.defect.cardCount == 75, "got " .. tostring(DataArt.cardIcons.defect and DataArt.cardIcons.defect.cardCount))
@@ -172,7 +171,8 @@ local rm = Entry.getResourceMgr()
 local bootRow = host:mark("cold_boot_title")
 
 check("title_static_S_10", host.S == 10, "S=" .. tostring(host.S))
-check("title_templates_T", host.T == (EXPECT_INEFFA and 637 or 630), "T=" .. tostring(host.T))
+-- Eight additional definitions comprise the card ash root, four puffs and three pieces of grit.
+check("title_templates_T", host.T == (EXPECT_INEFFA and 1017 or 1010), "T=" .. tostring(host.T))
 check("title_D_eq_S_plus_T", host.D == host.S + host.T, "D=" .. tostring(host.D))
 check("title_bg_mounted_1039", rm:getSlot("TitleBackground") and rm:getSlot("TitleBackground").primitiveCount == 1039, "TitleBackground prims")
 check("title_logo_mounted_657", rm:getSlot("TitleLogo") and rm:getSlot("TitleLogo").primitiveCount == 657, "TitleLogo prims")
@@ -217,8 +217,8 @@ assert(ctrl:dispatch("openCharSelect", {}))
 local csGeoRow = host:mark("char_select_geo")
 check("char_select_title_unloaded", rm:owned("TitleBackground") == 0 and rm:owned("TitleLogo") == 0 and rm:owned("PageMenu") == 0,
     "Title art must be destroyed on leaving PageMenu")
-check("char_select_lumine_1600", rm:getSlot("CharSelectPortrait") and rm:getSlot("CharSelectPortrait").primitiveCount == 1600,
-    "Lumine select fg must be 1600 prims")
+check("char_select_lumine_half_body", rm:getSlot("CharSelectPortrait") and rm:getSlot("CharSelectPortrait").primitiveCount == DataArt.lumine.selection.count,
+    "Lumine selection must reuse the native full-body art")
 check("char_select_lumine_slot_457", rm:getSlot("CharSlotLumine") and rm:getSlot("CharSlotLumine").primitiveCount == 457,
     "Lumine slot must be 457 prims")
 metrics.pages.charSelectGeo = {
@@ -248,7 +248,7 @@ if EXPECT_INEFFA then
         wallMs = math.floor((nowMs() - tIn) * 100 + 0.5) / 100,
     }
     assert(ctrl:dispatch("selectCharacter", { characterId = "geo_traveler" }))
-    check("char_select_switch_back_geo", rm:getSlot("CharSelectPortrait").primitiveCount == 1600, "back to Lumine 1600")
+    check("char_select_switch_back_geo", rm:getSlot("CharSelectPortrait").primitiveCount == DataArt.lumine.selection.count, "back to framed Lumine")
     assert(ctrl:dispatch("selectCharacter", { characterId = "ineffa" }))
     check("char_select_switch_back_ineffa", rm:getSlot("CharSelectPortrait").primitiveCount == 1121, "back to Ineffa 1121")
     host:mark("char_select_roundtrip")
@@ -303,6 +303,30 @@ metrics.lifecycle.deferredCharSelectUnload = {
     live = deferRow.endingLive,
 }
 
+-- The battle and full-screen deck must never allocate their contents together.
+do
+    local battle, firstCard = session.battle, session.battle.hand[1]
+    local battleLive = host.live
+    host:mark("before_combat_deck")
+    assert(ctrl:dispatch("openDeck", {}))
+    local row = host:mark("combat_deck_open")
+    check("combat_deck_exclusive", rm:activePage() == "PageDeck" and rm:owned("battle") == 0
+        and rm:owned("PageBattle") == 0 and rm:owned("PageMap") == 0 and rm:get("OverlayDeck_card_1") ~= nil,
+        "active=" .. tostring(rm:activePage()) .. " live=" .. tostring(row.endingLive))
+    check("combat_deck_peak", row.peak <= math.max(battleLive, row.endingLive), "peak=" .. tostring(row.peak))
+    assert(ctrl:dispatch("closeDeck", {}))
+    check("combat_deck_restored", rm:activePage() == "PageBattle" and rm:owned("PageDeck") == 0
+        and rm:owned("OverlayDeck") == 0 and session.battle == battle and battle.hand[1] == firstCard
+        and ctrl.viewBattle.input.open, "battle hand and input restored")
+    assert(ctrl:dispatch("openRelics", {}))
+    check("combat_relics_exclusive", rm:activePage() == "PageRelics" and rm:owned("battle") == 0
+        and rm:owned("PageBattle") == 0 and rm:owned("PageMap") == 0, "battle art retired")
+    assert(ctrl:dispatch("closeRelics", {}))
+    check("combat_relics_restored", rm:activePage() == "PageBattle" and rm:owned("PageRelics") == 0
+        and rm:owned("OverlayRelics") == 0 and session.battle == battle and battle.hand[1] == firstCard
+        and ctrl.viewBattle.input.open, "battle hand and input restored after viewing relics")
+end
+
 -- =========================================================================
 -- 3. High-Pressure 10-Card 3-Enemy Combat (Tiers A/B/C, Live A->B->C->A,
 --    Alloc-Fail Rollback)
@@ -337,8 +361,8 @@ local function runHighPressureScenario(label, charId, enemiesSpec, actNum)
     }))
     check("hp_10_cards_" .. label, #session.battle.hand == 10, "hand=" .. tostring(#session.battle.hand))
     check("hp_3_enemies_" .. label, #session.battle.enemies == 3, "enemies=" .. tostring(#session.battle.enemies))
-    check("hp_scene_250_" .. label, rm:getSlot("BattleChapterScene").primitiveCount == 250, "scene=250")
-    local expectedHeroPrims = charId == "ineffa" and 499 or 464
+    check("hp_scene_complete_" .. label, rm:getSlot("BattleChapterScene").primitiveCount == #DataArt.chapterBattleScene.acts[actNum or 1], "all visible scene facets")
+    local expectedHeroPrims = 96
     check("hp_hero_prims_" .. label, rm:getSlot("BattleHeroPortrait").primitiveCount == expectedHeroPrims,
         "heroPrims=" .. tostring(rm:getSlot("BattleHeroPortrait").primitiveCount))
 
@@ -389,7 +413,7 @@ local function runHighPressureScenario(label, charId, enemiesSpec, actNum)
         enemies = enemiesSpec,
         handCount = #session.battle.hand,
         heroPrimitives = expectedHeroPrims,
-        scenePrimitives = 250,
+        scenePrimitives = #DataArt.chapterBattleScene.acts[actNum or 1],
         tierA = { live = liveA, liveWithVfx = tierAWithVfxLive, peak = peakA },
         tierB = { live = liveB, peak = peakB },
         tierC = { live = liveC, peak = peakC },
@@ -409,6 +433,61 @@ if EXPECT_INEFFA then
         "ineffa_std3", "ineffa", { "sentry", "sentry", "sentry" }, 1)
     metrics.highPressure.ineffa_worst3x115 = runHighPressureScenario(
         "ineffa_worst3x115", "ineffa", { "raven_adept", "red_guard", "blue_guard" }, 2)
+end
+
+-- A crowded native status strip must remain inspectable after pages shrink or change.
+do
+    assert(ctrl:dispatch("returnToMenu", {}))
+    assert(ctrl:dispatch("startRun", { characterId = "geo_traveler", seed = "42" }))
+    local ids = {"strength", "dexterity", "metallicize", "plated_armor", "rage", "dark_embrace",
+        "fire_breathing", "feel_no_pain", "barricade", "corruption", "juggernaut", "evolve",
+        "combust", "rupture", "brutality", "demon_form", "berserk"}
+    local statuses = {}
+    for i, id in ipairs(ids) do statuses[id] = i end
+    assert(ctrl:dispatch("startBattle", { enemies = {"jaw_worm"}, playerStatuses = statuses }))
+    local actor, battle = require("domain.actor"), session.battle
+    local ui = ctrl.viewBattle
+    local function sync()
+        session:markDirty(session.DIRTY.HUD)
+        ctrl:sync()
+    end
+    local function pagerClick()
+        local pager = assert(rm:get("hero_power_pager"))
+        assert(pager:GetChild("hit").listeners.click)({touchId = 7})
+    end
+    local all = ui.input.vm.hero.statuses
+    local seen = 0
+    for page = 1, math.ceil(#all / 7) do
+        local pager = rm:get("hero_power_pager")
+        assert(pager:GetChild("label").text == page .. "/" .. math.ceil(#all/7) .. " ›")
+        for i = 1, math.min(7, #all - seen) do
+            local status = all[seen + 1]
+            local icons = DataRules.theme.icon.status
+            local glyph = rm:get("hero_power_" .. i)
+            assert(glyph.imageId == (icons[status.id] or DataRules.theme.icon.info))
+            assert(rm:get("hero_power_" .. i .. "_stack").text == tostring(status.stacks))
+            seen = seen + 1
+        end
+        pagerClick()
+    end
+    check("crowded_status_all_pages", seen == #all and ui._statusPages.hero.page == 1,
+        "visible statuses visited=" .. seen)
+    pagerClick()
+    pagerClick()
+    for i = 11, #all do actor.removeStatus(battle, battle.player, all[i].id) end
+    sync()
+    check("crowded_status_page_clamped", ui._statusPages.hero.page == 2, "remaining pages=2")
+    host:injectDestroyDeferral(1)
+    for i = 9, 10 do actor.removeStatus(battle, battle.player, all[i].id) end
+    sync()
+    check("short_status_strip", not rm:get("hero_power_pager") and rm:get("hero_power_8") ~= nil,
+        "eight visible without a page control")
+    actor.applyStatus(battle, battle.player, all[9].id, 1, battle.player)
+    sync()
+    for _ = 1, 12 do Entry.update(0.05) end
+    check("crowded_status_retry_recovers", rm:get("hero_power_pager") ~= nil, "pager remounted")
+    assert(ctrl:dispatch("returnToMenu", {}))
+    check("crowded_status_teardown", rm:owned("hero_powers") == 0, "actor strip released")
 end
 
 -- =========================================================================
@@ -457,6 +536,37 @@ assert(ctrl:dispatch("startBattle", {
     act = 1,
     potions = { "fire_potion", "block_potion", "energy_potion" },
 }))
+-- Exercise the registered cursor listeners before timing the normal play command.
+do
+    local input = ctrl.viewBattle.input
+    local attackIndex
+    for i, item in ipairs(input.vm.hand) do
+        if item.playable and item.targetMode == "single" and item.targetPreview[1] then attackIndex = i; break end
+    end
+    local e = assert(ctrl.viewBattle._handSlots[attackIndex], "targeted card in benchmark fixture")
+    local listeners = e.hit.listeners
+    local function pointer(x, y, touch)
+        return { touchId = touch or 2, GetUIPos = function() return x + host.width/2, y + host.height/2 end }
+    end
+    local initial = #session.battle.hand
+    local first = rm:get("MonsterSlot_" .. tostring(input.vm.enemies[1].uid))
+    local held, target = pointer(e.x, -290), pointer(240 + first.anchoredPositionX, -48 + first.anchoredPositionY)
+    listeners.down(held)
+    Entry.update(0.34)
+    check("hand_long_press_inspects", input.focused == e and input.press.held == true)
+    listeners.up(held)
+    listeners.click(held)
+    check("hand_inspect_release", #session.battle.hand == initial and not input.focused)
+    listeners.down(held)
+    listeners.drag(target)
+    check("hand_target_preview", input.press.target == 1 and input.marks.corner4 and input.marks.damage ~= nil)
+    listeners.up(pointer(50, -48, 9))
+    check("hand_foreign_touch_ignored", input.pressDragging)
+    listeners.drag(held)
+    listeners.up(held)
+    listeners.click(held)
+    check("hand_drag_cancel", #session.battle.hand == initial and rm:owned("hand_gesture") == 0)
+end
 for _ = 1, 10 do Entry.update(0.05) end
 local battleStartRow = host:mark("battle_start_paired")
 metrics.pages.battleStandard = {
@@ -470,9 +580,22 @@ metrics.pages.battleStandard = {
 -- Paired `combat-turn`
 local prevTurn = session.battle.turn
 local enemy1HpBefore = session.battle.enemies[1].hp
+local outgoing = ctrl.viewBattle._handSlots[1]
+local originalFace, originalArt = rm:get(outgoing.id), rm:get(outgoing.artId)
 local tTurn = nowMs()
 local okPlay, errPlay = ctrl:dispatch("playCard", { handIndex = 1, targetIndex = 1 })
 check("bench_playCard_ok", okPlay == true, tostring(errPlay))
+check("flight_reuses_face_and_art", rm:get("card_flight_1_face") == originalFace
+    and rm:get("card_flight_1_art") == originalArt, "exact CP1 frame and illustration handoff")
+check("flight_old_input_disabled", outgoing.handIndex == nil and not rm:get(outgoing.id),
+    "departed hand entry cannot dispatch a second play")
+local lane = rm.cardFlight.lanes[1]
+check("flight_trail_bounded", #lane.trail == 6 and rm:get("card_flight_1_trail7") == nil)
+check("flight_back_three_layers", #lane.back == 3 and rm:get("card_flight_1_back4") == nil)
+check("flight_foot_complete", rm:get("card_flight_1_foot") ~= nil)
+check("flight_discard_ownership_exact", rm:owned("card_flight_1") == 2 + 1 + #lane.back + #lane.trail,
+    "one original face and art, one restored foot, three reverse materials, six trail segments")
+
 local okPot, errPot = ctrl:dispatch("usePotion", { slotIndex = 1, targetIndex = 1 })
 check("bench_usePotion_ok", okPot == true, tostring(errPot))
 local okEnd, errEnd = ctrl:dispatch("endTurn", {})
@@ -549,6 +672,9 @@ check("room_rewards_claim_relic", okRel == true and #session.run.relics > relics
     "err=" .. tostring(errRel) .. " relics=" .. tostring(#session.run.relics))
 local okPotRew, errPotRew = ctrl:dispatch("claimRewardPotion", { idx = 1 })
 check("room_rewards_claim_potion", okPotRew == true, "err=" .. tostring(errPotRew))
+local shownPotion = require("app.vm_node").build(session).room.detail.potions[1]
+check("room_rewards_potion_id_and_claim_state", shownPotion.id == session.run.potions[1]
+    and shownPotion.claimed and DataPotions.byId[shownPotion.id].name == shownPotion.name, shownPotion.name)
 local okCardRew, errCardRew = ctrl:dispatch("claimRewardCard", { idx = 1 })
 check("room_rewards_claim_card", okCardRew == true and #session.run.deck == deckBeforeRewards + 1,
     "err=" .. tostring(errCardRew) .. " deck=" .. tostring(#session.run.deck))
@@ -803,6 +929,18 @@ assert(ctrl:dispatch("startBattle", { encounterId = "boss_guardian", tier = "bos
 bgmObserved.act1Boss = host.currentBgm
 check("bgm_act1_boss_10140", host.currentBgm == 10140, "got " .. tostring(host.currentBgm))
 
+check("guardian_forest_scene", rm:getSlot("BattleChapterScene").artKey == "chapter_scene:1", "normal chapter route")
+assert(ctrl:dispatch("openRewards", { tier = "normal", gold = 0 }))
+assert(ctrl:dispatch("skipRewards", {}))
+assert(ctrl:dispatch("startBattle", { encounterId = "boss_hexaghost", tier = "boss", act = 1 }))
+local sanctuary = rm:getSlot("BattleChapterScene")
+check("hexaghost_sanctuary", sanctuary.artKey == "chapter_scene:hexaghost"
+    and sanctuary.primitiveCount == #DataArt.chapterBattleScene.hexaghost, "all altar pieces mounted")
+assert(ctrl:dispatch("openRewards", { tier = "normal", gold = 0 }))
+assert(ctrl:dispatch("skipRewards", {}))
+assert(ctrl:dispatch("startBattle", { encounterId = "jaw_solo", tier = "normal", act = 1 }))
+check("forest_after_sanctuary", rm:getSlot("BattleChapterScene").artKey == "chapter_scene:1", "normal fight returns to forest")
+
 -- Advance Act 1 -> Act 2
 local okAct2, nextAct2 = ctrl:dispatch("advanceAct", {})
 check("transition_act1_to_act2", okAct2 == true and nextAct2 == 2 and session.run.act == 2 and rm:activePage() == "PageMap",
@@ -813,7 +951,7 @@ local act2Row = host:mark("act2_map")
 
 -- Act 2 battle (verifies Act 2 chapter scene 250 prims + Act 2 enemies)
 assert(ctrl:dispatch("startBattle", { enemies = { "raven_adept", "red_guard" }, tier = "normal", act = 2 }))
-check("act2_battle_scene_250", rm:getSlot("BattleChapterScene").primitiveCount == 250, "act2 scene")
+check("act2_battle_scene_250", rm:getSlot("BattleChapterScene").primitiveCount == #DataArt.chapterBattleScene.acts[2], "act2 scene")
 bgmObserved.act2Battle = host.currentBgm
 check("bgm_act2_battle_10044", host.currentBgm == 10044, "got " .. tostring(host.currentBgm))
 
@@ -827,7 +965,7 @@ local act3Row = host:mark("act3_map")
 
 -- Act 3 elite battle -> elite BGM 10071 + Act 3 chapter scene 250 prims
 assert(ctrl:dispatch("startBattle", { enemies = { "darkling", "darkling" }, tier = "elite", act = 3 }))
-check("act3_battle_scene_250", rm:getSlot("BattleChapterScene").primitiveCount == 250, "act3 scene")
+check("act3_battle_scene_250", rm:getSlot("BattleChapterScene").primitiveCount == #DataArt.chapterBattleScene.acts[3], "act3 scene")
 bgmObserved.act3Elite = host.currentBgm
 check("bgm_act3_elite_10071", host.currentBgm == 10071, "got " .. tostring(host.currentBgm))
 
@@ -881,9 +1019,13 @@ host:injectSettleFailure(3, "simulated_signal_rpc_error")
 local okFailSettle, errFailSettle = ctrl:dispatch("confirmExit", {})
 check("save_off_pcall_fail_enters_error", okFailSettle == false and session.settlementState == "error" and #host.signals == sigBeforeFail,
     "state=" .. tostring(session.settlementState) .. " err=" .. tostring(errFailSettle))
-local okRetry, errRetry = ctrl:dispatch("retrySettlement", {})
-check("save_off_retry_settles", okRetry == true and session.settlementState == "settled" and #host.signals == sigBeforeFail + 1 and host.signals[#host.signals] == "ABYSS_LOSE",
-    "state=" .. tostring(session.settlementState) .. " err=" .. tostring(errRetry))
+ctrl:sync()
+local failedSettlement = assert(rm:get("PageSettled"))
+local retryLabel = ctrl.projector:child(failedSettlement, "contentPanel/btnProceed/label")
+check("save_off_retry_button_label", retryLabel.text == "重试结算", retryLabel.text)
+ctrl.projector:child(failedSettlement, "contentPanel/btnProceed/hit").listeners.click({})
+check("save_off_retry_settles", session.settlementState == "settled" and #host.signals == sigBeforeFail + 1 and host.signals[#host.signals] == "ABYSS_LOSE",
+    "state=" .. tostring(session.settlementState))
 host:mark("save_off_voluntary_exit_and_retry")
 metrics.lifecycle.saveOffExit = {
     immediateSignal = "ABYSS_LOSE",
@@ -951,14 +1093,34 @@ assert(ctrlSave:dispatch("openExit", {}))
 local okHang, statusHang = ctrlSave:dispatch("confirmExit", {})
 check("save_on_hang_enters_saving", okHang == true and statusHang == "saving" and sessSave.settlementState == "saving",
     "state=" .. tostring(sessSave.settlementState))
+local expiredAck = assert(saveAdapter.pendingAck)
 for _ = 1, 5 do
     Entry.update(0.5)
 end
 check("save_on_timeout_enters_error", sessSave.settlementState == "error" and sessSave.settlementError == "save_timeout" and #host.signals == sigBeforeTimeout,
     "state=" .. tostring(sessSave.settlementState) .. " err=" .. tostring(sessSave.settlementError))
-saveAdapter.mode = "sync_ok"
-local okRetryAfterTimeout = ctrlSave:dispatch("retrySettlement", {})
-check("save_on_timeout_retry_settles", okRetryAfterTimeout == true and sessSave.settlementState == "settled" and #host.signals == sigBeforeTimeout + 1,
+saveAdapter.mode = "async_manual"
+local timedOutPage = assert(Entry.getResourceMgr():get("PageSettled"))
+local retryClick = ctrlSave.projector:child(timedOutPage, "contentPanel/btnProceed/hit").listeners.click
+local saveCount = #saveAdapter.saves
+retryClick({})
+retryClick({})
+check("save_on_retry_click_once", sessSave.settlementState == "saving" and #saveAdapter.saves == saveCount + 1,
+    "state=" .. tostring(sessSave.settlementState))
+expiredAck(true, nil)
+check("save_on_expired_ack_ignored_during_retry", sessSave.settlementState == "saving" and #host.signals == sigBeforeTimeout,
+    "state=" .. tostring(sessSave.settlementState))
+local retryAck = assert(saveAdapter.pendingAck)
+host:injectSettleFailure(3, "native_settlement_failed_after_save")
+saveAdapter:resolve(true, nil)
+retryAck(true, nil)
+ctrlSave:sync()
+check("save_on_ack_consumed_despite_native_error", sessSave.settlementState == "error"
+    and #host.signals == sigBeforeTimeout, "state=" .. tostring(sessSave.settlementState))
+retryClick({})
+check("save_on_native_retry_does_not_write_again", #saveAdapter.saves == saveCount + 1,
+    "saves=" .. tostring(#saveAdapter.saves))
+check("save_on_timeout_retry_settles", sessSave.settlementState == "settled" and #host.signals == sigBeforeTimeout + 1,
     "state=" .. tostring(sessSave.settlementState))
 host:mark("save_on_ack_fail_timeout")
 metrics.lifecycle.saveOnContract = {
@@ -1007,6 +1169,485 @@ metrics.lifecycle.reenterAndDestroy = {
     overallPeakPhase = summary.peakPhase,
     maxDirectChildrenSeen = summary.maxDirectChildrenSeen,
 }
+
+-- Narrow terminal-room regression fixture. It does not stand in for a played campaign.
+do
+    local probeHost = MockHost.new()
+    local controller, state = Entry.start({ env = probeHost.env })
+    local resources = Entry.getResourceMgr()
+    assert(controller:dispatch("startRun", { seed = "1" }))
+    assert(controller:dispatch("advanceAct", {}))
+    assert(controller:dispatch("advanceAct", {}))
+    local map = state.run.map
+    local boss, beforeBoss
+    for _, node in ipairs(map.nodes) do
+        if node.type == "boss" then boss = node end
+        if node.floor == 49 then beforeBoss = node end
+    end
+    assert(beforeBoss and boss and boss.floor == 50)
+    map.floor, map.currentNodeId, state.run.floor = 49, beforeBoss.id, 49
+    assert(controller:dispatch("chooseMapNode", { nodeId = boss.id }))
+    for _, enemy in ipairs(state.battle.enemies) do enemy.hp = 0 end
+    state:markDirty(state.DIRTY.HUD)
+    controller:sync()
+    local finish = controller.projector:child(resources:get("PageBattle"), "endTurnBtn/hit")
+    finish.listeners.click({})
+    for _ = 1, 8 do Entry.update(0.1) end
+    check("floor50_boss_reaches_normal_rewards", state.node.kind == "reward" and state.run.floor == 50
+        and state.run.stats.bossesKilled == 1 and state.run.result == nil and #probeHost.signals == 0,
+        "floor=" .. tostring(state.run.floor))
+    assert(controller:dispatch("skipRewards", {}))
+    assert(controller:dispatch("chooseMapNode", { nodeId = boss.nextIds[1], eventId = "golden_shrine" }))
+    assert(controller:dispatch("chooseEventOption", { choiceId = "leave" }))
+    local proceed = controller.projector:child(resources:get("PageNode"), "contentPanel/btnProceed/hit")
+    proceed.listeners.click({})
+    for _ = 1, 8 do Entry.update(0.1) end
+    check("floor51_event_proceeds_to_victory", state.run.floor == 51 and state.run.result.outcome == "victory"
+        and state.settlementState == "settled" and #probeHost.signals == 1 and probeHost.signals[1] == "ABYSS_WIN",
+        "floor=" .. tostring(state.run.floor))
+    assert(controller:dispatch("returnToMenu", {}))
+    assert(controller:dispatch("startRun", { potions = { "smoke_bomb", "regen_potion" } }))
+    assert(controller:dispatch("startBattle", { encounterId = "jaw_solo" }))
+    local battle = resources:get("PageBattle")
+    controller.projector:child(battle, "topBar/potionSlot2/hit").listeners.click({})
+    check("potion_click_opens_details_without_consuming", state.battle.potions[2] == "regen_potion" and resources:get("BattleDetail") ~= nil, "Regen Potion")
+    controller.projector:child(resources:get("BattleDetail"), "btnUse/hit").listeners.click({})
+    check("potion_use_consumes_authoritative_slot", not state.battle.potions[2] and not state.run.potions[2]
+        and state.battle.player.statuses.regen > 0, "Regen Potion")
+    controller.projector:child(battle, "topBar/potionSlot1/hit").listeners.click({})
+    controller.projector:child(resources:get("BattleDetail"), "btnUse/hit").listeners.click({})
+    check("smoke_bomb_yields_escaped_combat", state.battle:outcome() == "escaped" and not state.run.potions[1], "Smoke Bomb")
+    controller.projector:child(battle, "endTurnBtn/hit").listeners.click({})
+    for _ = 1, 8 do Entry.update(0.1) end
+    check("escaped_battle_returns_to_map_without_rewards", state.screen == "map" and not state.battle and not state.node
+        and resources:activePage() == "PageMap" and #probeHost.signals == 1, "Smoke Bomb")
+    for _, floor in ipairs({17, 34}) do
+        local chapterBoss
+        for _, node in ipairs(state.run.map.nodes) do
+            if node.type == "boss" then chapterBoss = node end
+        end
+        assert(chapterBoss and chapterBoss.floor == floor - 1)
+        state.run.map.floor, state.run.map.currentNodeId, state.run.floor = floor - 1, chapterBoss.id, floor - 1
+        assert(controller:dispatch("chooseMapNode", { nodeId = chapterBoss.nextIds[1] }))
+        local chest = state.node
+        assert(chest.roomKind == "boss_treasure" and not controller:dispatch("claimBossTreasure", { idx = 1 }))
+        assert(controller:dispatch("openChest", {}))
+        local relicCount = #state.run.relics
+        if floor == 17 then
+            local selected
+            for index, item in ipairs(chest.reward.items) do
+                if item.available then selected = index; break end
+            end
+            assert(selected and controller:dispatch("claimBossTreasure", { idx = selected }))
+            assert(state.run:hasRelic(chest.chosenRelic) and not controller:dispatch("claimBossTreasure", { idx = selected }))
+        end
+        assert(controller:dispatch("leaveChest", {}))
+        check("boss_chest_transaction_floor_" .. floor, chest.complete and state.screen == "map"
+            and (floor == 17 or #state.run.relics == relicCount), "single claim or explicit skip")
+        assert(controller:dispatch("advanceAct", {}))
+    end
+    assert(controller:dispatch("enterRoom", { kind = "event", eventId = "colosseum" }))
+    assert(controller:dispatch("chooseEventOption", { choiceId = "fight" }))
+    check("event_uses_configured_encounter", state.battle and #state.battle.enemies == 3 and state.run.encounterId == "slavers", "Colosseum")
+    for _, enemy in ipairs(state.battle.enemies) do enemy.hp = 0 end
+    assert(controller:dispatch("finishBattle", {}))
+    check("event_fight_bonus_comes_from_result", state.node.gold >= 125 and #state.node.relics >= 2, "Colosseum")
+    local beforeGold, rewardGold = state.run.gold, state.node.gold
+    assert(controller:dispatch("claimRewardGold", {}))
+    check("event_fight_bonus_gold_is_granted_once", state.run.gold == beforeGold + rewardGold
+        and not controller:dispatch("claimRewardGold", {}), "Colosseum")
+    assert(Entry.destroy())
+    assert(probeHost:destroyRoot() == 0)
+end
+
+-- Warcry's cleanup runs after its selected effect. Both lanes must retain
+-- the original native face and art, including the time spent awaiting input.
+do
+    local Session = require("app.session")
+    local function checkWarcry(automatic)
+        local probeHost = MockHost.new()
+        local controller, state = Entry.start({ env = probeHost.env, seed = "1" })
+        assert(controller:dispatch("startRun", {}))
+        assert(controller:dispatch("startBattle", { encounterId = "elite_sentries" }))
+        local battle, view, resources = state.battle, controller.viewBattle, controller.resourceMgr
+        local warcry, selected = battle:createCard("warcry"), battle:createCard("strike")
+        if automatic then
+            battle.hand, battle.draw, battle.discard = { warcry, selected }, {}, {}
+        else
+            battle.hand[1], battle.hand[2] = warcry, selected
+        end
+        state:markDirty(Session.DIRTY.HAND)
+        controller:sync()
+        local first, second = view._handSlots[1], view._handSlots[2]
+        local warFace, warArt = resources:get(first.id), resources:get(first.artId)
+        local topFace, topArt = resources:get(second.id), resources:get(second.artId)
+        local function lane(uid)
+            for _, flight in pairs(resources.cardFlight.lanes) do
+                if flight.uid == uid then return flight end
+            end
+        end
+        first.handlers.click({})
+        if not automatic then
+            local held = assert(lane(warcry.uid))
+            assert(held.face == warFace and resources:get(held.group .. "_art") == warArt)
+            assert(held.dest == nil and #held.trail == 0)
+            for _ = 1, 20 do Entry.update(0.1) end
+            assert(lane(warcry.uid) == held and not held.dest and not resources.cardFlight:active())
+            assert(view.input.vm.controls.chooseDrawReturn and view._handSlots[1].cardUid == selected.uid)
+            view._handSlots[1].handlers.click({})
+        end
+        local burned, returned = assert(lane(warcry.uid)), assert(lane(selected.uid))
+        assert(burned.face == warFace and resources:get(burned.group .. "_art") == warArt)
+        assert(burned.kind == "card_exhausted" and burned.ash and not burned.dest and #burned.trail == 0)
+        assert(returned.face == topFace and resources:get(returned.group .. "_art") == topArt)
+        assert(returned.dest.pile == "drawPile")
+        assert(battle.exhaust[#battle.exhaust].uid == warcry.uid and battle.draw[#battle.draw].uid == selected.uid)
+        local originX, originY = warFace.anchoredPositionX, warFace.anchoredPositionY
+        assert(burned.ash.anchoredPositionX == originX and burned.ash.anchoredPositionY == originY)
+        Entry.update(0.1)
+        assert(warFace.visible and burned.ashPuffs[1].visible)
+        Entry.update(0.13)
+        assert(not warFace.visible and burned.ashPuffs[1].visible)
+        assert(warFace.anchoredPositionX == originX and warFace.anchoredPositionY == originY)
+        for _ = 1, 30 do Entry.update(0.05) end
+        assert(not next(resources.cardFlight.lanes))
+        assert(resources:owned(burned.group) == 0 and resources:owned(returned.group) == 0)
+        check(automatic and "warcry_auto_uid_routes" or "warcry_pointer_uid_routes", Entry.destroy())
+    end
+    checkWarcry(false)
+    checkWarcry(true)
+end
+
+-- Mandatory choices own a single page. All selections refer to combat pile identities.
+local function checkMandatoryChoices()
+    local Session = require("app.session")
+    local choiceHost = MockHost.new()
+    local controller, state = Entry.start({ env = choiceHost.env, seed = "1" })
+    assert(controller:dispatch("startRun", {}))
+    assert(controller:dispatch("startBattle", { encounterId = "jaw_solo" }))
+    local battle, view, resources = state.battle, controller.viewBattle, controller.resourceMgr
+    local hand = { battle:createCard("purity", { upgraded = true }) }
+    for i = 2, 8 do hand[i] = battle:createCard("defend") end
+    battle.hand = hand
+    state:markDirty(Session.DIRTY.HAND)
+    controller:sync()
+    view._handSlots[1].handlers.click({})
+    local function finishTransition()
+        for _ = 1, 20 do Entry.update(0.05) end
+    end
+    finishTransition()
+    local page = resources:get("PageChoice")
+    check("forced_choice_owns_one_page", resources:activePage() == "PageChoice"
+        and resources:owned("PageBattle") == 0 and resources:owned("battle") == 0
+        and page ~= nil and not next(resources.cardFlight.lanes))
+    choiceHost:mark("choice_open")
+    local function button(name)
+        assert(controller.projector:child(page, name .. "/hit").listeners.click)({})
+    end
+    local function cardHit(index)
+        local card = assert(resources:get("BattleChoice_card_" .. index))
+        return assert(card:GetChild("hit").listeners.click), card
+    end
+    local first, frame = cardHit(1)
+    local oldRequest = state:pendingBattleChoice().id
+    local firstUid, secondUid = battle.hand[1].uid, battle.hand[6].uid
+    first({})
+    button("btnNextPage")
+    local second, reusedFrame = cardHit(1)
+    first({})
+    check("forced_choice_reuses_frame_and_rejects_stale_card_callback", reusedFrame == frame
+        and state.battleChoice.selected[1] and not state.battleChoice.selected[6])
+    second({})
+    button("btnPrevPage")
+    check("forced_choice_highlight_survives_page_roundtrip", view.choiceVm.cards[1].selected
+        and state.battleChoice.selected[6] and view.choiceVm.count == 2)
+    local choicePeak = choiceHost:mark("choice_paging")
+    local firstOrigin, secondOrigin = view.choiceOrigins[firstUid], view.choiceOrigins[secondUid]
+    assert(firstOrigin and secondOrigin and firstOrigin.x ~= secondOrigin.x)
+    button("btnConfirm")
+    local shown = {}
+    for _ = 1, 34 do
+        Entry.update(0.05)
+        for _, flight in pairs(resources.cardFlight.lanes) do
+            assert(flight.kind == "card_exhausted" and flight.ash and not flight.face and not flight.dest)
+            shown[flight.uid] = { x = flight.ash.anchoredPositionX, y = flight.ash.anchoredPositionY }
+        end
+    end
+    check("forced_choice_resumes_real_queue_and_retires_page", not state:pendingBattleChoice()
+        and resources:activePage() == "PageBattle" and resources:owned("PageChoice") == 0
+        and battle.exhaust[1].uid == secondUid and battle.exhaust[2].uid == firstUid
+        and battle.exhaust[3].cardId == "purity")
+    check("forced_choice_replays_each_exhaust_uid_at_its_last_visible_origin", shown[firstUid]
+        and shown[firstUid].x == firstOrigin.x and shown[firstUid].y == firstOrigin.y
+        and shown[secondUid] and shown[secondUid].x == secondOrigin.x and shown[secondUid].y == secondOrigin.y
+        and shown[battle.exhaust[3].uid] and not next(resources.cardFlight.lanes))
+
+    battle.hand[1] = battle:createCard("purity")
+    state:markDirty(Session.DIRTY.HAND)
+    controller:sync()
+    view._handSlots[1].handlers.click({})
+    finishTransition()
+    page = resources:get("PageChoice")
+    local ok = controller:dispatch("confirmBattleChoice", { choiceId = oldRequest })
+    check("forced_choice_rejects_previous_request", not ok and state:pendingBattleChoice().id ~= oldRequest
+        and resources:activePage() == "PageChoice")
+    button("btnCancel")
+    finishTransition()
+    check("forced_choice_optional_skip_leaves_candidates", #battle.exhaust == 4 and #battle.hand == 4
+        and resources:activePage() == "PageBattle")
+    check("forced_choice_host_releases_controls", Entry.destroy() and resources:totalOwned() == 0
+        and choiceHost.live == choiceHost.S and choiceHost.maxDirectChildrenSeen <= 60)
+    metrics.pages.battleChoice = {
+        live = choicePeak.endingLive,
+        peak = choicePeak.peak,
+        endingLiveAfterDestroy = choiceHost.live,
+        maxDirectChildren = choiceHost.maxDirectChildrenSeen,
+    }
+end
+checkMandatoryChoices()
+
+do
+    local Session = require("app.session")
+    local probeHost = MockHost.new()
+    local controller, state = Entry.start({ env = probeHost.env, seed = "1" })
+    assert(controller:dispatch("startRun", {}))
+    assert(controller:dispatch("startBattle", { encounterId = "elite_sentries" }))
+    local battle, view, resources = state.battle, controller.viewBattle, controller.resourceMgr
+    assert(view.motion.poses.player == nil, "battle entry must leave the player art static")
+    local first, second = battle:createCard("dazed"), battle:createCard("dazed")
+    battle.hand, battle.draw, battle.discard = { first, second }, {}, {}
+    state:markDirty(Session.DIRTY.HAND)
+    controller:sync()
+    assert(controller:dispatch("endTurn", {}))
+    local byUid = {}
+    for _, flight in pairs(resources.cardFlight.lanes) do byUid[flight.uid] = flight end
+    assert(byUid[first.uid].kind == "card_exhausted" and byUid[second.uid].kind == "card_exhausted")
+    assert(byUid[first.uid].ash ~= byUid[second.uid].ash and byUid[first.uid].face ~= byUid[second.uid].face)
+    assert(not byUid[first.uid].dest and not byUid[second.uid].dest)
+    Entry.update(0.1)
+    assert(byUid[first.uid].ashPuffs[1].visible and byUid[second.uid].ashPuffs[1].visible)
+    probeHost:injectDestroyDeferral(4)
+    assert(controller:dispatch("openDeck", {}))
+    assert(not byUid[first.uid].ash.visible and not byUid[second.uid].ash.visible)
+    for _ = 1, 28 do Entry.update(0.05) end
+    assert(resources:owned("card_flight_1") == 0 and resources:owned("card_flight_2") == 0)
+    assert(not next(resources.cardFlight.lanes))
+    check("concurrent_exhaust_cleans_up_on_overlay", Entry.destroy())
+end
+
+do
+    local Session = require("app.session")
+    for _, upgraded in ipairs({ false, true }) do
+        local probeHost = MockHost.new()
+        local controller, state = Entry.start({ env = probeHost.env, seed = "1" })
+        assert(controller:dispatch("startRun", {}))
+        assert(controller:dispatch("startBattle", { encounterId = "jaw_solo" }))
+        local battle, view, resources = state.battle, controller.viewBattle, controller.resourceMgr
+        local grit = battle:createCard("true_grit", { upgraded = upgraded })
+        local strike, defend = battle:createCard("strike"), battle:createCard("defend")
+        battle.hand = { grit, strike, defend }
+        state:markDirty(Session.DIRTY.HAND)
+        controller:sync()
+        view._handSlots[1].handlers.click({})
+        if upgraded then
+            for _ = 1, 12 do Entry.update(0.05) end
+            assert(resources:activePage() == "PageChoice" and #battle.exhaust == 0)
+            local choice, vm = resources:get("PageChoice"), view.choiceVm
+            assert(vm.cards[2].uid == defend.uid)
+            resources:get("BattleChoice_card_2"):GetChild("hit").listeners.click({})
+            controller.projector:child(choice, "btnConfirm/hit").listeners.click({})
+            for _ = 1, 6 do Entry.update(0.05) end
+            assert(battle.exhaust[1].uid == defend.uid)
+        end
+        local expected = battle.exhaust[1].uid
+        assert(expected == strike.uid or expected == defend.uid)
+        local found
+        for _, flight in pairs(resources.cardFlight.lanes) do
+            if flight.uid == expected then found = flight end
+        end
+        assert(found and found.kind == "card_exhausted" and found.ash and not found.dest)
+        assert(battle.player.block == (upgraded and 9 or 7) and #battle.exhaust == 1)
+        check(upgraded and "true_grit_selected_exhaust_uid" or "true_grit_random_exhaust_uid", Entry.destroy())
+    end
+end
+
+do
+    local Session = require("app.session")
+    local probeHost = MockHost.new()
+    local controller, state = Entry.start({ env = probeHost.env, seed = "1" })
+    assert(controller:dispatch("startRun", {}))
+    assert(controller:dispatch("startBattle", { encounterId = "jaw_solo" }))
+    local battle, view, resources = state.battle, controller.viewBattle, controller.resourceMgr
+    battle.hand = { battle:createCard("fiend_fire"), battle:createCard("strike"),
+        battle:createCard("defend"), battle:createCard("bash") }
+    state:markDirty(Session.DIRTY.HAND)
+    controller:sync()
+    local origins = {}
+    for _, entry in ipairs(view._handSlots) do origins[entry.cardUid] = entry.x end
+    local before = #battle.events
+    assert(controller:dispatch("playCard", { handIndex = 1, targetIndex = 1 }))
+    local expected, seen = {}, {}
+    for i = before + 1, #battle.events do
+        local ev = battle.events[i]
+        if ev.kind == "card_exhausted" then expected[ev.seq] = ev.uid end
+    end
+    assert(#battle.exhaust == 4 and #resources.cardFlight.waitingAsh == 2)
+    for _ = 1, 32 do
+        local liveAsh = 0
+        for _, flight in pairs(resources.cardFlight.lanes) do
+            assert(expected[flight.seq] == flight.uid and flight.ash.anchoredPositionX == origins[flight.uid])
+            seen[flight.seq] = true
+            liveAsh = liveAsh + 1
+        end
+        assert(liveAsh <= 2)
+        Entry.update(0.05)
+    end
+    for seq in pairs(expected) do assert(seen[seq]) end
+    assert(not next(resources.cardFlight.lanes) and #resources.cardFlight.waitingAsh == 0)
+    check("ordinary_exhaust_over_two_lanes_keeps_every_visible_receipt", Entry.destroy())
+end
+
+do
+    local probeHost = MockHost.new()
+    local controller, state = Entry.start({ env = probeHost.env, seed = "1" })
+    assert(controller:dispatch("startRun", {}))
+    assert(controller:dispatch("startBattle", { enemies = { "byrd" }, act = 2 }))
+    local enemy = state.battle.enemies[1]
+    for i, move in ipairs(enemy.intents) do
+        if move.id == "peck" then enemy.intentIndex = i end
+    end
+    state.battle.player.block = 3
+    assert(controller:dispatch("endTurn", {}))
+    local motion = controller.viewBattle.motion
+    local hit = assert(motion.hits[1])
+    local sounds = require("content.data_rules").sound
+    Entry.update(hit.at + 0.01)
+    assert(hit.guard and not hit.left and not hit.number and not motion.poses.player)
+    assert(probeHost.audioLog[#probeHost.audioLog] == sounds.block_hit)
+    Entry.update(0.26)
+    assert(hit.left and hit.right and not hit.number and not motion.poses.player)
+    assert(probeHost.audioLog[#probeHost.audioLog] == sounds.block_break)
+    Entry.update(0.13)
+    assert(hit.number and motion.poses.player.kind == "hurt")
+    assert(probeHost.audioLog[#probeHost.audioLog] == sounds.hit_pierce)
+    assert(controller:dispatch("openDeck", {}))
+    assert(controller.resourceMgr:owned("vfx") == 0 and #motion.hits == 0 and #motion.waiting == 0)
+    check("shield_absorption_break_hp_loss_at_their_contacts", Entry.destroy())
+end
+
+do
+    local probeHost = MockHost.new()
+    local controller, state = Entry.start({ env = probeHost.env, seed = "1" })
+    assert(controller:dispatch("startRun", {}))
+    assert(controller:dispatch("startBattle", { enemies = { "red_louse", "jaw_worm", "sentry" } }))
+    local battle, motion = state.battle, controller.viewBattle.motion
+    battle.enemies[1].hp = 1
+    battle.hand[1] = battle:createCard("heavy_blade")
+    assert(controller:dispatch("playCard", { handIndex = 1, targetIndex = 1 }))
+    local uid = battle.enemies[1].id
+    local pose = assert(motion.poses[uid])
+    assert(pose.kind == "death" and pose.actor.departure == "flatten")
+    for _ = 1, 6 do Entry.update(0.055) end
+    assert(pose.time < pose.contact and (not pose.root.scale or pose.root.scale[2] == 1))
+    for _ = 1, 3 do Entry.update(0.055) end
+    assert(pose.root.scale[2] < 1)
+    local survivors = controller.resourceMgr:get("MonsterArt_" .. battle.enemies[2].id)
+    for _ = 1, 25 do Entry.update(0.06) end
+    assert(not controller.resourceMgr:get("MonsterArt_" .. uid) and motion.poses[uid] == nil)
+    assert(controller.resourceMgr:get("MonsterArt_" .. battle.enemies[2].id) == survivors)
+    check("flatten_departure_retires_only_the_defeated_actor", Entry.destroy())
+end
+
+-- Exceptional room branches use real controls where the case depends on input.
+do
+    local Rng = require("domain.rng")
+    local host = MockHost.new()
+    local controller, state = Entry.start({ env = host.env, seed = "42" })
+    local resources, projector = controller.resourceMgr, controller.projector
+    local function click(id, path)
+        local parent = assert(resources:get(id), id)
+        assert(projector:child(parent, path).listeners.click)({})
+    end
+    local function finishTransition()
+        for _ = 1, 12 do Entry.update(0.05) end
+    end
+    assert(controller:dispatch("startRun", {}))
+    assert(controller:dispatch("enterRoom", { kind = "event", eventId = "wheel" }))
+    for seed = 1, 100 do
+        if Rng.randomInt(Rng.new(seed), 5) == 4 then
+            state.run.streams.eventRng = Rng.new(seed)
+            break
+        end
+    end
+    local firstUid, chosenUid = state.run.deck[1].uid, state.run.deck[2].uid
+    local before = #state.run.deck
+    check("wheel_starts_with_real_options_only", #state.node.options == 2 and state.node.options[1].id == "spin")
+    click("NodeAction_1", "hit")
+    check("wheel_remove_waits_for_uid", state.node.options[1].id == "purge" and #state.run.deck == before)
+    check("wheel_pending_choice_does_not_spin_again", not controller:dispatch("chooseEventOption", { choiceId = "spin" }))
+    click("NodeAction_1", "hit")
+    finishTransition()
+    click("OverlayDeck_card_2", "hit")
+    click("PageDeck", "btnConfirmChoice/hit")
+    finishTransition()
+    local chosenStillPresent = false
+    for _, card in ipairs(state.run.deck) do chosenStillPresent = chosenStillPresent or card.uid == chosenUid end
+    check("wheel_only_removes_selected_uid_once", state.node.resolved and #state.run.deck == before - 1
+        and state.run.deck[1].uid == firstUid and not chosenStillPresent
+        and not controller:dispatch("chooseEventOption", { choiceId = "purge", cardUid = chosenUid }))
+    click("PageNode", "contentPanel/btnProceed/hit")
+    finishTransition()
+
+    local deck = state.run.deck
+    state.run.deck = {}
+    assert(controller:dispatch("enterRoom", { kind = "event", eventId = "living_wall" }))
+    check("empty_event_choices_show_exit", not state.node.options[1].enabled
+        and not state.node.options[2].enabled and not state.node.options[3].enabled
+        and projector:child(resources:get("PageNode"), "contentPanel/btnProceed/hit").raycastTarget)
+    click("PageNode", "contentPanel/btnProceed/hit")
+    finishTransition()
+    check("empty_event_choices_return_to_map", state.screen == "map" and resources:activePage() == "PageMap")
+    state.run.deck = deck
+
+    for _, fixture in ipairs({ { "beggar", "donate", 75 }, { "designer", "cleanup", 60 } }) do
+        local eventId, option, cost = table.unpack(fixture)
+        state.run.gold = 1
+        assert(controller:dispatch("enterRoom", { kind = "event", eventId = eventId }))
+        local paidOption
+        for _, entry in ipairs(state.node.options) do
+            if entry.id == option then paidOption = entry end
+        end
+        check(eventId .. "_unaffordable_removal_is_disabled", paidOption and not paidOption.enabled
+            and not controller:dispatch("chooseEventOption", { choiceId = option, cardUid = state.run.deck[1].uid })
+            and state.run.gold == 1)
+        assert(controller:dispatch("leaveEvent", {}))
+
+        state.run.gold = 200
+        assert(controller:dispatch("enterRoom", { kind = "event", eventId = eventId }))
+        local count = #state.run.deck
+        check(eventId .. "_invalid_removal_costs_nothing",
+            not controller:dispatch("chooseEventOption", { choiceId = option })
+            and not controller:dispatch("chooseEventOption", { choiceId = option, cardUid = -1 })
+            and state.run.gold == 200 and #state.run.deck == count)
+        local uid = state.run.deck[2].uid
+        assert(controller:dispatch("chooseEventOption", { choiceId = option, cardUid = uid }))
+        check(eventId .. "_valid_removal_costs_once", state.run.gold == 200 - cost and #state.run.deck == count - 1
+            and not controller:dispatch("chooseEventOption", { choiceId = option, cardUid = uid }))
+        assert(controller:dispatch("leaveEvent", {}))
+    end
+
+    assert(state.run:obtainRelic("runic_dome"))
+    assert(controller:dispatch("startBattle", { encounterId = "jaw_solo" }))
+    local enemy = controller.viewBattle.input.vm.enemies[1]
+    local monster = assert(resources:get("MonsterSlot_" .. enemy.uid))
+    check("runic_dome_hides_only_projected_intent", enemy.intent == nil and state.battle:view().enemies[1].intent ~= nil
+        and not monster:GetChild("intentIcon").visible and not monster:GetChild("intentValue").visible
+        and monster:GetChild("intentValue").text == "")
+    click("MonsterSlot_" .. enemy.uid, "hit")
+    check("runic_dome_blocks_intent_tooltip", resources:get("BattleDetail") == nil)
+    check("exceptional_room_fixture_cleanup", Entry.destroy() and resources:totalOwned() == 0 and host.live == host.S)
+end
+
 metrics.assertions = {
     total = #assertions,
     passed = #assertions,

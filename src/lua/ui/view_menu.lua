@@ -121,7 +121,20 @@ function ViewMenu:mountCharSelectPage(vm)
     self._mountedCharPortraitKey = nil
     self:_syncCharSelectPortrait(page, vm)
 
-    self:_bindClick(p:child(page, "btnConfirm/hit"), function() self.dispatch("startRun", {}) end)
+    self.selectionSettings = vm.charSelect
+    for name, delta in pairs({ btnDec = -1, btnInc = 1 }) do
+        self:_bindClick(p:child(page, "ascensionBar/" .. name .. "/hit"), function()
+            self.dispatch("setAscension", { ascension = math.max(0, math.min(14, self.selectionSettings.ascension + delta)) })
+        end)
+    end
+    self:_bindClick(p:child(page, "ascensionBar/btnToggle/hit"), function()
+        self.dispatch("setAscension", { ascension = self.selectionSettings.ascension == 0 and 1 or 0 })
+    end)
+    self:_bindClick(p:child(page, "seedBar/btnReroll/hit"), function()
+        local last = tonumber(self.selectionSettings.seed) or 1
+        self.dispatch("setSeed", { seed = math.floor(last % 9999999) + 1 })
+    end)
+    self:_bindClick(p:child(page, "btnConfirm/hit"), function() self.dispatch("startRun", { openingBlessing = true }) end)
     self:_bindClick(p:child(page, "btnBack/hit"), function() self.dispatch("returnToMenu", {}) end)
     self:_bindClick(p:child(page, "rosterBar/slotLumine/hit"), function() self.dispatch("selectCharacter", { characterId = "geo_traveler" }) end)
 -- @FEATURE_START:ineffaCharacter
@@ -163,8 +176,10 @@ function ViewMenu:mountSettledPage()
         templateId = "PageNode",
         parent = self.stageRoot,
     }))
-    self:_bindClick(p:child(page, "contentPanel/btnSkip/hit"), function() self.dispatch("cancelSettlement", {}) end)
-    self:_bindClick(p:child(page, "contentPanel/btnProceed/hit"), function() self.dispatch("returnToMenu", {}) end)
+    self:_bindClick(p:child(page, "contentPanel/btnSkip/hit"), function() self.dispatch("returnToMenu", {}) end)
+    self:_bindClick(p:child(page, "contentPanel/btnProceed/hit"), function()
+        if self.settlementAction then self.dispatch(self.settlementAction, {}) end
+    end)
     return page
 end
 
@@ -189,6 +204,19 @@ function ViewMenu:_projectCharSelectPage(vm)
     self:_syncCharSelectPortrait(page, vm)
     local p = self.projector
     p:setVisible(page, true)
+    local isIneffa = false
+-- @FEATURE_START:ineffaCharacter
+    isIneffa = vm.charSelect.selectedId == "ineffa"
+-- @FEATURE_END:ineffaCharacter
+    local portrait = p:child(page, "selectionArtHost")
+    local zoom = isIneffa and 1.8 or 12
+    p:setPos(portrait, isIneffa and -440 or 260, isIneffa and -375 or -445)
+    p:setScale(portrait, zoom, zoom, 1)
+    self.selectionSettings = vm.charSelect
+    p:setText(p:child(page, "detailPanel/goldValue"), "金币 " .. tostring(vm.charSelect.startingGold))
+    p:setText(p:child(page, "detailPanel/relicBox/relicName"), "初始遗物 · " .. vm.charSelect.relicName)
+    p:setText(p:child(page, "detailPanel/relicBox/relicDesc"), vm.charSelect.relicDescription)
+    p:setText(p:child(page, "ascensionBar/descText"), vm.charSelect.ascension == 0 and "标准难度" or "进阶挑战")
     p:setText(p:child(page, "detailPanel/charName"), vm.charSelect.selectedName)
     p:setText(p:child(page, "detailPanel/charRole"), vm.charSelect.selectedTitle or "")
     p:setText(p:child(page, "detailPanel/hpValue"), "生命 " .. tostring(vm.charSelect.selectedMaxHp or 80))
@@ -197,6 +225,19 @@ function ViewMenu:_projectCharSelectPage(vm)
 -- @FEATURE_START:ineffaCharacter
     local ineffaSlot = p:child(page, "rosterBar/slotIneffa")
     if ineffaSlot then
+        local selected = vm.charSelect.selectedId == "ineffa"
+        p:setText(p:child(page, "detailPanel/charLore"), selected and "激发充能球，以雷电和精密机关对抗高塔中的敌人。"
+            or "以磐岩与烈焰之势直面高塔。")
+        p:setImageColor(p:child(page, "worldBase"), selected and 0.11 or 0.22, selected and 0.18 or 0.06, selected and 0.23 or 0.05, 1)
+        p:setImageColor(p:child(page, "worldMist"), selected and 0.25 or 0.90, selected and 0.75 or 0.53, selected and 0.77 or 0.24, 0.82)
+        p:setImageColor(p:child(page, "worldShard"), selected and 0.23 or 0.56, selected and 0.40 or 0.21, selected and 0.46 or 0.09, 1)
+        p:setImageColor(p:child(page, "worldRim"), selected and 0.37 or 0.80, selected and 0.54 or 0.35, selected and 0.55 or 0.14, 1)
+        p:setImageColor(p:child(page, "emberSweep"), selected and 0.20 or 0.82, selected and 0.54 or 0.35, selected and 0.59 or 0.10, 1)
+        p:setImageColor(p:child(page, "emberStreak"), selected and 0.11 or 0.34, selected and 0.24 or 0.09, selected and 0.30 or 0.07, 1)
+        p:setImageColor(p:child(page, "emberTip"), selected and 0.09 or 0.31, selected and 0.22 or 0.08, selected and 0.27 or 0.07, 1)
+        local gold, dim = {r=0.95,g=0.80,b=0.53,a=1}, {r=0.29,g=0.23,b=0.26,a=1}
+        p:setImageColor(p:child(page, "rosterBar/slotLumine/border"), selected and dim or gold)
+        p:setImageColor(p:child(ineffaSlot, "border"), selected and gold or dim)
         p:setVisible(ineffaSlot, vm.flags.ineffaCharacter == true)
         p:setInteractable(p:child(ineffaSlot, "hit"), vm.flags.ineffaCharacter == true)
     end
@@ -224,18 +265,32 @@ function ViewMenu:_projectSettledPage(vm)
     p:setText(p:child(page, "contentPanel/roomTitle"), titleText)
     p:setText(p:child(page, "contentPanel/roomBody"), vm.settlement.error or ("第 " .. tostring(vm.settlement.act) .. " 幕 · 层数 " .. tostring(vm.settlement.floor) .. " · 得分 " .. tostring(vm.settlement.score)))
     p:setText(p:child(page, "contentPanel/statusText"), "状态: " .. tostring(vm.settlement.state))
+    local canRetry = vm.settlement.canRetry
+    local canProceed = canRetry or vm.settlement.canReturnMenu
+    self.settlementAction = canRetry and "retrySettlement" or (canProceed and "returnToMenu" or nil)
+    p:setText(p:child(page, "contentPanel/btnSkip/label"), "返回主菜单")
     p:setVisible(p:child(page, "contentPanel/btnSkip"), vm.settlement.canCancel)
-    p:setVisible(p:child(page, "contentPanel/btnProceed"), vm.settlement.canReturnMenu or vm.settlement.canRetry)
+    p:setInteractable(p:child(page, "contentPanel/btnSkip/hit"), vm.settlement.canCancel)
+    p:setText(p:child(page, "contentPanel/btnProceed/label"), canRetry and "重试结算" or "返回主菜单")
+    p:setVisible(p:child(page, "contentPanel/btnProceed"), canProceed)
+    p:setInteractable(p:child(page, "contentPanel/btnProceed/hit"), canProceed)
 end
 
 function ViewMenu:_projectOverlays(vm)
     local rm = self.resourceMgr
     local p = self.projector
 
+    local showPause = vm.pause.visible
+    if vm.screen == "battle" and (vm.exit.visible or showPause) then
+        -- Replace the pause dialog with its confirmation before allocating the other panel.
+        local outgoing = vm.exit.visible and "OverlayPause" or "OverlayExit"
+        if rm:owned(outgoing) > 0 and not rm:closeOverlay(outgoing) then return false end
+        showPause = showPause and not vm.exit.visible
+    end
     -- Pause overlay: mounts ONLY lightweight OverlayPause (<= 30 controls), NEVER Title art.
     -- Closing pause immediately destroys OverlayPause (Zero Pause Retention).
     -- Settings controls (BGM/SFX/Quality Tier A/B/C) live directly inside OverlayPause.
-    if vm.pause.visible then
+    if showPause then
         self._pauseSettingsOpen = vm.pause.settingsOpen == true
         self._pauseTier = vm.pause.qualityTier or "A"
         self._pauseBgm = vm.pause.bgmVolume or 1.0
@@ -333,7 +388,7 @@ function ViewMenu:render(vm, dirtyMask)
         end
     end
     if bitHas(mask, DIRTY.OVERLAY) or bitHas(mask, DIRTY.MENU) or bitHas(mask, DIRTY.SETTINGS) then
-        self:_projectOverlays(vm)
+        return self:_projectOverlays(vm)
     end
 end
 

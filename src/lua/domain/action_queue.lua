@@ -76,6 +76,10 @@ function ActionQueue:isSuspended()
     return self.pendingChoice ~= nil
 end
 
+function ActionQueue:isDraining()
+    return self._draining
+end
+
 function ActionQueue:getPendingChoice()
     return self.pendingChoice
 end

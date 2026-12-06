@@ -4,11 +4,19 @@
   "extraStatuses": [
     {
       "decay": "none",
-      "description": "本回合再打出1张牌，对全体敌人造成0点伤害；每次触发及下回合开始重置为5张。",
+      "description": "每回合每打出五张牌，对所有敌人造成伤害。图标上的数字表示距离下次触发还需打出的牌数。",
       "id": "panache",
       "kind": "buff",
       "name": "声势",
       "stack": "intensity"
+    },
+    {
+      "decay": "none",
+      "description": "爆破在第三次己方回合结束时伤害所有敌人。多次布置分别倒计时，图标显示最近一次爆破的剩余回合。",
+      "id": "colorless_bomb",
+      "kind": "buff",
+      "name": "延时爆破",
+      "stack": "duration"
     },
     {
       "decay": "none",
