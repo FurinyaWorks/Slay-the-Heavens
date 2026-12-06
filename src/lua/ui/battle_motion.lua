@@ -2,6 +2,7 @@
 local Rules = require("content.data_rules")
 local Material = require("ui.attack_material")
 local Slash = require("ui.slash_motion")
+local EnemyFx = require("ui.enemy_attack_fx")
 local Motion = {}
 Motion.__index = Motion
 
@@ -65,7 +66,7 @@ function Motion:add(cue, layer, audio, readouts, contactOnly)
     if not actor then return end
     local hit = {
         cue = cue, layer = layer, actor = actor, audio = audio, contactOnly = contactOnly, readouts = readouts, elapsed = -(cue.delay or 0),
-        at = contact[cue.kind] or Material.contact[cue.kind] or 0, duration = cue.duration or 0.48,
+        at = cue.enemyStyle and EnemyFx.contact(cue.enemyStyle) or contact[cue.kind] or Material.contact[cue.kind] or 0, duration = cue.duration or 0.48,
     }
     -- Combat has already resolved the card. Hold the fallen actor upright until
     -- the last visible strike reaches it, including a delayed second beat.
@@ -88,7 +89,8 @@ function Motion:add(cue, layer, audio, readouts, contactOnly)
     if #self.hits >= 8 then
         for _, existing in ipairs(self.hits) do
             if not existing.struck and existing.cue.targetId == cue.targetId
-                and existing.cue.sourceId == cue.sourceId and existing.cue.kind == cue.kind then
+                and existing.cue.sourceId == cue.sourceId and existing.cue.kind == cue.kind
+                and existing.cue.enemyStyle == cue.enemyStyle then
                 existing.total = (existing.total or existing.cue.amount) + cue.amount
                 if cue.breakGuard then existing.breakGuard = true end
                 return
@@ -123,18 +125,22 @@ function Motion:sampleHit(hit, dt)
     if t < 0 then return end
     if not hit.poseStarted and cue.sourceId and cue.sourceId ~= cue.targetId and not cue.orbMode and not cue.trigger then
         hit.poseStarted = true
-        self:pose(cue.sourceId, cue.kind == "heavy" and "heavy" or "attack", hit.duration, hit.at)
+        local pose = cue.enemyStyle and EnemyFx.pose(cue.enemyStyle) or (cue.kind == "heavy" and "heavy" or "attack")
+        self:pose(cue.sourceId, pose, hit.duration, hit.at)
     end
-    if not hit.contactOnly and (t >= hit.at or cue.kind == "bite" or cue.kind == "crescent" or Material.contact[cue.kind]) and not hit.started then
+    if not hit.contactOnly and (t >= hit.at or cue.enemyStyle or cue.kind == "bite" or cue.kind == "crescent" or Material.contact[cue.kind]) and not hit.started then
         hit.started = true
-        hit.effect = self:mount(hit, "", templates[cue.kind] or (Material.contact[cue.kind] and "VfxCardMaterial") or "VfxImpact", actor.x, actor.y)
+        hit.effect = self:mount(hit, "", (cue.kind == "enemyAttack" and "VfxEnemyAttack") or templates[cue.kind] or (Material.contact[cue.kind] and "VfxCardMaterial") or "VfxImpact", actor.x, actor.y)
+        if hit.effect and cue.kind == "enemyAttack" then EnemyFx.bind(hit, p, self.actors[cue.sourceId]) end
         if cue.kind == "number" and hit.effect then p:setText(hit.effect, tostring(cue.amount)) end
     end
     if t >= hit.at and not hit.struck then
         hit.struck = true
         if cue.sound then
-            if cue.kind ~= "guard" then self:pose(cue.targetId, "hurt", 0.25, 0) end
-            hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 56, actor.y + 51, hit.readouts)
+            if cue.kind ~= "guard" and not cue.suppressNumber then self:pose(cue.targetId, "hurt", 0.25, 0) end
+            if not cue.suppressNumber then
+                hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 56, actor.y + 51, hit.readouts)
+            end
             if hit.number then
                 local isGuard = cue.kind == "guard"
                 p:setText(hit.number, (isGuard and "+" or "−") .. tostring(hit.total or cue.amount))
@@ -178,8 +184,14 @@ function Motion:sampleHit(hit, dt)
     end
     if Material.contact[cue.kind] then
         Material.sample(hit, p, self.actors, t, tail)
+    elseif hit.profile then
+        EnemyFx.sample(hit, p, t, tail)
     elseif cue.kind == "bite" then
         local gap = t < hit.at and (36 + 12 * sin(pi * t / hit.at) - 30 * (t / hit.at)^3) or (6 + 12 * tail)
+        if cue.hitCount and cue.hitCount > 1 and t >= hit.at then
+            local cycles = math.min(3, cue.hitCount - 1)
+            gap = gap + 14 * math.abs(sin(pi * math.min(cycles, (t - hit.at) / .13)))
+        end
         p:setPos(p:child(hit.effect, "upper"), 0, gap)
         p:setPos(p:child(hit.effect, "lower"), 0, -gap)
         local scale = 1 - 0.40 * tail * tail
@@ -280,6 +292,13 @@ function Motion:tick(dt)
                 for i = pose.hidden + 1, hidden do p:setVisible(pose.facets[i], false) end
                 pose.hidden = hidden
             end
+        elseif pose.kind == "cast" then
+            local charge = sin(pi * clamp(pose.time / max(.001, pose.contact)))
+            x, y, angle, sy = -side * 9 * charge, 6 * charge, side * 6 * charge, 1 + .045 * charge
+        elseif pose.kind == "dive" then
+            local u = clamp(pose.time / pose.contact)
+            local back = 1 - clamp((pose.time - pose.contact) / (pose.duration - pose.contact))
+            x, y, angle = side * 65 * u * back, 39 * sin(pi * u) * back, -side * 19 * u * back
         elseif pose.kind == "breath" then
             y, sy = 1.8 * sin(pi * t)^2, 1 + 0.016 * sin(pi * t)^2
         else

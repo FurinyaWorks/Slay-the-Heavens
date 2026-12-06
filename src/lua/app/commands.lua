@@ -89,12 +89,21 @@ local function blockBeforeAction(battle)
     return block
 end
 
+local enemySounds = {
+    bite = "hit_bite", nip = "hit_bite", peck = "hit_pierce", stab = "hit_pierce", spike = "hit_pierce",
+    claw = "hit_slash", blade = "hit_slash", spin = "hit_crescent", whip = "hit_slash",
+    ram = "hit_blunt", dive = "hit_blunt", crush = "hit_geo", flame = "hit_projectile",
+    acid = "hit_projectile", beam = "hit_lightning", hex = "hit_dark", drain = "hit_dark", blast = "hit_area",
+}
+
 local function emitVfxFromEvents(session, battle, startIndex, block)
     local enemyIntent, actingEnemy
+    local enemiesByUid, attackOrder, attackCount = {}, {}, 0
+    for _, actor in ipairs(battle.enemies) do enemiesByUid[actor.id] = actor.definitionId end
     local grouped, emitted = {}, 0
     for i = startIndex + 1, #battle.events do
         local ev = battle.events[i]
-        local style, sound, amount
+        local style, sound, amount, enemyStyle, enemyId
         if ev.kind == "enemy_action" then
             enemyIntent, actingEnemy = ev.intent, ev.enemy
         elseif ev.kind == "block_reset" then
@@ -102,13 +111,26 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
         elseif ev.kind == "block" and ev.amount > 0 then
             block[ev.target] = ev.total
             style, sound, amount = "guard", "block_gain", ev.amount
-        elseif ev.kind == "damage" and ((ev.amount or 0) > 0 or (ev.blocked or 0) > 0) then
+        elseif ev.kind == "damage" and ((ev.amount or 0) > 0 or (ev.blocked or 0) > 0
+            or (ev.source == actingEnemy and actingEnemy and ev.target == battle.player.id)) then
             local absorbed = ev.blocked or 0
             local broke = absorbed > 0 and absorbed == block[ev.target]
             block[ev.target] = math.max(0, (block[ev.target] or 0) - absorbed)
             style, sound, amount = "slash", "hit", ev.amount
-            if ev.source == actingEnemy and (enemyIntent == "chomp" or enemyIntent == "jaw_worm_1") then
-                style, sound = "bite", "hurt"
+            enemyId = enemiesByUid[ev.source]
+            if ev.target == battle.player.id and (enemyId or ev.reason == "constricted") then
+                local styles = DataEnemies.attackStyles[enemyId]
+                if ev.reason == "thorns" or (enemyId == "guardian" and ev.fixed and ev.source ~= actingEnemy) then
+                    enemyStyle = "spike"
+                elseif ev.reason == "constricted" then
+                    enemyStyle = "whip"
+                elseif ev.source == actingEnemy then
+                    enemyStyle = styles and styles[enemyIntent]
+                end
+                if enemyStyle then
+                    style = enemyStyle == "bite" and "bite" or "enemyAttack"
+                    sound = enemySounds[enemyStyle]
+                end
             elseif ev.source == battle.player.id and ev.target ~= battle.player.id then
                 style, sound = PlayerAttacks.classify(ev)
             end
@@ -125,6 +147,7 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
         if style then
             local target = ev.target or battle.player.id
             local key = table.concat({ tostring(ev.source), target, style, tostring(ev.cardUid), tostring(ev.reason), tostring(ev.orbMode) }, ":")
+            if enemyStyle then key = key .. ":" .. enemyStyle .. ":" .. tostring(enemyIntent) end
             local cue = grouped[key]
             local repeated = style == "crescent" or (ev.cardUid and ev.source == battle.player.id)
                 or ev.orbMode ~= nil
@@ -139,6 +162,18 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
                 cue.beat, cue.delay = beat, (beat - 1) * (style == "crescent" and 0.40 or 0.20)
                 grouped[key] = cue
                 emitted = emitted + 1
+            end
+            if enemyStyle then
+                local orderKey = ev.source or "status"
+                if not attackOrder[orderKey] then
+                    attackCount = attackCount + 1
+                    attackOrder[orderKey] = attackCount
+                end
+                cue.delay = (attackOrder[orderKey] - 1) * 0.24
+                cue.enemyStyle, cue.enemyIntent, cue.enemyId = enemyStyle, enemyIntent, enemyId
+                cue.hitCount = (cue.hitCount or 0) + 1
+                cue.duration = (enemyStyle == "bite" and 0.68 or 0.62) + math.min(3, cue.hitCount - 1) * 0.13
+                cue.suppressNumber = cue.amount == 0
             end
             if sound == "block_break" then cue.breakGuard, cue.sound = true, sound end
         end
@@ -654,10 +689,7 @@ function handlers.endTurn(session, payload)
     end
     syncRunFromBattle(session, battle)
 
-    local emitted = emitVfxFromEvents(session, battle, evStart, block)
-    if emitted == 0 then
-        session:pushVfxCue("shard", "hero", 0, 0.25)
-    end
+    emitVfxFromEvents(session, battle, evStart, block)
 
     local dirty = bitOr(DIRTY.HUD, bitOr(DIRTY.HAND, DIRTY.ENEMIES))
     if battle.orbs and (battle.orbs.slots or 0) > 0 then

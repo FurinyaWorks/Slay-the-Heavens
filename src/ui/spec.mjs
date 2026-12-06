@@ -994,6 +994,9 @@ function buildVfxTemplates(impactAnimationId, theme) {
         })), { raycastTarget: false }),
     box('VfxCardMaterial', 0, 0, 120, 120, [1, 2, 3].map(i =>
       img('ink' + i, 0, 0, 1, 1, 100001, '#FFFFFF', { raycastTarget: false })), { raycastTarget: false }),
+    box('VfxEnemyAttack', 0, 0, 128, 128, ['trail', 'edge', 'core'].map(name =>
+      img(name, 0, 0, 1, 1, 100001, '#FFFFFF', { raycastTarget: false })
+    ), { raycastTarget: false }),
     box('VfxHeavy', 0, 0, 140, 96, [
       img('shock', 0, -31, 126, 28, 100006, '#E5BB73', { raycastTarget: false }),
       ...[-1, 0, 1].flatMap((n, i) => [

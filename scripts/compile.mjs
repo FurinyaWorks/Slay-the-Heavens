@@ -399,7 +399,19 @@ function compileEnemies({ acts234, ext }) {
     };
   }
 
-  return { byId, byAct, encounters, pools, refinedArtMonsterCount: refinedArt.assets.length };
+  const attackStyles = readJson('data/presentation/enemy-attacks.json');
+  for (const [enemyId, enemy] of Object.entries(byId)) {
+    const styles = attackStyles[enemyId];
+    if (!styles) throw new Error(`Missing attack presentation for ${enemyId}`);
+    const attacks = new Set(enemy.intents.filter(intent =>
+      intent.effects?.some(effect => ['damage', 'enemyVampireDamage'].includes(effect.op)) ||
+      (enemyId === 'exploder' && intent.id === 'wait') // The armed fuse deals its damage in AI.afterAction.
+    ).map(intent => intent.id));
+    for (const id of new Set([...attacks, ...Object.keys(styles)])) {
+      if (attacks.has(id) !== Boolean(styles[id])) throw new Error(`Attack presentation mismatch: ${enemyId}.${id}`);
+    }
+  }
+  return { byId, byAct, encounters, pools, attackStyles, refinedArtMonsterCount: refinedArt.assets.length };
 }
 
 function compileRelics({ ineffaCharacter, ext }) {
