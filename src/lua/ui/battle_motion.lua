@@ -232,7 +232,9 @@ function Motion:tick(dt)
         local t = pose.time / pose.duration
         local side = actor.art == "BattleHeroPortrait" and 1 or -1
         local x, y, angle, sx, sy = 0, 0, 0, 1, 1
-        if pose.kind == "hurt" then
+        if pose.kind == "arrive" then
+            x, y = 24 * (1 - t)^2, 8 * (1 - t)^2
+        elseif pose.kind == "hurt" then
             local kick = sin(pi * t) * (1 - t)
             x, angle = -side * 23 * kick, side * 11 * kick
         elseif pose.kind == "death" then

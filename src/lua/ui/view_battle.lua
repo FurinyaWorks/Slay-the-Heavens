@@ -129,6 +129,8 @@ function ViewBattle:mountBattlePage(vm)
     if vm.qualityTier ~= "C" then self.motion:pose("player", "breath", 0.46, 0) end
     self._handSlots = {}
     self._enemySlotIds = {}
+    self._enemySeats, self._departingEnemyArt = {}, {}
+    self.waitingEnemyArt = false
     self._powerChipIds = {}
     self._orbSlotIds = {}
     self._renderedTier = vm.qualityTier
@@ -619,11 +621,61 @@ function ViewBattle:_projectHand(page, vm)
     rm:setQualityCardSpecs(specsForRollback)
 end
 
+-- Retain fallen actors while a seat is free. A replacement takes its predecessor's
+-- seat; compact presentation indices never replace the authoritative target index.
+function ViewBattle:_enemyFormation(enemies)
+    local rm, motion = self.resourceMgr, self.motion
+    local selected, alive = {}, 0
+    for _, enemy in ipairs(enemies) do
+        if enemy.alive then selected[enemy.uid], alive = true, alive + 1 end
+    end
+    local spare = math.max(0, 3 - alive)
+    for i = #enemies, 1, -1 do
+        local enemy = enemies[i]
+        local uid = enemy.uid
+        local artId, slotId = "MonsterArt_" .. uid, "MonsterSlot_" .. uid
+        if not enemy.alive and rm:getSlot(artId) then
+            if spare > 0 and rm:get(artId) then
+                selected[uid], spare = true, spare - 1
+            else
+                motion.poses[uid], motion.actors[uid] = nil, nil
+                rm:retire(artId)
+                rm:retire(slotId)
+                if rm:getSlot(artId) then self._departingEnemyArt[artId] = true end
+            end
+        end
+    end
+    for id in pairs(self._departingEnemyArt) do
+        if not rm:getSlot(id) then self._departingEnemyArt[id] = nil end
+    end
+    local count = 0
+    for _ in pairs(selected) do count = count + 1 end
+    local formation, seats = {}, {}
+    for _, enemy in ipairs(enemies) do
+        local old = self._enemySeats[enemy.uid]
+        if selected[enemy.uid] and old and old <= count then
+            formation[old], seats[enemy.uid] = enemy, old
+        end
+    end
+    local free = 1
+    for _, enemy in ipairs(enemies) do
+        if selected[enemy.uid] and not seats[enemy.uid] then
+            while formation[free] do free = free + 1 end
+            formation[free], seats[enemy.uid] = enemy, free
+        end
+    end
+    self._enemySeats = seats
+    return formation, seats
+end
+
 function ViewBattle:_projectEnemies(page, vm)
     local rm = self.resourceMgr
     local p = self.projector
     local enemyLayer = p:child(page, "enemyLayer") or page
     local enemies = vm.enemies
+    local formation, seats = self:_enemyFormation(enemies)
+    local canMountArt = next(self._departingEnemyArt) == nil
+    self.waitingEnemyArt = false
     local keep = {}
 
     for i = 1, #enemies do
@@ -649,7 +701,8 @@ function ViewBattle:_projectEnemies(page, vm)
                 self._enemySlotIds[slotId] = true
             end
 
-            if enemy.artKey and not rm:get(artSlotId) then
+            local arriving = false
+            if enemy.artKey and not rm:get(artSlotId) and canMountArt then
                 local artHost = p:child(slotCtrl, "artHost") or slotCtrl
                 assert(rm:mountArt({
                     id = artSlotId,
@@ -661,6 +714,9 @@ function ViewBattle:_projectEnemies(page, vm)
                     parent = artHost,
                 }))
                 self._enemySlotIds[artSlotId] = true
+                arriving = enemy.uid:find("_summon_", 1, true) ~= nil
+            elseif enemy.artKey and not rm:get(artSlotId) then
+                self.waitingEnemyArt = true
             end
 
             if self.motion:revive(enemy.uid) then
@@ -668,7 +724,7 @@ function ViewBattle:_projectEnemies(page, vm)
                     p:setVisible(p:child(slotCtrl, name), true)
                 end
             end
-            local x, y = enemySlotPosition(enemies, i)
+            local x, y = enemySlotPosition(formation, seats[enemy.uid])
             p:setVisible(slotCtrl, true)
             p:setPos(slotCtrl, x, y)
             if enemy.id == "collector" then
@@ -678,6 +734,10 @@ function ViewBattle:_projectEnemies(page, vm)
             end
             self.motion:actor(enemy.uid, artSlotId, 240 + x, -48 + y, enemy.id == "collector")
             self.motion.actors[i] = self.motion.actors[enemy.uid]
+            if arriving and vm.qualityTier ~= "C" then
+                self.motion:pose(enemy.uid, "arrive", 0.26, 0)
+                p:setPos(rm:get(artSlotId), 24, 8)
+            end
             p:setText(p:child(slotCtrl, "name"), enemy.name)
             projectHealth(p, p:child(slotCtrl, "hpFill"), p:child(slotCtrl, "hpGhost"),
                 enemy.hp, enemy.maxHp, 145, -99, enemy.block)
@@ -723,7 +783,7 @@ function ViewBattle:_projectEnemies(page, vm)
         else
             self:_reconcilePowerChips(enemyLayer, "enemy_" .. tostring(enemy.uid), {})
             local slot = rm:get(slotId)
-            if slot and enemy.hp == 0 and vm.qualityTier ~= "C" then
+            if seats[enemy.uid] and slot and enemy.hp == 0 and vm.qualityTier ~= "C" then
                 self.motion:pose(enemy.uid, "death", 2.05, 0.15)
                 if self.motion.poses[enemy.uid] then
                     keep[slotId], keep[artSlotId] = true, true

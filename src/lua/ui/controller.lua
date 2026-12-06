@@ -427,7 +427,10 @@ function Controller:update(dt)
         end
     end
 
-    if resourceChanged then self.viewBattle:refreshFeet(true) end
+    if resourceChanged then
+        self.viewBattle:refreshFeet(true)
+        if self.viewBattle.waitingEnemyArt and self.session.screen == "battle" then self.session:markDirty(DIRTY.ENEMIES) end
+    end
     if resourceChanged or self.session.version ~= self.lastRenderedVersion or self.session.dirtyMask ~= DIRTY.NONE then
         if self.coverPhase == "waiting" then
             local ok, err = pcall(self.sync, self)
