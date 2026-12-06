@@ -21,3 +21,8 @@ Thumbs.db
 /docs/evidence/
 /docs/reviews/
 /.artifacts/
+
+# Temporary captures and marketing renders
+/screenshots/
+/recordings/
+/marketing-work/

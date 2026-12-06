@@ -20,6 +20,11 @@
 - 先用几句话写清结果、待确认事项和直达入口。涉及视觉时，只附判断所需的少量压缩图，确保手机上可直接打开，关键细节清晰。原图、源文件和完整录像按需提供，默认分项交付，ZIP 仅在明确要求时提供。
 - 命令、日志、哈希、源文件和完整验收证据留在技术记录，供 Agent 和独立审查复核。构建与验证由 Agent 代办。Owner 看图、阅读结果即可，只有本人必须完成的平台确认单独列出。
 
+## 资产归档
+
+- 构建、测试和机器验收直接读取的文件留在 Git。截图、录屏和宣传原稿在工作区制作，完成敏感信息及权利核查后放到 [STH Drive 根目录](https://drive.google.com/drive/folders/1EinrVCQN85wiu_11ZCsUTc34zTrOgsHU)。项目位置、归属和命令说明见 [资产索引](ASSET_INDEX.md)。
+- 归档一份查阅证据时，向 Codex Agent 输入 `Drive 归档 <文件绝对路径> 到 https://drive.google.com/drive/folders/1xjpDgAksEtBQvnGep6lg10qqRnEGSFBp。` Agent 按[归档命令指南](https://drive.usercontent.google.com/download?id=1ODz6mKL_rYGSFgshpCpLrDhr9NU-0wSl&export=download&confirm=t)运行 `archive-drive.js`，验证匿名下载和 SHA-256，失败时保留本地文件。
+
 ## 合入与发布
 
 - 在隔离环境按影响验证，记录 PR HEAD、实际 BASE、合并树、命令及结果，由独立只读会话审查实际候选。等价验证复用一次，身份或影响变化时补验受影响部分。
