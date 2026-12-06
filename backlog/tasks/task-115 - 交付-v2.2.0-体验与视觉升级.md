@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@Furinya'
 created_date: '2026-11-25T20:59:00Z'
-updated_date: '2026-11-30T05:45:46Z'
+updated_date: '2026-12-06 09:52'
 labels:
   - v2.2.0
   - version-main
@@ -25,7 +25,7 @@ ordinal: 207000
 
 任务：汇总本版任务、设计、PR 与候选，同时用统一发布清单验收。
 
-边界：新角色正式开放、75 张卡牌插画、第三幕和双人联机可独立推进，不进入本版发版依赖。
+边界：新角色正式开放、75 张卡牌插画和第三幕可独立推进，不进入本版发版依赖。双人联机已 Deferred，获 Owner 重新批准后另行立项。
 
 验收：见下方验收项和统一发布清单。
 <!-- SECTION:DESCRIPTION:END -->

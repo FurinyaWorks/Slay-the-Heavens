@@ -5,11 +5,13 @@ status: In Progress
 assignee:
   - '@Furinya'
 created_date: '2026-11-19 09:47'
-updated_date: '2026-11-19 10:06'
-labels: []
+updated_date: '2026-12-06 09:52'
+labels:
+  - Deferred
 dependencies: []
 references:
-  - docs/evidence/task-109-coop-lab/results.json
+  - >-
+    https://github.com/FurinyaWorks/Slay-the-Heavens/blob/3be0f4c68567f198037a1667157b0ab040cd277e/docs/evidence/task-109-coop-lab/results.json
 priority: medium
 type: spike
 ordinal: 184000
@@ -44,4 +46,6 @@ ordinal: 184000
 
 <!-- SECTION:NOTES:BEGIN -->
 develop 基线 62328bdac7703c3ab241e0ddb19e0fa05474f76a；分支 feat/coop-primitive-spec。已完成 14 个模拟器案例、.gia 导出及公开样例 GIL 1–2 人写入和独立读回。实际官方导入、双端房间与手机未接入，AC3 保持开放。
+
+2026-12-06 Owner 决策：双人联机 Deferred，归档并退出活跃 Backlog、Milestone 和版本排期。保留 #749 的隔离原型及离线证据，官方双端和手机验收仍未完成。获得新的明确批准后方可另行立项。
 <!-- SECTION:NOTES:END -->
