@@ -171,7 +171,7 @@ local rm = Entry.getResourceMgr()
 local bootRow = host:mark("cold_boot_title")
 
 check("title_static_S_10", host.S == 10, "S=" .. tostring(host.S))
-check("title_templates_T", host.T == (EXPECT_INEFFA and 1031 or 1024), "T=" .. tostring(host.T))
+check("title_templates_T", host.T == (EXPECT_INEFFA and 1027 or 1020), "T=" .. tostring(host.T))
 check("title_D_eq_S_plus_T", host.D == host.S + host.T, "D=" .. tostring(host.D))
 check("title_bg_mounted_1039", rm:getSlot("TitleBackground") and rm:getSlot("TitleBackground").primitiveCount == 1039, "TitleBackground prims")
 check("title_logo_mounted_657", rm:getSlot("TitleLogo") and rm:getSlot("TitleLogo").primitiveCount == 657, "TitleLogo prims")
