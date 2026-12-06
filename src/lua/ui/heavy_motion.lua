@@ -27,7 +27,7 @@ function Heavy.stagger(t, boss)
 end
 
 local leaves = {
-    {"stone0","greatsword"}, {"facet0","cutReflection"}, {"stone1","pointFlash"},
+    {"stone0","greatsword"}, {"facet0","impactBrush"}, {"stone1","pointFlash"},
     {"facet1","groundCrack"}, {"stone2","cluster"}, {"facet2","stone"}, {"shock","stone"},
 }
 

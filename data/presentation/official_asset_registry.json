@@ -175,6 +175,12 @@
         "observedMotif": "an irregular white angular brush stroke",
         "use": "ground fracture after a heavy sword impact",
         "deviceVisual": "unverified"
+      },
+      "impactBrush": {
+        "id": 105013,
+        "observedMotif": "a pointed irregular white-blue sweep with a broken edge and flecks",
+        "use": "descending heavy blade impact",
+        "deviceVisual": "unverified"
       }
     }
   }

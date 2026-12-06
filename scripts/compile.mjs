@@ -1161,7 +1161,7 @@ export function compileReborn(options = {}) {
   const dataEvents = compileEvents();
   const dataRules = compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext });
   dataRules.groundStrikeImages = Object.fromEntries(
-    ['greatsword', 'cutReflection', 'pointFlash', 'groundCrack', 'cluster', 'stone']
+    ['greatsword', 'impactBrush', 'pointFlash', 'groundCrack', 'cluster', 'stone']
       .map(key => [key, registry.image.assets[key].id]),
   );
   dataRules.sound = {};
