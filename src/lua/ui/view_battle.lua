@@ -281,21 +281,26 @@ end
 -- Face and foot templates retain the approved paint order. Reused native controls
 -- are recoloured once when class, rarity, type or cost visibility changes.
 function ViewBattle:paintFrame(ctrl, card)
-    local palette = THEME.cardFrame
+    local palette = THEME.cardFrame or {}
+    local classes, rarities = palette.classes or {}, palette.rarities or {}
     local kind = card.type == "attack" and "attack" or card.type == "power" and "power" or "skill"
-    local class = palette.classes[card.class] or palette.classes.ironclad
-    local rarity = palette.rarities[card.rarity] or palette.rarities.common
+    local class = classes[card.class] or classes.ironclad
+    local rarity = rarities[card.rarity] or rarities.common
     local previous = self._framePaint[ctrl]
     if previous and previous.class == class and previous.rarity == rarity and previous.kind == kind
         and previous.hasCost == card.hasCost then return end
-    local tones = { portrait = class.artWells[kind], costRim = class.cost.rim,
-        costFace = class.cost.face, costLight = class.cost.light }
+    local cost = class and class.cost
+    local tones = { portrait = class and class.artWells and class.artWells[kind],
+        costRim = cost and cost.rim, costFace = cost and cost.face, costLight = cost and cost.light }
     for _, part in ipairs(ctrl:GetChildren()) do
         local role = part.name:match("^cp1_(%a+)_")
         if role then
-            local hex = tones[role] or class[role] or rarity[role]
-            self.projector:setImageColor(part, tonumber(hex:sub(2, 3), 16) / 255,
-                tonumber(hex:sub(4, 5), 16) / 255, tonumber(hex:sub(6, 7), 16) / 255, 1)
+            local hex = tones[role] or (class and class[role]) or (rarity and rarity[role])
+            -- Older content uses the colours baked into the native card template.
+            if hex then
+                self.projector:setImageColor(part, tonumber(hex:sub(2, 3), 16) / 255,
+                    tonumber(hex:sub(4, 5), 16) / 255, tonumber(hex:sub(6, 7), 16) / 255, 1)
+            end
             if role:sub(1, 4) == "cost" then self.projector:setVisible(part, card.hasCost ~= false) end
         end
     end
