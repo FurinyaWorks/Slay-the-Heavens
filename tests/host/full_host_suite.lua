@@ -526,7 +526,12 @@ check("flight_reuses_face_and_art", rm:get("card_flight_1_face") == originalFace
     and rm:get("card_flight_1_art") == originalArt, "exact CP1 frame and illustration handoff")
 check("flight_old_input_disabled", outgoing.handIndex == nil and not rm:get(outgoing.id),
     "departed hand entry cannot dispatch a second play")
-check("flight_trail_bounded", #rm.cardFlight.lanes[1].trail == 6 and rm:owned("card_flight_1") <= 11)
+local lane = rm.cardFlight.lanes[1]
+check("flight_trail_bounded", #lane.trail == 6 and rm:get("card_flight_1_trail7") == nil)
+check("flight_back_three_layers", #lane.back == 3 and rm:get("card_flight_1_back4") == nil)
+check("flight_foot_complete", rm:get("card_flight_1_foot") ~= nil)
+check("flight_discard_ownership_exact", rm:owned("card_flight_1") == 2 + 1 + #lane.back + #lane.trail,
+    "one original face and art, one restored foot, three reverse materials, six trail segments")
 
 local okPot, errPot = ctrl:dispatch("usePotion", { slotIndex = 1, targetIndex = 1 })
 check("bench_usePotion_ok", okPot == true, tostring(errPot))
