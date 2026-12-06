@@ -273,16 +273,16 @@ function buildStaticLayout(theme) {
       },
       // Empty dynamic page/overlay mount root: ZERO statically mounted pages!
       box('stage', 0, 0, bw, bh, []),
-      // Minimal 8-node transition cover (root + 7 children).
-      box('pageReveal', 0, 0, bw + bleed, bh, [
-        rect('veil', 0, 0, bw + bleed, bh, c.backdrop, { opacity: 0.95 }),
-        rect('band', 0, 0, 560, 88, c.panel, { opacity: 0.92 }),
-        rect('topRule', 0, 44, 480, 2, c.gold),
-        rect('bottomRule', 0, -44, 480, 2, c.gold),
-        txt('title', 0, 10, 520, 36, '正在准备画面…', 24, c.goldBright),
-        txt('subtitle', 0, -22, 520, 28, '', 16, c.textDim),
-        hit('blocker', 0, 0, bw + bleed, bh, { focusable: false }),
-      ], { visible: false }),
+      // Screen-space cover. The stage and its pages can be retired independently.
+      box('pageReveal', 0, 0, 0, 0, [
+        rect('veil', 0, 0, 0, 0, '#07060B', { anchor: { min: [0, 0], max: [1, 1] } }),
+        img('halo', 0, 0, 38, 38, theme.image.glow ?? 106056, '#8B6BDF'),
+        rect('crystal', 0, 0, 10, 10, '#AB8CEC', { rotation: 45 }),
+        rect('facet', 1, 2, 5, 5, '#F4E9FF', { rotation: 45 }),
+        rect('spark', 10, 8, 2, 2, '#D4B5FF', { rotation: 45 }),
+        txt('retry', 0, -32, 320, 34, '画面载入失败 · 点击重试', 16, c.text, { visible: false }),
+        hit('blocker', 0, 0, 0, 0, { anchor: { min: [0, 0], max: [1, 1] }, focusable: false }),
+      ], { anchor: { min: [0, 0], max: [1, 1] }, visible: false }),
     ],
   };
 }

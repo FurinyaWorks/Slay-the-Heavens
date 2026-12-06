@@ -320,3 +320,40 @@ assert(rmRb:lastError() == errSw)
 `);
 
 console.log('[reborn:projector-userdata] PASS | userdata Projector + live globals + 2-arg prefabId + BGM/SFX signals + ResourceMgr/Entry safety verified');
+
+runLuaWithUserdataFactory(`
+local Mock = require("platform.mock_host")
+local spec = require("content.ui_spec")
+local Entry = require("platform.entry")
+local host = Mock.new({uiSpec=spec})
+local ctrl, session = Entry.start({env=host.env})
+local rm, p = ctrl.resourceMgr, ctrl.projector
+local cover = ctrl.cover
+local function click(root,path) p:child(root,path).listeners.click() end
+click(rm:get("PageMenu"),"btnStart/hit")
+assert(ctrl.coverPhase=="out" and session.screen=="char_select" and rm:activePage()=="PageMenu")
+Entry.update(0.07)
+assert(p:child(cover,"veil").imageColor.a > 0.4 and p:child(cover,"veil").imageColor.a < 0.6)
+Entry.update(0.07)
+assert(ctrl.coverPhase=="in" and rm:activePage()=="PageCharSelect")
+Entry.update(0.22)
+assert(not ctrl.coverPhase and not cover.visible)
+click(rm:get("PageCharSelect"),"btnBack/hit")
+host:injectInstantiateFailure(1, "failed cover probe")
+Entry.update(0.15)
+assert(ctrl.coverPhase=="failed" and not rm:activePage() and p:child(cover,"retry").visible)
+click(cover,"blocker")
+Entry.update(0.01)
+assert(ctrl.coverPhase=="in" and rm:get("PageMenu"))
+Entry.update(0.23)
+click(rm:get("PageMenu"),"btnStart/hit")
+host:injectDestroyDeferral(2)
+Entry.update(0.15)
+assert(ctrl.coverPhase=="waiting" and rm:hasPendingTransition() and not rm:get("PageCharSelect"))
+Entry.update(0.1)
+assert(ctrl.coverPhase=="waiting")
+Entry.update(0.25)
+assert(ctrl.coverPhase=="in" and rm:get("PageCharSelect"))
+assert(Entry.destroy())
+assert(not cover.visible and not ctrl.coverPhase)
+`);

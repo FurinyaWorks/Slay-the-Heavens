@@ -56,6 +56,7 @@ function Controller.new(opts)
     local self = setmetatable({
         session = session,
         stageRoot = opts.stageRoot,
+        cover = opts.cover,
         nativeApi = opts.nativeApi,
         projector = projector,
         resourceMgr = resourceMgr,
@@ -71,7 +72,8 @@ function Controller.new(opts)
     }, Controller)
 
     local function dispatchFn(cmd, payload)
-        return self:dispatch(cmd, payload)
+        if self.coverPhase then return false, "page_in_transition" end
+        return self:dispatch(cmd, payload, true)
     end
 
     self.viewMenu = ViewMenu.new(self.stageRoot, self.projector, self.resourceMgr, dispatchFn)
@@ -79,16 +81,75 @@ function Controller.new(opts)
     self.viewMap = ViewMap.new(self.stageRoot, self.projector, self.resourceMgr, dispatchFn)
     self.viewNode = ViewNode.new(self.stageRoot, self.projector, self.resourceMgr, dispatchFn)
 
+    if self.cover then
+        self.nativeApi.addCursorListener(projector:child(self.cover, "blocker"), "click", function()
+            if self.coverPhase == "failed" and not self.destroyed then
+                self.projector:setVisible(self.projector:child(self.cover, "retry"), false)
+                self.coverPhase = "waiting"
+                self.session:restoreDirty(DIRTY.ALL)
+            end
+        end)
+    end
     self:sync()
     return self
 end
 
-function Controller:dispatch(commandName, payload)
+-- Only active transitions touch the static root cover. The session owns the route.
+function Controller:_shade(alpha, pulse)
+    local p, root = self.projector, self.cover
+    p:setImageColor(p:child(root, "veil"), 0.018, 0.014, 0.025, alpha)
+    local glow = math.max(0, (alpha - 0.35) / 0.65)
+    p:setImageColor(p:child(root, "halo"), 0.47, 0.34, 0.79, glow * (0.36 + 0.18 * pulse))
+    p:setImageColor(p:child(root, "crystal"), 0.65, 0.53, 0.91, glow)
+    p:setImageColor(p:child(root, "facet"), 0.97, 0.92, 1, glow)
+    p:setImageColor(p:child(root, "spark"), 0.84, 0.71, 1, glow * (0.7 + 0.3 * pulse))
+end
+
+function Controller:_beginCover(phase)
+    if not self.cover then return end
+    self.coverPhase, self.coverTime = phase, 0
+    self.projector:setVisible(self.projector:child(self.cover, "retry"), phase == "failed")
+    self:_shade(phase == "out" and 0 or 1, 0)
+    self.projector:setVisible(self.cover, true)
+end
+
+function Controller:_endCover()
+    if not self.coverPhase then return end
+    self.coverPhase = nil
+    self.projector:setVisible(self.cover, false)
+end
+
+function Controller:_stepCover(dt)
+    local phase = self.coverPhase
+    if not phase or phase == "failed" or dt <= 0 then return end
+    self.coverTime = self.coverTime + dt
+    if phase == "waiting" then
+        if self.session.qualityTier ~= "C" then self:_shade(1, math.sin(self.coverTime * 5)) end
+    else
+        local t = math.min(1, self.coverTime / (phase == "out" and 0.14 or 0.22))
+        local eased = t*t*(3 - 2*t)
+        self:_shade(phase == "out" and eased or 1 - eased, 0)
+        if t == 1 then
+            if phase == "out" then
+                self.coverPhase, self.coverTime = "waiting", 0
+            else
+                self:_endCover()
+            end
+        end
+    end
+end
+
+function Controller:dispatch(commandName, payload, fromView)
     if self.destroyed then
         return false, "controller_destroyed"
     end
     local ok, result = Commands.dispatch(self.session, commandName, payload)
     if ok then
+        if self.coverPhase and not fromView then self:_endCover() end
+        if fromView and self.cover and self.resourceMgr:activePage() ~= self:_targetPageForScreen(self.session.screen) then
+            self:_beginCover("out")
+            return ok, result
+        end
         local syncOk, syncErr = pcall(self.sync, self)
         if not syncOk then
             if commandName == "setQualityTier" then
@@ -223,7 +284,7 @@ function Controller:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
 end
 
 function Controller:sync()
-    if self.destroyed then
+    if self.destroyed or self.coverPhase == "out" or self.coverPhase == "failed" then
         return false
     end
     local version, pendingMask = self.session:peekDirty()
@@ -291,8 +352,12 @@ function Controller:sync()
         self:_syncBgm()
         self.lastRenderedVersion = self.session.version
         self.lastRenderedScreen = screen
+        if self.coverPhase == "waiting" then
+            self.coverPhase, self.coverTime = "in", 0
+        end
     else
         -- Page transition blocked waiting for confirmDestroy; keep dirty state so sync runs once ready.
+        if not self.coverPhase then self:_beginCover("waiting") end
         self.session:restoreDirty(dirtyMask)
     end
 
@@ -304,6 +369,8 @@ function Controller:update(dt)
     if self.destroyed then
         return false
     end
+    local coverWasActive = self.coverPhase ~= nil
+    self:_stepCover(math.max(0, dt or 0))
     local motion = self.viewBattle.motion
     local hasMotion = motion and (motion.rain ~= nil or #motion.hits > 0 or next(motion.poses) ~= nil)
     if hasMotion and dt and dt > 0 then motion:tick(dt) end
@@ -314,7 +381,7 @@ function Controller:update(dt)
 
     local handMoved = self.viewBattle.input:update(math.max(0, dt or 0))
     if not handMoved and not hasSaveTimer and not hasResourceWork and not hasAchToast and not isDirty then
-        return hasMotion == true
+        return coverWasActive or hasMotion == true
     end
 
     if hasSaveTimer then
@@ -327,11 +394,29 @@ function Controller:update(dt)
 
     local resourceChanged = false
     if hasResourceWork then
-        resourceChanged = self.resourceMgr:update(dt)
+        if self.coverPhase == "waiting" then
+            local ok, result = pcall(self.resourceMgr.update, self.resourceMgr, dt)
+            if not ok then
+                self.lastError = tostring(result)
+                self:_beginCover("failed")
+                return false
+            end
+            resourceChanged = result
+        else
+            resourceChanged = self.resourceMgr:update(dt)
+        end
     end
 
     if resourceChanged or self.session.version ~= self.lastRenderedVersion or self.session.dirtyMask ~= DIRTY.NONE then
-        self:sync()
+        if self.coverPhase == "waiting" then
+            local ok, err = pcall(self.sync, self)
+            if not ok then
+                self.lastError = tostring(err)
+                self:_beginCover("failed")
+            end
+        else
+            self:sync()
+        end
         return true
     end
     return resourceChanged or handMoved or hasMotion == true
@@ -342,6 +427,7 @@ function Controller:destroy()
         return true
     end
     self.destroyed = true
+    self:_endCover()
     if self.viewBattle.motion then self.viewBattle.motion:cancel() end
     if self._activeBgmTrackId ~= nil and self.nativeApi and type(self.nativeApi.stopBgm) == "function" then
         local okStop, stopErr = pcall(self.nativeApi.stopBgm)

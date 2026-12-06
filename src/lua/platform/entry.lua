@@ -59,6 +59,7 @@ function Entry.start(opts)
 
     local controller = Controller.new({
         stageRoot = stage,
+        cover = projector:child(root, "pageReveal"),
         nativeApi = nativeApi,
         projector = projector,
         resourceMgr = resourceMgr,

@@ -627,19 +627,22 @@ end
 
 function ResourceMgr:_completePageTransition(transition)
     self._pendingTransition = nil
-    self._activePageId = transition.targetPage
+    self._activePageId = nil
     if type(transition.mountFn) == "function" then
         local ok, err = pcall(transition.mountFn, self)
         if not ok then
+            self:retirePage(transition.targetPage)
             return false, tostring(err)
         end
     end
     if type(transition.revealFn) == "function" then
         local ok, err = pcall(transition.revealFn, self)
         if not ok then
+            self:retirePage(transition.targetPage)
             return false, tostring(err)
         end
     end
+    self._activePageId = transition.targetPage
     return true, nil
 end
 
@@ -649,7 +652,10 @@ function ResourceMgr:transitionPage(targetPageId, mountFn, revealFn)
         return true, "already_active"
     end
 
-    local departing = self._activePageId
+    if self._pendingTransition and self._pendingTransition.targetPage == targetPageId then
+        return true, "awaiting_confirm_destroy"
+    end
+    local departing = self._activePageId or (self._pendingTransition and self._pendingTransition.departingPage)
     if departing and departing ~= targetPageId then
         self:retirePage(departing)
     end
@@ -659,7 +665,7 @@ function ResourceMgr:transitionPage(targetPageId, mountFn, revealFn)
     end
 
     local transition = {
-        departingPage = departing ~= targetPageId and departing or nil,
+        departingPage = departing,
         targetPage = targetPageId,
         mountFn = mountFn,
         revealFn = revealFn,
