@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 import { buildUiSpec } from '../src/ui/spec.mjs';
-import { chapterBattleScenes } from './scene-art.mjs';
+import { chapterBattleScenes, slashBladeFaces } from './scene-art.mjs';
 
 const require = createRequire(import.meta.url);
 const luaparse = require('luaparse');
@@ -969,6 +969,7 @@ function compileArt({ ineffaCharacter, rawTheme }) {
     monsters,
     cardIcons,
     chapterBattleScene,
+    slashBladeAxes: slashBladeFaces().map(({ rx, ry, rotation }) => [round2(rx), round2(ry), round2(rotation)]),
     titleArt,
     summary,
   };

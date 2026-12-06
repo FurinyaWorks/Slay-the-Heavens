@@ -145,6 +145,18 @@
         "observedMotif": "contoured overlapping cloud lobes",
         "use": "rain_forest distant massing and reflected shapes",
         "deviceVisual": "unverified"
+      },
+      "cutReflection": {
+        "id": 106091,
+        "observedMotif": "narrow white horizontal highlight fading at both tips",
+        "use": "directional cut contact",
+        "deviceVisual": "unverified"
+      },
+      "pointFlash": {
+        "id": 104003,
+        "observedMotif": "small white pointed flare and sparks",
+        "use": "cut contact glint",
+        "deviceVisual": "unverified"
       }
     }
   }

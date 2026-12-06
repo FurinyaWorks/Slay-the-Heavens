@@ -1,6 +1,7 @@
 -- Short-lived battle presentation. Each actor has one pose writer; all controls belong to ResourceMgr.
 local Rules = require("content.data_rules")
 local Material = require("ui.attack_material")
+local Slash = require("ui.slash_motion")
 local Motion = {}
 Motion.__index = Motion
 
@@ -8,7 +9,7 @@ local templates = {
     crescent = "VfxCrescent", slash = "VfxImpact", heavy = "VfxHeavy", bite = "VfxBite", sweep = "VfxAoe",
     guard = "VfxGuard", shard = "VfxShard", impact = "VfxImpact", aoe = "VfxAoe", number = "VfxNumber",
 }
-local contact = { crescent = 0.22, slash = 0.11, heavy = 0.18, sweep = 0.12, bite = 0.30, guard = 0.06 }
+local contact = { crescent = 0.30, slash = 0.11, heavy = 0.18, sweep = 0.12, bite = 0.30, guard = 0.06 }
 local sin, pi, min, max = math.sin, math.pi, math.min, math.max
 local function clamp(t) return max(0, min(1, t)) end
 
@@ -124,11 +125,6 @@ function Motion:sampleHit(hit, dt)
     end
     if t >= hit.at and not hit.struck then
         hit.struck = true
-        if cue.kind == "crescent" and hit.effect then
-            p:setVisible(p:child(hit.effect, "arc"), false)
-            p:setVisible(p:child(hit.effect, "edge"), false)
-            p:setVisible(p:child(hit.effect, "contact"), true)
-        end
         if cue.sound then
             if cue.kind ~= "guard" then self:pose(cue.targetId, "hurt", 0.25, 0) end
             if hit.number then
@@ -166,14 +162,11 @@ function Motion:sampleHit(hit, dt)
         p:setPos(p:child(hit.effect, "lower"), 0, -gap)
         local scale = 1 - 0.40 * tail * tail
         p:setScale(hit.effect, scale, scale)
-    elseif cue.kind == "crescent" then
-        local source = self.actors[cue.sourceId] or actor
-        local progress = clamp(t / hit.at)
-        p:setPos(hit.effect, source.x + (actor.x - source.x) * progress, actor.y + 10 * sin(pi * progress))
-        if tail > 0 then p:setScale(hit.effect, 1 - tail, 1 - 0.6 * tail) end
+    elseif cue.kind == "crescent" or cue.kind == "slash" then
+        Slash.sample(self, hit, self.actors[cue.sourceId] or actor)
     elseif cue.kind == "heavy" then
         p:setScale(hit.effect, 0.86 + 0.45 * tail, 0.62 + 0.58 * sin(pi * tail))
-    elseif cue.kind == "slash" or cue.kind == "sweep" then
+    elseif cue.kind == "sweep" then
         p:setPos(hit.effect, actor.x - 26 + 48 * tail, actor.y + 22 * tail)
         p:setScale(hit.effect, 0.55 + sin(pi * tail) * 0.88, 1 - 0.68 * tail)
     elseif cue.kind == "guard" then

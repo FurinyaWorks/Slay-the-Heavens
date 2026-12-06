@@ -521,6 +521,28 @@ function projectedFace(vertices) {
   return null;
 }
 
+/** The two edges share their tips. Independent outer/inner profiles make a tapered blade. */
+export function slashBladeFaces() {
+  const sections = [
+    [-83, -39, -39], [-56, -2, -9], [-21, 17, 4],
+    [18, 19, 4], [52, 5, -3], [82, -32, -32],
+  ];
+  const outside = sections.map(([y, x]) => [x, y]);
+  const inside = sections.map(([y, , x]) => [x, y]);
+  const faces = [];
+  const add = (a, b, c, colour) => {
+    // A 45-degree working axis lets every acute edge use a single projected triangle.
+    const geometry = projectedFace([a, b, c].map(([x, y]) => [(x - y) * Math.SQRT1_2, (x + y) * Math.SQRT1_2]));
+    if (!geometry) throw new Error('Slash edge cannot be projected into one native triangle');
+    faces.push({ ...geometry, colour });
+  };
+  for (let i = 0; i < sections.length - 1; i++) {
+    if (i > 0) add(inside[i], outside[i], inside[i + 1], '#B5F1F7');
+    if (i < sections.length - 2) add(outside[i], outside[i + 1], inside[i + 1], '#F1FFF5');
+  }
+  return faces;
+}
+
 function compactFaces(slots) {
   const images = slots.filter(Boolean);
   const result = [];

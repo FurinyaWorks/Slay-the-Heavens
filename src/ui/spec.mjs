@@ -1,3 +1,4 @@
+import { slashBladeFaces } from '../../scripts/scene-art.mjs';
 import cp1Geometry from '../../data/presentation/cp1-frame-geometry.json' with { type: 'json' };
 
 // Single-Pass Declarative UI Layout & Template Spec for Project Reborn.
@@ -986,13 +987,11 @@ function buildVfxTemplates(impactAnimationId, theme) {
         }),
       ], { raycastTarget: false })
     ), { raycastTarget: false }),
-    box('VfxCrescent', 0, 0, 102, 168, [
-      img('arc', 0, 0, 94, 148, 100006, '#A1E6F7', {
-        fill: { shape: 'horizontal', from: 'right', amount: 0.48 }, raycastTarget: false }),
-      img('edge', 1, 0, 88, 141, 100006, '#EDFFEF', {
-        fill: { shape: 'horizontal', from: 'right', amount: 0.43 }, raycastTarget: false }),
-      rect('contact', 0, 0, 8, 107, '#FFFCEB', { rotation: -39, visible: false, raycastTarget: false }),
-    ], { raycastTarget: false }),
+    box('VfxCrescent', 0, 0, 124, 180,
+      slashBladeFaces().map(({ position, size, rotation, colour }, i) =>
+        img('facet' + (i + 1), ...position, ...size, 100003, colour, {
+          rotation, raycastTarget: false,
+        })), { raycastTarget: false }),
     box('VfxCardMaterial', 0, 0, 120, 120, [1, 2, 3].map(i =>
       img('ink' + i, 0, 0, 1, 1, 100001, '#FFFFFF', { raycastTarget: false })), { raycastTarget: false }),
     box('VfxHeavy', 0, 0, 140, 96, [
@@ -1013,9 +1012,9 @@ function buildVfxTemplates(impactAnimationId, theme) {
       })
     ), { raycastTarget: false }),
     box('VfxImpact', 0, 0, 96, 96, impactAnimationId === undefined ? [
-      rect('slash', 0, 0, 72, 8, '#FFF6E2', { rotation: -25, raycastTarget: false }),
-      img('core', 0, 0, 52, 52, 106057, '#F5D79A', { raycastTarget: false }),
-      img('ring', 0, 0, 90, 90, 100006, '#E3B866', { raycastTarget: false }),
+      img('glow', 0, 0, 156, 21, 106091, '#9ADCEA', { opacity: 0.66, raycastTarget: false }),
+      img('edge', 2, 0, 142, 8, 100004, '#FFF8D7', { raycastTarget: false }),
+      img('spark', 16, 0, 31, 29, 104003, '#FFFADF', { raycastTarget: false }),
     ] : [{
       name: 'impactClip', kind: 'animation', position: [0, 0], size: [96, 96],
       animationId: impactAnimationId, layer: 'AboveAllControls', playSoundEffect: false,
