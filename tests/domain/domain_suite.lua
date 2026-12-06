@@ -485,7 +485,19 @@ do
         re.phase = "event"
         local spec = Events.get(eid)
         local c1 = spec.choices[1]
-        local ok, res = re:chooseEvent(c1)
+        local payload
+        local choiceKind = Events.cardChoiceKind(re.activeEvent, c1)
+        if choiceKind then
+            for index = #re.deck, 1, -1 do
+                local card = re.deck[index]
+                if Events.cardChoiceEligible(re, re.activeEvent, card, choiceKind) then
+                    payload = { cardUid = card.uid }
+                    break
+                end
+            end
+            assert(payload, "event fixture requires an eligible card: " .. eid)
+        end
+        local ok, res = re:chooseEvent(c1, payload)
         check("event_exec_" .. eid, ok == true and res ~= nil, tostring(res))
     end
 end
