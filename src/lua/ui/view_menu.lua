@@ -216,6 +216,7 @@ function ViewMenu:_projectCharSelectPage(vm)
     local ineffaSlot = p:child(page, "rosterBar/slotIneffa")
     if ineffaSlot then
         local selected = vm.charSelect.selectedId == "ineffa"
+        p:setVisible(p:child(page, "portraitMargin"), not selected)
         p:setText(p:child(page, "detailPanel/charLore"), selected and "激发充能球，以雷电和精密机关对抗高塔中的敌人。"
             or "以磐岩与烈焰之势直面高塔。")
         p:setImageColor(p:child(page, "worldBase"), selected and 0.11 or 0.19, selected and 0.18 or 0.11, selected and 0.23 or 0.12, 1)

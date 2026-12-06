@@ -344,7 +344,8 @@ function buildPageCharSelect(theme, { ineffaCharacter }) {
     img('worldRim', 480, 40, 560, 870, 100003, '#735A60', { rotation: -32 }),
     box('selectionArtHost', 0, 0, bw, bh, []),
     rect('rightMatte', 1280, 0, 1280, bh, '#1C1821'),
-    img('leftScrim', -460, 0, 760, 1100, 106095, '#151018', { rotation: -90 }),
+    rect('portraitMargin', -735, 0, 610, bh, '#221A23'),
+    img('leftScrim', -302, 0, 790, 400, 106095, '#221A23', { rotation: -90 }),
     img('lowerScrim', 0, -320, bw, 260, 106095, '#1A1020', { opacity: 0.8 }),
 
     box('detailPanel', -334, 0, 496, 284, [
