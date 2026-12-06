@@ -401,17 +401,25 @@ function beyondCelestialRuins() {
     [991,150],[1091,77],[1134,132],[1258,104]];
   const orbit = (name, rx, ry, tilt, start, end, colour, width) => {
     const phi = tilt * Math.PI / 180;
-    const points = Array.from({length: 12}, (_, i) => {
-      const angle = (start + (end - start) * i / 11) * Math.PI / 180;
+    const points = Array.from({length: 9}, (_, i) => {
+      const angle = (start + (end - start) * i / 8) * Math.PI / 180;
       const x = rx * Math.cos(angle), y = ry * Math.sin(angle);
       return [663 + x * Math.cos(phi) - y * Math.sin(phi), 172 + x * Math.sin(phi) + y * Math.cos(phi)];
     });
     return line(name, points, colour, width);
   };
   const island = (name, x, y, w, h, top, rock, shade) => [
-    poly(name + 'Cap', [[x,y],[x+w*.62,y-13],[x+w,y+2],[x+w*.36,y+13]], top),
-    poly(name + 'Wall', [[x,y],[x+w*.36,y+13],[x+w*.38,y+h],[x+w*.12,y+h*.46]], rock),
-    poly(name + 'Undercut', [[x+w*.36,y+13],[x+w,y+2],[x+w*.74,y+h*.58],[x+w*.38,y+h]], shade),
+    // Split the ledge into a fractured, light-catching shelf, a striated
+    // face and the much darker hanging columns underneath the overhang.
+    stamp(name + 'HangingColumns',[x+w*.14,y+h*.22,w*.68,h*.85],106041,shade,.94,180),
+    poly(name + 'Bedrock', [[x,y],[x+w,y],[x+w*.74,y+h*.44],[x+w*.51,y+h*.92],[x+w*.19,y+h*.57]], shade),
+    poly(name + 'SunlitFace', [[x,y],[x+w*.54,y+1],[x+w*.41,y+h*.39],
+      [x+w*.22,y+h*.53],[x+w*.12,y+h*.26]],rock),
+    stamp(name + 'RivenStone',[x+w*.22,y+2,w*.53,h*.38],106040,top,.36),
+    poly(name + 'Crown', [[x-3,y],[x+w*.55,y-14],[x+w,y-1],[x+w*.66,y+6],[x+w*.21,y+8]],top),
+    ...[[.06,.15,.17], [.29,.061,.23], [.61,.10,.13], [.77,.13,.19]].map(([px,sy,sw],i)=>
+      stamp(name+'Rubble'+i,[x+w*px,y-h*sy-7,w*sw,h*(.18+i%2*.1)],105071,top,.92,i%2?8:-5)),
+    line(name + 'Vein',[[x+w*.13,y+5],[x+w*.28,y+9]],top,2.4,.74),
   ];
   return [
     ['Firmament', [
@@ -419,38 +427,57 @@ function beyondCelestialRuins() {
       light('MilkyWay',[119,-104,1125,564],'#8984B0',.54),
       light('GlacialHorizon',[left,182,paintWidth,331],'#75B1C8',.62),
       light('SunDust',[496,51,339,246],'#E1B68A',.52),
-      ...stars.map(([x,y],i)=>stamp('Star'+i,[x,y,i%4===0?7:3,i%4===0?7:3],100005,'#D8DDDE',.72)),
-      orbit('MeridianBack',106,31,-38,168,348,'#B0A181',1.7),
+      ...stars.filter((_,i)=>i%2===0).map(([x,y],i)=>stamp('Star'+i,[x,y,i%4===0?7:3,i%4===0?7:3],100005,'#D8DDDE',.72)),
+      stamp('MeridianBack',[556,142,214,60],106030,'#9B9288',.76,38),
       stamp('EclipseHalo',[623,132,80,80],106056,'#F0C79A',.72),
-      stamp('Moon',[634,143,58,58],106025,'#FFE0AC',.95),
-      stamp('Umbra',[639,140,54,54],106025,'#47435F'),
+      stamp('Moon',[630,139,66,66],100002,'#FFDA9F'),
+      stamp('Umbra',[636,136,63,63],100002,'#414054'),
       orbit('Ecliptic',116,34,17,8,154,'#E2C294',2.6),
-      orbit('BrokenMeridian',106,31,-38,9,128,'#E4C6A0',2),
+
       stamp('WanderingStar',[731,188,11,11],100004,'#F7DBA2'),
     ]],
     ['Islands', [
-      ...island('FarIsle',158,245,128,59,'#788299','#666E89','#555F7F'),
-      ...island('EastShelf',884,240,195,78,'#7F8BA1','#626E8D','#535E7A'),
-      ...island('SunkenSeat',457,314,294,103,'#838BA3','#586783','#485572'),
-      ...[482,528,567,675].flatMap((x,i)=>[
-        rect('DistantColonnade'+i,x,271-i%2*7,6,37+i%2*7,'#798499'),
-        rect('DistantCapital'+i,x-2,270-i%2*7,10,3,'#A0A4AE'),
+      ...[[-85,242,407,70],[371,222,299,44],[744,262,452,74],[1070,207,319,53]].map(([x,y,w,h],i)=>
+        stamp('VapourBank'+i,[x,y,w,h],105210,'#819BAA',.20)),
+      ...island('FarIsle',158,245,147,58,'#858D9D','#67768D','#505E78'),
+      ...island('SunkenSeat',462,315,292,100,'#949AA5','#6C7789','#485572'),
+      ...[482,528,567,679].flatMap((x,i)=>[
+        rect('DistantColonnade'+i,x,271-i%2*7,7,38+i%2*7,'#828A99'),
+        rect('DistantCapital'+i,x-3,268-i%2*7,12,4,'#B1B1B5'),
       ]),
-      line('FallenLintel',[[481,268],[536,261]],'#98A0B1',5),
-      ...island('HangingStair',22,349,229,96,'#737E91','#4A536E','#343F59'),
-      ...island('EastLanding',929,324,386,124,'#768190','#46506A','#343B53'),
+      line('FallenLintel',[[478,268],[550,259]],'#ADB0BB',7),
+      stamp('ColonnadeFacade',[552,270,58,42],106040,'#909BA7',.77),
+      stamp('BrokenFacadeBlocks',[547,289,43,20],105071,'#BFC0B7',.92),
+      line('TempleLowerStep',[[540,313],[654,310]],'#B1AFA7',4),
+      ...island('EastLanding',905,315,399,122,'#8F94A0','#596378','#39445C'),
+      // An interrupted raised causeway descends from the west foreground.
+      // Its broken, much nearer abutment cuts across the distant island.
+      poly('CausewayWall',[[left,360],[202,321],[344,308],[315,331],[190,351],[left,413]],'#495366'),
+      poly('CausewayDeck',[[left,340],[191,315],[353,302],[344,309],[202,324],[left,366]],'#83858E'),
+      stamp('CollapsedBridgeLip',[262,287,83,31],105071,'#A7A7A6',.96,-7),
+      stamp('CollapsedBridgeStone',[224,301,51,24],105071,'#BABCB8',.92),
+      stamp('CausewayFracture',[145,319,163,31],106040,'#BAC1BC',.29,6),
+      line('CausewayVein',[[left,377],[197,334],[315,319]],'#737D88',3,.82),
+      ...[39,92,140,190,244,297].map((x,i)=>
+        line('DeckSlab'+i,[[x,319+(195-x)*.085],[x+16,328+(195-x)*.095]],'#454C60',2,.87)),
+      poly('BridgeSupport',[[65,351],[102,347],[97,427],[59,425]],'#3B4256'),
+      stamp('PierStone',[67,350,22,72],106048,'#888891',.48),
       light('AbyssBreath',[158,312,941,210],'#B8CFD8',.37),
     ]],
     ['Observatory', [
       poly('WestPylon',[[left,0],[112,0],[151,47],[128,229],[98,424],[left,433]],'#282B43'),
       poly('WestPylonFacet',[[111,0],[151,47],[128,229],[99,414]],'#545369'),
       poly('WestBrokenBeam',[[76,0],[368,0],[299,47],[160,79],[124,112]],'#3F4058'),
+      stamp('WestSplitStone',[90,104,31,220],106048,'#8C8290',.48,-5),
       line('WestGilt',[[117,91],[162,64],[305,33]],'#97886F',3,.81),
       poly('EastBrokenBeam',[[1002,0],[right,0],[right,97],[1202,103],[1153,70],[1081,54]],'#34364D'),
       poly('EastPier',[[1191,47],[1244,54],[1263,425],[1180,425]],'#3B3D52'),
       poly('EastPierFace',[[1191,47],[1204,62],[1202,420],[1180,425]],'#676477'),
+      stamp('EastSplitStone',[1194,102,31,247],106040,'#83788A',.37),
       line('EastGilt',[[1077,43],[1175,65],[1207,98]],'#968872',3,.76),
       rect('DistantParapet',left,419,paintWidth,12,'#484758'),
+      stamp('WestFootingDebris',[33,398,131,25],105071,'#82848A',.86),
+      stamp('EastFootingDebris',[1122,399,113,25],105071,'#727787',.86),
       line('Coping',[[left,418],[right,418]],'#9D9BA3',2,.74),
     ]],
     ['Apron', [
@@ -458,8 +485,8 @@ function beyondCelestialRuins() {
       light('StoneReflectedLight',[182,407,934,146],'#B4BAC4',.33),
       ...[-660,-218,211,578,1032,1500,1900].map((x,i)=>
         line('RecedingJoint'+i,[[633+(x-633)*.19,431],[x,720]],'#30344C',2.5,.64)),
-      ...[445,465,502,568,675].map((y,i)=>line('SlabCourse'+i,[[left,y+2],[495,y],[right,y+2]],'#393C54',2+i*.45,.66)),
-      line('GiltThreshold',[[left,507],[495,505],[right,507]],'#C1AD8D',2,.47),
+      ...[445,465,502,568,675].map((y,i)=>line('SlabCourse'+i,[[left,y+2],[right,y]],'#393C54',2+i*.45,.66)),
+      line('GiltThreshold',[[left,507],[right,505]],'#C1AD8D',2,.47),
       line('NearFracture',[[970,577],[1003,560],[986,556],[1025,537]],'#242B40',3,.72),
       fade('ForegroundShadow',[left,562,paintWidth,176],'#22253B','bottom'),
     ]],
