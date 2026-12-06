@@ -49,7 +49,7 @@ test('default bundle build (ineffa-character=false): content, UI capacity, D===S
 
   assert.equal(receipt.exclusionAudit.passed, true);
   assert.strictEqual(receipt.exclusionAudit.fullBundleAudit.filesAudited, receipt.bundleSummary.artifactCount);
-  assert.equal(receipt.lua.moduleCount, 47);
+  assert.equal(receipt.lua.moduleCount, 48);
   assert.ok(!existsSync(join(ROOT, 'build/reborn/bundle/lua/platform/mock_host.lua')), 'mock_host.lua must be excluded from bundle');
   assert.ok(!existsSync(join(ROOT, 'build/reborn/bundle/lua/domain/orbs.lua')), 'domain/orbs.lua must be excluded when ineffa-character=false');
 
@@ -109,7 +109,7 @@ test('dual bundle build (ineffa-character=true): enables Ineffa cards/relics/pot
   assert.equal(receipt.dagCheck.ok, true);
   assert.equal(receipt.dagCheck.cycles, 0);
   assert.equal(receipt.exclusionAudit.passed, true);
-  assert.equal(receipt.lua.moduleCount, 48);
+  assert.equal(receipt.lua.moduleCount, 49);
   assert.ok(existsSync(join(ROOT, 'build/reborn/ineffa/bundle/lua/domain/orbs.lua')), 'domain/orbs.lua must be included when ineffa-character=true');
 });
 
@@ -195,7 +195,7 @@ test('packRebornLua minifies and preserves Lua 5.3 token identity while excludin
       outDir: tmpOut,
       ineffaCharacter: false,
     });
-    assert.equal(report.moduleCount, 47);
+    assert.equal(report.moduleCount, 48);
     assert.ok(report.packedBytes < report.rawBytes);
     assert.ok(!existsSync(join(tmpOut, 'platform/mock_host.lua')));
     assert.ok(!existsSync(join(tmpOut, 'domain/orbs.lua')));
@@ -261,6 +261,69 @@ test('7-element energy core SSOT compiles cleanly with Y-offsets, elemental trai
   };
   verifyLua(defaultLua, false);
   verifyLua(dualLua, true);
+});
+
+test('7-element card frame SSOT compiles into theme.cardFrame and the shared painter recolours only existing cp1 parts', () => {
+  const ssot = JSON.parse(readFileSync(join(ROOT, 'data/presentation/card-frames.json'), 'utf8'));
+  const elements = ['pyro', 'geo', 'electro', 'dendro', 'hydro', 'cryo', 'anemo'];
+  assert.deepEqual(Object.keys(ssot.bodies).sort(), [...elements, 'colorless', 'status', 'curse'].sort());
+  for (const key of ['basic', 'common', 'uncommon', 'rare']) assert.ok(ssot.rarities[key], key);
+  // Darkened matte bodies keep the bright cost core and white description text readable (cryo excepted).
+  const lightness = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return (Math.max(...c) + Math.min(...c)) / 2; };
+  for (const el of elements.filter(el => el !== 'cryo')) {
+    const l = lightness(ssot.bodies[el].body);
+    assert.ok(l >= 0.157 - 1e-3 && l <= 0.198 + 1e-3, `${el} body lightness ${l}`);
+  }
+  const srcLua = resolve(ROOT, 'src/lua').replaceAll('\\', '/');
+  const verifyLua = (contentDir, expectIneffa) => {
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const code = `
+      package.path = ${JSON.stringify(`${contentDir}/?.lua;${srcLua}/?.lua`)}
+      local frame = assert(require("content.data_rules").theme.cardFrame, "missing cardFrame")
+      assert(frame.classes == nil, "legacy class palette must not ship")
+      local CardFrame = require("ui.card_frame")
+      local roles = { "outer", "body", "shade", "bevel", "portrait", "portraitGlow", "plaque", "banner", "bannerFold",
+        "bannerHighlight", "frame", "frameShadow", "frameHighlight", "costCore" }
+      local function paint(card, charId)
+        local parts, painted = {}, {}
+        for i, role in ipairs(roles) do parts[i] = { name = "cp1_" .. role .. "_" .. i } end
+        local ctrl = { GetChildren = function() return parts end }
+        local p = setmetatable({ setImageColor = function(_, part, r, g, b)
+          painted[part.name:match("^cp1_(%a+)_")] = string.format("#%02X%02X%02X", math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+        end }, { __index = function() return function() end end })
+        local cache = setmetatable({}, { __mode = "k" })
+        CardFrame.paint(p, cache, ctrl, card, charId)
+        local first = cache[ctrl]
+        CardFrame.paint(p, cache, ctrl, card, charId)
+        assert(cache[ctrl] == first, "unchanged card must hit the dirty cache")
+        assert(#parts == #roles, "painter must not create widgets")
+        assert(painted.costCore == nil, "cost core belongs to EnergyCore")
+        return painted
+      end
+      local geo = paint({ class = "ironclad", rarity = "rare", type = "attack" }, "geo_traveler")
+      assert(geo.outer == "#241A10" and geo.body == "#3F3020" and geo.bevel == "#634D34" and geo.shade == "#221B14")
+      assert(geo.banner == "#F7C948" and geo.frame == "#F7C948" and geo.bannerHighlight == "#FFF3B8" and geo.bannerFold == "#9C6B0E")
+      local hydro = paint({ class = "ironclad", element = "hydro", rarity = "uncommon", type = "skill" }, "geo_traveler")
+      assert(hydro.body == "#172B4D" and hydro.frame == "#4CC9F0" and hydro.frameShadow == "#1B75A6")
+      local cryo = paint({ class = "ironclad", element = "cryo", rarity = "common", type = "power" }, "geo_traveler")
+      assert(cryo.body == "#334550" and cryo.banner == "#C8CFD8" and cryo.frameShadow ~= "#7A8491", "power rim keeps backdrop glow ring")
+      local colorless = paint({ class = "colorless", element = "pyro", rarity = "special", type = "skill" }, "geo_traveler")
+      assert(colorless.body == "#47433B" and colorless.banner == "#9AA2AD", "colorless body + special->basic trim")
+      assert(paint({ class = "status", rarity = "common" }, "geo_traveler").body == "#282D33")
+      local curse = paint({ class = "curse", rarity = "curse" }, "geo_traveler")
+      assert(curse.body == "#1E1421" and curse.banner == "#6E6478")
+      local fallback = paint({ class = "mystery", rarity = "mythic" }, "geo_traveler")
+      assert(fallback.body == "#3F3020" and fallback.banner == "#C8CFD8", "unknown class/rarity falls back safely")
+      if ${expectIneffa ? 'true' : 'false'} then
+        assert(paint({ class = "defect", rarity = "basic" }, "ineffa").body == "#312045", "Ineffa cards adopt the electro body")
+      end
+    `;
+    const status = lauxlib.luaL_dostring(L, to_luastring(code));
+    assert.equal(status, lua.LUA_OK, status === lua.LUA_OK ? '' : to_jsstring(lua.lua_tostring(L, -1)));
+  };
+  verifyLua(resolve(ROOT, 'build/reborn/lua').replaceAll('\\', '/'), false);
+  verifyLua(resolve(ROOT, 'build/reborn/ineffa/lua').replaceAll('\\', '/'), true);
 });
 
 test('native impact candidate rebuild strips the entire probe from the default bundle', t => {

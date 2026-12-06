@@ -853,21 +853,37 @@ function compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext
   // Compact runtime theme tokens (strip prose notes & unreferenced debug blobs).
   const official = cleanedTheme.officialAssets;
   const reference = official.stsCardReference;
-  const cardRarity = { ...reference.rarity };
-  for (const kind of ['uncommon', 'rare']) {
-    const [frame, frameShadow, frameSeam, frameHighlight] = cleanedTheme.cardSkin.rarities[kind];
-    cardRarity[kind] = { frame, frameShadow, frameSeam, frameHighlight, plaque: frameHighlight,
-      banner: official.battleBannerByRarity[kind], bannerFold: frameShadow, bannerHighlight: frameHighlight };
+  // Card frame palette SSOT: matte element/class bodies + metal rarity trims, keyed by cp1 role names.
+  const cardFramesRaw = readJson('data/presentation/card-frames.json');
+  const hexPattern = /^#[0-9A-F]{6}$/;
+  const frameBodies = {};
+  for (const [key, b] of Object.entries(cardFramesRaw.bodies)) {
+    for (const role of ['outer', 'body', 'bevel', 'shade']) {
+      if (!hexPattern.test(b[role] ?? '')) throw new Error(`card-frames.json bodies.${key}.${role} must be #RRGGBB`);
+    }
+    frameBodies[key] = { outer: b.outer, body: b.body, bevel: b.bevel, shade: b.shade, artWell: b.artWell ?? b.shade };
   }
-  const frameClasses = { ironclad: { ...reference.character, artWells: official.battleArtWells, cost: { ...reference.cost, face: cleanedTheme.color.geo } } };
-  for (const [key, profile] of Object.entries(reference.classProfiles)) {
-    frameClasses[key === 'ineffa' ? 'defect' : key] = { ...profile.body, artWells: profile.artWells ?? official.battleArtWells, cost: profile.cost };
+  const frameRarities = {};
+  for (const [key, r] of Object.entries(cardFramesRaw.rarities)) {
+    for (const tone of ['main', 'highlight', 'fold']) {
+      if (!hexPattern.test(r[tone] ?? '')) throw new Error(`card-frames.json rarities.${key}.${tone} must be #RRGGBB`);
+    }
+    frameRarities[key] = { frame: r.main, banner: r.main, frameHighlight: r.highlight, bannerHighlight: r.highlight,
+      plaque: r.highlight, frameShadow: r.fold, bannerFold: r.fold };
   }
-  for (const kind of ['status', 'curse']) {
-    const material = official.battleCardBodyMaterials[kind];
-    frameClasses[kind] = { outer: material.outerBevel, body: material.innerWell, shade: material.paperBevel, bevel: material.leftCatchlight,
-      artWells: { skill: material.artWell }, cost: reference.classProfiles[kind].cost };
+  for (const [alias, target] of Object.entries(cardFramesRaw.rarityAliases ?? {})) {
+    if (!frameRarities[target]) throw new Error(`card-frames.json rarity alias '${alias}' -> unknown '${target}'`);
+    frameRarities[alias] = frameRarities[target];
   }
+  const classBodies = { ...(cardFramesRaw.classBodies ?? {}) };
+  if (!ineffaCharacter) {
+    delete classBodies.defect;
+    delete classBodies.blue;
+  }
+  for (const key of [...Object.values(classBodies), cardFramesRaw.fallbackBody]) {
+    if (!frameBodies[key]) throw new Error(`card-frames.json references unknown body '${key}'`);
+  }
+  if (!frameRarities[cardFramesRaw.fallbackRarity]) throw new Error('card-frames.json fallbackRarity is unknown');
   const energyCoresRaw = readJson('data/presentation/energy-cores.json');
   for (const elKey of energyCoresRaw.order ?? Object.keys(energyCoresRaw.elements ?? {})) {
     const spec = energyCoresRaw.elements?.[elKey];
@@ -895,9 +911,13 @@ function compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext
     order: energyCoresRaw.order,
     elements: energyCoresRaw.elements,
   };
+  for (const elKey of energyCoresRaw.order ?? []) {
+    if (!frameBodies[elKey]) throw new Error(`card-frames.json is missing a body for element '${elKey}'`);
+  }
 
   const compactTheme = {
-    cardFrame: { classes: frameClasses, rarities: cardRarity, backdrops: reference.cardBackdrops },
+    cardFrame: { bodies: frameBodies, rarities: frameRarities, classBodies, fallbackBody: cardFramesRaw.fallbackBody,
+      fallbackRarity: cardFramesRaw.fallbackRarity, backdrops: reference.cardBackdrops },
     energyCores,
     canvas: cleanedTheme.canvas,
     color: cleanedTheme.color,

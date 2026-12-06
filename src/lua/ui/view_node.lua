@@ -9,6 +9,7 @@
 
 local Session = require("app.session")
 local EnergyCore = require("ui.energy_core")
+local CardFrame = require("ui.card_frame")
 local THEME = require("content.data_rules").theme
 local ICONS = THEME.icon
 
@@ -58,44 +59,7 @@ function ViewNode.new(stageRoot, projector, resourceMgr, dispatchFn)
 end
 
 function ViewNode:_paintCardFrame(ctrl, card)
-    local palette = THEME.cardFrame or {}
-    local classes, rarities = palette.classes or {}, palette.rarities or {}
-    local backdrops = palette.backdrops or {}
-    local kind = card.type == "attack" and "attack" or card.type == "power" and "power" or "skill"
-    local class = classes[card.class] or classes.ironclad
-    local rarity = rarities[card.rarity] or rarities.common
-    local backdrop = (card.backdrop and backdrops[card.backdrop])
-        or backdrops[kind == "attack" and "attack" or kind == "power" and "power_buff" or "block"]
-    local hasCost = card.hasCost ~= false
-    local element = EnergyCore.resolveCardElement(card, self._activeCharId)
-    local previous = self._framePaint[ctrl]
-    if previous and previous.class == class and previous.rarity == rarity and previous.kind == kind
-        and previous.backdrop == backdrop and previous.hasCost == hasCost
-        and previous.element == element then return end
-    local tones = {
-        portrait = (backdrop and backdrop.well) or (class and class.artWells and class.artWells[kind]),
-        portraitGlow = backdrop and backdrop.glow,
-    }
-    if kind == "power" and backdrop and backdrop.rim then
-        tones.frameShadow = backdrop.rim
-    end
-    local glowAlpha = (backdrop and backdrop.glowAlpha) or (kind == "power" and 0.36 or 0.40)
-    for _, part in ipairs(ctrl:GetChildren()) do
-        local role = part.name:match("^cp1_(%a+)_")
-        if role and role:sub(1, 4) ~= "cost" then
-            local hex = tones[role] or (class and class[role]) or (rarity and rarity[role])
-            if hex then
-                local alpha = role == "portraitGlow" and glowAlpha or 1
-                self.projector:setImageColor(part, tonumber(hex:sub(2, 3), 16) / 255,
-                    tonumber(hex:sub(4, 5), 16) / 255, tonumber(hex:sub(6, 7), 16) / 255, alpha)
-            end
-        end
-    end
-    EnergyCore.applyCardCost(self.projector, ctrl, element, hasCost)
-    self._framePaint[ctrl] = {
-        class = class, rarity = rarity, kind = kind, backdrop = backdrop,
-        hasCost = hasCost, element = element,
-    }
+    CardFrame.paint(self.projector, self._framePaint, ctrl, card, self._activeCharId)
 end
 
 function ViewNode:_syncCardAccessory(cardCtrl, slotId, templateId, wanted, scope, pageId, group)
