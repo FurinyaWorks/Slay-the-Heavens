@@ -15,6 +15,11 @@
 | 编译、打包与 DAG | `npm run build:data` / `npm run build:ui`（单通道 `scripts/compile.mjs`）、`npm run build:bundle` / `npm run build:bundle:dual`、`npm run check:dag` / `npm run check:dag:dual`。 |
 | 回归与 Host 门禁 | `npm run test:build`、`npm run test:domain`、`npm run test:replays`、`npm run test:host`、`npm run test:related`，或全量 `npm test`（约 3.2 分钟）。 |
 
+## 交付给 Owner
+
+- 先用几句话写清结果、待确认事项和直达入口。涉及视觉时，只附判断所需的少量压缩图，确保手机上可直接打开，关键细节清晰。原图、源文件和完整录像按需提供，默认分项交付，ZIP 仅在明确要求时提供。
+- 命令、日志、哈希、源文件和完整验收证据留在技术记录，供 Agent 和独立审查复核。构建与验证由 Agent 代办。Owner 看图、阅读结果即可，只有本人必须完成的平台确认单独列出。
+
 ## 合入与发布
 
 - 在隔离环境按影响验证，记录 PR HEAD、实际 BASE、合并树、命令及结果，由独立只读会话审查实际候选。等价验证复用一次，身份或影响变化时补验受影响部分。
