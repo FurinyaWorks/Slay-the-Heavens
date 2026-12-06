@@ -17,7 +17,7 @@ local sin, pi, min, max = math.sin, math.pi, math.min, math.max
 local function clamp(t) return max(0, min(1, t)) end
 
 function Motion.new(rm, p)
-    return setmetatable({ rm = rm, p = p, actors = {}, hits = {}, waiting = {}, poses = {} }, Motion)
+    return setmetatable({ rm = rm, p = p, actors = {}, hits = {}, waiting = {}, poses = {}, intents = {} }, Motion)
 end
 
 -- Two staggered bands recycle the same diagonal rain streaks. One group move per depth
@@ -463,11 +463,202 @@ function Motion:tick(dt)
             self.poses[uid] = nil
         end
     end
+    self:tickIntents(dt)
+end
+
+local function applyIntentRest(p, entry)
+    if entry.halo then
+        p:setPos(entry.halo, entry.haloX, entry.haloY)
+        p:setScale(entry.halo, 1, 1)
+        if entry.haloColor then p:setImageColor(entry.halo, entry.haloColor) end
+    end
+    if entry.mark and entry.hasMark then
+        p:setPos(entry.mark, entry.markX, entry.markY)
+        p:setScale(entry.mark, 1, 1)
+        if entry.markColor then p:setImageColor(entry.mark, entry.markColor) end
+    end
+    if entry.front then
+        p:setPos(entry.front, entry.frontX, entry.frontY)
+        p:setScale(entry.front, 1, 1)
+        if entry.frontColor then p:setImageColor(entry.front, entry.frontColor) end
+    end
+    if entry.value then
+        if entry.hasValue then
+            p:setPos(entry.value, entry.valX, entry.valY)
+            if entry.valColor then p:setFontColor(entry.value, entry.valColor) end
+        end
+        local vs = entry.valScale or 1
+        p:setScale(entry.value, vs, vs)
+    end
+end
+
+function Motion:sampleIntent(entry)
+    local p = self.p
+    if entry.mode == "pulse" then
+        local u = clamp(entry.time / max(0.001, entry.duration))
+        local wave = sin(pi * u)
+        local valScale = (entry.valScale or 1) * (1 + 0.15 * wave)
+        local iconScale = entry.tierChanged and (1 + 0.10 * wave) or 1
+        if entry.halo then
+            p:setPos(entry.halo, entry.haloX, entry.haloY)
+            p:setScale(entry.halo, 1, 1)
+            if entry.haloColor then p:setImageColor(entry.halo, entry.haloColor) end
+        end
+        if entry.front then
+            if entry.mark and entry.hasMark then
+                p:setPos(entry.mark, entry.markX, entry.markY)
+                p:setScale(entry.mark, 1, 1)
+                if entry.markColor then p:setImageColor(entry.mark, entry.markColor) end
+            end
+            p:setPos(entry.front, entry.frontX, entry.frontY)
+            p:setScale(entry.front, iconScale, iconScale)
+            if entry.frontColor then p:setImageColor(entry.front, entry.frontColor) end
+        elseif entry.mark and entry.hasMark then
+            p:setPos(entry.mark, entry.markX, entry.markY)
+            p:setScale(entry.mark, iconScale, iconScale)
+            if entry.markColor then p:setImageColor(entry.mark, entry.markColor) end
+        end
+        if entry.value then
+            if entry.hasValue then
+                p:setPos(entry.value, entry.valX, entry.valY)
+                if entry.valColor then p:setFontColor(entry.value, entry.valColor) end
+            end
+            p:setScale(entry.value, valScale, valScale)
+        end
+    else
+        local u = clamp(entry.time / max(0.001, entry.duration))
+        local alpha = 1 - (1 - u) * (1 - u)
+        local dy = 6 * (1 - alpha)
+        if entry.halo then
+            p:setPos(entry.halo, entry.haloX, entry.haloY + dy)
+            p:setScale(entry.halo, 1, 1)
+            if entry.haloColor then
+                p:setImageColor(entry.halo, entry.haloColor.r, entry.haloColor.g, entry.haloColor.b,
+                    (entry.haloColor.a or 1) * alpha)
+            end
+        end
+        if entry.mark and entry.hasMark then
+            p:setPos(entry.mark, entry.markX, entry.markY + dy)
+            p:setScale(entry.mark, 1, 1)
+            if entry.markColor then
+                p:setImageColor(entry.mark, entry.markColor.r, entry.markColor.g, entry.markColor.b,
+                    (entry.markColor.a or 1) * alpha)
+            end
+        end
+        if entry.front then
+            p:setPos(entry.front, entry.frontX, entry.frontY + dy)
+            p:setScale(entry.front, 1, 1)
+            if entry.frontColor then
+                p:setImageColor(entry.front, entry.frontColor.r, entry.frontColor.g, entry.frontColor.b,
+                    (entry.frontColor.a or 1) * alpha)
+            end
+        end
+        if entry.value then
+            if entry.hasValue then
+                p:setPos(entry.value, entry.valX, entry.valY + dy)
+                if entry.valColor then
+                    p:setFontColor(entry.value, entry.valColor.r, entry.valColor.g, entry.valColor.b,
+                        (entry.valColor.a or 1) * alpha)
+                end
+            end
+            local vs = entry.valScale or 1
+            p:setScale(entry.value, vs, vs)
+        end
+    end
+end
+
+function Motion:playIntent(uid, mode, spec)
+    if not uid or not spec or not spec.halo then return end
+    local entry = {
+        mode = mode == "pulse" and "pulse" or "enter",
+        time = 0,
+        duration = mode == "pulse" and 0.20 or 0.26,
+        slot = spec.slot,
+        halo = spec.halo,
+        mark = spec.mark,
+        front = spec.front,
+        value = spec.value,
+        haloX = spec.haloX or 0,
+        haloY = spec.haloY or 114,
+        haloColor = spec.haloColor,
+        markX = spec.markX or 0,
+        markY = spec.markY or 114,
+        markColor = spec.markColor,
+        hasMark = spec.hasMark ~= false,
+        frontX = spec.frontX or -5,
+        frontY = spec.frontY or 112,
+        frontColor = spec.frontColor,
+        valX = spec.valX or 26,
+        valY = spec.valY or 97,
+        valColor = spec.valColor,
+        valScale = spec.valScale or 1,
+        hasValue = spec.hasValue == true,
+        tierChanged = spec.tierChanged == true,
+    }
+    self.intents[uid] = entry
+    self:sampleIntent(entry)
+end
+
+function Motion:syncIntentTarget(uid, spec)
+    local entry = self.intents[uid]
+    if not entry then return false end
+    entry.slot = spec.slot
+    entry.halo = spec.halo
+    entry.mark = spec.mark
+    entry.front = spec.front
+    entry.value = spec.value
+    entry.haloX = spec.haloX or entry.haloX
+    entry.haloY = spec.haloY or entry.haloY
+    entry.haloColor = spec.haloColor
+    entry.markX = spec.markX or entry.markX
+    entry.markY = spec.markY or entry.markY
+    entry.markColor = spec.markColor
+    entry.hasMark = spec.hasMark ~= false
+    entry.frontX = spec.frontX or entry.frontX
+    entry.frontY = spec.frontY or entry.frontY
+    entry.frontColor = spec.frontColor
+    entry.valX = spec.valX or entry.valX
+    entry.valY = spec.valY or entry.valY
+    entry.valColor = spec.valColor
+    entry.valScale = spec.valScale or 1
+    entry.hasValue = spec.hasValue == true
+    self:sampleIntent(entry)
+    return true
+end
+
+function Motion:clearIntent(uid, restore)
+    local entry = self.intents[uid]
+    if not entry then return end
+    if restore then applyIntentRest(self.p, entry) end
+    self.intents[uid] = nil
+end
+
+function Motion:tickIntents(dt)
+    local p = self.p
+    for uid, entry in pairs(self.intents) do
+        local slotAlive = entry.slot and self.rm:get("MonsterSlot_" .. tostring(uid)) == entry.slot
+        if not slotAlive then
+            self.intents[uid] = nil
+        else
+            entry.time = min(entry.duration, entry.time + dt)
+            if entry.time >= entry.duration then
+                applyIntentRest(p, entry)
+                self.intents[uid] = nil
+            else
+                self:sampleIntent(entry)
+            end
+        end
+    end
 end
 
 function Motion:cancel()
     if self.finishHeroHealth then self.finishHeroHealth() end
     self:setRain(nil, false)
+    for uid, entry in pairs(self.intents) do
+        if entry.slot and self.rm:get("MonsterSlot_" .. tostring(uid)) == entry.slot then
+            applyIntentRest(self.p, entry)
+        end
+    end
     for uid, pose in pairs(self.poses) do
         if pose.kind == "death" then
             self:retireActor(uid, pose)
@@ -482,7 +673,7 @@ function Motion:cancel()
     end
     -- Also covers numbers already handed to ResourceMgr after a saturated burst.
     if self.rm:owned("vfx") > 0 then self.rm:retireGroup("vfx") end
-    self.hits, self.waiting, self.poses = {}, {}, {}
+    self.hits, self.waiting, self.poses, self.intents = {}, {}, {}, {}
 end
 
 return Motion

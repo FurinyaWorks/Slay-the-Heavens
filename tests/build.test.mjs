@@ -116,6 +116,7 @@ test('dual bundle build (ineffa-character=true): enables Ineffa cards/relics/pot
 for (const [description, fixture] of [
   ['every shipped enemy move emits only its resolved attack receipts', 'enemy-attack-cues.lua'],
   ['player attacks and orb discharges retain the resolved card, slot and target', 'player_attack_receipts.lua'],
+  ['enemy intent UI covers all 60 enemies, 184 moves, 6-tier live re-tiering, <=5 widget budget & idle-300', 'enemy_intent_ui.lua'],
 ]) {
   test(description, () => {
     const path = join(ROOT, 'build/reborn/ineffa/lua/?.lua') + ';' + join(ROOT, 'src/lua/?.lua');

@@ -181,6 +181,114 @@
         "observedMotif": "a pointed irregular white-blue sweep with a broken edge and flecks",
         "use": "descending heavy blade impact",
         "deviceVisual": "unverified"
+      },
+      "intentHalo": {
+        "id": 106055,
+        "observedMotif": "edge-free soft Gaussian radial falloff glow disc",
+        "use": "enemy intent figure-ground dark halo backing",
+        "deviceVisual": "unverified"
+      },
+      "intentAttackT1": {
+        "id": 102012,
+        "observedMotif": "short single dagger silhouette",
+        "use": "enemy attack intent tier 1 (0-4 total damage)",
+        "deviceVisual": "unverified"
+      },
+      "intentAttackT2": {
+        "id": 102051,
+        "observedMotif": "curved saber with crescent slash arc",
+        "use": "enemy attack intent tier 2 (5-9 total damage)",
+        "deviceVisual": "unverified"
+      },
+      "intentAttackT3": {
+        "id": 110029,
+        "observedMotif": "sweeping crescent cleave burst",
+        "use": "enemy attack intent tier 3 (10-14 total damage)",
+        "deviceVisual": "unverified"
+      },
+      "intentAttackT4": {
+        "id": 102035,
+        "observedMotif": "heavy crossed broadswords",
+        "use": "enemy attack intent tier 4 (15-19 total damage)",
+        "deviceVisual": "unverified"
+      },
+      "intentAttackT5": {
+        "id": 110031,
+        "observedMotif": "heavy downward impact smash burst",
+        "use": "enemy attack intent tier 5 (20-29 total damage)",
+        "deviceVisual": "unverified"
+      },
+      "intentAttackT6": {
+        "id": 103133,
+        "observedMotif": "flaming crimson sword encircled by swirling fire aura",
+        "use": "enemy attack intent tier 6 (30+ lethal total damage)",
+        "deviceVisual": "unverified"
+      },
+      "intentDefend": {
+        "id": 102036,
+        "observedMotif": "solid bevelled heater shield",
+        "use": "enemy defend intent and back-layer defend compound",
+        "deviceVisual": "unverified"
+      },
+      "intentBuff": {
+        "id": 110010,
+        "observedMotif": "golden upward surge with spiral aura",
+        "use": "enemy buff intent and back-layer buff compound",
+        "deviceVisual": "unverified"
+      },
+      "intentDebuff": {
+        "id": 102045,
+        "observedMotif": "dual-crescent swirl",
+        "use": "enemy normal debuff intent and back-layer debuff compound",
+        "deviceVisual": "unverified"
+      },
+      "intentStrongDebuff": {
+        "id": 102034,
+        "observedMotif": "bold horned demon skull",
+        "use": "enemy strong debuff intent",
+        "deviceVisual": "unverified"
+      },
+      "intentDefendBuff": {
+        "id": 110021,
+        "observedMotif": "golden heater shield enclosed by glowing aura barrier",
+        "use": "enemy fused defend+buff intent (4-widget single sprite)",
+        "deviceVisual": "unverified"
+      },
+      "intentUnknown": {
+        "id": 109029,
+        "observedMotif": "ornate serif question mark with diamond dot",
+        "use": "enemy unknown intent",
+        "deviceVisual": "unverified"
+      },
+      "intentStunned": {
+        "id": 110036,
+        "observedMotif": "orbiting dizzy stars and ring sphere",
+        "use": "enemy stunned intent",
+        "deviceVisual": "unverified"
+      },
+      "intentEscape": {
+        "id": 110033,
+        "observedMotif": "sprinting figure with horizontal speed streaks",
+        "use": "enemy escape intent",
+        "deviceVisual": "unverified"
+      },
+      "intentSplit": {
+        "id": 100151,
+        "observedMotif": "4-way outward split burst",
+        "use": "enemy split intent",
+        "deviceVisual": "unverified"
+      },
+      "intentCharge": {
+        "id": 105239,
+        "observedMotif": "radiant 4-point arcane energy star",
+        "use": "enemy charge intent",
+        "deviceVisual": "unverified"
+      },
+      "intentHeal": {
+        "id": 103134,
+        "observedMotif": "glowing emerald heart with swirl",
+        "use": "enemy heal intent (mystic.heal)",
+        "deviceVisual": "unverified"
       }
     }
   }

@@ -1641,8 +1641,10 @@ do
     local enemy = controller.viewBattle.input.vm.enemies[1]
     local monster = assert(resources:get("MonsterSlot_" .. enemy.uid))
     check("runic_dome_hides_only_projected_intent", enemy.intent == nil and state.battle:view().enemies[1].intent ~= nil
-        and not monster:GetChild("intentIcon").visible and not monster:GetChild("intentValue").visible
-        and monster:GetChild("intentValue").text == "")
+        and not monster:GetChild("intentHalo").visible and not monster:GetChild("intentMark").visible
+        and not monster:GetChild("intentValue").visible and not monster:GetChild("intentHit").visible
+        and not monster:GetChild("intentHit").raycastTarget and monster:GetChild("intentValue").text == ""
+        and resources:get("MonsterIntentSec_" .. tostring(enemy.uid)) == nil)
     click("MonsterSlot_" .. enemy.uid, "hit")
     check("runic_dome_blocks_intent_tooltip", resources:get("BattleDetail") == nil)
     check("exceptional_room_fixture_cleanup", Entry.destroy() and resources:totalOwned() == 0 and host.live == host.S)

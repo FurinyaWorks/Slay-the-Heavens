@@ -22,9 +22,55 @@ for _, status in ipairs(DataRules.statuses or {}) do STATUS_BY_ID[status.id] = s
 
 local INTENT_NAMES = {
     attack = "攻击", defend = "防御", buff = "强化", debuff = "削弱",
+    strong_debuff = "强力削弱", defend_buff = "防御 · 强化",
     sleep = "沉睡", stunned = "眩晕", split = "分裂", escape = "逃离",
-    heal = "治疗", unknown = "未知行动",
+    charge = "蓄力", heal = "治疗", unknown = "未知行动",
 }
+local INTENT_FALLBACK_DESC = {
+    sleep = "本回合正在沉睡，不会采取行动",
+    stunned = "本回合被眩晕，无法采取行动",
+    split = "即将分裂为两个较小的个体",
+    escape = "即将逃离战斗",
+    charge = "正在蓄力，准备发动强力攻击",
+    unknown = "行动意图尚未明朗",
+}
+local SPECIAL_INTENT_KINDS = {
+    sleep = true, stunned = true, split = true, escape = true, charge = true, unknown = true,
+}
+local STRONG_DEBUFF_STATUSES = {
+    hex = true, confusion = true, constricted = true, entangled = true,
+}
+local STRONG_DEBUFF_OPS = {
+    enemyStasis = "窃取牌堆中的一张牌直至被击败",
+    writhingParasite = "向牌组永久加入寄生诅咒",
+}
+local DEBUFF_CARD_OPS = {
+    makeTempCardInDiscard = "向弃牌堆加入状态牌",
+    enemyDazedDraw = "向抽牌堆加入晕眩",
+    awakenedVoid = "向抽牌堆加入虚空",
+    enemyBurnBoth = "向抽牌堆与弃牌堆各加入灼伤",
+}
+local BUFF_UTILITY_OPS = {
+    enemyStrengthAll = "全体敌人获得力量",
+    enemyEncourage = "全体强化并获得格挡",
+    enemyCleanse = "清除负面效果并强化自身",
+    enemyCleanseDebuffs = "清除负面效果并强化自身",
+    enemyBronzeSpawn = "即将召唤增援加入战斗",
+    enemyTorchSpawn = "即将召唤增援加入战斗",
+    enemyTorchRevive = "即将召唤增援加入战斗",
+    enemyRally = "即将召唤增援加入战斗",
+    timeEater = "清除自身负面效果并回复生命",
+}
+
+local function resolveAttackTier(totalDamage)
+    local total = totalDamage or 0
+    if total <= 4 then return 1 end
+    if total <= 9 then return 2 end
+    if total <= 14 then return 3 end
+    if total <= 19 then return 4 end
+    if total <= 29 then return 5 end
+    return 6
+end
 
 -- @FEATURE_START:ineffaCharacter
 local DEFECT_CARD_ART_ALIAS = {
@@ -154,38 +200,157 @@ end
 local function buildIntent(preview, move)
     local kind = preview.kind or "unknown"
     local damage, hits = preview.damage, preview.hits or 1
-    local primary = damage ~= nil and "attack" or kind
-    local secondary, effects = nil, {}
-    local damageText = damage ~= nil and (hits > 1 and damage .. "×" .. hits or tostring(damage))
-    if damageText then effects[#effects + 1] = "预计伤害 " .. damageText end
+    local baseDamage = preview.baseDamage
+    local totalDamage = damage ~= nil and (damage * hits) or 0
+    local attackTier = damage ~= nil and resolveAttackTier(totalDamage) or 0
+    local damageText = damage ~= nil and (hits > 1 and (tostring(damage) .. "×" .. tostring(hits)) or tostring(damage)) or ""
+    local hasBlock, hasBuff, hasDebuff, hasHeal = false, false, false, false
+    local hasVampire, hasSelfDestruct, strongDebuff = false, false, false
+    local distinctDebuffs, distinctDebuffCount, statusCardCount = {}, 0, 0
+    local otherEffects, seenEffects = {}, {}
+    local function addEffect(line)
+        if line and line ~= "" and not seenEffects[line] then
+            seenEffects[line] = true
+            otherEffects[#otherEffects + 1] = line
+        end
+    end
+
     for _, effect in ipairs(move and move.effects or {}) do
         local op = effect.op
         if op == "block" then
-            secondary = secondary or "defend"
-            effects[#effects + 1] = "获得格挡"
-        elseif op == "gainStatus" or op == "applyStatus" then
-            secondary = secondary or (op == "gainStatus" and "buff" or "debuff")
+            hasBlock = true
+            addEffect("获得格挡")
+        elseif op == "enemyVampireDamage" then
+            hasVampire = true
+            hasBuff = true
+        elseif op == "enemyHealAll" then
+            hasHeal = true
+            addEffect("为所有敌人回复生命")
+        elseif op == "gainStatus" then
+            hasBuff = true
             local statusId = effect.status or effect.statusId
             local status = statusId and STATUS_BY_ID[statusId]
-            local who = op == "gainStatus" and "获得" or "施加"
-            effects[#effects + 1] = who .. (status and status.name or "状态")
-        elseif op == "makeTempCardInDiscard" then
-            secondary = secondary or "debuff"
-            effects[#effects + 1] = "向弃牌堆加入状态牌"
+            addEffect("获得" .. (status and status.name or "增益状态"))
+        elseif op == "applyStatus" then
+            hasDebuff = true
+            local statusId = effect.status or effect.statusId
+            local status = statusId and STATUS_BY_ID[statusId]
+            local val = effect.value or 0
+            if statusId and not distinctDebuffs[statusId] then
+                distinctDebuffs[statusId] = true
+                distinctDebuffCount = distinctDebuffCount + 1
+            end
+            if STRONG_DEBUFF_STATUSES[statusId] or ((statusId == "strength" or statusId == "dexterity") and val < 0) then
+                strongDebuff = true
+            end
+            addEffect("施加" .. (status and status.name or "负面状态"))
+        elseif STRONG_DEBUFF_OPS[op] then
+            hasDebuff = true
+            strongDebuff = true
+            addEffect(STRONG_DEBUFF_OPS[op])
+        elseif DEBUFF_CARD_OPS[op] then
+            hasDebuff = true
+            statusCardCount = statusCardCount + (effect.value or effect.count or 1)
+            addEffect(DEBUFF_CARD_OPS[op])
+        elseif op == "reptomancerSummon" then
+            addEffect("即将召唤匕首加入战斗")
+        elseif op == "daggerExpenditure" then
+            hasSelfDestruct = true
+        elseif BUFF_UTILITY_OPS[op] then
+            hasBuff = true
+            addEffect(BUFF_UTILITY_OPS[op])
         end
     end
-    local name = INTENT_NAMES[primary] or INTENT_NAMES.unknown
-    if secondary and secondary ~= primary and damageText then name = name .. " · " .. INTENT_NAMES[secondary] end
+    if distinctDebuffCount >= 2 or statusCardCount >= 3 then
+        strongDebuff = true
+    end
+
+    local primary, secondary
+    if damage ~= nil then
+        primary = "attack"
+        if hasBlock then
+            secondary = "defend"
+        elseif hasDebuff then
+            secondary = "debuff"
+        elseif hasBuff then
+            secondary = "buff"
+        end
+    elseif SPECIAL_INTENT_KINDS[kind] then
+        primary, secondary = kind, nil
+    elseif hasHeal and not hasBlock and not hasDebuff then
+        primary, secondary = "heal", nil
+    elseif hasBlock and hasBuff then
+        primary, secondary = "defend_buff", nil
+    elseif hasBlock and hasDebuff then
+        primary, secondary = "defend", "debuff"
+    elseif hasDebuff and hasBuff then
+        primary, secondary = "debuff", "buff"
+    else
+        primary, secondary = kind, nil
+        if primary == "debuff" and strongDebuff then
+            primary = "strong_debuff"
+        end
+    end
+
+    local effects = {}
+    if damage ~= nil then
+        local dmgLine
+        if hits > 1 then
+            dmgLine = "预计造成 " .. damageText .. " 点伤害（共 " .. tostring(totalDamage) .. " 点）"
+        else
+            dmgLine = "预计造成 " .. damageText .. " 点伤害"
+        end
+        if hasVampire then
+            dmgLine = dmgLine .. "，并回复等量生命"
+        end
+        effects[#effects + 1] = dmgLine
+    end
+    for i = 1, #otherEffects do
+        effects[#effects + 1] = otherEffects[i]
+    end
+    if hasSelfDestruct then
+        effects[#effects + 1] = "攻击后自毁"
+    end
+
+    local displayText = ""
+    local label = ""
+    if damage ~= nil then
+        label = damageText
+        if hits > 1 then
+            displayText = tostring(damage) .. "<color=#FFD98A>×" .. tostring(hits) .. "</color>"
+        else
+            displayText = tostring(damage)
+        end
+    elseif primary == "sleep" then
+        label = "Zzz"
+        displayText = "Zzz"
+    end
+
+    local title = INTENT_NAMES[primary] or INTENT_NAMES.unknown
+    if secondary and secondary ~= primary then
+        title = title .. " · " .. (INTENT_NAMES[secondary] or INTENT_NAMES.unknown)
+    end
+    local fallbackDesc = INTENT_FALLBACK_DESC[primary] or title
+
     return {
         kind = primary,
+        primary = primary,
+        secondary = secondary,
+        strongDebuff = strongDebuff,
+        attackTier = attackTier,
         damage = damage or 0,
+        baseDamage = baseDamage,
         hits = hits,
-        secondary = damageText and secondary ~= primary and secondary or nil,
-        label = damageText or name,
-        title = name,
-        description = #effects > 0 and table.concat(effects, "\n") or name,
+        totalDamage = totalDamage,
+        damageText = damageText,
+        displayText = displayText,
+        label = label,
+        title = title,
+        description = #effects > 0 and table.concat(effects, "\n") or fallbackDesc,
     }
 end
+
+VmBattle.buildIntent = buildIntent
 
 local function cardTypeLabel(cardType)
     if cardType == "attack" then return "攻击" end
@@ -447,6 +612,7 @@ function VmBattle.build(session, afterEvent)
             block = e.block or 0,
             alive = alive,
             intent = not hideEnemyIntents and buildIntent(intent, EnemyAI.currentIntent(battle.enemies and battle.enemies[i])) or nil,
+            intentBaseY = (DataArt and DataArt.monsterIntentY and DataArt.monsterIntentY[defId]) or (defId == "collector" and 144 or 114),
             artKey = artKey,
             artPrimitives = artPrimitives,
             departure = def and def.departure or "fall",
