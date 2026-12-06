@@ -59,13 +59,13 @@ function Motion:pose(uid, kind, duration, contactTime)
     self.poses[uid] = { actor = actor, kind = kind, time = 0, duration = duration, contact = contactTime }
 end
 
-function Motion:add(cue, layer, audio, readouts, contactOnly)
+function Motion:add(cue, layer, audio, readouts, contactOnly, crowded)
     local actor = self.actors[cue.targetId] or (cue.targetId == "hero" and self.actors.player)
     -- Synthetic cues from the legacy Host API sometimes identify only an enemy index.
     if not actor and not cue.sound then actor = self.actors[cue.targetId == "enemy_2" and 2 or 1] end
     if not actor then return end
     local hit = {
-        cue = cue, layer = layer, actor = actor, audio = audio, contactOnly = contactOnly, readouts = readouts, elapsed = -(cue.delay or 0),
+        cue = cue, layer = layer, actor = actor, audio = audio, contactOnly = contactOnly, compactBite = crowded and cue.kind == "bite", readouts = readouts, elapsed = -(cue.delay or 0),
         at = cue.enemyStyle and EnemyFx.contact(cue.enemyStyle) or contact[cue.kind] or Material.contact[cue.kind] or 0, duration = cue.duration or 0.48,
     }
     -- Combat has already resolved the card. Hold the fallen actor upright until
@@ -79,9 +79,10 @@ function Motion:add(cue, layer, audio, readouts, contactOnly)
     if cue.sound and not contactOnly and (cue.kind == "bite" or cue.kind == "sweep" or cue.kind == "wide") then
         for _, earlier in ipairs(self.hits) do
             if not earlier.contactOnly and earlier.cue.kind == cue.kind
-                    and earlier.cue.sourceId == cue.sourceId and not earlier.struck then
+                    and earlier.cue.sourceId == cue.sourceId and not earlier.struck
+                    and (cue.kind ~= "bite" or earlier.cue.targetId == cue.targetId) then
                 hit.contactOnly = true
-                if cue.kind == "wide" and earlier.cue.targetId == cue.targetId then hit.repeatLead = earlier end
+                if earlier.cue.targetId == cue.targetId then hit.repeatLead = earlier end
                 break
             end
         end
@@ -137,7 +138,7 @@ function Motion:sampleHit(hit, dt)
     end
     if not hit.contactOnly and (t >= hit.at or cue.enemyStyle or cue.kind == "bite" or cue.kind == "crescent" or Material.contact[cue.kind]) and not hit.started then
         hit.started = true
-        hit.effect = self:mount(hit, "", (cue.kind == "enemyAttack" and "VfxEnemyAttack") or templates[cue.kind] or (Material.contact[cue.kind] and "VfxCardMaterial") or "VfxImpact", actor.x, actor.y)
+        hit.effect = self:mount(hit, "", (hit.compactBite and "VfxBiteCompact") or (cue.kind == "enemyAttack" and "VfxEnemyAttack") or templates[cue.kind] or (Material.contact[cue.kind] and "VfxCardMaterial") or "VfxImpact", actor.x, actor.y)
         if hit.effect and cue.kind == "enemyAttack" then EnemyFx.bind(hit, p, self.actors[cue.sourceId]) end
         if cue.kind == "number" and hit.effect then p:setText(hit.effect, tostring(cue.amount)) end
     end
@@ -154,14 +155,12 @@ function Motion:sampleHit(hit, dt)
                 p:setText(hit.number, value == 0 and "0" or (isGuard and "+" or "−") .. tostring(value))
                 if isGuard then p:setFontColor(hit.number, 0.70, 0.92, 1, 1) end
             end
+            local repeatsBody = hit.repeatLead and hit.repeatLead.effect
+            if repeatsBody then hit.repeatLead.flareTime = hit.repeatLead.elapsed end
             if cue.breakGuard or hit.breakGuard then
                 hit.left = self:mount(hit, "_breakL", "VfxGuardBreakLeft", actor.x, actor.y)
                 hit.right = self:mount(hit, "_breakR", "VfxGuardBreakRight", actor.x, actor.y)
-            elseif hit.repeatLead and hit.repeatLead.effect then
-                -- The second beam crosses the same target. Re-flash its existing
-                -- full-width paint at this contact while the new receipt rises.
-                hit.repeatLead.flareTime = hit.repeatLead.elapsed
-            elseif hit.contactOnly then
+            elseif hit.contactOnly and not repeatsBody then
                 hit.effect = self:mount(hit, "", "VfxShard", actor.x, actor.y)
                 if hit.effect then
                     p:setSize(hit.effect, 18, 75)
@@ -204,6 +203,9 @@ function Motion:sampleHit(hit, dt)
         if cue.hitCount and cue.hitCount > 1 and t >= hit.at then
             local cycles = math.min(3, cue.hitCount - 1)
             gap = gap + 14 * math.abs(sin(pi * math.min(cycles, (t - hit.at) / .13)))
+        end
+        if hit.flareTime then
+            gap = 6 + 13 * sin(pi * clamp((t - hit.flareTime) / .09))
         end
         p:setPos(p:child(hit.effect, "upper"), 0, gap)
         p:setPos(p:child(hit.effect, "lower"), 0, -gap)

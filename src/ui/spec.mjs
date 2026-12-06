@@ -976,17 +976,17 @@ function buildVfxTemplates(impactAnimationId, theme) {
             { rotation: 17, opacity: depth ? 0.47 : 0.28, raycastTarget: false })
         )), { raycastTarget: false })),
     ], { raycastTarget: false }),
-    box('VfxBite', 0, 0, 141, 128, [-1, 1].map(side =>
+    ...[false, true].map(compact => box(compact ? 'VfxBiteCompact' : 'VfxBite', 0, 0, 141, 128, [-1, 1].map(side =>
       box(side > 0 ? 'upper' : 'lower', 0, side * 42, 140, 41, [
         img('gum', 0, side * 12, 131, 29, 100002, '#D66732', { raycastTarget: false }),
-        ...[-3, -2, -1, 0, 1, 2, 3].map((n, i) => {
+        ...(compact ? [-3, 3] : [-3, -2, -1, 0, 1, 2, 3]).map((n, i) => {
           const end = Math.abs(n) === 3;
-          return img('fang' + i, n * 18.3, -side * (end ? 5 : 0), end ? 21 : 15,
-            end ? 38 : 22, end ? 100003 : 100002, '#FFF0C9',
+          return img('fang' + i, n * 18.3, -side * (end ? 5 : 0), compact ? 30 : (end ? 21 : 15),
+            compact ? 43 : (end ? 38 : 22), end ? 100003 : 100002, '#FFF0C9',
             { rotation: (side > 0 && end ? 180 : 0) + n * side * 4, raycastTarget: false });
         }),
       ], { raycastTarget: false })
-    ), { raycastTarget: false }),
+    ), { raycastTarget: false })),
     box('VfxCrescent', 0, 0, 124, 180,
       slashBladeFaces().map(({ position, size, rotation, colour, image, fill }, i) =>
         img('facet' + (i + 1), ...position, ...size, image, colour, {
