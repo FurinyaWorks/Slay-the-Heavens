@@ -267,7 +267,7 @@ function ViewNode:_projectRoomPage(vm)
 end
 
 -- Paginated, sortable Deck Browser overlay with upgrade preview; ZERO retention on close.
-function ViewNode:_projectDeckOverlay(deck)
+function ViewNode:projectDeck(deck)
     local rm = self.resourceMgr
     local p = self.projector
 
@@ -279,27 +279,22 @@ function ViewNode:_projectDeckOverlay(deck)
         return
     end
 
-    local overlay = rm:get("OverlayDeck")
-    if not overlay then
-        overlay = rm:openOverlay("OverlayDeck", "PageDeck", self.stageRoot)
+    local page = rm:get("PageDeck")
+    local overlay = page or rm:get("OverlayDeck") or rm:openOverlay("OverlayDeck", "PageDeck", self.stageRoot)
+    if not overlay then return end
+    if not self._bound[p:child(overlay, "btnClose/hit")] then
         self._deckCardIds = {}
-        self._deckUpgradePreview = deck.upgradePreview == true
-        if overlay then
-            self:_bindClick(p:child(overlay, "btnClose/hit"), function() self.dispatch("closeDeck", {}) end)
-            self:_bindClick(p:child(overlay, "dismissHit"), function() self.dispatch("closeDeck", {}) end)
-            self:_bindClick(p:child(overlay, "btnPrev/hit"), function() self.dispatch("setDeckPage", { delta = -1 }) end)
-            self:_bindClick(p:child(overlay, "btnNext/hit"), function() self.dispatch("setDeckPage", { delta = 1 }) end)
-            self:_bindClick(p:child(overlay, "sortBar/btnSortObtained/hit"), function() self.dispatch("setDeckSort", { mode = "obtain" }) end)
-            self:_bindClick(p:child(overlay, "sortBar/btnSortType/hit"), function() self.dispatch("setDeckSort", { mode = "type" }) end)
-            self:_bindClick(p:child(overlay, "sortBar/btnSortCost/hit"), function() self.dispatch("setDeckSort", { mode = "cost" }) end)
-            self:_bindClick(p:child(overlay, "sortBar/btnSortRarity/hit"), function() self.dispatch("setDeckSort", { mode = "name" }) end)
-            self:_bindClick(p:child(overlay, "btnUpgradeToggle/hit"), function()
-                self.dispatch("setDeckSort", { upgradePreview = not self._deckUpgradePreview })
-            end)
-        end
-    end
-    if not overlay then
-        return
+        self:_bindClick(p:child(overlay, "btnClose/hit"), function() self.dispatch("closeDeck", {}) end)
+        self:_bindClick(p:child(overlay, "dismissHit"), function() self.dispatch("closeDeck", {}) end)
+        self:_bindClick(p:child(overlay, "btnPrev/hit"), function() self.dispatch("setDeckPage", { delta = -1 }) end)
+        self:_bindClick(p:child(overlay, "btnNext/hit"), function() self.dispatch("setDeckPage", { delta = 1 }) end)
+        self:_bindClick(p:child(overlay, "sortBar/btnSortObtained/hit"), function() self.dispatch("setDeckSort", { mode = "obtain" }) end)
+        self:_bindClick(p:child(overlay, "sortBar/btnSortType/hit"), function() self.dispatch("setDeckSort", { mode = "type" }) end)
+        self:_bindClick(p:child(overlay, "sortBar/btnSortCost/hit"), function() self.dispatch("setDeckSort", { mode = "cost" }) end)
+        self:_bindClick(p:child(overlay, "sortBar/btnSortRarity/hit"), function() self.dispatch("setDeckSort", { mode = "name" }) end)
+        self:_bindClick(p:child(overlay, "btnUpgradeToggle/hit"), function()
+            self.dispatch("setDeckSort", { upgradePreview = not self._deckUpgradePreview })
+        end)
     end
     self._deckUpgradePreview = deck.upgradePreview == true
 
@@ -328,14 +323,17 @@ function ViewNode:_projectDeckOverlay(deck)
         keep[slotId] = true
         local cardSlot = rm:get(slotId)
         if not cardSlot then
-            cardSlot = rm:mount({
+            local err
+            cardSlot, err = rm:mount({
                 id = slotId,
-                scope = "overlay",
+                pageId = page and "PageDeck" or nil,
+                scope = page and "page" or "overlay",
                 group = "OverlayDeck",
                 confirmDestroy = true,
                 templateId = "BattleCardTierC",
                 parent = gridHost,
             })
+            if page then assert(cardSlot, err) end
             self._deckCardIds[slotId] = true
         end
         if cardSlot then
@@ -501,7 +499,7 @@ function ViewNode:render(vm, dirtyMask)
         end
     end
     if bitHas(mask, DIRTY.OVERLAY) or bitHas(mask, DIRTY.DECK) then
-        self:_projectDeckOverlay(vm.deck)
+        self:projectDeck(vm.deck)
     end
     if bitHas(mask, DIRTY.OVERLAY) or bitHas(mask, DIRTY.RELICS) then
         self:_projectRelicsOverlay(vm.relics)

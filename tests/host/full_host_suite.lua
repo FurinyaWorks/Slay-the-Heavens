@@ -302,6 +302,23 @@ metrics.lifecycle.deferredCharSelectUnload = {
     live = deferRow.endingLive,
 }
 
+-- The battle and full-screen deck must never allocate their contents together.
+do
+    local battle, firstCard = session.battle, session.battle.hand[1]
+    local battleLive = host.live
+    host:mark("before_combat_deck")
+    assert(ctrl:dispatch("openDeck", {}))
+    local row = host:mark("combat_deck_open")
+    check("combat_deck_exclusive", rm:activePage() == "PageDeck" and rm:owned("battle") == 0
+        and rm:owned("PageBattle") == 0 and rm:owned("PageMap") == 0 and rm:get("OverlayDeck_card_1") ~= nil,
+        "active=" .. tostring(rm:activePage()) .. " live=" .. tostring(row.endingLive))
+    check("combat_deck_peak", row.peak <= math.max(battleLive, row.endingLive), "peak=" .. tostring(row.peak))
+    assert(ctrl:dispatch("closeDeck", {}))
+    check("combat_deck_restored", rm:activePage() == "PageBattle" and rm:owned("PageDeck") == 0
+        and rm:owned("OverlayDeck") == 0 and session.battle == battle and battle.hand[1] == firstCard
+        and ctrl.viewBattle.input.open, "battle hand and input restored")
+end
+
 -- =========================================================================
 -- 3. High-Pressure 10-Card 3-Enemy Combat (Tiers A/B/C, Live A->B->C->A,
 --    Alloc-Fail Rollback)

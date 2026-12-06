@@ -174,7 +174,8 @@ end
 
 function Controller:_targetPageForScreen(screen)
     if screen == "deck" then
-        -- Deck is an overlay; keep underlying page or map active without mounting Title art.
+        -- Combat hands can fill the live budget. The deck owns the whole screen in battle.
+        if self.session.returnScreen == "battle" then return "PageDeck" end
         return self.resourceMgr:activePage()
             or (self.session.battle and "PageBattle")
             or (self.session.node and "PageNode")
@@ -277,6 +278,10 @@ function Controller:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
             self.viewMap:mountMapPage(mapVm)
         elseif targetPage == "PageBattle" then
             self.viewBattle:mountBattlePage(battleVm)
+        elseif targetPage == "PageDeck" then
+            local page = self:_mountSimplePage(targetPage)
+            self.projector:setImageColor(self.projector:child(page, "backdrop"), 15/255, 17/255, 23/255, 1)
+            self.viewNode:projectDeck(nodeVm.deck)
         elseif targetPage == "PageNode" then
             self.viewNode:mountNodePage(nodeVm)
         elseif targetPage == "PageSettled" then
