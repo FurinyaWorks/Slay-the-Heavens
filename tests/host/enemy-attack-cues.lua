@@ -8,11 +8,15 @@ local function command(s, op, payload)
     local ok, why = Commands.dispatch(s, op, payload or {})
     assert(ok, op .. ": " .. tostring(why))
 end
+-- A battle creates fresh actors, piles and floor-seeded RNG streams. Reuse the
+-- unchanged run map so 184 combat tests do not regenerate 184 unrelated maps.
+local testSession = Session.new({seed = 1984})
+command(testSession, "startRun", {seed = "1984", characterId = "geo_traveler"})
+local initialGold = testSession.run.gold
 local function encounter(ids, act)
-    local s = Session.new({seed = 1984})
-    command(s, "startRun", {seed = "1984", characterId = "geo_traveler"})
-    command(s, "startBattle", {enemies=ids, act=act})
-    return s
+    testSession.run.hp, testSession.run.gold = testSession.run.maxHp, initialGold
+    command(testSession, "startBattle", {enemies=ids, act=act})
+    return testSession
 end
 local function selectMove(enemy, wanted)
     for i, intent in ipairs(enemy.intents) do
