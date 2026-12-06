@@ -19,9 +19,10 @@ local spec = {
     lightning =  {{106091,1,12,0,0,0,blue},{106091,1,10,0,0,0,white},{106091,1,13,0,0,0,blue}},
     chain =      {{106091,1,15,0,0,0,violet},{106091,1,12,0,0,0,white},{106091,1,15,0,0,0,blue}},
     frost =      {{100003,23,94,0,8,-8,white},{100003,17,64,-26,-2,28,blue},{100003,16,70,24,1,-32,white}},
+    poison =     {{106056,83,50,0,-12,0,{.41,.74,.23}},{100006,30,30,-18,8,0,{.64,.95,.31}},{100006,18,18,19,17,0,{.77,.5,.84}}},
     dark =       {{106056,106,106,0,0,0,violet},{100002,57,57,0,0,0,{.12,.07,.23}},{100006,74,48,0,0,28,violet}},
 }
-Material.contact = { charge=.10, geo=.16, blunt=.12, pierce=.17, projectile=.20, burst=.14,
+Material.contact = { poison=.12, charge=.10, geo=.16, blunt=.12, pierce=.17, projectile=.20, burst=.14,
     wide=.16, lightning=.15, chain=.15, frost=.16, dark=.20 }
 
 -- Only connect recipients of the same actual multi-target orb; independent
@@ -130,6 +131,9 @@ function Material.sample(hit, p, actors, t, tail)
         local span = cue.waveMin and cue.waveMax - cue.waveMin or 0
         p:setPos(root, cue.waveMin and (cue.waveMin + cue.waveMax)/2 or target.x, target.y + 14*tail)
         p:setScale(root, (span/172 + .15 + u)*fade, (.25 + u + .7*pulse)*fade)
+    elseif kind == "poison" then
+        p:setPos(root, target.x, target.y + 10*u + 26*tail)
+        p:setScale(root, (.45 + .6*u)*fade, (.35 + .7*u + .4*pulse)*fade)
     elseif kind == "blunt" then
         p:setPos(root, target.x, target.y - 18*tail)
         p:setScale(root, (.08 + u*u + .6*pulse)*fade, (.1 + u - .5*pulse)*fade)

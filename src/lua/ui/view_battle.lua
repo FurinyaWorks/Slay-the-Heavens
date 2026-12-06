@@ -988,7 +988,8 @@ function ViewBattle:spawnVfxCues(cues, audio)
     Material.link(cues, self.motion.actors, self.resourceMgr, self.projector, page)
     for _, cue in ipairs(cues) do
         -- One synchronized sweep can hit several actors at once. Share its sound at contact.
-        local key = tostring(cue.sourceId) .. ":" .. cue.kind .. ":" .. tostring(cue.sound) .. ":" .. tostring(cue.beat)
+        local key = table.concat({tostring(cue.sourceId), cue.kind, tostring(cue.sound), tostring(cue.beat),
+            tostring(cue.cardUid), tostring(cue.trigger), tostring(cue.orbGroup)}, ":")
         local wave = table.concat({ tostring(cue.sourceId), cue.kind, tostring(cue.cardUid),
             tostring(cue.trigger), tostring(cue.beat) }, ":")
         local grouped = cue.sound and cue.kind ~= "guard" and not cue.orbMode

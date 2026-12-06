@@ -142,6 +142,8 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
             elseif absorbed > 0 and ev.amount == 0 then
                 sound = "block_hit"
             end
+        elseif ev.kind == "status_damage" and ev.reason == "poison" and ev.amount > 0 then
+            style, sound, amount = "poison", "hit_dark", ev.amount
         elseif ev.kind == "orb_channel" or ev.kind == "orb_dark_growth" or
             (ev.kind == "orb_effect" and (ev.orb == "plasma" or ev.orb == "frost")) then
             style, amount = "charge", 0
@@ -155,6 +157,7 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
                 or ev.orbMode ~= nil
             if cue and (not repeated or cue.beat >= 4) then
                 cue.amount = cue.amount + amount
+                if amount > 0 then cue.noDamage = false end
             else
                 local beat = cue and cue.beat + 1 or 1
                 cue = session:pushVfxCue(style, target, amount, style == "bite" and 0.68 or style == "crescent" and 0.52 or 0.48)
@@ -183,6 +186,11 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
                 cue.hitCount = (cue.hitCount or 0) + 1
                 cue.duration = (enemyStyle == "bite" and 0.68 or 0.62) + math.min(3, cue.hitCount - 1) * 0.13
                 cue.suppressNumber = cue.amount == 0
+            end
+            if ev.orbGroup then
+                cue.discharges = cue.discharges or {}
+                cue.discharges[#cue.discharges + 1] = { group = ev.orbGroup, slot = ev.orbIndex,
+                    target = ev.target, amount = ev.amount, seq = ev.seq }
             end
             if sound == "block_break" then cue.breakGuard, cue.sound = true, sound end
         end

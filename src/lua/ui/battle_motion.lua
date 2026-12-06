@@ -91,7 +91,13 @@ function Motion:add(cue, layer, audio, readouts, contactOnly)
         for _, existing in ipairs(self.hits) do
             if not existing.struck and existing.cue.targetId == cue.targetId
                 and existing.cue.sourceId == cue.sourceId and existing.cue.kind == cue.kind
-                and existing.cue.enemyStyle == cue.enemyStyle then
+                and existing.cue.enemyStyle == cue.enemyStyle
+                and existing.cue.cardUid == cue.cardUid and existing.cue.trigger == cue.trigger
+                and existing.cue.orbMode == cue.orbMode then
+                for _, receipt in ipairs(cue.discharges or {}) do
+                    existing.cue.discharges = existing.cue.discharges or {}
+                    table.insert(existing.cue.discharges, receipt)
+                end
                 existing.total = (existing.total or existing.cue.amount) + cue.amount
                 if cue.breakGuard then existing.breakGuard = true end
                 return
