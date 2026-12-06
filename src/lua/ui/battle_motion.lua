@@ -48,25 +48,28 @@ function Motion:rainStep(dt)
     end
 end
 
-function Motion:actor(uid, art, x, y, boss)
-    self.actors[uid] = { art = art, x = x, y = y, boss = boss }
+function Motion:actor(uid, art, x, y, boss, departure)
+    self.actors[uid] = { art = art, x = x, y = y, boss = boss, departure = departure }
 end
 
 function Motion:pose(uid, kind, duration, contactTime)
     local actor = self.actors[uid]
-    if not actor or not self.rm:get(actor.art) then return end
+    local root = actor and self.rm:get(actor.art)
+    if not root then return end
     local old = self.poses[uid]
-    if old and old.kind == "death" then return end
-    self.poses[uid] = { actor = actor, kind = kind, time = 0, duration = duration, contact = contactTime }
+    if old and old.root == root and old.kind == "death" then return end
+    self.poses[uid] = { actor = actor, root = root, kind = kind, time = 0, duration = duration, contact = contactTime,
+        slot = kind == "death" and self.rm:get("MonsterSlot_" .. uid) or nil }
 end
 
-function Motion:add(cue, layer, audio, readouts, contactOnly, crowded)
+function Motion:add(cue, layer, audio, readouts, contactOnly, crowded, deathAudio)
     local actor = self.actors[cue.targetId] or (cue.targetId == "hero" and self.actors.player)
     -- Synthetic cues from the legacy Host API sometimes identify only an enemy index.
     if not actor and not cue.sound then actor = self.actors[cue.targetId == "enemy_2" and 2 or 1] end
     if not actor then return end
     local hit = {
-        cue = cue, layer = layer, actor = actor, audio = audio, contactOnly = contactOnly, compactBite = crowded and cue.kind == "bite", readouts = readouts, elapsed = -(cue.delay or 0),
+        cue = cue, layer = layer, actor = actor, audio = audio, deathAudio = deathAudio,
+        contactOnly = contactOnly, compactBite = crowded and cue.kind == "bite", readouts = readouts, elapsed = -(cue.delay or 0),
         at = cue.enemyStyle and EnemyFx.contact(cue.enemyStyle) or contact[cue.kind] or Material.contact[cue.kind] or 0, duration = cue.duration or 0.48,
     }
     if cue.kind == "heavy" then
@@ -92,10 +95,16 @@ function Motion:add(cue, layer, audio, readouts, contactOnly, crowded)
             end
         end
     end
-    -- Each cue can own one burst, one readout, and a broken guard. Retiring slots count against the cap.
+    -- Each cue can reuse its burst and contact controls. Retiring slots count against the cap.
     if #self.hits >= 8 then
         for _, existing in ipairs(self.hits) do
-            if not cue.heroDamageBeats and not existing.struck and existing.cue.targetId == cue.targetId
+            local newBeat = cue.contactBeats and #cue.contactBeats == 1 and cue.contactBeats[1]
+            local oldBeat = existing.cue.contactBeats and #existing.cue.contactBeats == 1 and existing.cue.contactBeats[1]
+            local canMerge = not cue.contactBeats and not existing.cue.contactBeats
+                or newBeat and oldBeat and newBeat.amount > 0 and oldBeat.amount > 0
+                    and newBeat.blocked == 0 and oldBeat.blocked == 0 and newBeat.sound == oldBeat.sound
+                    and not newBeat.enemyDied and not oldBeat.enemyDied
+            if canMerge and not cue.heroDamageBeats and not existing.struck and existing.cue.targetId == cue.targetId
                 and existing.cue.sourceId == cue.sourceId and existing.cue.kind == cue.kind
                 and existing.cue.enemyStyle == cue.enemyStyle
                 and existing.cue.cardUid == cue.cardUid and existing.cue.trigger == cue.trigger
@@ -105,6 +114,7 @@ function Motion:add(cue, layer, audio, readouts, contactOnly, crowded)
                     table.insert(existing.cue.discharges, receipt)
                 end
                 existing.total = (existing.total or existing.cue.amount) + cue.amount
+                if oldBeat and newBeat then oldBeat.amount = oldBeat.amount + newBeat.amount end
                 if cue.breakGuard then existing.breakGuard = true end
                 return existing.cue
             end
@@ -119,6 +129,11 @@ function Motion:add(cue, layer, audio, readouts, contactOnly, crowded)
     return cue
 end
 
+local function playSound(api, audio, key)
+    local sfx = key and Rules.sound and Rules.sound[key]
+    if sfx and audio and not audio.muted and audio.sfxVolume > 0 and api.playSfx then api.playSfx(sfx) end
+end
+
 function Motion:mount(hit, suffix, template, x, y, parent)
     if self.rm:owned("vfx") >= 24 then return end
     local cue = hit.cue
@@ -128,6 +143,39 @@ function Motion:mount(hit, suffix, template, x, y, parent)
         self.p:setVisible(ctrl, true)
     end
     return ctrl
+end
+
+function Motion:contactFeedback(hit, receipt, at)
+    local cue, p, actor = hit.cue, self.p, hit.actor
+    local guardGain = cue.kind == "guard"
+    if receipt.amount > 0 then
+        if not guardGain then
+            self:pose(cue.targetId, hit.groundStrike and "stagger" or "hurt", hit.groundStrike and 0.33 or 0.25, 0)
+        end
+        hit.number = hit.number or self:mount(hit, "_number", "VfxNumber", actor.x + 56, actor.y + 51, hit.readouts)
+        if hit.number then
+            p:setVisible(hit.number, true)
+            p:setText(hit.number, (guardGain and "+" or "−") .. tostring(receipt.amount))
+            if guardGain then p:setFontColor(hit.number, 0.70, 0.92, 1, 1) end
+            hit.numberAt = at
+        end
+    elseif hit.number then
+        p:setVisible(hit.number, false)
+    end
+    if receipt.breakGuard then
+        hit.left = hit.left or self:mount(hit, "_breakL", "VfxGuardBreakLeft", actor.x, actor.y)
+        hit.right = hit.right or self:mount(hit, "_breakR", "VfxGuardBreakRight", actor.x, actor.y)
+        hit.breakAt = at
+    elseif receipt.blocked > 0 and receipt.amount == 0 then
+        hit.guard = hit.guard or self:mount(hit, "_block", "VfxShard", actor.x, actor.y)
+        if hit.guard then
+            p:setSize(hit.guard, 16, 53)
+            p:setRotZ(hit.guard, -37)
+            hit.guardAt = at
+        end
+    end
+    playSound(p.nativeApi, hit.audio, receipt.sound)
+    if receipt.enemyDied then playSound(p.nativeApi, hit.deathAudio, "enemy_die") end
 end
 
 function Motion:sampleHit(hit, dt)
@@ -141,7 +189,8 @@ function Motion:sampleHit(hit, dt)
             or (cue.kind == "heavy" and "heavy" or "attack")
         self:pose(cue.sourceId, pose, hit.duration, hit.at)
     end
-    if not hit.contactOnly and (t >= hit.at or hit.groundStrike or cue.enemyStyle or cue.kind == "bite" or cue.kind == "crescent" or Material.contact[cue.kind]) and not hit.started then
+    if not hit.contactOnly and cue.kind ~= "hpLoss"
+        and (t >= hit.at or hit.groundStrike or cue.enemyStyle or cue.kind == "bite" or cue.kind == "crescent" or Material.contact[cue.kind]) and not hit.started then
         hit.started = true
         if cue.kind == "bite" then
             for _, previous in ipairs(self.hits) do
@@ -172,25 +221,15 @@ function Motion:sampleHit(hit, dt)
     if t >= hit.at and not hit.struck then
         hit.struck = true
         if cue.sound then
-            if cue.kind ~= "guard" and not cue.noDamage and not cue.suppressNumber then
-                self:pose(cue.targetId, hit.groundStrike and "stagger" or "hurt", hit.groundStrike and 0.33 or 0.25, 0)
-            end
-            if not cue.suppressNumber then
-                hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 56, actor.y + 51, hit.readouts)
-            end
-            if hit.number then
-                local isGuard = cue.kind == "guard"
-                local value = hit.total or cue.amount
-                p:setText(hit.number, value == 0 and "0" or (isGuard and "+" or "−") .. tostring(value))
-                if isGuard then p:setFontColor(hit.number, 0.70, 0.92, 1, 1) end
+            if not cue.contactBeats then
+                self:contactFeedback(hit, { amount = cue.suppressNumber and 0 or hit.total or cue.amount,
+                    blocked = 0, breakGuard = cue.breakGuard or hit.breakGuard, sound = cue.sound }, hit.at)
             end
             while hit.repeatLead and hit.repeatLead.reusedBy do hit.repeatLead = hit.repeatLead.reusedBy end
             local repeatsBody = hit.repeatLead and hit.repeatLead.effect
             if repeatsBody then hit.repeatLead.flareTime = hit.repeatLead.elapsed end
-            if cue.breakGuard or hit.breakGuard then
-                hit.left = self:mount(hit, "_breakL", "VfxGuardBreakLeft", actor.x, actor.y)
-                hit.right = self:mount(hit, "_breakR", "VfxGuardBreakRight", actor.x, actor.y)
-            elseif hit.contactOnly and not repeatsBody then
+            local firstContact = cue.contactBeats and cue.contactBeats[1]
+            if hit.contactOnly and not repeatsBody and (not firstContact or (firstContact.amount > 0 and not firstContact.breakGuard)) then
                 hit.effect = self:mount(hit, "", "VfxShard", actor.x, actor.y)
                 if hit.effect then
                     p:setSize(hit.effect, 18, 75)
@@ -198,25 +237,35 @@ function Motion:sampleHit(hit, dt)
                     p:setImageColor(hit.effect, 1, 0.91, 0.68, 1)
                 end
             end
-            local sfx = Rules.sound and Rules.sound[hit.breakGuard and "block_break" or cue.sound]
-            if sfx and hit.audio and not hit.audio.muted and hit.audio.sfxVolume > 0 and p.nativeApi.playSfx then
-                p.nativeApi.playSfx(sfx)
-            end
         end
     end
+    if t >= hit.at and cue.contactBeats then
+        local reached = math.min(#cue.contactBeats, 1 + math.floor((t - hit.at) / 0.13))
+        for i = (hit.contactBeat or 0) + 1, reached do
+            self:contactFeedback(hit, cue.contactBeats[i], hit.at + (i - 1) * 0.13)
+        end
+        hit.contactBeat = reached
+    end
     local tail = clamp((t - hit.at) / max(0.001, hit.duration - hit.at))
-    if hit.number and hit.struck then
-        p:setPos(hit.number, actor.x + 56, actor.y + 51 + 30 * (1 - (1-tail)^2))
-        local pop = 1 + 0.22 * sin(pi * min(1, tail * 3))
+    if hit.numberAt then
+        local age = clamp((t - hit.numberAt) / max(0.001, hit.duration - hit.numberAt))
+        p:setPos(hit.number, actor.x + 56, actor.y + 51 + 30 * (1 - (1-age)^2))
+        local pop = 1 + 0.22 * sin(pi * min(1, age * 3))
         p:setScale(hit.number, pop, pop)
     end
-    if hit.left or hit.right then
-        local dx, angle = 46 * tail, 33 * tail
-        local y = actor.y + 12 * sin(pi * tail) - 22 * tail * tail
+    if hit.breakAt then
+        local age = clamp((t - hit.breakAt) / max(0.001, hit.duration - hit.breakAt))
+        local dx, angle = 46 * age, 33 * age
+        local y = actor.y + 12 * sin(pi * age) - 22 * age * age
         p:setPos(hit.left, actor.x - dx, y)
         p:setRotZ(hit.left, angle)
         p:setPos(hit.right, actor.x + dx, y)
         p:setRotZ(hit.right, -angle)
+    end
+    if hit.guardAt then
+        local age = clamp((t - hit.guardAt) / 0.18)
+        p:setScale(hit.guard, 1 + 0.65 * age, 1 - 0.45 * age)
+        p:setImageColor(hit.guard, 0.55, 0.80, 0.93, (1 - age)^1.3)
     end
     if not hit.effect then return end
     if hit.contactOnly then
@@ -284,15 +333,22 @@ end
 function Motion:revive(uid)
     local pose = self.poses[uid]
     if not pose or pose.kind ~= "death" then return false end
-    for i = 1, pose.hidden or 0 do self.p:setVisible(pose.facets[i], true) end
     self.poses[uid] = nil
     local root = self.rm:get(pose.actor.art)
-    if root then
+    if root == pose.root then
+        for i = 1, pose.hidden or 0 do self.p:setVisible(pose.facets[i], true) end
         self.p:setPos(root, 0, 0)
         self.p:setScale(root, 1, 1)
         self.p:setRotZ(root, 0)
     end
     return true
+end
+
+function Motion:retireActor(uid, pose)
+    local actor, slotId = pose.actor, "MonsterSlot_" .. uid
+    if self.rm:get(actor.art) == pose.root then self.rm:retire(actor.art) end
+    if pose.slot and self.rm:get(slotId) == pose.slot then self.rm:retire(slotId) end
+    if self.actors[uid] == actor then self.actors[uid] = nil end
 end
 
 function Motion:tick(dt)
@@ -306,6 +362,7 @@ function Motion:tick(dt)
             self.rm:retire(h.cue.id .. "_number")
             self.rm:retire(h.cue.id .. "_breakL")
             self.rm:retire(h.cue.id .. "_breakR")
+            self.rm:retire(h.cue.id .. "_block")
             table.remove(self.hits, i)
         end
     end
@@ -326,7 +383,7 @@ function Motion:tick(dt)
     end
     for uid, pose in pairs(self.poses) do
         local actor = pose.actor
-        local root = self.rm:get(actor.art)
+        local root = self.rm:get(actor.art) == pose.root and pose.root or nil
         pose.time = min(pose.duration, pose.time + dt)
         local t = pose.time / pose.duration
         local side = actor.art == "BattleHeroPortrait" and 1 or -1
@@ -348,14 +405,18 @@ function Motion:tick(dt)
                 x, angle = 23 * kick, -11 * kick
             end
         elseif pose.kind == "death" then
-            local fall = clamp((pose.time - pose.contact) / (actor.boss and 0.60 or 0.23))
-            local eased = 1 - (1 - fall)^2
-            if actor.boss then
-                x, y, angle = 108 * eased, -16 * fall, -18 * eased
+            local progress = clamp((pose.time - pose.contact) / (pose.duration - pose.contact))
+            local drop = clamp(progress / 0.56)
+            local eased = 1 - (1 - drop)^2
+            if actor.departure == "flatten" then
+                x, y, sx, sy = 6 * eased, -31 * eased, 1 + 0.17 * eased, 1 - 0.75 * eased
+            elseif actor.departure == "dissolve" then
+                y, sx, sy = 17 * progress, 1 - 0.18 * progress, 1 + 0.08 * progress
             else
-                x, y, angle = 45 * eased, -33 * fall * fall, -83 * eased
+                x, y, angle = 40 * eased, -37 * drop^2, -83 * eased
             end
-            local dissolve = clamp((pose.time - 1.66) / 0.39)
+            local release = actor.departure == "dissolve" and 0.19 or 0.59
+            local dissolve = clamp((progress - release) / (1 - release))
             if dissolve > 0 and root then
                 if not pose.facets then
                     pose.facets = dissolveFacets(root, self.rm:getSlot(actor.art).primitiveCount)
@@ -386,11 +447,7 @@ function Motion:tick(dt)
             p:setRotZ(root, angle)
         end
         if t >= 1 or not root then
-            if pose.kind == "death" then
-                self.rm:retire(actor.art)
-                self.rm:retire("MonsterSlot_" .. uid)
-                self.actors[uid] = nil
-            end
+            if pose.kind == "death" then self:retireActor(uid, pose) end
             self.poses[uid] = nil
         end
     end
@@ -401,11 +458,10 @@ function Motion:cancel()
     self:setRain(nil, false)
     for uid, pose in pairs(self.poses) do
         if pose.kind == "death" then
-            self.rm:retire(pose.actor.art)
-            self.rm:retire("MonsterSlot_" .. uid)
+            self:retireActor(uid, pose)
         else
             local root = self.rm:get(pose.actor.art)
-            if root then
+            if root == pose.root then
                 self.p:setScale(root, 1, 1)
                 self.p:setPos(root, 0, 0)
                 self.p:setRotZ(root, 0)

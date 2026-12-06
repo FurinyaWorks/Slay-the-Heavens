@@ -1178,7 +1178,7 @@ function ViewBattle:_projectEnemies(page, vm)
                 p:setPos(p:child(slotCtrl, "intentIcon"), -20, 123)
                 p:setPos(p:child(slotCtrl, "intentValue"), 18, 123)
             end
-            self.motion:actor(enemy.uid, artSlotId, 240 + x, -48 + y, enemy.id == "collector")
+            self.motion:actor(enemy.uid, artSlotId, 240 + x, -48 + y, enemy.id == "collector", enemy.departure)
             self.motion.actors[i] = self.motion.actors[enemy.uid]
             if arriving and vm.qualityTier ~= "C" then
                 self.motion:pose(enemy.uid, "arrive", 0.26, 0)
@@ -1214,7 +1214,7 @@ function ViewBattle:_projectEnemies(page, vm)
             self:_reconcilePowerChips(enemyLayer, "enemy_" .. tostring(enemy.uid), {})
             local slot = rm:get(slotId)
             if seats[enemy.uid] and slot and enemy.hp == 0 and vm.qualityTier ~= "C" then
-                self.motion:pose(enemy.uid, "death", 2.05, 0.15)
+                self.motion:pose(enemy.uid, "death", enemy.departure == "dissolve" and 0.96 or 0.74, 0.15)
                 if self.motion.poses[enemy.uid] then
                     keep[slotId], keep[artSlotId] = true, true
                     for _, name in ipairs({"intentIcon", "intentValue", "name", "hpText", "hpFill",
@@ -1315,7 +1315,18 @@ function ViewBattle:spawnVfxCues(cues, audio)
             tostring(cue.trigger), tostring(cue.beat) }, ":")
         local grouped = cue.sound and cue.kind ~= "guard" and cue.kind ~= "bite" and not cue.orbMode
         local otherTarget = grouped and leads[wave] and leads[wave] ~= cue.targetId
-        local registered = self.motion:add(cue, layer, not heard[key] and audio or nil, readouts, otherTarget, crowded)
+        local deathKey = wave .. ":death"
+        local deathAudio
+        if not heard[deathKey] and cue.contactBeats then
+            for _, receipt in ipairs(cue.contactBeats) do
+                if receipt.enemyDied then
+                    deathAudio = audio
+                    heard[deathKey] = true
+                    break
+                end
+            end
+        end
+        local registered = self.motion:add(cue, layer, not heard[key] and audio or nil, readouts, otherTarget, crowded, deathAudio)
         local hold = self.heroHealthHold
         if hold and hold.hits[cue.id] and registered ~= cue then
             if registered then

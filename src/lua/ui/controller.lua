@@ -342,6 +342,7 @@ function Controller:sync()
         self.viewBattle.flight:clear()
         self.viewBattle.input.open = false
         self.viewBattle.input:reset()
+        self.session:drainVfxCues()
     end
     local menuVm = VmMenu.build(self.session)
     local battleVm = (screen == "battle" or self.session.battle ~= nil) and VmBattle.build(self.session, self.viewBattle.eventCursor) or nil

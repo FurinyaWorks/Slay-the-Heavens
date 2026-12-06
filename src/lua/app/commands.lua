@@ -103,21 +103,25 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
         -- Older summoned dagger instances retain the public encounter alias in definitionId.
         enemiesByUid[actor.id] = actor.definitionId == "dagger" and "snake_dagger" or actor.definitionId
     end
-    local grouped, emitted = {}, 0
+    local grouped, latestImpact, emitted = {}, {}, 0
     for i = startIndex + 1, #battle.events do
         local ev = battle.events[i]
         local style, sound, amount, enemyStyle, enemyId
+        local absorbed, broke
         if ev.kind == "enemy_action" then
             enemyIntent, actingEnemy = ev.intent, ev.enemy
+        elseif ev.kind == "enemy_died" then
+            local receipt = latestImpact[ev.enemy]
+            if receipt then receipt.enemyDied = true end
         elseif ev.kind == "block_reset" then
-            block[ev.target] = ev.remaining
+            block[ev.target] = ev.remaining or 0
         elseif ev.kind == "block" and ev.amount > 0 then
             block[ev.target] = ev.total
             style, sound, amount = "guard", "block_gain", ev.amount
         elseif ev.kind == "damage" and (ev.cardUid or (ev.amount or 0) > 0 or (ev.blocked or 0) > 0
             or (ev.source == actingEnemy and actingEnemy and ev.target == battle.player.id)) then
-            local absorbed = ev.blocked or 0
-            local broke = absorbed > 0 and absorbed == block[ev.target]
+            absorbed = ev.blocked or 0
+            broke = absorbed > 0 and absorbed == block[ev.target]
             block[ev.target] = math.max(0, (block[ev.target] or 0) - absorbed)
             style, sound, amount = "slash", "hit", ev.amount
             enemyId = enemiesByUid[ev.source]
@@ -144,6 +148,10 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
             end
         elseif ev.kind == "status_damage" and ev.reason == "poison" and ev.amount > 0 then
             style, sound, amount = "poison", "hit_dark", ev.amount
+            absorbed = 0
+        elseif ev.kind == "hp_loss" and ev.amount > 0 then
+            style, sound, amount = "hpLoss", "hurt", ev.amount
+            absorbed = 0
         elseif ev.kind == "orb_channel" or ev.kind == "orb_dark_growth" or
             (ev.kind == "orb_effect" and (ev.orb == "plasma" or ev.orb == "frost")) then
             style, amount = "charge", 0
@@ -188,7 +196,22 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
                 local visibleBeat = math.min(4, cue.hitCount)
                 cue.heroDamageBeats[visibleBeat] = (cue.heroDamageBeats[visibleBeat] or 0) + amount
                 cue.duration = (enemyStyle == "bite" and 0.68 or 0.62) + math.min(3, cue.hitCount - 1) * 0.13
+            end
+            if absorbed ~= nil then
                 cue.suppressNumber = cue.amount == 0
+                cue.contactBeats = cue.contactBeats or {}
+                local beat = enemyStyle and math.min(4, cue.hitCount) or 1
+                local receipt = cue.contactBeats[beat] or { amount = 0, blocked = 0 }
+                receipt.amount = receipt.amount + amount
+                receipt.blocked = receipt.blocked + absorbed
+                receipt.breakGuard = receipt.breakGuard or broke
+                if receipt.breakGuard then
+                    receipt.sound = "block_break"
+                elseif amount > 0 or absorbed > 0 then
+                    receipt.sound = sound
+                end
+                cue.contactBeats[beat] = receipt
+                if amount > 0 then latestImpact[target] = receipt end
             end
             if ev.orbGroup then
                 cue.discharges = cue.discharges or {}

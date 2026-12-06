@@ -11,6 +11,7 @@ local Potions = require("domain.potions")
 
 local DataArt = require("content.data_art")
 local DataRules = require("content.data_rules")
+local DataEnemies = require("content.data_enemies")
 
 local VmBattle = {}
 
@@ -421,6 +422,8 @@ function VmBattle.build(session, afterEvent)
     for i = 1, #rawEnemies do
         local e = rawEnemies[i]
         local defId = e.definitionId or e.id or "jaw_worm"
+        if defId == "dagger" then defId = "snake_dagger" end
+        local def = DataEnemies.byId[defId]
         if defId == "collector" then sceneKey = "chapter_scene:collector" end
         if defId == "hexaghost" then sceneKey = "chapter_scene:hexaghost" end
         local artKey, artPrimitives = resolveMonsterArt(defId)
@@ -438,6 +441,7 @@ function VmBattle.build(session, afterEvent)
             intent = buildIntent(intent, EnemyAI.currentIntent(battle.enemies and battle.enemies[i])),
             artKey = artKey,
             artPrimitives = artPrimitives,
+            departure = def and def.departure or "fall",
             statuses = copyStatuses(e.statuses),
         }
     end

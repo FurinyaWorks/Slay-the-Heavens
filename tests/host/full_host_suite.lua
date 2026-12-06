@@ -1416,6 +1416,51 @@ do
     check("concurrent_exhaust_cleans_up_on_overlay", Entry.destroy())
 end
 
+do
+    local probeHost = MockHost.new()
+    local controller, state = Entry.start({ env = probeHost.env, seed = "1" })
+    assert(controller:dispatch("startRun", {}))
+    assert(controller:dispatch("startBattle", { enemies = { "byrd" }, act = 2 }))
+    local enemy = state.battle.enemies[1]
+    for i, move in ipairs(enemy.intents) do
+        if move.id == "peck" then enemy.intentIndex = i end
+    end
+    state.battle.player.block = 3
+    assert(controller:dispatch("endTurn", {}))
+    local motion = controller.viewBattle.motion
+    local hit = assert(motion.hits[1])
+    Entry.update(hit.at + 0.01)
+    assert(hit.guard and not hit.left and not hit.number and not motion.poses.player)
+    Entry.update(0.26)
+    assert(hit.left and hit.right and not hit.number and not motion.poses.player)
+    Entry.update(0.13)
+    assert(hit.number and motion.poses.player.kind == "hurt")
+    assert(controller:dispatch("openDeck", {}))
+    assert(controller.resourceMgr:owned("vfx") == 0 and #motion.hits == 0 and #motion.waiting == 0)
+    check("shield_absorption_break_hp_loss_at_their_contacts", Entry.destroy())
+end
+
+do
+    local probeHost = MockHost.new()
+    local controller, state = Entry.start({ env = probeHost.env, seed = "1" })
+    assert(controller:dispatch("startRun", {}))
+    assert(controller:dispatch("startBattle", { enemies = { "red_louse", "jaw_worm", "sentry" } }))
+    local battle, motion = state.battle, controller.viewBattle.motion
+    battle.enemies[1].hp = 1
+    battle.hand[1] = battle:createCard("strike")
+    assert(controller:dispatch("playCard", { handIndex = 1, targetIndex = 1 }))
+    local uid = battle.enemies[1].id
+    local pose = assert(motion.poses[uid])
+    assert(pose.kind == "death" and pose.actor.departure == "flatten")
+    for _ = 1, 6 do Entry.update(0.06) end
+    assert(pose.root.scale[2] < 1)
+    local survivors = controller.resourceMgr:get("MonsterArt_" .. battle.enemies[2].id)
+    for _ = 1, 25 do Entry.update(0.06) end
+    assert(not controller.resourceMgr:get("MonsterArt_" .. uid) and motion.poses[uid] == nil)
+    assert(controller.resourceMgr:get("MonsterArt_" .. battle.enemies[2].id) == survivors)
+    check("flatten_departure_retires_only_the_defeated_actor", Entry.destroy())
+end
+
 metrics.assertions = {
     total = #assertions,
     passed = #assertions,

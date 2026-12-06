@@ -260,6 +260,7 @@ function Combat.new(config)
     -- 3. Enemy death hook (Bronze Orb stasis return, minion flee on leader death)
     self.bus:on("actor_died", function(payload)
         if payload.actor and not payload.actor.isPlayer then
+            self:emit("enemy_died", { enemy = payload.actor.id })
             EnemyAI.onEnemyDied(self, payload.actor)
         end
     end, { priority = 5, owner = "core:enemy_death" })

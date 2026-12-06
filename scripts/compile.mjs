@@ -400,6 +400,14 @@ function compileEnemies({ acts234, ext }) {
   }
 
   const attackStyles = readJson('data/presentation/enemy-attacks.json');
+  const departures = readJson('data/presentation/enemy-departures.json');
+  for (const [motion, ids] of Object.entries(departures)) {
+    if (!['flatten', 'dissolve'].includes(motion)) throw new Error(`Invalid enemy departure motion: ${motion}`);
+    for (const id of ids) {
+      if (!byId[id] || byId[id].departure) throw new Error(`Invalid enemy departure assignment: ${id}`);
+      byId[id].departure = motion;
+    }
+  }
   for (const [enemyId, enemy] of Object.entries(byId)) {
     const styles = attackStyles[enemyId];
     if (!styles) throw new Error(`Missing attack presentation for ${enemyId}`);
