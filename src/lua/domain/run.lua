@@ -998,6 +998,12 @@ local DYNAMIC_ACT1_ENCOUNTERS = {
     ["Exordium Wildlife"] = "wildlife",
 }
 
+local ENCOUNTER_SOURCE_IDS = {
+    ["Raven Adept and Chosen"] = "act2_raven_adept_chosen",
+    ["3 Raven Adepts"] = "act2_raven_adepts",
+    ["Arena Guards"] = "act2_arena_guards",
+}
+
 local function resolveSourceEncounter(catalog, sourceName, tier)
     if DYNAMIC_ACT1_ENCOUNTERS[sourceName] then
         return {
@@ -1013,7 +1019,7 @@ local function resolveSourceEncounter(catalog, sourceName, tier)
         for i = 2, #fixed do enemies[#enemies + 1] = fixed[i] end
         return { id = fixed[1], tier = tier, source = sourceName, enemies = enemies }
     end
-    local resolved = EnemyAI.resolveEncounter(catalog, sourceName)
+    local resolved = EnemyAI.resolveEncounter(catalog, ENCOUNTER_SOURCE_IDS[sourceName] or sourceName)
     if resolved then
         return resolved
     end

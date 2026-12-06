@@ -729,9 +729,11 @@ local function buildRoomVm(session)
         detail.resolved = resolved
         detail.resultText = node.resultText
         detail.options = {}
+        local hasAvailableOption = false
         if not resolved then
             for i, opt in ipairs(node.options or {}) do
                 local enabled = inputOpen and (opt.enabled ~= false)
+                hasAvailableOption = hasAvailableOption or opt.enabled ~= false
                 local entry = {
                     index = i,
                     id = opt.id or ("opt_" .. tostring(i)),
@@ -750,8 +752,9 @@ local function buildRoomVm(session)
                     enabled = enabled,
                 }
             end
+            if not hasAvailableOption then body = "当前没有可选操作，可以离开。" end
         end
-        canProceed = inputOpen and (resolved or #actions == 0)
+        canProceed = inputOpen and (resolved or not hasAvailableOption)
     elseif kind == "treasure" then
         local bossChest = node.roomKind == "boss_treasure"
         title = node.title or ((bossChest or node.isBossChest) and "首领宝箱" or "遗迹宝箱")

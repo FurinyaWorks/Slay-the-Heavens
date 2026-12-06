@@ -1556,6 +1556,96 @@ do
     check("flatten_departure_retires_only_the_defeated_actor", Entry.destroy())
 end
 
+-- Exceptional room branches use real controls where the case depends on input.
+do
+    local Rng = require("domain.rng")
+    local host = MockHost.new()
+    local controller, state = Entry.start({ env = host.env, seed = "42" })
+    local resources, projector = controller.resourceMgr, controller.projector
+    local function click(id, path)
+        local parent = assert(resources:get(id), id)
+        assert(projector:child(parent, path).listeners.click)({})
+    end
+    local function finishTransition()
+        for _ = 1, 12 do Entry.update(0.05) end
+    end
+    assert(controller:dispatch("startRun", {}))
+    assert(controller:dispatch("enterRoom", { kind = "event", eventId = "wheel" }))
+    for seed = 1, 100 do
+        if Rng.randomInt(Rng.new(seed), 5) == 4 then
+            state.run.streams.eventRng = Rng.new(seed)
+            break
+        end
+    end
+    local firstUid, chosenUid = state.run.deck[1].uid, state.run.deck[2].uid
+    local before = #state.run.deck
+    check("wheel_starts_with_real_options_only", #state.node.options == 2 and state.node.options[1].id == "spin")
+    click("NodeAction_1", "hit")
+    check("wheel_remove_waits_for_uid", state.node.options[1].id == "purge" and #state.run.deck == before)
+    check("wheel_pending_choice_does_not_spin_again", not controller:dispatch("chooseEventOption", { choiceId = "spin" }))
+    click("NodeAction_1", "hit")
+    finishTransition()
+    click("OverlayDeck_card_2", "hit")
+    click("PageDeck", "btnConfirmChoice/hit")
+    finishTransition()
+    local chosenStillPresent = false
+    for _, card in ipairs(state.run.deck) do chosenStillPresent = chosenStillPresent or card.uid == chosenUid end
+    check("wheel_only_removes_selected_uid_once", state.node.resolved and #state.run.deck == before - 1
+        and state.run.deck[1].uid == firstUid and not chosenStillPresent
+        and not controller:dispatch("chooseEventOption", { choiceId = "purge", cardUid = chosenUid }))
+    click("PageNode", "contentPanel/btnProceed/hit")
+    finishTransition()
+
+    local deck = state.run.deck
+    state.run.deck = {}
+    assert(controller:dispatch("enterRoom", { kind = "event", eventId = "living_wall" }))
+    check("empty_event_choices_show_exit", not state.node.options[1].enabled
+        and not state.node.options[2].enabled and not state.node.options[3].enabled
+        and projector:child(resources:get("PageNode"), "contentPanel/btnProceed/hit").raycastTarget)
+    click("PageNode", "contentPanel/btnProceed/hit")
+    finishTransition()
+    check("empty_event_choices_return_to_map", state.screen == "map" and resources:activePage() == "PageMap")
+    state.run.deck = deck
+
+    for _, fixture in ipairs({ { "beggar", "donate", 75 }, { "designer", "cleanup", 60 } }) do
+        local eventId, option, cost = table.unpack(fixture)
+        state.run.gold = 1
+        assert(controller:dispatch("enterRoom", { kind = "event", eventId = eventId }))
+        local paidOption
+        for _, entry in ipairs(state.node.options) do
+            if entry.id == option then paidOption = entry end
+        end
+        check(eventId .. "_unaffordable_removal_is_disabled", paidOption and not paidOption.enabled
+            and not controller:dispatch("chooseEventOption", { choiceId = option, cardUid = state.run.deck[1].uid })
+            and state.run.gold == 1)
+        assert(controller:dispatch("leaveEvent", {}))
+
+        state.run.gold = 200
+        assert(controller:dispatch("enterRoom", { kind = "event", eventId = eventId }))
+        local count = #state.run.deck
+        check(eventId .. "_invalid_removal_costs_nothing",
+            not controller:dispatch("chooseEventOption", { choiceId = option })
+            and not controller:dispatch("chooseEventOption", { choiceId = option, cardUid = -1 })
+            and state.run.gold == 200 and #state.run.deck == count)
+        local uid = state.run.deck[2].uid
+        assert(controller:dispatch("chooseEventOption", { choiceId = option, cardUid = uid }))
+        check(eventId .. "_valid_removal_costs_once", state.run.gold == 200 - cost and #state.run.deck == count - 1
+            and not controller:dispatch("chooseEventOption", { choiceId = option, cardUid = uid }))
+        assert(controller:dispatch("leaveEvent", {}))
+    end
+
+    assert(state.run:obtainRelic("runic_dome"))
+    assert(controller:dispatch("startBattle", { encounterId = "jaw_solo" }))
+    local enemy = controller.viewBattle.input.vm.enemies[1]
+    local monster = assert(resources:get("MonsterSlot_" .. enemy.uid))
+    check("runic_dome_hides_only_projected_intent", enemy.intent == nil and state.battle:view().enemies[1].intent ~= nil
+        and not monster:GetChild("intentIcon").visible and not monster:GetChild("intentValue").visible
+        and monster:GetChild("intentValue").text == "")
+    click("MonsterSlot_" .. enemy.uid, "hit")
+    check("runic_dome_blocks_intent_tooltip", resources:get("BattleDetail") == nil)
+    check("exceptional_room_fixture_cleanup", Entry.destroy() and resources:totalOwned() == 0 and host.live == host.S)
+end
+
 metrics.assertions = {
     total = #assertions,
     passed = #assertions,

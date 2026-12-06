@@ -417,6 +417,7 @@ function VmBattle.build(session, afterEvent)
 
     -- Enemies
     local rawEnemies = (view and view.enemies) or battle.enemies or {}
+    local hideEnemyIntents = battle.hasRelic and battle:hasRelic("runic_dome")
     local enemies = {}
     local sceneKey = "chapter_scene:" .. tostring(act)
     for i = 1, #rawEnemies do
@@ -438,7 +439,7 @@ function VmBattle.build(session, afterEvent)
             maxHp = e.maxHp or 1,
             block = e.block or 0,
             alive = alive,
-            intent = buildIntent(intent, EnemyAI.currentIntent(battle.enemies and battle.enemies[i])),
+            intent = not hideEnemyIntents and buildIntent(intent, EnemyAI.currentIntent(battle.enemies and battle.enemies[i])) or nil,
             artKey = artKey,
             artPrimitives = artPrimitives,
             departure = def and def.departure or "fall",

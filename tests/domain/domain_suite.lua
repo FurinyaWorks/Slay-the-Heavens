@@ -33,6 +33,22 @@ end
 local isDual = DataRules.features and DataRules.features.ineffaCharacter == true
 print("=== Phase 2 Domain Suite (ineffaCharacter=" .. tostring(isDual) .. ") ===")
 
+do
+    local run = Run.new({ seed = 17 })
+    run.act = 2
+    for _, fixture in ipairs({
+        { "Raven Adept and Chosen", "act2_raven_adept_chosen", "normal", "raven_adept,chosen" },
+        { "3 Raven Adepts", "act2_raven_adepts", "normal", "raven_adept,raven_adept,raven_adept" },
+        { "Arena Guards", "act2_arena_guards", "elite", "blue_guard,taskmaster,red_guard" },
+    }) do
+        local source, id, tier, expected = table.unpack(fixture)
+        run.encounters = { act = 2, [tier] = { source } }
+        local encounter = run:pickEncounter(tier)
+        check("act2_encounter_source_" .. id, encounter.id == id and encounter.tier == tier
+            and table.concat(encounter.enemies, ",") == expected, encounter.id)
+    end
+end
+
 -- 1. ALL 60 Act 1-3 enemies (25 Act 1 + 17 Act 2 + 18 Act 3 = 60/60 canonical DataEnemies.byId)
 local ALL_60_ENEMIES = {
     -- Act 1 (25)

@@ -146,7 +146,8 @@ local function detailContent(vm, detail)
     end
     if not actor then return nil end
     if detail.kind == "intent" then
-        return actor.name .. " · " .. actor.intent.title, actor.intent.description
+        if actor.intent then return actor.name .. " · " .. actor.intent.title, actor.intent.description end
+        return nil
     end
     for _, status in ipairs(actor.statuses) do
         if status.id == detail.key then
@@ -223,7 +224,7 @@ function ViewBattle:_inspectEnemy(uid, hover)
         if enemy.uid == uid and enemy.alive then
             if self._detail and self._detail.aim then
                 if not hover then self:_useSelectedPotion(enemy.index) end
-            else
+            elseif enemy.intent then
                 self:_openDetail({ kind = "intent", uid = uid, hover = hover })
             end
             return
@@ -1242,17 +1243,24 @@ function ViewBattle:_projectEnemies(page, vm)
             end
             local intent, uid = enemy.intent, enemy.uid
             local intentIcon = p:child(slotCtrl, "intentIcon")
-            local mark = p:child(intentIcon, "mark")
-            local secondary = p:child(intentIcon, "secondary")
-            p:setImage(mark, ICONS.intent[intent.kind] or ICONS.intent.unknown)
-            p:setImageColor(mark, INTENT_TONES[intent.kind] or COLOR_WHITE)
-            p:setVisible(secondary, intent.secondary ~= nil)
-            if intent.secondary then
-                p:setImage(secondary, ICONS.intent[intent.secondary])
-                p:setImageColor(secondary, INTENT_TONES[intent.secondary] or COLOR_WHITE)
+            local intentValue = p:child(slotCtrl, "intentValue")
+            local intentHit = p:child(intentIcon, "hit")
+            p:setVisible(intentIcon, intent ~= nil)
+            p:setVisible(intentValue, intent ~= nil)
+            p:setInteractable(intentHit, intent ~= nil)
+            p:setText(intentValue, intent and intent.label or "")
+            if intent then
+                local mark = p:child(intentIcon, "mark")
+                local secondary = p:child(intentIcon, "secondary")
+                p:setImage(mark, ICONS.intent[intent.kind] or ICONS.intent.unknown)
+                p:setImageColor(mark, INTENT_TONES[intent.kind] or COLOR_WHITE)
+                p:setVisible(secondary, intent.secondary ~= nil)
+                if intent.secondary then
+                    p:setImage(secondary, ICONS.intent[intent.secondary])
+                    p:setImageColor(secondary, INTENT_TONES[intent.secondary] or COLOR_WHITE)
+                end
+                self:_bindInspection(intentHit, function(hover) self:_inspectEnemy(uid, hover) end)
             end
-            p:setText(p:child(slotCtrl, "intentValue"), intent.label)
-            self:_bindInspection(p:child(intentIcon, "hit"), function(hover) self:_inspectEnemy(uid, hover) end)
             self:_bindInspection(p:child(slotCtrl, "hit"), function(hover) self:_inspectEnemy(uid, hover) end)
 
             local enemyPowersHost = p:child(slotCtrl, "powerContainer") or slotCtrl
