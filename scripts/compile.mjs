@@ -1139,6 +1139,10 @@ export function compileReborn(options = {}) {
   const dataPotions = compilePotions({ ineffaCharacter, ext });
   const dataEvents = compileEvents();
   const dataRules = compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext });
+  dataRules.groundStrikeImages = Object.fromEntries(
+    ['greatsword', 'cutReflection', 'pointFlash', 'groundCrack', 'cluster', 'stone']
+      .map(key => [key, registry.image.assets[key].id]),
+  );
   dataRules.sound = {};
   for (const [id, entry] of Object.entries(registry.sound.assets)) {
     if (cleanedTheme.sound[entry.use] !== Number(id)) throw new Error(`Sound catalog mismatch for ${entry.use}`);

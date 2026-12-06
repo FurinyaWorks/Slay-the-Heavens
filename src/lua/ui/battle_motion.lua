@@ -2,6 +2,7 @@
 local Rules = require("content.data_rules")
 local Material = require("ui.attack_material")
 local Slash = require("ui.slash_motion")
+local Heavy = require("ui.heavy_motion")
 local EnemyFx = require("ui.enemy_attack_fx")
 local Motion = {}
 Motion.__index = Motion
@@ -68,6 +69,10 @@ function Motion:add(cue, layer, audio, readouts, contactOnly, crowded)
         cue = cue, layer = layer, actor = actor, audio = audio, contactOnly = contactOnly, compactBite = crowded and cue.kind == "bite", readouts = readouts, elapsed = -(cue.delay or 0),
         at = cue.enemyStyle and EnemyFx.contact(cue.enemyStyle) or contact[cue.kind] or Material.contact[cue.kind] or 0, duration = cue.duration or 0.48,
     }
+    if cue.kind == "heavy" then
+        local at, duration = Heavy.timing(cue.cardId)
+        if at then hit.groundStrike, hit.at, hit.duration = true, at, duration end
+    end
     -- Combat has already resolved the card. Hold the fallen actor upright until
     -- the last visible strike reaches it, including a delayed second beat.
     local fall = self.poses[cue.targetId]
@@ -131,10 +136,10 @@ function Motion:sampleHit(hit, dt)
     if t < 0 then return end
     if not hit.poseStarted and cue.sourceId and cue.sourceId ~= cue.targetId and not cue.orbMode and not cue.trigger then
         hit.poseStarted = true
-        local pose = cue.enemyStyle and EnemyFx.pose(cue.enemyStyle) or (cue.kind == "heavy" and "heavy" or "attack")
+        local pose = hit.groundStrike and "overhead" or cue.enemyStyle and EnemyFx.pose(cue.enemyStyle) or (cue.kind == "heavy" and "heavy" or "attack")
         self:pose(cue.sourceId, pose, hit.duration, hit.at)
     end
-    if not hit.contactOnly and (t >= hit.at or cue.enemyStyle or cue.kind == "bite" or cue.kind == "crescent" or Material.contact[cue.kind]) and not hit.started then
+    if not hit.contactOnly and (t >= hit.at or hit.groundStrike or cue.enemyStyle or cue.kind == "bite" or cue.kind == "crescent" or Material.contact[cue.kind]) and not hit.started then
         hit.started = true
         if cue.kind == "bite" then
             for _, previous in ipairs(self.hits) do
@@ -159,7 +164,9 @@ function Motion:sampleHit(hit, dt)
     if t >= hit.at and not hit.struck then
         hit.struck = true
         if cue.sound then
-            if cue.kind ~= "guard" and not cue.noDamage and not cue.suppressNumber then self:pose(cue.targetId, "hurt", 0.25, 0) end
+            if cue.kind ~= "guard" and not cue.noDamage and not cue.suppressNumber then
+                self:pose(cue.targetId, hit.groundStrike and "stagger" or "hurt", hit.groundStrike and 0.33 or 0.25, 0)
+            end
             if not cue.suppressNumber then
                 hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 56, actor.y + 51, hit.readouts)
             end
@@ -228,6 +235,8 @@ function Motion:sampleHit(hit, dt)
         p:setScale(hit.effect, scale, scale)
     elseif cue.kind == "crescent" or cue.kind == "slash" then
         Slash.sample(self, hit, self.actors[cue.sourceId] or actor)
+    elseif hit.groundStrike then
+        Heavy.sample(hit, p, self.actors[cue.sourceId] or actor)
     elseif cue.kind == "heavy" then
         p:setScale(hit.effect, 0.86 + 0.45 * tail, 0.62 + 0.58 * sin(pi * tail))
     elseif cue.kind == "sweep" then
@@ -316,6 +325,10 @@ function Motion:tick(dt)
         local x, y, angle, sx, sy = 0, 0, 0, 1, 1
         if pose.kind == "arrive" then
             x, y = 24 * (1 - t)^2, 8 * (1 - t)^2
+        elseif pose.kind == "overhead" then
+            x,y,angle,sx,sy = Heavy.swing(pose.time,pose.contact,pose.duration)
+        elseif pose.kind == "stagger" then
+            x,y,angle,sx,sy = Heavy.stagger(pose.time,actor.boss)
         elseif pose.kind == "hurt" then
             local kick = sin(pi * t) * (1 - t)
             x, angle = -side * 23 * kick, side * 11 * kick

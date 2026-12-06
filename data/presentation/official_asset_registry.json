@@ -163,6 +163,18 @@
         "observedMotif": "open round brushstroke, tapering at its lower tip",
         "use": "cropped blade belly with native zero-width terminals",
         "deviceVisual": "unverified"
+      },
+      "greatsword": {
+        "id": 111071,
+        "observedMotif": "wide dark steel blade with crossguard and wrapped grip",
+        "use": "Bash and Heavy Blade wind-up",
+        "deviceVisual": "unverified"
+      },
+      "groundCrack": {
+        "id": 104009,
+        "observedMotif": "an irregular white angular brush stroke",
+        "use": "ground fracture after a heavy sword impact",
+        "deviceVisual": "unverified"
       }
     }
   }
