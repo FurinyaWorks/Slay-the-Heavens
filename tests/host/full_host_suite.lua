@@ -171,7 +171,7 @@ local rm = Entry.getResourceMgr()
 local bootRow = host:mark("cold_boot_title")
 
 check("title_static_S_10", host.S == 10, "S=" .. tostring(host.S))
-check("title_templates_T", host.T == (EXPECT_INEFFA and 1027 or 1020), "T=" .. tostring(host.T))
+check("title_templates_T", host.T == (EXPECT_INEFFA and 1030 or 1023), "T=" .. tostring(host.T))
 check("title_D_eq_S_plus_T", host.D == host.S + host.T, "D=" .. tostring(host.D))
 check("title_bg_mounted_1039", rm:getSlot("TitleBackground") and rm:getSlot("TitleBackground").primitiveCount == 1039, "TitleBackground prims")
 check("title_logo_mounted_657", rm:getSlot("TitleLogo") and rm:getSlot("TitleLogo").primitiveCount == 657, "TitleLogo prims")
@@ -432,6 +432,61 @@ if EXPECT_INEFFA then
         "ineffa_std3", "ineffa", { "sentry", "sentry", "sentry" }, 1)
     metrics.highPressure.ineffa_worst3x115 = runHighPressureScenario(
         "ineffa_worst3x115", "ineffa", { "raven_adept", "red_guard", "blue_guard" }, 2)
+end
+
+-- A crowded native status strip must remain inspectable after pages shrink or change.
+do
+    assert(ctrl:dispatch("returnToMenu", {}))
+    assert(ctrl:dispatch("startRun", { characterId = "geo_traveler", seed = "42" }))
+    local ids = {"strength", "dexterity", "metallicize", "plated_armor", "rage", "dark_embrace",
+        "fire_breathing", "feel_no_pain", "barricade", "corruption", "juggernaut", "evolve",
+        "combust", "rupture", "brutality", "demon_form", "berserk"}
+    local statuses = {}
+    for i, id in ipairs(ids) do statuses[id] = i end
+    assert(ctrl:dispatch("startBattle", { enemies = {"jaw_worm"}, playerStatuses = statuses }))
+    local actor, battle = require("domain.actor"), session.battle
+    local ui = ctrl.viewBattle
+    local function sync()
+        session:markDirty(session.DIRTY.HUD)
+        ctrl:sync()
+    end
+    local function pagerClick()
+        local pager = assert(rm:get("hero_power_pager"))
+        assert(pager:GetChild("hit").listeners.click)({touchId = 7})
+    end
+    local all = ui.input.vm.hero.statuses
+    local seen = 0
+    for page = 1, math.ceil(#all / 7) do
+        local pager = rm:get("hero_power_pager")
+        assert(pager:GetChild("label").text == page .. "/" .. math.ceil(#all/7) .. " ›")
+        for i = 1, math.min(7, #all - seen) do
+            local status = all[seen + 1]
+            local icons = DataRules.theme.icon.status
+            local glyph = rm:get("hero_power_" .. i)
+            assert(glyph.imageId == (icons[status.id] or icons.strength))
+            assert(rm:get("hero_power_" .. i .. "_stack").text == tostring(status.stacks))
+            seen = seen + 1
+        end
+        pagerClick()
+    end
+    check("crowded_status_all_pages", seen == #all and ui._statusPages.hero.page == 1,
+        "visible statuses visited=" .. seen)
+    pagerClick()
+    pagerClick()
+    for i = 11, #all do actor.removeStatus(battle, battle.player, all[i].id) end
+    sync()
+    check("crowded_status_page_clamped", ui._statusPages.hero.page == 2, "remaining pages=2")
+    host:injectDestroyDeferral(1)
+    for i = 9, 10 do actor.removeStatus(battle, battle.player, all[i].id) end
+    sync()
+    check("short_status_strip", not rm:get("hero_power_pager") and rm:get("hero_power_8") ~= nil,
+        "eight visible without a page control")
+    actor.applyStatus(battle, battle.player, all[9].id, 1, battle.player)
+    sync()
+    for _ = 1, 12 do Entry.update(0.05) end
+    check("crowded_status_retry_recovers", rm:get("hero_power_pager") ~= nil, "pager remounted")
+    assert(ctrl:dispatch("returnToMenu", {}))
+    check("crowded_status_teardown", rm:owned("hero_powers") == 0, "actor strip released")
 end
 
 -- =========================================================================
