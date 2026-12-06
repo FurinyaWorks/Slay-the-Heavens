@@ -490,27 +490,6 @@ function paintRows(slots) {
   });
 }
 
-function sharedPaintSlots(first, second) {
-  const cost = Array.from({ length: first.length + 1 }, () => new Uint16Array(second.length + 1));
-  const matches = (a, b) => a < first.length && b < second.length && isBasicShape(first[a]) === isBasicShape(second[b]);
-  for (let a = first.length; a >= 0; a--) {
-    for (let b = second.length; b >= 0; b--) {
-      if (a === first.length) cost[a][b] = second.length - b;
-      else if (b === second.length) cost[a][b] = first.length - a;
-      else cost[a][b] = 1 + (matches(a, b) ? cost[a + 1][b + 1] : Math.min(cost[a + 1][b], cost[a][b + 1]));
-    }
-  }
-  const slots = [];
-  let a = 0;
-  let b = 0;
-  while (a < first.length || b < second.length) {
-    if (matches(a, b)) slots.push([first[a++], second[b++]]);
-    else if (b === second.length || (a < first.length && cost[a + 1][b] <= cost[a][b + 1])) slots.push([first[a++]]);
-    else slots.push([undefined, second[b++]]);
-  }
-  return slots;
-}
-
 function collectorPaintSlots(gallery, theme) {
   const throne = collectorThrone(theme);
   let next = 0;
@@ -524,42 +503,17 @@ function collectorPaintSlots(gallery, theme) {
   return slots;
 }
 
-function fitSceneToSlots(paintSlots, sceneImages) {
-  const fitted = new Array(paintSlots.length).fill(undefined);
-  let slotIndex = 0;
-  for (let imageIndex = 0; imageIndex < sceneImages.length; imageIndex++) {
-    const image = sceneImages[imageIndex];
-    const basic = isBasicShape(image);
-    while (slotIndex < paintSlots.length) {
-      const [first, second] = paintSlots[slotIndex];
-      const slotImage = first ?? second;
-      if (isBasicShape(slotImage) === basic) break;
-      slotIndex++;
-    }
-    if (slotIndex >= paintSlots.length) {
-      throw Error(`Chapter scene image ${imageIndex} (${image.name}) cannot fit existing ${paintSlots.length}-slot pool`);
-    }
-    fitted[slotIndex++] = image;
-  }
-  return fitted;
-}
-
+// Each page owns its active scene; the retired shared pool would allocate blank
+// slots and couple changes in one chapter to the geometry of another.
 export function chapterBattleScenes(theme) {
-  const scenes = [candidateBattleScene(1, theme), candidateBattleScene(2, theme)];
-  const paintSlots = sharedPaintSlots(imagesOf(scenes[0]), imagesOf(scenes[1]));
-  const slotCount = paintSlots.length;
-  const batchCount = Math.ceil(slotCount / batchSize);
-  if (slotCount + batchCount + 1 > backgroundCapacity) {
+  const first = imagesOf(candidateBattleScene(1, theme));
+  const gallery = imagesOf(candidateBattleScene(2, theme));
+  const rows = [first, gallery, collectorPaintSlots(gallery, theme)].map(compactFaces).map(paintRows);
+  const slotCount = Math.max(...rows.map(act => act.length));
+  if (slotCount + Math.ceil(slotCount / batchSize) + 1 > backgroundCapacity) {
     throw Error('Chapter scene exceeds existing background control budget');
   }
-  const [actOne, gallery] = [0, 1].map(act => paintSlots.map(pair => pair[act]));
-  const actThree = fitSceneToSlots(paintSlots, imagesOf(candidateBattleScene(3, theme)));
-  return {
-    rows: [actOne, gallery, collectorPaintSlots(gallery, theme)].map(compactFaces).map(paintRows),
-    actRows: [false, false, paintRows(actThree)],
-    slotCount,
-    batchSize,
-  };
+  return { rows, slotCount, batchSize };
 }
 
 // ---------------------------------------------------------------------------

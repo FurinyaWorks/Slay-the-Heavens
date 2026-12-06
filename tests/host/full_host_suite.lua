@@ -137,7 +137,7 @@ check("content_statuses_count", #DataRules.statuses == (EXPECT_INEFFA and 83 or 
 check("art_lumine_battle_464", DataArt.lumine.battle133.count == 464, "got " .. tostring(DataArt.lumine.battle133.count))
 check("art_lumine_select_1600", DataArt.lumine.selection.sourceCount == 1600, "got " .. tostring(DataArt.lumine.selection.count))
 check("art_lumine_slot_457", DataArt.lumine.slot.count == 457, "got " .. tostring(DataArt.lumine.slot.count))
-check("art_chapter_scene_250", DataArt.chapterBattleScene.slotCount == 250, "got " .. tostring(DataArt.chapterBattleScene.slotCount))
+check("art_chapter_scene_capacity", #DataArt.chapterBattleScene.acts == 3 and DataArt.chapterBattleScene.slotCount <= 250, "got " .. tostring(DataArt.chapterBattleScene.slotCount))
 check("art_title_bg_1039", DataArt.titleArt.background.count == 1039, "got " .. tostring(DataArt.titleArt.background.count))
 check("art_title_logo_657", DataArt.titleArt.logo.count == 657, "got " .. tostring(DataArt.titleArt.logo.count))
 check("art_monsters_42_max_115", DataArt.summary.monsterCount == 42 and DataArt.summary.monsterMaxPrimitives == 115,
@@ -337,7 +337,7 @@ local function runHighPressureScenario(label, charId, enemiesSpec, actNum)
     }))
     check("hp_10_cards_" .. label, #session.battle.hand == 10, "hand=" .. tostring(#session.battle.hand))
     check("hp_3_enemies_" .. label, #session.battle.enemies == 3, "enemies=" .. tostring(#session.battle.enemies))
-    check("hp_scene_250_" .. label, rm:getSlot("BattleChapterScene").primitiveCount == #DataArt.chapterBattleScene.acts[actNum or 1], "all visible scene facets")
+    check("hp_scene_complete_" .. label, rm:getSlot("BattleChapterScene").primitiveCount == #DataArt.chapterBattleScene.acts[actNum or 1], "all visible scene facets")
     local expectedHeroPrims = charId == "ineffa" and 499 or 464
     check("hp_hero_prims_" .. label, rm:getSlot("BattleHeroPortrait").primitiveCount == expectedHeroPrims,
         "heroPrims=" .. tostring(rm:getSlot("BattleHeroPortrait").primitiveCount))
@@ -389,7 +389,7 @@ local function runHighPressureScenario(label, charId, enemiesSpec, actNum)
         enemies = enemiesSpec,
         handCount = #session.battle.hand,
         heroPrimitives = expectedHeroPrims,
-        scenePrimitives = 250,
+        scenePrimitives = #DataArt.chapterBattleScene.acts[actNum or 1],
         tierA = { live = liveA, liveWithVfx = tierAWithVfxLive, peak = peakA },
         tierB = { live = liveB, peak = peakB },
         tierC = { live = liveC, peak = peakC },
