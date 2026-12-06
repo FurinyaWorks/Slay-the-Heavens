@@ -24,17 +24,53 @@ local COLOR_WHITE = { r = 1, g = 1, b = 1, a = 1 }
 local COLOR_EMPTY_POTION = { r = 0.66, g = 0.65, b = 0.58, a = 0.45 }
 local COLOR_COST_OK = { r = 1, g = 0.97, b = 0.85, a = 1 }
 local COLOR_COST_LOW = { r = 0.95, g = 0.35, b = 0.35, a = 1 }
+local COLOR_TITLE_NORMAL = { r = 1.00, g = 0.98, b = 0.94, a = 1 }
+local COLOR_TITLE_UPGRADED = { r = 0.56, g = 0.98, b = 0.48, a = 1 }
 local COLOR_NAME_IDLE = { r = 0.93, g = 0.91, b = 0.85, a = 1 }
 local COLOR_NAME_TARGET = { r = 1.00, g = 0.89, b = 0.44, a = 1 }
+local COLOR_INTENT_DMG = { r = 0.97, g = 0.96, b = 0.94, a = 1 }
+local COLOR_INTENT_TEXT = { r = 0.92, g = 0.90, b = 0.85, a = 1 }
 local STATUS_TONES = {
-    buff = { r = 1, g = 0.91, b = 0.72, a = 1 },
-    debuff = { r = 0.85, g = 0.74, b = 1, a = 1 },
+    buff = { r = 0.86, g = 0.74, b = 0.44, a = 1 },
+    debuff = { r = 0.68, g = 0.54, b = 0.84, a = 1 },
+}
+local STATUS_ID_TONES = {
+    strength = { r = 0.85, g = 0.34, b = 0.31, a = 1 },
+    dexterity = { r = 0.40, g = 0.76, b = 0.60, a = 1 },
+    vulnerable = { r = 0.86, g = 0.40, b = 0.45, a = 1 },
+    weak = { r = 0.64, g = 0.50, b = 0.82, a = 1 },
+    frail = { r = 0.82, g = 0.55, b = 0.36, a = 1 },
+    poison = { r = 0.48, g = 0.78, b = 0.42, a = 1 },
+    metallicize = { r = 0.87, g = 0.72, b = 0.40, a = 1 },
+    plated_armor = { r = 0.82, g = 0.74, b = 0.48, a = 1 },
+    focus = { r = 0.48, g = 0.84, b = 0.94, a = 1 },
+    barricade = { r = 0.42, g = 0.70, b = 0.88, a = 1 },
+    ritual = { r = 0.88, g = 0.74, b = 0.38, a = 1 },
+    spore_cloud = { r = 0.68, g = 0.54, b = 0.86, a = 1 },
+    thorns = { r = 0.85, g = 0.62, b = 0.34, a = 1 },
+    regen = { r = 0.46, g = 0.78, b = 0.50, a = 1 },
 }
 local INTENT_TONES = {
-    attack = { r = 1, g = 0.43, b = 0.43, a = 1 },
-    defend = { r = 0.59, g = 0.83, b = 1, a = 1 },
-    buff = STATUS_TONES.buff,
-    debuff = STATUS_TONES.debuff,
+    attack = { r = 0.86, g = 0.22, b = 0.20, a = 1 },
+    defend = { r = 0.36, g = 0.67, b = 0.87, a = 1 },
+    buff = { r = 0.87, g = 0.72, b = 0.36, a = 1 },
+    debuff = { r = 0.63, g = 0.47, b = 0.81, a = 1 },
+    unknown = { r = 0.87, g = 0.83, b = 0.72, a = 1 },
+    sleep = { r = 0.76, g = 0.82, b = 0.86, a = 1 },
+}
+local CLASS_CREST_THEMES = {
+    geo_traveler = {
+        glyph = 102005,
+        rim = { r = 0.28, g = 0.20, b = 0.11, a = 1 },
+        color = { r = 0.96, g = 0.82, b = 0.45, a = 1 },
+    },
+-- @FEATURE_START:ineffaCharacter
+    ineffa = {
+        glyph = 102003,
+        rim = { r = 0.10, g = 0.21, b = 0.31, a = 1 },
+        color = { r = 0.45, g = 0.91, b = 1.00, a = 1 },
+    },
+-- @FEATURE_END:ineffaCharacter
 }
 -- @FEATURE_START:ineffaCharacter
 local ORB_TONES = {
@@ -47,44 +83,44 @@ local COLOR_ORB_EMPTY = { r = 0.39, g = 0.72, b = 0.85, a = 0.42 }
 -- @FEATURE_END:ineffaCharacter
 local ENERGY_ORB_THEMES = {
     geo_traveler = {
-        aura = { r = 0.91, g = 0.61, b = 0.16, a = 0.52 },
-        glow = { r = 1.00, g = 0.88, b = 0.49, a = 0.56 },
-        core = { r = 0.91, g = 0.60, b = 0.15, a = 1 },
-        rim = { r = 0.78, g = 0.48, b = 0.09, a = 1 },
-        glint = { r = 1.00, g = 0.97, b = 0.83, a = 0.70 },
-        text = { r = 1.00, g = 0.98, b = 0.92, a = 1 },
+        aura = { r = 0.91, g = 0.61, b = 0.16, a = 0.42 },
+        rim = { r = 0.31, g = 0.16, b = 0.04, a = 1 },
+        core = { r = 0.80, g = 0.44, b = 0.08, a = 1 },
+        upperFacet = { r = 0.96, g = 0.71, b = 0.23, a = 1 },
+        topCrown = { r = 1.00, g = 0.91, b = 0.54, a = 0.78 },
+        text = { r = 1.00, g = 0.99, b = 0.96, a = 1 },
     },
 -- @FEATURE_START:ineffaCharacter
     ineffa = {
-        aura = { r = 0.14, g = 0.73, b = 0.91, a = 0.55 },
-        glow = { r = 0.51, g = 0.94, b = 1.00, a = 0.54 },
-        core = { r = 0.11, g = 0.65, b = 0.86, a = 1 },
-        rim = { r = 0.12, g = 0.44, b = 0.78, a = 1 },
-        glint = { r = 0.91, g = 0.99, b = 1.00, a = 0.72 },
-        text = { r = 0.96, g = 1.00, b = 1.00, a = 1 },
+        aura = { r = 0.16, g = 0.74, b = 0.92, a = 0.44 },
+        rim = { r = 0.05, g = 0.18, b = 0.30, a = 1 },
+        core = { r = 0.08, g = 0.47, b = 0.74, a = 1 },
+        upperFacet = { r = 0.24, g = 0.80, b = 0.96, a = 1 },
+        topCrown = { r = 0.68, g = 0.96, b = 1.00, a = 0.82 },
+        text = { r = 0.97, g = 1.00, b = 1.00, a = 1 },
     },
 -- @FEATURE_END:ineffaCharacter
     empty = {
-        aura = { r = 0.21, g = 0.26, b = 0.31, a = 0.14 },
-        glow = { r = 0.27, g = 0.31, b = 0.37, a = 0.22 },
-        core = { r = 0.27, g = 0.31, b = 0.37, a = 1 },
-        rim = { r = 0.35, g = 0.41, b = 0.48, a = 1 },
-        glint = { r = 0.57, g = 0.63, b = 0.69, a = 0.18 },
+        aura = { r = 0.21, g = 0.26, b = 0.31, a = 0.12 },
+        rim = { r = 0.14, g = 0.18, b = 0.22, a = 1 },
+        core = { r = 0.26, g = 0.31, b = 0.36, a = 1 },
+        upperFacet = { r = 0.36, g = 0.42, b = 0.48, a = 1 },
+        topCrown = { r = 0.50, g = 0.56, b = 0.62, a = 0.42 },
         text = { r = 0.65, g = 0.70, b = 0.75, a = 1 },
     },
 }
 local END_TURN_THEMES = {
     active = {
-        aura = { r = 0.84, g = 0.71, b = 0.48, a = 0.78 },
-        plate = { r = 1.00, g = 0.97, b = 0.92, a = 1 },
-        sheen = { r = 0.96, g = 0.89, b = 0.74, a = 0.62 },
-        label = { r = 1.00, g = 0.98, b = 0.93, a = 1 },
+        aura = { r = 0.78, g = 0.71, b = 0.53, a = 0.16 },
+        rim = { r = 0.78, g = 0.71, b = 0.53, a = 1 },
+        face = { r = 0.15, g = 0.22, b = 0.27, a = 1 },
+        label = { r = 1.00, g = 1.00, b = 1.00, a = 1 },
     },
     ready = {
-        aura = { r = 1.00, g = 0.86, b = 0.44, a = 0.95 },
-        plate = { r = 1.00, g = 0.96, b = 0.80, a = 1 },
-        sheen = { r = 1.00, g = 0.95, b = 0.76, a = 0.82 },
-        label = { r = 1.00, g = 0.99, b = 0.94, a = 1 },
+        aura = { r = 0.92, g = 0.84, b = 0.58, a = 0.72 },
+        rim = { r = 0.90, g = 0.82, b = 0.60, a = 1 },
+        face = { r = 0.19, g = 0.29, b = 0.35, a = 1 },
+        label = { r = 1.00, g = 1.00, b = 0.96, a = 1 },
     },
 }
 local DETAIL_ID = "BattleDetail"
@@ -371,9 +407,9 @@ function ViewBattle:mountBattlePage(vm)
     self:_bindClick(p:child(page, "endTurnBtn/hit"), function()
         self.dispatch(self.finishBattleAvailable and "finishBattle" or "endTurn", {})
     end)
+    self:_bindClick(p:child(page, "topBar/btnMap/hit"), function() self.dispatch("openMap", {}) end)
     self:_bindClick(p:child(page, "topBar/btnDeck/hit"), function() self.dispatch("openDeck", {}) end)
     self:_bindClick(p:child(page, "topBar/btnRelics/hit"), function() self.dispatch("openRelics", {}) end)
-    self:_bindClick(p:child(page, "topBar/btnBack/hit"), function() self.dispatch("togglePause", {}) end)
     self:_bindClick(p:child(page, "topBar/btnPause/hit"), function() self.dispatch("togglePause", {}) end)
     for name, pile in pairs({ drawPile = "draw", discardPile = "discard", exhaustPile = "exhaust" }) do
         local id = pile
@@ -443,11 +479,11 @@ function ViewBattle:_reconcilePowerChips(parent, prefix, statuses, uid)
         local i, st = index - start + 1, statuses[index]
         local icon = part(tostring(i), "BattleStatusChip", parent)
         local label = part(i .. "_stack", "BattleStatusStack", parent)
-        local x, y = ((i - 1) % 5) * 31 - 60, -math.floor((i - 1) / 5) * 25
+        local x, y = ((i - 1) % 5) * 30 - 60, -math.floor((i - 1) / 5) * 25
         p:setPos(icon, x, y)
-        p:setPos(label, x - 1, y - 8)
+        p:setPos(label, x + 2, y - 7)
         p:setImage(icon, ICONS.status[st.id] or ICONS.info)
-        p:setImageColor(icon, STATUS_TONES[st.kind] or COLOR_WHITE)
+        p:setImageColor(icon, STATUS_ID_TONES[st.id] or STATUS_TONES[st.kind] or COLOR_WHITE)
         p:setText(label, formatWhole(st.stacks))
         local statusHit = part(i .. "_hit", "BattleStatusHit", parent)
         p:setPos(statusHit, x, y)
@@ -510,8 +546,12 @@ function ViewBattle:_syncEndTurnTone(page, vm)
     local ready = self.finishBattleAvailable or (vm.controls.canEndTurn and not hasPlayable)
     local tone = ready and END_TURN_THEMES.ready or END_TURN_THEMES.active
     p:setImageColor(p:child(page, "endTurnBtn/aura"), tone.aura)
-    p:setImageColor(p:child(page, "endTurnBtn/plate"), tone.plate)
-    p:setImageColor(p:child(page, "endTurnBtn/sheen"), tone.sheen)
+    p:setImageColor(p:child(page, "endTurnBtn/rimMid"), tone.rim)
+    p:setImageColor(p:child(page, "endTurnBtn/rimL"), tone.rim)
+    p:setImageColor(p:child(page, "endTurnBtn/rimR"), tone.rim)
+    p:setImageColor(p:child(page, "endTurnBtn/faceMid"), tone.face)
+    p:setImageColor(p:child(page, "endTurnBtn/faceL"), tone.face)
+    p:setImageColor(p:child(page, "endTurnBtn/faceR"), tone.face)
     p:setFontColor(p:child(page, "endTurnBtn/label"), tone.label)
 end
 
@@ -553,7 +593,7 @@ function ViewBattle:_projectHud(page, vm)
     end
     self:_showHeroHealth(page, hero, self.heroHealthHold and self.shownHeroHp or hero.hp)
     p:setText(p:child(page, "topBar/goldText"), formatWhole(hero.gold))
-    p:setText(p:child(page, "topBar/floorText"), "第 " .. formatWhole(vm.act or 1) .. " 幕 · " .. formatWhole(vm.floor or 1) .. " 层")
+    p:setText(p:child(page, "topBar/floorText"), "第" .. formatWhole(vm.act or 1) .. "幕 · " .. formatWhole(vm.floor or 1) .. "层")
     p:setText(p:child(page, "topBar/btnDeck/label"), formatWhole(vm.deckCount or 0))
     local strip = p:child(page, "topBar/btnRelics")
     local ids = vm.relicIds or {}
@@ -581,13 +621,19 @@ function ViewBattle:_projectHud(page, vm)
     end
 
     local charKey = vm.characterId or hero.id or "geo_traveler"
+    local crestTone = CLASS_CREST_THEMES[charKey] or CLASS_CREST_THEMES.geo_traveler
+    p:setImageColor(p:child(page, "topBar/classCrest/rim"), crestTone.rim)
+    local crestGlyph = p:child(page, "topBar/classCrest/glyph")
+    p:setImage(crestGlyph, crestTone.glyph)
+    p:setImageColor(crestGlyph, crestTone.color)
+
     local orbTone = (hero.energy or 0) <= 0 and ENERGY_ORB_THEMES.empty
         or (ENERGY_ORB_THEMES[charKey] or ENERGY_ORB_THEMES.geo_traveler)
     p:setImageColor(p:child(page, "energyOrb/aura"), orbTone.aura)
-    p:setImageColor(p:child(page, "energyOrb/glow"), orbTone.glow)
-    p:setImageColor(p:child(page, "energyOrb/core"), orbTone.core)
     p:setImageColor(p:child(page, "energyOrb/rim"), orbTone.rim)
-    p:setImageColor(p:child(page, "energyOrb/glint"), orbTone.glint)
+    p:setImageColor(p:child(page, "energyOrb/core"), orbTone.core)
+    p:setImageColor(p:child(page, "energyOrb/upperFacet"), orbTone.upperFacet)
+    p:setImageColor(p:child(page, "energyOrb/topCrown"), orbTone.topCrown)
     p:setFontColor(p:child(page, "energyOrb/text"), orbTone.text)
     p:setText(p:child(page, "energyOrb/text"), formatWhole(hero.energy) .. "/" .. formatWhole(hero.maxEnergy))
 
@@ -607,6 +653,7 @@ function ViewBattle:_projectHud(page, vm)
     p:setText(p:child(page, "endTurnBtn/label"), endTurnLabel)
     p:setInteractable(p:child(page, "endTurnBtn/hit"), vm.controls.canEndTurn or self.finishBattleAvailable)
     self:_syncEndTurnTone(page, vm)
+    p:setInteractable(p:child(page, "topBar/btnMap/hit"), vm.controls.canOpenDeck)
     p:setInteractable(p:child(page, "topBar/btnDeck/hit"), vm.controls.canOpenDeck)
 
     local heroPowersHost = p:child(page, "heroAnchor/heroPowers") or page
@@ -724,7 +771,9 @@ end
 
 function ViewBattle:_projectCardContents(cardCtrl, card)
     local p = self.projector
-    p:setText(p:child(cardCtrl, "titleText"), card.name)
+    local titleCtrl = p:child(cardCtrl, "titleText")
+    p:setText(titleCtrl, card.name)
+    p:setFontColor(titleCtrl, card.upgraded and COLOR_TITLE_UPGRADED or COLOR_TITLE_NORMAL)
     p:setText(p:child(cardCtrl, "typeText"), card.typeLabel)
     p:setText(p:child(cardCtrl, "costText"), card.costText)
     p:setFontColor(p:child(cardCtrl, "costText"), card.playable and COLOR_COST_OK or COLOR_COST_LOW)
@@ -1313,12 +1362,12 @@ function ViewBattle:_projectEnemies(page, vm)
             local x, y = enemySlotPosition(formation, seats[enemy.uid])
             p:setVisible(slotCtrl, true)
             p:setPos(slotCtrl, x, y)
-            if enemy.id == "collector" then
+            local isCollector = enemy.id == "collector"
+            local intentBaseY = isCollector and 130 or 114
+            if isCollector then
                 p:setScale(p:child(slotCtrl, "artHost"), 2.08, 2.08)
-                p:setPos(p:child(slotCtrl, "intentIcon"), -20, 123)
-                p:setPos(p:child(slotCtrl, "intentValue"), 50, 123)
             end
-            self.motion:actor(enemy.uid, artSlotId, 240 + x, -48 + y, enemy.id == "collector", enemy.departure)
+            self.motion:actor(enemy.uid, artSlotId, 240 + x, -48 + y, isCollector, enemy.departure)
             self.motion.actors[i] = self.motion.actors[enemy.uid]
             if arriving and vm.qualityTier ~= "C" then
                 self.motion:pose(enemy.uid, "arrive", 0.26, 0)
@@ -1343,14 +1392,24 @@ function ViewBattle:_projectEnemies(page, vm)
             p:setInteractable(intentHit, intent ~= nil)
             p:setText(intentValue, intent and intent.label or "")
             if intent then
+                p:setPos(intentIcon, 0, intentBaseY)
+                local hasDamage = intent.damage and intent.damage > 0
+                if hasDamage then
+                    local multiHit = intent.hits and intent.hits > 1
+                    p:setPos(intentValue, multiHit and -4 or -11, intentBaseY - 11)
+                    p:setFontColor(intentValue, COLOR_INTENT_DMG)
+                else
+                    p:setPos(intentValue, 0, intentBaseY - 21)
+                    p:setFontColor(intentValue, COLOR_INTENT_TEXT)
+                end
                 local mark = p:child(intentIcon, "mark")
                 local secondary = p:child(intentIcon, "secondary")
                 p:setImage(mark, ICONS.intent[intent.kind] or ICONS.intent.unknown)
-                p:setImageColor(mark, INTENT_TONES[intent.kind] or COLOR_WHITE)
+                p:setImageColor(mark, INTENT_TONES[intent.kind] or INTENT_TONES.unknown)
                 p:setVisible(secondary, intent.secondary ~= nil)
                 if intent.secondary then
                     p:setImage(secondary, ICONS.intent[intent.secondary])
-                    p:setImageColor(secondary, INTENT_TONES[intent.secondary] or COLOR_WHITE)
+                    p:setImageColor(secondary, INTENT_TONES[intent.secondary] or INTENT_TONES.unknown)
                 end
                 self:_bindInspection(intentHit, function(hover) self:_inspectEnemy(uid, hover) end)
             end

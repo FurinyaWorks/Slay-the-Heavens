@@ -451,34 +451,48 @@ function buildMapEdge() {
 // ---------------------------------------------------------------------------
 function combatTopBar(theme) {
   const ic = theme.icon;
-  const ink = { outline: true, outlineColour: '#0B1017' };
+  const ink = { outline: true, outlineColour: '#0E171F' };
   return box('topBar', 0, 333, 1280, 54, [
-    img('shadow', 0, -38, 1280, 22, 106095, '#060A0F', { rotation: 180, opacity: 0.55, raycastTarget: false }),
-    rect('bg', 0, 0, 1280, 54, '#17202B', { opacity: 0.94 }),
-    rect('rule', 0, -26, 1280, 2, '#4E647A'),
-    box('btnBack', -604, 0, 62, 50, [
-      txt('arrow', 0, 0, 54, 54, '⬅', 32, '#E5DAC2', ink),
-      hit('hit', 0, 0, 62, 50),
+    img('shadow', 0, -38, 1280, 22, 106095, '#081016', { rotation: 180, opacity: 0.52, raycastTarget: false }),
+    rect('bg', 0, 0, 1280, 54, '#364B58', { opacity: 0.96 }),
+    rect('rule', 0, -26, 1280, 2, '#1A2630'),
+    // STS2 top-left character class crest (replaces browser back arrow; exit/SL lives in Settings gear).
+    box('classCrest', -604, 0, 44, 44, [
+      rect('rim', 0, 0, 24, 24, '#18242D', { rotation: 45, raycastTarget: false }),
+      img('glyph', 0, 0, 22, 22, 102005, '#F5D072', { raycastTarget: false }),
     ]),
-    img('hpIcon', -543, 0, 32, 32, ic.hp, '#FF6878'),
-    txt('hpText', -477, 0, 96, 38, '', 21, '#FF9BA3', { ...ink, align: 'left' }),
+    img('hpIcon', -543, 0, 32, 32, ic.hp, '#FF5C6A'),
+    txt('hpText', -477, 0, 96, 38, '', 21, '#FF808B', { ...ink, align: 'left' }),
     img('goldIcon', -404, 0, 32, 32, ic.gold),
-    txt('goldText', -351, 0, 66, 38, '', 21, '#FFD966', { ...ink, align: 'left' }),
-    rect('rackRim', -243, 0, 148, 46, '#465B72'),
-    rect('rackWell', -243, 0, 144, 42, '#0E151E'),
-    ...[1, 2, 3].map((i) => box(`potionSlot${i}`, -289 + (i - 1) * 45, 0, 44, 42, [
-      img('icon', 0, 0, 39, 39, ic.potion.skill_potion),
+    txt('goldText', -351, 0, 66, 38, '', 21, '#FFD866', { ...ink, align: 'left' }),
+    rect('rackRim', -243, 0, 148, 44, '#151F27'),
+    rect('rackWell', -243, 0, 144, 40, '#22313B'),
+    ...[1, 2, 3].map((i) => box(`potionSlot${i}`, -289 + (i - 1) * 45, 0, 44, 40, [
+      img('icon', 0, 0, 38, 38, ic.potion.skill_potion),
       hit('hit', 0, 0, 44, 42),
     ])),
-    txt('floorText', 404, 0, 134, 32, '', 16, '#E8DFC8', ink),
-    box('btnDeck', 529, 0, 93, 50, [
-      img('cards', -20, 0, 38, 38, ic.deck),
-      txt('label', 16, 0, 48, 36, '', 20, '#FFF4DE', ink),
-      hit('hit', 0, 0, 93, 50),
+    // STS2 iconic 3-step ascending stone staircase icon immediately after potion rack.
+    rect('floorStepBase', -135, -10.5, 23, 2, '#152028', { raycastTarget: false }),
+    rect('floorStep1', -142, -6, 7, 8, '#D2E0E3', { raycastTarget: false }),
+    rect('floorStep2', -135, -3, 7, 14, '#DCE9EC', { raycastTarget: false }),
+    rect('floorStep3', -128, 0, 7, 20, '#E7F1F3', { raycastTarget: false }),
+    txt('floorText', -34, 0, 160, 34, '', 19, '#EEF5F7', { ...ink, align: 'left' }),
+    // STS2 top-right trio: Map Scroll -> Unified Tilted Deck Card -> Settings Gear.
+    box('btnMap', 458, 0, 52, 48, [
+      img('scroll', 0, 0, 28, 32, 107253, '#DEC9A0', { raycastTarget: false }),
+      img('pin', 0, 0, 16, 16, ic.map ?? 100128, '#26323D', { raycastTarget: false }),
+      hit('hit', 0, 0, 52, 48),
+    ]),
+    box('btnDeck', 532, 0, 78, 48, [
+      rect('cardRim', -12, 0, 24, 32, '#1C2630', { rotation: -8, raycastTarget: false }),
+      rect('cardFace', -12, 0, 20, 28, '#EFE6D5', { rotation: -8, raycastTarget: false }),
+      img('cardMark', -12, 0, 11, 15, 100004, '#C8393E', { rotation: -8, raycastTarget: false }),
+      txt('label', 18, 0, 44, 36, '', 20, '#FFF6E5', ink),
+      hit('hit', 0, 0, 78, 48),
     ]),
     box('btnPause', 607, 0, 54, 50, [
-      img('edge', 0, 0, 38, 38, ic.settings, '#0B1017'),
-      img('gear', 0, 0, 32, 32, ic.settings, '#C7D6E4'),
+      img('edge', 0, 0, 38, 38, ic.settings, '#101A22'),
+      img('gear', 0, 0, 32, 32, ic.settings, '#D8E4EC'),
       hit('hit', 0, 0, 54, 50),
     ]),
     box('btnRelics', -480, -50, 308, 43, [
@@ -490,13 +504,15 @@ function combatTopBar(theme) {
   ]);
 }
 
-function combatPile(name, x, iconSprite, iconTint, rimColour, faceColour, badgeColour, badgeOutline, badgeX, flipX = false) {
-  return box(name, x, -310, 64, 68, [
-    rect('rim', 0, 2, 48, 58, rimColour),
-    rect('face', 0, 2, 44, 54, faceColour),
-    img('icon', 0, 4, 38, 38, iconSprite, iconTint, { raycastTarget: false, ...(flipX ? { scale: [-1, 1] } : {}) }),
-    img('badge', badgeX, -20, 28, 28, 100002, badgeColour, { raycastTarget: false }),
-    txt('count', badgeX, -20, 32, 26, '0', 15, '#FFFFFF', { outline: true, outlineColour: badgeOutline }),
+function combatPile(name, x, { tilt, shadowShift, shadowColour, borderColour, faceColour, emblemSprite, emblemSize, emblemColour, badgeX }) {
+  return box(name, x, -308, 66, 70, [
+    rect('shadow', shadowShift, -1, 42, 56, shadowColour, { rotation: tilt * 1.75, opacity: 0.78, raycastTarget: false }),
+    rect('border', 0, 2, 44, 58, borderColour, { rotation: tilt, raycastTarget: false }),
+    rect('face', 0, 2, 40, 54, faceColour, { rotation: tilt, raycastTarget: false }),
+    img('emblem', 0, 2, emblemSize[0], emblemSize[1], emblemSprite, emblemColour, { rotation: tilt, raycastTarget: false }),
+    img('badgeRim', badgeX, -20, 27, 27, 100002, '#1A0A0D', { raycastTarget: false }),
+    img('badge', badgeX, -20, 23, 23, 100002, '#C9343C', { raycastTarget: false }),
+    txt('count', badgeX, -20, 32, 26, '0', 15, '#FFFFFF', { outline: true, outlineColour: '#1A0A0C' }),
     hit('hit', 0, 0, 68, 70),
   ]);
 }
@@ -539,34 +555,49 @@ function buildPageBattle(theme, { ineffaCharacter }) {
     // Aim targeting arrow host (active only during drag/target).
     box('aimArrowHost', 0, 0, bw, bh, [], { visible: false, raycastTarget: false }),
 
-    // Bold class-themed luminous faceted crystal Energy Orb (8 controls vs old 10).
-    box('energyOrb', -538, -222, 88, 88, [
-      img('aura', 0, 0, 134, 134, 106057, '#E89B2A', { opacity: 0.52, raycastTarget: false }),
-      img('glow', 0, 0, 94, 94, 106056, '#FFE07D', { opacity: 0.56, raycastTarget: false }),
-      img('core', 0, 0, 76, 76, 106025, '#E89B2A', { raycastTarget: false }),
-      img('rim', 0, 0, 86, 86, 107270, '#C77A18', { raycastTarget: false }),
-      img('glint', -15, 18, 16, 16, 100004, '#FFF8D4', { opacity: 0.70, rotation: -12, raycastTarget: false }),
-      txt('text', 0, 0, 76, 46, '3/3', 28, '#FFF9EA', { outline: true, outlineColour: '#18120B' }),
-      hit('hit', 0, 0, 88, 88),
+    // Crisp faceted low-poly geometric crystal Energy Orb matching card top-left cost emblems (7 controls).
+    box('energyOrb', -538, -222, 90, 90, [
+      img('aura', 0, 0, 124, 124, 106057, '#E89B2A', { opacity: 0.42, raycastTarget: false }),
+      rect('rim', 0, 0, 62, 62, '#4E2A0B', { rotation: 45, raycastTarget: false }),
+      rect('core', 0, 0, 52, 52, '#CC7014', { rotation: 45, raycastTarget: false }),
+      img('upperFacet', 0, 18.38, 73.54, 36.77, 100003, '#F5B53B', { raycastTarget: false }),
+      img('topCrown', 0, 14.5, 44, 22, 100003, '#FFE88A', { opacity: 0.78, raycastTarget: false }),
+      txt('text', 0, -1, 76, 46, '3/3', 28, '#FFFDF5', { outline: true, outlineColour: '#140E08' }),
+      hit('hit', 0, 0, 90, 90),
     ]),
 
-    combatPile('drawPile', -598, ic.deck ?? 105046, '#FFF0CA', '#6E86A3', '#1B2432', '#C93B43', '#1A0A0C', 18, false),
-    combatPile('discardPile', 600, ic.deck ?? 105046, '#A6D0FF', '#5C7899', '#192230', '#2E6DB8', '#0A1526', -18, true),
+    // Authentic STS2 tilted mini card-stack Draw & Discard piles (no boxy outer frame).
+    combatPile('drawPile', -596, {
+      tilt: -9, shadowShift: -3, shadowColour: '#141B24',
+      borderColour: '#252D38', faceColour: '#EFE6D5',
+      emblemSprite: 100004, emblemSize: [22, 30], emblemColour: '#C8393E',
+      badgeX: 19,
+    }),
+    combatPile('discardPile', 598, {
+      tilt: 9, shadowShift: 3, shadowColour: '#121822',
+      borderColour: '#1D2D46', faceColour: '#4873B2',
+      emblemSprite: ic.intent?.debuff ?? 102045, emblemSize: [28, 28], emblemColour: '#9AD2FA',
+      badgeX: -19,
+    }),
 
-    // Exhaust pile (bottom-right, above discard, shown when count > 0).
-    box('exhaustPile', 600, -182, 58, 38, [
-      rect('plate', 0, 0, 56, 34, '#472A5E'),
-      img('icon', -12, 0, 22, 22, ic.exhaust ?? 102049, '#E4C8FF', { raycastTarget: false }),
-      txt('count', 12, 0, 28, 25, '0', 15, '#FFFFFF', { outline: true, outlineColour: '#1B0D26' }),
-      hit('hit', 0, 0, 60, 42),
+    // Exhaust pile (STS2 muted-violet pill above End Turn, shown when count > 0).
+    box('exhaustPile', 604, -168, 46, 38, [
+      rect('rim', 0, 0, 44, 36, '#A88BC0', { raycastTarget: false }),
+      rect('plate', 0, 0, 40, 32, '#5A3B6E', { raycastTarget: false }),
+      txt('count', 0, 0, 38, 28, '0', 16, '#FFFFFF', { outline: true, outlineColour: '#1B0D26' }),
+      hit('hit', 0, 0, 52, 44),
     ], { visible: false }),
 
-    // Stately metallic sculpted End Turn plaque (6 controls vs old 9).
+    // Authentic STS2 chamfered hexagonal slate-teal End Turn plaque with champagne-gold rim.
     box('endTurnBtn', 524, -224, 176, 54, [
-      img('aura', 0, 0, 198, 74, 106056, '#D6B57A', { opacity: 0.78, raycastTarget: false }),
-      img('plate', 0, 0, 176, 54, 107231, '#FFF7EB', { raycastTarget: false }),
-      img('sheen', 0, 20, 146, 4, 106091, '#F5E3BD', { opacity: 0.62, raycastTarget: false }),
-      txt('label', 0, 0, 152, 36, '结束回合', 20, '#FFF9EE', { outline: true, outlineColour: '#0E151F' }),
+      img('aura', 0, 0, 198, 72, 106056, '#C6B586', { opacity: 0.16, raycastTarget: false }),
+      rect('rimMid', 0, 0, 140, 50, '#C6B586', { raycastTarget: false }),
+      img('rimL', -77.5, 0, 50, 16, 100003, '#C6B586', { rotation: 90, raycastTarget: false }),
+      img('rimR', 77.5, 0, 50, 16, 100003, '#C6B586', { rotation: -90, raycastTarget: false }),
+      rect('faceMid', 0, 0, 137, 44, '#273844', { raycastTarget: false }),
+      img('faceL', -74.9, 0, 44, 14, 100003, '#273844', { rotation: 90, raycastTarget: false }),
+      img('faceR', 74.9, 0, 44, 14, 100003, '#273844', { rotation: -90, raycastTarget: false }),
+      txt('label', 0, 0, 148, 36, '结束回合', 20, '#FFFFFF', { outline: true, outlineColour: '#0E161D' }),
       hit('hit', 0, 0, 176, 54),
     ]),
   ]);
@@ -777,13 +808,13 @@ function buildOverlayRelics(theme) {
 // geometry. A typed face only instantiates the well and rails it actually uses.
 // The focus state reuses CP1's tinted soft-edge and corner textures.
 function cp1FocusRim(theme) {
-  const colour = '#5EF6FF';
-  const edge = (name, x, y, w, h) => img(name, x, y, w, h, 106056, colour, { opacity: 0.92, raycastTarget: false });
+  const colour = '#4AF2FF';
+  const edge = (name, x, y, w, h) => img(name, x, y, w, h, 106056, colour, { opacity: 0.94, raycastTarget: false });
   return box('CardFocusRim', 0, 0, 150, 210, [
-    edge('left', -76, 0, 10, 204), edge('right', 76, 0, 10, 204),
-    edge('top', 0, 106, 144, 10), edge('bottom', 0, -106, 144, 10),
+    edge('left', -79, 0, 18, 214), edge('right', 79, 0, 18, 214),
+    edge('top', 0, 109, 154, 18), edge('bottom', 0, -109, 154, 18),
     ...[-1, 1].flatMap(x => [-1, 1].map(y =>
-      img('corner' + x + '_' + y, x * 68, y * 98, 30, 30, 106057, colour, { opacity: 0.9, raycastTarget: false }))),
+      img('corner' + x + '_' + y, x * 72, y * 101, 34, 34, 106057, colour, { opacity: 0.88, raycastTarget: false }))),
   ]);
 }
 
@@ -817,9 +848,11 @@ function cp1Card(theme, tier, type = 'attack', foot = false) {
     text('typeText', 1.25, -8.75, 42, 28, '', 14, ref.text.type, false),
     text('descText', 0, -57.5, 120, 76, '', 14, ref.text.body),
     rect('blockedVeil', 0, 0, 146, 206, '#0F1117', { opacity: 0.55, visible: false }),
-    ...shapes([['costRim', -66.916, 94.91, 33.297, 33.216, 100002],
-      ['costFace', -66.916, 94.91, 29, 29, 100002], ['costLight', -66.916, 94.91, 22, 22, 100002]]),
-    text('costText', -66.5, 95, 34, 36, '1', 18, ref.cost.ink),
+    // Scaled-down faceted crystal cost emblem sharing the exact motif & class palette as energyOrb (+0 widgets).
+    ...shapes([['costRim', -66.916, 94.91, 25, 25, 100001, 45],
+      ['costFace', -66.916, 94.91, 20, 20, 100001, 45],
+      ['costLight', -66.916, 101.98, 28.28, 14.14, 100003]]),
+    text('costText', -66.916, 94.5, 34, 36, '1', 18, ref.cost.ink),
     img('upgradePip', 61, 87, 9, 9, 100004, theme.color.positive, { visible: false }),
     hit('hit', 0, 0, 150, 210),
   ]);
@@ -841,12 +874,12 @@ function buildMonsterSlot(theme) {
     txt('hpText', 0, -96, 154, 25, '', 14, '#FFF9F2', { outline: true, outlineColour: '#100C0E' }),
     img('blockBadge', -77, -96, 32, 34, ic.intent?.defend ?? 102036, '#76C8FA', { visible: false }),
     txt('blockText', -77, -94.5, 34, 25, '', 15, '#FFFFFF', { visible: false, outline: true, outlineColour: '#0B1F30' }),
-    box('intentIcon', -20, 104, 42, 42, [
-      img('mark', 0, 0, 34, 34, ic.intent?.unknown ?? 102031, c.text, { raycastTarget: false }),
-      img('secondary', -19, -9, 20, 20, ic.intent?.unknown ?? 102031, c.text, { visible: false, raycastTarget: false }),
-      hit('hit', 34, 0, 128, 42),
+    box('intentIcon', 0, 114, 44, 44, [
+      img('mark', 0, 0, 36, 36, ic.intent?.unknown ?? 102031, c.text, { raycastTarget: false }),
+      img('secondary', 14, 11, 18, 18, ic.intent?.unknown ?? 102031, c.text, { visible: false, raycastTarget: false }),
+      hit('hit', 0, 0, 88, 46),
     ]),
-    txt('intentValue', 50, 104, 96, 30, '', 20, '#FFF8EA', { align: 'left', outline: true, outlineColour: '#1A0D10' }),
+    txt('intentValue', -10, 102, 76, 26, '', 18, '#F7F5F0', { align: 'centre', outline: true, outlineColour: '#14181E' }),
     box('powerContainer', 0, -135, 156, 30, []),
     hit('hit', 0, 0, 152, 180),
   ], { blockCursor: true });
@@ -1145,10 +1178,10 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
       txt('label', 0, 0, 59, 28, '', 14, '#F4DEAD', { outline: true, outlineColour: '#211E22' }),
       hit('hit', 0, 0, 59, 32),
     ]),
-    img('BattleStatusChip', 0, 0, 25, 25, theme.icon.status.strength, '#FFFFFF', { raycastTarget: false }),
+    img('BattleStatusChip', 0, 0, 24, 24, theme.icon.status.strength, '#FFFFFF', { raycastTarget: false }),
     hit('BattleStatusHit', 0, 0, 30, 25),
-    txt('BattleStatusStack', 0, 0, 38, 25, '', 14, '#FFF5DE',
-      { align: 'right', outline: true, outlineColour: '#18141A', raycastTarget: false }),
+    txt('BattleStatusStack', 0, 0, 28, 25, '', 14, '#FFF6E5',
+      { align: 'right', outline: true, outlineColour: '#120E14', raycastTarget: false }),
 
   ];
 

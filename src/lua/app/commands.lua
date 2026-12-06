@@ -528,6 +528,7 @@ function handlers.chooseMapNode(session, payload)
     end
 
     if session.screen ~= "map" or Session.hasModalOverlay(session) then return false, "map_input_blocked" end
+    if session.mapReturnScreen ~= nil then return false, "map_preview_only" end
     local ok, room = session.run:enterNode(payload.nodeId, payload)
     if not ok then return false, room end
     if room.combat then return showBattle(session, room.combat) end
@@ -1819,6 +1820,34 @@ function handlers.closeDeck(session, payload)
     end
     local prev = session.returnScreen or (session.battle and "battle" or (session.node and "node" or "map"))
     session.returnScreen = nil
+    session:setScreen(prev)
+    return true, prev
+end
+
+function handlers.openMap(session, payload)
+    if not isTable(payload) then
+        return false, "invalid_payload"
+    end
+    if not session.run or isBusySettling(session) or Session.hasModalOverlay(session) or session:pendingBattleChoice() then
+        return false, "cannot_open_map"
+    end
+    if session.screen == "map" then
+        return true, "unchanged"
+    end
+    session.mapReturnScreen = session.screen
+    session:setScreen("map", bitOr(DIRTY.MAP, DIRTY.HUD))
+    return true, nil
+end
+
+function handlers.closeMap(session, payload)
+    if not isTable(payload) then
+        return false, "invalid_payload"
+    end
+    if session.screen ~= "map" or not session.mapReturnScreen then
+        return false, "map_preview_not_open"
+    end
+    local prev = session.mapReturnScreen
+    session.mapReturnScreen = nil
     session:setScreen(prev)
     return true, prev
 end

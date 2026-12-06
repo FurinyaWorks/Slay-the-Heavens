@@ -41,20 +41,46 @@ function Hand:clearMarks()
 end
 
 -- Only the inspected playable card owns the eight soft focus facets.
+-- Mount inside handLayer strictly BEFORE the focused card so the cyan outer glow
+-- never washes over the top-left cost orb or card frame.
+function Hand:syncFocusRimPose()
+    local entry = self.focused
+    local rim = self.rm:get("hand_focus_rim")
+    if not rim or not entry then return end
+    local x, y, rot, scale = entry.x, entry.y, entry.rot or 0, entry.scale or 1
+    if x == nil then
+        x, y, rot, scale = self.handPosition(#self.view._handSlots, entry.handIndex)
+    end
+    self.p:setPos(rim, x, y)
+    self.p:setRotZ(rim, rot)
+    self.p:setScale(rim, scale, scale, 1)
+end
+
 function Hand:syncFocusRim()
     local entry = self.focused
     local card = entry and self:card(entry)
-    local parent = card and card.playable and self.rm:get(entry.id)
+    local cardCtrl = card and card.playable and self.rm:get(entry.id)
+    local handLayer = cardCtrl and self.view.handLayer
     local id = "hand_focus_rim"
     local previous = self.rm:get(id)
-    if previous and self.rimParent == parent then return end
+    if previous and self.rimTarget == cardCtrl then
+        self:syncFocusRimPose()
+        self.p.nativeApi.setAsLastSibling(previous)
+        self.p.nativeApi.setAsLastSibling(cardCtrl)
+        return
+    end
     self.p:setVisible(previous, false)
     if not self.rm:retire(id) then self.rimRetry = true; return end
-    self.rimRetry, self.rimParent = nil, nil
-    if parent and self.rm:activeQualityTier() ~= "C" then
+    self.rimRetry, self.rimTarget = nil, nil
+    if handLayer and self.rm:activeQualityTier() ~= "C" then
         local rim = self.rm:mount({ id = id, group = "hand_focus", scope = "battle",
-            pageId = "PageBattle", templateId = "CardFocusRim", parent = parent })
-        self.rimParent = rim and parent or nil
+            pageId = "PageBattle", templateId = "CardFocusRim", parent = handLayer })
+        if rim then
+            self.rimTarget = cardCtrl
+            self:syncFocusRimPose()
+            self.p.nativeApi.setAsLastSibling(rim)
+            self.p.nativeApi.setAsLastSibling(cardCtrl)
+        end
     end
 end
 
@@ -71,6 +97,8 @@ function Hand:focus(entry)
     end
     self.view:refreshArtClips()
     self.view:projectFoot(entry, nil, nil, nil, true)
+    local rim = self.rm:get("hand_focus_rim")
+    if rim then self.p.nativeApi.setAsLastSibling(rim) end
     self.p.nativeApi.setAsLastSibling(self.rm:get(entry.id))
     local card = self:card(entry)
     if card and card.hint and not self.pressDragging then
@@ -120,6 +148,7 @@ function Hand:update(dt)
             self.p:setPos(ctrl, entry.x, entry.y)
             self.p:setRotZ(ctrl, entry.rot)
             self.p:setScale(ctrl, entry.scale, entry.scale, 1)
+            if hot == i then self:syncFocusRimPose() end
         end
     end
     self.view:refreshArtClips()
@@ -184,7 +213,7 @@ function Hand:aim(entry, card, x, y)
         p:setSize(label, 210, 46)
         p:setScale(label, 0.92, 0.92, 1)
         p:setFontColor(label, 1.0, 0.88, 0.48, 1)
-        p:setPos(label, tx, ty + (isCollector and 168 or 152))
+        p:setPos(label, tx, ty + (isCollector and 172 or 160))
     end
     p:setVisible(label, estimate ~= nil)
     return target
@@ -218,6 +247,7 @@ function Hand:bind(ctrl, entry)
         p:setPos(ctrl, entry.x, entry.y)
         p:setRotZ(ctrl, 0)
         p:setScale(ctrl, entry.scale, entry.scale, 1)
+        self:syncFocusRimPose()
         self.view:refreshArtClips()
         g.target = targeted and self:aim(entry, card, x, y) or nil
         g.canDrop = y > -138 and y < 224 and math.abs(x) < 620 and (not targeted or g.target ~= nil)
