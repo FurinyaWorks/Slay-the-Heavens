@@ -19,6 +19,7 @@ local COLOR_WHITE = { r = 1, g = 1, b = 1, a = 1 }
 local COLOR_EMPTY_POTION = { r = 0.66, g = 0.65, b = 0.58, a = 0.45 }
 local COLOR_ENABLED = { r = 0.24, g = 0.32, b = 0.42, a = 1 }
 local COLOR_DISABLED = { r = 0.22, g = 0.22, b = 0.25, a = 0.65 }
+local RELICS_PER_PAGE = 48
 local COLOR_SELECTED = { r = 0.85, g = 0.65, b = 0.25, a = 1 }
 local COLOR_NORMAL = { r = 0.18, g = 0.20, b = 0.26, a = 1 }
 
@@ -362,10 +363,11 @@ function ViewNode:projectDeck(deck)
 end
 
 -- Relic Gallery overlay (owned relics + tooltips); ZERO retention on close.
-function ViewNode:_projectRelicsOverlay(relics)
+function ViewNode:projectRelics(relics)
     local rm = self.resourceMgr
     local p = self.projector
 
+    self.waitingRelicItems = false
     if not relics or not relics.visible then
         if rm:owned("OverlayRelics") > 0 then
             rm:closeOverlay("OverlayRelics")
@@ -374,43 +376,60 @@ function ViewNode:_projectRelicsOverlay(relics)
         return
     end
 
-    local overlay = rm:get("OverlayRelics")
-    if not overlay then
-        overlay = rm:openOverlay("OverlayRelics", "OverlayRelics", self.stageRoot)
+    local page = rm:get("PageRelics")
+    local overlay = page or rm:get("OverlayRelics") or rm:openOverlay("OverlayRelics", "OverlayRelics", self.stageRoot)
+    if not overlay then return end
+    local close = p:child(overlay, "btnClose/hit")
+    if not self._bound[close] then
         self._relicEntries = {}
-        if overlay then
-            self:_bindClick(p:child(overlay, "btnClose/hit"), function() self.dispatch("closeRelics", {}) end)
-            self:_bindClick(p:child(overlay, "blocker"), function() self.dispatch("closeRelics", {}) end)
-        end
+        self:_bindClick(close, function() self.dispatch("closeRelics", {}) end)
+        self:_bindClick(p:child(overlay, "blocker"), function() self.dispatch("closeRelics", {}) end)
+        self:_bindClick(p:child(overlay, "btnPrevPage/hit"), function()
+            self.dispatch("selectRelic", { index = self._relicPageStart - RELICS_PER_PAGE })
+        end)
+        self:_bindClick(p:child(overlay, "btnNextPage/hit"), function()
+            self.dispatch("selectRelic", { index = self._relicPageStart + RELICS_PER_PAGE })
+        end)
     end
-    if not overlay then
-        return
-    end
-
+    local pageNumber = math.floor((math.max(1, relics.selectedIndex) - 1) / RELICS_PER_PAGE) + 1
+    local pageCount = math.max(1, math.ceil(relics.count / RELICS_PER_PAGE))
+    self._relicPageStart = (pageNumber - 1) * RELICS_PER_PAGE + 1
     p:setVisible(overlay, true)
-    p:setText(p:child(overlay, "title"), "已持有遗物 (" .. tostring(relics.count or 0) .. ")")
+    p:setText(p:child(overlay, "countText"), "共 " .. tostring(relics.count) .. " 件")
+    p:setVisible(p:child(overlay, "emptyText"), relics.count == 0)
+    p:setVisible(p:child(overlay, "btnPrevPage"), pageNumber > 1)
+    p:setVisible(p:child(overlay, "btnNextPage"), pageNumber < pageCount)
+    p:setVisible(p:child(overlay, "pageText"), pageCount > 1)
+    if pageCount > 1 then p:setText(p:child(overlay, "pageText"), pageNumber .. " / " .. pageCount) end
 
     local gridHost = p:child(overlay, "relicGridHost") or overlay
     local items = relics.items or {}
     local keep = {}
-    local limit = math.min(#items, 48)
+    local limit = math.min(#items - self._relicPageStart + 1, RELICS_PER_PAGE)
 
     for i = 1, limit do
-        local item = items[i]
+        local item = items[self._relicPageStart + i - 1]
         local slotId = "OverlayRelics_item_" .. tostring(i)
         keep[slotId] = true
         local chip = rm:get(slotId)
         local entry = self._relicEntries[slotId]
         if not chip then
-            chip = rm:mount({
+            local err
+            chip, err = rm:mount({
                 id = slotId,
-                scope = "overlay",
+                pageId = page and "PageRelics" or nil,
+                scope = page and "page" or "overlay",
                 group = "OverlayRelics",
                 confirmDestroy = true,
                 templateId = "PowerChip",
                 parent = gridHost,
             })
-            entry = { index = i }
+            if not chip and rm:getSlot(slotId) then
+                self.waitingRelicItems = true
+            elseif page then
+                assert(chip, err)
+            end
+            entry = { index = item.index }
             self._relicEntries[slotId] = entry
             if chip then
                 local hit = p:child(chip, "hit") or chip
@@ -419,7 +438,7 @@ function ViewNode:_projectRelicsOverlay(relics)
                 end)
             end
         elseif entry then
-            entry.index = i
+            entry.index = item.index
         end
         if chip then
             local col = (i - 1) % 12
@@ -502,7 +521,7 @@ function ViewNode:render(vm, dirtyMask)
         self:projectDeck(vm.deck)
     end
     if bitHas(mask, DIRTY.OVERLAY) or bitHas(mask, DIRTY.RELICS) then
-        self:_projectRelicsOverlay(vm.relics)
+        self:projectRelics(vm.relics)
     end
     if bitHas(mask, DIRTY.OVERLAY) or bitHas(mask, DIRTY.SETTINGS) then
         self:_projectSettingsInPause(vm.settings)

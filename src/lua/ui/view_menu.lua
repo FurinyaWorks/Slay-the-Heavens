@@ -271,10 +271,17 @@ function ViewMenu:_projectOverlays(vm)
     local rm = self.resourceMgr
     local p = self.projector
 
+    local showPause = vm.pause.visible
+    if vm.screen == "battle" and (vm.exit.visible or showPause) then
+        -- Replace the pause dialog with its confirmation before allocating the other panel.
+        local outgoing = vm.exit.visible and "OverlayPause" or "OverlayExit"
+        if rm:owned(outgoing) > 0 and not rm:closeOverlay(outgoing) then return false end
+        showPause = showPause and not vm.exit.visible
+    end
     -- Pause overlay: mounts ONLY lightweight OverlayPause (<= 30 controls), NEVER Title art.
     -- Closing pause immediately destroys OverlayPause (Zero Pause Retention).
     -- Settings controls (BGM/SFX/Quality Tier A/B/C) live directly inside OverlayPause.
-    if vm.pause.visible then
+    if showPause then
         self._pauseSettingsOpen = vm.pause.settingsOpen == true
         self._pauseTier = vm.pause.qualityTier or "A"
         self._pauseBgm = vm.pause.bgmVolume or 1.0
@@ -372,7 +379,7 @@ function ViewMenu:render(vm, dirtyMask)
         end
     end
     if bitHas(mask, DIRTY.OVERLAY) or bitHas(mask, DIRTY.MENU) or bitHas(mask, DIRTY.SETTINGS) then
-        self:_projectOverlays(vm)
+        return self:_projectOverlays(vm)
     end
 end
 

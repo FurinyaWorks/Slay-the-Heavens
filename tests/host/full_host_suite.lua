@@ -317,6 +317,13 @@ do
     check("combat_deck_restored", rm:activePage() == "PageBattle" and rm:owned("PageDeck") == 0
         and rm:owned("OverlayDeck") == 0 and session.battle == battle and battle.hand[1] == firstCard
         and ctrl.viewBattle.input.open, "battle hand and input restored")
+    assert(ctrl:dispatch("openRelics", {}))
+    check("combat_relics_exclusive", rm:activePage() == "PageRelics" and rm:owned("battle") == 0
+        and rm:owned("PageBattle") == 0 and rm:owned("PageMap") == 0, "battle art retired")
+    assert(ctrl:dispatch("closeRelics", {}))
+    check("combat_relics_restored", rm:activePage() == "PageBattle" and rm:owned("PageRelics") == 0
+        and rm:owned("OverlayRelics") == 0 and session.battle == battle and battle.hand[1] == firstCard
+        and ctrl.viewBattle.input.open, "battle hand and input restored after viewing relics")
 end
 
 -- =========================================================================

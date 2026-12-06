@@ -173,6 +173,7 @@ function Controller:dispatch(commandName, payload, fromView)
 end
 
 function Controller:_targetPageForScreen(screen)
+    if screen == "battle" and self.session.relicsOpen then return "PageRelics" end
     if screen == "deck" then
         -- Combat hands can fill the live budget. The deck owns the whole screen in battle.
         if self.session.returnScreen == "battle" then return "PageDeck" end
@@ -184,13 +185,13 @@ function Controller:_targetPageForScreen(screen)
     return SCREEN_TO_PAGE[screen] or "PageMenu"
 end
 
-function Controller:_mountSimplePage(pageId)
+function Controller:_mountSimplePage(pageId, templateId)
     return assert(self.resourceMgr:mount({
         id = pageId,
         scope = "page",
         pageId = pageId,
         confirmDestroy = true,
-        templateId = pageId,
+        templateId = templateId or pageId,
         parent = self.stageRoot,
     }))
 end
@@ -259,7 +260,7 @@ end
 function Controller:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
     local targetPage = self:_targetPageForScreen(screen)
     if self.resourceMgr:activePage() == targetPage and not self.resourceMgr:hasPendingTransition() then
-        return true, false
+        return true
     end
 
     if self.resourceMgr:activePage() == "PageBattle" and targetPage ~= "PageBattle" then
@@ -267,9 +268,7 @@ function Controller:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
         self.viewBattle._handSlots = {}
         self.viewBattle.input.vm, self.viewBattle.input.layoutTime = nil, nil
     end
-    local mountedNow = false
     local ok, status = self.resourceMgr:transitionPage(targetPage, function()
-        mountedNow = true
         if targetPage == "PageMenu" then
             self.viewMenu:mountMenuPage(menuVm)
         elseif targetPage == "PageCharSelect" then
@@ -282,6 +281,10 @@ function Controller:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
             local page = self:_mountSimplePage(targetPage)
             self.projector:setImageColor(self.projector:child(page, "backdrop"), 15/255, 17/255, 23/255, 1)
             self.viewNode:projectDeck(nodeVm.deck)
+        elseif targetPage == "PageRelics" then
+            local page = self:_mountSimplePage(targetPage, "OverlayRelics")
+            self.projector:setImageColor(self.projector:child(page, "veil"), 15/255, 17/255, 23/255, 1)
+            self.viewNode:projectRelics(nodeVm.relics)
         elseif targetPage == "PageNode" then
             self.viewNode:mountNodePage(nodeVm)
         elseif targetPage == "PageSettled" then
@@ -293,13 +296,14 @@ function Controller:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
         local pageCtrl = self.resourceMgr:get(targetPage)
         if pageCtrl then
             self.projector:setVisible(pageCtrl, true)
+            self.pageNeedsProjection = true
         end
     end)
 
     if not ok then
         error("failed page transition to " .. tostring(targetPage) .. ": " .. tostring(status), 0)
     end
-    return status ~= "awaiting_confirm_destroy", mountedNow
+    return status ~= "awaiting_confirm_destroy"
 end
 
 function Controller:sync()
@@ -344,15 +348,16 @@ function Controller:sync()
         (battleVm and self.viewBattle._renderedTier ~= battleVm.qualityTier)) then
         motion:cancel()
     end
-    local ready, freshlyMounted = self:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
+    local ready = self:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
     if self.viewBattle.waitingQuality or self.viewBattle.waitingForFlight then dirtyMask = Session.bitOr(dirtyMask, DIRTY.HAND) end
-    if freshlyMounted then
-        -- Freshly mounted page needs all sections projected once.
+    if ready and self.pageNeedsProjection then
+        -- The native destroy confirmation may finish on a later update.
+        self.pageNeedsProjection = nil
         dirtyMask = DIRTY.ALL
     end
 
     if ready then
-        if screen == "battle" and battleVm then
+        if rm:activePage() == "PageBattle" and screen == "battle" and battleVm then
             self.viewBattle:render(battleVm, dirtyMask)
             local cues = self.session:drainVfxCues()
             if cues then
@@ -363,7 +368,9 @@ function Controller:sync()
         end
 
         -- Render Menu/Pause/Exit/Settled BEFORE ViewNode so Settings projects cleanly into mounted OverlayPause.
-        self.viewMenu:render(menuVm, dirtyMask)
+        if self.viewMenu:render(menuVm, dirtyMask) == false then
+            self.session:restoreDirty(DIRTY.OVERLAY)
+        end
 
         if nodeVm then
             self.viewNode:render(nodeVm, dirtyMask)
@@ -430,6 +437,7 @@ function Controller:update(dt)
     if resourceChanged then
         self.viewBattle:refreshFeet(true)
         if self.viewBattle.waitingEnemyArt and self.session.screen == "battle" then self.session:markDirty(DIRTY.ENEMIES) end
+        if self.viewNode.waitingRelicItems and self.session.relicsOpen then self.session:markDirty(DIRTY.RELICS) end
     end
     if resourceChanged or self.session.version ~= self.lastRenderedVersion or self.session.dirtyMask ~= DIRTY.NONE then
         if self.coverPhase == "waiting" then
