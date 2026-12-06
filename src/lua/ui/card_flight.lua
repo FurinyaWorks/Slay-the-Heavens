@@ -25,13 +25,26 @@ local function position(f, t)
         f.showY + (f.dest.y - f.showY) * k + 4 * k * (1 - k) * 190
 end
 
+function Flight:destination(kind, handLayer)
+    local dest = destinations[kind]
+    local page = self.rm:get("PageBattle")
+    local target = self.p:child(page, dest.pile)
+    if not target or not handLayer then return dest end
+    local x, y = target.anchoredPositionX, target.anchoredPositionY
+    if kind == "power_played" then
+        local hero = self.p:child(page, "heroAnchor")
+        x, y = x + hero.anchoredPositionX, y + hero.anchoredPositionY
+    end
+    return { pile = dest.pile, x = x - handLayer.anchoredPositionX, y = y - handLayer.anchoredPositionY }
+end
+
 function Flight:returnDiscard(uid)
     local dest = destinations.card_returned_to_draw
     for _, f in pairs(self.lanes) do
-        if f.uid == uid and f.dest == destinations.card_discarded then
+        if f.uid == uid and f.dest.pile == "discardPile" then
             local t = f.elapsed / f.duration
             f.showX, f.showY = position(f, t)
-            f.dest, f.elapsed, f.release, f.duration = dest, 0, 0, 0.48
+            f.dest, f.elapsed, f.release, f.duration = self:destination("card_returned_to_draw", f.host), 0, 0, 0.48
             f.redirectScale, f.redirectRot = f.lastScale or 1, f.lastRot or 0
             return
         end
@@ -82,7 +95,7 @@ function Flight:clear()
 end
 
 function Flight:start(entry, event, handLayer, capacity, tier)
-    local dest = destinations[event.kind]
+    local dest = self:destination(event.kind, handLayer)
     local lane
     for i = 1, math.min(capacity, LANES) do
         if self.rm:owned("card_flight_" .. i) == 0 then lane = i; break end
@@ -96,7 +109,7 @@ function Flight:start(entry, event, handLayer, capacity, tier)
     local face = self.rm:transferCard(entry, group)
     if not face then self:pulse(dest); return false end
 
-    local f = { face = face, group = group, uid = entry.cardUid, x = entry.x, y = entry.y, rot = entry.rot,
+    local f = { face = face, group = group, host = handLayer, uid = entry.cardUid, x = entry.x, y = entry.y, rot = entry.rot,
         showX = event.played and 0 or entry.x,
         showY = event.played and 350 or entry.y + 54, dest = dest, kind = event.kind,
         elapsed = 0, duration = event.played and 1.02 or 0.48,
@@ -208,7 +221,7 @@ function Flight:step(dt)
             local shrink = math.min(1, trip / 0.35)
             local scale = 0.075 + 0.925 * (1 - shrink)^1.45
             local flip = #f.back > 0 and math.abs(math.cos(turn * math.pi)) or 1
-            local direction = f.dest == destinations.card_returned_to_draw and -1 or 1
+            local direction = f.dest.pile == "drawPile" and -1 or 1
             local rot = f.rot * math.max(0, 1 - t / f.rise) - direction * (41 * turn + 31 * shrink)
             if f.redirectScale then
                 scale = 0.075 + (f.redirectScale - 0.075) * (1 - t)
