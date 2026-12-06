@@ -67,9 +67,18 @@ function Motion:add(cue, layer, audio)
     }
     -- Each cue can own one burst, one readout, and a broken guard. Retiring slots count against the cap.
     if #self.hits >= 8 then
+        for _, existing in ipairs(self.hits) do
+            if not existing.struck and existing.cue.targetId == cue.targetId
+                and existing.cue.sourceId == cue.sourceId and existing.cue.kind == cue.kind then
+                existing.total = (existing.total or existing.cue.amount) + cue.amount
+                if cue.breakGuard then existing.breakGuard = true end
+                return
+            end
+        end
         local first = table.remove(self.hits, 1)
+        if not first.struck then self:sampleHit(first, first.at - first.elapsed) end
+        -- The numeric receipt stays at its actual target until ResourceMgr expires it.
         self.rm:retire(first.cue.id)
-        self.rm:retire(first.cue.id .. "_number")
         self.rm:retire(first.cue.id .. "_break")
     end
     self.hits[#self.hits + 1] = hit
@@ -118,11 +127,11 @@ function Motion:sampleHit(hit, dt)
             if hit.number then
                 p:setVisible(hit.number, true)
                 local isGuard = cue.kind == "guard"
-                p:setText(hit.number, (isGuard and "+" or "−") .. tostring(cue.amount))
+                p:setText(hit.number, (isGuard and "+" or "−") .. tostring(hit.total or cue.amount))
                 if isGuard then p:setFontColor(hit.number, 0.70, 0.92, 1, 1) end
             end
-            if cue.breakGuard then hit.broken = self:mount(hit, "_break", "VfxGuardBreak", actor.x, actor.y) end
-            local sfx = Rules.sound and Rules.sound[cue.sound]
+            if cue.breakGuard or hit.breakGuard then hit.broken = self:mount(hit, "_break", "VfxGuardBreak", actor.x, actor.y) end
+            local sfx = Rules.sound and Rules.sound[hit.breakGuard and "block_break" or cue.sound]
             if sfx and hit.audio and not hit.audio.muted and hit.audio.sfxVolume > 0 and p.nativeApi.playSfx then
                 p.nativeApi.playSfx(sfx)
             end
@@ -285,11 +294,8 @@ function Motion:cancel()
             end
         end
     end
-    for _, hit in ipairs(self.hits) do
-        self.rm:retire(hit.cue.id)
-        self.rm:retire(hit.cue.id .. "_number")
-        self.rm:retire(hit.cue.id .. "_break")
-    end
+    -- Also covers numbers already handed to ResourceMgr after a saturated burst.
+    if self.rm:owned("vfx") > 0 then self.rm:retireGroup("vfx") end
     self.hits, self.poses = {}, {}
 end
 
