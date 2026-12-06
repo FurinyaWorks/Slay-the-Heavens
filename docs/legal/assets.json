@@ -1778,10 +1778,6 @@
       "sha256": "5cbaca64eeac8c7765640f7116b953bd70a3175b18e2bf665fcf0b2e35ef9f5a",
       "category": "project-native-art-adapter"
     },
-    "art/characters/key-visual/traveler-geo/official-landscape-v1/runtime/background_data.lua": {
-      "sha256": "c5f4429f6e664ba8f18d79f440a87167cd7ec6c1adad36fd41e2342414e72397",
-      "category": "official-art-derived-candidate"
-    },
     "art/cards/traveler-geo/strike/asset.json": {
       "sha256": "9e9ddf277a97a13e84e5b52a2a3addda2a51640b47191b01ed5940699d03b8c3",
       "category": "card-illustration-source-candidate"
