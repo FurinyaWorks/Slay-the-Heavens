@@ -66,6 +66,7 @@ function Cards.resolveDef(catalog, instance)
         return base
     end
     local merged = copyTable(base)
+    merged.text = base.upgradeText or base.text
     local upg = base.upgrade
     if type(upg) == "table" then
         for k, v in pairs(upg) do
