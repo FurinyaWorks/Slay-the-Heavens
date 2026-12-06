@@ -58,7 +58,16 @@ test('default bundle build (ineffa-character=false): content, UI capacity, D===S
   const templates = JSON.parse(readFileSync(join(ROOT, 'build/reborn/bundle/game-ui-templates.json'), 'utf8'));
   assert.strictEqual(gameUi.script, 'platform/entry');
   assertNativeUiCapacity(gameUi);
-  for (const tpl of templates) assertNativeUiCapacity(tpl);
+  function checkTextLine(node) {
+    if (node.kind === 'text') {
+      assert.ok(node.size[1] >= 1.45 * node.text.minFontSize + 4, `${node.name}: all text clipped`);
+    }
+    for (const child of node.children ?? []) checkTextLine(child);
+  }
+  for (const tpl of templates) {
+    assertNativeUiCapacity(tpl);
+    checkTextLine(tpl);
+  }
 
   // Verify packed default bundle executes cleanly in Fengari WITHOUT domain/orbs.lua
   const L = lauxlib.luaL_newstate();

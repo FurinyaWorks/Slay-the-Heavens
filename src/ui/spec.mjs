@@ -101,10 +101,14 @@ function txt(name, x, y, w, h, content = '', fontSize = 20, colour = '#ECE6DA', 
   const size = Math.max(14, Math.round(fontSize));
   const tone = splitHex(colour);
   const { align = 'centre', valign = 'middle', outline, outlineColour, background, ...rest } = extra;
+  // In a native textbox a complete line needs 1.2 em plus the inset (0.25 em + 4).
+  // Keep the intended maximum for long descriptions and the 14 px readability floor.
+  const minimum = 14;
+  const height = Math.max(h, Math.ceil(1.45 * minimum + 4));
   const textSpec = {
     content,
     fontSize: size,
-    minFontSize: size,
+    minFontSize: minimum,
     colour: tone.colour,
     align,
     valign,
@@ -121,7 +125,7 @@ function txt(name, x, y, w, h, content = '', fontSize = 20, colour = '#ECE6DA', 
     name,
     kind: 'text',
     position: [round2(x), round2(y)],
-    size: [round2(w), round2(h)],
+    size: [round2(w), round2(height)],
     text: textSpec,
     ...rest,
   };
