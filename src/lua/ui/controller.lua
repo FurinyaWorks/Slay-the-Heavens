@@ -89,8 +89,15 @@ function Controller.new(opts)
                 self.session:restoreDirty(DIRTY.ALL)
             end
         end)
+        self:_beginCover("waiting")
+        local ok, err = pcall(self.sync, self)
+        if not ok then
+            self.lastError = tostring(err)
+            self:_beginCover("failed")
+        end
+    else
+        self:sync()
     end
-    self:sync()
     return self
 end
 

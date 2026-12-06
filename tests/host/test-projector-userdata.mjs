@@ -330,6 +330,8 @@ local ctrl, session = Entry.start({env=host.env})
 local rm, p = ctrl.resourceMgr, ctrl.projector
 local cover = ctrl.cover
 local function click(root,path) p:child(root,path).listeners.click() end
+assert(ctrl.coverPhase=="in" and rm:get("PageMenu"))
+Entry.update(0.23)
 click(rm:get("PageMenu"),"btnStart/hit")
 assert(ctrl.coverPhase=="out" and session.screen=="char_select" and rm:activePage()=="PageMenu")
 Entry.update(0.07)
@@ -354,6 +356,11 @@ Entry.update(0.1)
 assert(ctrl.coverPhase=="waiting")
 Entry.update(0.25)
 assert(ctrl.coverPhase=="in" and rm:get("PageCharSelect"))
+-- A later authoritative route must cancel the old reveal without replaying its mount.
+assert(ctrl:dispatch("returnToMenu", {}))
+assert(not ctrl.coverPhase and rm:activePage()=="PageMenu")
+click(rm:get("PageMenu"),"btnStart/hit")
+assert(ctrl.coverPhase=="out")
 assert(Entry.destroy())
 assert(not cover.visible and not ctrl.coverPhase)
 `);
