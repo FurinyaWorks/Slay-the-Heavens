@@ -9,6 +9,7 @@ local white = {.93, 1, 1}
 local violet = {.69, .43, 1}
 local red = {1, .38, .19}
 local spec = {
+    charge =     {{106056,55,55,0,0,0,blue},{100006,45,45,0,0,0,white},{100004,21,21,0,0,0,white}},
     geo =        {{100003,53,102,-13,-7,20,gold},{100003,21,91,-23,-5,20,ivory},{100003,31,60,23,-23,-23,rust}},
     blunt =      {{100006,105,48,0,-14,0,ivory},{106056,82,53,0,0,0,gold},{100004,42,60,5,3,16,white}},
     pierce =     {{106091,145,13,-24,0,0,gold},{100003,20,40,47,0,-90,ivory},{106091,73,3,-18,9,0,white}},
@@ -20,14 +21,25 @@ local spec = {
     frost =      {{100003,23,94,0,8,-8,white},{100003,17,64,-26,-2,28,blue},{100003,16,70,24,1,-32,white}},
     dark =       {{106056,106,106,0,0,0,violet},{100002,57,57,0,0,0,{.12,.07,.23}},{100006,74,48,0,0,28,violet}},
 }
-Material.contact = { geo=.16, blunt=.12, pierce=.17, projectile=.20, burst=.14,
+Material.contact = { charge=.10, geo=.16, blunt=.12, pierce=.17, projectile=.20, burst=.14,
     wide=.16, lightning=.15, chain=.15, frost=.16, dark=.20 }
 
 -- Only connect recipients of the same actual multi-target orb; independent
 -- slots in one turn have different discharge groups.
-function Material.link(cues, actors)
+function Material.link(cues, actors, rm, p, page)
     local previous, waves = {}, {}
     for _, cue in ipairs(cues) do
+-- @FEATURE_START:ineffaCharacter
+        if cue.orbIndex then
+            local icon = rm:get("BattleOrb_" .. cue.orbIndex)
+            local host = p:child(page, "heroAnchor/orbArcHost")
+            local hero = p:child(page, "heroAnchor")
+            if icon and host and hero then
+                cue.orbX = hero.anchoredPositionX + host.anchoredPositionX + icon.anchoredPositionX
+                cue.orbY = hero.anchoredPositionY + host.anchoredPositionY + icon.anchoredPositionY
+            end
+        end
+-- @FEATURE_END:ineffaCharacter
         local target = actors[cue.targetId]
         if target and cue.kind == "chain" then
             local key = cue.orbGroup or cue.id
@@ -52,6 +64,9 @@ local function build(hit, p)
     for i, row in ipairs(spec[cue.kind]) do
         local part = p:child(hit.effect, "ink" .. i)
         local tint = row[7]
+        if cue.kind == "charge" and i ~= 3 then
+            tint = cue.orbKind == "dark" and violet or cue.orbKind == "plasma" and gold or cue.orbKind == "frost" and white or blue
+        end
         if cue.kind == "projectile" and cue.cardId == "hemokinesis" then tint = i == 3 and ivory or red end
 -- @FEATURE_START:ineffaCharacter
         if cue.kind == "wide" and (cue.cardId == "hyperbeam" or cue.cardId == "sweeping_beam") then tint = i == 2 and violet or blue end
@@ -81,10 +96,16 @@ function Material.sample(hit, p, actors, t, tail)
     local source = actors[cue.linkFrom or cue.sourceId] or target
     local u = math.min(1, t / hit.at)
     local sx, sy = source.x - target.x, source.y - target.y
+    if cue.orbX and not cue.linkFrom then sx, sy = cue.orbX - target.x, cue.orbY - target.y end
     local fade = math.max(.015, 1 - tail)
     local pulse = math.sin(math.pi * math.min(1, tail * 1.7))
-    if kind == "lightning" or kind == "chain" then
-        if not cue.linkFrom then sy = sy + (cue.orbMode and 82 or 32) end
+    if kind == "charge" then
+        p:setPos(root, cue.orbX or target.x, cue.orbY or target.y + 82)
+        local scale = (.12 + .9*u + .6*pulse) * fade
+        p:setScale(root, scale, scale)
+        p:setRotZ(parts[2], 90*tail)
+    elseif kind == "lightning" or kind == "chain" then
+        if not cue.linkFrom and not cue.orbX then sy = sy + (cue.orbMode and 82 or 32) end
         local x, y = sx * (1 - u), sy * (1 - u)
         local j = (cue.beat or 1) % 2 == 0 and -1 or 1
         local bend = (cue.orbMode == "evoke" and 43 or 28) * j

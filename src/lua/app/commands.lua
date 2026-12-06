@@ -111,7 +111,7 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
         elseif ev.kind == "block" and ev.amount > 0 then
             block[ev.target] = ev.total
             style, sound, amount = "guard", "block_gain", ev.amount
-        elseif ev.kind == "damage" and ((ev.amount or 0) > 0 or (ev.blocked or 0) > 0
+        elseif ev.kind == "damage" and (ev.cardUid or (ev.amount or 0) > 0 or (ev.blocked or 0) > 0
             or (ev.source == actingEnemy and actingEnemy and ev.target == battle.player.id)) then
             local absorbed = ev.blocked or 0
             local broke = absorbed > 0 and absorbed == block[ev.target]
@@ -139,14 +139,13 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
             elseif absorbed > 0 and ev.amount == 0 then
                 sound = "block_hit"
             end
-        elseif ev.kind == "orb_channel" then
-            style, amount = "shard", 0
-        elseif ev.kind == "orb_effect" and ev.orb == "plasma" then
-            style, amount = "shard", ev.amount or 0
+        elseif ev.kind == "orb_channel" or ev.kind == "orb_dark_growth" or
+            (ev.kind == "orb_effect" and (ev.orb == "plasma" or ev.orb == "frost")) then
+            style, amount = "charge", 0
         end
         if style then
             local target = ev.target or battle.player.id
-            local key = table.concat({ tostring(ev.source), target, style, tostring(ev.cardUid), tostring(ev.reason), tostring(ev.orbMode) }, ":")
+            local key = table.concat({ tostring(ev.source), target, style, tostring(ev.cardUid), tostring(ev.reason), tostring(ev.orbMode), tostring(ev.orb), tostring(ev.index), tostring(style == "charge" and ev.seq) }, ":")
             if enemyStyle then key = key .. ":" .. enemyStyle .. ":" .. tostring(enemyIntent) end
             local cue = grouped[key]
             local repeated = style == "crescent" or (ev.cardUid and ev.source == battle.player.id)
@@ -157,8 +156,15 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
                 local beat = cue and cue.beat + 1 or 1
                 cue = session:pushVfxCue(style, target, amount, style == "bite" and 0.68 or style == "crescent" and 0.52 or 0.48)
                 cue.sourceId, cue.sound = ev.source, sound
+                cue.noDamage = ev.kind == "damage" and ev.amount == 0 and (ev.blocked or 0) == 0
                 cue.cardUid, cue.cardId, cue.trigger = ev.cardUid, ev.cardId, ev.reason
                 cue.orbMode, cue.hitAll, cue.orbGroup = ev.orbMode, ev.hitAll, ev.orbGroup
+                cue.orbIndex = ev.orbIndex
+                if style == "charge" then
+                    cue.orbKind = ev.orb or "dark"
+                    cue.orbIndex = ev.index or #ev.orbs.balls
+                    cue.orbMode = ev.kind == "orb_channel" and "channel" or ev.evoke and "evoke" or "passive"
+                end
                 cue.beat, cue.delay = beat, (beat - 1) * (style == "crescent" and 0.40 or 0.20)
                 grouped[key] = cue
                 emitted = emitted + 1

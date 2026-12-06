@@ -138,13 +138,14 @@ function Motion:sampleHit(hit, dt)
     if t >= hit.at and not hit.struck then
         hit.struck = true
         if cue.sound then
-            if cue.kind ~= "guard" and not cue.suppressNumber then self:pose(cue.targetId, "hurt", 0.25, 0) end
+            if cue.kind ~= "guard" and not cue.noDamage and not cue.suppressNumber then self:pose(cue.targetId, "hurt", 0.25, 0) end
             if not cue.suppressNumber then
                 hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 56, actor.y + 51, hit.readouts)
             end
             if hit.number then
                 local isGuard = cue.kind == "guard"
-                p:setText(hit.number, (isGuard and "+" or "−") .. tostring(hit.total or cue.amount))
+                local value = hit.total or cue.amount
+                p:setText(hit.number, value == 0 and "0" or (isGuard and "+" or "−") .. tostring(value))
                 if isGuard then p:setFontColor(hit.number, 0.70, 0.92, 1, 1) end
             end
             if cue.breakGuard or hit.breakGuard then

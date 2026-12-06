@@ -920,7 +920,7 @@ function ViewBattle:spawnVfxCues(cues, audio)
     local layer = self.projector:child(page, "vfxLayer") or page
     local readouts = self.projector:child(page, "readoutLayer")
     local heard, leads = {}, {}
-    Material.link(cues, self.motion.actors)
+    Material.link(cues, self.motion.actors, self.resourceMgr, self.projector, page)
     for _, cue in ipairs(cues) do
         -- One synchronized sweep can hit several actors at once. Share its sound at contact.
         local key = tostring(cue.sourceId) .. ":" .. cue.kind .. ":" .. tostring(cue.sound) .. ":" .. tostring(cue.beat)

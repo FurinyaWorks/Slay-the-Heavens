@@ -714,6 +714,7 @@ function Actor.dealDamage(ctx, source, target, base, fixed, opts)
         cardId = opts.card and (opts.card.cardId or opts.card.id),
         orbMode = opts.orbMode,
         orbGroup = opts.orbGroup,
+        orbIndex = opts.orbIndex,
         hitAll = opts.hitAll,
     })
 
