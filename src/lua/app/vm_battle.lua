@@ -503,7 +503,7 @@ function VmBattle.build(session, afterEvent)
         }
     end
 
-    local departures, played, drawn, recovered = {}, {}, {}, {}
+    local departures, played, drawn, recovered, exhausted = {}, {}, {}, {}, {}
     local reshuffled, heroHealthInterrupt = false, false
     local playerId = battle.player and battle.player.id or "player"
     local events = battle.events or {}
@@ -520,7 +520,8 @@ function VmBattle.build(session, afterEvent)
             else recovered[#recovered + 1] = ev.uid end
         elseif ev.kind == "card_played" then played[ev.uid] = true
         elseif ev.kind == "card_discarded" or ev.kind == "card_exhausted" or ev.kind == "power_played" then
-            departures[ev.uid] = { kind = ev.kind, played = played[ev.uid] }
+            departures[ev.uid] = { kind = ev.kind, played = played[ev.uid], seq = ev.seq }
+            if ev.kind == "card_exhausted" then exhausted[#exhausted + 1] = { uid = ev.uid, seq = ev.seq } end
         end
     end
 
@@ -566,6 +567,7 @@ function VmBattle.build(session, afterEvent)
         departures = departures,
         played = played,
         recovered = recovered,
+        exhausted = exhausted,
         drawn = drawn,
         reshuffled = reshuffled,
         eventCount = #events,

@@ -265,6 +265,7 @@ function Controller:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
     end
 
     if self.resourceMgr:activePage() == "PageBattle" and targetPage ~= "PageBattle" then
+        if targetPage == "PageChoice" then self.viewBattle:rememberChoiceHand() end
         self.viewBattle.flight:clear()
         if self.viewBattle.motion then self.viewBattle.motion:cancel() end
         self.viewBattle.input.open = false
@@ -276,6 +277,7 @@ function Controller:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
     if self.resourceMgr:activePage() == "PageChoice" and targetPage ~= "PageChoice" then
         self.viewBattle.choiceVm = nil
         self.viewBattle.waitingChoiceCards = false
+        if targetPage ~= "PageBattle" then self.viewBattle.choiceOrigins = nil end
     end
     local ok, status = self.resourceMgr:transitionPage(targetPage, function()
         if targetPage == "PageMenu" then
@@ -343,6 +345,7 @@ function Controller:sync()
         self.viewBattle.input.open = false
         self.viewBattle.input:reset()
         self.session:drainVfxCues()
+        if screen ~= "battle" then self.viewBattle.choiceOrigins = nil end
     end
     local menuVm = VmMenu.build(self.session)
     local battleVm = (screen == "battle" or self.session.battle ~= nil) and VmBattle.build(self.session, self.viewBattle.eventCursor) or nil
@@ -374,6 +377,7 @@ function Controller:sync()
             local cues = self.session:drainVfxCues()
             self.viewBattle:prepareHeroHealth(battleVm, cues, not self.session:hasModalOverlay() and self.session.settlementState == "idle")
             self.viewBattle:render(battleVm, dirtyMask)
+            self.viewBattle:replayChoiceExhaust(battleVm)
             if cues then
                 self.viewBattle:spawnVfxCues(cues, self.session.audio)
             end

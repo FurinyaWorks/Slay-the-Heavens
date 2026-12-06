@@ -3,6 +3,7 @@
 local Flight = {}
 Flight.__index = Flight
 local LANES, SEGMENTS = 2, 6
+local ASH_WAIT_LIMIT = 20 -- Two full hands of visual receipts; further bursts still pulse the real pile.
 local destinations = {
     card_discarded = { x = 600, y = -24, pile = "discardPile" },
     card_returned_to_draw = { x = -598, y = -24, pile = "drawPile" },
@@ -17,7 +18,7 @@ local ashPuffs = {
 }
 
 function Flight.new(rm, projector)
-    return setmetatable({ rm = rm, p = projector, lanes = {}, pulses = {}, draws = {}, waitingDraws = {} }, Flight)
+    return setmetatable({ rm = rm, p = projector, lanes = {}, pulses = {}, draws = {}, waitingDraws = {}, waitingAsh = {} }, Flight)
 end
 
 local function position(f, t)
@@ -60,7 +61,7 @@ function Flight:returnDiscard(uid)
 end
 
 function Flight:receive(kind)
-    self:pulse(destinations[kind])
+    self:pulse(kind == "card_exhausted" and { pile = "exhaustPile" } or destinations[kind])
 end
 
 function Flight:pulse(dest)
@@ -78,13 +79,14 @@ function Flight:finish(lane, receive)
     if f then
         if receive then self:pulse(f.dest) end
         self.p:setVisible(f.face, false)
+        self.p:setVisible(f.ash, false)
         self.rm:retireGroup(f.group)
         self.lanes[lane] = nil
     end
 end
 
 function Flight:raise(f)
-    self.p.nativeApi.setAsLastSibling(f.face)
+    if f.face then self.p.nativeApi.setAsLastSibling(f.face) end
     if f.ash then self.p.nativeApi.setAsLastSibling(f.ash) end
 end
 
@@ -146,6 +148,7 @@ end
 
 function Flight:clear()
     self:stopDraws()
+    self.waitingAsh = {}
     for i = 1, LANES do self:finish(i, false) end
     for ctrl in pairs(self.pulses) do self.p:setScale(ctrl, 1, 1, 1) end
     self.pulses = {}
@@ -180,8 +183,7 @@ function Flight:mountFlightEffects(f, tier)
     end
 end
 
-function Flight:startAsh(f)
-    local x, y = position(f, f.elapsed / f.duration)
+function Flight:mountAsh(f, x, y)
     local group, p = f.group, self.p
     f.ash = self.rm:mount({ id = group .. "_ash", group = group, scope = "battle", pageId = "PageBattle",
         templateId = "VfxCardAsh", parent = f.host })
@@ -194,6 +196,46 @@ function Flight:startAsh(f)
     p:setPos(f.ash, x, y)
     p:setScale(f.ash, scale, scale, 1)
     p:setRotZ(f.ash, f.lastRot or f.rot)
+end
+
+function Flight:availableLane(capacity)
+    for i = 1, math.min(capacity, LANES) do
+        if self.rm:owned("card_flight_" .. i) == 0 then return i end
+    end
+end
+
+function Flight:advanceAsh()
+    while #self.waitingAsh > 0 do
+        local lane = self:availableLane(LANES)
+        if not lane then return end
+        local entry = table.remove(self.waitingAsh, 1)
+        local f = { kind = "card_exhausted", group = "card_flight_" .. lane,
+            uid = entry.uid, seq = entry.seq, host = entry.host, homeScale = 1, rot = 0 }
+        self:mountAsh(f, entry.x, entry.y)
+        if f.ash then
+            self.lanes[lane] = f
+        else
+            self:receive("card_exhausted")
+        end
+    end
+end
+
+function Flight:queueAsh(entries, host, tier)
+    if tier == "C" then
+        if #entries > 0 then self:receive("card_exhausted") end
+        return
+    end
+    for _, entry in ipairs(entries) do
+        if #self.waitingAsh >= ASH_WAIT_LIMIT then
+            self:receive("card_exhausted")
+            break
+        end
+        entry.host = host
+        entry.x = entry.x - host.anchoredPositionX
+        entry.y = entry.y - host.anchoredPositionY
+        self.waitingAsh[#self.waitingAsh + 1] = entry
+    end
+    self:advanceAsh()
 end
 
 local function sampleAsh(f, p)
@@ -232,7 +274,8 @@ function Flight:resolveHeld(departures, tier)
         if event then
             f.kind = event.kind
             if event.kind == "card_exhausted" then
-                self:startAsh(f)
+                f.seq = event.seq
+                self:mountAsh(f, position(f, f.elapsed / f.duration))
             else
                 f.dest = self:destination(event.kind, f.host)
                 if f.dest then self:mountFlightEffects(f, tier) end
@@ -244,10 +287,7 @@ end
 
 function Flight:start(entry, event, handLayer, capacity, tier)
     local dest = self:destination(event.kind, handLayer)
-    local lane
-    for i = 1, math.min(capacity, LANES) do
-        if self.rm:owned("card_flight_" .. i) == 0 then lane = i; break end
-    end
+    local lane = self:availableLane(capacity)
     if not lane or tier == "C" then self:pulse(dest); return false end
     if self.projectFoot and not self.projectFoot(entry, nil, nil, nil, true) then
         self:pulse(dest)
@@ -264,11 +304,11 @@ function Flight:start(entry, event, handLayer, capacity, tier)
     local f = { face = face, group = group, host = handLayer, uid = entry.cardUid, homeScale = entry.scale or 1.09, x = entry.x, y = entry.y, rot = entry.rot,
         showX = event.played and 0 or entry.x,
         showY = event.played and 350 or entry.y + 54, dest = dest, kind = event.kind,
-        elapsed = 0, duration = event.played and 1.02 or 0.48,
+        elapsed = 0, seq = event.seq, duration = event.played and 1.02 or 0.48,
         rise = event.played and 0.17 or 0.1, release = event.played and 0.41 or 0.13, trail = {}, back = {} }
     self.lanes[lane] = f
     if f.kind == "card_exhausted" then
-        self:startAsh(f)
+        self:mountAsh(f, f.x, f.y)
     elseif dest then
         self:mountFlightEffects(f, tier)
     end
@@ -278,8 +318,11 @@ end
 
 function Flight:trim(handSize)
     for lane = math.max(1, 11 - handSize), LANES do
-        self:finish(lane, true)
-        if self.rm:getSlot("card_flight_" .. lane .. "_face") then return false end
+        local faceId = "card_flight_" .. lane .. "_face"
+        if self.rm:getSlot(faceId) then
+            self:finish(lane, true)
+            if self.rm:getSlot(faceId) then return false end
+        end
     end
     return true
 end
@@ -325,7 +368,7 @@ local function deal(self, dt)
 end
 
 function Flight:active()
-    if #self.waitingDraws > 0 or next(self.draws) or next(self.pulses) then return true end
+    if #self.waitingAsh > 0 or #self.waitingDraws > 0 or next(self.draws) or next(self.pulses) then return true end
     for _, f in pairs(self.lanes) do
         if f.kind == "card_exhausted" or f.dest or f.elapsed < f.rise * f.duration then return true end
     end
@@ -398,6 +441,7 @@ function Flight:step(dt)
         end
         ::nextFlight::
     end
+    self:advanceAsh()
     return true
 end
 

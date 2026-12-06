@@ -651,6 +651,46 @@ function ViewBattle:_projectCardContents(cardCtrl, card)
     end
 end
 
+local function visibleCardOrigin(uid, frame, parent)
+    return {
+        uid = uid,
+        x = parent.anchoredPositionX + frame.anchoredPositionX,
+        y = parent.anchoredPositionY + frame.anchoredPositionY,
+    }
+end
+
+function ViewBattle:rememberChoiceOrigin(uid, frame, parent)
+    if not uid or not frame or not parent then return end
+    self.choiceOrigins = self.choiceOrigins or {}
+    self.choiceOrigins[uid] = visibleCardOrigin(uid, frame, parent)
+end
+
+function ViewBattle:rememberChoiceHand()
+    for _, entry in ipairs(self._handSlots) do
+        self:rememberChoiceOrigin(entry.cardUid, self.resourceMgr:get(entry.id), self.handLayer)
+    end
+end
+
+function ViewBattle:replayChoiceExhaust(vm)
+    local origins = self.choiceOrigins
+    self.choiceOrigins = nil
+    if not origins or #vm.exhausted == 0 then return end
+    local page = self.resourceMgr:get("PageBattle")
+    local layer = self.projector:child(page, "vfxLayer")
+    if not layer then return end
+    local receipts = {}
+    for _, receipt in ipairs(vm.exhausted) do
+        local uid = receipt.uid
+        local origin = origins[uid]
+        if origin and vm.departures[uid].seq == receipt.seq then
+            origin.seq = receipt.seq
+            receipts[#receipts + 1] = origin
+            origins[uid] = nil
+        end
+    end
+    self.flight:queueAsh(receipts, layer, vm.qualityTier)
+end
+
 function ViewBattle:projectChoice(choice)
     local rm, p = self.resourceMgr, self.projector
     local page = rm:get("PageChoice")
@@ -732,6 +772,7 @@ function ViewBattle:_projectChoiceCard(grid, id, card, x, choice, slot, current)
     if not frame then return end
     p:setPos(frame, x, card.selected and 48 or 32)
     p:setVisible(frame, true)
+    self:rememberChoiceOrigin(card.uid, frame, grid)
     self:_projectCardContents(frame, card)
     p:setVisible(p:child(frame, "readyRim"), card.selected)
     local foot = mount(id .. "_foot", "BattleCardFootTierC", frame)
@@ -915,6 +956,7 @@ function ViewBattle:_projectHand(page, vm)
         end
     end
 
+    local overflowAsh = {}
     for j, old in ipairs(oldSlots) do
         local ev = vm.departures and vm.departures[old.cardUid]
         if not ev and vm.played and vm.played[old.cardUid] and not usedOld[j] then
@@ -932,10 +974,15 @@ function ViewBattle:_projectHand(page, vm)
                     old.handIndex = nil
                     p:setInteractable(hit, false)
                     self.input:unbind(old)
+                elseif ev.kind == "card_exhausted" then
+                    local origin = visibleCardOrigin(old.cardUid, ctrl, handLayer)
+                    origin.seq = ev.seq
+                    overflowAsh[#overflowAsh + 1] = origin
                 end
             end
         end
     end
+    if #overflowAsh > 0 then self.flight:queueAsh(overflowAsh, p:child(page, "vfxLayer"), tier) end
 
     for _, uid in ipairs(vm.recovered or {}) do self.flight:returnDiscard(uid) end
 

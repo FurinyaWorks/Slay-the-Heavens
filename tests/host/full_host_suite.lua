@@ -1319,7 +1319,7 @@ do
 end
 
 -- Mandatory choices own a single page. All selections refer to combat pile identities.
-do
+local function checkMandatoryChoices()
     local Session = require("app.session")
     local choiceHost = MockHost.new()
     local controller, state = Entry.start({ env = choiceHost.env, seed = "1" })
@@ -1362,12 +1362,25 @@ do
     check("forced_choice_highlight_survives_page_roundtrip", view.choiceVm.cards[1].selected
         and state.battleChoice.selected[6] and view.choiceVm.count == 2)
     local choicePeak = choiceHost:mark("choice_paging")
+    local firstOrigin, secondOrigin = view.choiceOrigins[firstUid], view.choiceOrigins[secondUid]
+    assert(firstOrigin and secondOrigin and firstOrigin.x ~= secondOrigin.x)
     button("btnConfirm")
-    finishTransition()
+    local shown = {}
+    for _ = 1, 34 do
+        Entry.update(0.05)
+        for _, flight in pairs(resources.cardFlight.lanes) do
+            assert(flight.kind == "card_exhausted" and flight.ash and not flight.face and not flight.dest)
+            shown[flight.uid] = { x = flight.ash.anchoredPositionX, y = flight.ash.anchoredPositionY }
+        end
+    end
     check("forced_choice_resumes_real_queue_and_retires_page", not state:pendingBattleChoice()
         and resources:activePage() == "PageBattle" and resources:owned("PageChoice") == 0
         and battle.exhaust[1].uid == secondUid and battle.exhaust[2].uid == firstUid
         and battle.exhaust[3].cardId == "purity")
+    check("forced_choice_replays_each_exhaust_uid_at_its_last_visible_origin", shown[firstUid]
+        and shown[firstUid].x == firstOrigin.x and shown[firstUid].y == firstOrigin.y
+        and shown[secondUid] and shown[secondUid].x == secondOrigin.x and shown[secondUid].y == secondOrigin.y
+        and shown[battle.exhaust[3].uid] and not next(resources.cardFlight.lanes))
 
     battle.hand[1] = battle:createCard("purity")
     state:markDirty(Session.DIRTY.HAND)
@@ -1391,6 +1404,7 @@ do
         maxDirectChildren = choiceHost.maxDirectChildrenSeen,
     }
 end
+checkMandatoryChoices()
 
 do
     local Session = require("app.session")
@@ -1410,10 +1424,87 @@ do
     assert(byUid[first.uid].kind == "card_exhausted" and byUid[second.uid].kind == "card_exhausted")
     assert(byUid[first.uid].ash ~= byUid[second.uid].ash and byUid[first.uid].face ~= byUid[second.uid].face)
     assert(not byUid[first.uid].dest and not byUid[second.uid].dest)
+    Entry.update(0.1)
+    assert(byUid[first.uid].ashPuffs[1].visible and byUid[second.uid].ashPuffs[1].visible)
+    probeHost:injectDestroyDeferral(4)
     assert(controller:dispatch("openDeck", {}))
+    assert(not byUid[first.uid].ash.visible and not byUid[second.uid].ash.visible)
+    for _ = 1, 28 do Entry.update(0.05) end
     assert(resources:owned("card_flight_1") == 0 and resources:owned("card_flight_2") == 0)
     assert(not next(resources.cardFlight.lanes))
     check("concurrent_exhaust_cleans_up_on_overlay", Entry.destroy())
+end
+
+do
+    local Session = require("app.session")
+    for _, upgraded in ipairs({ false, true }) do
+        local probeHost = MockHost.new()
+        local controller, state = Entry.start({ env = probeHost.env, seed = "1" })
+        assert(controller:dispatch("startRun", {}))
+        assert(controller:dispatch("startBattle", { encounterId = "jaw_solo" }))
+        local battle, view, resources = state.battle, controller.viewBattle, controller.resourceMgr
+        local grit = battle:createCard("true_grit", { upgraded = upgraded })
+        local strike, defend = battle:createCard("strike"), battle:createCard("defend")
+        battle.hand = { grit, strike, defend }
+        state:markDirty(Session.DIRTY.HAND)
+        controller:sync()
+        view._handSlots[1].handlers.click({})
+        if upgraded then
+            for _ = 1, 12 do Entry.update(0.05) end
+            assert(resources:activePage() == "PageChoice" and #battle.exhaust == 0)
+            local choice, vm = resources:get("PageChoice"), view.choiceVm
+            assert(vm.cards[2].uid == defend.uid)
+            resources:get("BattleChoice_card_2"):GetChild("hit").listeners.click({})
+            controller.projector:child(choice, "btnConfirm/hit").listeners.click({})
+            for _ = 1, 6 do Entry.update(0.05) end
+            assert(battle.exhaust[1].uid == defend.uid)
+        end
+        local expected = battle.exhaust[1].uid
+        assert(expected == strike.uid or expected == defend.uid)
+        local found
+        for _, flight in pairs(resources.cardFlight.lanes) do
+            if flight.uid == expected then found = flight end
+        end
+        assert(found and found.kind == "card_exhausted" and found.ash and not found.dest)
+        assert(battle.player.block == (upgraded and 9 or 7) and #battle.exhaust == 1)
+        check(upgraded and "true_grit_selected_exhaust_uid" or "true_grit_random_exhaust_uid", Entry.destroy())
+    end
+end
+
+do
+    local Session = require("app.session")
+    local probeHost = MockHost.new()
+    local controller, state = Entry.start({ env = probeHost.env, seed = "1" })
+    assert(controller:dispatch("startRun", {}))
+    assert(controller:dispatch("startBattle", { encounterId = "jaw_solo" }))
+    local battle, view, resources = state.battle, controller.viewBattle, controller.resourceMgr
+    battle.hand = { battle:createCard("fiend_fire"), battle:createCard("strike"),
+        battle:createCard("defend"), battle:createCard("bash") }
+    state:markDirty(Session.DIRTY.HAND)
+    controller:sync()
+    local origins = {}
+    for _, entry in ipairs(view._handSlots) do origins[entry.cardUid] = entry.x end
+    local before = #battle.events
+    assert(controller:dispatch("playCard", { handIndex = 1, targetIndex = 1 }))
+    local expected, seen = {}, {}
+    for i = before + 1, #battle.events do
+        local ev = battle.events[i]
+        if ev.kind == "card_exhausted" then expected[ev.seq] = ev.uid end
+    end
+    assert(#battle.exhaust == 4 and #resources.cardFlight.waitingAsh == 2)
+    for _ = 1, 32 do
+        local liveAsh = 0
+        for _, flight in pairs(resources.cardFlight.lanes) do
+            assert(expected[flight.seq] == flight.uid and flight.ash.anchoredPositionX == origins[flight.uid])
+            seen[flight.seq] = true
+            liveAsh = liveAsh + 1
+        end
+        assert(liveAsh <= 2)
+        Entry.update(0.05)
+    end
+    for seq in pairs(expected) do assert(seen[seq]) end
+    assert(not next(resources.cardFlight.lanes) and #resources.cardFlight.waitingAsh == 0)
+    check("ordinary_exhaust_over_two_lanes_keeps_every_visible_receipt", Entry.destroy())
 end
 
 do
@@ -1429,12 +1520,16 @@ do
     assert(controller:dispatch("endTurn", {}))
     local motion = controller.viewBattle.motion
     local hit = assert(motion.hits[1])
+    local sounds = require("content.data_rules").sound
     Entry.update(hit.at + 0.01)
     assert(hit.guard and not hit.left and not hit.number and not motion.poses.player)
+    assert(probeHost.audioLog[#probeHost.audioLog] == sounds.block_hit)
     Entry.update(0.26)
     assert(hit.left and hit.right and not hit.number and not motion.poses.player)
+    assert(probeHost.audioLog[#probeHost.audioLog] == sounds.block_break)
     Entry.update(0.13)
     assert(hit.number and motion.poses.player.kind == "hurt")
+    assert(probeHost.audioLog[#probeHost.audioLog] == sounds.hit_pierce)
     assert(controller:dispatch("openDeck", {}))
     assert(controller.resourceMgr:owned("vfx") == 0 and #motion.hits == 0 and #motion.waiting == 0)
     check("shield_absorption_break_hp_loss_at_their_contacts", Entry.destroy())
