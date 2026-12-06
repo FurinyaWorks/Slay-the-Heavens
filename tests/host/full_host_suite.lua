@@ -139,7 +139,7 @@ check("art_lumine_slot_457", DataArt.lumine.slot.count == 457, "got " .. tostrin
 check("art_chapter_scene_capacity", #DataArt.chapterBattleScene.acts == 3 and DataArt.chapterBattleScene.slotCount <= 250, "got " .. tostring(DataArt.chapterBattleScene.slotCount))
 check("art_title_bg_1039", DataArt.titleArt.background.count == 1039, "got " .. tostring(DataArt.titleArt.background.count))
 check("art_title_logo_657", DataArt.titleArt.logo.count == 657, "got " .. tostring(DataArt.titleArt.logo.count))
-check("art_monsters_42_max_115", DataArt.summary.monsterCount == 42 and DataArt.summary.monsterMaxPrimitives == 115,
+check("art_monsters_60_max_115", DataArt.summary.monsterCount == 60 and DataArt.summary.monsterMaxPrimitives == 115,
     "count=" .. tostring(DataArt.summary.monsterCount) .. " max=" .. tostring(DataArt.summary.monsterMaxPrimitives))
 check("art_traveler_cards_75", DataArt.cardIcons.traveler.cardCount == 75, "got " .. tostring(DataArt.cardIcons.traveler.cardCount))
 if EXPECT_INEFFA then

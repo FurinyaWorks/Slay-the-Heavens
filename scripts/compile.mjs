@@ -843,7 +843,7 @@ function compactCardIconPack(relPath) {
   };
 }
 
-function compileArt({ ineffaCharacter, rawTheme }) {
+function compileArt({ ineffaCharacter, rawTheme, enemies }) {
   // 1. Lumine (Traveler-Geo) real art JSONs
   const lumineSelectionRaw = readJson('art/characters/traveler-geo/portraits/battle133/lumine-native-v1.json');
   const lumineBattleRaw = readJson('art/characters/traveler-geo/portraits/battle133/battle-stage-fit.json');
@@ -908,6 +908,26 @@ function compileArt({ ineffaCharacter, rawTheme }) {
       batchSize: 60,
       rows,
     };
+  }
+
+  // Some production enemies have only the small native silhouette. Compile
+  // just the missing IDs; detailed art stays authoritative where it exists.
+  const lowcost = readJson('data/presentation/lowcost-enemy-art.json');
+  for (const [id, enemy] of Object.entries(enemies)) {
+    if (monsters[id]) continue;
+    const shapes = lowcost.assets[id]?.shapes;
+    if (!shapes?.length || shapes.length > lowcost.capacity) throw new Error(`Missing or oversized native art for ${id}`);
+    const rows = shapes.map(({ image, x, y, w, h, rotation, colour }) => {
+      if (![100001, 100002, 100003].includes(image) || !(w > 0 && h > 0) || !/^#[0-9a-f]{6}$/i.test(colour)) {
+        throw new Error(`Invalid native shape in ${id}`);
+      }
+      const rgb = [1, 3, 5].map(start => parseInt(colour.slice(start, start + 2), 16));
+      return [shapeCode(image), x, y, w, h, rotation ?? 0, ...rgb, 255];
+    });
+    monsters[id] = { count: rows.length, batchSize: 60, rows };
+    enemy.artSlots = rows.length;
+    monsterTotalPrimitives += rows.length;
+    monsterMaxPrimitives = Math.max(monsterMaxPrimitives, rows.length);
   }
 
   // 3. Card icons (Traveler always; Defect ONLY when ineffaCharacter=true)
@@ -1149,7 +1169,7 @@ export function compileReborn(options = {}) {
     if (cleanedTheme.sound[entry.use] !== Number(id)) throw new Error(`Sound catalog mismatch for ${entry.use}`);
     dataRules.sound[entry.use] = Number(id);
   }
-  const dataArt = compileArt({ ineffaCharacter, rawTheme });
+  const dataArt = compileArt({ ineffaCharacter, rawTheme, enemies: dataEnemies.byId });
 
   const luaModules = [
     ['data_cards.lua', dataCards],
