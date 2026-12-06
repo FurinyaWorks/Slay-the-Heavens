@@ -152,6 +152,8 @@ function Projector:_getShadow(ctrl)
             h = safeRead(ctrl, "sizeDeltaY"),
             scaleX = safeRead(ctrl, "localScaleX"),
             scaleY = safeRead(ctrl, "localScaleY"),
+            rotX = isControl(rot) and (safeRead(rot, 1) or safeRead(rot, "x") or 0) or 0,
+            rotY = isControl(rot) and (safeRead(rot, 2) or safeRead(rot, "y") or 0) or 0,
             rotZ = rotZ or 0,
             interactable = kind ~= "cursorArea" and safeRead(ctrl, "interactable") or nil,
             raycastTarget = safeRead(ctrl, "raycastTarget"),
@@ -304,19 +306,23 @@ function Projector:setScale(ctrl, sx, sy, sz)
     return true
 end
 
-function Projector:setRotZ(ctrl, z)
+function Projector:setRotation(ctrl, x, y, z)
     if not isAlive(ctrl) then
         return false
     end
     local s = self:_getShadow(ctrl)
-    if s.rotZ == z then
+    if s.rotX == x and s.rotY == y and s.rotZ == z then
         self._stats.skippedWrites = self._stats.skippedWrites + 1
         return false
     end
-    self.nativeApi.setLocalRotation(ctrl, 0, 0, z)
-    s.rotZ = z
+    self.nativeApi.setLocalRotation(ctrl, x, y, z)
+    s.rotX, s.rotY, s.rotZ = x, y, z
     self._stats.appliedWrites = self._stats.appliedWrites + 1
     return true
+end
+
+function Projector:setRotZ(ctrl, z)
+    return self:setRotation(ctrl, 0, 0, z)
 end
 
 function Projector:setInteractable(ctrl, value)

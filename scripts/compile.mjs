@@ -747,14 +747,24 @@ function shapeCode(imageId) {
   return 1;
 }
 
+// Optional transform columns follow RGBA: scaleY, image override, rotationX/Y, scaleX.
+// Trim default suffixes to keep the production bundle small.
+function artTransform(sx = 1, sy = 1, rx = 0, ry = 0, image = 0) {
+  const values = [sy, image, +rx.toFixed(4), +ry.toFixed(4), sx];
+  const defaults = [1, 0, 0, 0, 1];
+  while (values.length && values.at(-1) === defaults[values.length - 1]) values.pop();
+  return values;
+}
+
 function compactStandardRow(r) {
   // Standard native row: [img, x, y, w, h, px, py, ax1, ay1, ax2, ay2, sx, sy, rot, R, G, B, A, ...]
   return [
-    shapeCode(r[0]),
+    r[20] === 1 ? 4 : shapeCode(r[0]),
     round2(r[1]), round2(r[2]),
     round2(r[3]), round2(r[4]),
     round2(r[13] ?? 0),
     r[14] ?? 255, r[15] ?? 255, r[16] ?? 255, r[17] ?? 255,
+    ...artTransform(r[11], r[12], r[18], r[19]),
   ];
 }
 
@@ -897,6 +907,7 @@ function compileArt({ ineffaCharacter, rawTheme, uiSpec }) {
       slot.colour?.[1] ?? 255,
       slot.colour?.[2] ?? 255,
       slot.colour?.[3] ?? 255,
+      ...artTransform(slot.scale?.[0], slot.scale?.[1], slot.rotation?.[0], slot.rotation?.[1]),
     ]);
     monsterTotalPrimitives += rows.length;
     if (rows.length > monsterMaxPrimitives) monsterMaxPrimitives = rows.length;
@@ -966,7 +977,7 @@ function compileArt({ ineffaCharacter, rawTheme, uiSpec }) {
   };
 
   const art = {
-    rowFormat: 'shapeCode(1=rect,2=circle,3=tri),x,y,w,h,rot,r,g,b,a',
+    rowFormat: 'shapeCode(1=rect,2=circle,3=tri,4=rightHalfTri),x,y,w,h,rotZ,r,g,b,a[,scaleY,image,rotX,rotY,scaleX]',
     maxDirectChildrenPerGroup: 60,
     lumine,
     monsters,

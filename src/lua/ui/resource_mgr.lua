@@ -342,27 +342,25 @@ function ResourceMgr:_instantiateArtTree(artKey, parent)
                 if not okPrim or not prim then
                     return failCleanup(prim or "art_primitive_failed")
                 end
-                if row[12] then
+                if row[12] and row[12] ~= 0 then
                     if proj then proj:setImage(prim, row[12]) else api.setImage(prim, row[12]) end
                 end
-                if row[11] == -1 then
-                    if proj then proj:setScale(prim, 1, -1, 1) else api.setLocalScale(prim, 1, -1, 1) end
+                local sx, sy = row[15] or 1, row[11] or 1
+                if sx ~= 1 or sy ~= 1 then
+                    if proj then proj:setScale(prim, sx, sy, 1) else api.setLocalScale(prim, sx, sy, 1) end
+                end
+                local rx, ry, rz = row[13] or 0, row[14] or 0, row[6] or 0
+                if rx ~= 0 or ry ~= 0 or rz ~= 0 then
+                    if proj then proj:setRotation(prim, rx, ry, rz) else api.setLocalRotation(prim, rx, ry, rz) end
                 end
                 if proj then
                     proj:setPos(prim, row[2] or 0, row[3] or 0)
                     proj:setSize(prim, row[4] or 1, row[5] or 1)
-                    local rot = row[6] or 0
-                    if rot ~= 0 then
-                        proj:setRotZ(prim, rot)
-                    end
                     proj:setImageColor(prim, (row[7] or 255) / 255, (row[8] or 255) / 255, (row[9] or 255) / 255, (row[10] or 255) / 255)
                     proj:setVisible(prim, true)
                 else
                     api.setAnchoredPosition(prim, row[2] or 0, row[3] or 0)
                     api.setSizeDelta(prim, row[4] or 1, row[5] or 1)
-                    if (row[6] or 0) ~= 0 then
-                        api.setLocalRotation(prim, 0, 0, row[6])
-                    end
                     prim.imageColor = api.color((row[7] or 255) / 255, (row[8] or 255) / 255, (row[9] or 255) / 255, (row[10] or 255) / 255)
                     api.setVisible(prim, true)
                 end
