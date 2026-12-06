@@ -51,6 +51,7 @@ function Flight:stopDraws()
     for _, waiting in ipairs(self.waitingDraws) do self.p:setVisible(waiting.ctrl, true) end
     self.waitingDraws = {}
     for entry, draw in pairs(self.draws) do
+        if self.projectFoot then self.projectFoot(entry) end
         self.p:setPos(draw.ctrl, entry.x, entry.y)
         self.p:setRotZ(draw.ctrl, entry.rot)
         self.p:setScale(draw.ctrl, 1, 1, 1)
@@ -72,6 +73,10 @@ function Flight:start(entry, event, handLayer, capacity, tier)
         if self.rm:owned("card_flight_" .. i) == 0 then lane = i; break end
     end
     if not lane or tier == "C" then self:pulse(dest); return false end
+    if self.projectFoot and not self.projectFoot(entry, nil, nil, nil, true) then
+        self:pulse(dest)
+        return false
+    end
     local group = "card_flight_" .. lane
     local face = self.rm:transferCard(entry, group)
     if not face then self:pulse(dest); return false end
@@ -151,10 +156,12 @@ local function deal(self, dt)
         draw.elapsed = draw.elapsed + dt
         local t = math.min(1, math.max(0, draw.elapsed / 0.28))
         local k = 1 - (1 - t)^2
-        self.p:setPos(draw.ctrl, entry.x * (0.24 + 0.76 * k),
-            entry.y - 168 * (1 - k) + 40 * t * (1 - t))
-        self.p:setRotZ(draw.ctrl, -8 + (entry.rot + 8) * k)
+        local y = entry.y - 168 * (1 - k) + 40 * t * (1 - t)
+        local rot = -8 + (entry.rot + 8) * k
         local scale = 0.82 + 0.18 * k
+        if self.projectFoot then self.projectFoot(entry, y, rot, scale) end
+        self.p:setPos(draw.ctrl, entry.x * (0.24 + 0.76 * k), y)
+        self.p:setRotZ(draw.ctrl, rot)
         self.p:setScale(draw.ctrl, scale, scale, 1)
         if t == 1 then self.draws[entry] = nil end
     end

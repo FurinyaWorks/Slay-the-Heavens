@@ -49,6 +49,7 @@ function Hand:focus(entry)
         end
         return
     end
+    self.view:projectFoot(entry, nil, nil, nil, true)
     self.p.nativeApi.setAsLastSibling(self.rm:get(entry.id))
     local card = self:card(entry)
     if card and card.hint and not self.pressDragging then
@@ -94,6 +95,7 @@ function Hand:update(dt)
             entry.y = (entry.y or y) + (y - (entry.y or y)) * f
             entry.rot = (entry.rot or rot) + (rot - (entry.rot or rot)) * f
             entry.scale = (entry.scale or 1) + (scale - (entry.scale or 1)) * f
+            self.view:projectFoot(entry, nil, nil, nil, hot == i)
             self.p:setPos(ctrl, entry.x, entry.y)
             self.p:setRotZ(ctrl, entry.rot)
             self.p:setScale(ctrl, entry.scale, entry.scale, 1)

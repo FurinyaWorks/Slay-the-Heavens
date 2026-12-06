@@ -101,6 +101,7 @@ function Entry.update(dt)
         local mobile = api.isMobile()
         if w ~= activeState.canvasW or h ~= activeState.canvasH or mobile ~= activeState.isMobile then
             Viewport.apply(activeState.root, w, h, mobile, activeState.projector)
+            ctrl.viewBattle:refreshFeet(false)
             activeState.canvasW = w
             activeState.canvasH = h
             activeState.isMobile = mobile

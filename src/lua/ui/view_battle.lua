@@ -65,6 +65,9 @@ function ViewBattle.new(stageRoot, projector, resourceMgr, dispatchFn)
         _orbSlotIds = {},
         _renderedTier = nil,
     }, ViewBattle)
+    self.flight.projectFoot = function(entry, y, rot, scale, complete)
+        return self:projectFoot(entry, y, rot, scale, complete)
+    end
     self.input = HandInput.new(self, handSlotPosition)
     return self
 end
@@ -244,12 +247,12 @@ end
 function ViewBattle:_buildCardSpecs(handLayer, vm)
     local specs = {}
     local tier = vm.qualityTier
-    local templateName = "BattleCardTier" .. tier
     for i = 1, #vm.hand do
         local card = vm.hand[i]
         specs[i] = {
             id = "BattleCard_" .. tostring(i),
-            templateId = templateName,
+            templateId = self.resourceMgr:cardTemplate(tier, card.type),
+            cardType = card.type,
             artKey = card.iconKey,
             cardUid = card.uid,
             parent = handLayer,
@@ -308,6 +311,53 @@ function ViewBattle:_projectCardVisual(cardCtrl, card, totalCards, index)
     p:setInteractable(p:child(cardCtrl, "hit") or cardCtrl, self.input.open)
 end
 
+-- The bottom corner plates and inner rule occupy x=[-75,75], y=[-106,-90]
+-- on every tier. Test their rotated upper extent against the physical canvas.
+function ViewBattle:projectFoot(entry, y, rot, scale, complete)
+    local rm = self.resourceMgr
+    local face = rm:get(entry.id)
+    if not face or not entry.card then return false end
+    local id = entry.id .. "_foot"
+    local stageH = self.stageRoot.sizeDeltaY
+    local handY = self.handLayer and self.handLayer.anchoredPositionY
+    local visible = true
+    if not complete and type(stageH) == "number" and stageH > 0 and type(handY) == "number" then
+        local angle = math.rad(rot or entry.rot or 0)
+        local c = math.cos(angle)
+        local top = math.abs(math.sin(angle)) * 75 + math.max(-106 * c, -90 * c)
+        visible = handY + (y or entry.y or 0) + top * (scale or entry.scale or 1) >= -stageH / 2 - 1
+    end
+    if not visible then
+        rm:retire(id)
+        entry.footRetry = nil
+        return true
+    end
+    if rm:getSlot(id) and not rm:get(id) then
+        entry.footRetry = true
+        return false
+    end
+    local foot = rm:get(id)
+    if not foot then
+        foot = assert(rm:mount({id = id, scope = "battle", group = "battle_cards", pageId = "PageBattle",
+            templateId = "BattleCardFootTier" .. rm:activeQualityTier(), parent = face}))
+        entry.footCard = nil
+    end
+    if entry.footCard ~= entry.card then
+        self:paintFrame(foot, entry.card)
+        entry.footCard = entry.card
+    end
+    entry.footRetry = nil
+    return true
+end
+
+function ViewBattle:refreshFeet(retryOnly)
+    for _, entry in ipairs(self._handSlots) do
+        if not retryOnly or entry.footRetry then
+            self:projectFoot(entry, nil, nil, nil, self.input.focused == entry)
+        end
+    end
+end
+
 function ViewBattle:_bindHandEntryClick(cardCtrl, entry)
     self.input:bind(cardCtrl, entry)
 end
@@ -321,11 +371,15 @@ function ViewBattle:_adoptQualityCards(specs, hand)
         local ctrl = rm:get(spec.id)
         if ctrl then
             local entry = { id = spec.id, artId = spec.id .. "_art", cardUid = spec.cardUid,
-                artKey = spec.artKey, handIndex = i }
+                artKey = spec.artKey, handIndex = i, templateId = rm:getSlot(spec.id).templateId }
             self._handSlots[i] = entry
             self:_bindHandEntryClick(ctrl, entry)
             if hand[i] and hand[i].uid == entry.cardUid then
+                entry.card = hand[i]
+                entry.x, entry.y, entry.rot = handSlotPosition(#hand, i)
+                entry.scale = 1
                 self:_projectCardVisual(ctrl, hand[i], #hand, i)
+                self:projectFoot(entry)
             end
         end
     end
@@ -335,6 +389,7 @@ function ViewBattle:_projectHand(page, vm)
     local rm = self.resourceMgr
     local p = self.projector
     local handLayer = p:child(page, "handLayer") or page
+    self.handLayer = handLayer
     local hand = vm.hand
     local tier = vm.qualityTier
     self.flight:stopDraws()
@@ -381,7 +436,8 @@ function ViewBattle:_projectHand(page, vm)
         return
     end
 
-    local templateName = "BattleCardTier" .. (self._renderedTier or tier)
+    local templates = {}
+    for i, card in ipairs(hand) do templates[i] = rm:cardTemplate(tier, card.type) end
     local oldSlots = self._handSlots
     local usedOld = {}
     local assigned = {}
@@ -391,7 +447,7 @@ function ViewBattle:_projectHand(page, vm)
         local card = hand[i]
         for j = 1, #oldSlots do
             local old = oldSlots[j]
-            if not usedOld[j] and old.cardUid == card.uid and rm:get(old.id) then
+            if not usedOld[j] and old.templateId == templates[i] and old.cardUid == card.uid and rm:get(old.id) then
                 usedOld[j] = true
                 assigned[i] = old
                 break
@@ -424,7 +480,7 @@ function ViewBattle:_projectHand(page, vm)
             local card = hand[i]
             for j = 1, #oldSlots do
                 local old = oldSlots[j]
-                if not usedOld[j] and old.artKey == card.iconKey and rm:get(old.id) then
+                if not usedOld[j] and old.templateId == templates[i] and old.artKey == card.iconKey and rm:get(old.id) then
                     usedOld[j] = true
                     assigned[i] = old
                     break
@@ -438,7 +494,7 @@ function ViewBattle:_projectHand(page, vm)
         if not assigned[i] then
             for j = 1, #oldSlots do
                 local old = oldSlots[j]
-                if not usedOld[j] and rm:get(old.id) then
+                if not usedOld[j] and old.templateId == templates[i] and rm:get(old.id) then
                     usedOld[j] = true
                     assigned[i] = old
                     break
@@ -452,10 +508,14 @@ function ViewBattle:_projectHand(page, vm)
         if not usedOld[j] then
             local old = oldSlots[j]
             old.handIndex = nil
-            rm:retire(old.id)
+            self.input:unbind(old)
+            rm:retire(old.id .. "_foot")
             rm:retire(old.artId)
+            if not rm:retire(old.id) then self.waitingForFlight = true end
         end
     end
+
+    if self.waitingForFlight then return end
 
     -- Pass 5: Mount new slots if hand grew, reconcile icon art, and project visuals.
     local nextSlots = {}
@@ -476,12 +536,13 @@ function ViewBattle:_projectHand(page, vm)
                 pageId = "PageBattle",
                 group = "battle_cards",
                 confirmDestroy = true,
-                templateId = templateName,
+                templateId = templates[i],
                 parent = handLayer,
                 meta = { tier = self._renderedTier or tier, index = i },
             }))
             entry = {
                 id = slotId,
+                templateId = templates[i],
                 artId = slotId .. "_art",
                 cardUid = card.uid,
                 artKey = nil,
@@ -490,6 +551,7 @@ function ViewBattle:_projectHand(page, vm)
             self:_bindHandEntryClick(cardCtrl, entry)
         end
 
+        entry.card = card
         entry.cardUid = card.uid
         entry.handIndex = i
 
@@ -515,11 +577,13 @@ function ViewBattle:_projectHand(page, vm)
         entry.x, entry.y, entry.rot = handSlotPosition(#hand, i)
         entry.scale = 1
         self:_projectCardVisual(cardCtrl, card, #hand, i)
+        self:projectFoot(entry)
         if vm.drawn and vm.drawn[card.uid] then self.flight:draw(entry, tier) end
         nextSlots[i] = entry
         specsForRollback[i] = {
             id = "BattleCard_" .. tostring(i),
-            templateId = templateName,
+            templateId = self.resourceMgr:cardTemplate(tier, card.type),
+            cardType = card.type,
             artKey = card.iconKey,
             cardUid = card.uid,
             parent = handLayer,

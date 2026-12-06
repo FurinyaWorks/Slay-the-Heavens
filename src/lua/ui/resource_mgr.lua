@@ -170,7 +170,10 @@ function ResourceMgr:transferCard(entry, group)
         slot.id, slot.group = group .. suffix, group
         self._slots[slot.id] = slot
     end
+    local foot = self._slots[entry.id .. "_foot"]
+    if foot and foot.state ~= "live" then return nil end
     move(face, "_face")
+    if foot then move(foot, "_foot") end
     if art then move(art, "_art") end
     return face.control
 end
@@ -718,9 +721,15 @@ function ResourceMgr:spawnVfx(id, templateId, parent, duration, meta)
     })
 end
 
+function ResourceMgr:cardTemplate(tier, cardType)
+    local suffix = ""
+    if cardType == "power" then suffix = "Power"
+    elseif cardType and cardType ~= "attack" then suffix = "Skill" end
+    return "BattleCardTier" .. tier .. suffix
+end
+
 function ResourceMgr:_mountCardBatch(tier, cardSpecs)
     local mountedIds = {}
-    local templateName = "BattleCardTier" .. tier
     local proj = self.projector
     for i = 1, #cardSpecs do
         local spec = cardSpecs[i]
@@ -731,7 +740,7 @@ function ResourceMgr:_mountCardBatch(tier, cardSpecs)
             pageId = "PageBattle",
             group = "battle_cards",
             confirmDestroy = true,
-            templateId = templateName,
+            templateId = self:cardTemplate(tier, spec.cardType),
             parent = spec.parent,
             meta = { tier = tier, cardUid = spec.cardUid, index = i },
         })
