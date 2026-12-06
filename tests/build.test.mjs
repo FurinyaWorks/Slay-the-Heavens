@@ -309,28 +309,31 @@ test('7-element card frame SSOT compiles into theme.cardFrame and the shared pai
         return painted
       end
       local geo = paint({ class = "ironclad", rarity = "rare", type = "attack" }, "geo_traveler")
-      assert(geo.outer == "#241A10" and geo.body == "#3F3020" and geo.bevel == "#634D34" and geo.shade == "#221B14")
+      assert(geo.outer == "#2E281E" and geo.body == "#524734" and geo.bevel == "#D9CEB2" and geo.shade == "#362F23",
+        "Geo Traveler (Lumine) ivory-gold override outranks the geo element body")
+      assert(CardFrame.resolve({ class = "ironclad" }, "geo_traveler").element == "geo", "Lumine cost core stays geo")
+      assert(paint({ class = "ironclad", element = "geo", rarity = "common" }, "geo_traveler").body == "#3F3020",
+        "explicit geo element keeps the generic geo body")
       assert(geo.banner == "#94660C" and geo.frame == "#F7C948" and geo.bannerHighlight == "#FFF3B8" and geo.bannerFold == "#5E3F07")
       local hydro = paint({ class = "ironclad", element = "hydro", rarity = "uncommon", type = "skill" }, "geo_traveler")
       assert(hydro.body == "#172B4D" and hydro.frame == "#4CC9F0" and hydro.frameShadow == "#1B75A6")
       local cryo = paint({ class = "ironclad", element = "cryo", rarity = "common", type = "power" }, "geo_traveler")
       assert(cryo.body == "#334550" and cryo.banner == "#5D6773" and cryo.frame == "#C8CFD8" and cryo.frameShadow == "#6E4E1B", "power rim keeps backdrop glow ring")
       local colorless = paint({ class = "colorless", element = "pyro", rarity = "special", type = "skill" }, "geo_traveler")
-      assert(colorless.body == "#47433B" and colorless.banner == "#4E5661", "colorless body + special->basic trim")
+      assert(colorless.body == "#3B3E44" and colorless.banner == "#4E5661", "colorless body + special->basic trim")
       assert(paint({ class = "status", rarity = "common" }, "geo_traveler").body == "#282D33")
       local curse = paint({ class = "curse", rarity = "curse" }, "geo_traveler")
       assert(curse.body == "#1E1421" and curse.banner == "#5A5064")
       local fallback = paint({ class = "mystery", rarity = "mythic" }, "geo_traveler")
-      assert(fallback.body == "#3F3020" and fallback.banner == "#5D6773", "unknown class/rarity falls back safely")
+      assert(fallback.body == "#524734" and fallback.banner == "#5D6773", "unknown class/rarity falls back safely")
       if ${expectIneffa ? 'true' : 'false'} then
         local ineffa = paint({ class = "defect", rarity = "uncommon", type = "skill" }, "ineffa")
         assert(ineffa.outer == "#121D28" and ineffa.body == "#24394D" and ineffa.bevel == "#9A845C" and ineffa.shade == "#182634",
           "Ineffa nameplate override outranks the electro body")
         assert(CardFrame.resolve({ class = "defect" }, "ineffa").element == "electro", "Ineffa cost core stays electro")
-        assert(paint({ class = "colorless", rarity = "common" }, "ineffa").body == "#47433B", "colorless outranks character override")
-        assert(paint({ class = "ironclad", rarity = "common" }, "geo_traveler").body == "#3F3020", "Geo Traveler has no override")
+        assert(paint({ class = "colorless", rarity = "common" }, "ineffa").body == "#3B3E44", "colorless outranks character override")
       else
-        assert(next(frame.characterBodies) == nil and next(frame.overrideClassBodies) == nil, "ineffa override leaked into default rules")
+        assert(frame.characterBodies.ineffa == nil and frame.overrideClassBodies.defect == nil, "ineffa override leaked into default rules")
       end
     `;
     const status = lauxlib.luaL_dostring(L, to_luastring(code));

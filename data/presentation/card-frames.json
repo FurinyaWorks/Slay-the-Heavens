@@ -1,7 +1,8 @@
 {
-  "$comment": "Card frame palette SSOT. Bodies tint cp1 outer/body/bevel/shade and the fallback art well; rarities tint frame/plaque trims with bright metal, while banner/bannerFold use a darker tone of the same hue so the white title stays ≥4.5:1 (build-enforced). Body priority: colorless/status/curse > characterOverrides (charId or listed class) > element body. Card type stays geometric; cost cores stay in energy-cores.json.",
+  "$comment": "Card frame palette SSOT. Bodies tint cp1 outer/body/bevel/shade and the fallback art well; rarities tint frame/plaque trims with bright metal, while banner/bannerFold use a darker tone of the same hue so the white title stays ≥4.5:1 (build-enforced). Body priority: colorless/status/curse > characterOverrides (charId or listed class, only when the card has no explicit element) > element body. Card type stays geometric; cost cores stay in energy-cores.json.",
   "classBodies": { "colorless": "colorless", "status": "status", "curse": "curse" },
   "characterOverrides": {
+    "geo_traveler": { "classes": ["ironclad"], "outer": "#2E281E", "body": "#524734", "bevel": "#D9CEB2", "shade": "#362F23" },
     "ineffa": { "classes": ["defect", "blue"], "outer": "#121D28", "body": "#24394D", "bevel": "#9A845C", "shade": "#182634" }
   },
   "fallbackBody": "colorless",
@@ -14,7 +15,7 @@
     "hydro": { "outer": "#0C172B", "body": "#172B4D", "bevel": "#2A4A80", "shade": "#131E30" },
     "cryo": { "outer": "#1B252C", "body": "#334550", "bevel": "#5B7485", "shade": "#1C272E" },
     "anemo": { "outer": "#0C1F1D", "body": "#163A37", "bevel": "#2B635E", "shade": "#132624" },
-    "colorless": { "outer": "#262420", "body": "#47433B", "bevel": "#706A5E", "shade": "#24221E" },
+    "colorless": { "outer": "#202226", "body": "#3B3E44", "bevel": "#666B75", "shade": "#24262B" },
     "status": { "outer": "#15181C", "body": "#282D33", "bevel": "#485059", "shade": "#1A1E23" },
     "curse": { "outer": "#0D0910", "body": "#1E1421", "bevel": "#3B2642", "shade": "#150F18" }
   },
