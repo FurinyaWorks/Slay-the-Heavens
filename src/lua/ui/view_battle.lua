@@ -491,6 +491,8 @@ function ViewBattle:_projectHand(page, vm)
         end
     end
 
+    for _, uid in ipairs(vm.recovered or {}) do self.flight:returnDiscard(uid) end
+
     -- Pass 2: Reuse outgoing slots with identical artKey (zero redundant icon destroy+recreate on draw).
     for i = 1, #hand do
         if not assigned[i] then

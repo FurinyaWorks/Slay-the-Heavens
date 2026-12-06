@@ -568,7 +568,7 @@ HANDLERS.handToDraw = function(ctx, eff)
     local count = min(eff.value or 1, #ctx.hand)
     if #ctx.hand <= count then
         while #ctx.hand > 0 do
-            ctx.draw[#ctx.draw + 1] = table.remove(ctx.hand, 1)
+            ctx:putOnDrawPile("hand", 1)
         end
         return
     end
@@ -587,7 +587,7 @@ HANDLERS.discardToDraw = function(ctx, eff)
     local count = min(eff.value or 1, #ctx.discard)
     if #ctx.discard <= count then
         while #ctx.discard > 0 do
-            ctx.draw[#ctx.draw + 1] = table.remove(ctx.discard, 1)
+            ctx:putOnDrawPile("discard", 1)
         end
         return
     end

@@ -361,13 +361,16 @@ function VmBattle.build(session, afterEvent)
         }
     end
 
-    local departures, played, drawn = {}, {}, {}
+    local departures, played, drawn, recovered = {}, {}, {}, {}
     local reshuffled = false
     local events = battle.events or {}
     for i = (afterEvent or 0) + 1, #events do
         local ev = events[i]
         if ev.kind == "reshuffle" then reshuffled = true
         elseif ev.kind == "card_drawn" then drawn[ev.uid] = true
+        elseif ev.kind == "card_returned_to_draw" then
+            if ev.from == "hand" then departures[ev.uid] = { kind = ev.kind }
+            else recovered[#recovered + 1] = ev.uid end
         elseif ev.kind == "card_played" then played[ev.uid] = true
         elseif ev.kind == "card_discarded" or ev.kind == "card_exhausted" or ev.kind == "power_played" then
             departures[ev.uid] = { kind = ev.kind, played = played[ev.uid] }
@@ -413,6 +416,7 @@ function VmBattle.build(session, afterEvent)
         },
         vfxCues = cues,
         departures = departures,
+        recovered = recovered,
         drawn = drawn,
         reshuffled = reshuffled,
         eventCount = #events,

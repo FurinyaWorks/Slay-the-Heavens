@@ -6,6 +6,7 @@ local LANES, SEGMENTS = 2, 6
 local destinations = {
     card_discarded = { x = 600, y = -24, pile = "discardPile" },
     card_exhausted = { x = 600, y = 92, pile = "exhaustPile" },
+    card_returned_to_draw = { x = -598, y = -24, pile = "drawPile" },
     power_played = { x = -320, y = 76, pile = "heroAnchor/heroPowers" },
 }
 
@@ -22,6 +23,20 @@ local function position(f, t)
     local k = (t - f.release) / (1 - f.release)
     return f.showX + (f.dest.x - f.showX) * k,
         f.showY + (f.dest.y - f.showY) * k + 4 * k * (1 - k) * 190
+end
+
+function Flight:returnDiscard(uid)
+    local dest = destinations.card_returned_to_draw
+    for _, f in pairs(self.lanes) do
+        if f.uid == uid and f.dest == destinations.card_discarded then
+            local t = f.elapsed / f.duration
+            f.showX, f.showY = position(f, t)
+            f.dest, f.elapsed, f.release, f.duration = dest, 0, 0, 0.48
+            f.redirectScale, f.redirectRot = f.lastScale or 1, f.lastRot or 0
+            return
+        end
+    end
+    self:pulse(dest)
 end
 
 function Flight:receive(kind)
@@ -81,7 +96,7 @@ function Flight:start(entry, event, handLayer, capacity, tier)
     local face = self.rm:transferCard(entry, group)
     if not face then self:pulse(dest); return false end
 
-    local f = { face = face, group = group, x = entry.x, y = entry.y, rot = entry.rot,
+    local f = { face = face, group = group, uid = entry.cardUid, x = entry.x, y = entry.y, rot = entry.rot,
         showX = event.played and 0 or entry.x,
         showY = event.played and 350 or entry.y + 54, dest = dest, kind = event.kind,
         elapsed = 0, duration = event.played and 1.02 or 0.48,
@@ -91,7 +106,7 @@ function Flight:start(entry, event, handLayer, capacity, tier)
         return self.rm:mount({ id = group .. id, group = group, scope = "battle", pageId = "PageBattle",
             templateId = template, parent = parent })
     end
-    if event.kind == "card_discarded" then
+    if event.kind == "card_discarded" or event.kind == "card_returned_to_draw" then
         -- Brown leather back, near-black upper well and fine gilt rim from the reference.
         for i, layer in ipairs({ {160,220,0.68,0.48,0.28,0}, {153,213,0.49,0.31,0.20,0},
                 {143,131,0.13,0.095,0.075,36} }) do
@@ -192,10 +207,18 @@ function Flight:step(dt)
             local turn = math.min(1, trip / 0.095)
             local shrink = math.min(1, trip / 0.35)
             local scale = 0.075 + 0.925 * (1 - shrink)^1.45
-            local flip = f.kind == "card_discarded" and math.abs(math.cos(turn * math.pi)) or 1
+            local flip = #f.back > 0 and math.abs(math.cos(turn * math.pi)) or 1
+            local direction = f.dest == destinations.card_returned_to_draw and -1 or 1
+            local rot = f.rot * math.max(0, 1 - t / f.rise) - direction * (41 * turn + 31 * shrink)
+            if f.redirectScale then
+                scale = 0.075 + (f.redirectScale - 0.075) * (1 - t)
+                rot = f.redirectRot + 50 * t
+                if f.flipped then flip = 1 end
+            end
+            f.lastScale, f.lastRot = scale, rot
             p:setPos(f.face, x, y)
             p:setScale(f.face, scale * math.max(0.02, flip), scale, 1)
-            p:setRotZ(f.face, f.rot * math.max(0, 1 - t / f.rise) - 41 * turn - 31 * shrink)
+            p:setRotZ(f.face, rot)
             if f.char then
                 local burn = math.min(1, trip * 1.65)
                 p:setVisible(f.char, burn > 0)
