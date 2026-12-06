@@ -888,7 +888,11 @@ function buildMonsterSlot(theme) {
     txt('hpText', 0, -99, 154, 26, '', 18, '#FFF7E5', { outline: true, outlineColour: '#201D21' }),
     img('blockBadge', -80, -99, 28, 28, ic.block ?? 102014, c.block, { visible: false }),
     txt('blockText', -80, -99, 28, 22, '', 14, c.textOnLight, { visible: false }),
-    img('intentIcon', -20, 104, 30, 30, ic.intent?.unknown ?? 102031, c.text),
+    box('intentIcon', -20, 104, 39, 40, [
+      img('mark', 0, 0, 32, 32, ic.intent?.unknown ?? 102031, c.text),
+      rect('blade', 0, 0, 8, 24, '#FF596E', { visible: false }),
+      rect('guard', -4, -7, 18, 5, '#FFA5A4', { visible: false }),
+    ]),
     txt('intentValue', 18, 104, 56, 28, '', 20, c.text, { align: 'left', outline: true }),
     box('powerContainer', 0, -127, 156, 30, []),
     hit('hit', 0, 0, 152, 180),

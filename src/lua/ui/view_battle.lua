@@ -682,13 +682,31 @@ function ViewBattle:_projectEnemies(page, vm)
             local intent = enemy.intent
             local icon = ICONS.intent[intent.kind] or (intent.damage > 0 and ICONS.intent.attack) or ICONS.intent.unknown
             local intentIcon = p:child(slotCtrl, "intentIcon")
-            p:setImage(intentIcon, icon)
-            if intent.damage > 0 then
-                p:setImageColor(intentIcon, 0.96, 0.31, 0.41, 1)
-            elseif intent.kind == "defend" or intent.kind == "buff" then
-                p:setImageColor(intentIcon, 0.46, 0.76, 0.95, 1)
+            local mark = p:child(intentIcon, "mark")
+            local blade, guard = p:child(intentIcon, "blade"), p:child(intentIcon, "guard")
+            local attack, defend = intent.damage > 0, intent.kind == "defend"
+            p:setVisible(blade, attack or defend)
+            p:setVisible(guard, attack)
+            p:setRotZ(intentIcon, attack and -32 or 0)
+            if attack or defend then
+                -- Shared native triangles/rectangles keep the silhouette visible at HUD size.
+                p:setImage(mark, 100003)
+                p:setPos(mark, 0, attack and 13 or -6)
+                p:setSize(mark, attack and 10 or 25, attack and 10 or 17)
+                p:setRotZ(mark, attack and 0 or 180)
+                p:setSize(blade, attack and 8 or 25, attack and 23 or 13)
+                p:setPos(blade, 0, attack and 0 or 4)
+                p:setPos(guard, 0, -7)
+                local r, g, b = 1, 0.31, 0.4
+                if defend then r, g, b = 0.4, 0.79, 1 end
+                p:setImageColor(mark, r, g, b, 1)
+                p:setImageColor(blade, r, g, b, 1)
             else
-                p:setImageColor(intentIcon, COLOR_WHITE)
+                p:setImage(mark, icon)
+                p:setSize(mark, 32, 32)
+                p:setPos(mark, 0, 0)
+                p:setRotZ(mark, 0)
+                p:setImageColor(mark, COLOR_WHITE)
             end
             p:setText(p:child(slotCtrl, "intentValue"), intent.label)
 
