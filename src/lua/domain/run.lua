@@ -1196,6 +1196,10 @@ function Run:enterNode(nodeIdStr, opts)
         self.phase = "node"
         return true, { roomType = "camp", room = camp }
     elseif roomType == "treasure" then
+        if node.floor == self.map.terminalFloor and self.act < Run.MAX_ACT then
+            self:openBossTreasureBoundary(node.floor)
+            return true, { roomType = "treasure", room = self.nodeFlow }
+        end
         local chest = Rooms.createTreasure(self, opts.chestTier)
         chest.id = node.id
         chest.floor = node.floor
@@ -1277,7 +1281,7 @@ function Run:chooseEvent(choiceId, payload)
         end
         if res.startCombat then
             local enc = EnemyAI.resolveEncounter(self.enemyCatalog, res.startCombat) or { id = res.startCombat, tier = "normal", enemies = { res.startCombat } }
-            self:startBattle(enc, { tier = enc.tier or "normal" })
+            self:startBattle(enc, { tier = enc.tier or "normal", eventRewards = res })
             return true, res
         end
         self.phase = "map"
@@ -1614,6 +1618,7 @@ function Run:startBattle(encounterOrEnemies, opts)
         },
     })
     combat.character = self.character
+    combat.eventRewards = opts.eventRewards
     combat:start()
     self.activeCombat = combat
     self.encounterId = encounterId
@@ -1643,6 +1648,15 @@ function Run:syncAfterBattle(combat, opts)
     if combat.miscRng then
         self.streams.miscRng = Rng.clone(combat.miscRng)
         self.rng = self.streams.miscRng
+    end
+    if combat.permanentCardGrowth then
+        for _, card in ipairs(self.deck) do
+            local growth = combat.permanentCardGrowth[card.uid]
+            if growth then
+                card.damageBonus = growth.damageBonus or card.damageBonus
+                card.blockBonus = growth.blockBonus or card.blockBonus
+            end
+        end
     end
     -- Sync permanent cards added in combat (e.g. Writhing Mass Parasite).
     for _, cid in ipairs(combat.addedPermanentCards or {}) do
@@ -1682,7 +1696,7 @@ function Run:syncAfterBattle(combat, opts)
             self.stats.elitesKilled = self.stats.elitesKilled + 1
         elseif combat.tier == "boss" then
             self.stats.bossesKilled = self.stats.bossesKilled + 1
-            if self.act >= Run.MAX_ACT then
+            if self.act >= Run.MAX_ACT and not opts.deferFinalVictory and not combat.eventRewards then
                 return self:finish("victory")
             end
         end
@@ -1690,6 +1704,7 @@ function Run:syncAfterBattle(combat, opts)
             self:openCombatRewards(combat.tier, {
                 allEscaped = allEscaped,
                 stolenGold = combat.stolenGoldReward or 0,
+                eventRewards = combat.eventRewards,
             })
             return outcome
         end
@@ -1925,6 +1940,7 @@ function Run.serializeRun(run)
             upgrades = c.upgrades or 0,
             cost = c.cost,
             damageBonus = c.damageBonus or 0,
+            blockBonus = c.blockBonus,
         }
     end
     local relicsOut = {}
@@ -2027,6 +2043,7 @@ function Run.deserializeRun(snapshot, opts)
             upgrades = c.upgrades,
             cost = c.cost,
             damageBonus = c.damageBonus,
+            blockBonus = c.blockBonus,
         })
     end
     run.relics = {}

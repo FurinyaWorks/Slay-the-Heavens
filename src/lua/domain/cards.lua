@@ -32,7 +32,7 @@ function Cards.lookup(catalog, cardId)
         return cardId
     end
     local resolvedId = CARD_ID_ALIASES[cardId] or cardId
-    local sources = { catalog, DataCards }
+    local sources = catalog and { catalog, DataCards } or { DataCards }
     for _, src in ipairs(sources) do
         if type(src) == "table" then
             if src.byId and src.byId[resolvedId] then
@@ -97,6 +97,7 @@ function Cards.newInstance(cardDefOrId, opts)
         costForTurn = opts.costForTurn,
         freeToPlayOnce = opts.freeToPlayOnce == true,
         damageBonus = opts.damageBonus or 0,
+        blockBonus = opts.blockBonus,
         retain = opts.retain == true,
         temporary = opts.temporary == true,
     }
@@ -361,6 +362,8 @@ function Cards.preview(ctx, instance, targetActor)
             elseif cid == "perfected_strike" or op == "perfectedStrike" then
                 local mult = eff.perStrike or (instance.upgraded and 3 or 2)
                 base = base + mult * countStrikesInDeck(ctx)
+            elseif cid == "mind_blast" then
+                base = base + #(ctx.draw or {})
             end
             local strMult = eff.strengthMultiplier or (cid == "heavy_blade" and (instance.upgraded and 5 or 3)) or 1
             damage = Actor.calcAttackDamage(ctx, ctx.player, targetActor, base, eff.fixed, {
@@ -370,6 +373,9 @@ function Cards.preview(ctx, instance, targetActor)
             hits = eff.times or (op == "whirlwind" and (ctx.energy or 0)) or 1
         elseif op == "damageEqualToBlock" then
             damage = Actor.calcAttackDamage(ctx, ctx.player, targetActor, ctx.player.block or 0, false)
+        elseif op == "ritualDagger" or (op == "colorless" and eff.kind == "ritual") then
+            local base = (eff.damage or eff.value or 15) + (instance.damageBonus or 0)
+            damage = Actor.calcAttackDamage(ctx, ctx.player, targetActor, base, false)
         elseif op == "blizzard" then
             local frost = ctx.orbs and ctx.orbs.channeledCounts and ctx.orbs.channeledCounts.frost or 0
             local mult = eff.value or (instance.upgraded and 3 or 2)
@@ -384,6 +390,10 @@ function Cards.preview(ctx, instance, targetActor)
             hits = orbCount
         elseif op == "block" or op == "autoShields" or op == "reinforcedBody" then
             block = Actor.calcBlock(ctx, ctx.player, eff.value or 0, eff.fixed)
+-- @FEATURE_START:ineffaCharacter
+        elseif op == "defectFinal" and eff.action == "genetic" then
+            block = Actor.calcBlock(ctx, ctx.player, 1 + (instance.blockBonus or 0), false)
+-- @FEATURE_END:ineffaCharacter
         elseif op == "stack" then
             local base = #(ctx.discard or {}) + (instance.upgraded and 3 or 0)
             block = Actor.calcBlock(ctx, ctx.player, base, false)

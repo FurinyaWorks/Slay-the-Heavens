@@ -4,15 +4,26 @@
 -- Never mutates session or domain state. Zero lazy require() calls.
 
 local Session = require("app.session")
+local Actor = require("domain.actor")
 local Cards = require("domain.cards")
+local EnemyAI = require("domain.enemy_ai")
 local Potions = require("domain.potions")
 
 local DataArt = require("content.data_art")
+local DataRules = require("content.data_rules")
 
 local VmBattle = {}
 
 local MAX_HAND = 10
 local MAX_POTIONS = 3
+local STATUS_BY_ID = {}
+for _, status in ipairs(DataRules.statuses or {}) do STATUS_BY_ID[status.id] = status end
+
+local INTENT_NAMES = {
+    attack = "攻击", defend = "防御", buff = "强化", debuff = "削弱",
+    sleep = "沉睡", stunned = "眩晕", split = "分裂", escape = "逃离",
+    heal = "治疗", unknown = "未知行动",
+}
 
 -- @FEATURE_START:ineffaCharacter
 local DEFECT_CARD_ART_ALIAS = {
@@ -63,6 +74,19 @@ local function resolveMonsterArt(defId)
     return nil, 0
 end
 
+local function statusEntry(id, stacks)
+    local text = STATUS_BY_ID[id] or {}
+    local rule = Actor.statusDef(id)
+    return {
+        id = id,
+        name = text.name or id,
+        description = text.description or "",
+        stacks = stacks,
+        kind = (rule.debuff or (rule.signed and stacks < 0)) and "debuff" or text.kind or rule.kind,
+        stackType = rule.stack,
+    }
+end
+
 local function copyStatuses(rawStatuses)
     local out = {}
     if type(rawStatuses) ~= "table" then
@@ -72,12 +96,7 @@ local function copyStatuses(rawStatuses)
         for i = 1, #rawStatuses do
             local s = rawStatuses[i]
             if type(s) == "table" and (s.stacks or s.amount or 0) ~= 0 then
-                out[#out + 1] = {
-                    id = s.id or "unknown",
-                    name = s.name or s.id or "",
-                    stacks = s.stacks or s.amount or 0,
-                    kind = s.kind or "buff",
-                }
+                out[#out + 1] = statusEntry(s.id or "unknown", s.stacks or s.amount)
             end
         end
     else
@@ -94,14 +113,9 @@ local function copyStatuses(rawStatuses)
             local k = keys[i]
             local v = rawStatuses[k]
             if type(v) == "number" then
-                out[#out + 1] = { id = k, name = k, stacks = v, kind = v > 0 and "buff" or "debuff" }
+                out[#out + 1] = statusEntry(k, v)
             else
-                out[#out + 1] = {
-                    id = v.id or k,
-                    name = v.name or k,
-                    stacks = v.stacks or v.amount or 0,
-                    kind = v.kind or "buff",
-                }
+                out[#out + 1] = statusEntry(v.id or k, v.stacks or v.amount)
             end
         end
     end
@@ -109,6 +123,13 @@ local function copyStatuses(rawStatuses)
 end
 
 local function formatCardPreview(preview, def)
+    if def and def.id == "ritual_dagger" and preview.damage then
+        local growth = def.effects[1].value
+        return "造成 " .. preview.damage .. " 点伤害。击杀非召唤敌人后，永久增加 " .. growth .. " 点伤害。消耗。"
+    end
+    if def and def.class == "colorless" and def.id ~= "mind_blast" and def.text then
+        return def.text
+    end
     local parts = {}
     if type(preview.damage) == "number" and preview.damage > 0 then
         if type(preview.hits) == "string" or (type(preview.hits) == "number" and preview.hits > 1) then
@@ -126,25 +147,40 @@ local function formatCardPreview(preview, def)
     return (def and (def.text or def.description)) or ""
 end
 
-local function formatIntentLabel(intent)
-    if type(intent) ~= "table" then
-        return "待机"
-    end
-    local kind = intent.kind or "unknown"
-    if intent.damage and intent.damage > 0 then
-        local hits = intent.hits or 1
-        if hits > 1 then
-            return tostring(intent.damage) .. "x" .. tostring(hits)
+local function buildIntent(preview, move)
+    local kind = preview.kind or "unknown"
+    local damage, hits = preview.damage, preview.hits or 1
+    local primary = damage ~= nil and "attack" or kind
+    local secondary, effects = nil, {}
+    local damageText = damage ~= nil and (hits > 1 and damage .. "×" .. hits or tostring(damage))
+    if damageText then effects[#effects + 1] = "预计伤害 " .. damageText end
+    for _, effect in ipairs(move and move.effects or {}) do
+        local op = effect.op
+        if op == "block" then
+            secondary = secondary or "defend"
+            effects[#effects + 1] = "获得格挡"
+        elseif op == "gainStatus" or op == "applyStatus" then
+            secondary = secondary or (op == "gainStatus" and "buff" or "debuff")
+            local statusId = effect.status or effect.statusId
+            local status = statusId and STATUS_BY_ID[statusId]
+            local who = op == "gainStatus" and "获得" or "施加"
+            effects[#effects + 1] = who .. (status and status.name or "状态")
+        elseif op == "makeTempCardInDiscard" then
+            secondary = secondary or "debuff"
+            effects[#effects + 1] = "向弃牌堆加入状态牌"
         end
-        return tostring(intent.damage)
-    elseif kind == "defend" or (intent.block and intent.block > 0) then
-        return "格挡"
-    elseif kind == "buff" then
-        return "强化"
-    elseif kind == "debuff" then
-        return "削弱"
     end
-    return kind
+    local name = INTENT_NAMES[primary] or INTENT_NAMES.unknown
+    if secondary and secondary ~= primary and damageText then name = name .. " · " .. INTENT_NAMES[secondary] end
+    return {
+        kind = primary,
+        damage = damage or 0,
+        hits = hits,
+        secondary = damageText and secondary ~= primary and secondary or nil,
+        label = damageText or name,
+        title = name,
+        description = #effects > 0 and table.concat(effects, "\n") or name,
+    }
 end
 
 local function cardTypeLabel(cardType)
@@ -154,6 +190,91 @@ local function cardTypeLabel(cardType)
     if cardType == "status" then return "状态" end
     if cardType == "curse" then return "诅咒" end
     return "卡牌"
+end
+
+local CHOICE_TITLES = {
+    discard_hand = "选择要弃置的牌",
+    discard_redraw = "选择要弃置并重抽的牌",
+    discard_to_draw = "选择返回抽牌堆的牌",
+    discard_to_hand = "选择收回手牌的牌",
+    discover_card = "选择一张新牌",
+    draw_to_hand = "从抽牌堆选择",
+    dual_wield = "选择要复制的牌",
+    exhaust_hand = "选择要消耗的牌",
+    hand_to_draw = "选择放回抽牌堆的牌",
+    hand_to_draw_bottom = "选择放到抽牌堆底的牌",
+    recover_exhaust = "从消耗堆收回",
+-- @FEATURE_START:ineffaCharacter
+    recycle_hand = "选择要回收的牌",
+-- @FEATURE_END:ineffaCharacter
+    upgrade_hand = "选择要升级的牌",
+}
+
+local function usesHandChoice(choice)
+    return choice and choice.kind == "hand_to_draw" and choice.min == 1 and choice.max == 1
+end
+
+function VmBattle.usesChoicePage(session)
+    local choice = session:pendingBattleChoice()
+    return choice ~= nil and not usesHandChoice(choice)
+end
+
+local function buildChoice(session, battle, choice, characterId)
+    local candidates = battle:choiceCandidates()
+    local state = session.battleChoice
+    local current = state and state.id == choice.id and state or nil
+    local selected = current and current.selected or {}
+    local count = 0
+    for _ in pairs(selected) do count = count + 1 end
+
+    local pageSize = Session.BATTLE_CHOICE_PAGE_SIZE
+    local pages = math.max(1, math.ceil(#candidates / pageSize))
+    local page = math.min(current and current.page or 1, pages)
+    local cards = {}
+    for i = (page - 1) * pageSize + 1, math.min(page * pageSize, #candidates) do
+        local candidate = candidates[i]
+        local instance = candidate.card or {
+            cardId = candidate.cardId,
+            costForTurn = choice.zeroCostForTurn and 0 or nil,
+        }
+        if choice.kind == "upgrade_hand" then
+            local upgraded = {}
+            for key, value in pairs(instance) do upgraded[key] = value end
+            Cards.upgrade(battle.cardCatalog, upgraded)
+            instance = upgraded
+        end
+        local preview = Cards.preview(battle, instance)
+        local def = Cards.resolveDef(battle.cardCatalog, instance)
+        local cost = preview.cost
+        cards[#cards + 1] = {
+            index = candidate.index,
+            uid = candidate.uid,
+            name = preview.name .. (preview.upgraded and "+" or ""),
+            class = def.class,
+            type = def.type,
+            typeLabel = cardTypeLabel(def.type),
+            rarity = def.rarity,
+            hasCost = cost ~= nil,
+            costText = cost == nil and "-" or (cost == -1 and "X" or tostring(cost)),
+            previewText = formatCardPreview(preview, def),
+            upgraded = preview.upgraded,
+            iconKey = resolveCardArt(candidate.cardId, characterId),
+            selected = selected[candidate.index] == true,
+            playable = true,
+        }
+    end
+    return {
+        id = choice.id,
+        title = CHOICE_TITLES[choice.kind] or "选择卡牌",
+        cards = cards,
+        count = count,
+        min = choice.min,
+        max = choice.max,
+        page = page,
+        pages = pages,
+        canSkip = choice.min == 0,
+        canConfirm = count >= choice.min and count <= choice.max,
+    }
 end
 
 function VmBattle.build(session, afterEvent)
@@ -191,14 +312,13 @@ function VmBattle.build(session, afterEvent)
     local act = (run and run.act) or 1
     local floorNum = (run and run.floor) or 1
 
-    local inputOpen = (session.screen == "battle")
+    local battleInputOpen = (session.screen == "battle")
         and not Session.hasModalOverlay(session)
-        and (outcome == nil)
         and (session.settlementState == "idle")
+    local inputOpen = battleInputOpen and outcome == nil
 
     local choice = view and view.pendingChoice
-    local returnChoice = inputOpen and choice and choice.kind == "hand_to_draw"
-        and choice.min == 1 and choice.max == 1
+    local returnChoice = inputOpen and usesHandChoice(choice)
 
     local hero = {
         id = charId,
@@ -315,20 +435,14 @@ function VmBattle.build(session, afterEvent)
             maxHp = e.maxHp or 1,
             block = e.block or 0,
             alive = alive,
-            intent = {
-                kind = intent.kind or "unknown",
-                damage = intent.damage or 0,
-                hits = intent.hits or 1,
-                block = intent.block or 0,
-                label = formatIntentLabel(intent),
-            },
+            intent = buildIntent(intent, EnemyAI.currentIntent(battle.enemies and battle.enemies[i])),
             artKey = artKey,
             artPrimitives = artPrimitives,
             statuses = copyStatuses(e.statuses),
         }
     end
 
-    -- Fixed 3 potion slots
+    -- The rack has three cells, while ascension may make only two slots available.
     local rawPotions = (view and view.potions) or battle.potions or (run and run.potions) or {}
     local potions = {}
     for i = 1, MAX_POTIONS do
@@ -336,20 +450,32 @@ function VmBattle.build(session, afterEvent)
         if p then
             local pid = type(p) == "table" and p.id or p
             local pdef = Potions.lookup(battle.potionCatalog, pid)
+            local targetMode = Potions.needsTarget(pdef) and "single" or "self"
+            local usable = false
+            if inputOpen and not choice then
+                if targetMode == "single" then
+                    for _, enemy in ipairs(enemies) do
+                        if Potions.canUse(battle, i, enemy.index) then usable = true; break end
+                    end
+                else
+                    usable = Potions.canUse(battle, i)
+                end
+            end
             potions[i] = {
                 index = i,
                 empty = false,
                 id = pid,
                 name = (type(p) == "table" and p.name) or (pdef and pdef.name) or tostring(pid),
                 description = (pdef and pdef.description) or "",
-                targetMode = Potions.needsTarget(pdef) and "single" or "self",
-                usable = inputOpen and ((type(p) == "table" and p.canUse ~= nil) and p.canUse or (pid ~= "fairy_in_a_bottle" and not (pdef and pdef.passiveOnly))),
-                discardable = inputOpen,
+                targetMode = targetMode,
+                usable = usable,
+                discardable = inputOpen and not choice,
             }
         else
             potions[i] = {
                 index = i,
                 empty = true,
+                locked = i > (battle.potionSlots or MAX_POTIONS),
                 id = nil,
                 name = "",
                 description = "",
@@ -424,6 +550,7 @@ function VmBattle.build(session, afterEvent)
             slots = orbSlots,
         },
         hand = hand,
+        choice = inputOpen and choice and not returnChoice and buildChoice(session, battle, choice, charId) or nil,
         enemies = enemies,
         potions = potions,
         piles = {
@@ -440,7 +567,8 @@ function VmBattle.build(session, afterEvent)
         eventCount = #events,
         heroHealthInterrupt = heroHealthInterrupt,
         controls = {
-            canEndTurn = inputOpen and not returnChoice,
+            canEndTurn = inputOpen and not choice,
+            canFinishBattle = battleInputOpen and outcome ~= nil,
             chooseDrawReturn = returnChoice == true,
             canOpenDeck = run ~= nil and not session.pauseOpen and not session.exitOpen,
             canPause = session.settlementState == "idle",

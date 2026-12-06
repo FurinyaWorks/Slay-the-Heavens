@@ -174,9 +174,10 @@ end
 
 function Controller:_targetPageForScreen(screen)
     if screen == "battle" and self.session.relicsOpen then return "PageRelics" end
+    if screen == "battle" and VmBattle.usesChoicePage(self.session) then return "PageChoice" end
     if screen == "deck" then
         -- Combat hands can fill the live budget. The deck owns the whole screen in battle.
-        if self.session.returnScreen == "battle" then return "PageDeck" end
+        if self.session.returnScreen == "battle" or self.session.roomDeckChoice then return "PageDeck" end
         return self.resourceMgr:activePage()
             or (self.session.battle and "PageBattle")
             or (self.session.node and "PageNode")
@@ -264,9 +265,17 @@ function Controller:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
     end
 
     if self.resourceMgr:activePage() == "PageBattle" and targetPage ~= "PageBattle" then
+        self.viewBattle.flight:clear()
+        if self.viewBattle.motion then self.viewBattle.motion:cancel() end
+        self.viewBattle.input.open = false
+        self.viewBattle.input:reset()
         self.viewBattle.waitingQuality, self.viewBattle.waitingDeal, self.viewBattle.waitingForFlight = nil, nil, false
         self.viewBattle._handSlots = {}
         self.viewBattle.input.vm, self.viewBattle.input.layoutTime = nil, nil
+    end
+    if self.resourceMgr:activePage() == "PageChoice" and targetPage ~= "PageChoice" then
+        self.viewBattle.choiceVm = nil
+        self.viewBattle.waitingChoiceCards = false
     end
     local ok, status = self.resourceMgr:transitionPage(targetPage, function()
         if targetPage == "PageMenu" then
@@ -285,6 +294,9 @@ function Controller:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
             local page = self:_mountSimplePage(targetPage, "OverlayRelics")
             self.projector:setImageColor(self.projector:child(page, "veil"), 15/255, 17/255, 23/255, 1)
             self.viewNode:projectRelics(nodeVm.relics)
+        elseif targetPage == "PageChoice" then
+            local page = self:_mountSimplePage(targetPage, "OverlayChoice")
+            self.projector:setImageColor(self.projector:child(page, "veil"), 15/255, 17/255, 23/255, 1)
         elseif targetPage == "PageNode" then
             self.viewNode:mountNodePage(nodeVm)
         elseif targetPage == "PageSettled" then
@@ -366,6 +378,9 @@ function Controller:sync()
             end
         elseif screen == "map" and mapVm then
             self.viewMap:render(mapVm, dirtyMask)
+        elseif rm:activePage() == "PageChoice" and battleVm and battleVm.choice then
+            self.session:drainVfxCues()
+            self.viewBattle:projectChoice(battleVm.choice)
         end
 
         -- Render Menu/Pause/Exit/Settled BEFORE ViewNode so Settings projects cleanly into mounted OverlayPause.
@@ -437,6 +452,9 @@ function Controller:update(dt)
 
     if resourceChanged then
         self.viewBattle:refreshFeet(true)
+        if self.viewBattle.waitingChoiceCards and self.resourceMgr:activePage() == "PageChoice" then
+            self.session:markDirty(DIRTY.HAND)
+        end
         if self.viewBattle.waitingStatusChips and self.session.screen == "battle" then
             self.viewBattle.waitingStatusChips = false
             self.session:markDirty(Session.bitOr(DIRTY.HUD, DIRTY.ENEMIES))

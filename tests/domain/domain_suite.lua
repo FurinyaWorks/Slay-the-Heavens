@@ -130,6 +130,21 @@ do
     end
     check("time_eater_warp", te.statuses.time_warp == 0 and Actor.getStatus(te, "strength") == 2 and c6.forceEndPlayerTurn == true)
 
+    local warpBattle = r6:startBattle({ "time_eater" })
+    warpBattle.enemies[1].statuses.time_warp = 11
+    local purity = warpBattle:createCard("purity")
+    table.insert(warpBattle.hand, 1, purity)
+    check("time_warp_waits_for_last_cards_choice", warpBattle:playCard(1) and warpBattle.turn == 1
+        and warpBattle.queue:isSuspended() and warpBattle.forceEndPlayerTurn)
+    check("time_warp_resumes_after_choice", warpBattle:resolveChoice({}) and warpBattle.turn == 2
+        and not warpBattle.forceEndPlayerTurn and warpBattle.player.hp < warpBattle.player.maxHp)
+    local enemyDamage, nextTurn
+    for index, event in ipairs(warpBattle.events) do
+        if event.source == warpBattle.enemies[1].id and event.kind == "damage" then enemyDamage = index
+        elseif event.kind == "turn_start" and event.turn == 2 then nextTurn = index end
+    end
+    check("time_warp_enemy_actions_precede_next_player_turn", enemyDamage and nextTurn and enemyDamage < nextTurn)
+
     -- Giant Head Slow & Transient Shifting/Fading
     local r7 = Run.new({ seed = 42 }); local c7 = r7:startBattle({ "giant_head" })
     check("giant_head_slow", c7.enemies[1].statuses.slow == 0)
@@ -170,6 +185,120 @@ do
     local missingCount = 0
     for op in pairs(missingOps) do missingCount = missingCount + 1; print("MISSING CARD OP:", op) end
     check("all_card_ops_supported", missingCount == 0, "cards=" .. cardCount .. " missing=" .. missingCount)
+    check("card_count_matches_build", cardCount == (isDual and 207 or 132), cardCount)
+end
+
+-- A played card must drive actual outcomes, not merely register a supported effect op.
+do
+    local function fixture()
+        local dummy = {
+            id = "target",
+            hp = 500,
+            intents = { { id = "wait", kind = "buff", effects = {} } },
+        }
+        local combat = Combat.new({ seed = 42, drawPerTurn = 0, energyPerTurn = 5, enemies = { dummy, dummy } })
+        return combat:start()
+    end
+    local function add(combat, id, upgraded, pile)
+        local card = combat:createCard(id, { upgraded = upgraded })
+        local target = combat[pile or "hand"]
+        target[#target + 1] = card
+        return card
+    end
+    local function play(combat, id, upgraded, target)
+        add(combat, id, upgraded)
+        return combat:playCard(#combat.hand, target)
+    end
+    local function status(combat, id)
+        return Actor.getStatus(combat.player, id)
+    end
+
+    local c = fixture()
+    check("panache_arms_without_counting_itself", play(c, "panache") and status(c, "panache") == 5)
+    check("upgraded_panache_stacks_existing_damage", play(c, "panache", true)
+        and status(c, "panache") == 4 and c.player.panacheDamage == 24)
+    for _ = 1, 3 do assert(play(c, "good_instincts")) end
+    check("panache_waits_for_fifth_card", c.enemies[1].hp == 500 and status(c, "panache") == 1)
+    check("panache_deals_group_damage_and_resets", play(c, "good_instincts")
+        and c.enemies[1].hp == 476 and c.enemies[2].hp == 476 and status(c, "panache") == 5)
+    assert(play(c, "good_instincts"))
+    check("panache_resets_on_new_turn", c:endTurn() and status(c, "panache") == 5)
+
+    c = fixture()
+    check("bomb_has_three_turns", play(c, "the_bomb") and status(c, "colorless_bomb") == 3)
+    check("bomb_waits_then_ticks", c:endTurn() and status(c, "colorless_bomb") == 2 and c.enemies[1].hp == 500)
+    assert(play(c, "the_bomb", true))
+    assert(c:endTurn())
+    check("bombs_keep_independent_timers", c:endTurn() and status(c, "colorless_bomb") == 1 and c.enemies[1].hp == 460)
+    check("upgraded_bomb_triggers_once", c:endTurn() and status(c, "colorless_bomb") == 0
+        and c.enemies[1].hp == 410 and c.enemies[2].hp == 410 and c:endTurn() and c.enemies[1].hp == 410)
+
+    c = fixture()
+    assert(play(c, "sadistic_nature", true))
+    Actor.applyStatus(c, c.enemies[2], "artifact", 1, c.enemies[2], true)
+    check("sadistic_uses_compiled_status_and_real_debuff", play(c, "blind", true)
+        and c.enemies[1].hp == 493 and c.enemies[2].hp == 500 and Actor.getStatus(c.enemies[2], "artifact") == 0)
+
+    c = fixture()
+    assert(play(c, "magnetism", true))
+    check("magnetism_generates_non_healing_colorless", c:endTurn() and #c.hand == 1
+        and DataCards.byId[c.hand[1].cardId].class == "colorless" and not DataCards.byId[c.hand[1].cardId].healing)
+
+    c = fixture()
+    assert(play(c, "mayhem", true))
+    assert(play(c, "mayhem", true))
+    add(c, "swift_strike", false, "draw")
+    add(c, "swift_strike", false, "draw")
+    check("mayhem_plays_each_card_once_free", c:endTurn() and c.energy == 5 and #c.discard == 2
+        and c.enemies[1].hp + c.enemies[2].hp == 986)
+
+    c = fixture()
+    for _ = 1, 5 do add(c, "defend", false, "discard") end
+    check("upgraded_deep_breath_draws_exactly_twice", play(c, "deep_breath", true) and #c.hand == 2 and #c.draw == 3)
+    local mindBlast = add(c, "mind_blast", true)
+    check("mind_blast_preview_matches_damage", Cards.preview(c, mindBlast).damage == 3
+        and c:playCard(#c.hand, 1) and c.enemies[1].hp == 497)
+
+    c = fixture()
+    local first = add(c, "defend")
+    for _ = 1, 5 do add(c, "defend") end
+    local last = add(c, "strike")
+    assert(play(c, "purity", true))
+    local candidates = c:choiceCandidates()
+    local request = c.queue:getPendingChoice()
+    check("purity_choices_hold_real_uids", request.min == 0 and request.max == 5
+        and candidates[1].uid == first.uid and candidates[7].uid == last.uid)
+    check("invalid_choice_does_not_dispose_any_candidate", not c:resolveChoice({1, 1}) and #c.hand == 7 and #c.exhaust == 0)
+    check("purity_exhausts_only_selected_cards", c:resolveChoice({1, 7}) and #c.hand == 5 and #c.exhaust == 3
+        and c.exhaust[1] == last and c.exhaust[2] == first and not c.queue:getPendingChoice())
+    assert(play(c, "forethought", true))
+    check("different_choices_get_different_ids", c.queue:getPendingChoice().id ~= request.id)
+    check("optional_forethought_can_skip", c:resolveChoice({}) and #c.hand == 5 and not c.queue:getPendingChoice())
+
+    c = fixture()
+    local strike = add(c, "strike", false, "draw")
+    add(c, "defend", false, "draw")
+    assert(play(c, "secret_weapon"))
+    local selected = c:choiceCandidates()
+    check("secret_weapon_only_offers_matching_cards", #selected == 1 and selected[1].uid == strike.uid
+        and not c:resolveChoice({2}) and c:resolveChoice({selected[1].index}) and c.hand[1] == strike)
+    check("secret_weapon_with_no_eligible_candidate_finishes", play(c, "secret_weapon") and not c.queue:getPendingChoice())
+
+    c = fixture()
+    add(c, "void", false, "draw")
+    check("void_applies_energy_loss_on_real_draw", c:drawCards(1) == 1 and c.energy == 4)
+
+    local run = Run.new({ seed = 42 })
+    run.deck = {}
+    local dagger = run:obtainCard("ritual_dagger", true)
+    local battle = run:startBattle({ "jaw_worm" })
+    battle.enemies[1].hp = 10
+    check("ritual_dagger_permanent_uid_kill", battle.hand[1].uid == dagger.uid and battle:playCard(1, 1)
+        and battle:outcome() == "victory")
+    run:syncAfterBattle(battle)
+    local nextBattle = run:startBattle({ "jaw_worm" })
+    check("ritual_dagger_growth_survives_next_battle", nextBattle.hand[1].uid == dagger.uid
+        and dagger.damageBonus == 5 and Cards.preview(nextBattle, nextBattle.hand[1]).damage == 20)
 end
 
 -- 3. Relics coverage check (every compiled DataRelics entry registered!)

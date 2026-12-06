@@ -43,6 +43,7 @@ local function pickCardUid(run, payload, predicate)
                 return c.uid
             end
         end
+        return nil
     end
     for _, c in ipairs(run.deck or {}) do
         if not predicate or predicate(c) then
@@ -1456,6 +1457,39 @@ Events.register("nloth", {
 
 function Events.get(id)
     return REGISTRY[id]
+end
+
+local CARD_CHOICES = {
+    cleric = { purify = "remove" },
+    purifier = { pray = "remove" },
+    upgrade_shrine = { upgrade = "upgrade" },
+    golden_wing = { endure_damage = "remove", purge = "remove" },
+    living_wall = { forget = "remove", change = "remove", grow = "upgrade" },
+    accursed_blacksmith = { forge = "upgrade" },
+    bonfire = { approach = "remove", offer = "remove" },
+    transmogrifier = { change = "remove" },
+    we_meet_again = { trade_card = "remove" },
+    beggar = { donate = "remove", purge = "remove", confirm = "remove" },
+    back_to_basics = { elegance = "remove", purge = "remove" },
+    duplicator = { copy = "any", select = "any" },
+    designer = { cleanup = "remove", remove = "remove", full = "remove", full_remove = "remove" },
+}
+
+function Events.cardChoiceKind(state, optionId)
+    if state.id == "neow" and state.stage == "neow_choose_card" and optionId == "select" then
+        return state.selectedType == "UPGRADE_CARD" and "upgrade" or "remove"
+    end
+    local choices = CARD_CHOICES[state.id]
+    return choices and choices[optionId]
+end
+
+function Events.cardChoiceEligible(run, state, card, choiceKind)
+    for _, uid in ipairs(state.selectedUids or {}) do
+        if uid == card.uid then return false end
+    end
+    if choiceKind == "upgrade" then return Cards.canUpgrade(run.cardCatalog, card) end
+    if choiceKind == "remove" then return Cards.isRemovable(run.cardCatalog, card) end
+    return choiceKind == "any"
 end
 
 function Events.create(run, eventId)

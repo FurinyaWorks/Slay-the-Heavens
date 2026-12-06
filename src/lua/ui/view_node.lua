@@ -8,6 +8,7 @@
 -- Zero lazy require() calls.
 
 local Session = require("app.session")
+local ICONS = require("content.data_rules").theme.icon
 
 local DIRTY = Session.DIRTY
 local bitHas = Session.bitHas
@@ -76,19 +77,62 @@ function ViewNode:mountNodePage(vm)
     self._roomKind = vm and vm.room and vm.room.kind or nil
     self._actionEntries = {}
     self._cardEntries = {}
+    self._roomPotion = nil
 
     self:_bindClick(p:child(page, "topBar/btnDeck/hit"), function() self.dispatch("openDeck", {}) end)
     self:_bindClick(p:child(page, "topBar/btnRelics/hit"), function() self.dispatch("openRelics", {}) end)
     self:_bindClick(p:child(page, "topBar/btnPause/hit"), function() self.dispatch("togglePause", {}) end)
     self:_bindClick(p:child(page, "contentPanel/btnSkip/hit"), function()
-        self.dispatch("skipRewards", {})
+        if self._rewardBundle then self.dispatch("skipRewardCard", { bundleIdx = self._rewardBundle }) end
     end)
     self:_bindClick(p:child(page, "contentPanel/btnProceed/hit"), function()
         local cmd = LEAVE_COMMAND_BY_KIND[self._roomKind] or "leaveEvent"
         self.dispatch(cmd, {})
     end)
+    for i = 1, 3 do
+        local index = i
+        self:_bindClick(p:child(page, "topBar/potionSlot" .. i .. "/hit"), function() self:_inspectRoomPotion(index) end)
+    end
 
     return page
+end
+
+function ViewNode:_closeRoomPotion()
+    self._roomPotion = nil
+    local rm = self.resourceMgr
+    self.projector:setVisible(rm:get("RoomPotionDetail"), false)
+    rm:retire("RoomPotionDetail")
+end
+
+function ViewNode:_inspectRoomPotion(index)
+    local potion = self._potionSlots and self._potionSlots[index]
+    local rm, p = self.resourceMgr, self.projector
+    if not potion or potion.empty or rm:activePage() ~= "PageNode" then return end
+    local panel = rm:get("RoomPotionDetail") or rm:mount({
+        id = "RoomPotionDetail", scope = "page", pageId = "PageNode", templateId = "BattleDetail",
+        confirmDestroy = true, parent = rm:get("PageNode"),
+    })
+    if not panel then return end
+    self._roomPotion = { index = index, id = potion.id }
+    p:setPos(panel, -183, 214)
+    p:setText(p:child(panel, "title"), potion.name)
+    p:setText(p:child(panel, "body"), potion.description)
+    p:setVisible(p:child(panel, "btnUse"), false)
+    p:setText(p:child(panel, "btnDiscard/label"), "丢弃药水")
+    self:_bindClick(p:child(panel, "btnClose/hit"), function() self:_closeRoomPotion() end)
+    self:_bindClick(p:child(panel, "btnDiscard/hit"), function()
+        local current = self._roomPotion
+        if not current then return end
+        if not current.confirm then
+            current.confirm = true
+            p:setText(p:child(panel, "btnDiscard/label"), "确认丢弃")
+            p:setText(p:child(panel, "body"), "确认丢弃这瓶药水？")
+            return
+        end
+        local slot = self._potionSlots and self._potionSlots[current.index]
+        self:_closeRoomPotion()
+        if slot and slot.id == current.id then self.dispatch("discardPotion", { slotIndex = current.index }) end
+    end)
 end
 
 function ViewNode:_projectTopBar(page, hud)
@@ -106,11 +150,19 @@ function ViewNode:_projectTopBar(page, hud)
     p:setText(p:child(page, "topBar/floorText"), floorText)
     p:setText(p:child(page, "topBar/btnRelics/label"), "遗物 " .. tostring(hud.relicCount or 0))
     p:setText(p:child(page, "topBar/btnDeck/label"), "牌组 " .. tostring(hud.deckCount or 0))
+    self._potionSlots = hud.potions
+    local inspected = self._roomPotion
+    if inspected and self._potionSlots[inspected.index].id ~= inspected.id then self:_closeRoomPotion() end
     for i = 1, 3 do
         local potion = hud.potions and hud.potions[i]
-        local icon = p:child(page, "topBar/potionSlot" .. tostring(i) .. "/icon")
+        local slot = p:child(page, "topBar/potionSlot" .. i)
+        local icon = p:child(slot, "icon")
         if icon and potion then
+            local sprite = ICONS.potion[potion.id] or ICONS.potion.skill_potion
+            p:setImage(icon, type(sprite) == "table" and sprite.id or sprite)
             p:setImageColor(icon, potion.empty and COLOR_EMPTY_POTION or COLOR_WHITE)
+            p:setVisible(slot, not potion.locked)
+            p:setInteractable(p:child(slot, "hit"), not potion.empty)
         end
     end
 end
@@ -137,14 +189,14 @@ function ViewNode:_projectRoomActions(page, room)
                 pageId = "PageNode",
                 group = "node_actions",
                 confirmDestroy = true,
-                templateId = "PowerChip",
+                templateId = "NodeRowSlot",
                 parent = host,
             }))
             entry = { command = act.command, payload = act.payload }
             self._actionEntries[slotId] = entry
             local hit = p:child(ctrl, "hit") or ctrl
             self:_bindClick(hit, function()
-                if entry.command then
+                if entry.enabled and entry.command then
                     self.dispatch(entry.command, entry.payload or {})
                 end
             end)
@@ -153,12 +205,22 @@ function ViewNode:_projectRoomActions(page, room)
             entry.payload = act.payload
         end
 
-        local col = (i - 1) % 6
-        local row = math.floor((i - 1) / 6)
+        entry.enabled = act.enabled == true
+        local cols = room.kind == "shop" and 3 or 2
+        local col = (i - 1) % cols
+        local row = math.floor((i - 1) / cols)
+        local firstY = room.kind == "shop" and -91 or room.kind == "reward" and 115 or 52
+        local sublabel = act.sublabel or ""
         p:setVisible(ctrl, true)
-        p:setPos(ctrl, (col - 2.5) * 96, 60 - row * 56)
-        p:setImageColor(p:child(ctrl, "bg"), act.enabled and COLOR_ENABLED or COLOR_DISABLED)
-        p:setText(p:child(ctrl, "stack"), act.shortLabel or tostring(i))
+        p:setPos(ctrl, (col - (cols - 1) / 2) * 358, firstY - row * 46)
+        p:setImageColor(p:child(ctrl, "plate"), act.enabled and COLOR_ENABLED or COLOR_DISABLED)
+        local entryIcon = act.icon or ICONS.info
+        p:setImage(p:child(ctrl, "icon"), type(entryIcon) == "table" and entryIcon.id or entryIcon)
+        local label = p:child(ctrl, "label")
+        p:setText(label, act.label or "")
+        p:setSize(label, sublabel ~= "" and 186 or 274, 38)
+        p:setPos(label, sublabel ~= "" and -39 or 5, 0)
+        p:setText(p:child(ctrl, "sublabel"), sublabel)
         p:setInteractable(p:child(ctrl, "hit") or ctrl, act.enabled == true)
     end
 
@@ -178,7 +240,8 @@ function ViewNode:_projectRoomCards(page, room)
     local keep = {}
 
     p:setVisible(host, #cards > 0)
-    local limit = math.min(#cards, 5)
+    local isShop = room.kind == "shop"
+    local limit = math.min(#cards, isShop and 7 or 5)
     for i = 1, limit do
         local c = cards[i]
         local slotId = "NodeCard_" .. tostring(i)
@@ -200,7 +263,7 @@ function ViewNode:_projectRoomCards(page, room)
             self._cardEntries[slotId] = entry
             local hit = p:child(ctrl, "hit") or ctrl
             self:_bindClick(hit, function()
-                if entry.command then
+                if entry.enabled and entry.command then
                     self.dispatch(entry.command, entry.payload or {})
                 end
             end)
@@ -209,18 +272,19 @@ function ViewNode:_projectRoomCards(page, room)
             entry.payload = c.payload
         end
 
+        entry.enabled = c.enabled == true
         local offset = i - (limit + 1) / 2
         p:setVisible(ctrl, true)
-        p:setPos(ctrl, offset * 144, -24)
+        p:setPos(ctrl, offset * 156, isShop and 39 or -71)
         local title = c.name or ""
-        if c.price then
-            title = title .. " " .. tostring(c.price) .. "G"
-        end
+        if c.sold then title = title .. " · 已售"
+        elseif c.price then title = title .. " · " .. tostring(c.price) .. "金" end
         p:setText(p:child(ctrl, "titleText"), title)
         p:setText(p:child(ctrl, "typeText"), c.typeLabel or "")
         p:setText(p:child(ctrl, "costText"), c.costText or "0")
         p:setText(p:child(ctrl, "descText"), c.desc or "")
         p:setVisible(p:child(ctrl, "upgradePip"), c.upgraded == true)
+        p:setVisible(p:child(ctrl, "blockedVeil"), not c.enabled)
         p:setInteractable(p:child(ctrl, "hit") or ctrl, c.enabled == true)
     end
 
@@ -240,9 +304,27 @@ function ViewNode:_projectRoomPage(vm)
     local p = self.projector
     local room = vm.room
     self._roomKind = room.kind
+    self._rewardBundle = room.detail and room.detail.bundleIdx
 
     p:setVisible(page, true)
     self:_projectTopBar(page, vm.hud)
+
+    local panel = p:child(page, "contentPanel")
+    local shop = room.kind == "shop"
+    local paneWidth = shop and 1148 or 760
+    p:setPos(panel, 0, -24)
+    p:setSize(panel, paneWidth, 558)
+    p:setSize(p:child(panel, "border"), paneWidth, 558)
+    p:setSize(p:child(panel, "plate"), paneWidth - 6, 552)
+    p:setPos(p:child(panel, "roomBadge"), 118 - paneWidth / 2, 236)
+    p:setSize(p:child(panel, "roomTitle"), paneWidth - 60, 40)
+    p:setSize(p:child(panel, "headerRule"), paneWidth - 60, 2)
+    local shortBody = shop or room.kind == "reward"
+    p:setSize(p:child(panel, "roomBody"), paneWidth - 60, shortBody and 30 or 96)
+    p:setPos(p:child(panel, "roomBody"), 0, shortBody and 155 or 114)
+    p:setPos(p:child(panel, "statusText"), 0, -216)
+    p:setPos(p:child(panel, "btnSkip"), -150, -252)
+    p:setPos(p:child(panel, "btnProceed"), 150, -252)
 
     p:setText(p:child(page, "contentPanel/roomBadge"), room.badge)
     p:setText(p:child(page, "contentPanel/roomTitle"), room.title)
@@ -285,6 +367,7 @@ function ViewNode:projectDeck(deck)
     if not overlay then return end
     if not self._bound[p:child(overlay, "btnClose/hit")] then
         self._deckCardIds = {}
+        self._deckChoiceItems = {}
         self:_bindClick(p:child(overlay, "btnClose/hit"), function() self.dispatch("closeDeck", {}) end)
         self:_bindClick(p:child(overlay, "dismissHit"), function() self.dispatch("closeDeck", {}) end)
         self:_bindClick(p:child(overlay, "btnPrev/hit"), function() self.dispatch("setDeckPage", { delta = -1 }) end)
@@ -296,18 +379,38 @@ function ViewNode:projectDeck(deck)
         self:_bindClick(p:child(overlay, "btnUpgradeToggle/hit"), function()
             self.dispatch("setDeckSort", { upgradePreview = not self._deckUpgradePreview })
         end)
+        self:_bindClick(p:child(overlay, "btnConfirmChoice/hit"), function()
+            self.dispatch("confirmRoomDeckChoice", {})
+        end)
     end
     self._deckUpgradePreview = deck.upgradePreview == true
+    self._deckSelecting = deck.roomChoice ~= nil
 
     p:setVisible(overlay, true)
-    local titleStr = "牌组一览 · " .. tostring(deck.sortLabel or "获取顺序")
+    local titleStr = (deck.pileLabel or "牌组一览") .. " · " .. tostring(deck.sortLabel or "获取顺序")
     if deck.filter and deck.filter ~= "all" then
         titleStr = titleStr .. " [" .. tostring(deck.filterLabel) .. "]"
     end
     if deck.upgradePreview then
         titleStr = titleStr .. " · 升级预览"
     end
+    local choice = deck.roomChoice
+    if choice then
+        titleStr = choice.kind == "upgrade" and "选择要升级的牌" or choice.kind == "remove" and "选择要处理的牌" or "选择一张牌"
+    end
     p:setText(p:child(overlay, "title"), titleStr)
+    p:setVisible(p:child(overlay, "sortBar"), not choice)
+    p:setVisible(p:child(overlay, "sortBar/btnSortObtained"), deck.pileLabel ~= "抽牌堆")
+    p:setVisible(p:child(overlay, "emptyText"), deck.filteredCount == 0)
+    p:setVisible(p:child(overlay, "btnUpgradeToggle"), not choice or choice.kind == "upgrade")
+    p:setText(p:child(overlay, "btnClose/label"), choice and "取消" or "关闭")
+    p:setVisible(p:child(overlay, "btnConfirmChoice"), choice ~= nil)
+    p:setInteractable(p:child(overlay, "btnConfirmChoice/hit"), choice and choice.selectedCard ~= nil or false)
+    p:setVisible(p:child(overlay, "choiceText"), choice ~= nil)
+    if choice then
+        local selected = choice.selectedCard and "已选：" .. choice.selectedCard or "点击一张牌"
+        p:setText(p:child(overlay, "choiceText"), choice.error and "此牌当前无法选择" or selected)
+    end
     p:setText(p:child(overlay, "countText"), "共 " .. tostring(deck.filteredCount or 0) .. " 张")
     p:setText(p:child(overlay, "pageText"), tostring(deck.page or 1) .. " / " .. tostring(deck.totalPages or 1))
     p:setInteractable(p:child(overlay, "btnPrev/hit"), deck.canPrev == true)
@@ -336,6 +439,10 @@ function ViewNode:projectDeck(deck)
             })
             if page then assert(cardSlot, err) end
             self._deckCardIds[slotId] = true
+            self:_bindClick(p:child(cardSlot, "hit"), function()
+                local uid = self._deckChoiceItems[slotId]
+                if self._deckSelecting and uid then self.dispatch("selectRoomDeckCard", { uid = uid }) end
+            end)
         end
         if cardSlot then
             local col = (i - 1) % 5
@@ -351,6 +458,9 @@ function ViewNode:projectDeck(deck)
             p:setText(p:child(cardSlot, "costText"), displayCost or "0")
             p:setText(p:child(cardSlot, "descText"), displayDesc or "")
             p:setVisible(p:child(cardSlot, "upgradePip"), c.upgraded == true or usePreview)
+            self._deckChoiceItems[slotId] = c.uid
+            p:setVisible(p:child(cardSlot, "readyRim"), c.selected == true)
+            p:setInteractable(p:child(cardSlot, "hit"), self._deckSelecting)
         end
     end
 
@@ -358,6 +468,7 @@ function ViewNode:projectDeck(deck)
         if not keep[slotId] then
             rm:retire(slotId)
             self._deckCardIds[slotId] = nil
+            self._deckChoiceItems[slotId] = nil
         end
     end
 end

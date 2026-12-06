@@ -219,6 +219,7 @@ local function syncRunFromBattle(session, battle)
 end
 
 local handlers = {}
+local createEventNode
 
 function handlers.openCharSelect(session, payload)
     if not isTable(payload) then
@@ -284,6 +285,7 @@ function handlers.startRun(session, payload)
     session.runSerial = session.runSerial + 1
     session.settlementState = "idle"
     session.settlementVictory = nil
+    session.settlementNeedsSave = false
     session.settlementError = nil
     session.pauseOpen = false
     session.exitOpen = false
@@ -291,6 +293,7 @@ function handlers.startRun(session, payload)
     session.settingsOpen = false
     session.mapScroll = 0
     session.battle = nil
+    session.battleChoice = nil
     session.node = nil
     session.vfxQueue = {}
 
@@ -319,6 +322,14 @@ function handlers.startRun(session, payload)
 
     if type(payload.enterBattle) == "table" then
         return handlers.startBattle(session, payload.enterBattle)
+    end
+
+    if payload.openingBlessing == true then
+        local ok, err = run:beginNeow()
+        if not ok then return false, err end
+        session.node = createEventNode(run, { eventState = run.activeEvent })
+        session:setScreen("node", bitOr(DIRTY.NODE, DIRTY.HUD))
+        return true, session.run
     end
 
     session:setScreen("map", bitOr(DIRTY.MAP, bitOr(DIRTY.HUD, DIRTY.POTIONS)))
@@ -403,32 +414,57 @@ local function createCampNode(run)
     return state
 end
 
+local function openingOptionLabel(state, choiceId)
+    if choiceId == "continue" then return "聆听祝福" end
+    if choiceId == "leave" then return "接受祝福" end
+    local index = tonumber(choiceId:match("^reward_(%d+)$"))
+    local reward = index and state.rewards and state.rewards[index]
+    if reward and reward.type == "THREE_ENEMY_KILL" then return "前三场战斗的敌人仅有 1 点生命" end
+    if reward and reward.type == "TEN_PERCENT_HP_BONUS" then
+        return "最大生命值 +" .. tostring(state.hpBonus)
+    end
+end
+
 local function syncEventOptions(run, node)
     local raw = Events.options(run, node.eventState)
     local options = {}
     for i = 1, #raw do
         local o = raw[i]
         local cid = o.choice or o.id
+        local label = node.eventId == "neow" and openingOptionLabel(node.eventState, cid)
+        local cardChoice = Events.cardChoiceKind(node.eventState, cid)
+        local eligible = not cardChoice
+        if cardChoice then
+            for _, card in ipairs(run.deck or {}) do
+                if Events.cardChoiceEligible(run, node.eventState, card, cardChoice) then
+                    eligible = true
+                    break
+                end
+            end
+        end
         options[i] = {
             id = cid,
-            label = o.label or (cid == "leave" and "离开" or ("选择：" .. tostring(cid))),
-            enabled = o.enabled ~= false,
+            label = o.label or label or (cid == "leave" and "离开" or ("选择：" .. tostring(cid))),
+            enabled = o.enabled ~= false and eligible,
+            reason = o.reason or not eligible and "无符合条件的牌" or nil,
+            cardChoice = cardChoice,
         }
     end
     node.options = options
 end
 
-local function createEventNode(run, opts)
+createEventNode = function(run, opts)
     opts = opts or {}
-    local eventId = opts.eventId or Events.pickForAct(run)
-    local eventState = Events.create(run, eventId)
+    local eventState = opts.eventState or Events.create(run, opts.eventId or Events.pickForAct(run))
+    local eventId = eventState.id
     local def = DataEvents.byId and DataEvents.byId[eventId]
     local node = {
         kind = "event",
         eventId = eventId,
         eventState = eventState,
-        title = (def and (def.originalId or def.id)) or eventId,
-        body = (def and def.copy and def.copy.intro) or "旅途中遇到了一处神秘遗迹。",
+        title = eventId == "neow" and "高塔恩赐" or (def and (def.originalId or def.id)) or eventId,
+        body = eventId == "neow" and "登塔之前，请在神像前选择一项祝福。"
+            or (def and def.copy and def.copy.intro) or "旅途中遇到了一处神秘遗迹。",
         options = {},
         resolved = eventState.completed == true,
         resultText = nil,
@@ -443,13 +479,15 @@ local function createTreasureNode(run, opts)
     return state
 end
 
-local function resolveMapNodeEncounter(run, nodeType)
-    if nodeType == "boss" then
-        return { encounterId = (run and run.bossId) or "boss_guardian", tier = "boss" }
-    elseif nodeType == "elite" then
-        return { encounterId = "elite_sentries", tier = "elite" }
-    end
-    return { encounterId = "jaw_solo", tier = "normal" }
+local function showBattle(session, battle)
+    session.battle = battle
+    session.battleChoice = nil
+    session.node = nil
+    session.pauseOpen = false
+    session.exitOpen = false
+    session.vfxQueue = {}
+    session:setScreen("battle")
+    return true, battle
 end
 
 function handlers.chooseMapNode(session, payload)
@@ -459,48 +497,25 @@ function handlers.chooseMapNode(session, payload)
     if not session.run or isBusySettling(session) then
         return false, "no_active_run"
     end
-    local ok, nodeOrErr = session.run:chooseNode(payload.nodeId)
-    if not ok then
-        return false, nodeOrErr
-    end
     if payload.autoEnter == false then
+        local ok, nodeOrErr = session.run:chooseNode(payload.nodeId)
+        if not ok then return false, nodeOrErr end
         session:markDirty(bitOr(DIRTY.MAP, DIRTY.HUD))
         return true, nodeOrErr
     end
 
-    local nodeType = nodeOrErr.type or "combat"
-    if nodeType == "combat" or nodeType == "elite" or nodeType == "boss" then
-        local enc = resolveMapNodeEncounter(session.run, nodeType)
-        if type(enc) == "table" then
-            enc.act = session.run.act
-        else
-            enc = { encounterId = enc, tier = nodeType == "combat" and "normal" or nodeType, act = session.run.act }
-        end
-        return handlers.startBattle(session, enc)
-    elseif nodeType == "shop" then
-        session.run.phase = "shop"
-        session.node = createShopNode(session.run, payload)
-        session:setScreen("node", bitOr(DIRTY.NODE, DIRTY.HUD))
-        return true, session.node
-    elseif nodeType == "camp" then
-        session.run.phase = "camp"
-        session.node = createCampNode(session.run, payload)
-        session:setScreen("node", bitOr(DIRTY.NODE, DIRTY.HUD))
-        return true, session.node
-    elseif nodeType == "event" then
-        session.run.phase = "event"
-        session.node = createEventNode(session.run, payload)
-        session:setScreen("node", bitOr(DIRTY.NODE, DIRTY.HUD))
-        return true, session.node
-    elseif nodeType == "treasure" then
-        session.run.phase = "treasure"
-        session.node = createTreasureNode(session.run, payload)
-        session:setScreen("node", bitOr(DIRTY.NODE, DIRTY.HUD))
-        return true, session.node
+    if session.screen ~= "map" or Session.hasModalOverlay(session) then return false, "map_input_blocked" end
+    local ok, room = session.run:enterNode(payload.nodeId, payload)
+    if not ok then return false, room end
+    if room.combat then return showBattle(session, room.combat) end
+    if room.event then
+        session.node = createEventNode(session.run, { eventState = room.event })
+    else
+        session.node = room.room
+        session.node.kind = room.roomType
     end
-
-    session:markDirty(bitOr(DIRTY.MAP, DIRTY.HUD))
-    return true, nodeOrErr
+    session:setScreen("node")
+    return true, session.node
 end
 
 function handlers.startBattle(session, payload)
@@ -548,13 +563,7 @@ function handlers.startBattle(session, payload)
             end
         end
     end
-    session.battle = combat
-
-    session.pauseOpen = false
-    session.exitOpen = false
-    session.vfxQueue = {}
-    session:setScreen("battle", bitOr(DIRTY.HUD, bitOr(DIRTY.HAND, bitOr(DIRTY.ENEMIES, bitOr(DIRTY.POTIONS, DIRTY.ORBS)))))
-    return true, session.battle
+    return showBattle(session, combat)
 end
 
 function handlers.playCard(session, payload)
@@ -731,12 +740,15 @@ function handlers.resolveChoice(session, payload)
     end
 
     if session.screen == "battle" and session.battle and type(session.battle.resolveChoice) == "function" then
-        local startIndex, block = #session.battle.events, blockBeforeAction(session.battle)
-        local ok, err = session.battle:resolveChoice(payload.selection or payload.choiceIndex)
+        local battle = session.battle
+        local startIndex, block = #battle.events, blockBeforeAction(battle)
+        local ok, err = battle:resolveChoice(payload.selection or payload.choiceIndex)
         if not ok then
             return false, err or "resolve_choice_failed"
         end
-        emitVfxFromEvents(session, session.battle, startIndex, block)
+        session.battleChoice = nil
+        syncRunFromBattle(session, battle)
+        emitVfxFromEvents(session, battle, startIndex, block)
         session:markDirty(bitOr(DIRTY.HUD, bitOr(DIRTY.HAND, DIRTY.ENEMIES)))
         return true, nil
     end
@@ -748,6 +760,70 @@ function handlers.resolveChoice(session, payload)
         session:markDirty(bitOr(DIRTY.HUD, DIRTY.MENU))
     end
     return true, nil
+end
+
+local function currentBattleChoice(session, payload)
+    local pending = session:pendingBattleChoice()
+    if type(payload) ~= "table" or not pending or payload.choiceId ~= pending.id then
+        return nil
+    end
+    return pending
+end
+
+local function battleChoiceSelection(session, pending)
+    local choice = session.battleChoice
+    if not choice or choice.id ~= pending.id then
+        choice = { id = pending.id, page = 1, selected = {} }
+        session.battleChoice = choice
+    end
+    return choice
+end
+
+function handlers.toggleBattleChoice(session, payload)
+    local pending = currentBattleChoice(session, payload)
+    if not pending then return false, "stale_battle_choice" end
+    local candidates = session.battle:choiceCandidates()
+    for _, candidate in ipairs(candidates) do
+        if candidate.index == payload.index then
+            local choice = battleChoiceSelection(session, pending)
+            if choice.selected[payload.index] then
+                choice.selected[payload.index] = nil
+            elseif pending.max == 1 then
+                choice.selected = { [payload.index] = true }
+            else
+                local count = 0
+                for _ in pairs(choice.selected) do count = count + 1 end
+                if count >= (pending.max or #candidates) then return false, "choice_limit_reached" end
+                choice.selected[payload.index] = true
+            end
+            session:markDirty(DIRTY.HAND)
+            return true, nil
+        end
+    end
+    return false, "ineligible_battle_choice"
+end
+
+function handlers.setBattleChoicePage(session, payload)
+    local pending = currentBattleChoice(session, payload)
+    if not pending then return false, "stale_battle_choice" end
+    if payload.delta ~= -1 and payload.delta ~= 1 then return false, "invalid_choice_page_delta" end
+    local choice = battleChoiceSelection(session, pending)
+    local pages = math.max(1, math.ceil(#session.battle:choiceCandidates() / Session.BATTLE_CHOICE_PAGE_SIZE))
+    choice.page = math.max(1, math.min(pages, choice.page + payload.delta))
+    session:markDirty(DIRTY.HAND)
+    return true, nil
+end
+
+function handlers.confirmBattleChoice(session, payload)
+    local pending = currentBattleChoice(session, payload)
+    if not pending then return false, "stale_battle_choice" end
+    local choice = session.battleChoice
+    local indices = {}
+    if payload.skip ~= true and choice and choice.id == pending.id then
+        for index in pairs(choice.selected) do indices[#indices + 1] = index end
+        table.sort(indices)
+    end
+    return handlers.resolveChoice(session, { selection = indices })
 end
 
 function handlers.setQualityTier(session, payload)
@@ -896,7 +972,15 @@ end
 local function leaveRoomToMap(session)
     session.node = nil
     if session.run then
-        session.run.phase = "map"
+        local run = session.run
+        run:leaveRoom()
+        if run.hp <= 0 then
+            run:finish("defeat")
+            return session:requestSettle(false)
+        end
+        if run.act == Run.MAX_ACT and run.map.currentNodeId and run.floor == run.map.terminalFloor then
+            return handlers.advanceAct(session, {})
+        end
     end
     enterScreenDirty(session, "map", bitOr(DIRTY.MAP, bitOr(DIRTY.HUD, DIRTY.POTIONS)))
     return true, "map"
@@ -926,13 +1010,9 @@ function handlers.advanceAct(session, payload)
     local okOrResult, nextAct = run:advanceAct()
     if run.phase == "victory" or (type(okOrResult) == "table" and okOrResult.outcome == "victory") then
         evaluateAchievements(session, "run_victory", { run = run })
-        if type(session.settleFn) == "function" then
-            return session:requestSettle(true)
-        end
         session.node = nil
         session.battle = nil
-        enterScreenDirty(session, "settled", bitOr(DIRTY.MENU, DIRTY.OVERLAY))
-        return true, run.result
+        return session:requestSettle(true)
     end
     session.node = nil
     session.battle = nil
@@ -976,7 +1056,7 @@ function handlers.enterRoom(session, payload)
     return true, session.node
 end
 
-function handlers.openRewards(session, payload)
+function handlers.openRewards(session, payload, deferFinalVictory)
     if not isTable(payload) then
         return false, "invalid_payload"
     end
@@ -987,11 +1067,15 @@ function handlers.openRewards(session, payload)
     local run = session.run
     local prevBattle = session.battle
     local tier = payload.tier
+    local allEscaped, stolenGold, eventRewards
     if prevBattle then
         tier = tier or prevBattle.tier
         local outcome = type(prevBattle.outcome) == "function" and prevBattle:outcome() or nil
         if outcome == "victory" and run.activeCombat == prevBattle then
-            run:syncAfterBattle(prevBattle)
+            run:syncAfterBattle(prevBattle, { deferFinalVictory = deferFinalVictory })
+            allEscaped = run.lastResult.allEnemiesEscaped
+            stolenGold = prevBattle.stolenGoldReward
+            eventRewards = prevBattle.eventRewards
         else
             syncRunFromBattle(session, prevBattle)
             run.activeCombat = nil
@@ -1007,9 +1091,35 @@ function handlers.openRewards(session, payload)
         relics = payload.relics,
         potions = payload.potions,
         includePotion = payload.includePotion,
+        allEscaped = allEscaped,
+        stolenGold = stolenGold,
+        eventRewards = eventRewards,
     })
     enterScreenDirty(session, "node", bitOr(DIRTY.NODE, bitOr(DIRTY.HUD, DIRTY.POTIONS)))
     return true, session.node
+end
+
+function handlers.finishBattle(session, payload)
+    if not isTable(payload) then return false, "invalid_payload" end
+    local run, battle = session.run, session.battle
+    if session.screen ~= "battle" or not run or not battle or run.activeCombat ~= battle then
+        return false, "not_in_battle"
+    end
+    if Session.hasModalOverlay(session) or isBusySettling(session) then
+        return false, "input_blocked"
+    end
+    local outcome = battle:outcome()
+    if outcome == "victory" then
+        -- The final boss precedes the last room on the formal three-act route.
+        return handlers.openRewards(session, {}, true)
+    end
+    if outcome == "defeat" or outcome == "escaped" then
+        run:syncAfterBattle(battle)
+        session.battle = nil
+        if outcome == "escaped" then return leaveRoomToMap(session) end
+        return session:requestSettle(false)
+    end
+    return false, "battle_unfinished"
 end
 
 function handlers.claimRewardGold(session, payload)
@@ -1052,6 +1162,21 @@ function handlers.claimRewardCard(session, payload)
     node.statusText = "已将卡牌加入牌组"
     session:markDirty(bitOr(DIRTY.NODE, bitOr(DIRTY.HUD, DIRTY.DECK)))
     return true, nil
+end
+
+function handlers.skipRewardCard(session, payload)
+    local node = session.node
+    if type(payload) ~= "table" or not isPositiveInt(payload.bundleIdx) then
+        return false, "invalid_reward_bundle"
+    end
+    if session.screen ~= "node" or not node or node.kind ~= "reward" or Session.hasModalOverlay(session) then
+        return false, "not_in_rewards"
+    end
+    local ok, err = Rooms.skipCard(node, payload.bundleIdx)
+    if not ok then return false, err end
+    node.statusText = "已跳过这组选牌"
+    session:markDirty(DIRTY.NODE)
+    return true
 end
 
 function handlers.claimRewardRelic(session, payload)
@@ -1415,13 +1540,20 @@ function handlers.chooseEventOption(session, payload)
         return false, "option_unavailable"
     end
 
-    local ok, res = Events.choose(session.run, node.eventState, opt.id, payload)
+    local run = session.run
+    local ok, res
+    local domainEvent = run.activeEvent == node.eventState
+    if domainEvent then
+        ok, res = run:chooseEvent(opt.id, payload)
+    else
+        ok, res = Events.choose(run, node.eventState, opt.id, payload)
+    end
     if not ok then
         return false, res or "event_option_failed"
     end
-    if type(res) == "table" and res.startBattle then
-        session.node = nil
-        return handlers.startBattle(session, res.startBattle)
+    if type(res) == "table" and res.startCombat then
+        local combat = domainEvent and run.activeCombat or run:startBattle(res.startCombat, { eventRewards = res })
+        return showBattle(session, combat)
     end
     node.resolved = node.eventState.completed == true
     node.resultText = (type(res) == "table" and res.text) or "你做出了抉择，继续前行。"
@@ -1457,6 +1589,11 @@ function handlers.openChest(session, payload)
     if not ok then
         return false, err or "open_chest_failed"
     end
+    if node.roomKind == "boss_treasure" then
+        node.statusText = "请选择一件遗物，也可跳过。"
+        session:markDirty(DIRTY.NODE)
+        return true, nil
+    end
     local gainedParts = {}
     if (node.gold or 0) > 0 and not node.goldClaimed then
         Rooms.claimTreasureGold(session.run, node)
@@ -1475,6 +1612,21 @@ function handlers.openChest(session, payload)
     return true, nil
 end
 
+function handlers.claimBossTreasure(session, payload)
+    if type(payload) ~= "table" or not isPositiveInt(payload.idx) then return false, "invalid_boss_relic_choice" end
+    local run, node = session.run, session.node
+    if session.screen ~= "node" or not run or not node or node.roomKind ~= "boss_treasure" or not node.opened then
+        return false, "boss_chest_not_open"
+    end
+    local ok, err = Rooms.claimBossTreasure(run, node, payload.idx)
+    if not ok then return false, err end
+    local relic = Relics.lookup(run.relicCatalog, node.chosenRelic)
+    node.statusText = "已领取遗物"
+    node.resultText = (relic and relic.name) or node.chosenRelic
+    session:markDirty(bitOr(DIRTY.NODE, bitOr(DIRTY.HUD, DIRTY.RELICS)))
+    return true, nil
+end
+
 function handlers.leaveChest(session, payload)
     if not isTable(payload) then
         return false, "invalid_payload"
@@ -1482,12 +1634,19 @@ function handlers.leaveChest(session, payload)
     if not session.node or session.node.kind ~= "treasure" then
         return false, "not_in_treasure"
     end
+    local node = session.node
+    if node.roomKind == "boss_treasure" and not node.complete then
+        local ok, err = Rooms.claimBossTreasure(session.run, node, 0)
+        if not ok then return false, err end
+    end
     return leaveRoomToMap(session)
 end
 
 -- =========================================================================
 -- Phase 2 Deck Browser, Relic Gallery, Settings/Audio & Achievements
 -- =========================================================================
+
+local BATTLE_DECK_PILES = { draw = true, discard = true, exhaust = true }
 
 function handlers.openDeck(session, payload)
     if not isTable(payload) then
@@ -1497,7 +1656,16 @@ function handlers.openDeck(session, payload)
         return false, "cannot_open_deck"
     end
     payload = payload or {}
-    if payload.filter ~= nil or payload.sortMode ~= nil or payload.page ~= nil or payload.upgradePreview ~= nil then
+    if payload.pile ~= nil then
+        if session.screen ~= "battle" or not session.battle or not BATTLE_DECK_PILES[payload.pile]
+            or Session.hasModalOverlay(session) or session:pendingBattleChoice() then
+            return false, "battle_pile_unavailable"
+        end
+        local browser = session.deckBrowser
+        session.battleDeckPile = { id = payload.pile, previousBrowser = browser }
+        local sortMode = payload.pile == "draw" and "name" or "obtain"
+        session.deckBrowser = { filter = "all", sortMode = sortMode, page = 1, pageSize = browser.pageSize }
+    elseif payload.filter ~= nil or payload.sortMode ~= nil or payload.page ~= nil or payload.upgradePreview ~= nil then
         local ok, err = session:setDeckBrowser({
             filter = payload.filter,
             sortMode = payload.sortMode,
@@ -1516,11 +1684,83 @@ function handlers.openDeck(session, payload)
     return true, nil
 end
 
+local ROOM_CARD_ACTIONS = {
+    removeShopCard = { room = "shop", select = "remove" },
+    campSmith = { room = "camp", select = "upgrade" },
+    campToke = { room = "camp", select = "remove" },
+    chooseEventOption = { room = "event" },
+}
+
+function handlers.openRoomDeckChoice(session, payload)
+    local node = session.node
+    local action = type(payload) == "table" and ROOM_CARD_ACTIONS[payload.action]
+    if not action or not session.run or session.screen ~= "node" or not node
+        or node.kind ~= action.room or Session.hasModalOverlay(session) or isBusySettling(session) then
+        return false, "room_card_choice_unavailable"
+    end
+    local option = node.options and node.options[payload.optIdx]
+    local selectKind = action.select or option and option.enabled and option.cardChoice
+    if not selectKind then return false, "room_card_choice_unavailable" end
+    local browser = session.deckBrowser
+    session.roomDeckChoice = {
+        action = payload.action, kind = selectKind, optIdx = payload.optIdx, node = node,
+        previousBrowser = browser,
+    }
+    session.deckBrowser = {
+        filter = "all", sortMode = "obtain", page = 1, pageSize = browser.pageSize,
+        upgradePreview = selectKind == "upgrade",
+    }
+    return handlers.openDeck(session, {})
+end
+
+local function roomChoiceCard(session, payload)
+    local choice = session.roomDeckChoice
+    if not choice or choice.node ~= session.node or session.screen ~= "deck" or not session.run
+        or Session.hasModalOverlay(session) or isBusySettling(session) then
+        return nil, "room_card_choice_unavailable"
+    end
+    local uid = payload and payload.uid or choice.selectedUid
+    local _, card = findDeckCardByPayload(session.run, { uid = uid })
+    local catalog = session.run.cardCatalog
+    local eligible = card and (choice.kind == "any"
+        or choice.kind == "upgrade" and Cards.canUpgrade(catalog, card)
+        or choice.kind == "remove" and Cards.isRemovable(catalog, card))
+    if eligible and choice.action == "chooseEventOption" then
+        eligible = Events.cardChoiceEligible(session.run, choice.node.eventState, card, choice.kind)
+    end
+    if not eligible then return nil, "invalid_room_card_choice" end
+    return choice, card.uid
+end
+
+function handlers.selectRoomDeckCard(session, payload)
+    if type(payload) ~= "table" or payload.uid == nil then return false, "invalid_room_card_choice" end
+    local choice, uid = roomChoiceCard(session, payload)
+    if not choice then return false, uid end
+    choice.selectedUid = uid
+    session:markDirty(DIRTY.DECK)
+    return true
+end
+
+function handlers.confirmRoomDeckChoice(session)
+    local choice, uid = roomChoiceCard(session)
+    if not choice then return false, uid end
+    local ok, err = handlers[choice.action](session, { uid = uid, cardUid = uid, optIdx = choice.optIdx })
+    if ok and session.screen == "deck" then handlers.closeDeck(session, {}) end
+    if not ok then
+        choice.error = err
+        session:markDirty(DIRTY.DECK)
+    end
+    return ok, err
+end
+
 function handlers.setDeckSort(session, payload)
     if type(payload) ~= "table" then
         return false, "invalid_payload"
     end
     local mode = payload.mode or payload.sortMode
+    if mode == "obtain" and session.battleDeckPile and session.battleDeckPile.id == "draw" then
+        return false, "draw_order_hidden"
+    end
     if mode == nil and payload.filter == nil and payload.upgradePreview == nil then
         return false, "invalid_deck_sort"
     end

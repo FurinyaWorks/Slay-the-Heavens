@@ -590,27 +590,10 @@ function buildPageBattle(theme, { ineffaCharacter }) {
 // ---------------------------------------------------------------------------
 function buildPageNode(theme) {
   const c = theme.color;
-  const ic = theme.icon;
   const [bw, bh] = theme.canvas.base;
-
-  const rewardRow = (name, y, icon, label) => box(name, 0, y, 520, 44, [
-    rect('plate', 0, 0, 520, 44, c.panelRaised),
-    img('icon', -232, 0, 28, 28, icon, c.gold),
-    txt('label', 16, 0, 448, 30, label, 18, c.text, { align: 'left' }),
-    hit('hit', 0, 0, 520, 44),
-  ], { visible: false });
-
-  const campOption = (name, x, icon, label, desc, visible = true) => box(name, x, 0, 210, 148, [
-    rect('plate', 0, 0, 210, 148, c.panelRaised),
-    img('icon', 0, 38, 42, 42, icon, c.goldBright),
-    txt('label', 0, -8, 194, 28, label, 20, c.goldBright),
-    txt('desc', 0, -44, 194, 38, desc, 14, c.textDim),
-    hit('hit', 0, 0, 210, 148),
-  ], visible ? {} : { visible: false });
 
   return box('PageNode', 0, 0, bw, bh, [
     rect('bg', 0, 0, bw, bh, c.backdrop),
-    box('roomSceneryHost', -310, -20, 420, 420, []),
     box('contentPanel', 180, -24, 760, 540, [
       rect('border', 0, 0, 760, 540, c.goldDim),
       rect('plate', 0, 0, 754, 534, c.panel, { opacity: 0.96 }),
@@ -618,48 +601,8 @@ function buildPageNode(theme) {
       txt('roomTitle', 0, 200, 700, 40, '', 28, c.goldBright, { align: 'left' }),
       rect('headerRule', 0, 174, 700, 2, c.line),
       txt('roomBody', 0, 114, 700, 96, '', 18, c.text, { align: 'left', valign: 'top' }),
-      // Generic dynamic choice/card hosts (shared by Settlement / fallback modes).
-      box('choiceListHost', 0, -68, 700, 220, []),
-      box('cardGridHost', 0, -68, 700, 220, [], { visible: false }),
-      // Dedicated Reward room host (Gold / Potion / Relic / Card rows + 3-card reward pick).
-      box('rewardHost', 0, -68, 700, 224, [
-        rewardRow('goldRow', 80, ic.gold ?? 105077, '获得金币'),
-        rewardRow('potionRow', 28, ic.potion?.default ?? 105048, '获得药水'),
-        rewardRow('relicRow', -24, 105071, '获得遗物'),
-        rewardRow('cardRow', -76, ic.drawPile ?? 105046, '选择一张卡牌'),
-        box('rewardCardsHost', 0, 0, 700, 224, [], { visible: false }),
-      ], { visible: false }),
-      // Dedicated Shop room host (cards, relics, potions + Card Removal Service button).
-      box('shopHost', 0, -56, 700, 248, [
-        box('shopCardsHost', 0, 58, 700, 124, []),
-        box('shopRelicsHost', -180, -56, 320, 92, []),
-        box('shopPotionsHost', 86, -56, 192, 92, []),
-        box('btnPurge', 268, -56, 148, 86, [
-          rect('plate', 0, 0, 148, 86, c.panelRaised),
-          txt('label', 0, 16, 136, 26, '移除卡牌', 16, c.goldBright),
-          txt('priceText', 0, -18, 136, 24, '75 金币', 15, c.topPanelGold ?? c.gold),
-          hit('hit', 0, 0, 148, 86),
-        ]),
-      ], { visible: false }),
-      // Dedicated Campfire room host (Rest, Smith, optional relic action: Dig / Lift / Toke).
-      box('campHost', 0, -62, 700, 210, [
-        campOption('btnRest', -226, ic.hp ?? 105067, '休息', '回复 30% 最大生命'),
-        campOption('btnSmith', 0, ic.cardArt?.attack ?? 102001, '锻造', '升级牌组中 1 张牌'),
-        campOption('btnSpecial', 226, 105071, '特殊行动', '', false),
-      ], { visible: false }),
-      // Dedicated Event room host (dynamic NodeRowSlot choices + outcome text).
-      box('eventHost', 0, -68, 700, 220, [
-        box('eventChoicesHost', 0, 12, 700, 184, []),
-        txt('eventOutcomeText', 0, -96, 700, 28, '', 15, c.gold, { align: 'left', visible: false }),
-      ], { visible: false }),
-      // Dedicated Treasure room host (chest emblem, open action, loot rows).
-      box('treasureHost', 0, -62, 700, 216, [
-        img('chestPlate', -210, 8, 120, 120, 105071, c.goldBright),
-        compactButton('btnOpenChest', 40, 24, 220, 52, '开启宝箱', {
-          bg: c.geo, border: c.goldBright, ink: c.textOnLight, fontSize: 22,
-        }),
-        box('treasureLootHost', 40, -56, 400, 96, [], { visible: false }),
-      ], { visible: false }),
+      box('choiceListHost', 0, 0, 700, 342, []),
+      box('cardGridHost', 0, 0, 1110, 220, [], { visible: false }),
       txt('statusText', 0, -200, 700, 28, '', 16, c.textDim),
       compactButton('btnSkip', -150, -238, 168, 44, '跳过', {
         bg: c.panelRaised, border: c.line, ink: c.textDim, fontSize: 18, visible: false,
@@ -668,7 +611,7 @@ function buildPageNode(theme) {
         bg: c.geo, border: c.goldBright, ink: c.textOnLight, fontSize: 20,
       }),
     ]),
-    topBarTemplate('topBar', { includeMap: true, includePotions: true }, theme),
+    topBarTemplate('topBar', { includeMap: false, includePotions: true }, theme),
   ]);
 }
 
@@ -717,6 +660,10 @@ function buildPageDeck(theme) {
     }),
     compactButton('btnClose', 462, 272, 112, 38, '关闭', {
       bg: c.panelRaised, border: c.gold, ink: c.goldBright, fontSize: 18,
+    }),
+    txt('choiceText', -390, -264, 260, 35, '', 16, c.text, { align: 'left', visible: false }),
+    leanButton('btnConfirmChoice', 386, -264, 154, 42, '确认选择', {
+      bg: c.geo, ink: c.textOnLight, fontSize: 17, visible: false,
     }),
   ]);
 }
@@ -793,8 +740,11 @@ function buildOverlayChoice(theme) {
     txt('title', 0, 242, 900, 38, '选择卡牌', 26, c.goldBright),
     txt('hint', 0, 206, 900, 28, '请选择目标卡牌后确认', 16, c.textDim),
     box('choiceGridHost', 0, 14, 920, 340, []),
-    txt('status', 0, -184, 900, 28, '', 16, c.text),
-    compactButton('btnCancel', -140, -234, 176, 46, '取消', {
+    leanButton('btnPrevPage', -120, -126, 96, 36, '上一页', { bg: c.panelRaised, ink: c.text, fontSize: 16 }),
+    txt('pageText', 0, -126, 96, 32, '1 / 1', 16, c.goldBright),
+    leanButton('btnNextPage', 120, -126, 96, 36, '下一页', { bg: c.panelRaised, ink: c.text, fontSize: 16 }),
+    txt('status', 0, -175, 900, 32, '', 16, c.text),
+    compactButton('btnCancel', -140, -234, 176, 46, '跳过', {
       bg: c.panelRaised, border: c.line, ink: c.textDim, fontSize: 20,
     }),
     compactButton('btnConfirm', 140, -234, 176, 46, '确认选择', {
@@ -905,9 +855,9 @@ function buildMonsterSlot(theme) {
     img('blockBadge', -80, -99, 28, 28, ic.block ?? 102014, c.block, { visible: false }),
     txt('blockText', -80, -99, 28, 22, '', 14, c.textOnLight, { visible: false }),
     box('intentIcon', -20, 104, 39, 40, [
-      img('mark', 0, 0, 32, 32, ic.intent?.unknown ?? 102031, c.text),
-      rect('blade', 0, 0, 8, 24, '#FF596E', { visible: false }),
-      rect('guard', -4, -7, 18, 5, '#FFA5A4', { visible: false }),
+      img('mark', 0, 0, 30, 30, ic.intent?.unknown ?? 102031, c.text, { raycastTarget: false }),
+      img('secondary', -17, -8, 17, 17, ic.intent?.unknown ?? 102031, c.text, { visible: false, raycastTarget: false }),
+      hit('hit', 28, 0, 110, 40),
     ]),
     txt('intentValue', 18, 104, 56, 28, '', 20, c.text, { align: 'left', outline: true }),
     box('powerContainer', 0, -127, 156, 30, []),
@@ -925,17 +875,30 @@ function buildPowerChip(theme) {
   ]);
 }
 
+function buildBattleDetail(theme) {
+  const c = theme.color;
+  return box('BattleDetail', 0, 198, 408, 168, [
+    rect('border', 0, 0, 408, 168, c.goldDim),
+    rect('plate', 0, 0, 404, 164, c.panel),
+    txt('title', -25, 59, 324, 32, '', 21, c.goldBright, { align: 'left', raycastTarget: false }),
+    txt('body', 0, 5, 374, 68, '', 17, c.text, { align: 'left', valign: 'top', raycastTarget: false }),
+    leanButton('btnClose', 170, 58, 43, 38, '×', { bg: c.panelRaised, ink: c.text, fontSize: 24 }),
+    leanButton('btnUse', -116, -56, 138, 38, '使用药水', { bg: c.geo, ink: c.textOnLight, fontSize: 16 }),
+    leanButton('btnDiscard', 33, -56, 138, 38, '丢弃药水', { bg: c.panelRaised, ink: c.text, fontSize: 16 }),
+  ], { blockCursor: true });
+}
+
 // ---------------------------------------------------------------------------
 // Dynamic Node / Shop / Relic Item Templates (instantiated on demand only)
 // ---------------------------------------------------------------------------
 function buildNodeRowSlot(theme) {
   const c = theme.color;
-  return box('NodeRowSlot', 0, 0, 640, 44, [
-    rect('plate', 0, 0, 640, 44, c.panelRaised),
-    img('icon', -292, 0, 26, 26, 105071, c.gold),
-    txt('label', -40, 0, 460, 28, '', 17, c.text, { align: 'left' }),
-    txt('sublabel', 246, 0, 128, 26, '', 14, c.gold, { align: 'right' }),
-    hit('hit', 0, 0, 640, 44),
+  return box('NodeRowSlot', 0, 0, 344, 44, [
+    rect('plate', 0, 0, 344, 44, c.panelRaised),
+    img('icon', -149, 0, 24, 24, theme.icon.info, c.goldBright, { raycastTarget: false }),
+    txt('label', 8, 0, 270, 38, '', 17, c.text, { align: 'left', raycastTarget: false }),
+    txt('sublabel', 115, 0, 88, 32, '', 14, c.gold, { align: 'right', raycastTarget: false }),
+    hit('hit', 0, 0, 344, 44),
   ]);
 }
 
@@ -1178,6 +1141,7 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     ...['A', 'B', 'C'].map(tier => cp1Card(theme, tier)),
     buildMonsterSlot(theme),
     buildPowerChip(theme),
+    buildBattleDetail(theme),
     buildNodeRowSlot(theme),
     buildShopItemSlot(theme),
     buildRelicChip(theme),
@@ -1190,6 +1154,7 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
       hit('hit', 0, 0, 59, 32),
     ]),
     img('BattleStatusChip', 0, 0, 25, 25, theme.icon.status.strength, '#FFFFFF', { raycastTarget: false }),
+    hit('BattleStatusHit', 0, 0, 30, 25),
     txt('BattleStatusStack', 0, 0, 22, 18, '', 14, '#FFF5DE',
       { align: 'right', outline: true, outlineColour: '#211E22', raycastTarget: false }),
 

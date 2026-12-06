@@ -231,6 +231,7 @@ function Hand:bind(ctrl, entry)
             if not self:card(entry) then return end
             local x, y = api.pointerStage(event)
             if not x or not y then return end
+            self.view:closeDetail()
             self.rm.cardFlight:stopDraws()
             self:reset()
             entry.suppressClick = false

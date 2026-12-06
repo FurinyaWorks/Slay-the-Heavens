@@ -134,7 +134,7 @@ function ViewMenu:mountCharSelectPage(vm)
         local last = tonumber(self.selectionSettings.seed) or 1
         self.dispatch("setSeed", { seed = math.floor(last % 9999999) + 1 })
     end)
-    self:_bindClick(p:child(page, "btnConfirm/hit"), function() self.dispatch("startRun", {}) end)
+    self:_bindClick(p:child(page, "btnConfirm/hit"), function() self.dispatch("startRun", { openingBlessing = true }) end)
     self:_bindClick(p:child(page, "btnBack/hit"), function() self.dispatch("returnToMenu", {}) end)
     self:_bindClick(p:child(page, "rosterBar/slotLumine/hit"), function() self.dispatch("selectCharacter", { characterId = "geo_traveler" }) end)
 -- @FEATURE_START:ineffaCharacter
@@ -176,8 +176,10 @@ function ViewMenu:mountSettledPage()
         templateId = "PageNode",
         parent = self.stageRoot,
     }))
-    self:_bindClick(p:child(page, "contentPanel/btnSkip/hit"), function() self.dispatch("cancelSettlement", {}) end)
-    self:_bindClick(p:child(page, "contentPanel/btnProceed/hit"), function() self.dispatch("returnToMenu", {}) end)
+    self:_bindClick(p:child(page, "contentPanel/btnSkip/hit"), function() self.dispatch("returnToMenu", {}) end)
+    self:_bindClick(p:child(page, "contentPanel/btnProceed/hit"), function()
+        if self.settlementAction then self.dispatch(self.settlementAction, {}) end
+    end)
     return page
 end
 
@@ -263,8 +265,15 @@ function ViewMenu:_projectSettledPage(vm)
     p:setText(p:child(page, "contentPanel/roomTitle"), titleText)
     p:setText(p:child(page, "contentPanel/roomBody"), vm.settlement.error or ("第 " .. tostring(vm.settlement.act) .. " 幕 · 层数 " .. tostring(vm.settlement.floor) .. " · 得分 " .. tostring(vm.settlement.score)))
     p:setText(p:child(page, "contentPanel/statusText"), "状态: " .. tostring(vm.settlement.state))
+    local canRetry = vm.settlement.canRetry
+    local canProceed = canRetry or vm.settlement.canReturnMenu
+    self.settlementAction = canRetry and "retrySettlement" or (canProceed and "returnToMenu" or nil)
+    p:setText(p:child(page, "contentPanel/btnSkip/label"), "返回主菜单")
     p:setVisible(p:child(page, "contentPanel/btnSkip"), vm.settlement.canCancel)
-    p:setVisible(p:child(page, "contentPanel/btnProceed"), vm.settlement.canReturnMenu or vm.settlement.canRetry)
+    p:setInteractable(p:child(page, "contentPanel/btnSkip/hit"), vm.settlement.canCancel)
+    p:setText(p:child(page, "contentPanel/btnProceed/label"), canRetry and "重试结算" or "返回主菜单")
+    p:setVisible(p:child(page, "contentPanel/btnProceed"), canProceed)
+    p:setInteractable(p:child(page, "contentPanel/btnProceed/hit"), canProceed)
 end
 
 function ViewMenu:_projectOverlays(vm)

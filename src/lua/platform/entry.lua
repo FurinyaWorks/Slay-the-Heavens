@@ -113,11 +113,13 @@ end
 
 function Entry.destroy()
     local ctrl = activeState.controller
+    local session = activeState.session
     local api = activeState.nativeApi
     local rm = activeState.resourceMgr
     local released = true
     local destroyErr = nil
 
+    if session then session:interruptSave() end
     if ctrl then
         local ok, res = pcall(ctrl.destroy, ctrl)
         if not ok then

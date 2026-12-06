@@ -74,6 +74,8 @@ local function cardBaseDamage(ctx, eff, card)
     elseif cid == "perfected_strike" or eff.op == "perfectedStrike" then
         local per = eff.perStrike or (card and card.upgraded and 3 or 2)
         val = val + per * countStrikes(ctx)
+    elseif cid == "mind_blast" then
+        val = val + #(ctx.draw or {})
     end
     return val
 end
@@ -702,19 +704,22 @@ end
 
 HANDLERS.playTop = function(ctx, eff)
     local count = eff.value or 1
-    for _ = 1, count do
-        if #ctx.draw == 0 and #ctx.discard > 0 then
-            ctx:reshuffleDiscardIntoDraw()
-        end
-        if #ctx.draw == 0 then
-            break
-        end
-        local top = table.remove(ctx.draw)
-        ctx:playCardInstance(top, randomLivingEnemy(ctx), {
-            free = true,
-            exhaustOverride = eff.exhaust == true,
-            fromAutoPlay = true,
-        })
+    if count <= 0 or ctx.forceEndPlayerTurn then return end
+    if #ctx.draw == 0 and #ctx.discard > 0 then
+        ctx:reshuffleDiscardIntoDraw()
+    end
+    local top = table.remove(ctx.draw)
+    if not top then
+        return
+    end
+    ctx:playCardInstance(top, randomLivingEnemy(ctx), {
+        free = true,
+        exhaustOverride = eff.exhaust == true,
+        fromAutoPlay = true,
+    })
+    local remaining = count - 1
+    if remaining > 0 then
+        ctx:enqueueBottom({ op = "playTop", value = remaining, exhaust = eff.exhaust })
     end
 end
 HANDLERS.playTopCards = HANDLERS.playTop
@@ -757,7 +762,7 @@ HANDLERS.generateAttack = function(ctx, eff)
 end
 
 HANDLERS.discover = function(ctx, eff)
-    local pool = ctx:cardPoolByType(eff.kind or "any")
+    local pool = ctx:cardPoolByType(eff.kind or "any", false, eff.exclude)
     if #pool == 0 then
         return
     end
@@ -774,6 +779,8 @@ HANDLERS.discover = function(ctx, eff)
     end
     ctx:suspendForChoice({
         kind = "discover_card",
+        min = 1,
+        max = 1,
         options = options,
         copies = eff.value or 1,
         zeroCostForTurn = true,
@@ -1167,6 +1174,16 @@ HANDLERS.defectFinal = function(ctx, eff, source, _, card)
     if action == "power" then
         local st = eff.status == "self_repair" and "repair" or eff.status
         Actor.applyStatus(ctx, source, st, val, source)
+    elseif action == "generate" then
+        local pool = {}
+        for _, id in ipairs(Cards.poolIds(ctx.cardCatalog, ctx.character or "defect", eff.rarity, eff.cardType)) do
+            if not Cards.lookup(ctx.cardCatalog, id).healing then pool[#pool + 1] = id end
+        end
+        if #pool == 0 then return end
+        for _ = 1, val do
+            local id = pool[Rng.randomInt(ctx.cardRandomRng, #pool - 1) + 1]
+            makeTempCard(ctx, id, "hand", 1)
+        end
     elseif action == "all_for_one" then
         for i = #(ctx.discard or {}), 1, -1 do
             if #ctx.hand >= (ctx.maxHand or 10) then break end
@@ -1180,9 +1197,9 @@ HANDLERS.defectFinal = function(ctx, eff, source, _, card)
     elseif action == "fission" then
         HANDLERS.fission(ctx, { evoke = (card and card.upgraded) == true })
     elseif action == "genetic" then
-        local bonus = (card and card.geneticBonus) or 0
+        local bonus = (card and card.blockBonus) or 0
         Actor.gainBlock(ctx, source, 1 + bonus, false)
-        if card then card.geneticBonus = bonus + max(2, val) end
+        if card then ctx:growPermanentCard(card, "blockBonus", val) end
     elseif action == "reboot" then
         while #(ctx.hand or {}) > 0 do
             ctx.draw[#ctx.draw + 1] = table.remove(ctx.hand)
@@ -1195,12 +1212,10 @@ HANDLERS.defectFinal = function(ctx, eff, source, _, card)
     elseif action == "recursion" then
         HANDLERS.recursion(ctx)
     elseif action == "recycle" then
-        if #(ctx.hand or {}) > 0 then
-            local c = table.remove(ctx.hand, 1)
-            local d = Cards.resolveDef(ctx.cardCatalog, c)
-            local cost = Cards.effectiveCost(ctx, c, d)
-            if ctx.exhaustCard then ctx:exhaustCard(c, "hand") end
-            if cost and cost > 0 then ctx:gainEnergy(cost, "recycle") end
+        if #ctx.hand == 1 then
+            ctx:recycleCard(ctx.hand[1])
+        elseif #ctx.hand > 1 then
+            ctx:suspendForChoice({ kind = "recycle_hand", pile = "hand", min = 1, max = 1 })
         end
     elseif action == "scrape" then
         local before = #(ctx.hand or {})
@@ -1224,18 +1239,18 @@ HANDLERS.defectFinal = function(ctx, eff, source, _, card)
 end
 -- @FEATURE_END:ineffaCharacter
 
+local function defeatedForReward(target, before)
+    return target and before > 0 and target.hp <= 0 and not target.escaped and not target.halfDead
+        and not target.minion and Actor.getStatus(target, "minion") == 0
+end
+
 HANDLERS.ritualDagger = function(ctx, eff, source, target, card)
     local base = (eff.value or 15) + (card and card.damageBonus or 0)
     local before = target and target.hp or 0
     local lost = Actor.dealDamage(ctx, source, target, base, false, { card = card })
-    if before > 0 and target and target.hp <= 0 and not (Actor.getStatus(target, "minion") > 0) then
+    if card and defeatedForReward(target, before) then
         local bonus = eff.bonus or (card and card.upgraded and 5 or 3)
-        if card then
-            card.damageBonus = (card.damageBonus or 0) + bonus
-        end
-        if ctx.onRitualDaggerKill and card then
-            ctx:onRitualDaggerKill(card.uid, bonus)
-        end
+        ctx:growPermanentCard(card, "damageBonus", bonus)
     end
     return lost
 end
@@ -1295,9 +1310,8 @@ HANDLERS.colorless = function(ctx, eff, source, target, card, xValue)
         if ctx.reshuffleDiscardIntoDraw then
             ctx:reshuffleDiscardIntoDraw()
         end
-        ctx:drawCards(max(1, val > 0 and val or (card and card.upgraded and 2 or 1)))
     elseif kind == "discovery" then
-        HANDLERS.discover(ctx, { kind = "all", value = 1, zeroCostForTurn = true }, source, target, card, xValue)
+        HANDLERS.discover(ctx, { kind = "any", value = 1, exclude = cid }, source, target, card, xValue)
     elseif kind == "enlightenment" then
         for _, c in ipairs(ctx.hand or {}) do
             local def = Cards.resolveDef(ctx.cardCatalog, c)
@@ -1310,15 +1324,21 @@ HANDLERS.colorless = function(ctx, eff, source, target, card, xValue)
             end
         end
     elseif kind == "forethought" then
-        if #(ctx.hand or {}) > 0 then
-            local moved = table.remove(ctx.hand, 1)
-            moved.freeToPlayOnce = true
-            table.insert(ctx.draw, 1, moved)
+        local count = #ctx.hand
+        if count == 1 and val == 0 then
+            ctx:putOnDrawPile("hand", 1, true)
+        elseif count > 0 then
+            ctx:suspendForChoice({
+                kind = "hand_to_draw_bottom",
+                pile = "hand",
+                min = val == 0 and 1 or 0,
+                max = val == 0 and 1 or count,
+            })
         end
     elseif kind == "greed" then
         local before = target and target.hp or 0
         local dealt = Actor.dealDamage(ctx, source, target, val + (card and card.damageBonus or 0), false, { card = card })
-        if before > 0 and target and target.hp <= 0 and Actor.getStatus(target, "minion") == 0 then
+        if defeatedForReward(target, before) then
             local goldGain = eff.gold or (card and card.upgraded and 25 or 20)
             if not (ctx.hasRelic and ctx:hasRelic("ectoplasm")) then
                 ctx.player.gold = (ctx.player.gold or 0) + goldGain
@@ -1335,8 +1355,8 @@ HANDLERS.colorless = function(ctx, eff, source, target, card, xValue)
             ctx:drawCards(max(1, val))
         end
     elseif kind == "generateColorless" then
-        local pool = ctx.cardPoolByType and ctx:cardPoolByType("colorless") or { "madness" }
-        if #pool == 0 then pool = { "madness" } end
+        local pool = ctx:cardPoolByType("colorless", true)
+        if #pool == 0 then return end
         for _ = 1, max(1, val) do
             local pick = pool[rng and (Rng.randomInt(rng, #pool - 1) + 1) or 1]
             makeTempCard(ctx, pick, "hand", 1)
@@ -1344,48 +1364,52 @@ HANDLERS.colorless = function(ctx, eff, source, target, card, xValue)
     elseif kind == "madness" then
         HANDLERS.reduceRandomHandCostZero(ctx)
     elseif kind == "panache" then
-        Actor.applyStatus(ctx, source, "panache", max(1, val), source)
-    elseif kind == "purity" then
-        local count = min(max(1, val), #(ctx.hand or {}))
-        for _ = 1, count do
-            local c = table.remove(ctx.hand, 1)
-            if c and ctx.exhaustCard then ctx:exhaustCard(c, "hand") end
+        if Actor.getStatus(source, "panache") == 0 then
+            Actor.applyStatus(ctx, source, "panache", ctx.PANACHE_INTERVAL, source)
         end
+        source.panacheDamage = (source.panacheDamage or 0) + val
+    elseif kind == "purity" then
+        HANDLERS.exhaustChoose(ctx, { value = val, optional = true })
     elseif kind == "ritual" then
         return HANDLERS.ritualDagger(ctx, { value = eff.damage or 15, bonus = val > 0 and val or 3 }, source, target, card)
     elseif kind == "secret" then
-        local wantType = (cid == "secret_weapon") and "attack" or "skill"
+        local eligible = {}
         for i = #(ctx.draw or {}), 1, -1 do
-            local c = ctx.draw[i]
-            local d = Cards.resolveDef(ctx.cardCatalog, c)
-            if d and d.type == wantType then
-                table.remove(ctx.draw, i)
-                if #ctx.hand < (ctx.maxHand or 10) then
-                    ctx.hand[#ctx.hand + 1] = c
-                else
-                    ctx.discard[#ctx.discard + 1] = c
-                end
-                break
+            if Cards.resolveDef(ctx.cardCatalog, ctx.draw[i]).type == eff.cardType then
+                eligible[#eligible + 1] = i
             end
+        end
+        if #eligible > 0 then
+            ctx:suspendForChoice({ kind = "draw_to_hand", pile = "draw", min = 1, max = 1, eligibleIndices = eligible })
         end
     elseif kind == "bomb" then
         ctx.pendingBombs = ctx.pendingBombs or {}
-        ctx.pendingBombs[#ctx.pendingBombs + 1] = { turns = 3, damage = max(40, val) }
+        ctx.pendingBombs[#ctx.pendingBombs + 1] = { turns = 3, damage = val }
+        if Actor.getStatus(source, "colorless_bomb") == 0 then
+            Actor.applyStatus(ctx, source, "colorless_bomb", 3, source)
+        end
     elseif kind == "transmutation" then
-        local pool = ctx.cardPoolByType and ctx:cardPoolByType("colorless") or { "madness" }
-        if #pool == 0 then pool = { "madness" } end
+        local pool = ctx:cardPoolByType("colorless", true)
+        if #pool == 0 then return end
         for _ = 1, max(0, xValue or 0) do
             local pick = pool[rng and (Rng.randomInt(rng, #pool - 1) + 1) or 1]
             makeTempCard(ctx, pick, "hand", 1, { costForTurn = 0, upgraded = card and card.upgraded == true })
         end
     elseif kind == "violence" then
-        local moved = 0
+        local attacks = {}
         for i = #(ctx.draw or {}), 1, -1 do
-            if moved >= max(1, val) or #ctx.hand >= (ctx.maxHand or 10) then break end
-            local d = Cards.resolveDef(ctx.cardCatalog, ctx.draw[i])
-            if d and d.type == "attack" then
-                ctx.hand[#ctx.hand + 1] = table.remove(ctx.draw, i)
-                moved = moved + 1
+            if Cards.resolveDef(ctx.cardCatalog, ctx.draw[i]).type == "attack" then
+                attacks[#attacks + 1] = ctx.draw[i]
+            end
+        end
+        for _ = 1, min(val, #attacks, ctx.maxHand - #ctx.hand) do
+            local index = Rng.randomInt(rng, #attacks - 1) + 1
+            local chosen = table.remove(attacks, index)
+            for i, c in ipairs(ctx.draw) do
+                if c == chosen then
+                    ctx.hand[#ctx.hand + 1] = table.remove(ctx.draw, i)
+                    break
+                end
             end
         end
     end
