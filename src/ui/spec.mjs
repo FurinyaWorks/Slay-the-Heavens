@@ -316,101 +316,70 @@ function buildPageCharSelect(theme, { ineffaCharacter }) {
   const c = theme.color;
   const [bw, bh] = theme.canvas.base;
 
-  const rosterChildren = [
-    box('slotLumine', -92, 0, 152, 112, [
-      rect('border', 0, 0, 152, 112, c.goldBright),
-      rect('plate', 0, 0, 146, 106, c.panelRaised),
-      box('slotIconLumine', 0, 12, 64, 64, []),
-      txt('name', 0, -36, 140, 26, '荧 · 岩旅', 16, c.goldBright),
-      hit('hit', 0, 0, 152, 112),
-    ]),
-  ];
-
-  // Conditionally exclude Ineffa slot completely when ineffaCharacter=false.
-  if (ineffaCharacter) {
-    rosterChildren.push(
-      box('slotIneffa', 92, 0, 152, 112, [
-        rect('border', 0, 0, 152, 112, c.line),
-        rect('plate', 0, 0, 146, 106, c.panel),
-        box('slotIconIneffa', 0, 12, 64, 64, []),
-        txt('name', 0, -36, 140, 26, '伊涅芙 · 机偶', 16, c.text),
-        hit('hit', 0, 0, 152, 112),
-      ]),
-    );
+  // The measured reference puts the roster at bottom centre and actions at the two edges.
+  function portraitSlot(name, art, label, x, selected) {
+    return box(name, x, 0, 72, 92, [
+      rect('border', 0, 0, 72, 92, selected ? c.goldBright : '#443842'),
+      rect('plate', 0, 0, 66, 86, '#241A24'),
+      box(art, 0, 8, 64, 64, [], { scale: [0.68, 0.68, 1] }),
+      txt('name', 0, -31, 64, 25, label, 14, c.text),
+      hit('hit', 0, 0, 72, 92),
+    ]);
   }
+  function edgeAction(name, x, label, color) {
+    return box(name, x, -267, 124, 52, [
+      rect('border', 0, 0, 124, 52, color),
+      rect('topEdge', 0, 25, 124, 2, '#D1B384'),
+      txt('label', 0, 0, 112, 42, label, 22, '#FFF2DD'),
+      hit('hit', 0, 0, 124, 52),
+    ]);
+  }
+  const roster = [portraitSlot('slotLumine', 'slotIconLumine', '岩旅', ineffaCharacter ? -42 : 0, true)];
+  if (ineffaCharacter) roster.push(portraitSlot('slotIneffa', 'slotIconIneffa', '伊涅芙', 42, false));
 
   return box('PageCharSelect', 0, 0, bw, bh, [
-    // Dynamic mount for Lumine / Ineffa selection foreground art.
+    rect('worldBase', 0, 0, 2560, bh, '#301D1E'),
+    img('worldMist', 140, 90, 1250, 980, 106095, '#84603F', { rotation: 50, opacity: 0.82 }),
+    img('worldShard', 360, -40, 850, 940, 100003, '#58404A', { rotation: -34 }),
+    img('worldRim', 480, 40, 560, 870, 100003, '#735A60', { rotation: -32 }),
     box('selectionArtHost', 0, 0, bw, bh, []),
-    rect('leftScrim', -350, 0, 580, bh, c.backdrop, { opacity: 0.72 }),
-    txt('headerTitle', -350, 310, 520, 44, '选择旅者', 32, c.goldBright, { align: 'left' }),
-    rect('headerRule', -350, 282, 520, 2, c.goldDim),
+    rect('rightMatte', 1280, 0, 1280, bh, '#1C1821'),
+    img('leftScrim', -460, 0, 760, 1100, 106095, '#151018', { rotation: -90 }),
+    img('lowerScrim', 0, -320, bw, 260, 106095, '#1A1020', { opacity: 0.8 }),
 
-    // Detail card (~26 controls).
-    box('detailPanel', -350, 108, 520, 304, [
-      rect('border', 0, 0, 520, 304, c.goldDim),
-      rect('plate', 0, 0, 514, 298, c.panel, { opacity: 0.94 }),
-      txt('charName', -16, 112, 460, 40, '岩旅行者 · 荧', 28, c.goldBright, { align: 'left' }),
-      txt('charRole', -16, 76, 460, 28, '铁甲战魂体系 · 三幕攀登', 16, c.textDim, { align: 'left' }),
-      img('hpIcon', -224, 34, 22, 22, theme.icon.hp ?? 105067, c.hp),
-      txt('hpValue', -162, 34, 96, 26, '生命 80', 18, c.topPanelHp ?? c.hp, { align: 'left' }),
-      img('goldIcon', -72, 34, 22, 22, theme.icon.gold ?? 105077, c.topPanelGold ?? c.gold),
-      txt('goldValue', -6, 34, 104, 26, '金币 99', 18, c.topPanelGold ?? c.gold, { align: 'left' }),
-      rect('midRule', 0, 8, 476, 2, c.line),
-      box('relicBox', 0, -40, 476, 72, [
-        rect('bg', 0, 0, 476, 72, c.panelSunken),
-        img('icon', -208, 0, 40, 40, 105071, c.gold),
-        txt('relicName', 22, 16, 384, 26, '起始遗物：燃烧之血', 18, c.goldBright, { align: 'left' }),
-        txt('relicDesc', 22, -14, 384, 30, '每场战斗结束时回复 6 点生命。', 15, c.textDim, { align: 'left' }),
-      ]),
-      txt('charLore', 0, -110, 476, 56, '以磐岩与烈焰之势直面高塔，稳固防御并爆发重击。', 15, c.text, { align: 'left' }),
-    ]),
-
-    // Roster selector.
-    box('rosterBar', -350, -118, 520, 120, rosterChildren),
-
-    // Ascension A1-A14 hook (strictly bounded A0..A14; no A15-A20).
-    box('ascensionBar', -350, -220, 520, 56, [
-      rect('bg', 0, 0, 520, 56, c.panelSunken),
-      rect('border', 0, 0, 520, 2, c.line),
-      box('btnToggle', -196, 0, 112, 38, [
-        rect('plate', 0, 0, 112, 38, c.panelRaised),
-        txt('label', 0, 0, 104, 28, '进阶模式', 16, c.text),
-        hit('hit', 0, 0, 112, 42),
-      ]),
-      box('btnDec', -108, 0, 38, 38, [
-        rect('plate', 0, 0, 38, 38, c.panelRaised),
-        txt('label', 0, 0, 32, 28, '-', 20, c.goldBright),
-        hit('hit', 0, 0, 42, 42),
-      ]),
-      txt('levelText', -46, 0, 74, 30, 'A0 / 14', 16, c.goldBright),
-      box('btnInc', 16, 0, 38, 38, [
-        rect('plate', 0, 0, 38, 38, c.panelRaised),
-        txt('label', 0, 0, 32, 28, '+', 20, c.goldBright),
-        hit('hit', 0, 0, 42, 42),
-      ]),
-      txt('descText', 148, 0, 212, 40, '标准难度（最高 A14）', 14, c.textDim, { align: 'left' }),
-    ]),
-
-    // Seed bar.
-    box('seedBar', -350, -284, 520, 46, [
-      rect('bg', 0, 0, 520, 46, c.panelSunken),
-      txt('seedLabel', -208, 0, 84, 28, '随机种子', 16, c.textDim, { align: 'left' }),
-      txt('seedValue', -40, 0, 232, 28, 'AUTO', 18, c.text, { align: 'left' }),
-      box('btnReroll', 194, 0, 112, 34, [
-        rect('plate', 0, 0, 112, 34, c.panelRaised),
-        txt('label', 0, 0, 104, 26, '刷新种子', 15, c.gold),
-        hit('hit', 0, 0, 112, 38),
+    box('detailPanel', -334, 0, 496, 284, [
+      rect('border', 0, 0, 496, 284, '#221A23'),
+      rect('identityRule', -245, 0, 4, 284, '#B48F5B'),
+      txt('charName', 0, 95, 420, 52, '荧 · 岩旅行者', 32, '#F0D797', { align: 'left' }),
+      txt('charRole', 0, 55, 420, 32, '铁甲战魂体系 · 三幕攀登', 18, '#D8C3AF', { align: 'left' }),
+      img('hpIcon', -200, 18, 20, 20, theme.icon.hp, c.hp),
+      txt('hpValue', -127, 18, 110, 30, '生命 80', 18, c.text, { align: 'left' }),
+      img('goldIcon', -30, 18, 20, 20, theme.icon.gold, c.gold),
+      txt('goldValue', 40, 18, 104, 30, '金币 99', 18, c.text, { align: 'left' }),
+      txt('charLore', 0, -27, 420, 48, '以磐岩与烈焰之势直面高塔。', 17, c.text, { align: 'left' }),
+      box('relicBox', 0, -93, 420, 70, [
+        img('icon', -190, 0, 38, 38, 105071, c.gold),
+        txt('relicName', 28, 15, 358, 30, '初始遗物 · 燃烧之血', 18, '#EAC991', { align: 'left' }),
+        txt('relicDesc', 28, -16, 358, 30, '每场战斗结束时回复 6 点生命。', 15, c.text, { align: 'left' }),
       ]),
     ]),
-
-    // Bottom navigation & confirm.
-    compactButton('btnBack', -512, -330, 156, 44, '返回标题', {
-      bg: c.panelRaised, border: c.goldDim, ink: c.text, fontSize: 18,
-    }),
-    compactButton('btnConfirm', 488, -310, 224, 58, '启程攀塔', {
-      bg: c.geo, border: c.goldBright, ink: c.textOnLight, fontSize: 24,
-    }),
+    box('ascensionBar', -334, -169, 496, 42, [
+      rect('bg', 0, 0, 496, 42, '#322932'),
+      leanButton('btnToggle', -181, 0, 100, 36, '进阶模式', { bg: '#322932', fontSize: 16 }),
+      leanButton('btnDec', -91, 0, 44, 36, '−', { bg: '#322932', fontSize: 20 }),
+      txt('levelText', -29, 0, 78, 32, 'A0 / 14', 17, c.goldBright),
+      leanButton('btnInc', 36, 0, 44, 36, '+', { bg: '#322932', fontSize: 20 }),
+      txt('descText', 145, 0, 156, 30, '标准难度', 15, c.textDim, { align: 'right' }),
+    ]),
+    box('seedBar', -334, -213, 496, 42, [
+      rect('bg', 0, 0, 496, 42, '#282029'),
+      txt('seedLabel', -179, 0, 102, 30, '随机种子', 15, c.textDim, { align: 'left' }),
+      txt('seedValue', -20, 0, 196, 32, 'AUTO', 17, c.text, { align: 'left' }),
+      leanButton('btnReroll', 175, 0, 110, 36, '刷新种子', { bg: '#382D35', fontSize: 15 }),
+    ]),
+    box('rosterBar', 0, -266, 174, 96, roster),
+    edgeAction('btnBack', -558, '返回', '#5A2B39'),
+    edgeAction('btnConfirm', 558, '启程', '#334D56'),
   ]);
 }
 

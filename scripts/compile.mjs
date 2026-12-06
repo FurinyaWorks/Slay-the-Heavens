@@ -818,7 +818,7 @@ function compactCardIconPack(relPath) {
 function exposedSelectionRows(sourceRows, page) {
   const paths = [
     'detailPanel/border', 'rosterBar/slotLumine/border', 'rosterBar/slotIneffa/border',
-    'ascensionBar/bg', 'seedBar/bg', 'btnBack/border', 'btnConfirm/border',
+    'rightMatte', 'ascensionBar/bg', 'seedBar/bg', 'btnBack/border', 'btnConfirm/border',
   ];
   const covers = [];
   for (const path of paths) {
@@ -852,7 +852,12 @@ function compileArt({ ineffaCharacter, rawTheme, uiSpec }) {
   // 1. Lumine (Traveler-Geo) real art JSONs
   const lumineBattleRaw = readJson('art/characters/traveler-geo/portraits/battle133/lumine-native-v1.json');
   const lumineSelectExpanded = lumineSelectionBackground(ROOT);
-  const selectionRows = exposedSelectionRows(lumineSelectExpanded.rows.map(compactStandardRow),
+  const portraitRows = lumineSelectExpanded.rows.map(raw => {
+    const row = compactStandardRow(raw);
+    row[1] += 210;
+    return row;
+  });
+  const selectionRows = exposedSelectionRows(portraitRows,
     uiSpec.templates.find(page => page.name === 'PageCharSelect'));
   const selBudgetRaw = readJson('art/performance/selection-budget-v1.json');
   const lumineIdleRaw = readJson('art/characters/traveler-geo/idle-approved-v1/native-idle-210.json');

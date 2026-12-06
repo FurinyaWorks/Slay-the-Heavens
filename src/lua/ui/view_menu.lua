@@ -121,6 +121,19 @@ function ViewMenu:mountCharSelectPage(vm)
     self._mountedCharPortraitKey = nil
     self:_syncCharSelectPortrait(page, vm)
 
+    self.selectionSettings = vm.charSelect
+    for name, delta in pairs({ btnDec = -1, btnInc = 1 }) do
+        self:_bindClick(p:child(page, "ascensionBar/" .. name .. "/hit"), function()
+            self.dispatch("setAscension", { ascension = math.max(0, math.min(14, self.selectionSettings.ascension + delta)) })
+        end)
+    end
+    self:_bindClick(p:child(page, "ascensionBar/btnToggle/hit"), function()
+        self.dispatch("setAscension", { ascension = self.selectionSettings.ascension == 0 and 1 or 0 })
+    end)
+    self:_bindClick(p:child(page, "seedBar/btnReroll/hit"), function()
+        local last = tonumber(self.selectionSettings.seed) or 1
+        self.dispatch("setSeed", { seed = math.floor(last % 9999999) + 1 })
+    end)
     self:_bindClick(p:child(page, "btnConfirm/hit"), function() self.dispatch("startRun", {}) end)
     self:_bindClick(p:child(page, "btnBack/hit"), function() self.dispatch("returnToMenu", {}) end)
     self:_bindClick(p:child(page, "rosterBar/slotLumine/hit"), function() self.dispatch("selectCharacter", { characterId = "geo_traveler" }) end)
@@ -189,6 +202,11 @@ function ViewMenu:_projectCharSelectPage(vm)
     self:_syncCharSelectPortrait(page, vm)
     local p = self.projector
     p:setVisible(page, true)
+    self.selectionSettings = vm.charSelect
+    p:setText(p:child(page, "detailPanel/goldValue"), "金币 " .. tostring(vm.charSelect.startingGold))
+    p:setText(p:child(page, "detailPanel/relicBox/relicName"), "初始遗物 · " .. vm.charSelect.relicName)
+    p:setText(p:child(page, "detailPanel/relicBox/relicDesc"), vm.charSelect.relicDescription)
+    p:setText(p:child(page, "ascensionBar/descText"), vm.charSelect.ascension == 0 and "标准难度" or "进阶挑战")
     p:setText(p:child(page, "detailPanel/charName"), vm.charSelect.selectedName)
     p:setText(p:child(page, "detailPanel/charRole"), vm.charSelect.selectedTitle or "")
     p:setText(p:child(page, "detailPanel/hpValue"), "生命 " .. tostring(vm.charSelect.selectedMaxHp or 80))
@@ -197,6 +215,16 @@ function ViewMenu:_projectCharSelectPage(vm)
 -- @FEATURE_START:ineffaCharacter
     local ineffaSlot = p:child(page, "rosterBar/slotIneffa")
     if ineffaSlot then
+        local selected = vm.charSelect.selectedId == "ineffa"
+        p:setText(p:child(page, "detailPanel/charLore"), selected and "激发充能球，以雷电和精密机关对抗高塔中的敌人。"
+            or "以磐岩与烈焰之势直面高塔。")
+        p:setImageColor(p:child(page, "worldBase"), selected and 0.11 or 0.19, selected and 0.18 or 0.11, selected and 0.23 or 0.12, 1)
+        p:setImageColor(p:child(page, "worldMist"), selected and 0.25 or 0.52, selected and 0.75 or 0.38, selected and 0.77 or 0.25, 0.82)
+        p:setImageColor(p:child(page, "worldShard"), 0.23, selected and 0.40 or 0.25, selected and 0.46 or 0.29, 1)
+        p:setImageColor(p:child(page, "worldRim"), 0.37, selected and 0.54 or 0.35, selected and 0.55 or 0.38, 1)
+        local gold, dim = {r=0.95,g=0.80,b=0.53,a=1}, {r=0.29,g=0.23,b=0.26,a=1}
+        p:setImageColor(p:child(page, "rosterBar/slotLumine/border"), selected and dim or gold)
+        p:setImageColor(p:child(ineffaSlot, "border"), selected and gold or dim)
         p:setVisible(ineffaSlot, vm.flags.ineffaCharacter == true)
         p:setInteractable(p:child(ineffaSlot, "hit"), vm.flags.ineffaCharacter == true)
     end
