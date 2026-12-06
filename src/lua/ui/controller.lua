@@ -82,13 +82,15 @@ function Controller.new(opts)
     self.viewNode = ViewNode.new(self.stageRoot, self.projector, self.resourceMgr, dispatchFn)
 
     if self.cover then
-        self.nativeApi.addCursorListener(projector:child(self.cover, "blocker"), "click", function()
+        self.retryHit = projector:child(self.cover, "blocker")
+        self.retryClick = function()
             if self.coverPhase == "failed" and not self.destroyed then
                 self.projector:setVisible(self.projector:child(self.cover, "retry"), false)
                 self.coverPhase = "waiting"
                 self.session:restoreDirty(DIRTY.ALL)
             end
-        end)
+        end
+        self.nativeApi.addCursorListener(self.retryHit, "click", self.retryClick)
         self:_beginCover("waiting")
         local ok, err = pcall(self.sync, self)
         if not ok then
@@ -435,6 +437,10 @@ function Controller:destroy()
     end
     self.destroyed = true
     self:_endCover()
+    if self.retryHit then
+        self.nativeApi.removeCursorListener(self.retryHit, "click", self.retryClick)
+        self.retryHit, self.retryClick = nil, nil
+    end
     if self.viewBattle.motion then self.viewBattle.motion:cancel() end
     if self._activeBgmTrackId ~= nil and self.nativeApi and type(self.nativeApi.stopBgm) == "function" then
         local okStop, stopErr = pcall(self.nativeApi.stopBgm)
