@@ -132,6 +132,7 @@ function ViewBattle:mountBattlePage(vm)
     self._enemySeats, self._departingEnemyArt = {}, {}
     self.waitingEnemyArt = false
     self._powerChipIds = {}
+    self._statusPages, self.waitingStatusChips = {}, false
     self._orbSlotIds = {}
     self._renderedTier = vm.qualityTier
 
@@ -150,6 +151,11 @@ function ViewBattle:mountBattlePage(vm)
     return page
 end
 
+-- Five status icons fit the actor's native 36 px-high strip. When a second
+-- row is needed, reserve its last two cells for an explicit page control.
+local STATUS_PAGE_SIZE = 7
+local STATUS_PAGE_THRESHOLD = 8
+
 function ViewBattle:_reconcilePowerChips(parent, prefix, statuses)
     local rm = self.resourceMgr
     local p = self.projector
@@ -159,30 +165,51 @@ function ViewBattle:_reconcilePowerChips(parent, prefix, statuses)
     local function part(suffix, template, host)
         local id = base .. suffix
         keep[id], self._powerChipIds[id] = true, true
-        return rm:get(id) or rm:mount({
+        local ctrl = rm:get(id) or rm:mount({
             id = id, scope = "battle", pageId = "PageBattle", group = prefix .. "_powers",
             confirmDestroy = true, templateId = template, parent = host,
         })
+        if not ctrl and rm:getSlot(id) then self.waitingStatusChips = true end
+        return ctrl
     end
-    local batch
-    for i, st in ipairs(statuses) do
-        if (i - 1) % 30 == 0 then
-            batch = part("batch" .. math.ceil(i / 30), "ArtGroup60", parent)
-            p:setVisible(batch, true)
+    local start, stop = 1, #statuses
+    if #statuses > STATUS_PAGE_THRESHOLD then
+        local pages = math.ceil(#statuses / STATUS_PAGE_SIZE)
+        local state = self._statusPages[prefix] or { page = 1 }
+        self._statusPages[prefix] = state
+        state.page = math.min(state.page, pages)
+        state.statuses, state.pages = statuses, pages
+        start = (state.page - 1) * STATUS_PAGE_SIZE + 1
+        stop = math.min(#statuses, start + STATUS_PAGE_SIZE - 1)
+        local pager = part("pager", "BattleStatusPager", parent)
+        if pager then
+            p:setPos(pager, 48, -25)
+            p:setText(p:child(pager, "label"), state.page .. "/" .. pages .. " ›")
+            self:_bindClick(p:child(pager, "hit"), function()
+                local current = self._statusPages[prefix]
+                if rm:activePage() == "PageBattle" and current and rm:get(base .. "pager") == pager then
+                    current.page = current.page % current.pages + 1
+                    self:_reconcilePowerChips(parent, prefix, current.statuses)
+                end
+            end)
         end
-        if batch then
-            local icon = part(tostring(i), "BattleStatusChip", batch)
-            local label = part(i .. "_stack", "BattleStatusStack", batch)
-            local x, y = ((i - 1) % 5) * 31 - 60, -math.floor((i - 1) / 5) * 25
-            p:setPos(icon, x, y)
-            p:setPos(label, x + 8, y - 8)
-            p:setImage(icon, ICONS.status[st.id] or ICONS.status.strength)
-            p:setText(label, tostring(st.stacks))
-        end
+    else
+        self._statusPages[prefix] = nil
+    end
+    for index = start, stop do
+        local i, st = index - start + 1, statuses[index]
+        local icon = part(tostring(i), "BattleStatusChip", parent)
+        local label = part(i .. "_stack", "BattleStatusStack", parent)
+        local x, y = ((i - 1) % 5) * 31 - 60, -math.floor((i - 1) / 5) * 25
+        p:setPos(icon, x, y)
+        p:setPos(label, x + 8, y - 8)
+        p:setImage(icon, ICONS.status[st.id] or ICONS.status.strength)
+        p:setText(label, tostring(st.stacks))
     end
 
     for slotId in pairs(self._powerChipIds) do
         if slotId:sub(1, #prefix + 7) == (prefix .. "_power_") and not keep[slotId] then
+            p:setVisible(rm:get(slotId), false)
             rm:retire(slotId)
             self._powerChipIds[slotId] = nil
         end

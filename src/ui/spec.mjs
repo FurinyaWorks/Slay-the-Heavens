@@ -1182,6 +1182,10 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     ...buildArtPrimitiveTemplates(),
     cp1FocusRim(theme),
     ...['A', 'B', 'C'].flatMap(tier => [cp1Card(theme, tier, 'skill'), cp1Card(theme, tier, 'power'), cp1Card(theme, tier, 'attack', true)]),
+    box('BattleStatusPager', 0, 0, 59, 30, [
+      txt('label', 0, 0, 59, 28, '', 14, '#F4DEAD', { outline: true, outlineColour: '#211E22' }),
+      hit('hit', 0, 0, 59, 32),
+    ]),
     img('BattleStatusChip', 0, 0, 25, 25, theme.icon.status.strength, '#FFFFFF', { raycastTarget: false }),
     txt('BattleStatusStack', 0, 0, 22, 18, '', 14, '#FFF5DE',
       { align: 'right', outline: true, outlineColour: '#211E22', raycastTarget: false }),

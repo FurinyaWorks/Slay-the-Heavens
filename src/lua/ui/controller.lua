@@ -436,6 +436,10 @@ function Controller:update(dt)
 
     if resourceChanged then
         self.viewBattle:refreshFeet(true)
+        if self.viewBattle.waitingStatusChips and self.session.screen == "battle" then
+            self.viewBattle.waitingStatusChips = false
+            self.session:markDirty(Session.bitOr(DIRTY.HUD, DIRTY.ENEMIES))
+        end
         if self.viewBattle.waitingEnemyArt and self.session.screen == "battle" then self.session:markDirty(DIRTY.ENEMIES) end
         if self.viewNode.waitingRelicItems and self.session.relicsOpen then self.session:markDirty(DIRTY.RELICS) end
     end
