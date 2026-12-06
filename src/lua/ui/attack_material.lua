@@ -53,7 +53,9 @@ local function build(hit, p)
         local part = p:child(hit.effect, "ink" .. i)
         local tint = row[7]
         if cue.kind == "projectile" and cue.cardId == "hemokinesis" then tint = i == 3 and ivory or red end
+-- @FEATURE_START:ineffaCharacter
         if cue.kind == "wide" and (cue.cardId == "hyperbeam" or cue.cardId == "sweeping_beam") then tint = i == 2 and violet or blue end
+-- @FEATURE_END:ineffaCharacter
         p:setImage(part, row[1])
         p:setSize(part, row[2], row[3])
         p:setPos(part, row[4], row[5])
