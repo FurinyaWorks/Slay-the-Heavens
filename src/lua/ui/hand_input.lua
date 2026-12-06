@@ -148,20 +148,21 @@ function Hand:aim(entry, card, x, y)
         local t = i / 8
         local dot = self:part("arrow" .. i)
         p:setPos(dot, sx + (tx - sx) * t, sy + (ty - sy) * t + 220 * t * (1 - t))
-        p:setSize(dot, 4 + i * 0.53, 4 + i * 0.53)
-        p:setImage(dot, i == 8 and 100004 or 100002)
-        p:setImageColor(dot, 1, target and 0.68 or 0.91, 0.49, 1)
+        local tip = i == 8
+        p:setSize(dot, tip and 24 or 7 + i * 0.8, tip and 29 or 9 + i * 0.8)
+        p:setImage(dot, 100003)
+        p:setRotZ(dot, math.deg(math.atan(ty - sy + 220 * (1 - 2 * t), tx - sx)) - 90)
+        p:setImageColor(dot, 0.97, target and 0.39 or 0.79, target and 0.36 or 0.48, 1)
         p:setVisible(dot, true)
     end
     for i = 1, 4 do
-        local mark = target and self:part("corner" .. i) or self.marks["corner" .. i]
+        local mark = target and self:part("corner" .. i, true) or self.marks["corner" .. i]
         if target then
             local dx, dy = i % 2 == 0 and 1 or -1, i > 2 and 1 or -1
-            p:setPos(mark, tx + dx * 60, ty + dy * 57)
-            p:setSize(mark, 14, 14)
-            p:setImage(mark, 100003)
-            p:setRotZ(mark, math.deg(math.atan(-dy, -dx)) - 90)
-            p:setImageColor(mark, 1, 0.75, 0.34, 1)
+            p:setPos(mark, tx + dx * 76, ty + dy * 87)
+            p:setSize(mark, 35, 35)
+            p:setText(mark, ({ "└", "┘", "┌", "┐" })[i])
+            p:setFontColor(mark, 0.99, 0.88, 0.64, 1)
         end
         p:setVisible(mark, target ~= nil)
     end
