@@ -955,13 +955,24 @@ function buildVfxTemplates(impactAnimationId) {
             { rotation: 17, opacity: depth ? 0.43 : 0.23, raycastTarget: false })
         )), { raycastTarget: false })),
     ], { raycastTarget: false }),
-    box('VfxBite', 0, 0, 124, 98, [-1, 1].map(side =>
-      box(side > 0 ? 'upper' : 'lower', 0, side * 32, 118, 34, [
-        img('gum', 0, side * 9, 112, 18, 100002, '#74424B', { raycastTarget: false }),
-        ...[-1, 0, 1].map((n, i) => img('fang' + i, n * 37, 0, n === 0 ? 18 : 24,
-          n === 0 ? 21 : 38, 100003, '#EEDCB3', { rotation: side > 0 ? 180 + n * 12 : -n * 12, raycastTarget: false })),
+    box('VfxBite', 0, 0, 141, 128, [-1, 1].map(side =>
+      box(side > 0 ? 'upper' : 'lower', 0, side * 42, 140, 41, [
+        img('gum', 0, side * 12, 131, 29, 100002, '#D66732', { raycastTarget: false }),
+        ...[-3, -2, -1, 0, 1, 2, 3].map((n, i) => {
+          const end = Math.abs(n) === 3;
+          return img('fang' + i, n * 18.3, -side * (end ? 5 : 0), end ? 21 : 15,
+            end ? 38 : 22, end ? 100003 : 100002, '#FFF0C9',
+            { rotation: (side > 0 && end ? 180 : 0) + n * side * 4, raycastTarget: false });
+        }),
       ], { raycastTarget: false })
     ), { raycastTarget: false }),
+    box('VfxCrescent', 0, 0, 102, 168, [
+      img('arc', 0, 0, 94, 148, 100006, '#A1E6F7', {
+        fill: { shape: 'horizontal', from: 'right', amount: 0.48 }, raycastTarget: false }),
+      img('edge', 1, 0, 88, 141, 100006, '#EDFFEF', {
+        fill: { shape: 'horizontal', from: 'right', amount: 0.43 }, raycastTarget: false }),
+      rect('contact', 0, 0, 8, 107, '#FFFCEB', { rotation: -39, visible: false, raycastTarget: false }),
+    ], { raycastTarget: false }),
     box('VfxHeavy', 0, 0, 140, 96, [
       img('shock', 0, -31, 126, 28, 100006, '#E5BB73', { raycastTarget: false }),
       ...[-1, 0, 1].flatMap((n, i) => [

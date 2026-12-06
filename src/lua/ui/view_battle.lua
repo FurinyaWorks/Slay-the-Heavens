@@ -541,10 +541,15 @@ function ViewBattle:_projectEnemies(page, vm)
                 self._enemySlotIds[artSlotId] = true
             end
 
+            if self.motion:revive(enemy.uid) then
+                for _, name in ipairs({"intentIcon", "intentValue", "name", "hpText", "hpFill", "hpGhost", "hpTrack", "hit"}) do
+                    p:setVisible(p:child(slotCtrl, name), true)
+                end
+            end
             local x, y = enemySlotPosition(#enemies, i)
             p:setVisible(slotCtrl, true)
             p:setPos(slotCtrl, x, y)
-            self.motion:actor(enemy.uid, artSlotId, 240 + x, -48 + y)
+            self.motion:actor(enemy.uid, artSlotId, 240 + x, -48 + y, enemy.id == "collector")
             self.motion.actors[i] = self.motion.actors[enemy.uid]
             p:setText(p:child(slotCtrl, "name"), enemy.name)
             projectHealth(p, p:child(slotCtrl, "hpFill"), p:child(slotCtrl, "hpGhost"),
@@ -563,7 +568,7 @@ function ViewBattle:_projectEnemies(page, vm)
             self:_reconcilePowerChips(enemyLayer, "enemy_" .. tostring(enemy.uid), {})
             local slot = rm:get(slotId)
             if slot and enemy.hp == 0 and vm.qualityTier ~= "C" then
-                self.motion:pose(enemy.uid, "death", 0.42, 0)
+                self.motion:pose(enemy.uid, "death", 2.05, 0.15)
                 if self.motion.poses[enemy.uid] then
                     keep[slotId], keep[artSlotId] = true, true
                     for _, name in ipairs({"intentIcon", "intentValue", "name", "hpText", "hpFill",
@@ -651,7 +656,7 @@ function ViewBattle:spawnVfxCues(cues, audio)
     local heard = {}
     for _, cue in ipairs(cues) do
         -- One synchronized sweep can hit several actors at once. Share its sound at contact.
-        local key = tostring(cue.sourceId) .. ":" .. cue.kind .. ":" .. tostring(cue.sound)
+        local key = tostring(cue.sourceId) .. ":" .. cue.kind .. ":" .. tostring(cue.sound) .. ":" .. tostring(cue.beat)
         self.motion:add(cue, layer, not heard[key] and audio or nil)
         heard[key] = true
     end

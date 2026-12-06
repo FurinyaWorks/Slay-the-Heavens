@@ -4,10 +4,10 @@ local Motion = {}
 Motion.__index = Motion
 
 local templates = {
-    slash = "VfxImpact", heavy = "VfxHeavy", bite = "VfxBite", sweep = "VfxAoe",
+    crescent = "VfxCrescent", slash = "VfxImpact", heavy = "VfxHeavy", bite = "VfxBite", sweep = "VfxAoe",
     guard = "VfxGuard", shard = "VfxShard", impact = "VfxImpact", aoe = "VfxAoe", number = "VfxNumber",
 }
-local contact = { slash = 0.11, heavy = 0.18, sweep = 0.12, bite = 0.30, guard = 0.06 }
+local contact = { crescent = 0.22, slash = 0.11, heavy = 0.18, sweep = 0.12, bite = 0.30, guard = 0.06 }
 local sin, pi, min, max = math.sin, math.pi, math.min, math.max
 local function clamp(t) return max(0, min(1, t)) end
 
@@ -44,8 +44,8 @@ function Motion:rainStep(dt)
     end
 end
 
-function Motion:actor(uid, art, x, y)
-    self.actors[uid] = { art = art, x = x, y = y }
+function Motion:actor(uid, art, x, y, boss)
+    self.actors[uid] = { art = art, x = x, y = y, boss = boss }
 end
 
 function Motion:pose(uid, kind, duration, contactTime)
@@ -62,7 +62,7 @@ function Motion:add(cue, layer, audio)
     if not actor and not cue.sound then actor = self.actors[cue.targetId == "enemy_2" and 2 or 1] end
     if not actor then return end
     local hit = {
-        cue = cue, layer = layer, actor = actor, audio = audio, elapsed = 0,
+        cue = cue, layer = layer, actor = actor, audio = audio, elapsed = -(cue.delay or 0),
         at = contact[cue.kind] or 0, duration = cue.duration or 0.48,
     }
     -- Each cue can own one burst, one readout, and a broken guard. Retiring slots count against the cap.
@@ -78,16 +78,13 @@ function Motion:add(cue, layer, audio)
         hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 16, actor.y + 42)
         if hit.number then self.p:setVisible(hit.number, false) end
     end
-    if cue.sourceId and cue.sourceId ~= cue.targetId then
-        self:pose(cue.sourceId, cue.kind == "heavy" and "heavy" or "attack", hit.duration, hit.at)
-    end
     self:sampleHit(hit, 0)
 end
 
 function Motion:mount(hit, suffix, template, x, y)
     if self.rm:owned("vfx") >= 24 then return end
     local cue = hit.cue
-    local ctrl = self.rm:spawnVfx(cue.id .. suffix, template, hit.layer, hit.duration, cue)
+    local ctrl = self.rm:spawnVfx(cue.id .. suffix, template, hit.layer, hit.duration + (cue.delay or 0), cue)
     if ctrl then
         self.p:setPos(ctrl, x, y)
         self.p:setVisible(ctrl, true)
@@ -99,13 +96,23 @@ function Motion:sampleHit(hit, dt)
     local cue, p, actor = hit.cue, self.p, hit.actor
     hit.elapsed = min(hit.duration, hit.elapsed + dt)
     local t = hit.elapsed
-    if (t >= hit.at or cue.kind == "bite") and not hit.started then
+    if t < 0 then return end
+    if not hit.poseStarted and cue.sourceId and cue.sourceId ~= cue.targetId then
+        hit.poseStarted = true
+        self:pose(cue.sourceId, cue.kind == "heavy" and "heavy" or "attack", hit.duration, hit.at)
+    end
+    if (t >= hit.at or cue.kind == "bite" or cue.kind == "crescent") and not hit.started then
         hit.started = true
         hit.effect = self:mount(hit, "", templates[cue.kind] or "VfxImpact", actor.x, actor.y)
         if cue.kind == "number" and hit.effect then p:setText(hit.effect, tostring(cue.amount)) end
     end
     if t >= hit.at and not hit.struck then
         hit.struck = true
+        if cue.kind == "crescent" and hit.effect then
+            p:setVisible(p:child(hit.effect, "arc"), false)
+            p:setVisible(p:child(hit.effect, "edge"), false)
+            p:setVisible(p:child(hit.effect, "contact"), true)
+        end
         if cue.sound then
             if cue.kind ~= "guard" then self:pose(cue.targetId, "hurt", 0.25, 0) end
             if hit.number then
@@ -136,11 +143,16 @@ function Motion:sampleHit(hit, dt)
     end
     if not hit.effect then return end
     if cue.kind == "bite" then
-        local gap = t < hit.at and (17 + 25 * sin(pi * t / hit.at) - 14 * t / hit.at) or (3 + 16 * tail)
+        local gap = t < hit.at and (36 + 12 * sin(pi * t / hit.at) - 30 * (t / hit.at)^3) or (6 + 12 * tail)
         p:setPos(p:child(hit.effect, "upper"), 0, gap)
         p:setPos(p:child(hit.effect, "lower"), 0, -gap)
         local scale = 1 - 0.40 * tail * tail
         p:setScale(hit.effect, scale, scale)
+    elseif cue.kind == "crescent" then
+        local source = self.actors[cue.sourceId] or actor
+        local progress = clamp(t / hit.at)
+        p:setPos(hit.effect, source.x + (actor.x - source.x) * progress, actor.y + 10 * sin(pi * progress))
+        if tail > 0 then p:setScale(hit.effect, 1 - tail, 1 - 0.6 * tail) end
     elseif cue.kind == "heavy" then
         p:setScale(hit.effect, 0.86 + 0.45 * tail, 0.62 + 0.58 * sin(pi * tail))
     elseif cue.kind == "slash" or cue.kind == "sweep" then
@@ -150,6 +162,45 @@ function Motion:sampleHit(hit, dt)
         local pulse = 0.84 + 0.24 * sin(pi * tail)
         p:setScale(hit.effect, pulse, pulse)
     end
+end
+
+-- Resolve draw-order references once at the dissolve boundary, then touch each facet once.
+-- No actor art is cloned, decoded or traversed again on subsequent animation ticks.
+local function dissolveFacets(root, count)
+    local buckets = {{}, {}, {}, {}, {}, {}, {}}
+    local n = 0
+    local function append(children)
+        for _, child in ipairs(children) do
+            n = n + 1
+            local bucket = buckets[1 + n % #buckets]
+            bucket[#bucket + 1] = child
+        end
+    end
+    local children = root:GetChildren()
+    if count > 60 then
+        for _, batch in ipairs(children) do append(batch:GetChildren()) end
+    else
+        append(children)
+    end
+    local facets = {}
+    for _, bucket in ipairs(buckets) do
+        for _, child in ipairs(bucket) do facets[#facets + 1] = child end
+    end
+    return facets
+end
+
+function Motion:revive(uid)
+    local pose = self.poses[uid]
+    if not pose or pose.kind ~= "death" then return false end
+    for i = 1, pose.hidden or 0 do self.p:setVisible(pose.facets[i], true) end
+    self.poses[uid] = nil
+    local root = self.rm:get(pose.actor.art)
+    if root then
+        self.p:setPos(root, 0, 0)
+        self.p:setScale(root, 1, 1)
+        self.p:setRotZ(root, 0)
+    end
+    return true
 end
 
 function Motion:tick(dt)
@@ -176,7 +227,23 @@ function Motion:tick(dt)
             local kick = sin(pi * t) * (1 - t)
             x, angle = -side * 23 * kick, side * 11 * kick
         elseif pose.kind == "death" then
-            x, y, angle, sy = -side * 12*t, -28*t*t, side * 36*t*t, 1 - 0.64*t*t
+            local fall = clamp((pose.time - pose.contact) / (actor.boss and 0.60 or 0.23))
+            local eased = 1 - (1 - fall)^2
+            if actor.boss then
+                x, y, angle = 108 * eased, -16 * fall, -18 * eased
+            else
+                x, y, angle = 45 * eased, -33 * fall * fall, -83 * eased
+            end
+            local dissolve = clamp((pose.time - 1.66) / 0.39)
+            if dissolve > 0 and root then
+                if not pose.facets then
+                    pose.facets = dissolveFacets(root, self.rm:getSlot(actor.art).primitiveCount)
+                    pose.hidden = 0
+                end
+                local hidden = math.floor(#pose.facets * dissolve)
+                for i = pose.hidden + 1, hidden do p:setVisible(pose.facets[i], false) end
+                pose.hidden = hidden
+            end
         elseif pose.kind == "breath" then
             y, sy = 1.8 * sin(pi * t)^2, 1 + 0.016 * sin(pi * t)^2
         else

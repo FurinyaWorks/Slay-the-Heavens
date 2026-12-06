@@ -110,6 +110,10 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
             style, sound, amount = "slash", "hit", ev.amount
             if ev.source == actingEnemy and (enemyIntent == "chomp" or enemyIntent == "jaw_worm_1") then
                 style, sound = "bite", "hurt"
+            elseif ev.source == battle.player.id and (card == "reaper" or card == "bite") then
+                style = "bite"
+            elseif ev.source == battle.player.id and (card == "twin_strike" or card == "sword_boomerang" or card == "shiv") then
+                style = "crescent"
             elseif ev.source == battle.player.id and (card == "bash" or card == "heavy_blade") then
                 style, sound = "heavy", "hit_heavy"
             elseif ev.source == battle.player.id and (card == "cleave" or card == "whirlwind") then
@@ -127,11 +131,13 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
             local target = ev.target or battle.player.id
             local key = tostring(ev.source) .. ":" .. target .. ":" .. style
             local cue = grouped[key]
-            if cue then
+            if cue and (style ~= "crescent" or cue.beat >= 4) then
                 cue.amount = cue.amount + amount
             else
+                local beat = cue and cue.beat + 1 or 1
                 cue = session:pushVfxCue(style, target, amount, style == "bite" and 0.68 or 0.48)
                 cue.sourceId, cue.sound = ev.source, sound
+                cue.beat, cue.delay = beat, (beat - 1) * 0.23
                 grouped[key] = cue
                 emitted = emitted + 1
             end
