@@ -993,6 +993,8 @@ function buildVfxTemplates(impactAnimationId, theme) {
         fill: { shape: 'horizontal', from: 'right', amount: 0.43 }, raycastTarget: false }),
       rect('contact', 0, 0, 8, 107, '#FFFCEB', { rotation: -39, visible: false, raycastTarget: false }),
     ], { raycastTarget: false }),
+    box('VfxCardMaterial', 0, 0, 120, 120, [1, 2, 3].map(i =>
+      img('ink' + i, 0, 0, 1, 1, 100001, '#FFFFFF', { raycastTarget: false })), { raycastTarget: false }),
     box('VfxHeavy', 0, 0, 140, 96, [
       img('shock', 0, -31, 126, 28, 100006, '#E5BB73', { raycastTarget: false }),
       ...[-1, 0, 1].flatMap((n, i) => [

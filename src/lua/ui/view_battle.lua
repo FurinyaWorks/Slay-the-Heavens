@@ -8,6 +8,7 @@
 
 local Session = require("app.session")
 local Motion = require("ui.battle_motion")
+local Material = require("ui.attack_material")
 
 local HandInput = require("ui.hand_input")
 local THEME = require("content.data_rules").theme
@@ -919,6 +920,7 @@ function ViewBattle:spawnVfxCues(cues, audio)
     local layer = self.projector:child(page, "vfxLayer") or page
     local readouts = self.projector:child(page, "readoutLayer")
     local heard = {}
+    Material.link(cues, self.motion.actors)
     for _, cue in ipairs(cues) do
         -- One synchronized sweep can hit several actors at once. Share its sound at contact.
         local key = tostring(cue.sourceId) .. ":" .. cue.kind .. ":" .. tostring(cue.sound) .. ":" .. tostring(cue.beat)

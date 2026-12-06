@@ -24,6 +24,7 @@ local families = {
 -- @FEATURE_END:ineffaCharacter
 }
 local triggers = {
+    fire_potion = "burst", explosive_potion = "wide",
     thorns = "pierce", flame_barrier = "burst", combust = "wide", poison = "dark",
     fire_breathing = "wide", sadistic_nature = "dark", juggernaut = "blunt",
     letter_opener = "pierce", mercury_hourglass = "burst", stone_calendar = "geo", charons_ashes = "burst",

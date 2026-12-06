@@ -135,7 +135,7 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
                 cue = session:pushVfxCue(style, target, amount, style == "bite" and 0.68 or style == "crescent" and 0.52 or 0.48)
                 cue.sourceId, cue.sound = ev.source, sound
                 cue.cardUid, cue.cardId, cue.trigger = ev.cardUid, ev.cardId, ev.reason
-                cue.orbMode, cue.hitAll = ev.orbMode, ev.hitAll
+                cue.orbMode, cue.hitAll, cue.orbGroup = ev.orbMode, ev.hitAll, ev.orbGroup
                 cue.beat, cue.delay = beat, (beat - 1) * (style == "crescent" and 0.40 or 0.20)
                 grouped[key] = cue
                 emitted = emitted + 1

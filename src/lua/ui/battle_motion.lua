@@ -1,5 +1,6 @@
 -- Short-lived battle presentation. Each actor has one pose writer; all controls belong to ResourceMgr.
 local Rules = require("content.data_rules")
+local Material = require("ui.attack_material")
 local Motion = {}
 Motion.__index = Motion
 
@@ -63,7 +64,7 @@ function Motion:add(cue, layer, audio, readouts)
     if not actor then return end
     local hit = {
         cue = cue, layer = layer, actor = actor, audio = audio, elapsed = -(cue.delay or 0),
-        at = contact[cue.kind] or 0, duration = cue.duration or 0.48,
+        at = contact[cue.kind] or Material.contact[cue.kind] or 0, duration = cue.duration or 0.48,
     }
     -- Combat has already resolved the card. Hold the fallen actor upright until
     -- the last visible strike reaches it, including a delayed second beat.
@@ -112,13 +113,13 @@ function Motion:sampleHit(hit, dt)
     hit.elapsed = min(hit.duration, hit.elapsed + dt)
     local t = hit.elapsed
     if t < 0 then return end
-    if not hit.poseStarted and cue.sourceId and cue.sourceId ~= cue.targetId then
+    if not hit.poseStarted and cue.sourceId and cue.sourceId ~= cue.targetId and not cue.orbMode and not cue.trigger then
         hit.poseStarted = true
         self:pose(cue.sourceId, cue.kind == "heavy" and "heavy" or "attack", hit.duration, hit.at)
     end
-    if (t >= hit.at or cue.kind == "bite" or cue.kind == "crescent") and not hit.started then
+    if (t >= hit.at or cue.kind == "bite" or cue.kind == "crescent" or Material.contact[cue.kind]) and not hit.started then
         hit.started = true
-        hit.effect = self:mount(hit, "", templates[cue.kind] or "VfxImpact", actor.x, actor.y)
+        hit.effect = self:mount(hit, "", templates[cue.kind] or (Material.contact[cue.kind] and "VfxCardMaterial") or "VfxImpact", actor.x, actor.y)
         if cue.kind == "number" and hit.effect then p:setText(hit.effect, tostring(cue.amount)) end
     end
     if t >= hit.at and not hit.struck then
@@ -157,7 +158,9 @@ function Motion:sampleHit(hit, dt)
         end
     end
     if not hit.effect then return end
-    if cue.kind == "bite" then
+    if Material.contact[cue.kind] then
+        Material.sample(hit, p, self.actors, t, tail)
+    elseif cue.kind == "bite" then
         local gap = t < hit.at and (36 + 12 * sin(pi * t / hit.at) - 30 * (t / hit.at)^3) or (6 + 12 * tail)
         p:setPos(p:child(hit.effect, "upper"), 0, gap)
         p:setPos(p:child(hit.effect, "lower"), 0, -gap)
