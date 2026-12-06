@@ -326,6 +326,7 @@ test('7-element card frame SSOT compiles into theme.cardFrame and the shared pai
       assert(curse.body == "#1E1421" and curse.banner == "#5A5064")
       local fallback = paint({ class = "mystery", rarity = "mythic" }, "geo_traveler")
       assert(fallback.body == "#524734" and fallback.banner == "#5D6773", "unknown class/rarity falls back safely")
+      assert(paint({ class = "mystery", rarity = "mythic" }, nil).body == "#3F3020", "no character: default element body, no override")
       if ${expectIneffa ? 'true' : 'false'} then
         local ineffa = paint({ class = "defect", rarity = "uncommon", type = "skill" }, "ineffa")
         assert(ineffa.outer == "#121D28" and ineffa.body == "#24394D" and ineffa.bevel == "#9A845C" and ineffa.shade == "#182634",
