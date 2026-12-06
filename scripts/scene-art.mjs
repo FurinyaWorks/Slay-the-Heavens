@@ -350,70 +350,77 @@ function jadeAqueductGallery() {
 }
 
 function beyondCelestialRuins() {
-  const steps = [[234, 386, 78], [278, 354, 72], [326, 322, 68], [374, 290, 62], [420, 260, 56]];
+  // The astrolabe hangs above a fractured causeway, seen through the nearer
+  // arch. The fight stays on the broad unlit stone apron below the horizon.
+  const stamp = (name, box, image, colour, opacity = 1, rotation = 0) =>
+    ({ name, type: 'stamp', box, image, colour, opacity, rotation });
+  const stars = [[75,96],[134,143],[195,87],[226,167],[264,121],[352,78],[411,140],
+    [450,102],[485,166],[536,93],[588,62],[730,97],[824,60],[878,130],[938,91],
+    [991,150],[1091,77],[1134,132],[1258,104]];
+  const orbit = (name, rx, ry, tilt, start, end, colour, width) => {
+    const phi = tilt * Math.PI / 180;
+    const points = Array.from({length: 12}, (_, i) => {
+      const angle = (start + (end - start) * i / 11) * Math.PI / 180;
+      const x = rx * Math.cos(angle), y = ry * Math.sin(angle);
+      return [663 + x * Math.cos(phi) - y * Math.sin(phi), 172 + x * Math.sin(phi) + y * Math.cos(phi)];
+    });
+    return line(name, points, colour, width);
+  };
+  const island = (name, x, y, w, h, top, rock, shade) => [
+    poly(name + 'Cap', [[x,y],[x+w*.62,y-13],[x+w,y+2],[x+w*.36,y+13]], top),
+    poly(name + 'Wall', [[x,y],[x+w*.36,y+13],[x+w*.38,y+h],[x+w*.12,y+h*.46]], rock),
+    poly(name + 'Undercut', [[x+w*.36,y+13],[x+w,y+2],[x+w*.74,y+h*.58],[x+w*.38,y+h]], shade),
+  ];
   return [
-    ['Depth', [
-      rect('BeyondAbyssSky', left, 0, paintWidth, sceneHeight, '#1E1C2E'),
-      rect('BeyondHorizonBand', left, 92, paintWidth, 354, '#2A2640'),
-      light('CelestialDomeGlow', [386, 54, 520, 396], '#736D9E', 0.24),
-      poly('RingArcUpperWest', [[432, 146], [516, 102], [534, 118], [452, 160]], '#3A3554'),
-      line('RingArcUpperWestEdge', [[434, 147], [516, 103]], '#8D84B0', 2, 0.28),
-      poly('RingArcUpperEast', [[744, 98], [842, 134], [826, 150], [732, 115]], '#383352'),
-      line('RingArcUpperEastEdge', [[744, 99], [840, 135]], '#8D84B0', 2, 0.26),
-      poly('RingArcLowerWest', [[346, 224], [386, 174], [404, 188], [366, 238]], '#342F4D'),
-      poly('RingArcLowerEast', [[878, 172], [924, 218], [906, 234], [862, 186]], '#332E4B'),
-      poly('FarWestFloatingCliff', [[146, 228], [244, 194], [344, 218], [312, 286], [176, 304]], '#2E2A45'),
-      poly('FarCenterAbyssSpire', [[506, 404], [546, 198], [588, 176], [622, 226], [610, 412]], '#322D4B'),
-      poly('FarEastFloatingCliff', [[776, 224], [886, 196], [998, 226], [964, 316], [802, 326]], '#2F2B46'),
-      poly('FarEastCliffShade', [[802, 326], [964, 316], [938, 356], [826, 360]], '#242038'),
-      poly('FarAbyssHorizonRidge', [[248, 438], [342, 376], [472, 394], [648, 362], [818, 392], [1068, 438]], '#342F4C'),
-      poly('TiltedMonolithWest', [[374, 352], [408, 146], [446, 154], [416, 360]], '#3B3556'),
-      line('TiltedMonolithWestEdge', [[410, 150], [380, 346]], '#847BA8', 2, 0.3),
-      poly('TiltedMonolithEast', [[716, 148], [752, 138], [786, 344], [748, 352]], '#393353'),
-      line('TiltedMonolithEastEdge', [[749, 142], [780, 340]], '#847BA8', 2, 0.28),
-      poly('FloatingShardWest', [[296, 144], [326, 128], [342, 158], [312, 174]], '#3F395C'),
-      poly('FloatingShardEast', [[844, 108], [872, 92], [890, 118], [860, 136]], '#3D3759'),
+    ['Firmament', [
+      rect('Night',left,0,paintWidth,720,'#171B37'),
+      light('MilkyWay',[119,-104,1125,564],'#8984B0',.54),
+      light('GlacialHorizon',[left,182,paintWidth,331],'#75B1C8',.62),
+      light('SunDust',[496,51,339,246],'#E1B68A',.52),
+      ...stars.map(([x,y],i)=>stamp('Star'+i,[x,y,i%4===0?7:3,i%4===0?7:3],100005,'#D8DDDE',.72)),
+      orbit('MeridianBack',106,31,-38,168,348,'#B0A181',1.7),
+      stamp('EclipseHalo',[623,132,80,80],106056,'#F0C79A',.72),
+      stamp('Moon',[634,143,58,58],106025,'#FFE0AC',.95),
+      stamp('Umbra',[639,140,54,54],106025,'#47435F'),
+      orbit('Ecliptic',116,34,17,8,154,'#E2C294',2.6),
+      orbit('BrokenMeridian',106,31,-38,9,128,'#E4C6A0',2),
+      stamp('WanderingStar',[731,188,11,11],100004,'#F7DBA2'),
     ]],
-    ['Ruins', [
-      poly('WestAbyssFlank', [[left, 0], [92, 0], [64, 198], [86, 440], [left, 440]], '#2F2940'),
-      poly('WestBrokenPillar', [[78, 438], [84, 88], [136, 68], [188, 106], [184, 438]], '#423B54'),
-      poly('WestPillarLitFace', [[144, 436], [148, 86], [186, 108], [182, 436]], '#554C6B'),
-      line('WestPillarInlay', [[156, 124], [154, 404]], '#9B8FB8', 2, 0.42),
-      line('WestPillarGoldTrim', [[132, 168], [130, 376]], '#BBA47A', 2, 0.36),
-      rect('WestPillarPlinth', 62, 418, 144, 21, '#39324A'),
-      poly('WestFracturedArch', [[172, 134], [342, 106], [428, 124], [398, 164], [176, 178]], '#4B4362'),
-      poly('WestArchUnderside', [[176, 178], [398, 164], [386, 180], [178, 192]], '#302A42'),
-      line('WestArchInlay', [[186, 150], [336, 126], [402, 140]], '#BBA47A', 2, 0.38),
-      poly('EastAbyssFlank', [[1204, 0], [right, 0], [right, 440], [1192, 440], [1224, 216]], '#2E283E'),
-      poly('EastOuterPillar', [[1114, 438], [1118, 62], [1174, 38], [1222, 76], [1218, 438]], '#423B54'),
-      poly('EastOuterLitFace', [[1116, 436], [1120, 66], [1156, 52], [1152, 436]], '#554C6B'),
-      line('EastOuterInlay', [[1144, 96], [1142, 404]], '#9B8FB8', 2, 0.4),
-      poly('EastInnerStump', [[998, 438], [1004, 266], [1046, 248], [1078, 274], [1074, 438]], '#48405D'),
-      poly('EastInnerStumpCap', [[1004, 266], [1046, 248], [1078, 274], [1040, 286]], '#5C5374'),
-      poly('EastHangingArchShard', [[902, 126], [1074, 108], [1096, 146], [924, 160]], '#4D4564'),
-      line('EastArchGoldLine', [[924, 140], [1068, 126]], '#BBA47A', 2, 0.36),
-      rect('EastPillarPlinth', 984, 418, 250, 21, '#383249'),
-      ...steps.flatMap(([x, y, w], index) => [
-        rect('FloatingStep' + index, x, y, w, 12, '#4E4665'),
-        rect('FloatingStepShade' + index, x + 4, y + 12, w - 8, 6, '#2D283E'),
-        ...(index < 3 ? [line('FloatingStepTrim' + index, [[x + 4, y + 2], [x + w - 4, y + 2]], '#9B8FB8', 2, 0.34)] : []),
+    ['Islands', [
+      ...island('FarIsle',158,245,128,59,'#788299','#666E89','#555F7F'),
+      ...island('EastShelf',884,240,195,78,'#7F8BA1','#626E8D','#535E7A'),
+      ...island('SunkenSeat',457,314,294,103,'#838BA3','#586783','#485572'),
+      ...[482,528,567,675].flatMap((x,i)=>[
+        rect('DistantColonnade'+i,x,271-i%2*7,6,37+i%2*7,'#798499'),
+        rect('DistantCapital'+i,x-2,270-i%2*7,10,3,'#A0A4AE'),
       ]),
-      rect('CenterAltarDais', 516, 415, 248, 24, '#3E3751'),
-      rect('CenterAltarStep', 556, 401, 168, 15, '#4D4563'),
-      poly('LeftRuneStele', [[478, 418], [486, 294], [510, 274], [534, 298], [528, 418]], '#453E59'),
-      poly('RightRuneStele', [[746, 418], [752, 280], [778, 260], [804, 286], [798, 418]], '#433C56'),
-      line('LeftSteleRune', [[498, 322], [510, 306], [520, 324], [508, 352]], '#9B8FB8', 2, 0.44),
-      line('RightSteleRune', [[764, 312], [776, 294], [788, 314], [776, 342]], '#BBA47A', 2, 0.42),
-      light('AltarCelestialGlow', [544, 274, 192, 168], '#9B8FB8', 0.22),
-      poly('AltarKeystone', [[620, 384], [614, 312], [640, 282], [666, 312], [660, 384]], '#554C6B'),
-      poly('AltarKeystoneFace', [[638, 380], [634, 314], [648, 298], [656, 378]], '#685E80'),
-      line('AltarSigilOuter', [[626, 336], [640, 316], [654, 336], [640, 358], [626, 336]], '#BBA47A', 2, 0.56),
-      line('AltarSigilCore', [[634, 336], [640, 326], [646, 336]], '#9B8FB8', 2, 0.54),
-      rect('AltarRim', 574, 396, 132, 6, '#6B6282'),
-      rect('AltarGoldBand', 588, 407, 104, 3, '#BBA47A', 0.48),
-      fade('AbyssCanopy', [left, 0, paintWidth, 148], '#171526', 'top'),
+      line('FallenLintel',[[481,268],[536,261]],'#98A0B1',5),
+      ...island('HangingStair',22,349,229,96,'#737E91','#4A536E','#343F59'),
+      ...island('EastLanding',929,324,386,124,'#768190','#46506A','#343B53'),
+      light('AbyssBreath',[158,312,941,210],'#B8CFD8',.37),
     ]],
-    ['Paving', floor(437, ['#474157', '#524B63', '#2B2738', '#6B6380', '#5C5470', '#3E394D'])],
+    ['Observatory', [
+      poly('WestPylon',[[left,0],[112,0],[151,47],[128,229],[98,424],[left,433]],'#282B43'),
+      poly('WestPylonFacet',[[111,0],[151,47],[128,229],[99,414]],'#545369'),
+      poly('WestBrokenBeam',[[76,0],[368,0],[299,47],[160,79],[124,112]],'#3F4058'),
+      line('WestGilt',[[117,91],[162,64],[305,33]],'#97886F',3,.81),
+      poly('EastBrokenBeam',[[1002,0],[right,0],[right,97],[1202,103],[1153,70],[1081,54]],'#34364D'),
+      poly('EastPier',[[1191,47],[1244,54],[1263,425],[1180,425]],'#3B3D52'),
+      poly('EastPierFace',[[1191,47],[1204,62],[1202,420],[1180,425]],'#676477'),
+      line('EastGilt',[[1077,43],[1175,65],[1207,98]],'#968872',3,.76),
+      rect('DistantParapet',left,419,paintWidth,12,'#484758'),
+      line('Coping',[[left,418],[right,418]],'#9D9BA3',2,.74),
+    ]],
+    ['Apron', [
+      rect('StoneApron',left,431,paintWidth,294,'#4D5064'),
+      light('StoneReflectedLight',[182,407,934,146],'#B4BAC4',.33),
+      ...[-660,-218,211,578,1032,1500,1900].map((x,i)=>
+        line('RecedingJoint'+i,[[633+(x-633)*.19,431],[x,720]],'#30344C',2.5,.64)),
+      ...[445,465,502,568,675].map((y,i)=>line('SlabCourse'+i,[[left,y+2],[495,y],[right,y+2]],'#393C54',2+i*.45,.66)),
+      line('GiltThreshold',[[left,507],[495,505],[right,507]],'#C1AD8D',2,.47),
+      line('NearFracture',[[970,577],[1003,560],[986,556],[1025,537]],'#242B40',3,.72),
+      fade('ForegroundShadow',[left,562,paintWidth,176],'#22253B','bottom'),
+    ]],
   ];
 }
 
@@ -466,23 +473,9 @@ function collectorCourtyard(theme) {
   return paintRows(compactFaces(shapes.flatMap(shape => nativeShape(shape, theme, {earSelection:'balanced'}))));
 }
 
-function collectorThrone(theme) {
-  const shapes = [
-    poly('CollectorThroneFooting', [[913, 483], [944, 460], [1068, 459], [1119, 485]], '#303A37'),
-    poly('CollectorThronePillar', [[945, 287], [1053, 287], [1063, 470], [940, 473]], '#495044'),
-    poly('CollectorThroneWestRoot', [[955, 330], [951, 460], [916, 483]], '#5C624F'),
-    poly('CollectorThroneEastRoot', [[1044, 316], [1065, 471], [1113, 484]], '#3A4240'),
-    poly('CollectorThroneSeat', [[928, 283], [947, 270], [1051, 270], [1071, 283]], '#79725B'),
-    rect('CollectorThroneSeatLip', 928, 283, 143, 11, '#505847'),
-    line('CollectorThroneInlay', [[939, 287], [1061, 287]], '#9F8559', 2, 0.85),
-  ];
-  return shapes.flatMap(shape => nativeShape(shape, theme, { earSelection: 'balanced' }));
-}
-
 const group = (name, children) => ({ name, kind: 'container', position: [0, 0], size: [paintWidth, sceneHeight], children });
 const childrenOf = node => node.controls ?? node.children ?? [];
 const imagesOf = node => (node.kind === 'image' ? [node] : childrenOf(node).flatMap(imagesOf));
-const isBasicShape = image => image.image >= 100001 && image.image <= 100006;
 const rounded = value => Math.round(value * 1000) / 1000;
 
 function candidateBattleScene(act, theme) {
@@ -589,25 +582,10 @@ function paintRows(slots) {
   });
 }
 
-function collectorPaintSlots(gallery, theme) {
-  const throne = collectorThrone(theme);
-  let next = 0;
-  const slots = gallery.map(image => {
-    if (next === throne.length || !image || !/^(WestBreak|EastBreak|WestNearDebris|EastNearDebris)/.test(image.name)) return image;
-    const piece = throne[next++];
-    if (isBasicShape(piece) !== isBasicShape(image)) throw Error('Collector throne renderer family differs');
-    return piece;
-  });
-  if (next !== throne.length) throw Error('Collector throne exceeds the gallery decoration slots');
-  return slots;
-}
-
 // Each page owns its active scene; the retired shared pool would allocate blank
 // slots and couple changes in one chapter to the geometry of another.
 export function chapterBattleScenes(theme) {
-  const first = imagesOf(candidateBattleScene(1, theme));
-  const gallery = imagesOf(candidateBattleScene(2, theme));
-  const rows = [first, gallery, collectorPaintSlots(gallery, theme)].map(compactFaces).map(paintRows);
+  const rows = [1, 2, 3].map(act => paintRows(compactFaces(imagesOf(candidateBattleScene(act, theme)))));
   const slotCount = Math.max(...rows.map(act => act.length));
   if (slotCount + Math.ceil(slotCount / batchSize) + 1 > backgroundCapacity) {
     throw Error('Chapter scene exceeds existing background control budget');
