@@ -307,7 +307,7 @@ test('7-element card frame SSOT compiles into theme.cardFrame and the shared pai
       local hydro = paint({ class = "ironclad", element = "hydro", rarity = "uncommon", type = "skill" }, "geo_traveler")
       assert(hydro.body == "#172B4D" and hydro.frame == "#4CC9F0" and hydro.frameShadow == "#1B75A6")
       local cryo = paint({ class = "ironclad", element = "cryo", rarity = "common", type = "power" }, "geo_traveler")
-      assert(cryo.body == "#334550" and cryo.banner == "#C8CFD8" and cryo.frameShadow ~= "#7A8491", "power rim keeps backdrop glow ring")
+      assert(cryo.body == "#334550" and cryo.banner == "#C8CFD8" and cryo.frameShadow == "#6E4E1B", "power rim keeps backdrop glow ring")
       local colorless = paint({ class = "colorless", element = "pyro", rarity = "special", type = "skill" }, "geo_traveler")
       assert(colorless.body == "#47433B" and colorless.banner == "#9AA2AD", "colorless body + special->basic trim")
       assert(paint({ class = "status", rarity = "common" }, "geo_traveler").body == "#282D33")
