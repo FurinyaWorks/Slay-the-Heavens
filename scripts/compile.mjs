@@ -803,10 +803,47 @@ function compactCardIconPack(relPath) {
   };
 }
 
-function compileArt({ ineffaCharacter, rawTheme }) {
+// The selection background sits below these fixed panels. Resolve their actual opaque
+// backplates from the emitted template; translucent scrims and interactive paint are excluded.
+function exposedSelectionRows(sourceRows, page) {
+  const paths = [
+    'detailPanel/border', 'rosterBar/slotLumine/border', 'rosterBar/slotIneffa/border',
+    'ascensionBar/bg', 'seedBar/bg', 'btnBack/border', 'btnConfirm/border',
+  ];
+  const covers = [];
+  for (const path of paths) {
+    let node = page;
+    let x = 0, y = 0;
+    for (const name of path.split('/')) {
+      node = node.children?.find(child => child.name === name);
+      if (!node || node.visible === false || node.rotation || node.scale || node.pivot || node.anchorMin) break;
+      x += node.position[0];
+      y += node.position[1];
+      if (node.kind === 'image' && node.image === 100001 && (node.opacity ?? 1) === 1 && !node.fill) {
+        covers.push([x, y, ...node.size]);
+      }
+    }
+  }
+  return sourceRows.filter(([shape, x, y, width, height, angle, , , , , sy = 1, , rx = 0, ry = 0, sx = 1]) => {
+    if (rx && ry) return true;
+    width *= Math.abs(sx);
+    height *= Math.abs(sy) * (shape === 4 ? 2 : 1);
+    const cos = Math.abs(Math.cos(angle * Math.PI / 180));
+    const sin = Math.abs(Math.sin(angle * Math.PI / 180));
+    const halfWidth = (width * cos + height * sin) / 2;
+    const halfHeight = (height * cos + width * sin) / 2;
+    // Guard the rasterized edge and the rounded native transform by a full canvas unit.
+    return !covers.some(([cx, cy, w, h]) =>
+      Math.abs(x - cx) + halfWidth + 1 < w / 2 && Math.abs(y - cy) + halfHeight + 1 < h / 2);
+  });
+}
+
+function compileArt({ ineffaCharacter, rawTheme, uiSpec }) {
   // 1. Lumine (Traveler-Geo) real art JSONs
   const lumineBattleRaw = readJson('art/characters/traveler-geo/portraits/battle133/lumine-native-v1.json');
   const lumineSelectExpanded = lumineSelectionBackground(ROOT);
+  const selectionRows = exposedSelectionRows(lumineSelectExpanded.rows.map(compactStandardRow),
+    uiSpec.templates.find(page => page.name === 'PageCharSelect'));
   const selBudgetRaw = readJson('art/performance/selection-budget-v1.json');
   const lumineIdleRaw = readJson('art/characters/traveler-geo/idle-approved-v1/native-idle-210.json');
 
@@ -821,9 +858,10 @@ function compileArt({ ineffaCharacter, rawTheme }) {
     selection: {
       width: lumineSelectExpanded.width,
       height: lumineSelectExpanded.height,
-      count: lumineSelectExpanded.count,
+      sourceCount: lumineSelectExpanded.count,
+      count: selectionRows.length,
       batchSize: 60,
-      rows: lumineSelectExpanded.rows.map(compactStandardRow),
+      rows: selectionRows,
     },
     slot: {
       width: selBudgetRaw.assets.avatar96.width,
@@ -1096,7 +1134,7 @@ export function compileReborn(options = {}) {
     if (cleanedTheme.sound[entry.use] !== Number(id)) throw new Error(`Sound catalog mismatch for ${entry.use}`);
     dataRules.sound[entry.use] = Number(id);
   }
-  const dataArt = compileArt({ ineffaCharacter, rawTheme });
+  const dataArt = compileArt({ ineffaCharacter, rawTheme, uiSpec });
 
   const luaModules = [
     ['data_cards.lua', dataCards],
