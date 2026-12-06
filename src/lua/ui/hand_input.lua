@@ -167,7 +167,7 @@ function Hand:bind(ctrl, entry)
         return g and g.entry == entry and g.uid == entry.cardUid and g.touch == (event and event.touchId)
     end
     local function move(event)
-        if not matches(event) then return end
+        if not matches(event) or self.vm.controls.chooseDrawReturn then return end
         local x, y = api.pointerStage(event)
         local card = self:card(entry)
         if not x or not y or not card or not card.playable then return end
@@ -221,7 +221,11 @@ function Hand:bind(ctrl, entry)
         click = function(event)
             if entry.suppressClick or self.press or event and event.dragging then return end
             local card = self:card(entry)
-            if card and card.playable then self.view.dispatch("playCard", { handIndex = entry.handIndex }) end
+            if card and self.vm.controls.chooseDrawReturn then
+                self.view.dispatch("resolveChoice", { selection = { entry.handIndex } })
+            elseif card and card.playable then
+                self.view.dispatch("playCard", { handIndex = entry.handIndex })
+            end
         end,
     }
     entry.handlers, entry.hit = handlers, hit

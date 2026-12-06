@@ -196,6 +196,10 @@ function VmBattle.build(session, afterEvent)
         and (outcome == nil)
         and (session.settlementState == "idle")
 
+    local choice = view and view.pendingChoice
+    local returnChoice = inputOpen and choice and choice.kind == "hand_to_draw"
+        and choice.min == 1 and choice.max == 1
+
     local hero = {
         id = charId,
         name = charSpec.name,
@@ -423,7 +427,8 @@ function VmBattle.build(session, afterEvent)
         reshuffled = reshuffled,
         eventCount = #events,
         controls = {
-            canEndTurn = inputOpen,
+            canEndTurn = inputOpen and not returnChoice,
+            chooseDrawReturn = returnChoice == true,
             canOpenDeck = run ~= nil and not session.pauseOpen and not session.exitOpen,
             canPause = session.settlementState == "idle",
         },

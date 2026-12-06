@@ -254,6 +254,7 @@ function ViewBattle:_projectHud(page, vm)
         p:setText(p:child(page, "exhaustPile/count"), tostring(vm.piles.exhaustCount))
     end
 
+    p:setText(p:child(page, "endTurnBtn/label"), vm.controls.chooseDrawReturn and "选牌置顶" or "结束回合")
     p:setInteractable(p:child(page, "endTurnBtn/hit"), vm.controls.canEndTurn)
     p:setInteractable(p:child(page, "topBar/btnDeck/hit"), vm.controls.canOpenDeck)
 
@@ -428,7 +429,7 @@ function ViewBattle:_projectHand(page, vm)
         end
     end
     self.motion:setRain(page, wetEncounter and vm.controls.canEndTurn and vm.qualityTier ~= "C", vm.qualityTier)
-    self.input.vm, self.input.open = vm, vm.controls.canEndTurn
+    self.input.vm, self.input.open = vm, vm.controls.canEndTurn or vm.controls.chooseDrawReturn
 
     -- Hidden frames awaiting native destruction still count against the ten-face limit.
     self.waitingForFlight = not self.flight:trim(#hand)
@@ -840,7 +841,7 @@ function ViewBattle:render(vm, dirtyMask)
         end
     end
     self.motion:setRain(page, wetEncounter and vm.controls.canEndTurn and vm.qualityTier ~= "C", vm.qualityTier)
-    self.input.vm, self.input.open = vm, vm.controls.canEndTurn
+    self.input.vm, self.input.open = vm, vm.controls.canEndTurn or vm.controls.chooseDrawReturn
     local mask = dirtyMask or DIRTY.ALL
     if bitHas(mask, DIRTY.HUD) then
         self:_projectHud(page, vm)
