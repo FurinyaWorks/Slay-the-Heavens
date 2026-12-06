@@ -202,7 +202,10 @@ function ViewMenu:_projectCharSelectPage(vm)
     self:_syncCharSelectPortrait(page, vm)
     local p = self.projector
     p:setVisible(page, true)
-    local isIneffa = vm.charSelect.selectedId == "ineffa"
+    local isIneffa = false
+-- @FEATURE_START:ineffaCharacter
+    isIneffa = vm.charSelect.selectedId == "ineffa"
+-- @FEATURE_END:ineffaCharacter
     local portrait = p:child(page, "selectionArtHost")
     local zoom = isIneffa and 1.8 or 12
     p:setPos(portrait, isIneffa and -440 or 260, isIneffa and -375 or -445)
