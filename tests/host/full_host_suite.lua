@@ -1542,12 +1542,14 @@ do
     assert(controller:dispatch("startBattle", { enemies = { "red_louse", "jaw_worm", "sentry" } }))
     local battle, motion = state.battle, controller.viewBattle.motion
     battle.enemies[1].hp = 1
-    battle.hand[1] = battle:createCard("strike")
+    battle.hand[1] = battle:createCard("heavy_blade")
     assert(controller:dispatch("playCard", { handIndex = 1, targetIndex = 1 }))
     local uid = battle.enemies[1].id
     local pose = assert(motion.poses[uid])
     assert(pose.kind == "death" and pose.actor.departure == "flatten")
-    for _ = 1, 6 do Entry.update(0.06) end
+    for _ = 1, 6 do Entry.update(0.055) end
+    assert(pose.time < pose.contact and (not pose.root.scale or pose.root.scale[2] == 1))
+    for _ = 1, 3 do Entry.update(0.055) end
     assert(pose.root.scale[2] < 1)
     local survivors = controller.resourceMgr:get("MonsterArt_" .. battle.enemies[2].id)
     for _ = 1, 25 do Entry.update(0.06) end

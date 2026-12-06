@@ -12,6 +12,7 @@ local templates = {
     guard = "VfxGuard", shard = "VfxShard", impact = "VfxImpact", aoe = "VfxAoe", number = "VfxNumber",
 }
 local contact = { crescent = 0.30, slash = 0.11, heavy = 0.18, sweep = 0.12, bite = 0.30, guard = 0.06 }
+local DEPARTURE_HOLD_LIMIT = 1.8
 local sin, pi, min, max = math.sin, math.pi, math.min, math.max
 local function clamp(t) return max(0, min(1, t)) end
 
@@ -62,6 +63,13 @@ function Motion:pose(uid, kind, duration, contactTime)
         slot = kind == "death" and self.rm:get("MonsterSlot_" .. uid) or nil }
 end
 
+local function holdDeparture(pose, hit, dt)
+    if not pose or pose.kind ~= "death" or pose.time >= pose.contact or not hit.departureAt then return end
+    local available = max(0, DEPARTURE_HOLD_LIMIT - (pose.age or 0))
+    local remaining = min(available, max(0, hit.departureAt - hit.elapsed + dt))
+    pose.time = min(pose.time, pose.contact - remaining)
+end
+
 function Motion:add(cue, layer, audio, readouts, contactOnly, crowded, deathAudio)
     local actor = self.actors[cue.targetId] or (cue.targetId == "hero" and self.actors.player)
     -- Synthetic cues from the legacy Host API sometimes identify only an enemy index.
@@ -76,12 +84,18 @@ function Motion:add(cue, layer, audio, readouts, contactOnly, crowded, deathAudi
         local at, duration = Heavy.timing(cue.cardId)
         if at then hit.groundStrike, hit.at, hit.duration = true, at, duration end
     end
-    -- Combat has already resolved the card. Hold the fallen actor upright until
-    -- the last visible strike reaches it, including a delayed second beat.
-    local fall = self.poses[cue.targetId]
-    if fall and fall.kind == "death" and cue.sourceId and cue.kind ~= "guard" then
-        fall.time = min(fall.time, fall.contact - (hit.at - hit.elapsed))
+    -- Match a true lethal receipt to its own beat. Temporary knockdowns can
+    -- still use the damaging contact even without a definitive death receipt.
+    if cue.kind ~= "guard" and cue.amount > 0 then hit.departureAt = hit.at end
+    if cue.contactBeats then
+        for i, receipt in ipairs(cue.contactBeats) do
+            if receipt.enemyDied then
+                hit.departureAt = hit.at + (i - 1) * 0.13
+                break
+            end
+        end
     end
+    holdDeparture(self.poses[cue.targetId], hit, 0)
     -- Successive casts may overlap the same sweep. Keep its existing silhouette
     -- and register the later strike at its own position and contact time.
     if cue.sound and not contactOnly and (cue.kind == "bite" or cue.kind == "sweep" or cue.kind == "wide") then
@@ -368,10 +382,7 @@ function Motion:tick(dt)
     end
     for _, hit in ipairs(self.waiting) do
         hit.elapsed = min(0, hit.elapsed + dt)
-        local fall = self.poses[hit.cue.targetId]
-        if fall and fall.kind == "death" then
-            fall.time = min(fall.time, fall.contact - hit.at - dt)
-        end
+        holdDeparture(self.poses[hit.cue.targetId], hit, dt)
     end
     while #self.hits < 8 and #self.waiting > 0 do
         local nextHit = table.remove(self.waiting, 1)
@@ -385,6 +396,7 @@ function Motion:tick(dt)
         local actor = pose.actor
         local root = self.rm:get(actor.art) == pose.root and pose.root or nil
         pose.time = min(pose.duration, pose.time + dt)
+        if pose.kind == "death" then pose.age = (pose.age or 0) + dt end
         local t = pose.time / pose.duration
         local side = actor.art == "BattleHeroPortrait" and 1 or -1
         local x, y, angle, sx, sy = 0, 0, 0, 1, 1
