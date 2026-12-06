@@ -118,7 +118,8 @@
     },
     "runtime/background_data.lua": {
       "sha256": "c5f4429f6e664ba8f18d79f440a87167cd7ec6c1adad36fd41e2342414e72397",
-      "bytes": 1103361
+      "bytes": 1103361,
+      "generatedBy": "runtime/prepare_data.py"
     }
   }
 }

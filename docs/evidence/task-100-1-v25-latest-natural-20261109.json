@@ -293,6 +293,8 @@
   "luaFaults": 0,
   "rawReport": {
     "path": "task-100-1-v25-latest-natural-raw-20261109.json.gz",
+    "archiveUrl": "https://drive.google.com/file/d/1vxpFqo8pE9ZnGoDJxZOIBRPyLWx5dW_g/view",
+    "archiveMember": "docs/evidence/task-100-1-v25-latest-natural-raw-20261109.json.gz",
     "sha256": "62707761bfa8667e226f025cf5749b26ae0825f5cc9e86338b775d7fb948a82e",
     "bytes": 702025,
     "uncompressedSha256": "9afee4a55bab75e3935b9bdd24a02c0ef0a3661bd36bc7a205637446cf7d0807",

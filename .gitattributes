@@ -678,7 +678,7 @@ docs/evidence/event-v25-20261110/neow-blessings.png filter=lfs -diff merge=lfs -
 docs/evidence/map-v25-20261110/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 docs/evidence/menu-native-2d-20261112/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 docs/evidence/result-menu-offline/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/experiments/art-portrait/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
+docs/experiments/art-portrait/source.png filter=lfs -diff merge=lfs -text ci-immutable-media
 experiments/art-tech-lab/**/*.png filter=lfs -diff merge=lfs -text ci-immutable-media
 config/ci-media-lfs.json text eol=lf
 
@@ -724,26 +724,3 @@ tests/helpers/sts-style-prior-runtime.json.gz filter=lfs -diff merge=lfs -text c
 # Fixed v2.1.1 production evidence with original Git blob and SHA-256 retained.
 docs/evidence/mobile-run-hud/reward-picker-after.png filter=lfs -diff merge=lfs -text ci-immutable-media
 docs/evidence/mobile-run-hud/reward-picker-before.png filter=lfs -diff merge=lfs -text ci-immutable-media
-
-docs/evidence/release-layout-20261124/screens/after/iphone-combat.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-map-relic-detail.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-neow-2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-neow-4.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-reward-list.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-reward-pick.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/iphone-treasure-rewards.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/pc-combat.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/pc-neow-4.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/pc-reward-pick.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/after/pc-treasure-rewards.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-combat.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-map-relic-detail.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-neow-2.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-neow-4.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-reward-list.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-reward-pick.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/iphone-treasure-rewards.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/pc-combat.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/pc-neow-4.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/pc-reward-pick.png filter=lfs -diff merge=lfs -text ci-immutable-media
-docs/evidence/release-layout-20261124/screens/before/pc-treasure-rewards.png filter=lfs -diff merge=lfs -text ci-immutable-media
