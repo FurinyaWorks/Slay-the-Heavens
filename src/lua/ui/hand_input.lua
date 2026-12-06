@@ -38,7 +38,7 @@ end
 function Hand:syncFocusRim()
     local entry = self.focused
     local card = entry and self:card(entry)
-    local parent = card and card.playable and self.p:child(self.rm:get(entry.id), "readyRim")
+    local parent = card and card.playable and self.rm:get(entry.id)
     local id = "hand_focus_rim"
     local previous = self.rm:get(id)
     if previous and self.rimParent == parent then return end

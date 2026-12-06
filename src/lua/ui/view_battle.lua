@@ -323,6 +323,7 @@ function ViewBattle:_projectCardVisual(cardCtrl, card, totalCards, index)
     p:setFontColor(p:child(cardCtrl, "costText"), card.playable and COLOR_COST_OK or COLOR_COST_LOW)
     p:setText(p:child(cardCtrl, "descText"), card.previewText)
     p:setVisible(p:child(cardCtrl, "readyRim"), card.playable == true)
+    if self.input.focused and self.input.focused.cardUid == card.uid then self.input:syncFocusRim() end
     self:paintFrame(cardCtrl, card)
     p:setVisible(p:child(cardCtrl, "costText"), card.hasCost ~= false)
     p:setVisible(p:child(cardCtrl, "artFallback"), card.iconKey == nil)
