@@ -65,6 +65,12 @@ function Motion:add(cue, layer, audio, readouts)
         cue = cue, layer = layer, actor = actor, audio = audio, elapsed = -(cue.delay or 0),
         at = contact[cue.kind] or 0, duration = cue.duration or 0.48,
     }
+    -- Combat has already resolved the card. Hold the fallen actor upright until
+    -- the last visible strike reaches it, including a delayed second beat.
+    local fall = self.poses[cue.targetId]
+    if fall and fall.kind == "death" and cue.sourceId and cue.kind ~= "guard" then
+        fall.time = min(fall.time, fall.contact - (hit.at - hit.elapsed))
+    end
     -- Each cue can own one burst, one readout, and a broken guard. Retiring slots count against the cap.
     if #self.hits >= 8 then
         for _, existing in ipairs(self.hits) do
