@@ -84,6 +84,12 @@
         "observedMotif": "three grey rocks",
         "use": "rain_forest",
         "deviceVisual": "unverified"
+      },
+      "cluster": {
+        "id": 105210,
+        "observedMotif": "contoured overlapping cloud lobes",
+        "use": "rain_forest distant massing and reflected shapes",
+        "deviceVisual": "unverified"
       }
     }
   }
