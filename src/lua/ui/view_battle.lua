@@ -70,6 +70,22 @@ function ViewBattle.new(stageRoot, projector, resourceMgr, dispatchFn)
         return self:projectFoot(entry, y, rot, scale, complete)
     end
     self.flight.refreshArt = function() self:refreshArtClips() end
+    self.motion.heroContact = function(id)
+        local hold = self.heroHealthHold
+        local damage = hold and hold.hits[id]
+        if not damage then return end
+        hold.hits[id] = nil
+        local page = self.resourceMgr:get("PageBattle")
+        if page then self:_showHeroHealth(page, hold.hero, self.shownHeroHp - damage) end
+        if not next(hold.hits) then self.heroHealthHold = nil end
+    end
+    self.motion.finishHeroHealth = function()
+        local hold = self.heroHealthHold
+        if not hold then return end
+        self.heroHealthHold = nil
+        local page = self.resourceMgr:get("PageBattle")
+        if page then self:_showHeroHealth(page, hold.hero, hold.hero.hp) end
+    end
     self.input = HandInput.new(self, handSlotPosition)
     return self
 end
@@ -86,6 +102,7 @@ function ViewBattle:_bindClick(ctrl, handler)
 end
 
 function ViewBattle:mountBattlePage(vm)
+    self.shownHeroHp, self.heroHealthHold = nil, nil
     local rm = self.resourceMgr
     local p = self.projector
     -- Enforce Ineffa selection foreground unload guarantee before battle art mounts!
@@ -238,14 +255,53 @@ local function hpLabel(hp, maxHp)
     return string.format("%d/%d", hp, maxHp)
 end
 
+function ViewBattle:_showHeroHealth(page, hero, hp)
+    local p = self.projector
+    self.shownHeroHp = hp
+    local label = hpLabel(hp, hero.maxHp)
+    p:setText(p:child(page, "topBar/hpText"), label)
+    p:setText(p:child(page, "heroAnchor/hpText"), label)
+    projectHealth(p, p:child(page, "heroAnchor/hpFill"), p:child(page, "heroAnchor/hpGhost"),
+        hp, hero.maxHp, 151, -101, hero.block)
+end
+
+function ViewBattle:prepareHeroHealth(vm, cues, canAnimate)
+    local hero, hold = vm.hero, self.heroHealthHold
+    if not hero then return end
+    local from = self.shownHeroHp
+    if not canAnimate or vm.outcome or vm.qualityTier == "C" or vm.heroHealthInterrupt then
+        self.heroHealthHold = nil
+    elseif hold then
+        if hold.hero.hp == hero.hp and hold.hero.maxHp == hero.maxHp then
+            hold.hero = hero
+            return
+        end
+        -- A later command changed HP while the earlier contacts were in flight.
+        self.heroHealthHold = nil
+    elseif cues and from and hero.hp < from then
+        local total, hits = 0, {}
+        for _, cue in ipairs(cues) do
+            if cue.enemyStyle and cue.targetId == "player" and cue.amount > 0 then
+                hits[cue.id] = cue.amount
+                total = total + cue.amount
+            end
+        end
+        -- Only defer a change fully explained by the actual enemy damage receipts.
+        if total == from - hero.hp then self.heroHealthHold = {hits = hits, hero = hero} end
+    end
+    if not self.heroHealthHold and from ~= hero.hp then
+        local page = self.resourceMgr:get("PageBattle")
+        if page then self:_showHeroHealth(page, hero, hero.hp) end
+    end
+end
+
 function ViewBattle:_projectHud(page, vm)
     local p = self.projector
     local hero = vm.hero
     if not hero then
         return
     end
-    local hpStr = hpLabel(hero.hp, hero.maxHp)
-    p:setText(p:child(page, "topBar/hpText"), hpStr)
+    self:_showHeroHealth(page, hero, self.heroHealthHold and self.shownHeroHp or hero.hp)
     p:setText(p:child(page, "topBar/goldText"), tostring(hero.gold))
     p:setText(p:child(page, "topBar/floorText"), "第 " .. tostring(vm.act or 1) .. " 幕 · " .. tostring(vm.floor or 1) .. " 层")
     p:setText(p:child(page, "topBar/btnDeck/label"), tostring(vm.deckCount or 0))
@@ -269,9 +325,6 @@ function ViewBattle:_projectHud(page, vm)
     p:setPos(p:child(strip, "hit"), -159 + width / 2, 0)
 
     p:setText(p:child(page, "heroAnchor/heroName"), hero.name)
-    p:setText(p:child(page, "heroAnchor/hpText"), hpStr)
-    projectHealth(p, p:child(page, "heroAnchor/hpFill"), p:child(page, "heroAnchor/hpGhost"),
-        hero.hp, hero.maxHp, 151, -101, hero.block)
     p:setVisible(p:child(page, "heroAnchor/blockBadge"), hero.block > 0)
     p:setVisible(p:child(page, "heroAnchor/blockText"), hero.block > 0)
     if hero.block > 0 then
@@ -997,7 +1050,16 @@ function ViewBattle:spawnVfxCues(cues, audio)
             tostring(cue.trigger), tostring(cue.beat) }, ":")
         local grouped = cue.sound and cue.kind ~= "guard" and cue.kind ~= "bite" and not cue.orbMode
         local otherTarget = grouped and leads[wave] and leads[wave] ~= cue.targetId
-        self.motion:add(cue, layer, not heard[key] and audio or nil, readouts, otherTarget, crowded)
+        local registered = self.motion:add(cue, layer, not heard[key] and audio or nil, readouts, otherTarget, crowded)
+        local hold = self.heroHealthHold
+        if hold and hold.hits[cue.id] and registered ~= cue then
+            if registered then
+                hold.hits[registered.id] = (hold.hits[registered.id] or 0) + hold.hits[cue.id]
+                hold.hits[cue.id] = nil
+            else
+                self.motion.finishHeroHealth()
+            end
+        end
         if grouped and not leads[wave] then leads[wave] = cue.targetId end
         heard[key] = true
     end

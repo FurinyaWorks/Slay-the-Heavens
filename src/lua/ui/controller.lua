@@ -358,8 +358,9 @@ function Controller:sync()
 
     if ready then
         if rm:activePage() == "PageBattle" and screen == "battle" and battleVm then
-            self.viewBattle:render(battleVm, dirtyMask)
             local cues = self.session:drainVfxCues()
+            self.viewBattle:prepareHeroHealth(battleVm, cues, not self.session:hasModalOverlay() and self.session.settlementState == "idle")
+            self.viewBattle:render(battleVm, dirtyMask)
             if cues then
                 self.viewBattle:spawnVfxCues(cues, self.session.audio)
             end

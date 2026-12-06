@@ -374,10 +374,14 @@ function VmBattle.build(session, afterEvent)
     end
 
     local departures, played, drawn, recovered = {}, {}, {}, {}
-    local reshuffled = false
+    local reshuffled, heroHealthInterrupt = false, false
     local events = battle.events or {}
     for i = (afterEvent or 0) + 1, #events do
         local ev = events[i]
+        if ev.target == battle.player.id and (ev.amount or 0) > 0 and
+            (ev.kind == "heal" or ev.kind == "hp_loss" or ev.kind == "status_damage") then
+            heroHealthInterrupt = true
+        end
         if ev.kind == "reshuffle" then reshuffled = true
         elseif ev.kind == "card_drawn" then drawn[ev.uid] = true
         elseif ev.kind == "card_returned_to_draw" then
@@ -433,6 +437,7 @@ function VmBattle.build(session, afterEvent)
         drawn = drawn,
         reshuffled = reshuffled,
         eventCount = #events,
+        heroHealthInterrupt = heroHealthInterrupt,
         controls = {
             canEndTurn = inputOpen and not returnChoice,
             chooseDrawReturn = returnChoice == true,

@@ -106,16 +106,17 @@ function Motion:add(cue, layer, audio, readouts, contactOnly, crowded)
                 end
                 existing.total = (existing.total or existing.cue.amount) + cue.amount
                 if cue.breakGuard then existing.breakGuard = true end
-                return
+                return existing.cue
             end
         end
         -- A different recipient still needs a physical contact and a visible
         -- number. Keep its cue in Lua until an animation slot is free.
         self.waiting[#self.waiting + 1] = hit
-        return
+        return cue
     end
     self.hits[#self.hits + 1] = hit
     self:sampleHit(hit, 0)
+    return cue
 end
 
 function Motion:mount(hit, suffix, template, x, y, parent)
@@ -163,6 +164,7 @@ function Motion:sampleHit(hit, dt)
     end
     if t >= hit.at and not hit.struck then
         hit.struck = true
+        if self.heroContact and cue.enemyStyle and cue.targetId == "player" then self.heroContact(cue.id) end
         if cue.sound then
             if cue.kind ~= "guard" and not cue.noDamage and not cue.suppressNumber then
                 self:pose(cue.targetId, hit.groundStrike and "stagger" or "hurt", hit.groundStrike and 0.33 or 0.25, 0)
@@ -384,6 +386,7 @@ function Motion:tick(dt)
 end
 
 function Motion:cancel()
+    if self.finishHeroHealth then self.finishHeroHealth() end
     self:setRain(nil, false)
     for uid, pose in pairs(self.poses) do
         if pose.kind == "death" then
