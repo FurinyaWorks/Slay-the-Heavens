@@ -77,6 +77,44 @@ function Flight:finish(lane, receive)
     end
 end
 
+-- Quality changes replace card controls, not their UIDs or their deal clock.
+function Flight:suspendDraws()
+    if #self.waitingDraws == 0 and not next(self.draws) then return nil end
+    local state = { waiting = self.waitingDraws, active = self.draws }
+    self.waitingDraws, self.draws = {}, {}
+    return state
+end
+
+function Flight:resumeDraws(state, slots)
+    if not state then return end
+    local byUid = {}
+    for _, entry in ipairs(slots) do byUid[entry.cardUid] = entry end
+    for _, old in ipairs(state.waiting) do
+        local entry = byUid[old.entry.cardUid]
+        if entry then
+            local face = self.rm:get(entry.id)
+            entry.dealHidden = true
+            self.p:setVisible(face, false)
+            self.waitingDraws[#self.waitingDraws + 1] = { entry = entry, ctrl = face }
+        end
+    end
+    for oldEntry, draw in pairs(state.active) do
+        local entry = byUid[oldEntry.cardUid]
+        if entry then
+            local pose, face = oldEntry.dealPose, self.rm:get(entry.id)
+            self.draws[entry] = { entry = entry, ctrl = face, elapsed = draw.elapsed }
+            entry.dealPose = pose
+            if pose then
+                self.p:setPos(face, pose.x, pose.y)
+                self.p:setRotZ(face, pose.rot)
+                self.p:setScale(face, pose.scale, pose.scale, 1)
+                self.projectFoot(entry, pose.y, pose.rot, pose.scale)
+            end
+        end
+    end
+    self.refreshArt()
+end
+
 function Flight:stopDraws()
     local changed = #self.waitingDraws > 0 or next(self.draws) ~= nil
     for _, waiting in ipairs(self.waitingDraws) do

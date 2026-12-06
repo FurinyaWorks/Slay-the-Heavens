@@ -264,7 +264,7 @@ function Controller:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
     end
 
     if self.resourceMgr:activePage() == "PageBattle" and targetPage ~= "PageBattle" then
-        self.viewBattle.waitingQuality, self.viewBattle.waitingForFlight = nil, false
+        self.viewBattle.waitingQuality, self.viewBattle.waitingDeal, self.viewBattle.waitingForFlight = nil, nil, false
         self.viewBattle._handSlots = {}
         self.viewBattle.input.vm, self.viewBattle.input.layoutTime = nil, nil
     end

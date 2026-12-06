@@ -123,7 +123,7 @@ function ViewBattle:mountBattlePage(vm)
         parent = heroHost,
     }))
 
-    self.waitingQuality = nil
+    self.waitingQuality, self.waitingDeal = nil, nil
     self.waitingForFlight = false
     self.eventCursor = vm.eventCount
     self.motion = Motion.new(rm, p)
@@ -470,7 +470,7 @@ function ViewBattle:_bindHandEntryClick(cardCtrl, entry)
     self.input:bind(cardCtrl, entry)
 end
 
-function ViewBattle:_adoptQualityCards(specs, hand)
+function ViewBattle:_adoptQualityCards(specs, hand, deal)
     local rm = self.resourceMgr
     self._handSlots = {}
     self._renderedTier = rm:activeQualityTier()
@@ -490,6 +490,7 @@ function ViewBattle:_adoptQualityCards(specs, hand)
             end
         end
     end
+    self.flight:resumeDraws(deal, self._handSlots)
 end
 
 function ViewBattle:_projectHand(page, vm)
@@ -499,6 +500,7 @@ function ViewBattle:_projectHand(page, vm)
     self.handLayer = handLayer
     local hand = vm.hand
     local tier = vm.qualityTier
+    local deal = self.waitingDeal or (tier ~= self._renderedTier and self.flight:suspendDraws())
     self.flight:stopDraws()
     self.input:reset()
     self.input.layoutTime = nil
@@ -518,7 +520,11 @@ function ViewBattle:_projectHand(page, vm)
     -- Hidden frames awaiting native destruction still count against the ten-face limit.
     self.waitingForFlight = not self.flight:trim(#hand)
     p:setVisible(handLayer, not self.waitingForFlight)
-    if self.waitingForFlight then return end
+    if self.waitingForFlight then
+        self.waitingDeal = deal
+        return
+    end
+    self.waitingDeal = nil
     self.eventCursor = vm.eventCount
     self.flight:resolveHeld(vm.departures, tier)
     if vm.reshuffled then self.flight:pulse({ pile = "discardPile" }) end
@@ -527,19 +533,19 @@ function ViewBattle:_projectHand(page, vm)
     -- the confirmed batch, then reconcile its UIDs against this frame's projection.
     if self.waitingQuality then
         if rm:qualitySwitchPending() then return end
-        self:_adoptQualityCards(self.waitingQuality, hand)
-        self.waitingQuality = nil
+        self:_adoptQualityCards(self.waitingQuality, hand, deal)
+        self.waitingQuality, self.waitingDeal = nil, nil
     end
     if self._renderedTier ~= tier then
         self.flight:clear()
         local specs = self:_buildCardSpecs(handLayer, vm)
         local ok, status = rm:switchQualityTier(tier, specs)
         if status == "awaiting_confirm_destroy" then
-            self.waitingQuality = specs
+            self.waitingQuality, self.waitingDeal = specs, deal
             self.input.open = false
             return
         end
-        self:_adoptQualityCards(specs, hand)
+        self:_adoptQualityCards(specs, hand, deal)
         if not ok then error(status, 0) end
         return
     end
