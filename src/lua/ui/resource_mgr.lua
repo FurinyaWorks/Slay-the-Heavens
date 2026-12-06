@@ -100,7 +100,7 @@ local function resolveArtAsset(artKey)
             return nil
         end
         return {
-            count = scene.slotCount or #actRows,
+            count = #actRows,
             rows = actRows,
             isScene = true,
         }

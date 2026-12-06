@@ -294,7 +294,7 @@ local function runHighPressureScenario(label, charId, enemiesSpec, actNum)
     -- Verify 10 cards in hand, 3 enemies, 3 potions, real portrait & scene
     check("hp_10_cards_" .. label, #session.battle.hand == 10, "hand=" .. tostring(#session.battle.hand))
     check("hp_3_enemies_" .. label, #session.battle.enemies == 3, "enemies=" .. tostring(#session.battle.enemies))
-    check("hp_scene_250_" .. label, rm:getSlot("BattleChapterScene").primitiveCount == 250, "scene=250")
+    check("hp_scene_250_" .. label, rm:getSlot("BattleChapterScene").primitiveCount == #DataArt.chapterBattleScene.acts[actNum or 1], "all visible scene facets")
     local expectedHeroPrims = charId == "ineffa" and 499 or 464
     check("hp_hero_prims_" .. label, rm:getSlot("BattleHeroPortrait").primitiveCount == expectedHeroPrims,
         "heroPrims=" .. tostring(rm:getSlot("BattleHeroPortrait").primitiveCount))

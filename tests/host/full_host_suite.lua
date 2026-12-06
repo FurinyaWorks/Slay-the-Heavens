@@ -337,7 +337,7 @@ local function runHighPressureScenario(label, charId, enemiesSpec, actNum)
     }))
     check("hp_10_cards_" .. label, #session.battle.hand == 10, "hand=" .. tostring(#session.battle.hand))
     check("hp_3_enemies_" .. label, #session.battle.enemies == 3, "enemies=" .. tostring(#session.battle.enemies))
-    check("hp_scene_250_" .. label, rm:getSlot("BattleChapterScene").primitiveCount == 250, "scene=250")
+    check("hp_scene_250_" .. label, rm:getSlot("BattleChapterScene").primitiveCount == #DataArt.chapterBattleScene.acts[actNum or 1], "all visible scene facets")
     local expectedHeroPrims = charId == "ineffa" and 499 or 464
     check("hp_hero_prims_" .. label, rm:getSlot("BattleHeroPortrait").primitiveCount == expectedHeroPrims,
         "heroPrims=" .. tostring(rm:getSlot("BattleHeroPortrait").primitiveCount))
@@ -847,7 +847,7 @@ local act2Row = host:mark("act2_map")
 
 -- Act 2 battle (verifies Act 2 chapter scene 250 prims + Act 2 enemies)
 assert(ctrl:dispatch("startBattle", { enemies = { "raven_adept", "red_guard" }, tier = "normal", act = 2 }))
-check("act2_battle_scene_250", rm:getSlot("BattleChapterScene").primitiveCount == 250, "act2 scene")
+check("act2_battle_scene_250", rm:getSlot("BattleChapterScene").primitiveCount == #DataArt.chapterBattleScene.acts[2], "act2 scene")
 bgmObserved.act2Battle = host.currentBgm
 check("bgm_act2_battle_10044", host.currentBgm == 10044, "got " .. tostring(host.currentBgm))
 
@@ -861,7 +861,7 @@ local act3Row = host:mark("act3_map")
 
 -- Act 3 elite battle -> elite BGM 10071 + Act 3 chapter scene 250 prims
 assert(ctrl:dispatch("startBattle", { enemies = { "darkling", "darkling" }, tier = "elite", act = 3 }))
-check("act3_battle_scene_250", rm:getSlot("BattleChapterScene").primitiveCount == 250, "act3 scene")
+check("act3_battle_scene_250", rm:getSlot("BattleChapterScene").primitiveCount == #DataArt.chapterBattleScene.acts[3], "act3 scene")
 bgmObserved.act3Elite = host.currentBgm
 check("bgm_act3_elite_10071", host.currentBgm == 10071, "got " .. tostring(host.currentBgm))
 

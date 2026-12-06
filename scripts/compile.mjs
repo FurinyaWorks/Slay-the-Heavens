@@ -936,7 +936,8 @@ function compileArt({ ineffaCharacter, rawTheme, uiSpec }) {
         round2(slot[3]), round2(slot[4]),
         round2(slot[9] ?? 0),
         slot[11] ?? 255, slot[12] ?? 255, slot[13] ?? 255, slot[14] ?? 255,
-        ...(slot[10] ? [slot[8]] : slot[0] > 100006 ? [1, slot[0]] : []),
+        ...(slot[15] || slot[16] ? [1, 0, slot[15], slot[16]] :
+          slot[10] ? [slot[8]] : slot[0] > 100006 ? [1, slot[0]] : []),
       ])),
     ),
   };

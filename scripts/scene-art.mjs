@@ -146,7 +146,16 @@ export function nativeShape(shape, theme, { edgeBleed = nativeSceneEdgeBleed, ea
     const dy = c[1] - b[1];
     const t = ((a[0] - b[0]) * dx + (a[1] - b[1]) * dy) / (dx * dx + dy * dy);
     const foot = [b[0] + dx * t, b[1] + dy * t];
+    const start = images.length;
     for (const end of [b, c]) half(foot, end, a);
+    if (images.length === start + 2) {
+      const centre = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3];
+      const face = [a, b, c].map(([x, y]) => [
+        x + edgeBleed * Math.sign(x - centre[0]), y + edgeBleed * Math.sign(y - centre[1]),
+      ]);
+      images[start].face = face;
+      images[start + 1].face = face;
+    }
   }
   return images;
 }
@@ -420,6 +429,52 @@ function candidateBattleScene(act, theme) {
   return { ...group('CandidateBattleScene', layers), position: [0, 22] };
 }
 
+// A single native triangle can represent this facet when one projected axis
+// makes its base perpendicular to its altitude. Otherwise retain both half-images.
+function projectedFace(vertices) {
+  for (let i = 0; i < 3; i++) {
+    const [tip, left, right] = [0, 1, 2].map(j => vertices[(i + j) % 3]);
+    const mid = [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2];
+    const [ux, uy] = [right[0] - left[0], right[1] - left[1]];
+    const [vx, vy] = [tip[0] - mid[0], tip[1] - mid[1]];
+    for (const axis of ['x', 'y']) {
+      const ratio = axis === 'x' ? -(uy * vy) / (ux * vx) : -(ux * vx) / (uy * vy);
+      const k = Math.abs(ux * vx + uy * vy) < 1e-8 ? 1 : Math.sqrt(ratio);
+      if (!(k >= 0.035 && k <= 1.000001)) continue;
+      const fx = axis === 'y' ? k : 1, fy = axis === 'x' ? k : 1;
+      const theta = Math.atan2(uy / fy, ux / fx);
+      const height = -vx * Math.sin(theta) / fx + vy * Math.cos(theta) / fy;
+      const width = Math.hypot(ux / fx, uy / fy);
+      if (Math.max(width, Math.abs(height)) > 4096) continue;
+      const angle = Math.acos(Math.min(1, k)) * 180 / Math.PI;
+      return {
+        position: [(mid[0] + tip[0]) / 2, (mid[1] + tip[1]) / 2],
+        size: [width, Math.abs(height)], rotation: theta * 180 / Math.PI + (height < 0 ? 180 : 0),
+        rx: axis === 'x' ? angle : 0, ry: axis === 'y' ? angle : 0,
+      };
+    }
+  }
+  return null;
+}
+
+function compactFaces(slots) {
+  const images = slots.filter(Boolean);
+  const result = [];
+  for (let i = 0; i < images.length; i++) {
+    const image = images[i];
+    if (image.face && image.face === images[i + 1]?.face) {
+      const placement = projectedFace(image.face);
+      if (placement) {
+        result.push({ ...image, ...placement, fill: undefined, pivot: undefined, scale: undefined });
+        i++;
+        continue;
+      }
+    }
+    result.push(image);
+  }
+  return result;
+}
+
 function paintRows(slots) {
   return slots.map(image => {
     if (!image) return false;
@@ -430,7 +485,7 @@ function paintRows(slots) {
     return [
       image.image, rounded(x), rounded(y), ...image.size.map(rounded),
       px, py, sx, sy, rounded(image.rotation ?? 0), image.fill ? 1 : 0,
-      r, g, b, Math.round((image.opacity ?? 1) * 255),
+      r, g, b, Math.round((image.opacity ?? 1) * 255), rounded(image.rx ?? 0), rounded(image.ry ?? 0),
     ];
   });
 }
@@ -500,7 +555,7 @@ export function chapterBattleScenes(theme) {
   const [actOne, gallery] = [0, 1].map(act => paintSlots.map(pair => pair[act]));
   const actThree = fitSceneToSlots(paintSlots, imagesOf(candidateBattleScene(3, theme)));
   return {
-    rows: [actOne, gallery, collectorPaintSlots(gallery, theme)].map(paintRows),
+    rows: [actOne, gallery, collectorPaintSlots(gallery, theme)].map(compactFaces).map(paintRows),
     actRows: [false, false, paintRows(actThree)],
     slotCount,
     batchSize,
