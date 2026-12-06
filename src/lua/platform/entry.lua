@@ -27,6 +27,11 @@ local activeState = {
 }
 
 function Entry.start(opts)
+    if activeState.controller then
+        -- Reconnect may deliver OnStart before the previous OnDestroy.
+        -- Keep its retire trace and let the caller retry if native teardown is deferred.
+        assert(Entry.destroy())
+    end
     opts = opts or {}
     local nativeApi = opts.nativeApi or NativeApi.new({
         env = opts.env,
