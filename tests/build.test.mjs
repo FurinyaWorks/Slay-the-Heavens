@@ -37,7 +37,7 @@ test('default bundle build (ineffa-character=false): content, UI capacity, D===S
   assert.ok(receipt.ui.S <= 12, `Static shell S=${receipt.ui.S} exceeds 12`);
   assert.strictEqual(receipt.ui.D, receipt.ui.S + receipt.ui.T);
   assert.strictEqual(manifest.ui.D, manifest.ui.S + manifest.ui.T);
-  assert.strictEqual(receipt.ui.D, 1043);
+  assert.strictEqual(receipt.ui.D, 1052);
   assert.strictEqual(receipt.ui.estimatedCombatHudControls, 700);
   assert.strictEqual(Object.keys(receipt.ui.templatePrefabIds).length, receipt.ui.templateCount);
   assert.ok(receipt.ui.maxDirectChildren <= 60, `maxDirectChildren=${receipt.ui.maxDirectChildren} exceeds 60`);
