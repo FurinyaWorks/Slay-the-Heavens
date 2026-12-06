@@ -989,9 +989,10 @@ function buildVfxTemplates(impactAnimationId, theme) {
       img(name, 0, 0, 1, 1, 100001, '#FFFFFF', { raycastTarget: false })
     ), { raycastTarget: false }),
     box('VfxCardAsh', 0, 0, 160, 220, [
-      // The native cluster sprite already used by the forest scene supplies the soft silhouette.
-      ...[1, 2, 3, 4].map(i => img('puff' + i, 0, 0, 1, 1, 105210, '#232328', { visible: false, raycastTarget: false })),
-      ...[1, 2, 3].map(i => img('grit' + i, 0, 0, 4 + i * 2, 3 + i, 100003, '#19171D', { visible: false, raycastTarget: false })),
+      // Five soft radial plumes (106057 glowWide) + two rising ash/ember flecks = 8 controls total (zero budget growth).
+      ...[1, 2, 3, 4, 5].map(i => img('puff' + i, 0, 0, 1, 1, 106057, '#1D1928', { visible: false, raycastTarget: false })),
+      img('grit1', 0, 0, 7, 20, 100004, '#181422', { visible: false, raycastTarget: false }),
+      img('grit2', 0, 0, 24, 24, 104003, '#C4B8DC', { visible: false, raycastTarget: false }),
     ], { raycastTarget: false }),
     box('VfxHeavy', 0, 0, 140, 96, [
       img('shock', 0, -31, 126, 28, 100006, '#E5BB73', { raycastTarget: false }),
