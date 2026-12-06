@@ -969,11 +969,11 @@ function buildVfxTemplates(impactAnimationId, theme) {
   return [
     box('ForestRain', 0, 0, 1280, 720, [
       ...[0, 1].map(depth => box('band' + depth, 0, 0, 1280, 720,
-        (depth ? [-367, 282] : [-562, -20, 464]).flatMap((x, i) => [-1, 0, 1].map(copy =>
+        (depth ? [-401, 81, 481] : [-538, 234]).flatMap((x, i) => [-1, 0, 1].map(copy =>
           rect('drop' + i + '_' + (copy + 1), x + depth * 111 - copy * 81,
-            300 - (i * 53 + depth * 39) % 270 + copy * 270, depth ? 1.6 : 1,
-            depth ? 21 : 13, depth ? '#C9D9BD' : '#A4C4AE',
-            { rotation: 17, opacity: depth ? 0.43 : 0.23, raycastTarget: false })
+            296 - (i * 79 + depth * 51) % 270 + copy * 270, depth ? 1.5 : 1,
+            (depth ? 24 : 12) + (i * 7) % 11, depth ? '#D0DECE' : '#A6C6B2',
+            { rotation: 17, opacity: depth ? 0.47 : 0.28, raycastTarget: false })
         )), { raycastTarget: false })),
     ], { raycastTarget: false }),
     box('VfxBite', 0, 0, 141, 128, [-1, 1].map(side =>
