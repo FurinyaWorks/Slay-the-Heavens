@@ -868,8 +868,37 @@ function compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext
     frameClasses[kind] = { outer: material.outerBevel, body: material.innerWell, shade: material.paperBevel, bevel: material.leftCatchlight,
       artWells: { skill: material.artWell }, cost: reference.classProfiles[kind].cost };
   }
+  const energyCoresRaw = readJson('data/presentation/energy-cores.json');
+  for (const elKey of energyCoresRaw.order ?? Object.keys(energyCoresRaw.elements ?? {})) {
+    const spec = energyCoresRaw.elements?.[elKey];
+    if (!spec?.assetPath || !existsSync(join(ROOT, spec.assetPath))) {
+      throw new Error(`Missing energy core asset for '${elKey}': ${spec?.assetPath}`);
+    }
+  }
+  const characterToElement = { ...(energyCoresRaw.bindings?.characterToElement ?? {}) };
+  const classToElement = { ...(energyCoresRaw.bindings?.classToElement ?? {}) };
+  if (!ineffaCharacter) {
+    delete characterToElement.ineffa;
+    delete classToElement.defect;
+    delete classToElement.blue;
+  }
+  const energyCores = {
+    sizes: energyCoresRaw.sizes,
+    cardShadow: energyCoresRaw.cardShadow,
+    depletedSpec: energyCoresRaw.depletedSpec,
+    inlineIcon: energyCoresRaw.inlineIcon,
+    bindings: {
+      defaultElement: energyCoresRaw.bindings?.defaultElement ?? 'geo',
+      characterToElement,
+      classToElement,
+    },
+    order: energyCoresRaw.order,
+    elements: energyCoresRaw.elements,
+  };
+
   const compactTheme = {
     cardFrame: { classes: frameClasses, rarities: cardRarity, backdrops: reference.cardBackdrops },
+    energyCores,
     canvas: cleanedTheme.canvas,
     color: cleanedTheme.color,
     font: cleanedTheme.font,

@@ -140,6 +140,7 @@ local function buildCardEntry(catalog, rawCard, deckIndex, includeUpgradePreview
         uid = uid,
         id = cardId,
         class = resolved.class or (def and def.class),
+        element = resolved.element or (def and def.element),
         backdrop = resolved.backdrop or (def and def.backdrop),
         hasCost = not unplayable and resolved.cost ~= -2,
         name = (resolved.name or tostring(cardId)) .. suffix,

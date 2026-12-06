@@ -8,6 +8,7 @@
 -- Zero lazy require() calls.
 
 local Session = require("app.session")
+local EnergyCore = require("ui.energy_core")
 local THEME = require("content.data_rules").theme
 local ICONS = THEME.icon
 
@@ -48,6 +49,7 @@ function ViewNode.new(stageRoot, projector, resourceMgr, dispatchFn)
         _bound = setmetatable({}, { __mode = "k" }),
         _framePaint = setmetatable({}, { __mode = "k" }),
         _roomKind = nil,
+        _activeCharId = "geo_traveler",
         _actionEntries = {},
         _cardEntries = {},
         _deckCardIds = {},
@@ -65,16 +67,14 @@ function ViewNode:_paintCardFrame(ctrl, card)
     local backdrop = (card.backdrop and backdrops[card.backdrop])
         or backdrops[kind == "attack" and "attack" or kind == "power" and "power_buff" or "block"]
     local hasCost = card.hasCost ~= false
+    local element = EnergyCore.resolveCardElement(card, self._activeCharId)
     local previous = self._framePaint[ctrl]
     if previous and previous.class == class and previous.rarity == rarity and previous.kind == kind
-        and previous.backdrop == backdrop and previous.hasCost == hasCost then return end
-    local cost = class and class.cost
+        and previous.backdrop == backdrop and previous.hasCost == hasCost
+        and previous.element == element then return end
     local tones = {
         portrait = (backdrop and backdrop.well) or (class and class.artWells and class.artWells[kind]),
         portraitGlow = backdrop and backdrop.glow,
-        costRim = cost and cost.rim,
-        costFace = cost and cost.face,
-        costLight = cost and cost.light,
     }
     if kind == "power" and backdrop and backdrop.rim then
         tones.frameShadow = backdrop.rim
@@ -82,17 +82,47 @@ function ViewNode:_paintCardFrame(ctrl, card)
     local glowAlpha = (backdrop and backdrop.glowAlpha) or (kind == "power" and 0.36 or 0.40)
     for _, part in ipairs(ctrl:GetChildren()) do
         local role = part.name:match("^cp1_(%a+)_")
-        if role then
+        if role and role:sub(1, 4) ~= "cost" then
             local hex = tones[role] or (class and class[role]) or (rarity and rarity[role])
             if hex then
                 local alpha = role == "portraitGlow" and glowAlpha or 1
                 self.projector:setImageColor(part, tonumber(hex:sub(2, 3), 16) / 255,
                     tonumber(hex:sub(4, 5), 16) / 255, tonumber(hex:sub(6, 7), 16) / 255, alpha)
             end
-            if role:sub(1, 4) == "cost" then self.projector:setVisible(part, hasCost) end
         end
     end
-    self._framePaint[ctrl] = { class = class, rarity = rarity, kind = kind, backdrop = backdrop, hasCost = hasCost }
+    EnergyCore.applyCardCost(self.projector, ctrl, element, hasCost)
+    self._framePaint[ctrl] = {
+        class = class, rarity = rarity, kind = kind, backdrop = backdrop,
+        hasCost = hasCost, element = element,
+    }
+end
+
+function ViewNode:_syncCardAccessory(cardCtrl, slotId, templateId, wanted, scope, pageId, group)
+    if not slotId or not cardCtrl then return nil, false end
+    local rm, p = self.resourceMgr, self.projector
+    if wanted then
+        local existing = rm:get(slotId)
+        if existing then
+            p:setVisible(existing, true)
+            return existing, false
+        end
+        local ctrl = rm:mount({
+            id = slotId,
+            scope = scope,
+            pageId = pageId,
+            group = group,
+            confirmDestroy = true,
+            templateId = templateId,
+            parent = cardCtrl,
+        })
+        if ctrl then p:setVisible(ctrl, true) end
+        return ctrl, ctrl ~= nil
+    elseif rm:getSlot(slotId) then
+        p:setVisible(rm:get(slotId), false)
+        rm:retire(slotId)
+    end
+    return nil, false
 end
 
 function ViewNode:_bindClick(ctrl, handler)
@@ -144,6 +174,8 @@ end
 function ViewNode:_closeRoomPotion()
     self._roomPotion = nil
     local rm = self.resourceMgr
+    self.projector:setVisible(rm:get("RoomPotionDetail_btnDiscard"), false)
+    rm:retire("RoomPotionDetail_btnDiscard")
     self.projector:setVisible(rm:get("RoomPotionDetail"), false)
     rm:retire("RoomPotionDetail")
 end
@@ -161,22 +193,28 @@ function ViewNode:_inspectRoomPotion(index)
     p:setPos(panel, -183, 214)
     p:setText(p:child(panel, "title"), potion.name)
     p:setText(p:child(panel, "body"), potion.description)
-    p:setVisible(p:child(panel, "btnUse"), false)
-    p:setText(p:child(panel, "btnDiscard/label"), "丢弃药水")
     self:_bindClick(p:child(panel, "btnClose/hit"), function() self:_closeRoomPotion() end)
-    self:_bindClick(p:child(panel, "btnDiscard/hit"), function()
-        local current = self._roomPotion
-        if not current then return end
-        if not current.confirm then
-            current.confirm = true
-            p:setText(p:child(panel, "btnDiscard/label"), "确认丢弃")
-            p:setText(p:child(panel, "body"), "确认丢弃这瓶药水？")
-            return
-        end
-        local slot = self._potionSlots and self._potionSlots[current.index]
-        self:_closeRoomPotion()
-        if slot and slot.id == current.id then self.dispatch("discardPotion", { slotIndex = current.index }) end
-    end)
+    local btnDiscard = rm:get("RoomPotionDetail_btnDiscard") or rm:mount({
+        id = "RoomPotionDetail_btnDiscard", scope = "page", pageId = "PageNode", templateId = "btnDiscard",
+        confirmDestroy = true, parent = panel,
+    })
+    if btnDiscard then
+        p:setVisible(btnDiscard, true)
+        p:setText(p:child(btnDiscard, "label"), "丢弃药水")
+        self:_bindClick(p:child(btnDiscard, "hit"), function()
+            local current = self._roomPotion
+            if not current then return end
+            if not current.confirm then
+                current.confirm = true
+                p:setText(p:child(btnDiscard, "label"), "确认丢弃")
+                p:setText(p:child(panel, "body"), "确认丢弃这瓶药水？")
+                return
+            end
+            local slot = self._potionSlots and self._potionSlots[current.index]
+            self:_closeRoomPotion()
+            if slot and slot.id == current.id then self.dispatch("discardPotion", { slotIndex = current.index }) end
+        end)
+    end
 end
 
 function ViewNode:_projectTopBar(page, hud)
@@ -331,13 +369,20 @@ function ViewNode:_projectRoomCards(page, room)
         p:setVisible(p:child(ctrl, "costText"), c.hasCost ~= false)
         p:setText(p:child(ctrl, "descText"), c.desc or "")
         self:_paintCardFrame(ctrl, c)
-        p:setVisible(p:child(ctrl, "upgradePip"), c.upgraded == true)
-        p:setVisible(p:child(ctrl, "blockedVeil"), not c.enabled)
+        local _, mountedVeil = self:_syncCardAccessory(ctrl, slotId .. "_veil", "CardBlockedVeil",
+            not c.enabled, "page", "PageNode", "node_cards")
+        if mountedVeil then
+            EnergyCore.raiseCardCostAboveVeil(p, ctrl)
+        end
+        self:_syncCardAccessory(ctrl, slotId .. "_upg", "CardUpgradePip",
+            c.upgraded == true, "page", "PageNode", "node_cards")
         p:setInteractable(p:child(ctrl, "hit") or ctrl, c.enabled == true)
     end
 
     for slotId in pairs(self._cardEntries) do
         if not keep[slotId] then
+            rm:retire(slotId .. "_upg")
+            rm:retire(slotId .. "_veil")
             rm:retire(slotId)
             self._cardEntries[slotId] = nil
         end
@@ -509,7 +554,8 @@ function ViewNode:projectDeck(deck)
             p:setVisible(p:child(cardSlot, "costText"), c.hasCost ~= false)
             p:setText(p:child(cardSlot, "descText"), displayDesc or "")
             self:_paintCardFrame(cardSlot, c)
-            p:setVisible(p:child(cardSlot, "upgradePip"), c.upgraded == true or usePreview)
+            self:_syncCardAccessory(cardSlot, slotId .. "_upg", "CardUpgradePip",
+                c.upgraded == true or usePreview, page and "page" or "overlay", page and "PageDeck" or nil, "OverlayDeck")
             self._deckChoiceItems[slotId] = c.uid
             p:setVisible(p:child(cardSlot, "readyRim"), c.selected == true)
             p:setInteractable(p:child(cardSlot, "hit"), self._deckSelecting)
@@ -518,6 +564,7 @@ function ViewNode:projectDeck(deck)
 
     for slotId in pairs(self._deckCardIds) do
         if not keep[slotId] then
+            rm:retire(slotId .. "_upg")
             rm:retire(slotId)
             self._deckCardIds[slotId] = nil
             self._deckChoiceItems[slotId] = nil
@@ -673,6 +720,9 @@ end
 function ViewNode:render(vm, dirtyMask)
     if not vm then
         return
+    end
+    if vm.hud and vm.hud.characterId then
+        self._activeCharId = vm.hud.characterId
     end
     local mask = dirtyMask or DIRTY.ALL
     if vm.room and vm.room.active then

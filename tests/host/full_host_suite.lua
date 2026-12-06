@@ -172,7 +172,7 @@ local bootRow = host:mark("cold_boot_title")
 
 check("title_static_S_10", host.S == 10, "S=" .. tostring(host.S))
 -- Eight additional definitions comprise the card ash root, four puffs and three pieces of grit.
-check("title_templates_T", host.T == (EXPECT_INEFFA and 1029 or 1022), "T=" .. tostring(host.T))
+check("title_templates_T", host.T == (EXPECT_INEFFA and 1044 or 1037), "T=" .. tostring(host.T))
 check("title_D_eq_S_plus_T", host.D == host.S + host.T, "D=" .. tostring(host.D))
 check("title_bg_mounted_1039", rm:getSlot("TitleBackground") and rm:getSlot("TitleBackground").primitiveCount == 1039, "TitleBackground prims")
 check("title_logo_mounted_657", rm:getSlot("TitleLogo") and rm:getSlot("TitleLogo").primitiveCount == 657, "TitleLogo prims")

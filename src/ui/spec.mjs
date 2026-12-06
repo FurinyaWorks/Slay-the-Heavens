@@ -497,7 +497,6 @@ function combatTopBar(theme) {
     ]),
     box('btnRelics', -480, -50, 308, 43, [
       img('relic1', -138, 0, 36, 36, 100001, '#FFFFFF', { visible: false, raycastTarget: false }),
-      txt('overflow', 145, 0, 56, 30, '', 16, '#FFE299', { ...ink, visible: false }),
       hit('hit', -138, 0, 42, 43),
     ]),
   ]);
@@ -552,15 +551,20 @@ function buildPageBattle(theme, { ineffaCharacter }) {
     // Aim targeting arrow host (active only during drag/target).
     box('aimArrowHost', 0, 0, bw, bh, [], { visible: false, raycastTarget: false }),
 
-    // Crisp faceted low-poly geometric crystal Energy Orb matching card top-left cost emblems (7 controls).
-    box('energyOrb', -538, -222, 90, 90, [
-      img('aura', 0, 0, 124, 124, 106057, '#E89B2A', { opacity: 0.42, raycastTarget: false }),
-      rect('rim', 0, 0, 62, 62, '#4E2A0B', { rotation: 45, raycastTarget: false }),
-      rect('core', 0, 0, 52, 52, '#CC7014', { rotation: 45, raycastTarget: false }),
-      img('upperFacet', 0, 18.38, 73.54, 36.77, 100003, '#F5B53B', { raycastTarget: false }),
-      img('topCrown', 0, 14.5, 44, 22, 100003, '#FFE88A', { opacity: 0.78, raycastTarget: false }),
-      txt('text', 0, -1, 76, 46, '3/3', 28, '#FFFDF5', { outline: true, outlineColour: '#140E08' }),
-      hit('hit', 0, 0, 90, 90),
+    // 96x96 7-Element Native Energy Orb (13 controls; Geo pointed-top hex default, switches cleanly across all 7 elements).
+    box('energyOrb', -538, -222, 96, 96, [
+      img('aura', 0, 0, 128, 128, 106057, '#F0A428', { opacity: 0.36, raycastTarget: false }),
+      rect('rimA', 0, 0, 83.2, 48.6, '#CA8220', { raycastTarget: false }),
+      img('rimB', 0, 36, 83.2, 24, 100003, '#F5C85E', { raycastTarget: false }),
+      img('rimC', 0, -36, 83.2, 24, 100003, '#8C4C10', { rotation: 180, raycastTarget: false }),
+      rect('rimD', 0, 0, 24.8, 111, '#8E70CC', { visible: false, rotation: -45, raycastTarget: false }),
+      rect('coreA', 0, 0, 73, 42.8, '#DA8010', { raycastTarget: false }),
+      img('coreB', 0, 31.6, 73, 21.1, 100003, '#FFD44F', { raycastTarget: false }),
+      img('coreC', 0, -31.6, 73, 21.1, 100003, '#A65008', { rotation: 180, raycastTarget: false }),
+      img('innerCore', 0, -1, 54, 54, 100002, '#BF660A', { opacity: 0.78, raycastTarget: false }),
+      img('accentA', -18, 25, 34, 12, 100003, '#FFF2A8', { rotation: 30, opacity: 0.88, raycastTarget: false }),
+      txt('text', 0, 0, 84, 50, '3/3', 30, '#FFFFFF', { outline: true, outlineColour: '#140D05' }),
+      hit('hit', 0, 0, 96, 96),
     ]),
 
     // Authentic STS2 tilted mini card-stack Draw & Discard piles (no boxy outer frame).
@@ -577,13 +581,7 @@ function buildPageBattle(theme, { ineffaCharacter }) {
       badgeX: -19,
     }),
 
-    // Exhaust pile (STS2 muted-violet pill above End Turn, shown when count > 0).
-    box('exhaustPile', 604, -168, 46, 38, [
-      rect('rim', 0, 0, 44, 36, '#A88BC0', { raycastTarget: false }),
-      rect('plate', 0, 0, 40, 32, '#5A3B6E', { raycastTarget: false }),
-      txt('count', 0, 0, 38, 28, '0', 16, '#FFFFFF', { outline: true, outlineColour: '#1B0D26' }),
-      hit('hit', 0, 0, 52, 44),
-    ], { visible: false }),
+    // Exhaust pile is lazy-mounted via BattleExhaustPile ONLY when exhaustCount > 0 (-5 dormant controls).
 
     // Authentic STS2 chamfered hexagonal slate-teal End Turn plaque with champagne-gold rim.
     box('endTurnBtn', 524, -224, 176, 54, [
@@ -857,19 +855,21 @@ function cp1Card(theme, tier, type = 'attack', foot = false) {
     txt('titleText', 0, 86.5, 122, 30, '', 14, '#FFFBF0', { outline: true, outlineColour: '#141210' }),
     text('typeText', 1.25, -8.75, 42, 28, '', 14, ref.text.type, false),
     text('descText', 0, -57.5, 120, 76, '', 14, ref.text.body),
-    rect('blockedVeil', 0, 0, 146, 206, '#0F1117', { opacity: 0.55, visible: false }),
-    // Scaled-down faceted crystal cost emblem sharing the exact motif & class palette as energyOrb (+0 widgets).
-    ...shapes([['costRim', -66.916, 94.91, 25, 25, 100001, 45],
-      ['costFace', -66.916, 94.91, 20, 20, 100001, 45],
-      ['costLight', -66.916, 101.98, 28.28, 14.14, 100003]]),
-    text('costText', -66.916, 94.5, 34, 36, '1', 18, ref.cost.ink),
-    img('upgradePip', 61, 87, 9, 9, 100004, theme.color.positive, { visible: false }),
+    // 36x36 7-element native cost emblem with 2-3px dark outer drop-shadow (Geo hex default; switches cleanly per card element).
+    // blockedVeil & upgradePip are lazy-mounted ONLY when unplayable/upgraded (-20 dormant controls on 10-card hands).
+    img('cp1_costShadow_0', -66.916, 94.11, 43, 43, 106057, '#090C12', { opacity: 0.68, raycastTarget: false }),
+    rect('cp1_costRimA_0', -66.916, 94.91, 31.2, 18.4, '#CA8220', { raycastTarget: false }),
+    img('cp1_costRimB_0', -66.916, 108.41, 31.2, 9, 100003, '#F5C85E', { raycastTarget: false }),
+    img('cp1_costRimC_0', -66.916, 81.41, 31.2, 9, 100003, '#8C4C10', { rotation: 180, raycastTarget: false }),
+    img('cp1_costRimD_0', -66.916, 105.51, 26.2, 8.2, 100003, '#FFD44F', { raycastTarget: false }),
+    img('cp1_costCore_0', -66.916, 93.91, 25.5, 25.5, 100002, '#BF660A', { raycastTarget: false }),
+    txt('costText', -66.916, 94.5, 34, 36, '1', 18, '#FFFFFF', { outline: true, outlineColour: '#120C08' }),
     hit('hit', 0, 0, 150, 210),
   ]);
 }
 
 // ---------------------------------------------------------------------------
-// MonsterSlot (~13 controls; block badge mounted dynamically on demand) & PowerChip
+// MonsterSlot (~14 controls; block badge & hybrid intent secondary mounted on demand) & PowerChip
 // ---------------------------------------------------------------------------
 function buildMonsterSlot(theme) {
   const c = theme.color;
@@ -884,7 +884,6 @@ function buildMonsterSlot(theme) {
     txt('hpText', 0, -96, 154, 25, '', 14, '#FFF9F2', { outline: true, outlineColour: '#100C0E' }),
     box('intentIcon', 0, 114, 44, 44, [
       img('mark', 0, 0, 36, 36, ic.intent?.unknown ?? 102031, c.text, { raycastTarget: false }),
-      img('secondary', 14, 11, 18, 18, ic.intent?.unknown ?? 102031, c.text, { visible: false, raycastTarget: false }),
       hit('hit', 0, 0, 88, 46),
     ]),
     txt('intentValue', -10, 102, 76, 26, '', 18, '#F7F5F0', { align: 'centre', outline: true, outlineColour: '#14181E' }),
@@ -911,8 +910,6 @@ function buildBattleDetail(theme) {
     txt('title', -25, 59, 324, 32, '', 21, c.goldBright, { align: 'left', raycastTarget: false }),
     txt('body', 0, 5, 374, 68, '', 17, c.text, { align: 'left', valign: 'top', raycastTarget: false }),
     leanButton('btnClose', 170, 58, 43, 38, '×', { bg: c.panelRaised, ink: c.text, fontSize: 24 }),
-    leanButton('btnUse', -116, -56, 138, 38, '使用药水', { bg: c.geo, ink: c.textOnLight, fontSize: 16 }),
-    leanButton('btnDiscard', 33, -56, 138, 38, '丢弃药水', { bg: c.panelRaised, ink: c.text, fontSize: 16 }),
   ], { blockCursor: true });
 }
 
@@ -1195,7 +1192,19 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
       img('badge', 0, 0, 32, 34, theme.icon.intent?.defend ?? 102036, '#76C8FA', { raycastTarget: false }),
       txt('text', 0, 1.5, 34, 25, '0', 15, '#FFFFFF', { outline: true, outlineColour: '#0B1F30', raycastTarget: false }),
     ], { raycastTarget: false }),
-
+    box('BattleExhaustPile', 604, -168, 46, 38, [
+      rect('rim', 0, 0, 44, 36, '#A88BC0', { raycastTarget: false }),
+      rect('plate', 0, 0, 40, 32, '#5A3B6E', { raycastTarget: false }),
+      txt('count', 0, 0, 38, 28, '0', 16, '#FFFFFF', { outline: true, outlineColour: '#1B0D26' }),
+      hit('hit', 0, 0, 52, 44),
+    ]),
+    txt('BattleRelicsOverflow', 145, 0, 56, 30, '', 16, '#FFE299', {
+      outline: true, outlineColour: '#0E161E', raycastTarget: false,
+    }),
+    img('CardUpgradePip', 61, 87, 9, 9, 100004, theme.color.positive, { raycastTarget: false }),
+    rect('CardBlockedVeil', 0, 0, 146, 206, '#0F1117', { opacity: 0.55, raycastTarget: false }),
+    leanButton('btnUse', -116, -56, 138, 38, '使用药水', { bg: theme.color.geo, ink: theme.color.textOnLight, fontSize: 16 }),
+    leanButton('btnDiscard', 33, -56, 138, 38, '丢弃药水', { bg: theme.color.panelRaised, ink: theme.color.text, fontSize: 16 }),
   ];
 
   // Validate root layout and every template strictly (both Reborn schema & repo assertNativeUiCapacity).

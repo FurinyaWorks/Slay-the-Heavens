@@ -1,5 +1,6 @@
 -- A lane stays reserved until ResourceMgr confirms destruction of its entire group.
 -- Two lanes, six trail segments each; card art always travels inside the original frame.
+local EnergyCore = require("ui.energy_core")
 local Flight = {}
 Flight.__index = Flight
 local LANES, SEGMENTS = 2, 6
@@ -73,7 +74,8 @@ end
 function Flight:pulse(dest)
     if not dest then return end
     local page = self.rm:get("PageBattle")
-    local ctrl = page and self.p:child(page, dest.pile)
+    local ctrl = (dest.pile == "exhaustPile" and self.rm:get("BattleExhaustPile"))
+        or (page and self.p:child(page, dest.pile))
     if ctrl then
         self.pulses[ctrl] = 0.15
         self.p:setScale(ctrl, 1.14, 1.14, 1)
@@ -179,11 +181,18 @@ function Flight:mountFlightEffects(f, tier)
             end
         end
     end
-    for i = 1, tier == "A" and SEGMENTS or 3 do
+    local count = tier == "A" and SEGMENTS or 3
+    local c1, c2 = EnergyCore.trailColors(f.element)
+    for i = 1, count do
         local dot = part("_trail" .. i, handLayer, "ArtPrimitiveRect")
         if dot then
+            local k = count > 1 and (i - 1) / (count - 1) or 0
             self.p:setImage(dot, 106056) -- same registered glow as the CP1 frame
-            self.p:setImageColor(dot, 1, 0.54 - i * 0.04, 0.13, 1 - (i - 1) * 0.15)
+            self.p:setImageColor(dot,
+                c1.r + (c2.r - c1.r) * k,
+                c1.g + (c2.g - c1.g) * k,
+                c1.b + (c2.b - c1.b) * k,
+                1 - (i - 1) * 0.15)
             f.trail[#f.trail + 1] = dot
         end
     end
@@ -347,7 +356,7 @@ function Flight:start(entry, event, handLayer, capacity, tier)
     if not face then self:pulse(dest); return false end
     self.p:setVisible(self.p:child(face, "readyRim"), false)
 
-    local f = { face = face, group = group, host = handLayer, uid = entry.cardUid, homeScale = entry.scale or 1.09, x = entry.x, y = entry.y, rot = entry.rot,
+    local f = { face = face, group = group, host = handLayer, uid = entry.cardUid, element = entry.element, homeScale = entry.scale or 1.09, x = entry.x, y = entry.y, rot = entry.rot,
         showX = event.played and 0 or entry.x,
         showY = event.played and 350 or entry.y + 54, dest = dest, kind = event.kind,
         elapsed = 0, seq = event.seq, duration = event.played and 1.02 or 0.48,

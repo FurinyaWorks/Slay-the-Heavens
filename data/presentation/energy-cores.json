@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 1,
+  "description": "7-Element Energy Core SSOT for battle orb (96x96), card cost emblem (36x36), inline icon (22x22), depleted 0-energy state, and elemental card flight trails.",
+  "sizes": {
+    "battleOrb": 96,
+    "cardCost": 36,
+    "inlineIcon": 22
+  },
+  "cardShadow": {
+    "spriteId": 106057,
+    "color": "#090C12",
+    "opacity": 0.68,
+    "spreadPx": 3,
+    "size": 43
+  },
+  "depletedSpec": {
+    "saturationScale": 0.25,
+    "brightnessScale": 0.57,
+    "auraOpacity": 0.14,
+    "textColor": "#FFFFFF",
+    "outlineWidthPx": 2.5
+  },
+  "inlineIcon": {
+    "size": 22,
+    "glyphByElement": {
+      "pyro": 102002,
+      "geo": 102005,
+      "electro": 102003,
+      "dendro": 102004,
+      "hydro": 102006,
+      "cryo": 102007,
+      "anemo": 102001
+    }
+  },
+  "bindings": {
+    "defaultElement": "geo",
+    "characterToElement": {
+      "geo_traveler": "geo",
+      "ineffa": "electro"
+    },
+    "classToElement": {
+      "ironclad": "geo",
+      "red": "geo",
+      "defect": "electro",
+      "blue": "electro"
+    }
+  },
+  "order": ["pyro", "geo", "electro", "dendro", "hydro", "cryo", "anemo"],
+  "elements": {
+    "pyro": {
+      "id": "pyro",
+      "label": "火",
+      "assetPath": "art/ui/energy-cores/energy_pyro.png",
+      "shape": "circle",
+      "digitOffsetYRatio": 0.0,
+      "trailPrimary": "#FF6B35",
+      "trailGlow": "#E6392E",
+      "palette": {
+        "aura": "#F0501E",
+        "rimTop": "#F28E4C",
+        "rimMid": "#C84E24",
+        "rimBot": "#7E2812",
+        "coreTop": "#FF7E24",
+        "coreMid": "#D92C10",
+        "coreBot": "#99180B",
+        "innerCore": "#8F170C",
+        "accentA": "#FFE27A",
+        "accentB": "#FF9D2E",
+        "text": "#FFFFFF",
+        "textOutline": "#1A0906"
+      },
+      "depleted": {
+        "aura": "#89726B",
+        "rimTop": "#8A7C72",
+        "rimMid": "#72615B",
+        "rimBot": "#483C38",
+        "coreTop": "#917F72",
+        "coreMid": "#7C635F",
+        "coreBot": "#574543",
+        "innerCore": "#52403F",
+        "accentA": "#918D7E",
+        "accentB": "#918374",
+        "text": "#FFFFFF",
+        "textOutline": "#140D0B"
+      }
+    },
+    "geo": {
+      "id": "geo",
+      "label": "岩",
+      "assetPath": "art/ui/energy-cores/energy_geo.png",
+      "shape": "hex_pointed",
+      "digitOffsetYRatio": 0.0,
+      "trailPrimary": "#FFD65A",
+      "trailGlow": "#D98412",
+      "palette": {
+        "aura": "#F0A428",
+        "rimTop": "#F5C85E",
+        "rimMid": "#CA8220",
+        "rimBot": "#8C4C10",
+        "coreTop": "#FFD44F",
+        "coreMid": "#DA8010",
+        "coreBot": "#A65008",
+        "innerCore": "#BF660A",
+        "accentA": "#FFF2A8",
+        "accentB": "#FFB830",
+        "text": "#FFFFFF",
+        "textOutline": "#140D05"
+      },
+      "depleted": {
+        "aura": "#897E6C",
+        "rimTop": "#8C8576",
+        "rimMid": "#73695B",
+        "rimBot": "#50473E",
+        "coreTop": "#918B78",
+        "coreMid": "#7C6F5F",
+        "coreBot": "#5F5248",
+        "innerCore": "#6D6053",
+        "accentA": "#918F85",
+        "accentB": "#918774",
+        "text": "#FFFFFF",
+        "textOutline": "#140E08"
+      }
+    },
+    "electro": {
+      "id": "electro",
+      "label": "雷",
+      "assetPath": "art/ui/energy-cores/energy_electro.png",
+      "shape": "chamfered_square",
+      "digitOffsetYRatio": 0.0,
+      "trailPrimary": "#CF74FF",
+      "trailGlow": "#7C32E0",
+      "palette": {
+        "aura": "#A842FF",
+        "rimTop": "#CDB8F6",
+        "rimMid": "#B59BE8",
+        "rimBot": "#8E70CC",
+        "coreTop": "#B838FF",
+        "coreMid": "#9820F0",
+        "coreBot": "#7A18D4",
+        "innerCore": "#3C0E7A",
+        "accentA": "#F6C4FF",
+        "accentB": "#DD74FF",
+        "text": "#FFFFFF",
+        "textOutline": "#120820"
+      },
+      "depleted": {
+        "aura": "#857691",
+        "rimTop": "#86838C",
+        "rimMid": "#7D7984",
+        "rimBot": "#6B6774",
+        "coreTop": "#877591",
+        "coreMid": "#7C6B89",
+        "coreBot": "#6C5E79",
+        "innerCore": "#3D3646",
+        "accentA": "#908991",
+        "accentB": "#8D7E91",
+        "text": "#FFFFFF",
+        "textOutline": "#120B1C"
+      }
+    },
+    "dendro": {
+      "id": "dendro",
+      "label": "草",
+      "assetPath": "art/ui/energy-cores/energy_dendro.png",
+      "shape": "rounded_triangle",
+      "digitOffsetYRatio": 0.08,
+      "trailPrimary": "#7CE64A",
+      "trailGlow": "#2EA834",
+      "palette": {
+        "aura": "#52D638",
+        "rimTop": "#D8E468",
+        "rimMid": "#9EBA3E",
+        "rimBot": "#688224",
+        "coreTop": "#8AF03C",
+        "coreMid": "#30A822",
+        "coreBot": "#1C7A18",
+        "innerCore": "#115A16",
+        "accentA": "#D2FF78",
+        "accentB": "#7CE832",
+        "text": "#FFFFFF",
+        "textOutline": "#08180A"
+      },
+      "depleted": {
+        "aura": "#677A63",
+        "rimTop": "#808270",
+        "rimMid": "#666A58",
+        "rimBot": "#464A3D",
+        "coreTop": "#7A896F",
+        "coreMid": "#4F604D",
+        "coreBot": "#384638",
+        "innerCore": "#29332A",
+        "accentA": "#8B917E",
+        "accentB": "#75846A",
+        "text": "#FFFFFF",
+        "textOutline": "#0B140C"
+      }
+    },
+    "hydro": {
+      "id": "hydro",
+      "label": "水",
+      "assetPath": "art/ui/energy-cores/energy_hydro.png",
+      "shape": "teardrop",
+      "digitOffsetYRatio": 0.08,
+      "trailPrimary": "#4DB8FF",
+      "trailGlow": "#1A75E6",
+      "palette": {
+        "aura": "#28A4FF",
+        "rimTop": "#C4E4FC",
+        "rimMid": "#8CBCE8",
+        "rimBot": "#5A8AC2",
+        "coreTop": "#48C8FF",
+        "coreMid": "#1682EE",
+        "coreBot": "#0D5EC8",
+        "innerCore": "#0A469E",
+        "accentA": "#B2F4FF",
+        "accentB": "#42C0FF",
+        "text": "#FFFFFF",
+        "textOutline": "#071022"
+      },
+      "depleted": {
+        "aura": "#738491",
+        "rimTop": "#888C90",
+        "rimMid": "#777E84",
+        "rimBot": "#60676F",
+        "coreTop": "#778A91",
+        "coreMid": "#697888",
+        "coreBot": "#576372",
+        "innerCore": "#454E5A",
+        "accentA": "#869091",
+        "accentB": "#768891",
+        "text": "#FFFFFF",
+        "textOutline": "#0A101A"
+      }
+    },
+    "cryo": {
+      "id": "cryo",
+      "label": "冰",
+      "assetPath": "art/ui/energy-cores/energy_cryo.png",
+      "shape": "diamond",
+      "digitOffsetYRatio": 0.0,
+      "trailPrimary": "#9CEBFF",
+      "trailGlow": "#38B2E6",
+      "palette": {
+        "aura": "#6AD8FF",
+        "rimTop": "#DCF6FF",
+        "rimMid": "#9EDAF5",
+        "rimBot": "#6CA8CE",
+        "coreTop": "#7CE6FF",
+        "coreMid": "#2CB4EE",
+        "coreBot": "#1A88CC",
+        "innerCore": "#1074B0",
+        "accentA": "#F0FCFF",
+        "accentB": "#8CE8FF",
+        "text": "#FFFFFF",
+        "textOutline": "#081620"
+      },
+      "depleted": {
+        "aura": "#7C8C91",
+        "rimTop": "#8C9091",
+        "rimMid": "#7F888C",
+        "rimBot": "#677075",
+        "coreTop": "#7F8E91",
+        "coreMid": "#6C7F88",
+        "coreBot": "#5B6B74",
+        "innerCore": "#4E5C64",
+        "accentA": "#8F9191",
+        "accentB": "#818E91",
+        "text": "#FFFFFF",
+        "textOutline": "#0B141A"
+      }
+    },
+    "anemo": {
+      "id": "anemo",
+      "label": "风",
+      "assetPath": "art/ui/energy-cores/energy_anemo.png",
+      "shape": "pinwheel_4",
+      "digitOffsetYRatio": 0.0,
+      "trailPrimary": "#6EF0D0",
+      "trailGlow": "#28B899",
+      "palette": {
+        "aura": "#38DCB8",
+        "rimTop": "#C4F2E8",
+        "rimMid": "#88CFC2",
+        "rimBot": "#589A90",
+        "coreTop": "#5EEED0",
+        "coreMid": "#20BCA0",
+        "coreBot": "#148E7E",
+        "innerCore": "#117068",
+        "accentA": "#CCFFF4",
+        "accentB": "#6CF2D8",
+        "text": "#FFFFFF",
+        "textOutline": "#071816"
+      },
+      "depleted": {
+        "aura": "#667D78",
+        "rimTop": "#838A89",
+        "rimMid": "#6C7674",
+        "rimBot": "#4E5856",
+        "coreTop": "#738883",
+        "coreMid": "#556B67",
+        "coreBot": "#40514F",
+        "innerCore": "#32403F",
+        "accentA": "#8A9190",
+        "accentB": "#778A86",
+        "text": "#FFFFFF",
+        "textOutline": "#0A1412"
+      }
+    }
+  }
+}
