@@ -9,9 +9,44 @@
         "use": "enemy_die",
         "deviceAudio": "unverified"
       },
+      "20130": {
+        "name": "怪物叫声_魔兽_D_攻击_05",
+        "use": "hit_bite",
+        "deviceAudio": "unverified"
+      },
+      "40056": {
+        "name": "战斗_远程攻击_法器_魔法元素攻击_水_02",
+        "use": "hit_dark",
+        "deviceAudio": "unverified"
+      },
       "40106": {
         "name": "战斗_受击_命中_躯体打击_拳击_01",
         "use": "hit",
+        "deviceAudio": "unverified"
+      },
+      "40117": {
+        "name": "战斗_受击_命中_魔法元素受击_岩_01",
+        "use": "hit_geo",
+        "deviceAudio": "unverified"
+      },
+      "40136": {
+        "name": "战斗_受击_命中_魔法元素受击_雷_01",
+        "use": "hit_lightning",
+        "deviceAudio": "unverified"
+      },
+      "40164": {
+        "name": "战斗_受击_命中_魔法元素受击_冰_01",
+        "use": "hit_frost",
+        "deviceAudio": "unverified"
+      },
+      "40176": {
+        "name": "战斗_受击_命中_冷兵器受击_利器_01",
+        "use": "hit_slash",
+        "deviceAudio": "unverified"
+      },
+      "40186": {
+        "name": "战斗_受击_命中_冷兵器受击_钝器_01",
+        "use": "hit_blunt",
         "deviceAudio": "unverified"
       },
       "40201": {
@@ -19,9 +54,29 @@
         "use": "block_break",
         "deviceAudio": "unverified"
       },
+      "40203": {
+        "name": "战斗_受击_命中_弓箭受击_01",
+        "use": "hit_projectile",
+        "deviceAudio": "unverified"
+      },
       "40224": {
         "name": "战斗_受击_命中_爆炸_岩_04",
         "use": "hit_heavy",
+        "deviceAudio": "unverified"
+      },
+      "40243": {
+        "name": "战斗_受击_命中_爆炸_火_01",
+        "use": "hit_area",
+        "deviceAudio": "unverified"
+      },
+      "40270": {
+        "name": "战斗_近战攻击_武器_长柄武器_轻攻击_01",
+        "use": "hit_pierce",
+        "deviceAudio": "unverified"
+      },
+      "40310": {
+        "name": "战斗_近战攻击_武器_单手剑_轻攻击_01",
+        "use": "hit_crescent",
         "deviceAudio": "unverified"
       },
       "50420": {

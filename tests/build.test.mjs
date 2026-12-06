@@ -193,6 +193,20 @@ test('agent guidance audit stays clean with untouched AGENTS.md', () => {
   assert.deepEqual(result.errors, []);
 });
 
+test('compiled hit families retain dedicated catalogued contact sounds', t => {
+  const outDir = mkdtempSync(join(tmpdir(), 'reborn-contact-sounds-'));
+  t.after(() => rmSync(outDir, { recursive: true, force: true }));
+  compileReborn({ outDir });
+  const rules = readFileSync(join(outDir, 'lua/content/data_rules.lua'), 'utf8');
+  const expected = {
+    hit_slash: 40176, hit_crescent: 40310, hit_bite: 20130,
+    hit_geo: 40117, hit_blunt: 40186, hit_pierce: 40270, hit_projectile: 40203,
+    hit_area: 40243, hit_lightning: 40136, hit_frost: 40164, hit_dark: 40056,
+    block_hit: 50420, block_break: 40201,
+  };
+  for (const [key, id] of Object.entries(expected)) assert.ok(rules.includes(key + '=' + id), key);
+});
+
 test('native impact candidate rebuild strips the entire probe from the default bundle', t => {
   const outDir = mkdtempSync(join(tmpdir(), 'reborn-native-impact-'));
   t.after(() => rmSync(outDir, { recursive: true, force: true }));
