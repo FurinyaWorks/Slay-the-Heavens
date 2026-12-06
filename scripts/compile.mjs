@@ -898,20 +898,20 @@ function compileArt({ ineffaCharacter, rawTheme }) {
 
   // 4. Chapter battle scenes (Acts 1, 2, 3)
   const chapterRaw = chapterBattleScenes(rawTheme);
+  const compactScene = actSlots => actSlots.map(slot => (slot === false ? false : [
+    slot[10] ? 4 : shapeCode(slot[0]),
+    round2(slot[1]), round2(slot[2]),
+    round2(slot[3]), round2(slot[4]),
+    round2(slot[9] ?? 0),
+    slot[11] ?? 255, slot[12] ?? 255, slot[13] ?? 255, slot[14] ?? 255,
+    ...(slot[15] || slot[16] ? [1, 0, slot[15], slot[16]] :
+      slot[10] ? [slot[8]] : slot[0] > 100006 ? [1, slot[0]] : []),
+  ]));
   const chapterBattleScene = {
     slotCount: chapterRaw.slotCount,
     batchSize: chapterRaw.batchSize,
-    acts: chapterRaw.rows.map(actSlots =>
-      actSlots.map(slot => (slot === false ? false : [
-        slot[10] ? 4 : shapeCode(slot[0]),
-        round2(slot[1]), round2(slot[2]),
-        round2(slot[3]), round2(slot[4]),
-        round2(slot[9] ?? 0),
-        slot[11] ?? 255, slot[12] ?? 255, slot[13] ?? 255, slot[14] ?? 255,
-        ...(slot[15] || slot[16] ? [1, 0, slot[15], slot[16]] :
-          slot[10] ? [slot[8]] : slot[0] > 100006 ? [1, slot[0]] : []),
-      ])),
-    ),
+    acts: chapterRaw.rows.map(compactScene),
+    collector: compactScene(chapterRaw.collector),
   };
 
   // 5. Title art (background + logo)

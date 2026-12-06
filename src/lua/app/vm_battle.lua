@@ -288,9 +288,11 @@ function VmBattle.build(session, afterEvent)
     -- Enemies
     local rawEnemies = (view and view.enemies) or battle.enemies or {}
     local enemies = {}
+    local sceneKey = "chapter_scene:" .. tostring(act)
     for i = 1, #rawEnemies do
         local e = rawEnemies[i]
         local defId = e.definitionId or e.id or "jaw_worm"
+        if defId == "collector" then sceneKey = "chapter_scene:collector" end
         local artKey, artPrimitives = resolveMonsterArt(defId)
         local intent = e.intent or {}
         local alive = (e.alive ~= false) and ((e.hp or 0) > 0)
@@ -395,7 +397,7 @@ function VmBattle.build(session, afterEvent)
         qualityTier = session.qualityTier,
         characterId = charId,
         chapterKey = "act" .. tostring(act),
-        sceneKey = "chapter_scene:" .. tostring(act),
+        sceneKey = sceneKey,
         scenePrimitives = sceneSlots,
         relicIds = relicIds,
         relicCount = (run and run.relics) and #run.relics or 0,

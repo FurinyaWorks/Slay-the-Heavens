@@ -405,6 +405,55 @@ function beyondCelestialRuins() {
   ];
 }
 
+function collectorCourtyard(theme) {
+  const shapes = [
+    rect('Storm', left, 0, paintWidth, 720, '#36384C'),
+    light('DistantStorm', [652,-23,775,281], '#8F88A7', 0.50),
+    poly('BrokenCurtain', [[left,0],[832,0],[842,76],[915,85],[926,123],[1007,129],
+      [1018,151],[1109,145],[1122,166],[1202,160],[1216,175],[right,136],[right,458],[left,458]], '#4C5961'),
+    light('WallMist', [99,17,1024,358], '#A4ABB0', 0.29),
+    ...[[860,80,54],[907,120,95],[997,148,108],[1092,161,82],[1199,172,74]].map(([x,y,w],i) =>
+      rect('Fracture'+i,x,y,w,5,'#89908C',0.62)),
+    poly('ArchPillar', [[71,0],[181,0],[178,60],[162,108],[165,410],[93,415],[92,121]], '#3A4143'),
+    poly('ArchSweep', [[left,0],[457,0],[327,66],[191,120],[152,167],[141,83],[70,123],[left,53]], '#30373C'),
+    rect('PillarBand',81,250,98,17,'#4B514C'),
+    line('RearWallCourse', [[left,287],[248,287],[536,283],[812,286],[1098,280],[right,277]], '#4F5B60', 3, 0.62),
+    ...[-205,11,1156,1371].flatMap((x,k) => [
+      ...[0,1,2,3,4,5].map((j) => {
+        const px=x+j*17, skew=(j-2)*4;
+        return line('Palisade'+k+'Post'+j,[[px+skew,285+(j%3)*9],[px+4,440]], '#34363B', 6);
+      }),
+      ...[346,395].map(y => line('Palisade'+k+'Rail'+y,[[x-10,y+5],[x+108,y]], '#50443F', 5)),
+    ]),
+    ...[217,1116].flatMap((x,i) => [
+      rect('SconceFoot'+i,x-5,267,10,50,'#32393B'),
+      line('SconceBowl'+i,[[x-16,229],[x-8,262],[x+8,262],[x+15,229]],'#363A3A',6),
+      rect('SconceCap'+i,x-16,228,32,5,'#5C5A51'),
+    ]),
+    rect('StandardRod',515,111,269,8,'#404649'),
+    rect('BannerBody',552,116,194,201,'#603B48'),
+    poly('WestFork',[[552,303],[658,303],[559,403]],'#5A3441'),
+    poly('EastFork',[[639,303],[746,303],[742,387]],'#482D39'),
+    rect('BannerFold',552,116,10,199,'#50323E'),
+    rect('BannerHem',733,118,11,203,'#4A313D'),
+    ...[193,230].flatMap((y,i) => [
+      line('ChevronWest'+i,[[589,y+44],[650,y]],'#A59A72',12),
+      line('ChevronEast'+i,[[650,y],[715,y+44]],'#928666',12),
+    ]),
+    rect('BattlementBase',left,413,paintWidth,25,'#4B565B'),
+    rect('FoundationLip',left,414,paintWidth,4,'#74807B'),
+    rect('CourtPaving',left,438,paintWidth,300,'#505963'),
+    ...[487,543,615,685].map((y,i) => line('SlabCourse'+i,[[left,y+4],[641,y-3],[right,y+3]],'#34434B',3,0.79)),
+    ...[[46,484,116,545],[197,543,300,619],[451,487,481,541],[705,550,715,616],
+      [1051,485,993,543],[1121,616,1038,684],[1284,544,1170,614]].map(([x,y,x2,y2],i) =>
+      line('SlabSeam'+i,[[x,y],[x2,y2]],'#39444C',3)),
+    ...[[-105,468,294],[170,538,187],[443,481,98],[218,633,252],[785,586,120],[994,537,140],[1184,473,171]]
+      .map(([x,y,w],i) => light('PavingMoss'+i,[x,y,w,18+i%3*7],'#879458',0.34)),
+    fade('CourtShade',[left,565,paintWidth,182],'#272D39','bottom'),
+  ];
+  return paintRows(compactFaces(shapes.flatMap(shape => nativeShape(shape, theme, {earSelection:'balanced'}))));
+}
+
 function collectorThrone(theme) {
   const shapes = [
     poly('CollectorThroneFooting', [[913, 483], [944, 460], [1068, 459], [1119, 485]], '#303A37'),
@@ -524,7 +573,7 @@ export function chapterBattleScenes(theme) {
   if (slotCount + Math.ceil(slotCount / batchSize) + 1 > backgroundCapacity) {
     throw Error('Chapter scene exceeds existing background control budget');
   }
-  return { rows, slotCount, batchSize };
+  return { rows, slotCount, batchSize, collector: collectorCourtyard(theme) };
 }
 
 // ---------------------------------------------------------------------------
