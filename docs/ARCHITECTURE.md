@@ -1,56 +1,49 @@
-# 模块与生成物导航
+# 架构与构建导航（Project Reborn）
 
-当前任务与验收进度查 Backlog。产品范围见 [SCOPE](SCOPE.md)，平台工具和输入协调见 [TOOLCHAIN](TOOLCHAIN.md)。本页用于定位源码职责；实现、离线检查、官方导入和实机验收分别取证。
+当前任务与验收进度查 Backlog。产品范围见 [SCOPE](SCOPE.md)，平台工具和输入协调见 [TOOLCHAIN](TOOLCHAIN.md)，离线容量口径与正式官方负载验收见 [PLATFORM_LOAD](PLATFORM_LOAD.md)，DAG 与语义测试门禁见 [ENGINEERING_QUALITY](ENGINEERING_QUALITY.md)。本页记录 `5be2a56`（PR #1414）单轨切换后的五层架构、状态所有权、单通道编译流水线与历史膨胀复盘。
 
-Session、Combat、Exploration、Catalog、Foundation 的职责与技术分层见[领域架构设计](plans/2026-11-03-domain-architecture-design.md)。Combat Reactions 只负责两种队列的反应入队；Actor 和 Nob AI 不再导入 CardActions，后者保留公开入队字段及动态替换兼容。遗物纯查询已归 [RelicQueries](../src/lua/abyss_relic_queries.lua)，战斗回调归 [RelicCombatHooks](../src/lua/abyss_relic_combat_hooks.lua)，永久命令与兼容桥接保留在 [RelicHooks](../src/lua/abyss_relic_hooks.lua)，提交仍由 Run/Combat 的原事务 owner 负责。现有 AST 与行为合同约束已验证边界（含延迟及传递导入）；完整 SCC 和未治理热点继续公开，不把这些切片当作全库领域化完成。
+## 五层严格单向 DAG
 
-## 手写源码与职责
+源码位于 [src/lua/](../src/lua/)，生成内容位于 `build/reborn/lua/content/`。全库按严格单向依赖分层：
 
-Lua手写源保存在平铺的 [src/lua](../src/lua/)；模块名用于 `require`、离线加载和候选打包，整理职责时应保留现有加载路径。
+```text
+platform (4) -> ui (7) -> app (6) -> domain (15) -> content (8 generated)
+```
 
-| 职责 | 主要入口 | 修改边界 |
-|---|---|---|
-| 平台生命周期 | [abyss_ui.lua](../src/lua/abyss_ui.lua) | 连接平台全局、控件、输入与启动诊断，注入界面需要的API |
-| 游戏界面编排 | [abyss_game_ui.lua](../src/lua/abyss_game_ui.lua) | 串联菜单、地图、节点和战斗界面；将用户动作交给核心命令 |
-| 游戏界面职责 | `abyss_game_ui_overlays/view/run/lifecycle/input` | 按原构造位置安装覆盖层、显示、开局流程、生命周期和输入；共享显式引用，保留每Host私有代次与回调顺序 |
-| 输入与表现 | [abyss_controller.lua](../src/lua/abyss_controller.lua)、[abyss_battle_ui.lua](../src/lua/abyss_battle_ui.lua)、[abyss_node_ui.lua](../src/lua/abyss_node_ui.lua) | 焦点、回调和视图状态归界面；战斗子视图、节点子页及表现helper按职责拆分 |
-| 一局状态与节点事务 | [abyss_run.lua](../src/lua/abyss_run.lua)、[abyss_map.lua](../src/lua/abyss_map.lua)、[abyss_nodes.lua](../src/lua/abyss_nodes.lua) | 持有局内状态、路线与合法操作；奖励、商店、事件等规则在核心提交 |
-| 药水候选事务 | [abyss_run_potion_candidate.lua](../src/lua/abyss_run_potion_candidate.lua) | 分别准备资格、效果、局外及战斗候选；最终状态仍由Run提交，全部提取函数受复杂度上限约束 |
-| 战斗结算 | [abyss_combat.lua](../src/lua/abyss_combat.lua)、[abyss_action_queue.lua](../src/lua/abyss_action_queue.lua)、[abyss_effects.lua](../src/lua/abyss_effects.lua)、[abyss_actor.lua](../src/lua/abyss_actor.lua) | 出牌、动作队列、效果、伤害和状态；职业、敌人及遗物规则通过对应模块协作 |
-| 两种出牌准备 | [abyss_combat_native_play.lua](../src/lua/abyss_combat_native_play.lua)、[abyss_combat_queued_play.lua](../src/lua/abyss_combat_queued_play.lua) | 分别保留原生与队列协议的快照、RNG、事件和暂停边界；公开事务仍由Combat持有 |
-| 构造与回合阶段 | [abyss_combat.lua](../src/lua/abyss_combat.lua) 的构造、开回合及两套结束协议 | 同模块窄职责保持原编排；原生/V4清理时机、保留恢复、敌人引用快照保持独立，公开结束入口持有事务owner与回滚 |
-| 卡牌定义查询 | [abyss_combat.lua](../src/lua/abyss_combat.lua) 的 `M.cardDefinition` | 脱离定义、原生计数、职业适配、伤害、费用和遗物收尾按原序读取；UI只取临时查询结果，零/nil/X及动态输入不作跨调用缓存 |
-| 卡牌预览投影 | [abyss_combat.lua](../src/lua/abyss_combat.lua) 的 `M.cardPreview` | 静态效果族helper读取原捕获player/目标，保持稀疏槽和原生/V4边界；不推进原局随机、不跨调用缓存 |
-| 效果支持判定 | [abyss_effects.lua](../src/lua/abyss_effects.lua) 的 `M.supported` | 图预检、scry序列、动态动作能力、递归分支和元数据按原拒绝顺序判断，不用静态白名单替代动态查询 |
-| 角色状态投影 | [abyss_actor.lua](../src/lua/abyss_actor.lua) 的 `M.statusView` | 怪物按来源、玩家按既有排序选状态，再构造独立值行和资源行；保持nil/false与读取顺序，不向UI泄漏核心引用 |
-| 完整回滚与纯复制 | [abyss_snapshot.lua](../src/lua/abyss_snapshot.lua)、[abyss_copy.lua](../src/lua/abyss_copy.lua) | Snapshot捕获并恢复完整图/别名，key类型缓存仅属一次capture；Copy提供纯复制能力，不接管Session或Combat提交权 |
-| 普通伤害阶段 | [abyss_actor.lua](../src/lua/abyss_actor.lua) 的 `M.damage` | 六个同模块阶段按原顺序处理数值、格挡、减伤、失血和反击队列；七个职责及嵌套函数受CC15约束，directDamage保持独立 |
-| 手牌几何与药水拖动 | [abyss_battle_card_view.lua](../src/lua/abyss_battle_card_view.lua)、[abyss_battle_potion_bindings.lua](../src/lua/abyss_battle_potion_bindings.lua) | 几何承诺按原生对象及binding隔离并在失败/重入时失效；药水每事件重新查询单槽，使用前重验规则 |
-| 内容与表现源 | [data](../data/README.md)、[主题](../data/presentation/ui_theme.json)、[设计依据](design/UI_DESIGN.md) | 数据和核心决定规则，界面读取状态；主题及批准稿决定视觉，不使用原型演示数值替代玩法数据 |
+- **全图规模**：**40 模块、113 条依赖边、0 环、0 逆向跨层依赖、0 函数内延迟/动态 `require()`**，由 [check-dag.mjs](../scripts/check-dag.mjs) 基于 `luaparse` AST 强制校验。
+- **生产裁剪**：打包阶段排除离线测试宿主 `platform/mock_host.lua`；默认配置（`ineffa-character=false`）额外排除 `domain/orbs.lua` 与 `-- @FEATURE_START:ineffaCharacter` 代码块，正式包为 **38 模块**（双角色配置 **39 模块**）。
 
-模块逐项分类与延迟导入审查在 [config/architecture.json](../config/architecture.json)。[架构检查](../scripts/check-architecture.mjs)要求手写模块显式分类：`core`只依赖核心层且不直接访问平台全局，`ui`不依赖`platform`模块，平台API由入口注入。检查还拒绝未知/动态加载和未经审查的循环；函数内导入例外不能绕过层次限制。
+| 层级 | 目录与模块 | 核心职责与 SSOT 所有权 | 严禁边界 |
+| --- | --- | --- | --- |
+| **platform (4)** | [src/lua/platform/](../src/lua/platform/)：`entry`、`native_api`、`viewport`、`mock_host` | 最薄千星平台适配层。`entry` 作为组合根装配依赖；`native_api` 封装两参数数值 `prefabId` 实例化（`InstantiateClientUIControl(prefabId, parent)`）、`SetImage(StaticReference, id)`、`ServerSignal`（BGM 队列与胜负结算）及可选 `saveAdapter`；`viewport` 负责视口适配；`mock_host` 仅供离线 Host 测试，不入生产包 | 不写业务规则；错误不静默吞掉 |
+| **ui (7)** | [src/lua/ui/](../src/lua/ui/)：`projector`、`resource_mgr`、`controller`、`view_{menu,battle,map,node}` | 声明式投影与唯一资源生命周期 owner。`projector` 缓存 `:GetChild` 路径并对 15 项可变 UI 属性做脏检查（兼容真实 Lua 5.3 `userdata`）；`resource_mgr` 独占全部控件/美术/特效槽位，执行单活动页 `retire -> confirmDestroy -> mount -> reveal`、原子 A/B/C 质量档位切换与失败回滚、零常驻覆盖层（Pause/Deck）、仅激活期创建的动态 VFX，以及遵守 ≤60 直接子控件上限的 2D 图元分批实例化；`controller` 与 `view_*` 只消费只读 ViewModel 并派发类型化命令 | 零 `platform/` 直接导入（原生 API 由入口注入）；不直接修改 `domain/` 状态 |
+| **app (6)** | [src/lua/app/](../src/lua/app/)：`session`、`commands`、`vm_{menu,battle,map,node}` | 单一 SSOT 会话编排与只读投影。`session` 持有屏态状态机（`menu/char_select/map/battle/node/deck/settled`）、脏区位掩码及条件存盘/结算钩子；`commands` 提供统一类型化命令入口；`vm_*` 将 `session`/`domain` 状态投影为只读视图模型 | 不导入 `ui/` 或 `platform/`；`vm_*` 严格无副作用 |
+| **domain (15)** | [src/lua/domain/](../src/lua/domain/)：`run`、`combat`、`actor`、`cards`、`effects`、`enemy_ai`、`events`、`rooms`、`relics`、`potions`、`orbs`、`achievements`、`rng`、`event_bus`、`action_queue` | 纯 Lua 5.3 玩法规则引擎（Act 1–3、A0–A14、Java 兼容 `XorShift128` RNG）。优先级 `event_bus` + 统一 `action_queue` 彻底替代旧版 64 模块强连通分量；`orbs` 仅在启用 `ineffa-character=true` 时进入生产包 | 零 UI、零平台全局依赖；纯规则可确定性回放 |
+| **content (8)** | `build/reborn/lua/content/`：`data_cards`、`data_enemies`、`data_relics`、`data_potions`、`data_events`、`data_rules`、`data_art`、`ui_spec` | 由 JSON SSOT 编译生成的纯静态 Lua 数据表，作为唯一运行时内容与 UI 规格真相源 | 零运行时逻辑、零反向依赖、禁止手改生成物 |
 
-LivingWall的卡牌复制筛选直接使用Foundation的Copy；已验证边界拒绝其直接或延迟重新导入Combat。事件确认仍经Run公共命令提交，不能把筛选冷载减负称作整个事件脱离战斗编排。完整SCC和未治理热点继续由质量报告公开。
+## 单通道声明式构建流水线
 
-## 生成物与构建入口
+所有生成物均输出至本地忽略目录 `build/reborn/`（双角色在 `build/reborn/ineffa/`），修改须回到上游 JSON / JS 源并重新编译：
 
-[scripts](../scripts/)保存构建与工程工具，[tools](../tools/)保存渲染、参考验证和诊断等辅助工具。`build/`按[忽略规则](../.gitignore)保存本地生成物；应修改下表的源并重建，避免手改生成Lua或把旧输出混入候选。
+| 入口 / 脚本 | 输入源 | 职责与输出 |
+| --- | --- | --- |
+| [src/ui/spec.mjs](../src/ui/spec.mjs) | 主题与 Feature Flag | 声明式生成超薄静态根壳（`S <= 12`，零常驻页面）及页面/覆盖层/卡牌/怪物/VFX/2D 图元模板；内置 `assertNativeUiCapacity`（≤60 直接子控件、`fontSize >= 14`、有效图像资源 ID） |
+| [scripts/scene-art.mjs](../scripts/scene-art.mjs) | 场景与立绘 JSON | 生成 Act 1–3 章节战斗场景图元行与已批准的选角立绘几何数据 |
+| [scripts/compile.mjs](../scripts/compile.mjs)（`npm run build:data` / `npm run build:ui`） | `data/`、`data/reborn/`、`art/` JSON + `src/ui/spec.mjs` | 单通道编译 8 个 `lua/content/*.lua`、`ui/game-ui.json`、`ui/game-ui-templates.json`、`manifest.json`，并执行内容计数校验与编译期排除审计 |
+| [scripts/check-dag.mjs](../scripts/check-dag.mjs)（`npm run check:dag` / `check:dag:dual`） | `src/lua/` + 生成 `content/`（或打包目录） | AST 校验五层方向、0 环、0 延迟/未解析 `require()`、0 禁用延期标识符 |
+| [scripts/pack-lua.mjs](../scripts/pack-lua.mjs)（`npm run pack:lua`） | `src/lua/` + `content/` | 裁剪 `-- @FEATURE_START:` 块、压缩源码与纯字面量数据表，用 `luaparse` 校验 Lua 5.3 Token 语义一致并排除 `mock_host.lua`（及默认 `domain/orbs.lua`） |
+| [scripts/build-bundle.mjs](../scripts/build-bundle.mjs)（`npm run build:bundle` / `build:bundle:dual`） | 串联 `compile -> assertNativeUiCapacity -> check-dag -> pack-lua` | 组装 `bundle/`（含 `game-ui*.json`、`lua/`、`settlement-graph.json`、`bgm-manifest.json`），对源码与打包产物双向跑 DAG 与全包 `runExclusionAudit`，输出带逐文件 SHA-256 的 `bundle-receipt.json` |
 
-| 命令 | 手写源 / 生成器 | 默认输出 |
-|---|---|---|
-| `npm run build:data` | [data](../data/README.md)、[build-lua-data.mjs](../scripts/build-lua-data.mjs)；另调用[原创角色生成器](../scripts/build-original-v4.mjs) | `build/lua/abyss_data.lua`、存在原创角色数据时的`abyss_original_v4_data.lua` |
-| `npm run build:theme` | [ui_theme.json](../data/presentation/ui_theme.json)、[build-ui-theme.mjs](../scripts/build-ui-theme.mjs) | `build/lua/abyss_theme.lua` |
-| `npm run build:ui` | [build-ui.mjs](../scripts/build-ui.mjs)及其布局、地图、主题、文案和卡面渲染依赖 | `build/lua/`中的UI JSON、主题/地图/文案/卡面Lua，以及供离线测试使用的控件树Lua |
-| 候选构建 | [build-native-candidate.mjs](../scripts/build-native-candidate.mjs) | 独立候选目录、GIL及实际输入/产物摘要收据；打包集合由`generatedRuntimeModules`声明 |
+> UI 静态/模板/定义期控件口径（`S/T/D`）与官方 20MB 关卡 / 3MB 服务器实测要求见 [PLATFORM_LOAD](PLATFORM_LOAD.md)；离线字节差仅作估算，不替代官方导入读数。
 
-候选的生成模块集合与UI构建的全部输出用途不同；测试用的`abyss_map_controls`、`abyss_ui_layout`和`abyss_ui_templates`不因存在于输出目录就自动进入正式打包集合。[测试选择器](../scripts/test-affected.mjs)另记录这些生成节点的依赖，用于离线选择相关测试。
+## 旧架构膨胀根因复盘（O3 教训）
 
-## 验证入口
+旧版平铺 `src/lua/abyss_*.lua` 在长期迭代中膨胀至 ~400 模块，根因在于**混淆了本质复杂度与偶然复杂度**：
 
-测试位于 [tests](../tests/)，Lua用例位于 [tests/lua](../tests/lua/)；[Lua执行器](../scripts/test-lua.mjs)通过Fengari加载`build/lua`和`src/lua`，构建失败或Lua错误必须传播。
+- **本质复杂度（不可消减）**：STS1 Act 1–3 完整战斗/局内规则与确定性随机流，叠加千星平台刚性约束（`SetImage(StaticReference, id)`、单容器 ≤60 直接子控件、字号 ≥14、20MB 关卡与 3MB 服务器存储硬限、移动端显存与帧耗时预算）。
+- **偶然复杂度（历史堆叠）**：
+  1. **隐性循环泥潭**：64 模块强连通分量（SCC）被 78 处 `deferredImports` 延迟导入白名单掩盖，而非通过事件总线与单向队列解耦。
+  2. **范围泄漏入包**：32 个延期功能模块（如未开放职业/V4/Act 4）滞留于源码树并随 RC 一起打包，持续放大包体与维护面。
+  3. **多代渲染与多头生命周期**：5 代以上渲染路径叠加、10 个分散的资源/控件所有权节点，叠加 71 个 UI 模块直接写回领域状态，导致销毁残留、重复遍历控件树与高频无意义属性写入。
 
-- 小改动先运行`npm run test:fast -- --base origin/develop --plan`或`npm run test:related -- --base origin/develop --plan`查看计划，再去掉`--plan`执行。未知或基础设施改动会保守回退完整检查。
-- `npm run check:engineering`执行架构、Lua静态、指定变异和原生UI契约检查。复杂度硬门槛只覆盖[静态检查器](../scripts/check-lua-static.mjs)声明的渲染及职责范围，其他热点保留诊断。
-- `npm run check`与当前提交的完整Quality用于合并验收；定向测试不能替代它们。安装依赖、固定工具、交付收据与UI实机门禁见[ENGINEERING](ENGINEERING.md)。
-
-模块数、静态基线和复杂度结果以当前配置及本轮`build/architecture.json`、`build/lua-static.json`、`build/ui-complexity.json`、`build/responsibility-complexity.json`为准；存在源码或通过离线检查不等于内容、平台或实机验收完成。
+Reborn 通过单轨五层 DAG、`event_bus + action_queue`、单一 `session` SSOT、单一 `resource_mgr` 与脏检查 `projector`，将偶然复杂度清零并由自动化门禁持续锁定。
