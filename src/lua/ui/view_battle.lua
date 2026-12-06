@@ -155,28 +155,29 @@ function ViewBattle:_reconcilePowerChips(parent, prefix, statuses)
     local p = self.projector
     local keep = {}
 
-    for i = 1, #statuses do
-        local st = statuses[i]
-        local slotId = prefix .. "_power_" .. tostring(i)
-        keep[slotId] = true
-        local chip = rm:get(slotId)
-        if not chip then
-            chip = rm:mount({
-                id = slotId,
-                scope = "battle",
-                pageId = "PageBattle",
-                group = prefix .. "_powers",
-                confirmDestroy = true,
-                templateId = "BattleStatusChip",
-                parent = parent,
-            })
-            self._powerChipIds[slotId] = true
+    local base = prefix .. "_power_"
+    local function part(suffix, template, host)
+        local id = base .. suffix
+        keep[id], self._powerChipIds[id] = true, true
+        return rm:get(id) or rm:mount({
+            id = id, scope = "battle", pageId = "PageBattle", group = prefix .. "_powers",
+            confirmDestroy = true, templateId = template, parent = host,
+        })
+    end
+    local batch
+    for i, st in ipairs(statuses) do
+        if (i - 1) % 30 == 0 then
+            batch = part("batch" .. math.ceil(i / 30), "ArtGroup60", parent)
+            p:setVisible(batch, true)
         end
-        if chip then
-            p:setVisible(chip, true)
-            p:setPos(chip, ((i - 1) % 5) * 31 - 60, -math.floor((i - 1) / 5) * 25)
-            p:setImage(p:child(chip, "icon"), ICONS.status[st.id] or ICONS.status.strength)
-            p:setText(p:child(chip, "stack"), tostring(st.stacks))
+        if batch then
+            local icon = part(tostring(i), "BattleStatusChip", batch)
+            local label = part(i .. "_stack", "BattleStatusStack", batch)
+            local x, y = ((i - 1) % 5) * 31 - 60, -math.floor((i - 1) / 5) * 25
+            p:setPos(icon, x, y)
+            p:setPos(label, x + 8, y - 8)
+            p:setImage(icon, ICONS.status[st.id] or ICONS.status.strength)
+            p:setText(label, tostring(st.stacks))
         end
     end
 
@@ -850,30 +851,27 @@ function ViewBattle:_projectOrbs(page, vm)
         return
     end
     local keep = {}
-    for i = 1, vm.orbs.maxSlots do
-        local orb = vm.orbs.slots[i]
-        local slotId = "BattleOrb_" .. tostring(i)
-        keep[slotId] = true
-        local orbCtrl = rm:get(slotId)
-        if not orbCtrl then
-            orbCtrl = assert(rm:mount({
-                id = slotId,
-                scope = "battle",
-                pageId = "PageBattle",
-                group = "battle_orbs",
-                confirmDestroy = true,
-                templateId = "BattleStatusChip",
-                parent = orbArcHost,
-            }))
-            self._orbSlotIds[slotId] = true
-        end
-        p:setVisible(orbCtrl, true)
+    local function part(id, template)
+        keep[id], self._orbSlotIds[id] = true, true
+        return rm:get(id) or rm:mount({
+            id = id, scope = "battle", pageId = "PageBattle", group = "battle_orbs",
+            confirmDestroy = true, templateId = template, parent = orbArcHost,
+        })
+    end
+    for i, orb in ipairs(vm.orbs.slots) do
+        local id = "BattleOrb_" .. i
+        local icon = part(id, "BattleStatusChip")
         local row = math.floor((i - 1) / 5)
         local column = (i - 1) % 5
         local slotsInRow = math.min(5, vm.orbs.maxSlots - row * 5)
-        p:setPos(orbCtrl, (column - (slotsInRow - 1) / 2) * 34, row * 35)
-        p:setImage(p:child(orbCtrl, "icon"), orb and not orb.empty and ICONS.orb[orb.kind] or 100006)
-        p:setText(p:child(orbCtrl, "stack"), (orb and not orb.empty) and tostring(orb.passive) or "")
+        local x, y = (column - (slotsInRow - 1) / 2) * 34, row * 35
+        p:setPos(icon, x, y)
+        p:setImage(icon, not orb.empty and ICONS.orb[orb.kind] or 100006)
+        if not orb.empty then
+            local label = part(id .. "_stack", "BattleStatusStack")
+            p:setPos(label, x + 8, y - 8)
+            p:setText(label, tostring(orb.passive))
+        end
     end
     for slotId in pairs(self._orbSlotIds) do
         if not keep[slotId] then

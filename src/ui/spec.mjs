@@ -1179,10 +1179,9 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     ...buildArtPrimitiveTemplates(),
     cp1FocusRim(theme),
     ...['A', 'B', 'C'].flatMap(tier => [cp1Card(theme, tier, 'skill'), cp1Card(theme, tier, 'power'), cp1Card(theme, tier, 'attack', true)]),
-    box('BattleStatusChip', 0, 0, 28, 28, [
-      img('icon', 0, 0, 25, 25, theme.icon.status.strength, '#FFFFFF'),
-      txt('stack', 8, -8, 22, 18, '', 14, '#FFF5DE', { align: 'right', outline: true, outlineColour: '#211E22' }),
-    ]),
+    img('BattleStatusChip', 0, 0, 25, 25, theme.icon.status.strength, '#FFFFFF', { raycastTarget: false }),
+    txt('BattleStatusStack', 0, 0, 22, 18, '', 14, '#FFF5DE',
+      { align: 'right', outline: true, outlineColour: '#211E22', raycastTarget: false }),
 
   ];
 
@@ -1229,7 +1228,7 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     5 * byTemplate.BattleCardTierA +
     5 * byTemplate.BattleCardTierB +
     4 * byTemplate.MonsterSlot +
-    16 * byTemplate.BattleStatusChip +
+    16 * (byTemplate.BattleStatusChip + byTemplate.BattleStatusStack) + 4 +
     2 * byTemplate.VfxImpact +
     1 * byTemplate.VfxAoe +
     6 * byTemplate.VfxShard +
