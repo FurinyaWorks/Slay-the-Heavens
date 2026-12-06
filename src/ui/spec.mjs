@@ -453,14 +453,14 @@ function buildPageBattle(theme, { ineffaCharacter }) {
   const heroChildren = [
     img('groundShadow', 0, -94, 177, 23, 106057, '#080A0F', { opacity: 0.48 }),
     box('heroArtHost', 0, 13, 210, 192, [], { scale: [1.72, 1.72] }),
-    txt('heroName', 0, -110, 176, 26, '旅行者', 18, c.gold),
-    rect('hpTrack', 0, -134, 176, 18, c.hpTrack),
-    rect('hpGhost', 0, -134, 176, 18, c.hpGhost, { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
-    rect('hpFill', 0, -134, 176, 18, c.hp, { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
-    txt('hpText', 0, -134, 176, 24, '80/80', 16, c.text),
-    img('blockBadge', -106, -134, 34, 34, ic.block ?? 102014, c.block, { visible: false }),
-    txt('blockText', -106, -134, 34, 24, '0', 16, c.textOnLight, { visible: false }),
-    box('heroPowers', 0, -166, 210, 36, []),
+    txt('heroName', 0, -144, 176, 22, '旅行者', 14, c.gold, { visible: false }),
+    rect('hpTrack', 0, -101, 157, 14, '#25242A'),
+    rect('hpFill', 0, -101, 151, 8, '#D75D65', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
+    rect('hpGhost', 0, -98, 151, 2, '#F4B196', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
+    txt('hpText', 0, -101, 158, 26, '80/80', 18, '#FFF7E5', { outline: true, outlineColour: '#201D21' }),
+    img('blockBadge', -82, -101, 30, 30, ic.block ?? 102014, c.block, { visible: false }),
+    txt('blockText', -82, -101, 30, 24, '0', 16, c.textOnLight, { visible: false }),
+    box('heroPowers', 0, -130, 210, 36, []),
     hit('heroHit', 0, 0, 168, 200),
   ];
 
@@ -842,16 +842,16 @@ function buildMonsterSlot(theme) {
   return box('MonsterSlot', 0, 0, 168, 220, [
     img('groundShadow', 0, -82, 161, 20, 106057, '#080A0F', { opacity: 0.45 }),
     box('artHost', 0, 0, 128, 128, [], { scale: [1.78, 1.78] }),
-    txt('name', 0, -88, 160, 24, '', 16, c.goldBright),
-    rect('hpTrack', 0, -98, 140, 16, c.hpTrack),
-    rect('hpGhost', 0, -98, 140, 16, c.hpGhost, { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
-    rect('hpFill', 0, -98, 140, 16, c.hp, { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
-    txt('hpText', 0, -98, 140, 22, '', 14, c.text),
-    img('blockBadge', -84, -98, 28, 28, ic.block ?? 102014, c.block, { visible: false }),
-    txt('blockText', -84, -98, 28, 22, '', 14, c.textOnLight, { visible: false }),
+    txt('name', 0, -148, 170, 23, '', 16, '#FAF0D7', { visible: false, outline: true }),
+    rect('hpTrack', 0, -99, 151, 14, '#25242A'),
+    rect('hpFill', 0, -99, 145, 8, '#D75D65', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
+    rect('hpGhost', 0, -96, 145, 2, '#F4B196', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
+    txt('hpText', 0, -99, 154, 26, '', 18, '#FFF7E5', { outline: true, outlineColour: '#201D21' }),
+    img('blockBadge', -80, -99, 28, 28, ic.block ?? 102014, c.block, { visible: false }),
+    txt('blockText', -80, -99, 28, 22, '', 14, c.textOnLight, { visible: false }),
     img('intentIcon', -20, 104, 30, 30, ic.intent?.unknown ?? 102031, c.text),
     txt('intentValue', 18, 104, 56, 28, '', 20, c.text, { align: 'left', outline: true }),
-    box('powerContainer', 0, -124, 156, 30, []),
+    box('powerContainer', 0, -127, 156, 30, []),
     hit('hit', 0, 0, 152, 180),
   ], { blockCursor: true });
 }
@@ -965,7 +965,7 @@ function buildVfxTemplates(impactAnimationId) {
       img('glow', 0, 0, 280, 52, 106095, '#E9A93B', { raycastTarget: false }),
     ], { raycastTarget: false }),
     img('VfxShard', 0, 0, 14, 20, 100003, '#F5D79A', { raycastTarget: false }),
-    txt('VfxNumber', 0, 0, 128, 44, '', 28, '#FFFFFF', {
+    txt('VfxNumber', 0, 0, 128, 44, '', 25, '#FFF7DF', {
       outline: true,
       outlineColour: '#221820',
       raycastTarget: false,

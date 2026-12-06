@@ -176,7 +176,7 @@ function ViewBattle:_reconcilePowerChips(parent, prefix, statuses)
         end
         if chip then
             p:setVisible(chip, true)
-            p:setPos(chip, (i - 1) * 34 - 60, 0)
+            p:setPos(chip, ((i - 1) % 5) * 31 - 60, -math.floor((i - 1) / 5) * 25)
             p:setImage(p:child(chip, "icon"), ICONS.status[st.id] or ICONS.status.strength)
             p:setText(p:child(chip, "stack"), tostring(st.stacks))
         end
@@ -190,12 +190,24 @@ function ViewBattle:_reconcilePowerChips(parent, prefix, statuses)
     end
 end
 
-local function projectHealth(p, fill, ghost, current, maximum, width, y)
+local function projectHealth(p, fill, edge, current, maximum, width, y, block)
     local w = width * math.min(1, math.max(0, current / math.max(1, maximum)))
-    for _, bar in ipairs({ fill, ghost }) do
-        p:setSize(bar, w, width == 176 and 18 or 16)
-        p:setPos(bar, (w - width) / 2, y)
+    local x = (w - width) / 2
+    p:setSize(fill, w, 8)
+    p:setPos(fill, x, y)
+    p:setSize(edge, w, 2)
+    p:setPos(edge, x, y + 3)
+    if block > 0 then
+        p:setImageColor(fill, 0.32, 0.53, 0.68, 1)
+        p:setImageColor(edge, 0.77, 0.92, 0.97, 1)
+    else
+        p:setImageColor(fill, 0.84, 0.36, 0.40, 1)
+        p:setImageColor(edge, 0.96, 0.69, 0.59, 1)
     end
+end
+
+local function hpLabel(hp, maxHp)
+    return string.format("%d/%d", hp, maxHp)
 end
 
 function ViewBattle:_projectHud(page, vm)
@@ -204,7 +216,7 @@ function ViewBattle:_projectHud(page, vm)
     if not hero then
         return
     end
-    local hpStr = tostring(hero.hp) .. "/" .. tostring(hero.maxHp)
+    local hpStr = hpLabel(hero.hp, hero.maxHp)
     p:setText(p:child(page, "topBar/heroName"), hero.name)
     p:setText(p:child(page, "topBar/hpText"), hpStr)
     p:setText(p:child(page, "topBar/goldText"), tostring(hero.gold))
@@ -215,7 +227,7 @@ function ViewBattle:_projectHud(page, vm)
     p:setText(p:child(page, "heroAnchor/heroName"), hero.name)
     p:setText(p:child(page, "heroAnchor/hpText"), hpStr)
     projectHealth(p, p:child(page, "heroAnchor/hpFill"), p:child(page, "heroAnchor/hpGhost"),
-        hero.hp, hero.maxHp, 176, -134)
+        hero.hp, hero.maxHp, 151, -101, hero.block)
     p:setVisible(p:child(page, "heroAnchor/blockBadge"), hero.block > 0)
     p:setVisible(p:child(page, "heroAnchor/blockText"), hero.block > 0)
     if hero.block > 0 then
@@ -546,7 +558,7 @@ function ViewBattle:_projectEnemies(page, vm)
             end
 
             if self.motion:revive(enemy.uid) then
-                for _, name in ipairs({"intentIcon", "intentValue", "name", "hpText", "hpFill", "hpGhost", "hpTrack", "hit"}) do
+                for _, name in ipairs({"intentIcon", "intentValue", "hpText", "hpFill", "hpGhost", "hpTrack", "hit"}) do
                     p:setVisible(p:child(slotCtrl, name), true)
                 end
             end
@@ -562,8 +574,8 @@ function ViewBattle:_projectEnemies(page, vm)
             self.motion.actors[i] = self.motion.actors[enemy.uid]
             p:setText(p:child(slotCtrl, "name"), enemy.name)
             projectHealth(p, p:child(slotCtrl, "hpFill"), p:child(slotCtrl, "hpGhost"),
-                enemy.hp, enemy.maxHp, 140, -98)
-            p:setText(p:child(slotCtrl, "hpText"), tostring(enemy.hp) .. "/" .. tostring(enemy.maxHp))
+                enemy.hp, enemy.maxHp, 145, -99, enemy.block)
+            p:setText(p:child(slotCtrl, "hpText"), hpLabel(enemy.hp, enemy.maxHp))
             p:setVisible(p:child(slotCtrl, "blockBadge"), enemy.block > 0)
             p:setVisible(p:child(slotCtrl, "blockText"), enemy.block > 0)
             if enemy.block > 0 then
@@ -571,7 +583,15 @@ function ViewBattle:_projectEnemies(page, vm)
             end
             local intent = enemy.intent
             local icon = ICONS.intent[intent.kind] or (intent.damage > 0 and ICONS.intent.attack) or ICONS.intent.unknown
-            p:setImage(p:child(slotCtrl, "intentIcon"), icon)
+            local intentIcon = p:child(slotCtrl, "intentIcon")
+            p:setImage(intentIcon, icon)
+            if intent.damage > 0 then
+                p:setImageColor(intentIcon, 0.96, 0.31, 0.41, 1)
+            elseif intent.kind == "defend" or intent.kind == "buff" then
+                p:setImageColor(intentIcon, 0.46, 0.76, 0.95, 1)
+            else
+                p:setImageColor(intentIcon, COLOR_WHITE)
+            end
             p:setText(p:child(slotCtrl, "intentValue"), intent.label)
 
             local enemyPowersHost = p:child(slotCtrl, "powerContainer") or slotCtrl

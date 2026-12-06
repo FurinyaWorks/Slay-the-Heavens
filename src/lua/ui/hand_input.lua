@@ -27,6 +27,7 @@ function Hand:part(id, text)
 end
 
 function Hand:clearMarks()
+    if self.targetName then self.p:setVisible(self.targetName, false); self.targetName = nil end
     if not next(self.marks) then return end
     self.p:setVisible(self.p:child(self.rm:get("PageBattle"), "aimArrowHost"), false)
     self.rm:retireGroup("hand_gesture")
@@ -114,6 +115,13 @@ function Hand:aim(entry, card, x, y)
                 break
             end
         end
+    end
+    local targetSlot = target and self.rm:get("MonsterSlot_" .. self.vm.enemies[target].uid)
+    local name = targetSlot and p:child(targetSlot, "name")
+    if self.targetName ~= name then
+        if self.targetName then p:setVisible(self.targetName, false) end
+        if name then p:setVisible(name, true) end
+        self.targetName = name
     end
     for i = 1, 8 do
         local t = i / 8

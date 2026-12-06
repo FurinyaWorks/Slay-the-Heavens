@@ -75,7 +75,7 @@ function Motion:add(cue, layer, audio)
     self.hits[#self.hits + 1] = hit
     if cue.sound then
         -- Reserve the target's pending readout during anticipation; contact reveals it.
-        hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 16, actor.y + 42)
+        hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 36, actor.y - 19)
         if hit.number then self.p:setVisible(hit.number, false) end
     end
     self:sampleHit(hit, 0)
@@ -130,7 +130,7 @@ function Motion:sampleHit(hit, dt)
     end
     local tail = clamp((t - hit.at) / max(0.001, hit.duration - hit.at))
     if hit.number and hit.struck then
-        p:setPos(hit.number, actor.x + 16, actor.y + 42 + 53 * (1 - (1-tail)^2))
+        p:setPos(hit.number, actor.x + 36, actor.y - 19 + 53 * (1 - (1-tail)^2))
         local pop = 1 + 0.22 * sin(pi * min(1, tail * 3))
         p:setScale(hit.number, pop, pop)
     end
