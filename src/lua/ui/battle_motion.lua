@@ -58,13 +58,13 @@ function Motion:pose(uid, kind, duration, contactTime)
     self.poses[uid] = { actor = actor, kind = kind, time = 0, duration = duration, contact = contactTime }
 end
 
-function Motion:add(cue, layer, audio, readouts)
+function Motion:add(cue, layer, audio, readouts, contactOnly)
     local actor = self.actors[cue.targetId] or (cue.targetId == "hero" and self.actors.player)
     -- Synthetic cues from the legacy Host API sometimes identify only an enemy index.
     if not actor and not cue.sound then actor = self.actors[cue.targetId == "enemy_2" and 2 or 1] end
     if not actor then return end
     local hit = {
-        cue = cue, layer = layer, actor = actor, audio = audio, elapsed = -(cue.delay or 0),
+        cue = cue, layer = layer, actor = actor, audio = audio, contactOnly = contactOnly, readouts = readouts, elapsed = -(cue.delay or 0),
         at = contact[cue.kind] or Material.contact[cue.kind] or 0, duration = cue.duration or 0.48,
     }
     -- Combat has already resolved the card. Hold the fallen actor upright until
@@ -72,6 +72,17 @@ function Motion:add(cue, layer, audio, readouts)
     local fall = self.poses[cue.targetId]
     if fall and fall.kind == "death" and cue.sourceId and cue.kind ~= "guard" then
         fall.time = min(fall.time, fall.contact - (hit.at - hit.elapsed))
+    end
+    -- Successive casts may overlap the same sweep. Keep its existing silhouette
+    -- and register the later strike at its own position and contact time.
+    if cue.sound and not contactOnly and (cue.kind == "bite" or cue.kind == "sweep") then
+        for _, earlier in ipairs(self.hits) do
+            if not earlier.contactOnly and earlier.cue.kind == cue.kind
+                    and earlier.cue.sourceId == cue.sourceId and not earlier.struck then
+                hit.contactOnly = true
+                break
+            end
+        end
     end
     -- Each cue can own one burst, one readout, and a broken guard. Retiring slots count against the cap.
     if #self.hits >= 8 then
@@ -87,14 +98,10 @@ function Motion:add(cue, layer, audio, readouts)
         if not first.struck then self:sampleHit(first, first.at - first.elapsed) end
         -- The numeric receipt stays at its actual target until ResourceMgr expires it.
         self.rm:retire(first.cue.id)
-        self.rm:retire(first.cue.id .. "_break")
+        self.rm:retire(first.cue.id .. "_breakL")
+        self.rm:retire(first.cue.id .. "_breakR")
     end
     self.hits[#self.hits + 1] = hit
-    if cue.sound then
-        -- Reserve the target's pending readout during anticipation; contact reveals it.
-        hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 56, actor.y + 51, readouts)
-        if hit.number then self.p:setVisible(hit.number, false) end
-    end
     self:sampleHit(hit, 0)
 end
 
@@ -118,7 +125,7 @@ function Motion:sampleHit(hit, dt)
         hit.poseStarted = true
         self:pose(cue.sourceId, cue.kind == "heavy" and "heavy" or "attack", hit.duration, hit.at)
     end
-    if (t >= hit.at or cue.kind == "bite" or cue.kind == "crescent" or Material.contact[cue.kind]) and not hit.started then
+    if not hit.contactOnly and (t >= hit.at or cue.kind == "bite" or cue.kind == "crescent" or Material.contact[cue.kind]) and not hit.started then
         hit.started = true
         hit.effect = self:mount(hit, "", templates[cue.kind] or (Material.contact[cue.kind] and "VfxCardMaterial") or "VfxImpact", actor.x, actor.y)
         if cue.kind == "number" and hit.effect then p:setText(hit.effect, tostring(cue.amount)) end
@@ -127,13 +134,23 @@ function Motion:sampleHit(hit, dt)
         hit.struck = true
         if cue.sound then
             if cue.kind ~= "guard" then self:pose(cue.targetId, "hurt", 0.25, 0) end
+            hit.number = self:mount(hit, "_number", "VfxNumber", actor.x + 56, actor.y + 51, hit.readouts)
             if hit.number then
-                p:setVisible(hit.number, true)
                 local isGuard = cue.kind == "guard"
                 p:setText(hit.number, (isGuard and "+" or "−") .. tostring(hit.total or cue.amount))
                 if isGuard then p:setFontColor(hit.number, 0.70, 0.92, 1, 1) end
             end
-            if cue.breakGuard or hit.breakGuard then hit.broken = self:mount(hit, "_break", "VfxGuardBreak", actor.x, actor.y) end
+            if cue.breakGuard or hit.breakGuard then
+                hit.left = self:mount(hit, "_breakL", "VfxGuardBreakLeft", actor.x, actor.y)
+                hit.right = self:mount(hit, "_breakR", "VfxGuardBreakRight", actor.x, actor.y)
+            elseif hit.contactOnly then
+                hit.effect = self:mount(hit, "", "VfxShard", actor.x, actor.y)
+                if hit.effect then
+                    p:setSize(hit.effect, 18, 75)
+                    p:setRotZ(hit.effect, -36)
+                    p:setImageColor(hit.effect, 1, 0.91, 0.68, 1)
+                end
+            end
             local sfx = Rules.sound and Rules.sound[hit.breakGuard and "block_break" or cue.sound]
             if sfx and hit.audio and not hit.audio.muted and hit.audio.sfxVolume > 0 and p.nativeApi.playSfx then
                 p.nativeApi.playSfx(sfx)
@@ -146,14 +163,19 @@ function Motion:sampleHit(hit, dt)
         local pop = 1 + 0.22 * sin(pi * min(1, tail * 3))
         p:setScale(hit.number, pop, pop)
     end
-    if hit.broken then
-        for _, side in ipairs({-1, 1}) do
-            local half = p:child(hit.broken, side < 0 and "left" or "right")
-            p:setPos(half, side * tail * 46, 12 * sin(pi * tail) - 22 * tail * tail)
-            p:setRotZ(half, -side * tail * 33)
-        end
+    if hit.left or hit.right then
+        local dx, angle = 46 * tail, 33 * tail
+        local y = actor.y + 12 * sin(pi * tail) - 22 * tail * tail
+        p:setPos(hit.left, actor.x - dx, y)
+        p:setRotZ(hit.left, angle)
+        p:setPos(hit.right, actor.x + dx, y)
+        p:setRotZ(hit.right, -angle)
     end
     if not hit.effect then return end
+    if hit.contactOnly then
+        p:setScale(hit.effect, 1 - tail, 1 - tail * tail)
+        return
+    end
     if Material.contact[cue.kind] then
         Material.sample(hit, p, self.actors, t, tail)
     elseif cue.kind == "bite" then
@@ -223,7 +245,8 @@ function Motion:tick(dt)
         if h.elapsed >= h.duration then
             self.rm:retire(h.cue.id)
             self.rm:retire(h.cue.id .. "_number")
-            self.rm:retire(h.cue.id .. "_break")
+            self.rm:retire(h.cue.id .. "_breakL")
+            self.rm:retire(h.cue.id .. "_breakR")
             table.remove(self.hits, i)
         end
     end

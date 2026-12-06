@@ -1006,11 +1006,10 @@ function buildVfxTemplates(impactAnimationId, theme) {
       img('rim', 0, 0, 129, 124, theme.icon.intent.defend, '#B5DAE9', { opacity: 0.52, raycastTarget: false }),
       txt('caption', 48, 33, 48, 21, '护盾', 14, '#E1F3FA', { outline: true, raycastTarget: false }),
     ], { raycastTarget: false }),
-    box('VfxGuardBreak', 0, 0, 102, 86, [-1, 1].map(side =>
-      img(side > 0 ? 'right' : 'left', 0, 0, 74, 76, 102014, '#BDE8F2', {
-        fill: { shape: 'horizontal', from: side > 0 ? 'right' : 'left', amount: 0.5 }, raycastTarget: false,
-      })
-    ), { raycastTarget: false }),
+    ...['Left', 'Right'].map(side =>
+      img('VfxGuardBreak' + side, 0, 0, 74, 76, 102014, '#BDE8F2', {
+        fill: { shape: 'horizontal', from: side.toLowerCase(), amount: 0.5 }, raycastTarget: false,
+      })),
     box('VfxImpact', 0, 0, 96, 96, impactAnimationId === undefined ? [
       img('glow', 0, 0, 156, 21, 106091, '#9ADCEA', { opacity: 0.66, raycastTarget: false }),
       img('edge', 2, 0, 142, 8, 100004, '#FFF8D7', { raycastTarget: false }),
