@@ -43,10 +43,13 @@ local function handSlotPosition(count, index)
     return x, y, rotZ
 end
 
-local function enemySlotPosition(count, index)
-    local spacing = count > 2 and 190 or 220
-    local offset = index - (count + 1) / 2
-    return offset * spacing, 0
+local function enemySlotPosition(enemies, index)
+    local count = #enemies
+    if count == 3 and enemies[1].id == "collector" then
+        return ({ 36, -153, 225 })[index], index == 1 and 12 or 0
+    end
+    local spacing = count == 2 and 248 or math.min(179, 670 / math.max(1, count - 1))
+    return (index - (count + 1) / 2) * spacing + 34, 0
 end
 
 function ViewBattle.new(stageRoot, projector, resourceMgr, dispatchFn)
@@ -124,7 +127,7 @@ function ViewBattle:mountBattlePage(vm)
     self.waitingForFlight = false
     self.eventCursor = vm.eventCount
     self.motion = Motion.new(rm, p)
-    self.motion:actor("player", "BattleHeroPortrait", -320, -40)
+    self.motion:actor("player", "BattleHeroPortrait", -276, -35)
     if vm.qualityTier ~= "C" then self.motion:pose("player", "breath", 0.46, 0) end
     self._handSlots = {}
     self._enemySlotIds = {}
@@ -554,9 +557,14 @@ function ViewBattle:_projectEnemies(page, vm)
                     p:setVisible(p:child(slotCtrl, name), true)
                 end
             end
-            local x, y = enemySlotPosition(#enemies, i)
+            local x, y = enemySlotPosition(enemies, i)
             p:setVisible(slotCtrl, true)
             p:setPos(slotCtrl, x, y)
+            if enemy.id == "collector" then
+                p:setScale(p:child(slotCtrl, "artHost"), 2.08, 2.08)
+                p:setPos(p:child(slotCtrl, "intentIcon"), -20, 123)
+                p:setPos(p:child(slotCtrl, "intentValue"), 18, 123)
+            end
             self.motion:actor(enemy.uid, artSlotId, 240 + x, -48 + y, enemy.id == "collector")
             self.motion.actors[i] = self.motion.actors[enemy.uid]
             p:setText(p:child(slotCtrl, "name"), enemy.name)

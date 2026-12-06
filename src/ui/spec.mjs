@@ -451,8 +451,8 @@ function buildPageBattle(theme, { ineffaCharacter }) {
   const [bw, bh] = theme.canvas.base;
 
   const heroChildren = [
-    img('groundShadow', 0, -96, 156, 28, 100002, '#080A0F', { opacity: 0.48 }),
-    box('heroArtHost', 0, 8, 210, 192, []),
+    img('groundShadow', 0, -94, 177, 23, 106057, '#080A0F', { opacity: 0.48 }),
+    box('heroArtHost', 0, 13, 210, 192, [], { scale: [1.72, 1.72] }),
     txt('heroName', 0, -110, 176, 26, '旅行者', 18, c.gold),
     rect('hpTrack', 0, -134, 176, 18, c.hpTrack),
     rect('hpGhost', 0, -134, 176, 18, c.hpGhost, { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
@@ -477,7 +477,7 @@ function buildPageBattle(theme, { ineffaCharacter }) {
     // Dynamic relic icon strip host.
     box('relicStripHost', 0, 290, 1200, 36, []),
     // Hero anchor + stats + dynamic portrait & power containers.
-    box('heroAnchor', -320, -48, 220, 260, heroChildren),
+    box('heroAnchor', -276, -48, 220, 260, heroChildren),
     // Dynamic enemy host (MonsterSlot instances spawned per encounter).
     box('enemyLayer', 240, -48, 660, 320, []),
     // Dynamic hand layer (BattleCardTierA/B/C instances spawned per hand).
@@ -840,17 +840,17 @@ function buildMonsterSlot(theme) {
   const c = theme.color;
   const ic = theme.icon;
   return box('MonsterSlot', 0, 0, 168, 220, [
-    img('groundShadow', 0, -64, 128, 24, 100002, '#080A0F', { opacity: 0.45 }),
-    box('artHost', 0, 0, 128, 128, []),
-    txt('name', 0, -76, 160, 24, '', 16, c.goldBright),
+    img('groundShadow', 0, -82, 161, 20, 106057, '#080A0F', { opacity: 0.45 }),
+    box('artHost', 0, 0, 128, 128, [], { scale: [1.78, 1.78] }),
+    txt('name', 0, -88, 160, 24, '', 16, c.goldBright),
     rect('hpTrack', 0, -98, 140, 16, c.hpTrack),
     rect('hpGhost', 0, -98, 140, 16, c.hpGhost, { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
     rect('hpFill', 0, -98, 140, 16, c.hp, { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
     txt('hpText', 0, -98, 140, 22, '', 14, c.text),
     img('blockBadge', -84, -98, 28, 28, ic.block ?? 102014, c.block, { visible: false }),
     txt('blockText', -84, -98, 28, 22, '', 14, c.textOnLight, { visible: false }),
-    img('intentIcon', -20, 86, 30, 30, ic.intent?.unknown ?? 102031, c.text),
-    txt('intentValue', 18, 86, 56, 28, '', 20, c.text, { align: 'left', outline: true }),
+    img('intentIcon', -20, 104, 30, 30, ic.intent?.unknown ?? 102031, c.text),
+    txt('intentValue', 18, 104, 56, 28, '', 20, c.text, { align: 'left', outline: true }),
     box('powerContainer', 0, -124, 156, 30, []),
     hit('hit', 0, 0, 152, 180),
   ], { blockCursor: true });
