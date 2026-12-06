@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import registry from '../data/presentation/official_asset_registry.json' with { type: 'json' };
 
 const paintWidth = 2080;
 const sceneHeight = 720;
@@ -92,6 +93,7 @@ export function nativeShape(shape, theme, { edgeBleed = nativeSceneEdgeBleed, ea
     opacity: shape.opacity,
     ...extra,
   });
+  if (shape.type === 'stamp') return [picture(shape.name, shape.box, shape.image, { colour: shape.colour, rotation: shape.rotation })];
   if (shape.type === 'rect') return [picture(shape.name, shape.box, theme.image.rect)];
   if (shape.type === 'fade') return [picture(shape.name, shape.box, 106095, { rotation: shape.direction === 'top' ? 180 : 0 })];
   if (shape.type === 'ellipse' || shape.type === 'vignette') {
@@ -231,44 +233,64 @@ function galleryFloor() {
 }
 
 function rainForestRuins() {
-  const leftCanopy = [[left, 20], [431, 20], [403, 75], [359, 79], [325, 106],
-    [266, 100], [224, 127], [171, 115], [137, 142], [63, 130], [6, 156], [left, 169]];
-  const rightCanopy = [[917, 92], [973, 55], [1037, 63], [1114, 21], [right, 21],
-    [right, 164], [1297, 150], [1215, 181], [1153, 159], [1092, 185], [1060, 160], [990, 152]];
+  const foliage = registry.image.assets;
+  const stamps = (name, rows) => rows.map(([x, y, w, h, rot, tint, asset], i) => ({
+    type: 'stamp', name: name + i, box: [x, y, w, h], rotation: rot,
+    colour: tint, image: foliage[asset].id, opacity: 1,
+  }));
+  const crowns = [
+    [-375,-66,340,238,166], [-141,-75,228,219,188], [-35,-31,225,160,149],
+    [74,-52,223,163,206], [193,-49,201,140,155], [292,-58,183,134,190],
+    [878,-72,196,164,203], [985,-53,180,145,160], [1079,-62,267,200,207],
+    [1206,-5,206,178,163], [1314,-74,281,227,176], [1507,-52,193,169,201],
+  ];
+  const understory = [
+    [-350,286,301,160,-22], [-134,287,254,156,19], [3,282,189,156,-31],
+    [122,320,121,119,21], [223,327,147,100,-15], [344,328,111,109,23],
+    [441,367,113,71,14], [538,382,98,59,-20], [676,365,117,69,27],
+    [759,353,127,86,-9], [943,302,170,142,-24], [1073,299,201,154,18],
+    [1211,274,233,174,-16], [1394,260,320,185,27],
+  ];
   return [
     ['Depth', [
-      rect('WetSky', left, 0, paintWidth, sceneHeight, '#213E37'),
-      light('ValleyMist', [229, 39, 986, 321], '#A0B8A5', 0.43),
-      poly('FarTreeLine', [[left, 379], [-42, 303], [181, 274], [275, 329], [419, 275],
-        [564, 325], [686, 302], [784, 322], [990, 276], [1166, 298], [right, 259], [right, 432], [left, 432]], '#284336'),
-      light('WetAir', [175, 88, 913, 184], '#92ACA2', 0.21),
+      rect('WetSky', left, 0, paintWidth, sceneHeight, '#203D34'),
+      light('ValleyMist', [75, 12, 1250, 370], '#A8C7B2', 0.54),
+      light('WetAir', [22, 112, 1120, 178], '#90B9A6', 0.26),
+      ...stamps('FarGrove', [[-260,281,477,144,4], [70,290,390,147,-8], [368,315,333,124,3],
+        [650,305,316,127,-4], [928,274,416,162,4], [1262,263,413,178,-8]]
+        .map(row => [...row,'#546A4F','leafSprig'])),
     ]],
     ['Ruins', [
-      poly('BrokenPylon', [[240, 418], [300, 215], [324, 137], [390, 152], [398, 410]], '#3C4D3A'),
-      poly('PylonShade', [[364, 157], [390, 152], [398, 410], [351, 406]], '#2D3F31'),
-      line('MossyFracture', [[313, 204], [333, 197], [368, 202]], '#728059', 4, 0.42),
-      poly('FallenGate', [[803, 413], [839, 287], [868, 272], [920, 248], [941, 409]], '#354432'),
-      poly('GateFace', [[838, 287], [919, 275], [923, 332], [833, 343]], '#44513A'),
-      ...[850, 871, 893].map(x => rect('Carving' + x, x, 296, 8, 15, '#23382C')),
-      line('GateMoss', [[836, 286], [869, 271], [918, 251]], '#74804E', 5, 0.57),
-      poly('NearBrush', [[left, 397], [-50, 336], [80, 310], [193, 336], [316, 321], [469, 399],
-        [635, 418], [830, 381], [946, 324], [1115, 350], [1288, 319], [right, 344], [right, 448], [left, 448]], '#152F22'),
-      poly('WestTrunk', [[-58, 413], [24, 231], [64, 121], [48, 44], [87, 41], [105, 143],
-        [71, 270], [9, 416]], '#26392C'),
-      poly('EastTrunk', [[951, 421], [1016, 323], [1104, 263], [1161, 132], [1194, 96],
-        [1178, 187], [1131, 282], [1053, 342], [1000, 421]], '#23382A'),
-      line('Bough', [[1109, 266], [1070, 205], [1016, 184]], '#24392A', 11),
-      poly('WestCanopy', leftCanopy, '#172F20'),
-      poly('EastCanopy', rightCanopy, '#1D3925'),
-      fade('CanopyShade', [left, 0, paintWidth, 104], '#14251E', 'top'),
+      poly('BrokenPylon', [[206,427],[276,199],[314,132],[393,148],[386,421]], '#394E38'),
+      poly('PylonShade', [[358,155],[393,148],[386,421],[333,412]], '#2B3F31'),
+      line('MossyFracture', [[284,198],[330,193],[368,198]], '#8A9763', 4, 0.61),
+      poly('FallenGate', [[793,421],[832,288],[871,264],[930,239],[952,419]], '#3A4C33'),
+      poly('GateFace', [[832,288],[925,267],[932,321],[820,343]], '#516044'),
+      ...[847,872,897].map(x => rect('Carving' + x, x, 294, 8, 18, '#263B2E')),
+      ...stamps('PylonIvy', [[269,119,131,48,8,'#54663A','leafSprig'],[240,175,81,88,-29,'#415D38','leafSprig'],
+        [804,249,132,50,12,'#667742','leafSprig'],[895,236,77,48,-18,'#45623B','leafSprig']]),
+      ...stamps('Understory', understory.map((row,i) => [...row,i%3 === 0 ? '#263F27' : '#334C30',i%3 === 1 ? 'lily' : 'leafSprig'])),
+      line('WestTrunk', [[-36,426],[39,281],[79,144],[67,5]], '#293B2C', 25),
+      line('WestLimb', [[77,146],[151,92],[249,47]], '#2B3E2D', 13),
+      line('EastTrunk', [[974,433],[1045,331],[1117,270],[1183,113],[1224,23]], '#263A2C', 25),
+      line('EastBough', [[1117,270],[1078,204],[993,151]], '#2C402E', 11),
+      ...stamps('Crown', crowns.map((row,i) => [...row,i%2 ? '#324C30' : '#29442D','leafSprig'])),
+      ...stamps('Twig', [[-42,55,178,94,133,'#29472F','wheat'],[94,32,137,77,130,'#3B5234','wheat'],
+        [261,18,108,77,201,'#48633D','leafSprig'],[932,21,122,92,140,'#3C593A','wheat'],
+        [1092,49,142,87,217,'#344D31','wheat'],[1198,89,127,65,170,'#29432F','leafSprig']]),
     ]],
     ['Clearing', [
-      rect('ForestFloor', left, 423, paintWidth, 320, '#38462A'),
-      light('GroundMist', [189, 401, 880, 89], '#89976E', 0.19),
-      poly('WinterGrass', [[left, 439], [-75, 412], [146, 416], [425, 438]], '#293E25'),
-      poly('WetStone', [[719, 619], [756, 596], [818, 593], [800, 613]], '#56604A'),
-      poly('StoneLip', [[719, 619], [800, 613], [818, 593], [810, 618]], '#263526'),
-      fade('NearShade', [left, 535, paintWidth, 204], '#202C1B', 'bottom'),
+      rect('ForestFloor', left, 425, paintWidth, 310, '#36462B'),
+      light('GroundMist', [145,398,1019,126], '#9FA679', 0.21),
+      ...stamps('WetGround', [
+        [-99,402,254,48,3,'#3A4D2C','wheat'], [139,410,167,35,0,'#405732','lily'],
+        [323,404,141,41,7,'#3E532E','wheat'],[601,414,128,24,-3,'#445837','lily'],
+        [814,401,193,40,5,'#3D5030','wheat'],[1131,394,206,50,-4,'#384C2E','lily'],
+        [61,498,152,29,11,'#475638','wheat'],[328,569,94,25,-5,'#536344','stone'],
+        [539,491,79,16,4,'#526343','wheat'],[742,593,173,33,7,'#576847','stone'],
+        [972,538,109,25,-4,'#50603D','wheat'],[1169,477,83,18,5,'#506343','stone'],
+      ]),
+      fade('NearShade', [left, 563, paintWidth, 174], '#242E1D', 'bottom'),
     ]],
   ];
 }

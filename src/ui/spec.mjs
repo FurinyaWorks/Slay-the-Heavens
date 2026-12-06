@@ -953,7 +953,7 @@ function buildVfxTemplates(impactAnimationId) {
   return [
     box('ForestRain', 0, 0, 1280, 720, [
       ...[0, 1].map(depth => box('band' + depth, 0, 0, 1280, 720,
-        [-540, -291, -63, 180, 465].flatMap((x, i) => [-1, 0, 1].map(copy =>
+        (depth ? [-367, 282] : [-562, -20, 464]).flatMap((x, i) => [-1, 0, 1].map(copy =>
           rect('drop' + i + '_' + (copy + 1), x + depth * 111 - copy * 81,
             300 - (i * 53 + depth * 39) % 270 + copy * 270, depth ? 1.6 : 1,
             depth ? 21 : 13, depth ? '#C9D9BD' : '#A4C4AE',

@@ -56,5 +56,35 @@
         "deviceAudio": "muted"
       }
     }
+  },
+  "image": {
+    "source": "https://oss.070077.xyz/images/data.json",
+    "catalogSha256": "e59e5bb00b042cf948a60a59281316deb887578f46f2499ff2d6bfc6bb36b697",
+    "assets": {
+      "leafSprig": {
+        "id": 111008,
+        "observedMotif": "green leaves with small flowers",
+        "use": "rain_forest",
+        "deviceVisual": "unverified"
+      },
+      "lily": {
+        "id": 111007,
+        "observedMotif": "blade leaves with a pale flower",
+        "use": "rain_forest",
+        "deviceVisual": "unverified"
+      },
+      "wheat": {
+        "id": 111009,
+        "observedMotif": "branched golden grass head",
+        "use": "rain_forest",
+        "deviceVisual": "unverified"
+      },
+      "stone": {
+        "id": 105071,
+        "observedMotif": "three grey rocks",
+        "use": "rain_forest",
+        "deviceVisual": "unverified"
+      }
+    }
   }
 }
