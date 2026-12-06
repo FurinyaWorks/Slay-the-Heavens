@@ -24,6 +24,8 @@ local COLOR_WHITE = { r = 1, g = 1, b = 1, a = 1 }
 local COLOR_EMPTY_POTION = { r = 0.66, g = 0.65, b = 0.58, a = 0.45 }
 local COLOR_COST_OK = { r = 1, g = 0.97, b = 0.85, a = 1 }
 local COLOR_COST_LOW = { r = 0.95, g = 0.35, b = 0.35, a = 1 }
+local COLOR_NAME_IDLE = { r = 0.93, g = 0.91, b = 0.85, a = 1 }
+local COLOR_NAME_TARGET = { r = 1.00, g = 0.89, b = 0.44, a = 1 }
 local STATUS_TONES = {
     buff = { r = 1, g = 0.91, b = 0.72, a = 1 },
     debuff = { r = 0.85, g = 0.74, b = 1, a = 1 },
@@ -34,18 +36,76 @@ local INTENT_TONES = {
     buff = STATUS_TONES.buff,
     debuff = STATUS_TONES.debuff,
 }
+-- @FEATURE_START:ineffaCharacter
+local ORB_TONES = {
+    lightning = { r = 0.48, g = 0.92, b = 1.00, a = 1 },
+    frost = { r = 0.71, g = 0.92, b = 1.00, a = 1 },
+    dark = { r = 0.78, g = 0.62, b = 1.00, a = 1 },
+    plasma = { r = 1.00, g = 0.83, b = 0.40, a = 1 },
+}
+local COLOR_ORB_EMPTY = { r = 0.39, g = 0.72, b = 0.85, a = 0.42 }
+-- @FEATURE_END:ineffaCharacter
+local ENERGY_ORB_THEMES = {
+    geo_traveler = {
+        aura = { r = 0.91, g = 0.61, b = 0.16, a = 0.52 },
+        glow = { r = 1.00, g = 0.88, b = 0.49, a = 0.56 },
+        core = { r = 0.91, g = 0.60, b = 0.15, a = 1 },
+        rim = { r = 0.78, g = 0.48, b = 0.09, a = 1 },
+        glint = { r = 1.00, g = 0.97, b = 0.83, a = 0.70 },
+        text = { r = 1.00, g = 0.98, b = 0.92, a = 1 },
+    },
+-- @FEATURE_START:ineffaCharacter
+    ineffa = {
+        aura = { r = 0.14, g = 0.73, b = 0.91, a = 0.55 },
+        glow = { r = 0.51, g = 0.94, b = 1.00, a = 0.54 },
+        core = { r = 0.11, g = 0.65, b = 0.86, a = 1 },
+        rim = { r = 0.12, g = 0.44, b = 0.78, a = 1 },
+        glint = { r = 0.91, g = 0.99, b = 1.00, a = 0.72 },
+        text = { r = 0.96, g = 1.00, b = 1.00, a = 1 },
+    },
+-- @FEATURE_END:ineffaCharacter
+    empty = {
+        aura = { r = 0.21, g = 0.26, b = 0.31, a = 0.14 },
+        glow = { r = 0.27, g = 0.31, b = 0.37, a = 0.22 },
+        core = { r = 0.27, g = 0.31, b = 0.37, a = 1 },
+        rim = { r = 0.35, g = 0.41, b = 0.48, a = 1 },
+        glint = { r = 0.57, g = 0.63, b = 0.69, a = 0.18 },
+        text = { r = 0.65, g = 0.70, b = 0.75, a = 1 },
+    },
+}
+local END_TURN_THEMES = {
+    active = {
+        aura = { r = 0.84, g = 0.71, b = 0.48, a = 0.78 },
+        plate = { r = 1.00, g = 0.97, b = 0.92, a = 1 },
+        sheen = { r = 0.96, g = 0.89, b = 0.74, a = 0.62 },
+        label = { r = 1.00, g = 0.98, b = 0.93, a = 1 },
+    },
+    ready = {
+        aura = { r = 1.00, g = 0.86, b = 0.44, a = 0.95 },
+        plate = { r = 1.00, g = 0.96, b = 0.80, a = 1 },
+        sheen = { r = 1.00, g = 0.95, b = 0.76, a = 0.82 },
+        label = { r = 1.00, g = 0.99, b = 0.94, a = 1 },
+    },
+}
 local DETAIL_ID = "BattleDetail"
+
+local function formatWhole(v)
+    if type(v) == "number" then
+        return string.format("%d", math.floor(v + (v >= 0 and 0.5 or -0.5)))
+    end
+    return tostring(v or "")
+end
 
 local function handSlotPosition(count, index)
     if count <= 1 then
-        return 0, -39, 0, 1.09
+        return 0, -21, 0, 1.08
     end
-    local spacing = math.min(116, math.max(88, 920 / count))
+    local spacing = count <= 6 and math.min(134, 980 / count) or math.min(116, math.max(88, 920 / count))
     local offset = index - (count + 1) / 2
     local x = offset * spacing
     local rotZ = -offset * 2.5
-    local y = -39 - math.abs(offset) * 8
-    return x, y, rotZ, 1.09
+    local y = -21 - (offset * offset) * 3.5
+    return x, y, rotZ, 1.08
 end
 
 local function enemySlotPosition(enemies, index)
@@ -122,7 +182,11 @@ function ViewBattle:_markPotionTargets(visible)
     local vm = self.input.vm
     for _, enemy in ipairs(vm and vm.enemies or {}) do
         local slot = self.resourceMgr:get("MonsterSlot_" .. tostring(enemy.uid))
-        self.projector:setVisible(self.projector:child(slot, "name"), visible and enemy.alive)
+        local name = self.projector:child(slot, "name")
+        if enemy.alive then
+            self.projector:setVisible(name, true)
+            self.projector:setFontColor(name, visible and COLOR_NAME_TARGET or COLOR_NAME_IDLE)
+        end
     end
 end
 
@@ -381,10 +445,10 @@ function ViewBattle:_reconcilePowerChips(parent, prefix, statuses, uid)
         local label = part(i .. "_stack", "BattleStatusStack", parent)
         local x, y = ((i - 1) % 5) * 31 - 60, -math.floor((i - 1) / 5) * 25
         p:setPos(icon, x, y)
-        p:setPos(label, x + 8, y - 8)
+        p:setPos(label, x - 1, y - 8)
         p:setImage(icon, ICONS.status[st.id] or ICONS.info)
         p:setImageColor(icon, STATUS_TONES[st.kind] or COLOR_WHITE)
-        p:setText(label, tostring(st.stacks))
+        p:setText(label, formatWhole(st.stacks))
         local statusHit = part(i .. "_hit", "BattleStatusHit", parent)
         p:setPos(statusHit, x, y)
         if statusHit then
@@ -407,21 +471,21 @@ end
 local function projectHealth(p, fill, edge, current, maximum, width, y, block)
     local w = width * math.min(1, math.max(0, current / math.max(1, maximum)))
     local x = (w - width) / 2
-    p:setSize(fill, w, 8)
+    p:setSize(fill, w, 14)
     p:setPos(fill, x, y)
-    p:setSize(edge, w, 2)
-    p:setPos(edge, x, y + 3)
+    p:setSize(edge, w, 3)
+    p:setPos(edge, x, y + 5.5)
     if block > 0 then
-        p:setImageColor(fill, 0.32, 0.53, 0.68, 1)
-        p:setImageColor(edge, 0.77, 0.92, 0.97, 1)
+        p:setImageColor(fill, 0.21, 0.54, 0.75, 1)
+        p:setImageColor(edge, 0.71, 0.93, 1.00, 0.92)
     else
-        p:setImageColor(fill, 0.84, 0.36, 0.40, 1)
-        p:setImageColor(edge, 0.96, 0.69, 0.59, 1)
+        p:setImageColor(fill, 0.85, 0.27, 0.32, 1)
+        p:setImageColor(edge, 0.97, 0.65, 0.66, 0.86)
     end
 end
 
 local function hpLabel(hp, maxHp)
-    return string.format("%d/%d", hp, maxHp)
+    return string.format("%d/%d", math.floor((hp or 0) + 0.5), math.floor((maxHp or 0) + 0.5))
 end
 
 function ViewBattle:_showHeroHealth(page, hero, hp)
@@ -431,7 +495,24 @@ function ViewBattle:_showHeroHealth(page, hero, hp)
     p:setText(p:child(page, "topBar/hpText"), label)
     p:setText(p:child(page, "heroAnchor/hpText"), label)
     projectHealth(p, p:child(page, "heroAnchor/hpFill"), p:child(page, "heroAnchor/hpGhost"),
-        hp, hero.maxHp, 151, -101, hero.block)
+        hp, hero.maxHp, 154, -101, hero.block)
+end
+
+function ViewBattle:_syncEndTurnTone(page, vm)
+    local p = self.projector
+    local hasPlayable = false
+    for _, card in ipairs(vm.hand or {}) do
+        if card.playable then
+            hasPlayable = true
+            break
+        end
+    end
+    local ready = self.finishBattleAvailable or (vm.controls.canEndTurn and not hasPlayable)
+    local tone = ready and END_TURN_THEMES.ready or END_TURN_THEMES.active
+    p:setImageColor(p:child(page, "endTurnBtn/aura"), tone.aura)
+    p:setImageColor(p:child(page, "endTurnBtn/plate"), tone.plate)
+    p:setImageColor(p:child(page, "endTurnBtn/sheen"), tone.sheen)
+    p:setFontColor(p:child(page, "endTurnBtn/label"), tone.label)
 end
 
 function ViewBattle:prepareHeroHealth(vm, cues, canAnimate)
@@ -471,9 +552,9 @@ function ViewBattle:_projectHud(page, vm)
         return
     end
     self:_showHeroHealth(page, hero, self.heroHealthHold and self.shownHeroHp or hero.hp)
-    p:setText(p:child(page, "topBar/goldText"), tostring(hero.gold))
-    p:setText(p:child(page, "topBar/floorText"), "第 " .. tostring(vm.act or 1) .. " 幕 · " .. tostring(vm.floor or 1) .. " 层")
-    p:setText(p:child(page, "topBar/btnDeck/label"), tostring(vm.deckCount or 0))
+    p:setText(p:child(page, "topBar/goldText"), formatWhole(hero.gold))
+    p:setText(p:child(page, "topBar/floorText"), "第 " .. formatWhole(vm.act or 1) .. " 幕 · " .. formatWhole(vm.floor or 1) .. " 层")
+    p:setText(p:child(page, "topBar/btnDeck/label"), formatWhole(vm.deckCount or 0))
     local strip = p:child(page, "topBar/btnRelics")
     local ids = vm.relicIds or {}
     for i = 1, 7 do
@@ -488,24 +569,33 @@ function ViewBattle:_projectHud(page, vm)
     local overflow = p:child(strip, "overflow")
     local extra = (vm.relicCount or #ids) - #ids
     p:setVisible(overflow, extra > 0)
-    if extra > 0 then p:setText(overflow, "+" .. extra) end
+    if extra > 0 then p:setText(overflow, "+" .. formatWhole(extra)) end
     local width = math.max(1, #ids) * 43 + (extra > 0 and 50 or 0)
     p:setSize(p:child(strip, "hit"), width, 43)
     p:setPos(p:child(strip, "hit"), -159 + width / 2, 0)
 
-    p:setText(p:child(page, "heroAnchor/heroName"), hero.name)
     p:setVisible(p:child(page, "heroAnchor/blockBadge"), hero.block > 0)
     p:setVisible(p:child(page, "heroAnchor/blockText"), hero.block > 0)
     if hero.block > 0 then
-        p:setText(p:child(page, "heroAnchor/blockText"), tostring(hero.block))
+        p:setText(p:child(page, "heroAnchor/blockText"), formatWhole(hero.block))
     end
 
-    p:setText(p:child(page, "energyOrb/text"), tostring(hero.energy) .. "/" .. tostring(hero.maxEnergy))
-    p:setText(p:child(page, "drawPile/count"), tostring(vm.piles.drawCount))
-    p:setText(p:child(page, "discardPile/count"), tostring(vm.piles.discardCount))
+    local charKey = vm.characterId or hero.id or "geo_traveler"
+    local orbTone = (hero.energy or 0) <= 0 and ENERGY_ORB_THEMES.empty
+        or (ENERGY_ORB_THEMES[charKey] or ENERGY_ORB_THEMES.geo_traveler)
+    p:setImageColor(p:child(page, "energyOrb/aura"), orbTone.aura)
+    p:setImageColor(p:child(page, "energyOrb/glow"), orbTone.glow)
+    p:setImageColor(p:child(page, "energyOrb/core"), orbTone.core)
+    p:setImageColor(p:child(page, "energyOrb/rim"), orbTone.rim)
+    p:setImageColor(p:child(page, "energyOrb/glint"), orbTone.glint)
+    p:setFontColor(p:child(page, "energyOrb/text"), orbTone.text)
+    p:setText(p:child(page, "energyOrb/text"), formatWhole(hero.energy) .. "/" .. formatWhole(hero.maxEnergy))
+
+    p:setText(p:child(page, "drawPile/count"), formatWhole(vm.piles.drawCount))
+    p:setText(p:child(page, "discardPile/count"), formatWhole(vm.piles.discardCount))
     p:setVisible(p:child(page, "exhaustPile"), vm.piles.exhaustCount > 0)
     if vm.piles.exhaustCount > 0 then
-        p:setText(p:child(page, "exhaustPile/count"), tostring(vm.piles.exhaustCount))
+        p:setText(p:child(page, "exhaustPile/count"), formatWhole(vm.piles.exhaustCount))
     end
 
     self.finishBattleAvailable = vm.controls.canFinishBattle
@@ -516,6 +606,7 @@ function ViewBattle:_projectHud(page, vm)
     end
     p:setText(p:child(page, "endTurnBtn/label"), endTurnLabel)
     p:setInteractable(p:child(page, "endTurnBtn/hit"), vm.controls.canEndTurn or self.finishBattleAvailable)
+    self:_syncEndTurnTone(page, vm)
     p:setInteractable(p:child(page, "topBar/btnDeck/hit"), vm.controls.canOpenDeck)
 
     local heroPowersHost = p:child(page, "heroAnchor/heroPowers") or page
@@ -1107,6 +1198,7 @@ function ViewBattle:_projectHand(page, vm)
     self._handSlots = nextSlots
     if #nextSlots >= 7 then self:restoreOrder() end
     self:refreshArtClips()
+    self:_syncEndTurnTone(page, vm)
     rm:setQualityCardSpecs(specsForRollback)
 end
 
@@ -1214,7 +1306,7 @@ function ViewBattle:_projectEnemies(page, vm)
             end
 
             if self.motion:revive(enemy.uid) then
-                for _, name in ipairs({"intentIcon", "intentValue", "hpText", "hpFill", "hpGhost", "hpTrack", "hit"}) do
+                for _, name in ipairs({"intentIcon", "intentValue", "name", "hpText", "hpFill", "hpGhost", "hpTrack", "hit"}) do
                     p:setVisible(p:child(slotCtrl, name), true)
                 end
             end
@@ -1224,7 +1316,7 @@ function ViewBattle:_projectEnemies(page, vm)
             if enemy.id == "collector" then
                 p:setScale(p:child(slotCtrl, "artHost"), 2.08, 2.08)
                 p:setPos(p:child(slotCtrl, "intentIcon"), -20, 123)
-                p:setPos(p:child(slotCtrl, "intentValue"), 18, 123)
+                p:setPos(p:child(slotCtrl, "intentValue"), 50, 123)
             end
             self.motion:actor(enemy.uid, artSlotId, 240 + x, -48 + y, enemy.id == "collector", enemy.departure)
             self.motion.actors[i] = self.motion.actors[enemy.uid]
@@ -1233,13 +1325,14 @@ function ViewBattle:_projectEnemies(page, vm)
                 p:setPos(rm:get(artSlotId), 24, 8)
             end
             p:setText(p:child(slotCtrl, "name"), enemy.name)
+            p:setVisible(p:child(slotCtrl, "name"), true)
             projectHealth(p, p:child(slotCtrl, "hpFill"), p:child(slotCtrl, "hpGhost"),
-                enemy.hp, enemy.maxHp, 145, -99, enemy.block)
+                enemy.hp, enemy.maxHp, 148, -96, enemy.block)
             p:setText(p:child(slotCtrl, "hpText"), hpLabel(enemy.hp, enemy.maxHp))
             p:setVisible(p:child(slotCtrl, "blockBadge"), enemy.block > 0)
             p:setVisible(p:child(slotCtrl, "blockText"), enemy.block > 0)
             if enemy.block > 0 then
-                p:setText(p:child(slotCtrl, "blockText"), tostring(enemy.block))
+                p:setText(p:child(slotCtrl, "blockText"), formatWhole(enemy.block))
             end
             local intent, uid = enemy.intent, enemy.uid
             local intentIcon = p:child(slotCtrl, "intentIcon")
@@ -1338,11 +1431,15 @@ function ViewBattle:_projectOrbs(page, vm)
         local slotsInRow = math.min(5, vm.orbs.maxSlots - row * 5)
         local x, y = (column - (slotsInRow - 1) / 2) * 34, row * 35
         p:setPos(icon, x, y)
-        p:setImage(icon, not orb.empty and ICONS.orb[orb.kind] or 100006)
-        if not orb.empty then
+        if orb.empty then
+            p:setImage(icon, 100006)
+            p:setImageColor(icon, COLOR_ORB_EMPTY)
+        else
+            p:setImage(icon, ICONS.orb[orb.kind] or 102003)
+            p:setImageColor(icon, ORB_TONES[orb.kind] or COLOR_WHITE)
             local label = part(id .. "_stack", "BattleStatusStack")
-            p:setPos(label, x + 8, y - 8)
-            p:setText(label, tostring(orb.passive))
+            p:setPos(label, x - 1, y - 8)
+            p:setText(label, formatWhole(orb.passive))
         end
     end
     for slotId in pairs(self._orbSlotIds) do

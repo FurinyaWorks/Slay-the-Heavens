@@ -446,87 +446,75 @@ function buildMapEdge() {
 }
 
 // ---------------------------------------------------------------------------
-// PageBattle (~110-115 controls, pruned combat HUD)
+// PageBattle (pruned, commercial-grade combat HUD)
 // ZERO reward UI inside battle, ZERO hidden legacy compat nodes, ZERO 44-node dormant VFX!
 // ---------------------------------------------------------------------------
-// Faceted native plate used for the energy gem and the clipped-corner end-turn key.
-function hexPlate(name, w, h, tip, colour) {
-  return [
-    rect(name + 'Body', 0, 0, w - tip * 2, h, colour),
-    img(name + 'Left', -(w - tip) / 2, 0, h, tip, 100003, colour, { rotation: 90 }),
-    img(name + 'Right', (w - tip) / 2, 0, h, tip, 100003, colour, { rotation: -90 }),
-  ];
-}
-
 function combatTopBar(theme) {
   const ic = theme.icon;
-  const ink = { outline: true, outlineColour: '#221C23' };
+  const ink = { outline: true, outlineColour: '#0B1017' };
   return box('topBar', 0, 333, 1280, 54, [
-    rect('bg', 0, 0, 1280, 54, '#467388'),
-    rect('rule', 0, -26, 1280, 2, '#20313A'),
+    img('shadow', 0, -38, 1280, 22, 106095, '#060A0F', { rotation: 180, opacity: 0.55, raycastTarget: false }),
+    rect('bg', 0, 0, 1280, 54, '#17202B', { opacity: 0.94 }),
+    rect('rule', 0, -26, 1280, 2, '#4E647A'),
     box('btnBack', -604, 0, 62, 50, [
-      txt('arrow', 0, 0, 54, 54, '⬅', 34, '#ECDDB6', ink),
+      txt('arrow', 0, 0, 54, 54, '⬅', 32, '#E5DAC2', ink),
       hit('hit', 0, 0, 62, 50),
     ]),
-    img('hpIcon', -543, 0, 33, 33, ic.hp, '#DE5C68'),
-    txt('hpText', -477, 0, 92, 38, '', 21, '#F68C8C', { ...ink, align: 'left' }),
-    img('goldIcon', -406, 0, 34, 34, ic.gold),
-    txt('goldText', -353, 0, 62, 38, '', 21, '#F5D682', { ...ink, align: 'left' }),
-    rect('rackRim', -243, 0, 146, 46, '#162735'),
-    rect('rackWell', -243, 0, 142, 42, '#314352'),
+    img('hpIcon', -543, 0, 32, 32, ic.hp, '#FF6878'),
+    txt('hpText', -477, 0, 96, 38, '', 21, '#FF9BA3', { ...ink, align: 'left' }),
+    img('goldIcon', -404, 0, 32, 32, ic.gold),
+    txt('goldText', -351, 0, 66, 38, '', 21, '#FFD966', { ...ink, align: 'left' }),
+    rect('rackRim', -243, 0, 148, 46, '#465B72'),
+    rect('rackWell', -243, 0, 144, 42, '#0E151E'),
     ...[1, 2, 3].map((i) => box(`potionSlot${i}`, -289 + (i - 1) * 45, 0, 44, 42, [
       img('icon', 0, 0, 39, 39, ic.potion.skill_potion),
       hit('hit', 0, 0, 44, 42),
     ])),
-    // Stage information occupies the parchment position; the hero name is on the actor.
-    txt('floorText', 404, 0, 122, 32, '', 15, '#F4E4BC', ink),
+    txt('floorText', 404, 0, 134, 32, '', 16, '#E8DFC8', ink),
     box('btnDeck', 529, 0, 93, 50, [
-      img('cards', -20, 0, 40, 40, ic.deck),
-      txt('label', 14, 0, 48, 36, '', 20, '#F6E4BF', ink),
+      img('cards', -20, 0, 38, 38, ic.deck),
+      txt('label', 16, 0, 48, 36, '', 20, '#FFF4DE', ink),
       hit('hit', 0, 0, 93, 50),
     ]),
     box('btnPause', 607, 0, 54, 50, [
-      img('edge', 0, 0, 40, 40, ic.settings, '#1C2E35'),
-      img('gear', 0, 0, 33, 33, ic.settings, '#AFC0BF'),
+      img('edge', 0, 0, 38, 38, ic.settings, '#0B1017'),
+      img('gear', 0, 0, 32, 32, ic.settings, '#C7D6E4'),
       hit('hit', 0, 0, 54, 50),
     ]),
     box('btnRelics', -480, -50, 308, 43, [
       ...Array.from({ length: 7 }, (_, i) => img('relic' + (i + 1), -138 + i * 43, 0, 36, 36,
         100001, '#FFFFFF', { visible: false })),
-      txt('overflow', 145, 0, 56, 30, '', 16, '#F5E1AA', { ...ink, visible: false }),
+      txt('overflow', 145, 0, 56, 30, '', 16, '#FFE299', { ...ink, visible: false }),
       hit('hit', -138, 0, 42, 43),
     ]),
   ]);
 }
 
-function combatPile(name, x, direction, colour) {
-  const edge = '#AEBCB3';
-  return box(name, x, -314, 60, 60, [
-    rect('back', -5, -3, 37, 47, '#596761'),
-    rect('rim', 0, 1, 38, 49, edge),
-    rect('face', 0, 1, 33, 44, colour),
-    txt('arrow', 0, 2, 40, 42, direction, 28, '#E2ECE2'),
-    txt('count', 17, -21, 25, 25, '0', 15, '#F9F2CD', { background: colour, outline: true }),
-    hit('hit', 0, 0, 66, 68),
+function combatPile(name, x, iconSprite, iconTint, rimColour, faceColour, badgeColour, badgeOutline, badgeX, flipX = false) {
+  return box(name, x, -310, 64, 68, [
+    rect('rim', 0, 2, 48, 58, rimColour),
+    rect('face', 0, 2, 44, 54, faceColour),
+    img('icon', 0, 4, 38, 38, iconSprite, iconTint, { raycastTarget: false, ...(flipX ? { scale: [-1, 1] } : {}) }),
+    img('badge', badgeX, -20, 28, 28, 100002, badgeColour, { raycastTarget: false }),
+    txt('count', badgeX, -20, 32, 26, '0', 15, '#FFFFFF', { outline: true, outlineColour: badgeOutline }),
+    hit('hit', 0, 0, 68, 70),
   ]);
 }
 
 function buildPageBattle(theme, { ineffaCharacter }) {
-  const c = theme.color;
   const ic = theme.icon;
   const [bw, bh] = theme.canvas.base;
 
   const heroChildren = [
-    img('groundShadow', 0, -94, 177, 23, 106057, '#080A0F', { opacity: 0.48 }),
+    img('groundShadow', 0, -90, 154, 28, 106057, '#05090C', { opacity: 0.68, raycastTarget: false }),
     box('heroArtHost', 0, 13, 210, 192, [], { scale: [1.72, 1.72] }),
-    txt('heroName', 0, -144, 176, 22, '旅行者', 14, c.gold, { visible: false }),
-    rect('hpTrack', 0, -101, 157, 14, '#25242A'),
-    rect('hpFill', 0, -101, 151, 8, '#D75D65', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
-    rect('hpGhost', 0, -98, 151, 2, '#F4B196', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
-    txt('hpText', 0, -101, 158, 26, '80/80', 18, '#FFF7E5', { outline: true, outlineColour: '#201D21' }),
-    img('blockBadge', -82, -101, 30, 30, ic.block ?? 102014, c.block, { visible: false }),
-    txt('blockText', -82, -101, 30, 24, '0', 16, c.textOnLight, { visible: false }),
-    box('heroPowers', 0, -130, 210, 36, []),
+    rect('hpTrack', 0, -101, 158, 18, '#12151D'),
+    rect('hpFill', 0, -101, 154, 14, '#D94452', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
+    rect('hpGhost', 0, -95.5, 154, 3, '#F8A6A8', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
+    txt('hpText', 0, -101, 158, 25, '80/80', 14, '#FFF9F2', { outline: true, outlineColour: '#100C0E' }),
+    img('blockBadge', -80, -101, 32, 34, ic.intent?.defend ?? 102036, '#76C8FA', { visible: false }),
+    txt('blockText', -80, -99.5, 34, 25, '0', 15, '#FFFFFF', { visible: false, outline: true, outlineColour: '#0B1F30' }),
+    box('heroPowers', 0, -132, 210, 36, []),
     hit('heroHit', 0, 0, 168, 200),
   ];
 
@@ -536,7 +524,7 @@ function buildPageBattle(theme, { ineffaCharacter }) {
   }
 
   return box('PageBattle', 0, 0, bw, bh, [
-    // Dynamic chapter battle scene mount (250 slots instantiated on enter, destroyed on leave).
+    // Dynamic chapter battle scene mount (instantiated on enter, destroyed on leave).
     box('sceneHost', 0, 0, bw, bh, []),
     combatTopBar(theme),
     // Hero anchor + stats + dynamic portrait & power containers.
@@ -551,37 +539,36 @@ function buildPageBattle(theme, { ineffaCharacter }) {
     // Aim targeting arrow host (active only during drag/target).
     box('aimArrowHost', 0, 0, bw, bh, [], { visible: false, raycastTarget: false }),
 
-    box('energyOrb', -532, -236, 62, 57, [
-      ...hexPlate('rim', 62, 55, 15, '#351A2B'),
-      ...hexPlate('ruby', 57, 50, 14, '#A62E5E'),
-      rect('glint', -2, 20, 25, 3, '#F1819F'),
-      txt('text', 0, 0, 60, 40, '3/3', 23, '#FFF2DE', { outline: true, outlineColour: '#65223D' }),
-      hit('hit', 0, 0, 68, 62),
+    // Bold class-themed luminous faceted crystal Energy Orb (8 controls vs old 10).
+    box('energyOrb', -538, -222, 88, 88, [
+      img('aura', 0, 0, 134, 134, 106057, '#E89B2A', { opacity: 0.52, raycastTarget: false }),
+      img('glow', 0, 0, 94, 94, 106056, '#FFE07D', { opacity: 0.56, raycastTarget: false }),
+      img('core', 0, 0, 76, 76, 106025, '#E89B2A', { raycastTarget: false }),
+      img('rim', 0, 0, 86, 86, 107270, '#C77A18', { raycastTarget: false }),
+      img('glint', -15, 18, 16, 16, 100004, '#FFF8D4', { opacity: 0.70, rotation: -12, raycastTarget: false }),
+      txt('text', 0, 0, 76, 46, '3/3', 28, '#FFF9EA', { outline: true, outlineColour: '#18120B' }),
+      hit('hit', 0, 0, 88, 88),
     ]),
-    combatPile('drawPile', -598, '➜', '#50746B'),
-    combatPile('discardPile', 600, '↩', '#445F70'),
+
+    combatPile('drawPile', -598, ic.deck ?? 105046, '#FFF0CA', '#6E86A3', '#1B2432', '#C93B43', '#1A0A0C', 18, false),
+    combatPile('discardPile', 600, ic.deck ?? 105046, '#A6D0FF', '#5C7899', '#192230', '#2E6DB8', '#0A1526', -18, true),
 
     // Exhaust pile (bottom-right, above discard, shown when count > 0).
-    box('exhaustPile', 600, -198, 56, 56, [
-      rect('plate', 0, 0, 52, 52, c.panelSunken),
-      txt('count', 0, 0, 48, 26, '0', 16, c.debuff),
-      hit('hit', 0, 0, 60, 60),
+    box('exhaustPile', 600, -182, 58, 38, [
+      rect('plate', 0, 0, 56, 34, '#472A5E'),
+      img('icon', -12, 0, 22, 22, ic.exhaust ?? 102049, '#E4C8FF', { raycastTarget: false }),
+      txt('count', 12, 0, 28, 25, '0', 15, '#FFFFFF', { outline: true, outlineColour: '#1B0D26' }),
+      hit('hit', 0, 0, 60, 42),
     ], { visible: false }),
 
-    // End Turn button.
-    box('endTurnBtn', 504, -252, 150, 46, [
-      ...hexPlate('outline', 150, 38, 9, '#BABDA6'),
-      ...hexPlate('face', 144, 32, 8, '#304A54'),
-      txt('label', 0, 0, 124, 32, '结束回合', 17, '#F9F0D6', { outline: true }),
-      hit('hit', 0, 0, 150, 48),
+    // Stately metallic sculpted End Turn plaque (6 controls vs old 9).
+    box('endTurnBtn', 524, -224, 176, 54, [
+      img('aura', 0, 0, 198, 74, 106056, '#D6B57A', { opacity: 0.78, raycastTarget: false }),
+      img('plate', 0, 0, 176, 54, 107231, '#FFF7EB', { raycastTarget: false }),
+      img('sheen', 0, 20, 146, 4, 106091, '#F5E3BD', { opacity: 0.62, raycastTarget: false }),
+      txt('label', 0, 0, 152, 36, '结束回合', 20, '#FFF9EE', { outline: true, outlineColour: '#0E151F' }),
+      hit('hit', 0, 0, 176, 54),
     ]),
-
-    // Lightweight turn notice banner (3 nodes, hidden at rest).
-    box('turnBanner', 0, 212, 460, 60, [
-      rect('bg', 0, 0, 460, 56, c.panelSunken, { opacity: 0.88 }),
-      txt('title', 0, 6, 440, 32, '玩家回合', 24, c.goldBright),
-      txt('subtitle', 0, -18, 440, 22, '', 14, c.textDim),
-    ], { visible: false, raycastTarget: false }),
   ]);
 }
 
@@ -790,13 +777,13 @@ function buildOverlayRelics(theme) {
 // geometry. A typed face only instantiates the well and rails it actually uses.
 // The focus state reuses CP1's tinted soft-edge and corner textures.
 function cp1FocusRim(theme) {
-  const colour = theme.officialAssets.battleCardChrome.ready;
-  const edge = (name, x, y, w, h) => img(name, x, y, w, h, 106056, colour, { raycastTarget: false });
+  const colour = '#5EF6FF';
+  const edge = (name, x, y, w, h) => img(name, x, y, w, h, 106056, colour, { opacity: 0.92, raycastTarget: false });
   return box('CardFocusRim', 0, 0, 150, 210, [
-    edge('left', -75, 0, 6, 198), edge('right', 75, 0, 6, 198),
-    edge('top', 0, 105, 138, 6), edge('bottom', 0, -105, 138, 6),
+    edge('left', -76, 0, 10, 204), edge('right', 76, 0, 10, 204),
+    edge('top', 0, 106, 144, 10), edge('bottom', 0, -106, 144, 10),
     ...[-1, 1].flatMap(x => [-1, 1].map(y =>
-      img('corner' + x + '_' + y, x * 66, y * 96, 24, 24, 106057, colour, { raycastTarget: false }))),
+      img('corner' + x + '_' + y, x * 68, y * 98, 30, 30, 106057, colour, { opacity: 0.9, raycastTarget: false }))),
   ]);
 }
 
@@ -820,13 +807,13 @@ function cp1Card(theme, tier, type = 'attack', foot = false) {
   const text = (name, x, y, w, h, value, size, color, outline = true) =>
     txt(name, x, y, w, h, value, size, color, { outline, outlineColour: ref.text.outline });
   return box('BattleCardTier' + tier + suffix, 0, 0, 150, 210, [
-    rect('readyRim', 0, 0, 150.5, 210.5, theme.officialAssets.battleCardChrome.ready, { visible: false, raycastTarget: false, opacity: 0.72 }),
+    img('readyRim', 0, 0, 196, 256, 106056, '#38F2FF', { visible: false, raycastTarget: false, opacity: 0.96 }),
     ...shapes(geometry.body), ...shapes(geometry[type + 'Well']),
     box('artHost', 0, 37.5, 120, 82, []),
     // Read-only shop and pile cards share Tier C without a separately owned art tree.
     ...(tier === 'C' ? [img('artFallback', 0, 37.5, 48, 48, theme.icon.cardArt?.[type] ?? 102001, ref.portraitInk)] : []),
     ...shapes(geometry[type + 'Frame']), ...shapes(geometry.front),
-    text('titleText', 0, 86.5, 122, 30, '', 14, ref.rarity.common.ink),
+    txt('titleText', 0, 86.5, 122, 30, '', 14, '#FFFBF0', { outline: true, outlineColour: '#141210' }),
     text('typeText', 1.25, -8.75, 42, 28, '', 14, ref.text.type, false),
     text('descText', 0, -57.5, 120, 76, '', 14, ref.text.body),
     rect('blockedVeil', 0, 0, 146, 206, '#0F1117', { opacity: 0.55, visible: false }),
@@ -845,22 +832,22 @@ function buildMonsterSlot(theme) {
   const c = theme.color;
   const ic = theme.icon;
   return box('MonsterSlot', 0, 0, 168, 220, [
-    img('groundShadow', 0, -82, 161, 20, 106057, '#080A0F', { opacity: 0.45 }),
+    img('groundShadow', 0, -84, 164, 30, 106057, '#05090C', { opacity: 0.68, raycastTarget: false }),
     box('artHost', 0, 0, 128, 128, [], { scale: [1.78, 1.78] }),
-    txt('name', 0, -148, 170, 23, '', 16, '#FAF0D7', { visible: false, outline: true }),
-    rect('hpTrack', 0, -99, 151, 14, '#25242A'),
-    rect('hpFill', 0, -99, 145, 8, '#D75D65', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
-    rect('hpGhost', 0, -96, 145, 2, '#F4B196', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
-    txt('hpText', 0, -99, 154, 26, '', 18, '#FFF7E5', { outline: true, outlineColour: '#201D21' }),
-    img('blockBadge', -80, -99, 28, 28, ic.block ?? 102014, c.block, { visible: false }),
-    txt('blockText', -80, -99, 28, 22, '', 14, c.textOnLight, { visible: false }),
-    box('intentIcon', -20, 104, 39, 40, [
-      img('mark', 0, 0, 30, 30, ic.intent?.unknown ?? 102031, c.text, { raycastTarget: false }),
-      img('secondary', -17, -8, 17, 17, ic.intent?.unknown ?? 102031, c.text, { visible: false, raycastTarget: false }),
-      hit('hit', 28, 0, 110, 40),
+    txt('name', 0, -114, 170, 25, '', 14, '#EDE7D8', { visible: true, outline: true, outlineColour: '#10141A' }),
+    rect('hpTrack', 0, -96, 152, 18, '#12151D'),
+    rect('hpFill', 0, -96, 148, 14, '#D94452', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
+    rect('hpGhost', 0, -90.5, 148, 3, '#F8A6A8', { mask: true, fill: { shape: 'horizontal', from: 'left', amount: 1 } }),
+    txt('hpText', 0, -96, 154, 25, '', 14, '#FFF9F2', { outline: true, outlineColour: '#100C0E' }),
+    img('blockBadge', -77, -96, 32, 34, ic.intent?.defend ?? 102036, '#76C8FA', { visible: false }),
+    txt('blockText', -77, -94.5, 34, 25, '', 15, '#FFFFFF', { visible: false, outline: true, outlineColour: '#0B1F30' }),
+    box('intentIcon', -20, 104, 42, 42, [
+      img('mark', 0, 0, 34, 34, ic.intent?.unknown ?? 102031, c.text, { raycastTarget: false }),
+      img('secondary', -19, -9, 20, 20, ic.intent?.unknown ?? 102031, c.text, { visible: false, raycastTarget: false }),
+      hit('hit', 34, 0, 128, 42),
     ]),
-    txt('intentValue', 18, 104, 56, 28, '', 20, c.text, { align: 'left', outline: true }),
-    box('powerContainer', 0, -127, 156, 30, []),
+    txt('intentValue', 50, 104, 96, 30, '', 20, '#FFF8EA', { align: 'left', outline: true, outlineColour: '#1A0D10' }),
+    box('powerContainer', 0, -135, 156, 30, []),
     hit('hit', 0, 0, 152, 180),
   ], { blockCursor: true });
 }
@@ -1160,8 +1147,8 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     ]),
     img('BattleStatusChip', 0, 0, 25, 25, theme.icon.status.strength, '#FFFFFF', { raycastTarget: false }),
     hit('BattleStatusHit', 0, 0, 30, 25),
-    txt('BattleStatusStack', 0, 0, 22, 18, '', 14, '#FFF5DE',
-      { align: 'right', outline: true, outlineColour: '#211E22', raycastTarget: false }),
+    txt('BattleStatusStack', 0, 0, 38, 25, '', 14, '#FFF5DE',
+      { align: 'right', outline: true, outlineColour: '#18141A', raycastTarget: false }),
 
   ];
 

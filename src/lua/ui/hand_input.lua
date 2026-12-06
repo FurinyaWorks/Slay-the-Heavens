@@ -26,8 +26,14 @@ function Hand:part(id, text)
     return ctrl
 end
 
+local COLOR_NAME_IDLE = { r = 0.93, g = 0.91, b = 0.85, a = 1 }
+local COLOR_NAME_TARGET = { r = 1.00, g = 0.89, b = 0.44, a = 1 }
+
 function Hand:clearMarks()
-    if self.targetName then self.p:setVisible(self.targetName, false); self.targetName = nil end
+    if self.targetName then
+        self.p:setFontColor(self.targetName, COLOR_NAME_IDLE)
+        self.targetName = nil
+    end
     if not next(self.marks) then return end
     self.p:setVisible(self.p:child(self.rm:get("PageBattle"), "aimArrowHost"), false)
     self.rm:retireGroup("hand_gesture")
@@ -72,8 +78,8 @@ function Hand:focus(entry)
         local x = self.handPosition(#self.vm.hand, entry.handIndex)
         self.p:setText(label, card.hint)
         self.p:setSize(label, 350, 42)
-        self.p:setPos(label, math.max(-450, math.min(450, x)), -76)
-        self.p:setScale(label, 0.66, 0.66, 1)
+        self.p:setPos(label, math.max(-450, math.min(450, x)), -58)
+        self.p:setScale(label, 0.68, 0.68, 1)
     end
 end
 
@@ -99,10 +105,10 @@ function Hand:update(dt)
     for i, entry in ipairs(slots) do
         local x, y, rot, scale = self.handPosition(#slots, i)
         if hot == i then
-            y, rot, scale = 43, 0, 1.35
+            y, rot, scale = 76, 0, 1.30
         elseif hot then
             local delta = i - hot
-            x = x + (delta > 0 and 1 or -1) * 36 / math.abs(delta)
+            x = x + (delta > 0 and 1 or -1) * 38 / math.abs(delta)
         end
         if not self.pressDragging or not g or g.entry ~= entry then
             local ctrl = self.rm:get(entry.id)
@@ -122,7 +128,7 @@ end
 
 function Hand:aim(entry, card, x, y)
     local p = self.p
-    local sx, sy = entry.x, entry.y + self.view.handLayer.anchoredPositionY + 135
+    local sx, sy = entry.x, entry.y + self.view.handLayer.anchoredPositionY + 120
     local tx, ty, target = x, y, nil
     for i, enemy in ipairs(self.vm.enemies) do
         local slot = self.rm:get("MonsterSlot_" .. tostring(enemy.uid))
@@ -137,39 +143,48 @@ function Hand:aim(entry, card, x, y)
     local targetSlot = target and self.rm:get("MonsterSlot_" .. self.vm.enemies[target].uid)
     local name = targetSlot and p:child(targetSlot, "name")
     if self.targetName ~= name then
-        if self.targetName then p:setVisible(self.targetName, false) end
-        if name then p:setVisible(name, true) end
+        if self.targetName then p:setFontColor(self.targetName, COLOR_NAME_IDLE) end
+        if name then p:setFontColor(name, COLOR_NAME_TARGET) end
         self.targetName = name
     end
-    for i = 1, 8 do
-        local t = i / 8
+    local segments = 12
+    local arcH = 200
+    for i = 1, segments do
+        local t = i / segments
         local dot = self:part("arrow" .. i)
-        p:setPos(dot, sx + (tx - sx) * t, sy + (ty - sy) * t + 220 * t * (1 - t))
-        local tip = i == 8
-        p:setSize(dot, tip and 24 or 7 + i * 0.8, tip and 29 or 9 + i * 0.8)
+        p:setPos(dot, sx + (tx - sx) * t, sy + (ty - sy) * t + arcH * t * (1 - t))
+        local tip = i == segments
+        p:setSize(dot, tip and 46 or (16 + i * 1.3), tip and 52 or (18 + i * 1.4))
         p:setImage(dot, 100003)
-        p:setRotZ(dot, math.deg(math.atan(ty - sy + 220 * (1 - 2 * t), tx - sx)) - 90)
-        p:setImageColor(dot, 0.97, target and 0.39 or 0.79, target and 0.36 or 0.48, 1)
+        p:setRotZ(dot, math.deg(math.atan(ty - sy + arcH * (1 - 2 * t), tx - sx)) - 90)
+        if target then
+            p:setImageColor(dot, 0.84 + 0.14 * t, 0.16 + 0.08 * t, 0.19 + 0.06 * t, 1)
+        else
+            p:setImageColor(dot, 0.96, 0.78, 0.32, 0.92)
+        end
         p:setVisible(dot, true)
     end
     for i = 1, 4 do
         local mark = target and self:part("corner" .. i, true) or self.marks["corner" .. i]
         if target then
             local dx, dy = i % 2 == 0 and 1 or -1, i > 2 and 1 or -1
-            p:setPos(mark, tx + dx * 76, ty + dy * 87)
-            p:setSize(mark, 35, 35)
+            p:setPos(mark, tx + dx * 82, ty + dy * 92)
+            p:setSize(mark, 44, 44)
+            p:setScale(mark, 1.15, 1.15, 1)
             p:setText(mark, ({ "└", "┘", "┌", "┐" })[i])
-            p:setFontColor(mark, 0.99, 0.88, 0.64, 1)
+            p:setFontColor(mark, 1.0, 0.89, 0.42, 1)
         end
         p:setVisible(mark, target ~= nil)
     end
     local estimate = target and card.targetPreview[target]
     local label = estimate and self:part("damage", true) or self.marks.damage
     if estimate then
+        local isCollector = self.vm.enemies[target] and self.vm.enemies[target].id == "collector"
         p:setText(label, estimate)
-        p:setSize(label, 180, 46)
-        p:setScale(label, 0.76, 0.76, 1)
-        p:setPos(label, tx, ty + 118)
+        p:setSize(label, 210, 46)
+        p:setScale(label, 0.92, 0.92, 1)
+        p:setFontColor(label, 1.0, 0.88, 0.48, 1)
+        p:setPos(label, tx, ty + (isCollector and 168 or 152))
     end
     p:setVisible(label, estimate ~= nil)
     return target
@@ -198,8 +213,8 @@ function Hand:bind(ctrl, entry)
         local targeted = card.targetMode == "single"
         local lift = math.max(0, math.min(1, (y - g.startY) / 100))
         entry.x = targeted and g.homeX * (1 - lift) or x
-        entry.y = targeted and 56 or y - self.view.handLayer.anchoredPositionY
-        entry.rot, entry.scale = 0, 1.35
+        entry.y = targeted and 76 or y - self.view.handLayer.anchoredPositionY
+        entry.rot, entry.scale = 0, 1.30
         p:setPos(ctrl, entry.x, entry.y)
         p:setRotZ(ctrl, 0)
         p:setScale(ctrl, entry.scale, entry.scale, 1)

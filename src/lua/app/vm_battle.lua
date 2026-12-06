@@ -78,6 +78,9 @@ end
 local function statusEntry(id, stacks)
     local text = STATUS_BY_ID[id] or {}
     local rule = Actor.statusDef(id)
+    if type(stacks) == "number" and stacks == math.floor(stacks) then
+        stacks = (math.tointeger and math.tointeger(stacks)) or math.floor(stacks)
+    end
     return {
         id = id,
         name = text.name or id,
