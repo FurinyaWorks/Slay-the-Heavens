@@ -230,54 +230,45 @@ function galleryFloor() {
   ];
 }
 
-function basaltSealApproach() {
-  const pillar = (x, top, w, foot, face) => [
-    rect('PillarShadow' + x, x, top, w, foot - top, '#39383F'),
-    poly('PillarFace' + x, [[x, top], [x + w * 0.58, top + 8], [x + w * 0.42, foot], [x, foot]], face),
-    line('PillarInlay' + x, [[x + w * 0.32, top + 38], [x + w * 0.24, foot - 28]], '#B79469', 2, 0.5),
-    rect('Cap' + x, x - 8, top - 4, w + 16, 13, '#69584F'),
-    rect('Shoe' + x, x - 8, foot - 11, w + 17, 13, '#554B46'),
-  ];
+function rainForestRuins() {
+  const leftCanopy = [[left, 20], [431, 20], [403, 75], [359, 79], [325, 106],
+    [266, 100], [224, 127], [171, 115], [137, 142], [63, 130], [6, 156], [left, 169]];
+  const rightCanopy = [[917, 92], [973, 55], [1037, 63], [1114, 21], [right, 21],
+    [right, 164], [1297, 150], [1215, 181], [1153, 159], [1092, 185], [1060, 160], [990, 152]];
   return [
     ['Depth', [
-      rect('VioletSky', left, 0, paintWidth, sceneHeight, '#343343'),
-      light('CoolAperture', [289, 49, 767, 415], '#A1B5BA', 0.56),
-      poly('DistantMesa', [[249, 435], [457, 312], [570, 321], [644, 252], [733, 292], [977, 439]], '#66707A'),
-      poly('DistantScree', [[300, 440], [488, 364], [601, 373], [723, 321], [930, 439]], '#515862'),
-      fade('ValleyMist', [335, 304, 644, 138], '#756D72', 'bottom'),
+      rect('WetSky', left, 0, paintWidth, sceneHeight, '#213E37'),
+      light('ValleyMist', [229, 39, 986, 321], '#A0B8A5', 0.43),
+      poly('FarTreeLine', [[left, 379], [-42, 303], [181, 274], [275, 329], [419, 275],
+        [564, 325], [686, 302], [784, 322], [990, 276], [1166, 298], [right, 259], [right, 432], [left, 432]], '#284336'),
+      light('WetAir', [175, 88, 913, 184], '#92ACA2', 0.21),
     ]],
     ['Ruins', [
-      poly('WestBasalt', [[left, 0], [606, 0], [490, 86], [386, 120], [347, 307], [399, 439], [left, 439]], '#665044'),
-      poly('EastBasalt', [[701, 0], [right, 0], [right, 439], [892, 439], [937, 261], [863, 125]], '#60463A'),
-      poly('WestShadow', [[left, 0], [234, 0], [291, 171], [194, 439], [left, 439]], '#38323A'),
-      poly('EastShadow', [[1115, 0], [right, 0], [right, 439], [1090, 439], [1045, 251]], '#39303A'),
-      line('UpperStratum', [[19, 86], [247, 121], [326, 173]], '#A17D60', 4, 0.42),
-      line('EastStratum', [[948, 183], [1073, 132], [1318, 99]], '#AA8665', 3, 0.42),
-      ...pillar(298, 130, 73, 436, '#76604C'),
-      ...pillar(911, 134, 64, 436, '#695242'),
-      poly('WestLintel', [[264, 111], [505, 91], [553, 112], [511, 138], [270, 153]], '#776051'),
-      poly('EastLintel', [[765, 97], [993, 110], [992, 149], [807, 133]], '#685347'),
-      line('WestCopperSeam', [[277, 133], [503, 116], [529, 116]], '#C09B6D', 2, 0.69),
-      line('EastCopperSeam', [[793, 117], [983, 133]], '#B18E63', 2, 0.59),
-      light('SealGlow', [527, 279, 222, 151], '#D5A774', 0.31),
-      poly('SealObelisk', [[605, 404], [610, 316], [641, 279], [673, 313], [676, 404]], '#6B5C4C'),
-      poly('SealLitFace', [[640, 282], [648, 320], [645, 400], [628, 400]], '#96806A'),
-      line('GeoSeal', [[626, 341], [642, 321], [656, 340], [641, 360], [626, 341]], '#ECC287', 3, 0.82),
-      rect('Plinth', 593, 399, 99, 11, '#514740'),
-      rect('SealSteps', 565, 410, 153, 16, '#645849'),
-      fade('CeilingShade', [left, 0, paintWidth, 124], '#211E2A', 'top'),
+      poly('BrokenPylon', [[240, 418], [300, 215], [324, 137], [390, 152], [398, 410]], '#3C4D3A'),
+      poly('PylonShade', [[364, 157], [390, 152], [398, 410], [351, 406]], '#2D3F31'),
+      line('MossyFracture', [[313, 204], [333, 197], [368, 202]], '#728059', 4, 0.42),
+      poly('FallenGate', [[803, 413], [839, 287], [868, 272], [920, 248], [941, 409]], '#354432'),
+      poly('GateFace', [[838, 287], [919, 275], [923, 332], [833, 343]], '#44513A'),
+      ...[850, 871, 893].map(x => rect('Carving' + x, x, 296, 8, 15, '#23382C')),
+      line('GateMoss', [[836, 286], [869, 271], [918, 251]], '#74804E', 5, 0.57),
+      poly('NearBrush', [[left, 397], [-50, 336], [80, 310], [193, 336], [316, 321], [469, 399],
+        [635, 418], [830, 381], [946, 324], [1115, 350], [1288, 319], [right, 344], [right, 448], [left, 448]], '#152F22'),
+      poly('WestTrunk', [[-58, 413], [24, 231], [64, 121], [48, 44], [87, 41], [105, 143],
+        [71, 270], [9, 416]], '#26392C'),
+      poly('EastTrunk', [[951, 421], [1016, 323], [1104, 263], [1161, 132], [1194, 96],
+        [1178, 187], [1131, 282], [1053, 342], [1000, 421]], '#23382A'),
+      line('Bough', [[1109, 266], [1070, 205], [1016, 184]], '#24392A', 11),
+      poly('WestCanopy', leftCanopy, '#172F20'),
+      poly('EastCanopy', rightCanopy, '#1D3925'),
+      fade('CanopyShade', [left, 0, paintWidth, 104], '#14251E', 'top'),
     ]],
-    ['Paving', [
-      rect('StoneFloor', left, 430, paintWidth, 300, '#62574F'),
-      rect('DaisLip', left, 430, paintWidth, 7, '#867662'),
-      light('ReflectedDaylight', [324, 425, 664, 101], '#BAB1A3', 0.24),
-      poly('WestFlagstone', [[161, 535], [289, 479], [428, 473], [341, 519]], '#71665B'),
-      poly('EastFlagstone', [[871, 513], [1056, 538], [1310, 646], [1008, 606]], '#584F47'),
-      ...[-272, 21, 300, 995, 1275, 1510].map((x, i) =>
-        line('DepthSeam' + i, [[657 + (x - 657) * 0.24, 435], [x, 721]], '#3E3A38', 2, 0.47)),
-      ...[458, 509, 611].map((y, i) =>
-        line('Course' + i, [[left, y + 10], [635, y - 3], [right, y + 12]], '#49413A', 2, 0.48)),
-      fade('NearDepth', [left, 550, paintWidth, 182], '#211F29', 'bottom'),
+    ['Clearing', [
+      rect('ForestFloor', left, 423, paintWidth, 320, '#38462A'),
+      light('GroundMist', [189, 401, 880, 89], '#89976E', 0.19),
+      poly('WinterGrass', [[left, 439], [-75, 412], [146, 416], [425, 438]], '#293E25'),
+      poly('WetStone', [[719, 619], [756, 596], [818, 593], [800, 613]], '#56604A'),
+      poly('StoneLip', [[719, 619], [800, 613], [818, 593], [810, 618]], '#263526'),
+      fade('NearShade', [left, 535, paintWidth, 204], '#202C1B', 'bottom'),
     ]],
   ];
 }
@@ -412,7 +403,7 @@ const isBasicShape = image => image.image >= 100001 && image.image <= 100006;
 const rounded = value => Math.round(value * 1000) / 1000;
 
 function candidateBattleScene(act, theme) {
-  const authored = act === 1 ? basaltSealApproach()
+  const authored = act === 1 ? rainForestRuins()
     : act === 2 ? jadeAqueductGallery()
       : act === 3 ? beyondCelestialRuins() : null;
   if (!authored) throw Error('Expected act 1, 2 or 3');

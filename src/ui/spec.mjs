@@ -976,6 +976,15 @@ function buildRelicChip(theme) {
 // ---------------------------------------------------------------------------
 function buildVfxTemplates(impactAnimationId) {
   return [
+    box('ForestRain', 0, 0, 1280, 720, [
+      ...[0, 1].map(depth => box('band' + depth, 0, 0, 1280, 720,
+        [-540, -291, -63, 180, 465].flatMap((x, i) => [-1, 0, 1].map(copy =>
+          rect('drop' + i + '_' + (copy + 1), x + depth * 111 - copy * 81,
+            300 - (i * 53 + depth * 39) % 270 + copy * 270, depth ? 1.6 : 1,
+            depth ? 21 : 13, depth ? '#C9D9BD' : '#A4C4AE',
+            { rotation: 17, opacity: depth ? 0.43 : 0.23, raycastTarget: false })
+        )), { raycastTarget: false })),
+    ], { raycastTarget: false }),
     box('VfxBite', 0, 0, 124, 98, [-1, 1].map(side =>
       box(side > 0 ? 'upper' : 'lower', 0, side * 32, 118, 34, [
         img('gum', 0, side * 9, 112, 18, 100002, '#74424B', { raycastTarget: false }),

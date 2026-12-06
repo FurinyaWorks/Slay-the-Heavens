@@ -278,6 +278,17 @@ function ViewBattle:_projectHand(page, vm)
     self.flight:stopDraws()
     self.input:reset()
     self.input.layoutTime = nil
+    local wetEncounter = false
+    if vm.act == 1 then
+        for _, enemy in ipairs(vm.enemies) do
+            local id = enemy.id
+            if id == "jaw_worm" or id == "fungi_beast" or id:find("slime", 1, true) or id:find("louse", 1, true) then
+                wetEncounter = true
+                break
+            end
+        end
+    end
+    self.motion:setRain(page, wetEncounter and vm.controls.canEndTurn and vm.qualityTier ~= "C", vm.qualityTier)
     self.input.vm, self.input.open = vm, vm.controls.canEndTurn
 
     -- Hidden frames awaiting native destruction still count against the ten-face limit.
@@ -655,6 +666,17 @@ function ViewBattle:render(vm, dirtyMask)
     if not page then
         return
     end
+    local wetEncounter = false
+    if vm.act == 1 then
+        for _, enemy in ipairs(vm.enemies) do
+            local id = enemy.id
+            if id == "jaw_worm" or id == "fungi_beast" or id:find("slime", 1, true) or id:find("louse", 1, true) then
+                wetEncounter = true
+                break
+            end
+        end
+    end
+    self.motion:setRain(page, wetEncounter and vm.controls.canEndTurn and vm.qualityTier ~= "C", vm.qualityTier)
     self.input.vm, self.input.open = vm, vm.controls.canEndTurn
     local mask = dirtyMask or DIRTY.ALL
     if bitHas(mask, DIRTY.HUD) then

@@ -15,6 +15,35 @@ function Motion.new(rm, p)
     return setmetatable({ rm = rm, p = p, actors = {}, hits = {}, poses = {} }, Motion)
 end
 
+-- Two staggered bands recycle the same diagonal rain streaks. One group move per depth
+-- at 12/8 Hz leaves HUD, hands and actor labels outside the weather layer.
+function Motion:setRain(page, enabled, tier)
+    if not enabled then
+        if self.rain then self.rm:retire("ForestRain"); self.rain = nil end
+        return
+    end
+    if not self.rain then
+        local ctrl = self.rm:mount({ id = "ForestRain", scope = "battle", pageId = "PageBattle",
+            templateId = "ForestRain", parent = self.p:child(page, "sceneHost") })
+        if ctrl then
+            self.rain = { self.p:child(ctrl, "band0"), self.p:child(ctrl, "band1"), clock = 0, elapsed = 0 }
+        end
+    end
+    if self.rain then self.rain.interval = tier == "A" and 1 / 12 or 1 / 8 end
+end
+
+function Motion:rainStep(dt)
+    local rain = self.rain
+    rain.elapsed = rain.elapsed + dt
+    rain.clock = (rain.clock + dt) % 27
+    if rain.elapsed < rain.interval then return end
+    rain.elapsed = rain.elapsed % rain.interval
+    for i = 1, 2 do
+        local drop = (rain.clock * (i == 1 and 110 or 200)) % 270
+        self.p:setPos(rain[i], drop * 0.3, -drop)
+    end
+end
+
 function Motion:actor(uid, art, x, y)
     self.actors[uid] = { art = art, x = x, y = y }
 end
@@ -124,6 +153,7 @@ function Motion:sampleHit(hit, dt)
 end
 
 function Motion:tick(dt)
+    if self.rain then self:rainStep(dt) end
     local p = self.p
     for i = #self.hits, 1, -1 do
         local h = self.hits[i]
@@ -174,6 +204,7 @@ function Motion:tick(dt)
 end
 
 function Motion:cancel()
+    self:setRain(nil, false)
     for uid, pose in pairs(self.poses) do
         if pose.kind == "death" then
             self.rm:retire(pose.actor.art)

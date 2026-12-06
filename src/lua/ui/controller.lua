@@ -305,7 +305,7 @@ function Controller:update(dt)
         return false
     end
     local motion = self.viewBattle.motion
-    local hasMotion = motion and (#motion.hits > 0 or next(motion.poses) ~= nil)
+    local hasMotion = motion and (motion.rain ~= nil or #motion.hits > 0 or next(motion.poses) ~= nil)
     if hasMotion and dt and dt > 0 then motion:tick(dt) end
     local hasSaveTimer = self.session.settlementState == "saving"
     local hasResourceWork = self.resourceMgr:hasPendingWork()
