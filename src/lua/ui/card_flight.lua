@@ -207,9 +207,7 @@ function Flight:step(dt)
             end
             if #f.back > 0 and turn >= 0.5 and not f.flipped then
                 f.flipped = true
-                for _, name in ipairs({ "costCore", "costRim", "costRing", "costText", "roleBadge", "roleRing" }) do
-                    p:setVisible(p:child(f.face, name), false)
-                end
+                for _, part in ipairs(f.face:GetChildren()) do p:setVisible(part, false) end
                 for _, back in ipairs(f.back) do p:setVisible(back, true) end
             end
             local prevX, prevY = x, y
