@@ -998,6 +998,10 @@ function buildArtPrimitiveTemplates() {
     img('ArtPrimitiveRect', 0, 0, 1, 1, 100001, '#FFFFFF', { visible: false, raycastTarget: false }),
     img('ArtPrimitiveCircle', 0, 0, 1, 1, 100002, '#FFFFFF', { visible: false, raycastTarget: false }),
     img('ArtPrimitiveTriangle', 0, 0, 1, 1, 100003, '#FFFFFF', { visible: false, raycastTarget: false }),
+    img('ArtSceneHalfTriangle', 0, 0, 1, 1, 100003, '#FFFFFF', {
+      pivot: [0.5, 0], fill: { shape: 'horizontal', from: 'right', amount: 0.5 },
+      visible: false, raycastTarget: false,
+    }),
     box('ArtGroup60', 0, 0, 128, 128, [], { visible: false, raycastTarget: false }),
   ];
 }

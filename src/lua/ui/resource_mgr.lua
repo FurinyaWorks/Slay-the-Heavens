@@ -40,6 +40,7 @@ local SHAPE_TEMPLATES = {
     [1] = "ArtPrimitiveRect",
     [2] = "ArtPrimitiveCircle",
     [3] = "ArtPrimitiveTriangle",
+    [4] = "ArtSceneHalfTriangle",
 }
 
 local function isControlAlive(ctrl)
@@ -321,6 +322,12 @@ function ResourceMgr:_instantiateArtTree(artKey, parent)
                 local okPrim, prim = pcall(api.instantiate, shapeTpl, container)
                 if not okPrim or not prim then
                     return failCleanup(prim or "art_primitive_failed")
+                end
+                if row[12] then
+                    if proj then proj:setImage(prim, row[12]) else api.setImage(prim, row[12]) end
+                end
+                if row[11] == -1 then
+                    if proj then proj:setScale(prim, 1, -1, 1) else api.setLocalScale(prim, 1, -1, 1) end
                 end
                 if proj then
                     proj:setPos(prim, row[2] or 0, row[3] or 0)

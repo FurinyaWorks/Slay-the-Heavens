@@ -879,11 +879,12 @@ function compileArt({ ineffaCharacter, rawTheme }) {
     batchSize: chapterRaw.batchSize,
     acts: chapterRaw.rows.map(actSlots =>
       actSlots.map(slot => (slot === false ? false : [
-        shapeCode(slot[0]),
+        slot[10] ? 4 : shapeCode(slot[0]),
         round2(slot[1]), round2(slot[2]),
         round2(slot[3]), round2(slot[4]),
         round2(slot[9] ?? 0),
         slot[11] ?? 255, slot[12] ?? 255, slot[13] ?? 255, slot[14] ?? 255,
+        ...(slot[10] ? [slot[8]] : slot[0] > 100006 ? [1, slot[0]] : []),
       ])),
     ),
   };

@@ -222,8 +222,8 @@ function galleryFloor() {
 }
 
 function basaltSealApproach() {
-  const warmRock = '#654838';
-  const sideRock = '#392B2D';
+  const warmRock = '#694B3C';
+  const sideRock = '#352C34';
   const fissures = [
     [[-185, 0], [-110, 112], [-132, 262]],
     [[57, 47], [108, 113], [101, 202], [151, 254]],
@@ -235,10 +235,10 @@ function basaltSealApproach() {
   return [
     ['Depth', [
       rect('OpaqueSky', left, 0, paintWidth, sceneHeight, '#312333'),
-      rect('CoolStoneShell', left, 82, paintWidth, 368, '#382D41'),
-      light('DeepAmethyst', [478, 148, 350, 318], '#755471', 0.29),
-      poly('FarSteppedRidge', [[312, 417], [435, 410], [494, 372], [593, 357], [666, 314], [770, 350], [818, 397], [950, 422]], '#594552'),
-      poly('FarBrokenRidge', [[396, 427], [579, 398], [642, 365], [715, 371], [835, 416], [956, 429]], '#4D414E'),
+      rect('CoolStoneShell', left, 82, paintWidth, 368, '#333444'),
+      light('DeepAmethyst', [392, 72, 528, 358], '#8496A3', 0.43),
+      poly('FarSteppedRidge', [[312, 417], [435, 410], [494, 372], [593, 357], [666, 314], [770, 350], [818, 397], [950, 422]], '#58606B'),
+      poly('FarBrokenRidge', [[396, 427], [579, 398], [642, 365], [715, 371], [835, 416], [956, 429]], '#4A4D59'),
     ]],
     ['Ruins', [
       poly('WestBasaltWall', [[left, 0], [632, 0], [510, 80], [415, 113], [353, 261], [406, 369], [333, 444], [left, 444]], warmRock),
@@ -268,7 +268,7 @@ function basaltSealApproach() {
       line('SealCarving', [[625, 342], [642, 323], [659, 342], [642, 367], [625, 342]], '#D29863', 3, 0.65),
       rect('SealPlinth', 595, 401, 97, 12, '#503E39'),
       rect('SealStep', 556, 413, 180, 15, '#614C40'),
-      light('MutedSealReflection', [565, 323, 160, 142], '#B57955', 0.18),
+      light('MutedSealReflection', [525, 294, 238, 176], '#D39B62', 0.29),
       fade('DarkCeiling', [left, 0, paintWidth, 140], '#251E27', 'top'),
     ]],
     ['Paving', floor(437, ['#625047', '#68574A', '#423730', '#796552', '#705747', '#5C4C42'])],
