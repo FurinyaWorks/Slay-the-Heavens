@@ -231,6 +231,7 @@ function Controller:sync()
     if version == self.lastRenderedVersion
         and pendingMask == DIRTY.NONE
         and not screenChanged
+        and not self.viewBattle.waitingForFlight
         and not self.resourceMgr:hasPendingTransition()
     then
         return false
@@ -255,6 +256,7 @@ function Controller:sync()
     local nodeVm = needsNodeVm and VmNode.build(self.session) or nil
 
     local ready, freshlyMounted = self:_ensureActivePage(screen, menuVm, battleVm, mapVm, nodeVm)
+    if self.viewBattle.waitingForFlight then dirtyMask = Session.bitOr(dirtyMask, DIRTY.HAND) end
     if freshlyMounted then
         -- Freshly mounted page needs all sections projected once.
         dirtyMask = DIRTY.ALL

@@ -120,6 +120,7 @@ function ViewBattle:mountBattlePage(vm)
         parent = heroHost,
     }))
 
+    self.waitingForFlight = false
     self.eventCursor = vm.eventCount
     self._handSlots = {}
     self._enemySlotIds = {}
@@ -272,6 +273,10 @@ function ViewBattle:_projectHand(page, vm)
     local hand = vm.hand
     local tier = vm.qualityTier
 
+    -- Hidden frames awaiting native destruction still count against the ten-face limit.
+    self.waitingForFlight = not self.flight:trim(#hand)
+    p:setVisible(handLayer, not self.waitingForFlight)
+    if self.waitingForFlight then return end
     self.eventCursor = vm.eventCount
     -- Atomic 3-Tier Quality Switch when tier changed.
     if self._renderedTier ~= tier then
@@ -341,10 +346,11 @@ function ViewBattle:_projectHand(page, vm)
         end
     end
 
-    self.flight:trim(#hand)
     for j, old in ipairs(oldSlots) do
         local ev = vm.departures and vm.departures[old.cardUid]
-        if ev and not usedOld[j] then
+        if ev and usedOld[j] then
+            self.flight:receive(ev.kind)
+        elseif ev then
             local ctrl = rm:get(old.id)
             if ctrl then
                 local hit = p:child(ctrl, "hit") or ctrl

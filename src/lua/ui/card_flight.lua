@@ -6,7 +6,7 @@ local LANES, SEGMENTS = 2, 6
 local destinations = {
     card_discarded = { x = 572, y = -20, pile = "discardPile" },
     card_exhausted = { x = 572, y = 56, pile = "exhaustPile" },
-    power_played = { x = -320, y = 242, pile = "heroAnchor/heroPowers" },
+    power_played = { x = -320, y = 76, pile = "heroAnchor/heroPowers" },
 }
 
 function Flight.new(rm, projector)
@@ -21,6 +21,10 @@ local function position(f, t)
     local k = (t - 0.28) / 0.72
     return f.showX + (f.dest.x - f.showX) * k,
         f.showY + (f.dest.y - f.showY) * k + 4 * k * (1 - k) * 148
+end
+
+function Flight:receive(kind)
+    self:pulse(destinations[kind])
 end
 
 function Flight:pulse(dest)
@@ -94,7 +98,11 @@ function Flight:start(entry, event, handLayer, capacity, tier)
 end
 
 function Flight:trim(handSize)
-    for lane = math.max(1, 11 - handSize), LANES do self:finish(lane, true) end
+    for lane = math.max(1, 11 - handSize), LANES do
+        self:finish(lane, true)
+        if self.rm:getSlot("card_flight_" .. lane .. "_face") then return false end
+    end
+    return true
 end
 
 function Flight:active()
