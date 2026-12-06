@@ -1,6 +1,6 @@
 # DRAFT-3 开发附件
 
-改写前的范围、技术要求和历史记录保留在这里，执行时仍须遵守。
+DRAFT-3 已标记 **Deferred** 并归档。下文保留当时的范围、技术要求和验收条件。当前决定和重新立项条件见 [ADR 0001](../adr/0001-coop-and-high-fidelity-primitives.md)。
 
 
 ## Description
