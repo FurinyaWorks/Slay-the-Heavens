@@ -78,6 +78,19 @@
           "cost": {"rim":"#1A0D22","face":"#4E3260","light":"#7B5694"}
         }
       },
+      "cardBackdrops": {
+        "attack":        {"well":"#4A1618","glow":"#8C3220","glowAlpha":0.40},
+        "block":         {"well":"#162C46","glow":"#3A7CA8","glowAlpha":0.40},
+        "poison":        {"well":"#183B22","glow":"#347A42","glowAlpha":0.40},
+        "fire_sac":      {"well":"#331416","glow":"#9C421C","glowAlpha":0.44},
+        "void_ctrl":     {"well":"#221C3B","glow":"#533E8A","glowAlpha":0.40},
+        "energy_buff":   {"well":"#362814","glow":"#9B6F24","glowAlpha":0.42},
+        "power_block":   {"well":"#101520","glow":"#2C6299","glowAlpha":0.36,"rim":"#1F4A78"},
+        "power_offense": {"well":"#171014","glow":"#8A2E22","glowAlpha":0.36,"rim":"#6B221E"},
+        "power_buff":    {"well":"#16140F","glow":"#946B24","glowAlpha":0.36,"rim":"#6E4E1B"},
+        "power_electro": {"well":"#0F161D","glow":"#2C869E","glowAlpha":0.36,"rim":"#1D6478"},
+        "power_void":    {"well":"#13101D","glow":"#5B398C","glowAlpha":0.36,"rim":"#442A6B"}
+      },
       "text": {"body":"#F2EADB","type":"#373734","outline":"#282722"},
       "portrait":"#2E241D",
       "portraitInk":"#E8E3D6"

@@ -8,7 +8,8 @@
 -- Zero lazy require() calls.
 
 local Session = require("app.session")
-local ICONS = require("content.data_rules").theme.icon
+local THEME = require("content.data_rules").theme
+local ICONS = THEME.icon
 
 local DIRTY = Session.DIRTY
 local bitHas = Session.bitHas
@@ -23,6 +24,8 @@ local COLOR_DISABLED = { r = 0.22, g = 0.22, b = 0.25, a = 0.65 }
 local RELICS_PER_PAGE = 48
 local COLOR_SELECTED = { r = 0.85, g = 0.65, b = 0.25, a = 1 }
 local COLOR_NORMAL = { r = 0.18, g = 0.20, b = 0.26, a = 1 }
+local COLOR_TITLE_NORMAL = { r = 1.00, g = 0.98, b = 0.94, a = 1 }
+local COLOR_TITLE_UPGRADED = { r = 0.56, g = 0.98, b = 0.48, a = 1 }
 
 local LEAVE_COMMAND_BY_KIND = {
     reward = "skipRewards",
@@ -43,12 +46,53 @@ function ViewNode.new(stageRoot, projector, resourceMgr, dispatchFn)
         resourceMgr = resourceMgr,
         dispatch = dispatchFn,
         _bound = setmetatable({}, { __mode = "k" }),
+        _framePaint = setmetatable({}, { __mode = "k" }),
         _roomKind = nil,
         _actionEntries = {},
         _cardEntries = {},
         _deckCardIds = {},
         _relicEntries = {},
     }, ViewNode)
+end
+
+function ViewNode:_paintCardFrame(ctrl, card)
+    local palette = THEME.cardFrame or {}
+    local classes, rarities = palette.classes or {}, palette.rarities or {}
+    local backdrops = palette.backdrops or {}
+    local kind = card.type == "attack" and "attack" or card.type == "power" and "power" or "skill"
+    local class = classes[card.class] or classes.ironclad
+    local rarity = rarities[card.rarity] or rarities.common
+    local backdrop = (card.backdrop and backdrops[card.backdrop])
+        or backdrops[kind == "attack" and "attack" or kind == "power" and "power_buff" or "block"]
+    local hasCost = card.hasCost ~= false
+    local previous = self._framePaint[ctrl]
+    if previous and previous.class == class and previous.rarity == rarity and previous.kind == kind
+        and previous.backdrop == backdrop and previous.hasCost == hasCost then return end
+    local cost = class and class.cost
+    local tones = {
+        portrait = (backdrop and backdrop.well) or (class and class.artWells and class.artWells[kind]),
+        portraitGlow = backdrop and backdrop.glow,
+        costRim = cost and cost.rim,
+        costFace = cost and cost.face,
+        costLight = cost and cost.light,
+    }
+    if kind == "power" and backdrop and backdrop.rim then
+        tones.frameShadow = backdrop.rim
+    end
+    local glowAlpha = (backdrop and backdrop.glowAlpha) or (kind == "power" and 0.36 or 0.40)
+    for _, part in ipairs(ctrl:GetChildren()) do
+        local role = part.name:match("^cp1_(%a+)_")
+        if role then
+            local hex = tones[role] or (class and class[role]) or (rarity and rarity[role])
+            if hex then
+                local alpha = role == "portraitGlow" and glowAlpha or 1
+                self.projector:setImageColor(part, tonumber(hex:sub(2, 3), 16) / 255,
+                    tonumber(hex:sub(4, 5), 16) / 255, tonumber(hex:sub(6, 7), 16) / 255, alpha)
+            end
+            if role:sub(1, 4) == "cost" then self.projector:setVisible(part, hasCost) end
+        end
+    end
+    self._framePaint[ctrl] = { class = class, rarity = rarity, kind = kind, backdrop = backdrop, hasCost = hasCost }
 end
 
 function ViewNode:_bindClick(ctrl, handler)
@@ -279,10 +323,14 @@ function ViewNode:_projectRoomCards(page, room)
         local title = c.name or ""
         if c.sold then title = title .. " · 已售"
         elseif c.price then title = title .. " · " .. tostring(c.price) .. "金" end
-        p:setText(p:child(ctrl, "titleText"), title)
+        local titleCtrl = p:child(ctrl, "titleText")
+        p:setText(titleCtrl, title)
+        p:setFontColor(titleCtrl, c.upgraded and COLOR_TITLE_UPGRADED or COLOR_TITLE_NORMAL)
         p:setText(p:child(ctrl, "typeText"), c.typeLabel or "")
         p:setText(p:child(ctrl, "costText"), c.costText or "0")
+        p:setVisible(p:child(ctrl, "costText"), c.hasCost ~= false)
         p:setText(p:child(ctrl, "descText"), c.desc or "")
+        self:_paintCardFrame(ctrl, c)
         p:setVisible(p:child(ctrl, "upgradePip"), c.upgraded == true)
         p:setVisible(p:child(ctrl, "blockedVeil"), not c.enabled)
         p:setInteractable(p:child(ctrl, "hit") or ctrl, c.enabled == true)
@@ -453,10 +501,14 @@ function ViewNode:projectDeck(deck)
             local displayDesc = usePreview and c.upgradePreview.desc or c.desc
             p:setVisible(cardSlot, true)
             p:setPos(cardSlot, (col - 2) * 184, row == 0 and 106 or -106)
-            p:setText(p:child(cardSlot, "titleText"), displayName or "")
+            local titleCtrl = p:child(cardSlot, "titleText")
+            p:setText(titleCtrl, displayName or "")
+            p:setFontColor(titleCtrl, (c.upgraded or usePreview) and COLOR_TITLE_UPGRADED or COLOR_TITLE_NORMAL)
             p:setText(p:child(cardSlot, "typeText"), c.typeLabel or "")
             p:setText(p:child(cardSlot, "costText"), displayCost or "0")
+            p:setVisible(p:child(cardSlot, "costText"), c.hasCost ~= false)
             p:setText(p:child(cardSlot, "descText"), displayDesc or "")
+            self:_paintCardFrame(cardSlot, c)
             p:setVisible(p:child(cardSlot, "upgradePip"), c.upgraded == true or usePreview)
             self._deckChoiceItems[slotId] = c.uid
             p:setVisible(p:child(cardSlot, "readyRim"), c.selected == true)

@@ -37,8 +37,8 @@ test('default bundle build (ineffa-character=false): content, UI capacity, D===S
   assert.ok(receipt.ui.S <= 12, `Static shell S=${receipt.ui.S} exceeds 12`);
   assert.strictEqual(receipt.ui.D, receipt.ui.S + receipt.ui.T);
   assert.strictEqual(manifest.ui.D, manifest.ui.S + manifest.ui.T);
-  assert.strictEqual(receipt.ui.D, 1030);
-  assert.strictEqual(receipt.ui.estimatedCombatHudControls, 710);
+  assert.strictEqual(receipt.ui.D, 1032);
+  assert.strictEqual(receipt.ui.estimatedCombatHudControls, 704);
   assert.strictEqual(Object.keys(receipt.ui.templatePrefabIds).length, receipt.ui.templateCount);
   assert.ok(receipt.ui.maxDirectChildren <= 60, `maxDirectChildren=${receipt.ui.maxDirectChildren} exceeds 60`);
   assert.equal(receipt.ui.assertNativeUiCapacity, 'PASS');
@@ -103,8 +103,8 @@ test('dual bundle build (ineffa-character=true): enables Ineffa cards/relics/pot
 
   assert.strictEqual(receipt.ui.D, receipt.ui.S + receipt.ui.T);
   assert.strictEqual(manifest.ui.D, manifest.ui.S + manifest.ui.T);
-  assert.strictEqual(receipt.ui.D, 1037);
-  assert.strictEqual(receipt.ui.estimatedCombatHudControls, 711);
+  assert.strictEqual(receipt.ui.D, 1039);
+  assert.strictEqual(receipt.ui.estimatedCombatHudControls, 705);
 
   assert.equal(receipt.dagCheck.ok, true);
   assert.equal(receipt.dagCheck.cycles, 0);

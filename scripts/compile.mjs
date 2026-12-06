@@ -193,6 +193,140 @@ function inferCardTarget(card) {
   return 'SELF';
 }
 
+const VALID_BACKDROPS = new Set([
+  'attack', 'block', 'poison', 'fire_sac', 'void_ctrl', 'energy_buff',
+  'power_block', 'power_offense', 'power_buff', 'power_electro', 'power_void',
+]);
+
+const BACKDROP_OVERRIDES = {
+  // Attacks tied explicitly to Block/Frost, Fire/HP-Loss, Lightning/Plasma, or Dark/Psychic
+  body_slam: 'block',
+  iron_wave: 'block',
+  cold_snap: 'block',
+  blizzard: 'block',
+  hemokinesis: 'fire_sac',
+  blood_for_blood: 'fire_sac',
+  searing_blow: 'fire_sac',
+  immolate: 'fire_sac',
+  fiend_fire: 'fire_sac',
+  ball_lightning: 'energy_buff',
+  thunder_strike: 'energy_buff',
+  meteor_strike: 'energy_buff',
+  doom_and_gloom: 'void_ctrl',
+  mind_blast: 'void_ctrl',
+
+  // Skills with distinct semantic archetypes
+  flame_barrier: 'block',
+  rage: 'block',
+  second_wind: 'block',
+  entrench: 'block',
+  coolheaded: 'block',
+  genetic_algorithm: 'block',
+  chill: 'block',
+  hologram: 'void_ctrl',
+  burning_pact: 'fire_sac',
+  infernal_blade: 'fire_sac',
+  overclock: 'fire_sac',
+  the_bomb: 'fire_sac',
+  jax: 'fire_sac',
+  dual_wield: 'energy_buff',
+  dualcast: 'energy_buff',
+  multi_cast: 'energy_buff',
+  rainbow: 'energy_buff',
+  recycle: 'energy_buff',
+  fission: 'energy_buff',
+  amplify: 'energy_buff',
+  apotheosis: 'energy_buff',
+  enlightenment: 'energy_buff',
+  panacea: 'energy_buff',
+  bandage_up: 'energy_buff',
+  transmutation: 'energy_buff',
+  recursion: 'energy_buff',
+  chaos: 'energy_buff',
+  tempest: 'energy_buff',
+
+  // Powers (all 32 mapped to ultra-dark well + function-colored halo rim)
+  barricade: 'power_block',
+  metallicize: 'power_block',
+  feel_no_pain: 'power_block',
+  juggernaut: 'power_block',
+  buffer: 'power_block',
+  combust: 'power_offense',
+  fire_breathing: 'power_offense',
+  rupture: 'power_offense',
+  berserk: 'power_offense',
+  brutality: 'power_offense',
+  demon_form: 'power_offense',
+  sadistic_nature: 'power_offense',
+  panache: 'power_offense',
+  inflame: 'power_buff',
+  evolve: 'power_buff',
+  defragment: 'power_buff',
+  capacitor: 'power_buff',
+  biased_cognition: 'power_buff',
+  loop: 'power_buff',
+  heat_sinks: 'power_buff',
+  creative_ai: 'power_buff',
+  hello_world: 'power_buff',
+  machine_learning: 'power_buff',
+  self_repair: 'power_buff',
+  magnetism: 'power_buff',
+  electrodynamics: 'power_electro',
+  storm: 'power_electro',
+  static_discharge: 'power_electro',
+  dark_embrace: 'power_void',
+  corruption: 'power_void',
+  mayhem: 'power_void',
+  echo_form: 'power_void',
+
+  // Status & Curse semantic hues
+  burn: 'fire_sac',
+  wound: 'fire_sac',
+  pain: 'fire_sac',
+  injury: 'fire_sac',
+  slimed: 'poison',
+  parasite: 'poison',
+};
+
+function classifyCardBackdrop(card) {
+  if (BACKDROP_OVERRIDES[card.id]) return BACKDROP_OVERRIDES[card.id];
+  if (card.type === 'attack') return 'attack';
+  if (card.type === 'status' || card.type === 'curse') return 'void_ctrl';
+  const effects = card.effects ?? [];
+  if (card.type === 'power') {
+    if (effects.some(e => e.op === 'block' || e.status === 'barricade' || e.status === 'metallicize' || e.status === 'buffer')) {
+      return 'power_block';
+    }
+    if (effects.some(e => e.orb === 'lightning' || e.status === 'electrodynamics' || e.status === 'storm')) {
+      return 'power_electro';
+    }
+    if (effects.some(e => e.op === 'loseHp' || e.status === 'combust' || e.status === 'fire_breathing' || e.status === 'demon_form')) {
+      return 'power_offense';
+    }
+    if (effects.some(e => e.status === 'dark_embrace' || e.status === 'corruption' || e.status === 'echo_form')) {
+      return 'power_void';
+    }
+    return 'power_buff';
+  }
+  // Skills: HP-loss/Sacrifice -> Block/Frost -> Energy/Buff/Lightning/Plasma -> Void/Control
+  if (effects.some(e => e.op === 'loseHp')) return 'fire_sac';
+  if (effects.some(e =>
+    e.op === 'block' || e.op === 'xBlock' || e.op === 'stackBlock' || e.op === 'autoShields' || e.op === 'doubleBlock'
+    || (e.op === 'channelOrb' && e.orb === 'frost')
+  )) {
+    return 'block';
+  }
+  if (effects.some(e =>
+    e.op === 'energy' || e.op === 'doubleEnergy' || e.op === 'aggregateEnergy' || e.op === 'heal'
+    || e.op === 'gainTemporaryStrength' || e.op === 'doubleStrength' || e.op === 'spotWeakness' || e.op === 'gainFocus'
+    || (e.op === 'channelOrb' && (e.orb === 'lightning' || e.orb === 'plasma'))
+    || (e.op === 'gainStatus' && (e.status === 'double_tap' || e.status === 'strength' || e.status === 'dexterity' || e.status === 'artifact'))
+  )) {
+    return 'energy_buff';
+  }
+  return 'void_ctrl';
+}
+
 // ---------------------------------------------------------------------------
 // Content Compilers
 // ---------------------------------------------------------------------------
@@ -292,6 +426,15 @@ function compileCards({ ineffaCharacter, ext }) {
     if (ext.defectPools) {
       pools.defect = ext.defectPools;
     }
+  }
+
+  // Attach deterministic semantic backdrop to every compiled card (strictly feature-flag pruned).
+  for (const card of Object.values(byId)) {
+    const backdrop = classifyCardBackdrop(card);
+    if (!VALID_BACKDROPS.has(backdrop)) {
+      throw new Error(`Invalid semantic backdrop '${backdrop}' for card '${card.id}'`);
+    }
+    card.backdrop = backdrop;
   }
 
   // Strict content audit invariants
@@ -726,7 +869,7 @@ function compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext
       artWells: { skill: material.artWell }, cost: reference.classProfiles[kind].cost };
   }
   const compactTheme = {
-    cardFrame: { classes: frameClasses, rarities: cardRarity },
+    cardFrame: { classes: frameClasses, rarities: cardRarity, backdrops: reference.cardBackdrops },
     canvas: cleanedTheme.canvas,
     color: cleanedTheme.color,
     font: cleanedTheme.font,

@@ -585,7 +585,40 @@ function ViewBattle:prepareHeroHealth(vm, cues, canAnimate)
     end
 end
 
+function ViewBattle:_syncBlockBadge(slotId, parent, x, y, block, group)
+    local rm, p = self.resourceMgr, self.projector
+    local ctrl = rm:get(slotId)
+    if (block or 0) > 0 and parent then
+        if not ctrl then
+            ctrl = rm:mount({
+                id = slotId,
+                scope = "battle",
+                pageId = "PageBattle",
+                group = group or "battle_hud",
+                confirmDestroy = true,
+                templateId = "BattleBlockBadge",
+                parent = parent,
+            })
+            if not ctrl and rm:getSlot(slotId) then
+                self.waitingStatusChips = true
+                return false
+            end
+        end
+        if ctrl then
+            p:setVisible(ctrl, true)
+            p:setPos(ctrl, x, y)
+            p:setText(p:child(ctrl, "text"), formatWhole(block))
+            return true
+        end
+        return false
+    end
+    if ctrl then p:setVisible(ctrl, false) end
+    if rm:getSlot(slotId) then rm:retire(slotId) end
+    return false
+end
+
 function ViewBattle:_projectHud(page, vm)
+    local rm = self.resourceMgr
     local p = self.projector
     local hero = vm.hero
     if not hero then
@@ -600,13 +633,38 @@ function ViewBattle:_projectHud(page, vm)
     p:setText(p:child(page, "topBar/btnDeck/label"), formatWhole(vm.deckCount or 0))
     local strip = p:child(page, "topBar/btnRelics")
     local ids = vm.relicIds or {}
-    for i = 1, 7 do
-        local ctrl = p:child(strip, "relic" .. i)
+    local firstRelic = p:child(strip, "relic1")
+    p:setVisible(firstRelic, ids[1] ~= nil)
+    if ids[1] then
+        local entry = THEME.officialAssets.battleRelicIcons[ids[1]] or ICONS.relic[ids[1]]
+        p:setImage(firstRelic, type(entry) == "table" and entry.id or entry or 105071)
+    end
+    for i = 2, 7 do
+        local slotId = "BattleRelic_" .. i
         local id = ids[i]
-        p:setVisible(ctrl, id ~= nil)
         if id then
-            local entry = THEME.officialAssets.battleRelicIcons[id] or ICONS.relic[id]
-            p:setImage(ctrl, type(entry) == "table" and entry.id or entry or 105071)
+            local ctrl = rm:get(slotId) or rm:mount({
+                id = slotId,
+                scope = "battle",
+                pageId = "PageBattle",
+                group = "battle_relics",
+                confirmDestroy = true,
+                templateId = "BattleStatusChip",
+                parent = strip,
+            })
+            if not ctrl and rm:getSlot(slotId) then
+                self.waitingStatusChips = true
+            elseif ctrl then
+                local entry = THEME.officialAssets.battleRelicIcons[id] or ICONS.relic[id]
+                p:setVisible(ctrl, true)
+                p:setPos(ctrl, -138 + (i - 1) * 43, 0)
+                p:setSize(ctrl, 36, 36)
+                p:setImageColor(ctrl, COLOR_WHITE)
+                p:setImage(ctrl, type(entry) == "table" and entry.id or entry or 105071)
+            end
+        elseif rm:getSlot(slotId) then
+            p:setVisible(rm:get(slotId), false)
+            rm:retire(slotId)
         end
     end
     local overflow = p:child(strip, "overflow")
@@ -617,11 +675,7 @@ function ViewBattle:_projectHud(page, vm)
     p:setSize(p:child(strip, "hit"), width, 43)
     p:setPos(p:child(strip, "hit"), -159 + width / 2, 0)
 
-    p:setVisible(p:child(page, "heroAnchor/blockBadge"), hero.block > 0)
-    p:setVisible(p:child(page, "heroAnchor/blockText"), hero.block > 0)
-    if hero.block > 0 then
-        p:setText(p:child(page, "heroAnchor/blockText"), formatWhole(hero.block))
-    end
+    self:_syncBlockBadge("HeroBlockBadge", p:child(page, "heroAnchor"), -80, -101, hero.block or 0, "battle_hud")
 
     local charKey = vm.characterId or hero.id or "geo_traveler"
     local crestTone = CLASS_CREST_THEMES[charKey] or CLASS_CREST_THEMES.geo_traveler
@@ -732,32 +786,45 @@ function ViewBattle:_buildCardSpecs(handLayer, vm)
 end
 
 -- Face and foot templates retain the approved paint order. Reused native controls
--- are recoloured once when class, rarity, type or cost visibility changes.
+-- are recoloured once when class, rarity, type, backdrop or cost visibility changes.
 function ViewBattle:paintFrame(ctrl, card)
     local palette = THEME.cardFrame or {}
     local classes, rarities = palette.classes or {}, palette.rarities or {}
+    local backdrops = palette.backdrops or {}
     local kind = card.type == "attack" and "attack" or card.type == "power" and "power" or "skill"
     local class = classes[card.class] or classes.ironclad
     local rarity = rarities[card.rarity] or rarities.common
+    local backdrop = (card.backdrop and backdrops[card.backdrop])
+        or backdrops[kind == "attack" and "attack" or kind == "power" and "power_buff" or "block"]
     local previous = self._framePaint[ctrl]
     if previous and previous.class == class and previous.rarity == rarity and previous.kind == kind
-        and previous.hasCost == card.hasCost then return end
+        and previous.backdrop == backdrop and previous.hasCost == card.hasCost then return end
     local cost = class and class.cost
-    local tones = { portrait = class and class.artWells and class.artWells[kind],
-        costRim = cost and cost.rim, costFace = cost and cost.face, costLight = cost and cost.light }
+    local tones = {
+        portrait = (backdrop and backdrop.well) or (class and class.artWells and class.artWells[kind]),
+        portraitGlow = backdrop and backdrop.glow,
+        costRim = cost and cost.rim,
+        costFace = cost and cost.face,
+        costLight = cost and cost.light,
+    }
+    if kind == "power" and backdrop and backdrop.rim then
+        tones.frameShadow = backdrop.rim
+    end
+    local glowAlpha = (backdrop and backdrop.glowAlpha) or (kind == "power" and 0.36 or 0.40)
     for _, part in ipairs(ctrl:GetChildren()) do
         local role = part.name:match("^cp1_(%a+)_")
         if role then
             local hex = tones[role] or (class and class[role]) or (rarity and rarity[role])
             -- Older content uses the colours baked into the native card template.
             if hex then
+                local alpha = role == "portraitGlow" and glowAlpha or 1
                 self.projector:setImageColor(part, tonumber(hex:sub(2, 3), 16) / 255,
-                    tonumber(hex:sub(4, 5), 16) / 255, tonumber(hex:sub(6, 7), 16) / 255, 1)
+                    tonumber(hex:sub(4, 5), 16) / 255, tonumber(hex:sub(6, 7), 16) / 255, alpha)
             end
             if role:sub(1, 4) == "cost" then self.projector:setVisible(part, card.hasCost ~= false) end
         end
     end
-    self._framePaint[ctrl] = { class = class, rarity = rarity, kind = kind, hasCost = card.hasCost }
+    self._framePaint[ctrl] = { class = class, rarity = rarity, kind = kind, backdrop = backdrop, hasCost = card.hasCost }
 end
 
 function ViewBattle:_projectCardVisual(cardCtrl, card, totalCards, index)
@@ -1277,6 +1344,7 @@ function ViewBattle:_enemyFormation(enemies)
             else
                 motion.poses[uid] = nil
                 self._vacatedPositions[uid] = true
+                rm:retire("MonsterBlock_" .. tostring(uid))
                 rm:retire(artId)
                 rm:retire(slotId)
                 if rm:getSlot(artId) then self._departingEnemyArt[artId] = true end
@@ -1320,6 +1388,7 @@ function ViewBattle:_projectEnemies(page, vm)
         local enemy = enemies[i]
         local slotId = "MonsterSlot_" .. tostring(enemy.uid)
         local artSlotId = "MonsterArt_" .. tostring(enemy.uid)
+        local blockSlotId = "MonsterBlock_" .. tostring(enemy.uid)
 
         if enemy.alive then
             keep[slotId] = true
@@ -1381,10 +1450,9 @@ function ViewBattle:_projectEnemies(page, vm)
             projectHealth(p, p:child(slotCtrl, "hpFill"), p:child(slotCtrl, "hpGhost"),
                 enemy.hp, enemy.maxHp, 148, -96, enemy.block)
             p:setText(p:child(slotCtrl, "hpText"), hpLabel(enemy.hp, enemy.maxHp))
-            p:setVisible(p:child(slotCtrl, "blockBadge"), enemy.block > 0)
-            p:setVisible(p:child(slotCtrl, "blockText"), enemy.block > 0)
-            if enemy.block > 0 then
-                p:setText(p:child(slotCtrl, "blockText"), formatWhole(enemy.block))
+            if self:_syncBlockBadge(blockSlotId, slotCtrl, -77, -96, enemy.block or 0, "battle_enemies") then
+                keep[blockSlotId] = true
+                self._enemySlotIds[blockSlotId] = true
             end
             local intent, uid = enemy.intent, enemy.uid
             local intentIcon = p:child(slotCtrl, "intentIcon")
@@ -1422,13 +1490,14 @@ function ViewBattle:_projectEnemies(page, vm)
             self:_reconcilePowerChips(enemyPowersHost, "enemy_" .. tostring(uid), enemy.statuses, uid)
         else
             self:_reconcilePowerChips(enemyLayer, "enemy_" .. tostring(enemy.uid), {})
+            self:_syncBlockBadge(blockSlotId, nil, 0, 0, 0, "battle_enemies")
             local slot = rm:get(slotId)
             if seats[enemy.uid] and slot and enemy.hp == 0 and vm.qualityTier ~= "C" then
                 self.motion:pose(enemy.uid, "death", enemy.departure == "dissolve" and 0.96 or 0.74, 0.15)
                 if self.motion.poses[enemy.uid] then
                     keep[slotId], keep[artSlotId] = true, true
                     for _, name in ipairs({"intentIcon", "intentValue", "name", "hpText", "hpFill",
-                        "hpGhost", "hpTrack", "blockBadge", "blockText", "hit"}) do
+                        "hpGhost", "hpTrack", "hit"}) do
                         p:setVisible(p:child(slot, name), false)
                     end
                 end
