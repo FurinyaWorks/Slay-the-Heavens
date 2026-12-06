@@ -294,29 +294,20 @@ function ViewBattle:_projectHud(page, vm)
     self:_reconcilePowerChips(heroPowersHost, "hero", hero.statuses)
 end
 
--- Largest provably hidden right strip, in card-local units. Every stored art
--- primitive in the strip is inside the next face's solid CP1 body rectangle.
-local function coveredStrip(x, y, rot, scale, nx, ny, nr, ns)
+-- Map a facet from its card into the next opaque CP1 face, using both live poses.
+local function coverTransform(x, y, rot, scale, nx, ny, nr, ns)
     local r, n = math.rad(rot - nr), math.rad(-nr)
-    local c, s = math.cos(r) * scale / ns, math.sin(r) * scale / ns
     local dx, dy = x - nx, y - ny
-    local ox = (dx * math.cos(n) - dy * math.sin(n)) / ns
-    local oy = (dx * math.sin(n) + dy * math.cos(n)) / ns
-    local function inside(a, b)
-        return math.abs(ox + c * a - s * b) < 69 and math.abs(oy + s * a + c * b) < 99
-    end
-    if not inside(76, -18) or not inside(76, 93) then return math.huge end
-    for cut = 0, 72, 6 do
-        if inside(cut, -18) and inside(cut, 93) then return cut end
-    end
-    return math.huge
+    return { c = math.cos(r) * scale / ns, s = math.sin(r) * scale / ns,
+        x = (dx * math.cos(n) - dy * math.sin(n)) / ns,
+        y = (dx * math.sin(n) + dy * math.cos(n)) / ns }
 end
 
 local function idleClip(hand, i)
     if #hand < 7 or i == #hand then return math.huge end
     local x, y, rot, scale = handSlotPosition(#hand, i)
     local nx, ny, nr, ns = handSlotPosition(#hand, i + 1)
-    return coveredStrip(x, y, rot, scale, nx, ny, nr, ns)
+    return coverTransform(x, y, rot, scale, nx, ny, nr, ns)
 end
 
 local function actualPose(entry)
@@ -339,7 +330,7 @@ function ViewBattle:refreshArtClips()
         elseif #slots >= 7 and other and not other.dealHidden and entry ~= self.input.focused then
             local x, y, rot, scale = actualPose(entry)
             local nx, ny, nr, ns = actualPose(other)
-            if x and nx then cut = coveredStrip(x, y, rot, scale, nx, ny, nr, ns) end
+            if x and nx then cut = coverTransform(x, y, rot, scale, nx, ny, nr, ns) end
         end
         self.resourceMgr:setCardArtClip(entry.artId, cut)
     end

@@ -136,7 +136,23 @@ function Motion:sampleHit(hit, dt)
     end
     if not hit.contactOnly and (t >= hit.at or cue.enemyStyle or cue.kind == "bite" or cue.kind == "crescent" or Material.contact[cue.kind]) and not hit.started then
         hit.started = true
-        hit.effect = self:mount(hit, "", (hit.compactBite and "VfxBiteCompact") or (cue.kind == "enemyAttack" and "VfxEnemyAttack") or templates[cue.kind] or (Material.contact[cue.kind] and "VfxCardMaterial") or "VfxImpact", actor.x, actor.y)
+        if cue.kind == "bite" then
+            for _, previous in ipairs(self.hits) do
+                if previous.struck and previous.effect and previous.cue.kind == cue.kind
+                    and previous.cue.targetId == cue.targetId and previous.cue.sourceId == cue.sourceId then
+                    hit.effect = self.rm:renewVfx(previous.cue.id, cue.id, hit.duration, cue)
+                    if hit.effect then
+                        previous.effect, previous.reusedBy = nil, hit
+                        break
+                    end
+                end
+            end
+        end
+        if not hit.effect then
+            local template = (hit.compactBite and "VfxBiteCompact") or (cue.kind == "enemyAttack" and "VfxEnemyAttack")
+                or templates[cue.kind] or (Material.contact[cue.kind] and "VfxCardMaterial") or "VfxImpact"
+            hit.effect = self:mount(hit, "", template, actor.x, actor.y)
+        end
         if hit.effect and cue.kind == "enemyAttack" then EnemyFx.bind(hit, p, self.actors[cue.sourceId]) end
         if cue.kind == "number" and hit.effect then p:setText(hit.effect, tostring(cue.amount)) end
     end
@@ -153,6 +169,7 @@ function Motion:sampleHit(hit, dt)
                 p:setText(hit.number, value == 0 and "0" or (isGuard and "+" or "−") .. tostring(value))
                 if isGuard then p:setFontColor(hit.number, 0.70, 0.92, 1, 1) end
             end
+            while hit.repeatLead and hit.repeatLead.reusedBy do hit.repeatLead = hit.repeatLead.reusedBy end
             local repeatsBody = hit.repeatLead and hit.repeatLead.effect
             if repeatsBody then hit.repeatLead.flareTime = hit.repeatLead.elapsed end
             if cue.breakGuard or hit.breakGuard then

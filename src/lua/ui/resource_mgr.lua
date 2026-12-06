@@ -331,9 +331,9 @@ local function emitArtRow(api, proj, container, row)
     return prim
 end
 
--- A cropped row must fit fully inside the proven right-hand strip, including
+-- Retain the projected center and both oriented half-extent vectors, including
 -- the native Z-X-Y projection and the original bottom-pivot half triangles.
-local function stripBoundary(row)
+local function projectedFacet(row)
     local rz, rx, ry = math.rad(row[6]), math.rad(row[13] or 0), math.rad(row[14] or 0)
     local cz, sz, cx, sx, cy, sy = math.cos(rz), math.sin(rz), math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry)
     local a, b = (cy * cz + sy * sx * sz) * (row[15] or 1), cx * sz * (row[15] or 1)
@@ -341,24 +341,38 @@ local function stripBoundary(row)
     local w, h = row[4] / 2, row[5] / 2
     local x, y = row[2], row[3]
     if row[1] == 4 then x, y = x + a * w / 2 + c * h, y + b * w / 2 + d * h; w = w / 2 end
-    local dx, dy = math.abs(a) * w + math.abs(c) * h, math.abs(b) * w + math.abs(d) * h
-    if x + dx > 76 or y - dy < -55 or y + dy > 55 then return -math.huge end
-    return x - dx
+    return { x = x, y = y + 37.5, ax = a*w, ay = b*w, bx = c*h, by = d*h }
 end
 
-local artStripCache = setmetatable({}, { __mode = "k" })
-local function artStrips(rows)
-    if not artStripCache[rows] then
+local function occluded(facet, cover)
+    if type(cover) ~= "table" then return cover == -math.huge end
+    local c, s = cover.c, cover.s
+    local x = cover.x + c * facet.x - s * facet.y
+    local y = cover.y + s * facet.x + c * facet.y
+    local w = math.abs(c * facet.ax - s * facet.ay) + math.abs(c * facet.bx - s * facet.by)
+    local h = math.abs(s * facet.ax + c * facet.ay) + math.abs(s * facet.bx + c * facet.by)
+    return math.abs(x) + w < 69 and math.abs(y) + h < 99
+end
+
+local function sameCover(a, b)
+    if a == b then return true end
+    return type(a) == "table" and type(b) == "table"
+        and a.x == b.x and a.y == b.y and a.c == b.c and a.s == b.s
+end
+
+local facetBoundsCache = setmetatable({}, { __mode = "k" })
+local function facetBounds(rows)
+    if not facetBoundsCache[rows] then
         local bounds = {}
-        for i, row in ipairs(rows) do bounds[i] = stripBoundary(row) end
-        artStripCache[rows] = bounds
+        for i, row in ipairs(rows) do bounds[i] = projectedFacet(row) end
+        facetBoundsCache[rows] = bounds
     end
-    return artStripCache[rows]
+    return facetBoundsCache[rows]
 end
 
-function ResourceMgr:setCardArtClip(id, threshold)
+function ResourceMgr:setCardArtClip(id, cover)
     local slot = self._slots[id]
-    if not slot or slot.state ~= "live" or not slot.pieces or slot.clip == threshold then return true end
+    if not slot or slot.state ~= "live" or not slot.pieces or sameCover(slot.clip, cover) then return true end
     local order, complete = false, true
     for i, row in ipairs(slot.rows) do
         local ctrl = slot.pieces[i]
@@ -366,8 +380,9 @@ function ResourceMgr:setCardArtClip(id, threshold)
         if pending and not self:getSlot(pending) then
             slot.pendingRows[i], slot.pieces[i], ctrl, pending = nil, nil, nil, nil
         end
+        local hidden = occluded(slot.bounds[i], cover)
         if pending then complete = false
-        elseif slot.bounds[i] >= threshold and ctrl then
+        elseif hidden and ctrl then
             local ok, result = pcall(self.nativeApi.destroy, ctrl)
             if ok and result ~= false and not isControlAlive(ctrl) then
                 slot.pieces[i] = nil
@@ -376,7 +391,7 @@ function ResourceMgr:setCardArtClip(id, threshold)
                 slot.pendingRows[i] = self:_enqueueOrphanRetire(ctrl, "card_art_clip", not ok and tostring(result) or nil)
                 complete = false
             end
-        elseif slot.bounds[i] < threshold and (not ctrl or not isControlAlive(ctrl)) then
+        elseif not hidden and (not ctrl or not isControlAlive(ctrl)) then
             slot.pieces[i] = assert(emitArtRow(self.nativeApi, self.projector, slot.control, row))
             order = true
         end
@@ -388,11 +403,11 @@ function ResourceMgr:setCardArtClip(id, threshold)
         end
     end
     if not complete then self.clipRetry = true end
-    slot.clip = complete and threshold or nil
+    slot.clip = complete and cover or nil
     return complete
 end
 
-function ResourceMgr:_instantiateArtTree(artKey, parent, threshold)
+function ResourceMgr:_instantiateArtTree(artKey, parent, cover)
     local asset = resolveArtAsset(artKey)
     if not asset then
         return nil, "art_asset_unavailable:" .. tostring(artKey)
@@ -417,8 +432,8 @@ function ResourceMgr:_instantiateArtTree(artKey, parent, threshold)
         return nil, tostring(err)
     end
 
-    local tracked = threshold and total <= ResourceMgr.MAX_BATCH_CHILDREN
-    local bounds, pieces = tracked and artStrips(rows), tracked and {}
+    local tracked = cover and total <= ResourceMgr.MAX_BATCH_CHILDREN
+    local bounds, pieces = tracked and facetBounds(rows), tracked and {}
     local batchSize = ResourceMgr.MAX_BATCH_CHILDREN
     local needsBatches = total > batchSize
     local batchCount = needsBatches and math.ceil(total / batchSize) or 1
@@ -438,7 +453,7 @@ function ResourceMgr:_instantiateArtTree(artKey, parent, threshold)
         for i = rowIdx, limit do
             local row = rows[i]
             if row and row ~= false then
-                if not bounds or bounds[i] < threshold then
+                if not bounds or not occluded(bounds[i], cover) then
                     local prim, err = emitArtRow(api, proj, container, row)
                     if not prim then return failCleanup(err) end
                     if pieces then pieces[i] = prim end
@@ -781,6 +796,17 @@ end
 function ResourceMgr:closeOverlay(overlayId)
     assert(type(overlayId) == "string" and #overlayId > 0, "overlayId required")
     return self:retireGroup(overlayId)
+end
+
+-- A new strike can reopen the same jaws while the preceding receipt continues
+-- to rise. Transfer that drawing alone, retaining real native identity and order.
+function ResourceMgr:renewVfx(oldId, id, duration, meta)
+    local slot = self._slots[oldId]
+    if self._slots[id] or not slot or slot.scope ~= "vfx" or not self:get(oldId) then return nil end
+    self._slots[oldId] = nil
+    slot.id, slot.elapsed, slot.duration, slot.meta = id, 0, duration, meta
+    self._slots[id] = slot
+    return slot.control
 end
 
 function ResourceMgr:spawnVfx(id, templateId, parent, duration, meta)
