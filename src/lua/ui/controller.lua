@@ -442,6 +442,10 @@ function Controller:update(dt)
         end
         if self.viewBattle.waitingEnemyArt and self.session.screen == "battle" then self.session:markDirty(DIRTY.ENEMIES) end
         if self.viewNode.waitingRelicItems and self.session.relicsOpen then self.session:markDirty(DIRTY.RELICS) end
+        if self.resourceMgr.clipRetry then
+            self.resourceMgr.clipRetry = nil
+            self.viewBattle:refreshArtClips()
+        end
     end
     if resourceChanged or self.session.version ~= self.lastRenderedVersion or self.session.dirtyMask ~= DIRTY.NONE then
         if self.coverPhase == "waiting" then

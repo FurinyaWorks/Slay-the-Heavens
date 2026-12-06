@@ -59,15 +59,11 @@ function Hand:focus(entry)
     self.focused, self.layoutTime = entry, 0.14
     self:syncFocusRim()
     if not entry then
-        for _, slot in ipairs(self.view._handSlots) do
-            local face = self.rm:get(slot.id)
-            if face then self.p.nativeApi.setAsLastSibling(face) end
-        end
-        for _, flight in pairs(self.rm.cardFlight.lanes) do
-            self.p.nativeApi.setAsLastSibling(flight.face)
-        end
+        self.view:restoreOrder()
+        self.view:refreshArtClips()
         return
     end
+    self.view:refreshArtClips()
     self.view:projectFoot(entry, nil, nil, nil, true)
     self.p.nativeApi.setAsLastSibling(self.rm:get(entry.id))
     local card = self:card(entry)
@@ -120,6 +116,7 @@ function Hand:update(dt)
             self.p:setScale(ctrl, entry.scale, entry.scale, 1)
         end
     end
+    self.view:refreshArtClips()
     return true
 end
 
@@ -206,6 +203,7 @@ function Hand:bind(ctrl, entry)
         p:setPos(ctrl, entry.x, entry.y)
         p:setRotZ(ctrl, 0)
         p:setScale(ctrl, entry.scale, entry.scale, 1)
+        self.view:refreshArtClips()
         g.target = targeted and self:aim(entry, card, x, y) or nil
         g.canDrop = y > -138 and y < 224 and math.abs(x) < 620 and (not targeted or g.target ~= nil)
     end

@@ -303,7 +303,96 @@ end
 
 -- Instantiates a REAL compiled 2D art asset from content/data_art.lua using
 -- ArtGroup60 batching (<= 60 direct children per container) and ArtPrimitive{Rect,Circle,Triangle}.
-function ResourceMgr:_instantiateArtTree(artKey, parent)
+local function emitArtRow(api, proj, container, row)
+    local ok, prim = pcall(api.instantiate, SHAPE_TEMPLATES[row[1]] or "ArtPrimitiveRect", container)
+    if not ok or not prim then return nil, tostring(prim or "art_primitive_failed") end
+    if row[12] and row[12] ~= 0 then
+        if proj then proj:setImage(prim, row[12]) else api.setImage(prim, row[12]) end
+    end
+    local sx, sy = row[15] or 1, row[11] or 1
+    if sx ~= 1 or sy ~= 1 then
+        if proj then proj:setScale(prim, sx, sy, 1) else api.setLocalScale(prim, sx, sy, 1) end
+    end
+    local rx, ry, rz = row[13] or 0, row[14] or 0, row[6] or 0
+    if rx ~= 0 or ry ~= 0 or rz ~= 0 then
+        if proj then proj:setRotation(prim, rx, ry, rz) else api.setLocalRotation(prim, rx, ry, rz) end
+    end
+    if proj then
+        proj:setPos(prim, row[2] or 0, row[3] or 0)
+        proj:setSize(prim, row[4] or 1, row[5] or 1)
+        proj:setImageColor(prim, (row[7] or 255) / 255, (row[8] or 255) / 255, (row[9] or 255) / 255, (row[10] or 255) / 255)
+        proj:setVisible(prim, true)
+    else
+        api.setAnchoredPosition(prim, row[2] or 0, row[3] or 0)
+        api.setSizeDelta(prim, row[4] or 1, row[5] or 1)
+        prim.imageColor = api.color((row[7] or 255) / 255, (row[8] or 255) / 255, (row[9] or 255) / 255, (row[10] or 255) / 255)
+        api.setVisible(prim, true)
+    end
+    return prim
+end
+
+-- A cropped row must fit fully inside the proven right-hand strip, including
+-- the native Z-X-Y projection and the original bottom-pivot half triangles.
+local function stripBoundary(row)
+    local rz, rx, ry = math.rad(row[6]), math.rad(row[13] or 0), math.rad(row[14] or 0)
+    local cz, sz, cx, sx, cy, sy = math.cos(rz), math.sin(rz), math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry)
+    local a, b = (cy * cz + sy * sx * sz) * (row[15] or 1), cx * sz * (row[15] or 1)
+    local c, d = (-cy * sz + sy * sx * cz) * (row[11] or 1), cx * cz * (row[11] or 1)
+    local w, h = row[4] / 2, row[5] / 2
+    local x, y = row[2], row[3]
+    if row[1] == 4 then x, y = x + a * w / 2 + c * h, y + b * w / 2 + d * h; w = w / 2 end
+    local dx, dy = math.abs(a) * w + math.abs(c) * h, math.abs(b) * w + math.abs(d) * h
+    if x + dx > 76 or y - dy < -55 or y + dy > 55 then return -math.huge end
+    return x - dx
+end
+
+local artStripCache = setmetatable({}, { __mode = "k" })
+local function artStrips(rows)
+    if not artStripCache[rows] then
+        local bounds = {}
+        for i, row in ipairs(rows) do bounds[i] = stripBoundary(row) end
+        artStripCache[rows] = bounds
+    end
+    return artStripCache[rows]
+end
+
+function ResourceMgr:setCardArtClip(id, threshold)
+    local slot = self._slots[id]
+    if not slot or slot.state ~= "live" or not slot.pieces or slot.clip == threshold then return true end
+    local order, complete = false, true
+    for i, row in ipairs(slot.rows) do
+        local ctrl = slot.pieces[i]
+        local pending = slot.pendingRows and slot.pendingRows[i]
+        if pending and not self:getSlot(pending) then
+            slot.pendingRows[i], slot.pieces[i], ctrl, pending = nil, nil, nil, nil
+        end
+        if pending then complete = false
+        elseif slot.bounds[i] >= threshold and ctrl then
+            local ok, result = pcall(self.nativeApi.destroy, ctrl)
+            if ok and result ~= false and not isControlAlive(ctrl) then
+                slot.pieces[i] = nil
+            else
+                slot.pendingRows = slot.pendingRows or {}
+                slot.pendingRows[i] = self:_enqueueOrphanRetire(ctrl, "card_art_clip", not ok and tostring(result) or nil)
+                complete = false
+            end
+        elseif slot.bounds[i] < threshold and (not ctrl or not isControlAlive(ctrl)) then
+            slot.pieces[i] = assert(emitArtRow(self.nativeApi, self.projector, slot.control, row))
+            order = true
+        end
+    end
+    if order then
+        for i = 1, #slot.rows do
+            local ctrl = slot.pieces[i]
+            if ctrl and isControlAlive(ctrl) then self.nativeApi.setAsLastSibling(ctrl) end
+        end
+    end
+    if not complete then self.clipRetry = true end
+    slot.clip = complete and threshold or nil
+    return complete
+end
+
+function ResourceMgr:_instantiateArtTree(artKey, parent, threshold)
     local asset = resolveArtAsset(artKey)
     if not asset then
         return nil, "art_asset_unavailable:" .. tostring(artKey)
@@ -328,6 +417,8 @@ function ResourceMgr:_instantiateArtTree(artKey, parent)
         return nil, tostring(err)
     end
 
+    local tracked = threshold and total <= ResourceMgr.MAX_BATCH_CHILDREN
+    local bounds, pieces = tracked and artStrips(rows), tracked and {}
     local batchSize = ResourceMgr.MAX_BATCH_CHILDREN
     local needsBatches = total > batchSize
     local batchCount = needsBatches and math.ceil(total / batchSize) or 1
@@ -347,32 +438,10 @@ function ResourceMgr:_instantiateArtTree(artKey, parent)
         for i = rowIdx, limit do
             local row = rows[i]
             if row and row ~= false then
-                local shapeTpl = SHAPE_TEMPLATES[row[1]] or "ArtPrimitiveRect"
-                local okPrim, prim = pcall(api.instantiate, shapeTpl, container)
-                if not okPrim or not prim then
-                    return failCleanup(prim or "art_primitive_failed")
-                end
-                if row[12] and row[12] ~= 0 then
-                    if proj then proj:setImage(prim, row[12]) else api.setImage(prim, row[12]) end
-                end
-                local sx, sy = row[15] or 1, row[11] or 1
-                if sx ~= 1 or sy ~= 1 then
-                    if proj then proj:setScale(prim, sx, sy, 1) else api.setLocalScale(prim, sx, sy, 1) end
-                end
-                local rx, ry, rz = row[13] or 0, row[14] or 0, row[6] or 0
-                if rx ~= 0 or ry ~= 0 or rz ~= 0 then
-                    if proj then proj:setRotation(prim, rx, ry, rz) else api.setLocalRotation(prim, rx, ry, rz) end
-                end
-                if proj then
-                    proj:setPos(prim, row[2] or 0, row[3] or 0)
-                    proj:setSize(prim, row[4] or 1, row[5] or 1)
-                    proj:setImageColor(prim, (row[7] or 255) / 255, (row[8] or 255) / 255, (row[9] or 255) / 255, (row[10] or 255) / 255)
-                    proj:setVisible(prim, true)
-                else
-                    api.setAnchoredPosition(prim, row[2] or 0, row[3] or 0)
-                    api.setSizeDelta(prim, row[4] or 1, row[5] or 1)
-                    prim.imageColor = api.color((row[7] or 255) / 255, (row[8] or 255) / 255, (row[9] or 255) / 255, (row[10] or 255) / 255)
-                    api.setVisible(prim, true)
+                if not bounds or bounds[i] < threshold then
+                    local prim, err = emitArtRow(api, proj, container, row)
+                    if not prim then return failCleanup(err) end
+                    if pieces then pieces[i] = prim end
                 end
             else
                 -- Inactive chapter battle scene slot: instantiate exact slot budget control (hidden).
@@ -399,7 +468,7 @@ function ResourceMgr:_instantiateArtTree(artKey, parent)
         api.setVisible(rootGroup, true)
     end
 
-    return rootGroup, total
+    return rootGroup, total, pieces, bounds, rows
 end
 
 function ResourceMgr:mountArt(spec)
@@ -425,7 +494,7 @@ function ResourceMgr:mountArt(spec)
         end
     end
 
-    local rootGroup, countOrErr = self:_instantiateArtTree(spec.artKey, spec.parent)
+    local rootGroup, countOrErr, pieces, bounds, rows = self:_instantiateArtTree(spec.artKey, spec.parent, spec.clip)
     if not rootGroup then
         return nil, tostring(countOrErr)
     end
@@ -439,6 +508,7 @@ function ResourceMgr:mountArt(spec)
         templateId = "ArtGroup60",
         artKey = spec.artKey,
         primitiveCount = countOrErr,
+        pieces = pieces, bounds = bounds, rows = pieces and rows, clip = spec.clip,
         parent = spec.parent,
         control = rootGroup,
         state = "live",
@@ -485,6 +555,7 @@ function ResourceMgr:_enqueueOrphanRetire(ctrl, label, initialErr)
             attempt = 0,
         }
     end
+    return id
 end
 
 function ResourceMgr:_attemptDestroySlot(slot)
@@ -768,6 +839,7 @@ function ResourceMgr:_mountCardBatch(tier, cardSpecs)
                 confirmDestroy = true,
                 artKey = spec.artKey,
                 parent = artHost,
+                clip = spec.clip or math.huge,
             })
             if not artCtrl then
                 for j = #mountedIds, 1, -1 do

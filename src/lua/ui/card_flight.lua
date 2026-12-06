@@ -78,15 +78,21 @@ function Flight:finish(lane, receive)
 end
 
 function Flight:stopDraws()
-    for _, waiting in ipairs(self.waitingDraws) do self.p:setVisible(waiting.ctrl, true) end
+    local changed = #self.waitingDraws > 0 or next(self.draws) ~= nil
+    for _, waiting in ipairs(self.waitingDraws) do
+        waiting.entry.dealHidden = nil
+        self.p:setVisible(waiting.ctrl, true)
+    end
     self.waitingDraws = {}
     for entry, draw in pairs(self.draws) do
+        entry.dealPose = nil
         if self.projectFoot then self.projectFoot(entry) end
         self.p:setPos(draw.ctrl, entry.x, entry.y)
         self.p:setRotZ(draw.ctrl, entry.rot)
         self.p:setScale(draw.ctrl, entry.scale, entry.scale, 1)
         self.draws[entry] = nil
     end
+    if changed and self.refreshArt then self.refreshArt() end
 end
 
 function Flight:clear()
@@ -158,6 +164,9 @@ function Flight:start(entry, event, handLayer, capacity, tier)
         return false
     end
     local group = "card_flight_" .. lane
+    -- Deferred native destruction keeps that facet physically present. Restore
+    -- it on confirmation at the transferred slot while this face is in flight.
+    self.rm:setCardArtClip(entry.artId, math.huge)
     local face = self.rm:transferCard(entry, group)
     if not face then self:pulse(dest); return false end
     self.p:setVisible(self.p:child(face, "readyRim"), false)
@@ -185,6 +194,7 @@ function Flight:draw(entry, tier)
     if tier == "C" then return end
     local ctrl = self.rm:get(entry.id)
     -- Awaiting cards already belong to the hand: no overlay copies or additional nodes.
+    entry.dealHidden = true
     self.waitingDraws[#self.waitingDraws + 1] = { entry = entry, ctrl = ctrl }
     self.p:setVisible(ctrl, false)
 end
@@ -198,6 +208,7 @@ local function deal(self, dt)
     while active < LANES and #self.waitingDraws > 0 do
         local draw = table.remove(self.waitingDraws, 1)
         draw.elapsed = -0.065 * active
+        draw.entry.dealHidden = nil
         self.draws[draw.entry] = draw
         self.p:setVisible(draw.ctrl, true)
         active = active + 1
@@ -209,8 +220,10 @@ local function deal(self, dt)
         local y = entry.y - 168 * (1 - k) + 40 * t * (1 - t)
         local rot = -8 + (entry.rot + 8) * k
         local scale = 0.82 + ((entry.scale or 1.09) - 0.82) * k
+        local x = entry.x * (0.24 + 0.76 * k)
+        entry.dealPose = t < 1 and { x = x, y = y, rot = rot, scale = scale } or nil
         if self.projectFoot then self.projectFoot(entry, y, rot, scale) end
-        self.p:setPos(draw.ctrl, entry.x * (0.24 + 0.76 * k), y)
+        self.p:setPos(draw.ctrl, x, y)
         self.p:setRotZ(draw.ctrl, rot)
         self.p:setScale(draw.ctrl, scale, scale, 1)
         if t == 1 then self.draws[entry] = nil end
@@ -228,7 +241,9 @@ end
 function Flight:step(dt)
     if not self:active() then return false end
     local p = self.p
+    local drawing = next(self.draws) or #self.waitingDraws > 0
     deal(self, dt)
+    if drawing and self.refreshArt then self.refreshArt() end
     for ctrl, remaining in pairs(self.pulses) do
         remaining = math.max(0, remaining - dt)
         local scale = 1 + 0.14 * remaining / 0.15

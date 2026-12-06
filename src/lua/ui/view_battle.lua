@@ -69,6 +69,7 @@ function ViewBattle.new(stageRoot, projector, resourceMgr, dispatchFn)
     self.flight.projectFoot = function(entry, y, rot, scale, complete)
         return self:projectFoot(entry, y, rot, scale, complete)
     end
+    self.flight.refreshArt = function() self:refreshArtClips() end
     self.input = HandInput.new(self, handSlotPosition)
     return self
 end
@@ -293,6 +294,65 @@ function ViewBattle:_projectHud(page, vm)
     self:_reconcilePowerChips(heroPowersHost, "hero", hero.statuses)
 end
 
+-- Largest provably hidden right strip, in card-local units. Every stored art
+-- primitive in the strip is inside the next face's solid CP1 body rectangle.
+local function coveredStrip(x, y, rot, scale, nx, ny, nr, ns)
+    local r, n = math.rad(rot - nr), math.rad(-nr)
+    local c, s = math.cos(r) * scale / ns, math.sin(r) * scale / ns
+    local dx, dy = x - nx, y - ny
+    local ox = (dx * math.cos(n) - dy * math.sin(n)) / ns
+    local oy = (dx * math.sin(n) + dy * math.cos(n)) / ns
+    local function inside(a, b)
+        return math.abs(ox + c * a - s * b) < 69 and math.abs(oy + s * a + c * b) < 99
+    end
+    if not inside(76, -18) or not inside(76, 93) then return math.huge end
+    for cut = 0, 72, 6 do
+        if inside(cut, -18) and inside(cut, 93) then return cut end
+    end
+    return math.huge
+end
+
+local function idleClip(hand, i)
+    if #hand < 7 or i == #hand then return math.huge end
+    local x, y, rot, scale = handSlotPosition(#hand, i)
+    local nx, ny, nr, ns = handSlotPosition(#hand, i + 1)
+    return coveredStrip(x, y, rot, scale, nx, ny, nr, ns)
+end
+
+local function actualPose(entry)
+    if entry.dealPose then
+        local pose = entry.dealPose
+        return pose.x, pose.y, pose.rot, pose.scale
+    end
+    return entry.x, entry.y, entry.rot, entry.scale
+end
+
+function ViewBattle:refreshArtClips()
+    for _, lane in pairs(self.flight.lanes) do
+        self.resourceMgr:setCardArtClip(lane.group .. "_art", math.huge)
+    end
+    local slots = self._handSlots
+    for i, entry in ipairs(slots) do
+        local other = slots[i + 1]
+        local cut = math.huge
+        if #slots >= 7 and entry.dealHidden then cut = -math.huge
+        elseif #slots >= 7 and other and not other.dealHidden and entry ~= self.input.focused then
+            local x, y, rot, scale = actualPose(entry)
+            local nx, ny, nr, ns = actualPose(other)
+            if x and nx then cut = coveredStrip(x, y, rot, scale, nx, ny, nr, ns) end
+        end
+        self.resourceMgr:setCardArtClip(entry.artId, cut)
+    end
+end
+
+function ViewBattle:restoreOrder()
+    for _, e in ipairs(self._handSlots) do
+        local face = self.resourceMgr:get(e.id)
+        if face then self.projector.nativeApi.setAsLastSibling(face) end
+    end
+    for _, lane in pairs(self.flight.lanes) do self.projector.nativeApi.setAsLastSibling(lane.face) end
+end
+
 function ViewBattle:_buildCardSpecs(handLayer, vm)
     local specs = {}
     local tier = vm.qualityTier
@@ -302,6 +362,7 @@ function ViewBattle:_buildCardSpecs(handLayer, vm)
             id = "BattleCard_" .. tostring(i),
             templateId = self.resourceMgr:cardTemplate(tier, card.type),
             cardType = card.type,
+            clip = idleClip(vm.hand, i),
             artKey = card.iconKey,
             cardUid = card.uid,
             parent = handLayer,
@@ -626,6 +687,7 @@ function ViewBattle:_projectHand(page, vm)
                     group = "battle_cards",
                     confirmDestroy = true,
                     artKey = card.iconKey,
+                    clip = #hand >= 7 and vm.drawn and vm.drawn[card.uid] and tier ~= "C" and -math.huge or idleClip(hand, i),
                     parent = artHost,
                 }))
                 entry.artKey = card.iconKey
@@ -644,6 +706,7 @@ function ViewBattle:_projectHand(page, vm)
             id = "BattleCard_" .. tostring(i),
             templateId = self.resourceMgr:cardTemplate(tier, card.type),
             cardType = card.type,
+            clip = idleClip(vm.hand, i),
             artKey = card.iconKey,
             cardUid = card.uid,
             parent = handLayer,
@@ -651,6 +714,8 @@ function ViewBattle:_projectHand(page, vm)
     end
 
     self._handSlots = nextSlots
+    if #nextSlots >= 7 then self:restoreOrder() end
+    self:refreshArtClips()
     rm:setQualityCardSpecs(specsForRollback)
 end
 
