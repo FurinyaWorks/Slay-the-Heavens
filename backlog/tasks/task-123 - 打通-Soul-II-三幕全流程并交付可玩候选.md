@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - codex
 created_date: '2026-12-06 03:57'
-updated_date: '2026-12-06 04:13'
+updated_date: '2026-12-06 04:25'
 labels: []
 dependencies: []
 references:
@@ -72,4 +72,8 @@ Domain 持有 Run、Combat、卡实例、各牌堆、费用、状态、规则、
 CP-1 写入分工。流程负责 Session、commands、vm_battle、vm_node、run、rooms、entry、view_menu 与 view_battle 的流程接线及对应 Host 断言。规则负责 data/reborn 授权卡/规则数据与 domain 的 action_queue、actor、cards、combat、effects、events、run，附定向领域回归。表现负责 spec、commands、Session、两处 VM、events、controller、view_node、view_battle、hand_input 的界面分片及 Host 覆盖。集成负责 Backlog 与构建/Host 精确模板数量断言。共享路径经协调按具体变更段收口。
 
 Wave 1 集成基线在隔离环境的 npm test 全部通过，DAG 48 模块/129 边/零环/零逆向，Domain 701/701，黄金回放 380/380，Host 默认峰值 1758、双角色 1772、直属上限 60、关闭后归零。默认和双角色基线原生 GIL 均由真实副本装配、读回，以提取 Lua 在 MockHost 通过图及启动、选角、返回、销毁冒烟。基线的通过仅归属 bfa28e0ff04b56d87d4c7ef70634e513c45d3002。官方导入、ready、容量及设备仍待验。
+
+CP-1 冻结候选 e76433944de8bb47a76942ffca3c86dfa9490af6，树 7190cb34ded8206dcd957c9025f9abf554d2465c。默认/双角色 bundle 已封存，默认 S/T/D 为 10/1002/1012，双角色为 10/1009/1019。整局验收按固定候选的实际胜利日志判定。
+
+CP-2 接入独立动效提交 4d17b7294ca88e4232643fd13481e22b6cbd06e6（炭灰、受击/格挡时间点、怪物退场和跨页回收）及规则提交 561167653b5cbf7e88d4604a18432caea09cca34（事件可用项、Runic Dome、第二幕稳定遭遇 ID）。组合默认/双角色 T 为 1010/1017，炭灰模板增加 8 个定义控件。离线源码、物理 GIL、官方实测和正式发布状态独立确认。
 <!-- SECTION:NOTES:END -->
