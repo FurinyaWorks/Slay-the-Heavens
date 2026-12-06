@@ -96,6 +96,7 @@ local function resolveArtAsset(artKey)
         end
         local actNum = tonumber(artKey:sub(15)) or 1
         local actRows = artKey == "chapter_scene:collector" and scene.collector
+            or artKey == "chapter_scene:hexaghost" and scene.hexaghost
             or scene.acts and (scene.acts[actNum] or scene.acts[1])
         if not actRows then
             return nil

@@ -925,6 +925,18 @@ assert(ctrl:dispatch("startBattle", { encounterId = "boss_guardian", tier = "bos
 bgmObserved.act1Boss = host.currentBgm
 check("bgm_act1_boss_10140", host.currentBgm == 10140, "got " .. tostring(host.currentBgm))
 
+check("guardian_forest_scene", rm:getSlot("BattleChapterScene").artKey == "chapter_scene:1", "normal chapter route")
+assert(ctrl:dispatch("openRewards", { tier = "normal", gold = 0 }))
+assert(ctrl:dispatch("skipRewards", {}))
+assert(ctrl:dispatch("startBattle", { encounterId = "boss_hexaghost", tier = "boss", act = 1 }))
+local sanctuary = rm:getSlot("BattleChapterScene")
+check("hexaghost_sanctuary", sanctuary.artKey == "chapter_scene:hexaghost"
+    and sanctuary.primitiveCount == #DataArt.chapterBattleScene.hexaghost, "all altar pieces mounted")
+assert(ctrl:dispatch("openRewards", { tier = "normal", gold = 0 }))
+assert(ctrl:dispatch("skipRewards", {}))
+assert(ctrl:dispatch("startBattle", { encounterId = "jaw_solo", tier = "normal", act = 1 }))
+check("forest_after_sanctuary", rm:getSlot("BattleChapterScene").artKey == "chapter_scene:1", "normal fight returns to forest")
+
 -- Advance Act 1 -> Act 2
 local okAct2, nextAct2 = ctrl:dispatch("advanceAct", {})
 check("transition_act1_to_act2", okAct2 == true and nextAct2 == 2 and session.run.act == 2 and rm:activePage() == "PageMap",

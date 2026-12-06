@@ -2,6 +2,7 @@
 // Generates Acts 1-3 chapter battle scene paint rows (shared slot pool) and expands
 // the owner-approved 1600-facet Lumine selection background. Zero legacy script imports.
 
+import { sixFireSanctuary } from './scene-hexaghost.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -600,7 +601,9 @@ export function chapterBattleScenes(theme) {
   if (slotCount + Math.ceil(slotCount / batchSize) + 1 > backgroundCapacity) {
     throw Error('Chapter scene exceeds existing background control budget');
   }
-  return { rows, slotCount, batchSize, collector: collectorCourtyard(theme) };
+  const hexaghost = paintRows(compactFaces(sixFireSanctuary().flatMap(shape => nativeShape(shape, theme, { earSelection: 'balanced' }))));
+  if (hexaghost.length > 250) throw Error('Hexaghost sanctuary exceeds its background budget: ' + hexaghost.length);
+  return { rows, slotCount: Math.max(slotCount, hexaghost.length), batchSize, collector: collectorCourtyard(theme), hexaghost };
 }
 
 // ---------------------------------------------------------------------------

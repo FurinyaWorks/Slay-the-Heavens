@@ -302,6 +302,7 @@ function VmBattle.build(session, afterEvent)
         local e = rawEnemies[i]
         local defId = e.definitionId or e.id or "jaw_worm"
         if defId == "collector" then sceneKey = "chapter_scene:collector" end
+        if defId == "hexaghost" then sceneKey = "chapter_scene:hexaghost" end
         local artKey, artPrimitives = resolveMonsterArt(defId)
         local intent = e.intent or {}
         local alive = (e.alive ~= false) and ((e.hp or 0) > 0)

@@ -932,6 +932,7 @@ function compileArt({ ineffaCharacter, rawTheme }) {
     batchSize: chapterRaw.batchSize,
     acts: chapterRaw.rows.map(compactScene),
     collector: compactScene(chapterRaw.collector),
+    hexaghost: compactScene(chapterRaw.hexaghost),
   };
 
   // 5. Title art (background + logo)
