@@ -70,23 +70,6 @@ function ViewBattle.new(stageRoot, projector, resourceMgr, dispatchFn)
         return self:projectFoot(entry, y, rot, scale, complete)
     end
     self.flight.refreshArt = function() self:refreshArtClips() end
-    self.motion.heroContact = function(id, amount)
-        local hold = self.heroHealthHold
-        local damage = hold and hold.hits[id]
-        if not damage then return end
-        local applied = math.min(damage, amount)
-        hold.hits[id] = damage > applied and damage - applied or nil
-        local page = self.resourceMgr:get("PageBattle")
-        if page then self:_showHeroHealth(page, hold.hero, self.shownHeroHp - applied) end
-        if not next(hold.hits) then self.heroHealthHold = nil end
-    end
-    self.motion.finishHeroHealth = function()
-        local hold = self.heroHealthHold
-        if not hold then return end
-        self.heroHealthHold = nil
-        local page = self.resourceMgr:get("PageBattle")
-        if page then self:_showHeroHealth(page, hold.hero, hold.hero.hp) end
-    end
     self.input = HandInput.new(self, handSlotPosition)
     return self
 end
@@ -145,6 +128,23 @@ function ViewBattle:mountBattlePage(vm)
     self.waitingForFlight = false
     self.eventCursor = vm.eventCount
     self.motion = Motion.new(rm, p)
+    self.motion.heroContact = function(id, amount)
+        local hold = self.heroHealthHold
+        local damage = hold and hold.hits[id]
+        if not damage then return end
+        local applied = math.min(damage, amount)
+        hold.hits[id] = damage > applied and damage - applied or nil
+        local page = self.resourceMgr:get("PageBattle")
+        if page then self:_showHeroHealth(page, hold.hero, self.shownHeroHp - applied) end
+        if not next(hold.hits) then self.heroHealthHold = nil end
+    end
+    self.motion.finishHeroHealth = function()
+        local hold = self.heroHealthHold
+        if not hold then return end
+        self.heroHealthHold = nil
+        local page = self.resourceMgr:get("PageBattle")
+        if page then self:_showHeroHealth(page, hold.hero, hold.hero.hp) end
+    end
     self.motion:actor("player", "BattleHeroPortrait", -276, -35)
     if vm.qualityTier ~= "C" then self.motion:pose("player", "breath", 0.46, 0) end
     self._handSlots = {}
