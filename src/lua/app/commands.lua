@@ -4,6 +4,7 @@
 -- Zero lazy require() calls; strictly adheres to app -> domain -> content DAG.
 
 local Session = require("app.session")
+local PlayerAttacks = require("app.player_attacks")
 local Run = require("domain.run")
 local Cards = require("domain.cards")
 local Relics = require("domain.relics")
@@ -89,14 +90,12 @@ local function blockBeforeAction(battle)
 end
 
 local function emitVfxFromEvents(session, battle, startIndex, block)
-    local card, enemyIntent, actingEnemy
+    local enemyIntent, actingEnemy
     local grouped, emitted = {}, 0
     for i = startIndex + 1, #battle.events do
         local ev = battle.events[i]
         local style, sound, amount
-        if ev.kind == "card_played" then
-            card = ev.cardId
-        elseif ev.kind == "enemy_action" then
+        if ev.kind == "enemy_action" then
             enemyIntent, actingEnemy = ev.intent, ev.enemy
         elseif ev.kind == "block_reset" then
             block[ev.target] = ev.remaining
@@ -110,34 +109,34 @@ local function emitVfxFromEvents(session, battle, startIndex, block)
             style, sound, amount = "slash", "hit", ev.amount
             if ev.source == actingEnemy and (enemyIntent == "chomp" or enemyIntent == "jaw_worm_1") then
                 style, sound = "bite", "hurt"
-            elseif ev.source == battle.player.id and (card == "reaper" or card == "bite") then
-                style = "bite"
-            elseif ev.source == battle.player.id and (card == "twin_strike" or card == "sword_boomerang" or card == "shiv") then
-                style = "crescent"
-            elseif ev.source == battle.player.id and (card == "bash" or card == "heavy_blade") then
-                style, sound = "heavy", "hit_heavy"
-            elseif ev.source == battle.player.id and (card == "cleave" or card == "whirlwind") then
-                style = "sweep"
+            elseif ev.source == battle.player.id and ev.target ~= battle.player.id then
+                style, sound = PlayerAttacks.classify(ev)
             end
             if broke then
                 sound = "block_break"
             elseif absorbed > 0 and ev.amount == 0 then
                 sound = "block_hit"
             end
-        elseif ev.kind == "orb_effect" or ev.kind == "orb_channeled" then
+        elseif ev.kind == "orb_channel" then
+            style, amount = "shard", 0
+        elseif ev.kind == "orb_effect" and ev.orb == "plasma" then
             style, amount = "shard", ev.amount or 0
         end
         if style then
             local target = ev.target or battle.player.id
-            local key = tostring(ev.source) .. ":" .. target .. ":" .. style
+            local key = table.concat({ tostring(ev.source), target, style, tostring(ev.cardUid), tostring(ev.reason), tostring(ev.orbMode) }, ":")
             local cue = grouped[key]
-            if cue and (style ~= "crescent" or cue.beat >= 4) then
+            local repeated = style == "crescent" or (ev.cardUid and ev.source == battle.player.id)
+                or ev.orbMode ~= nil
+            if cue and (not repeated or cue.beat >= 4) then
                 cue.amount = cue.amount + amount
             else
                 local beat = cue and cue.beat + 1 or 1
-                cue = session:pushVfxCue(style, target, amount, style == "bite" and 0.68 or 0.48)
+                cue = session:pushVfxCue(style, target, amount, style == "bite" and 0.68 or style == "crescent" and 0.52 or 0.48)
                 cue.sourceId, cue.sound = ev.source, sound
-                cue.beat, cue.delay = beat, (beat - 1) * 0.23
+                cue.cardUid, cue.cardId, cue.trigger = ev.cardUid, ev.cardId, ev.reason
+                cue.orbMode, cue.hitAll = ev.orbMode, ev.hitAll
+                cue.beat, cue.delay = beat, (beat - 1) * (style == "crescent" and 0.40 or 0.20)
                 grouped[key] = cue
                 emitted = emitted + 1
             end
@@ -680,10 +679,12 @@ function handlers.resolveChoice(session, payload)
     end
 
     if session.screen == "battle" and session.battle and type(session.battle.resolveChoice) == "function" then
+        local startIndex, block = #session.battle.events, blockBeforeAction(session.battle)
         local ok, err = session.battle:resolveChoice(payload.selection or payload.choiceIndex)
         if not ok then
             return false, err or "resolve_choice_failed"
         end
+        emitVfxFromEvents(session, session.battle, startIndex, block)
         session:markDirty(bitOr(DIRTY.HUD, bitOr(DIRTY.HAND, DIRTY.ENEMIES)))
         return true, nil
     end

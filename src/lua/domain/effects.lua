@@ -86,7 +86,7 @@ local function damageOpts(ctx, eff, card)
         local def = Cards.resolveDef(ctx and ctx.cardCatalog, card)
         isStrike = Cards.isStrike(def)
     end
-    return { strengthMultiplier = strMult, isStrike = isStrike }
+    return { strengthMultiplier = strMult, isStrike = isStrike, card = card, feedbackSource = eff.feedbackSource }
 end
 
 local function makeTempCard(ctx, cardId, pileName, count, opts)
@@ -185,11 +185,11 @@ end
 HANDLERS.damage_random = HANDLERS.damageRandom
 HANDLERS.ripAndTear = HANDLERS.damageRandom
 
-HANDLERS.damageEqualToBlock = function(ctx, _, source, target)
+HANDLERS.damageEqualToBlock = function(ctx, _, source, target, card)
     if not Actor.isActive(source) or not Actor.isActive(target) then
         return 0
     end
-    return Actor.dealDamage(ctx, source, target, source.block or 0, false)
+    return Actor.dealDamage(ctx, source, target, source.block or 0, false, { card = card })
 end
 
 HANDLERS.reaper = function(ctx, eff, source, _, card)
@@ -224,7 +224,7 @@ HANDLERS.fiendFire = function(ctx, eff, source, target, card)
         if not Actor.isActive(source) or not Actor.isActive(target) then
             break
         end
-        dealt = dealt + Actor.dealDamage(ctx, source, target, base, false)
+        dealt = dealt + Actor.dealDamage(ctx, source, target, base, false, { card = card })
     end
     return dealt
 end
@@ -1227,7 +1227,7 @@ end
 HANDLERS.ritualDagger = function(ctx, eff, source, target, card)
     local base = (eff.value or 15) + (card and card.damageBonus or 0)
     local before = target and target.hp or 0
-    local lost = Actor.dealDamage(ctx, source, target, base, false)
+    local lost = Actor.dealDamage(ctx, source, target, base, false, { card = card })
     if before > 0 and target and target.hp <= 0 and not (Actor.getStatus(target, "minion") > 0) then
         local bonus = eff.bonus or (card and card.upgraded and 5 or 3)
         if card then
@@ -1317,7 +1317,7 @@ HANDLERS.colorless = function(ctx, eff, source, target, card, xValue)
         end
     elseif kind == "greed" then
         local before = target and target.hp or 0
-        local dealt = Actor.dealDamage(ctx, source, target, val + (card and card.damageBonus or 0), false)
+        local dealt = Actor.dealDamage(ctx, source, target, val + (card and card.damageBonus or 0), false, { card = card })
         if before > 0 and target and target.hp <= 0 and Actor.getStatus(target, "minion") == 0 then
             local goldGain = eff.gold or (card and card.upgraded and 25 or 20)
             if not (ctx.hasRelic and ctx:hasRelic("ectoplasm")) then

@@ -507,7 +507,7 @@ function Combat:drawCards(count)
         if def.type == "status" or def.type == "curse" then
             local fb = Actor.getStatus(self.player, "fire_breathing")
             if fb > 0 then
-                self:enqueueBottom({ op = "damageAll", value = fb, fixed = true, source = self.player })
+                self:enqueueBottom({ op = "damageAll", value = fb, fixed = true, source = self.player, feedbackSource = "fire_breathing" })
             end
         end
     end
