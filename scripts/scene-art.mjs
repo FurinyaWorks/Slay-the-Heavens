@@ -209,24 +209,22 @@ function floor(rear, palette) {
 
 function galleryFloor() {
   const rear = 426;
-  const seam = '#343D39';
+  const seam = '#243B3C';
   const rearCourse = [[left, 460], [210, 451], [632, 449], [1060, 452], [right, 459]];
   const standingCourse = [[left, 514], [305, 495], [596, 484], [1139, 493], [right, 513]];
   const midCourse = [[left, 567], [274, 547], [618, 531], [1027, 547], [right, 578]];
   const frontCourse = [[left, 645], [223, 621], [658, 598], [1108, 618], [right, 647]];
   const runningJoints = [
     [[154, 426], [210, 451]], [[675, 426], [632, 449]], [[1060, 452], [1139, 493]],
-    [[484, 450], [419, 491]], [[305, 495], [274, 547]], [[596, 484], [618, 531]],
-    [[801, 538], [854, 607]], [[1027, 547], [1108, 618]],
+    [[484, 450], [419, 491]], [[305, 495], [274, 547]],
   ];
   return [
-    rect('ContinuousStone', left, rear, paintWidth, sceneHeight - rear + 12, '#515955'),
+    rect('ContinuousStone', left, rear, paintWidth, sceneHeight - rear + 12, '#57615B'),
     rect('RaisedRearEdge', left, rear, paintWidth, 8, '#4D5550'),
-    poly('WestLargePaving', [[210, 451], [484, 450], [419, 491], [305, 495]], '#4C554F'),
-    poly('EastLargePaving', [rearCourse[2], rearCourse[3], standingCourse[3], standingCourse[2]], '#575F58'),
-    poly('FrontBrokenPaving', [[305, 495], [596, 484], [618, 531], [443, 539], [274, 547]], '#555B50'),
-    ...runningJoints.map((points, index) => line('Depth' + index, points, seam, 2, 0.53)),
-    ...[rearCourse, standingCourse, midCourse, frontCourse].map((points, index) => line('PavingJoint' + index, points, seam, 2, 0.53)),
+    poly('WestLargePaving', [[210, 451], [484, 450], [419, 491], [305, 495]], '#485752'),
+    poly('EastLargePaving', [rearCourse[2], rearCourse[3], standingCourse[3], standingCourse[2]], '#6B7264'),
+    ...runningJoints.map((points, index) => line('Depth' + index, points, seam, 3, 0.68)),
+    ...[rearCourse, standingCourse, midCourse, frontCourse].map((points, index) => line('PavingJoint' + index, points, seam, 3, 0.68)),
     line('WestBreak', [[67, 507], [153, 502], [179, 522], [216, 548]], '#788173', 2, 0.23),
     line('EastBreak', [[1156, 497], [1205, 499], [1254, 529], [1325, 560]], '#788173', 2, 0.23),
     ...foregroundEdges(),
@@ -309,44 +307,87 @@ function rainForestRuins() {
 }
 
 function jadeAqueductGallery() {
-  const ribs = [-120, 102, 411, 764, 1195, 1451];
-  const windows = [[226, 311], [292, 292], [531, 282], [592, 259], [659, 265],
-    [861, 310], [918, 282], [980, 313], [1091, 299], [1332, 284]];
+  const stamp = (name, box, image, colour, opacity = 1) => ({name, type:'stamp', box, image, colour, opacity, rotation:0});
+  // The span follows a stone arch from spring line to spring line.
+  const arch = (name, x, spring, span, rise, width, colour, steps) => {
+    const points = Array.from({length:steps + 1}, (_, index) => {
+      const angle = Math.PI * index / steps;
+      return [x + span * (1 - Math.cos(angle)) / 2, spring - rise * Math.sin(angle)];
+    });
+    return line(name, points, colour, width);
+  };
+  const farArches = Array.from({length:7}, (_, i) => {
+    const x = 157 + 118*i, y = 321 - 4*i;
+    return [
+      rect('DistantPier'+i, x, y-5, 12, 86+i*2, '#527777'),
+      arch('DistantSpan'+i,x+6,y,118,46,10,'#638582',5),
+    ];
+  }).flat();
+  const pier = (name,x) => [
+    rect(name+'Base',x-24,397,92,26,'#465657'),
+    rect(name+'Heel',x-17,389,78,10,'#777F6C'),
+    rect(name+'Body',x,148,48,241,'#495957'),
+    rect(name+'Flute',x+9,148,6,241,'#68756A'),
+    rect(name+'Edge',x+44,144,15,247,'#354748'),
+    rect(name+'Capital',x-13,134,83,16,'#68736B'),
+    rect(name+'Cornice',x-21,125,99,9,'#96927A'),
+    line(name+'Bracket',[[x+11,126],[x-6,103]],'#596A65',14),
+    line(name+'Arm',[[x+33,126],[x+56,100]],'#66756C',14),
+  ];
+  const beacon = (name,x,y) => [
+    stamp(name+'Glow',[x-47,y-45,94,97],106057,'#D9A85A',0.57),
+    rect(name+'Cord',x-1,y-44,2,43,'#393D36'),
+    rect(name+'Cap',x-11,y-4,22,4,'#564B39'),
+    rect(name+'Glass',x-7,y,14,24,'#DDA866'),
+    rect(name+'Light',x-3,y+1,5,20,'#FBE2A2'),
+    rect(name+'Foot',x-9,y+23,18,4,'#584C3D'),
+  ];
   return [
     ['Depth', [
-      rect('OpaqueSky', left, 0, paintWidth, sceneHeight, '#24353E'),
-      rect('DistantMist', left, 106, paintWidth, 325, '#405660'),
-      light('MistBasin', [319, 88, 750, 430], '#71877D', 0.25),
-      poly('UpperRidge', [[left, 326], [-88, 248], [134, 281], [316, 207], [465, 273], [647, 224], [821, 248], [1062, 224], [1315, 296], [right, 257], [right, 425], [left, 425]], '#405B64'),
-      poly('LowerRidge', [[left, 385], [-115, 346], [276, 338], [476, 375], [691, 317], [897, 374], [1190, 344], [1408, 381], [right, 347], [right, 426], [left, 426]], '#385057'),
-      ...windows.flatMap(([x, y], index) => {
-        const low = index % 2 === 0;
-        return [
-          rect('FarCivicHall' + index, x - 17, y, 33, 423 - y, low ? '#43545A' : '#4C5C5D'),
-          line('FarHallEave' + index, [[x - 23, y + 1], [x, y - 8], [x + 24, y + 1]], '#526868', 4),
-          rect('FarLamp' + index, x - 2, y + 14, 5, 11, '#AC9067', 0.67),
-        ];
-      }),
+      rect('OpenSky',left,0,paintWidth,sceneHeight,'#36595D'),
+      light('MorningLight',[280,-232,1100,678],'#F2C996',0.82),
+      light('WaterHaze',[30,200,1390,258],'#8CB5A7',0.67),
+      stamp('RisingSun',[621,118,56,56],100002,'#E9D5A4',0.70),
+      poly('WestRidge',[[left,381],[82,274],[201,302],[373,220],[549,315],[674,292],[858,386]],'#778C83'),
+      poly('EastRidge',[[484,388],[676,298],[828,326],[970,245],[1124,274],[1374,222],[right,332],[right,418]],'#718B84'),
+      stamp('Canal',[left,346,paintWidth,67],100001,'#416F70'),
+      stamp('WaterReflection',[380,345,536,51],106057,'#E0CB8D',0.86),
+      ...[[501,352,113],[636,351,79],[578,361,129],[478,369,62],[647,374,93],
+          [573,381,159],[704,387,88],[822,364,96],[263,373,72]].map(([x,y,w],i) =>
+        stamp('CanalRipple'+i,[x,y,w,3+i%2],106091,i%3 ? '#B8D3BE' : '#ECD69B',0.69)),
+      ...farArches,
+      line('AqueductCourse',[[142,272],[1004,243]],'#617D76',13),
+      line('AqueductTop',[[137,265],[1005,236]],'#9AA994',3),
+      rect('PumpHouse',936,178,48,62,'#647E75'),
+      rect('PumpHouseSunFace',936,178,10,62,'#958C70'),
+      poly('PumpRoof',[[921,180],[949,162],[977,161],[999,180]],'#52706B'),
+      line('Vent',[[953,197],[953,212]],'#A6AC89',3),
     ]],
     ['Gallery', [
-      rect('Vault', left, 0, paintWidth, 110, '#29333B'),
-      poly('LowSweptEave', [[left, 74], [-185, 98], [198, 81], [465, 86], [639, 100], [842, 87], [1133, 82], [1432, 96], [right, 73], [right, 110], [1428, 132], [1133, 115], [848, 121], [638, 135], [455, 121], [196, 114], [-181, 133], [left, 112]], '#39464A'),
-      rect('DistantStoneRail', left, 392, paintWidth, 29, '#36454C'),
-      rect('DistantStoneCap', left, 388, paintWidth, 6, '#61716F', 0.7),
-      ...ribs.flatMap((x, index) => [
-        poly('JadeRib' + index, [[x - 18, 89], [x + 32, 105], [x + 21, 416], [x - 22, 426]], '#3E4144'),
-        rect('CopperInlay' + index, x - 9, 114, 5, 295, '#82765E', 0.45),
-        rect('RibCapital' + index, x - 31, 107, 71, 12, '#585247'),
-        rect('RibStoneShoe' + index, x - 30, 415, 64, 11, '#5A5248'),
-      ]),
-      poly('WaterGateRoof', [[578, 354], [606, 342], [650, 339], [677, 345], [705, 355], [679, 357], [627, 352]], '#4D5759'),
-      line('GateRidge', [[581, 353], [622, 342], [650, 339], [705, 354]], '#7D7D69', 2, 0.6),
-      rect('CentralWaterGate', 601, 353, 79, 39, '#303E45'),
-      rect('CopperGateBar', 604, 381, 72, 4, '#766C58', 0.5),
-      ...[130, 241, 353, 469, 812, 964, 1063, 1141].map((x, index) => line('RailMasonry' + index, [[x, 396], [x - 5, 408], [x + 3, 416]], '#546164', 2, 0.65)),
-      fade('UnderVault', [left, 0, paintWidth, 148], '#202932', 'top'),
+      rect('LeftAbutment',left,0,500,414,'#2C4141'),
+      rect('RightAbutment',1199,0,481,414,'#304442'),
+      rect('VaultShadow',left,0,paintWidth,45,'#304443'),
+      // Long barrel vault frames the open river view; side spans continue beyond the two piers.
+      arch('MainArch',118,140,1028,208,38,'#3A504D',10),
+      arch('MouldedEdge',118,149,1028,205,6,'#8C8D74',10),
+      line('WestArch',[[0,19],[88,75],[121,153]],'#465A53',24),
+      line('EastArch',[[1144,154],[1177,76],[1280,17]],'#4A5B52',23),
+      ...pier('WestPier',100), ...pier('EastPier',1120),
+      ...beacon('WestLantern',155,209), ...beacon('EastLantern',1131,195),
+      rect('Parapet',left,398,paintWidth,24,'#435654'),
+      rect('ParapetLip',left,394,paintWidth,5,'#8F9680'),
     ]],
-    ['Paving', galleryFloor()],
+    ['Paving', [
+      ...galleryFloor(),
+      // Thin lit bevels belong to individual stones, and follow the same floor perspective as their dark joints.
+      line('PavingBevelWest',[[210,453],[480,452]],'#A09C80',3,0.66),
+      line('PavingBevelNear',[[604,487],[1121,496]],'#A7A182',3,0.58),
+      line('PavingBevelEast',[[665,600],[1098,619]],'#8C9983',3,0.44),
+      {...stamp('RakingLight',[242,441,712,83],106057,'#C8AD72',0.54),rotation:-8},
+      light('WarmFlagstones',[222,421,753,154],'#AA9D78',0.38),
+      light('CoolStoneShade',[875,485,499,200],'#203E46',0.30),
+      line('SillLight',[[120,428],[742,427]],'#9F9A7B',2,0.65),
+    ]],
   ];
 }
 
