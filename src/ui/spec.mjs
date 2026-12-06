@@ -783,69 +783,31 @@ function buildOverlayRelics(theme) {
 // CP1 Clean Card Frame Templates (Tier A / Tier B / Tier C)
 // Full visual hierarchy without redundant empty paint containers!
 // ---------------------------------------------------------------------------
-function buildBattleCardTierA(theme) {
+// The existing CP1 material catalog supplies the painted rim, ribbon and cost
+// medallion. Each consumes one native image, including its highlights and bevels.
+function buildPaintedBattleCard(theme, tier) {
   const c = theme.color;
-  const w = 152, h = 212;
-  return box('BattleCardTierA', 0, 0, w, h, [
-    img('glow', 0, 0, w + 24, h + 24, theme.image.glow ?? 106056, '#33E6FF', { opacity: 0.65, visible: false }),
-    rect('shadow', 0, -6, w, h, '#000000', { opacity: 0.38 }),
-    rect('frameOuter', 0, 0, w, h, '#70352E'),
-    rect('frameBevel', 0, 0, w - 6, h - 6, '#B65B43'),
-    rect('recessShadow', 0, 0, w - 12, h - 12, '#382821'),
-    rect('bodyWell', 0, 0, w - 16, h - 16, '#403530'),
-    rect('topCatchlight', 0, h / 2 - 5, w - 16, 2, '#E0A176', { opacity: 0.7 }),
-    rect('bottomShade', 0, -h / 2 + 5, w - 16, 3, '#45252A', { opacity: 0.6 }),
-    rect('nameBand', 0, 79, w - 10, 26, '#A4A4A3'),
-    rect('nameHighlight', 0, 91, w - 14, 2, '#FFF4CF', { opacity: 0.55 }),
-    rect('nameRule', 0, 66, w - 12, 2, '#75644B'),
-    txt('titleText', 6, 79, w - 34, 26, '', 14, '#F2EADB', { outline: true, outlineColour: '#282722' }),
-    img('upgradePip', w / 2 - 14, 79, 12, 12, 100004, c.positive, { visible: false }),
-    rect('artPlate', 0, 28, 126, 72, c.cardType.attack),
-    rect('artWell', 0, 28, 122, 68, '#34241C'),
-    box('artHost', 0, 28, 120, 68, []),
-    img('artFallback', 0, 28, 54, 54, theme.icon.cardArt?.attack ?? 102001, c.text),
-    rect('typePlaqueEdge', 0, -8, 52, 20, '#8E7448'),
-    rect('typePlaqueBody', 0, -8, 48, 16, '#D9C8A8'),
-    txt('typeText', 0, -8, 48, 20, '攻击', 14, '#332B25'),
-    rect('descPlate', 0, -56, 130, 74, '#2A211C', { opacity: 0.72 }),
-    txt('descText', 0, -56, 124, 72, '', 14, '#F2EADB', { valign: 'top' }),
-    img('roleRing', 0, -h / 2 + 2, 18, 18, 100002, '#2A211C'),
-    img('roleBadge', 0, -h / 2 + 2, 11, 11, 100004, c.gold),
-    img('costHalo', -w / 2 + 10, h / 2 - 10, 48, 48, 100006, c.positive, { visible: false }),
-    img('costRim', -w / 2 + 10, h / 2 - 10, 38, 38, 100002, '#332010'),
-    img('costCore', -w / 2 + 10, h / 2 - 10, 32, 32, 100002, '#F39A24'),
-    img('costRing', -w / 2 + 10, h / 2 - 10, 34, 34, 100006, '#FFF7A6', { opacity: 0.45 }),
-    txt('costText', -w / 2 + 10, h / 2 - 10, 34, 28, '1', 20, '#FFF8D8', { outline: true, outlineColour: '#332010' }),
-    rect('blockedVeil', 0, 0, w - 8, h - 8, '#0F1117', { opacity: 0.58, visible: false }),
-    img('blockedLock', 0, 10, 26, 26, theme.icon.lock ?? 102033, c.textDim, { visible: false }),
-    txt('blockedReason', 0, -18, 128, 24, '', 14, c.dangerText ?? '#FF8A80', { visible: false }),
-    hit('hit', 0, 0, w, h),
-  ]);
-}
-
-function buildBattleCardTierB(theme) {
-  const c = theme.color;
-  const w = 148, h = 204;
-  return box('BattleCardTierB', 0, 0, w, h, [
-    img('glow', 0, 0, w + 18, h + 18, theme.image.glow ?? 106056, c.goldBright, { opacity: 0.55, visible: false }),
-    rect('shadow', 0, -5, w, h, '#000000', { opacity: 0.34 }),
-    rect('frameOuter', 0, 0, w, h, '#70352E'),
-    rect('bodyWell', 0, 0, w - 10, h - 10, '#403530'),
-    rect('nameBand', 0, 76, w - 10, 24, '#A4A4A3'),
-    rect('nameRule', 0, 64, w - 10, 2, '#75644B'),
-    txt('titleText', 6, 76, w - 32, 24, '', 14, '#F2EADB', { outline: true, outlineColour: '#282722' }),
-    img('upgradePip', w / 2 - 14, 76, 10, 10, 100004, c.positive, { visible: false }),
-    rect('artPlate', 0, 26, 122, 68, c.cardType.attack),
-    rect('artWell', 0, 26, 118, 64, '#34241C'),
-    box('artHost', 0, 26, 116, 64, []),
-    img('artFallback', 0, 26, 48, 48, theme.icon.cardArt?.attack ?? 102001, c.text),
-    rect('typePlaque', 0, -10, 48, 18, '#D9C8A8'),
-    txt('typeText', 0, -10, 48, 20, '攻击', 14, '#332B25'),
-    txt('descText', 0, -54, 122, 68, '', 14, '#F2EADB', { valign: 'top' }),
-    img('roleRing', 0, -h / 2 + 2, 14, 14, 100002, c.gold),
-    img('costRim', -w / 2 + 10, h / 2 - 10, 34, 34, 100002, '#332010'),
-    img('costCore', -w / 2 + 10, h / 2 - 10, 28, 28, 100002, '#F39A24'),
-    txt('costText', -w / 2 + 10, h / 2 - 10, 30, 26, '1', 18, '#FFF8D8', { outline: true, outlineColour: '#332010' }),
+  const material = theme.officialAssets.images;
+  const high = tier === 'A';
+  const w = high ? 152 : 148, h = high ? 212 : 204;
+  const nameY = high ? 79 : 76, artY = high ? 28 : 26, typeY = high ? -8 : -10;
+  return box('BattleCardTier' + tier, 0, 0, w, h, [
+    ...(high ? [rect('shadow', 0, -5, w, h, '#090B0E', { opacity: 0.45 })] : []),
+    img('frameOuter', 0, 0, w, h, material.cardPanel, '#A86749'),
+    rect('bodyWell', 0, 0, w - 14, h - 16, '#403530'),
+    img('nameBand', 1, nameY, w - 10, 27, material.battleBanner, '#D3BF9D'),
+    txt('titleText', 6, nameY, w - 36, 24, '', 14, '#312723'),
+    img('upgradePip', w / 2 - 14, nameY, 11, 11, 100004, c.positive, { visible: false }),
+    ...(high ? [rect('artPlate', 0, artY, 126, 72, '#A28660')] : []),
+    rect('artWell', 0, artY, high ? 122 : 118, high ? 68 : 64, '#302821'),
+    box('artHost', 0, artY, high ? 120 : 116, high ? 68 : 64, []),
+    img('artFallback', 0, artY, 50, 50, theme.icon.cardArt?.attack ?? 102001, c.text),
+    txt('typeText', 0, typeY, 52, 18, '攻击', 14, '#332B25', { background: '#D9C8A8' }),
+    txt('descText', 0, high ? -56 : -54, w - 26, high ? 73 : 68, '', 14, '#F2EADB',
+      { valign: 'top', background: '#302722' }),
+    ...(high ? [img('roleBadge', 0, -h / 2 + 6, 17, 17, material.battleCoin, '#D2AE72')] : []),
+    img('costCore', -w / 2 + 11, h / 2 - 11, 38, 38, material.costDisc, '#F1B24F'),
+    txt('costText', -w / 2 + 11, h / 2 - 11, 34, 28, '1', 20, '#FFF8D8', { outline: true, outlineColour: '#442B13' }),
     rect('blockedVeil', 0, 0, w - 8, h - 8, '#0F1117', { opacity: 0.55, visible: false }),
     hit('hit', 0, 0, w, h),
   ]);
@@ -1151,8 +1113,8 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     buildOverlayExit(theme),
     buildOverlayChoice(theme),
     buildOverlayRelics(theme),
-    buildBattleCardTierA(theme),
-    buildBattleCardTierB(theme),
+    buildPaintedBattleCard(theme, 'A'),
+    buildPaintedBattleCard(theme, 'B'),
     buildBattleCardTierC(theme),
     buildMonsterSlot(theme),
     buildPowerChip(theme),
@@ -1161,6 +1123,11 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     buildRelicChip(theme),
     ...buildVfxTemplates(impactAnimationId),
     ...buildArtPrimitiveTemplates(),
+    box('BattleStatusChip', 0, 0, 28, 28, [
+      img('icon', 0, 0, 25, 25, theme.icon.status.strength, '#FFFFFF'),
+      txt('stack', 8, -8, 22, 18, '', 14, '#FFF5DE', { align: 'right', outline: true, outlineColour: '#211E22' }),
+    ]),
+
   ];
 
   // Validate root layout and every template strictly (both Reborn schema & repo assertNativeUiCapacity).
@@ -1206,7 +1173,7 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     5 * byTemplate.BattleCardTierA +
     5 * byTemplate.BattleCardTierB +
     4 * byTemplate.MonsterSlot +
-    16 * byTemplate.PowerChip +
+    16 * byTemplate.BattleStatusChip +
     2 * byTemplate.VfxImpact +
     1 * byTemplate.VfxAoe +
     6 * byTemplate.VfxShard +

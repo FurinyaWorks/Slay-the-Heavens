@@ -10,6 +10,7 @@ local Session = require("app.session")
 local Motion = require("ui.battle_motion")
 
 local HandInput = require("ui.hand_input")
+local ICONS = require("content.data_rules").theme.icon
 
 local DIRTY = Session.DIRTY
 local bitHas = Session.bitHas
@@ -17,7 +18,13 @@ local bitHas = Session.bitHas
 local ViewBattle = {}
 ViewBattle.__index = ViewBattle
 
-local COLOR_PLAYABLE = { r = 0.44, g = 0.21, b = 0.18, a = 1 }
+local FRAME_TINT = {
+    ironclad = { r = 0.78, g = 0.43, b = 0.31, a = 1 },
+    defect = { r = 0.47, g = 0.65, b = 0.79, a = 1 },
+    colorless = { r = 0.65, g = 0.64, b = 0.62, a = 1 },
+    status = { r = 0.48, g = 0.49, b = 0.49, a = 1 },
+    curse = { r = 0.34, g = 0.33, b = 0.37, a = 1 },
+}
 local COLOR_UNPLAYABLE = { r = 0.28, g = 0.28, b = 0.32, a = 0.85 }
 local COLOR_WHITE = { r = 1, g = 1, b = 1, a = 1 }
 local COLOR_EMPTY_POTION = { r = 0.66, g = 0.65, b = 0.58, a = 0.45 }
@@ -156,7 +163,7 @@ function ViewBattle:_reconcilePowerChips(parent, prefix, statuses)
                 pageId = "PageBattle",
                 group = prefix .. "_powers",
                 confirmDestroy = true,
-                templateId = "PowerChip",
+                templateId = "BattleStatusChip",
                 parent = parent,
             })
             self._powerChipIds[slotId] = true
@@ -164,6 +171,7 @@ function ViewBattle:_reconcilePowerChips(parent, prefix, statuses)
         if chip then
             p:setVisible(chip, true)
             p:setPos(chip, (i - 1) * 34 - 60, 0)
+            p:setImage(p:child(chip, "icon"), ICONS.status[st.id] or ICONS.status.strength)
             p:setText(p:child(chip, "stack"), tostring(st.stacks))
         end
     end
@@ -252,7 +260,7 @@ function ViewBattle:_projectCardVisual(cardCtrl, card, totalCards, index)
     p:setText(p:child(cardCtrl, "costText"), card.costText)
     p:setFontColor(p:child(cardCtrl, "costText"), card.playable and COLOR_COST_OK or COLOR_COST_LOW)
     p:setText(p:child(cardCtrl, "descText"), card.previewText)
-    p:setImageColor(p:child(cardCtrl, "frameOuter"), card.playable and COLOR_PLAYABLE or COLOR_UNPLAYABLE)
+    p:setImageColor(p:child(cardCtrl, "frameOuter"), card.playable and (FRAME_TINT[card.class] or FRAME_TINT.ironclad) or COLOR_UNPLAYABLE)
     p:setVisible(p:child(cardCtrl, "artFallback"), card.iconKey == nil)
     local upgPip = p:child(cardCtrl, "upgradePip")
     if upgPip then
@@ -631,13 +639,14 @@ function ViewBattle:_projectOrbs(page, vm)
                 pageId = "PageBattle",
                 group = "battle_orbs",
                 confirmDestroy = true,
-                templateId = "PowerChip",
+                templateId = "BattleStatusChip",
                 parent = orbArcHost,
             }))
             self._orbSlotIds[slotId] = true
         end
         p:setVisible(orbCtrl, true)
         p:setPos(orbCtrl, (i - (vm.orbs.maxSlots + 1) / 2) * 48, 0)
+        p:setImage(p:child(orbCtrl, "icon"), orb and not orb.empty and ICONS.orb[orb.kind] or 100006)
         p:setText(p:child(orbCtrl, "stack"), (orb and not orb.empty) and tostring(orb.passive) or "")
     end
     for slotId in pairs(self._orbSlotIds) do
