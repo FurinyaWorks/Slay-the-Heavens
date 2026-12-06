@@ -4,6 +4,7 @@
 -- ServerSignal, PlayAudio2D, and optional saveAdapter hook.
 -- NEVER swallows errors silently. Zero lazy require() calls.
 
+local Viewport = require("platform.viewport")
 local UiSpec = require("content.ui_spec")
 local DataRules = require("content.data_rules")
 
@@ -111,6 +112,8 @@ function NativeApi.new(opts)
         local enumTbl = resolveEnum(env)
         local map = enumTbl and enumTbl.CursorEventType
         if map then
+            if eventName == "enter" and map.CursorEnter ~= nil then return map.CursorEnter end
+            if eventName == "exit" and map.CursorExit ~= nil then return map.CursorExit end
             if eventName == "click" and map.CursorClick ~= nil then return map.CursorClick end
             if eventName == "down" and map.CursorDown ~= nil then return map.CursorDown end
             if eventName == "up" and map.CursorUp ~= nil then return map.CursorUp end
@@ -274,6 +277,13 @@ function NativeApi.new(opts)
         local g = assert(resolveGame(env), "NativeApi.getCanvasSize: game global unavailable")
         assert(type(g.GetUICanvasSize) == "function", "NativeApi.getCanvasSize: GetUICanvasSize unavailable")
         return g.GetUICanvasSize()
+    end
+
+    function api.pointerStage(event)
+        if not event or type(event.GetUIPos) ~= "function" then return nil end
+        local x, y = event:GetUIPos()
+        local width, height = api.getCanvasSize()
+        return Viewport.toStage(x, y, width, height)
     end
 
     function api.isMobile()

@@ -457,6 +457,32 @@ assert(ctrl:dispatch("startBattle", {
     act = 1,
     potions = { "fire_potion", "block_potion", "energy_potion" },
 }))
+-- Exercise the registered cursor listeners before timing the normal play command.
+do
+    local input = ctrl.viewBattle.input
+    local e = ctrl.viewBattle._handSlots[1]
+    local listeners = e.hit.listeners
+    local function pointer(x, y, touch)
+        return { touchId = touch or 2, GetUIPos = function() return x + host.width/2, y + host.height/2 end }
+    end
+    local initial = #session.battle.hand
+    local held, target = pointer(e.x, -290), pointer(50, -48)
+    listeners.down(held)
+    Entry.update(0.34)
+    check("hand_long_press_inspects", input.focused == e and input.press.held == true)
+    listeners.up(held)
+    listeners.click(held)
+    check("hand_inspect_release", #session.battle.hand == initial and not input.focused)
+    listeners.down(held)
+    listeners.drag(target)
+    check("hand_target_preview", input.press.target == 1 and input.marks.corner4 and input.marks.damage ~= nil)
+    listeners.up(pointer(50, -48, 9))
+    check("hand_foreign_touch_ignored", input.pressDragging)
+    listeners.drag(held)
+    listeners.up(held)
+    listeners.click(held)
+    check("hand_drag_cancel", #session.battle.hand == initial and rm:owned("hand_gesture") == 0)
+end
 for _ = 1, 10 do Entry.update(0.05) end
 local battleStartRow = host:mark("battle_start_paired")
 metrics.pages.battleStandard = {

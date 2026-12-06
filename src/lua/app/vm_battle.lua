@@ -182,7 +182,8 @@ function VmBattle.build(session, afterEvent)
     end
 
     local view = (type(battle.view) == "function") and battle:view() or nil
-    local outcome = (type(battle.outcome) == "function") and battle:outcome() or battle.outcome
+    local outcome = battle.outcome
+    if type(outcome) == "function" then outcome = battle:outcome() end
     local player = (view and view.player) or battle.player or {}
     local heroStatuses = copyStatuses(player.statuses)
     local energy = (view and view.energy) or player.energy or battle.energy or 0
@@ -248,6 +249,17 @@ function VmBattle.build(session, afterEvent)
         local unplayable = (cost == nil) or (entry.unplayable == true)
         local playable = inputOpen and (entry.playable == true)
         local iconKey, iconPrimitives = resolveCardArt(cid, charId)
+        local targetPreview = {}
+        if entry.needsTarget and battle.hand and battle.hand[i] then
+            for j, enemy in ipairs(battle.enemies or {}) do
+                if (enemy.hp or 0) > 0 then
+                    local aimed = Cards.preview(battle, battle.hand[i], enemy)
+                    if aimed.damage then
+                        targetPreview[j] = tostring(aimed.damage) .. ((aimed.hits or 1) ~= 1 and "×" .. tostring(aimed.hits) or "") .. " 伤害"
+                    end
+                end
+            end
+        end
         hand[i] = {
             index = i,
             uid = entry.uid or ("hand_" .. tostring(i)),
@@ -261,6 +273,9 @@ function VmBattle.build(session, afterEvent)
             upgraded = entry.upgraded == true,
             playable = playable,
             unplayableReason = entry.reason,
+            targetPreview = targetPreview,
+            hint = entry.exhaust and "消耗 · 本场战斗中移出牌组" or entry.retain and "保留 · 回合结束后留在手中"
+                or entry.ethereal and "虚无 · 回合结束时消耗" or nil,
             targetMode = entry.needsTarget and "single" or "self",
             previewText = formatCardPreview(entry, def),
             iconKey = iconKey,

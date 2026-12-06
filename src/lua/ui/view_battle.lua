@@ -9,6 +9,8 @@
 local Session = require("app.session")
 local Motion = require("ui.battle_motion")
 
+local HandInput = require("ui.hand_input")
+
 local DIRTY = Session.DIRTY
 local bitHas = Session.bitHas
 
@@ -45,7 +47,7 @@ function ViewBattle.new(stageRoot, projector, resourceMgr, dispatchFn)
     assert(type(projector) == "table", "ViewBattle.new requires projector")
     assert(type(resourceMgr) == "table", "ViewBattle.new requires resourceMgr")
     assert(type(dispatchFn) == "function", "ViewBattle.new requires dispatchFn")
-    return setmetatable({
+    local self = setmetatable({
         stageRoot = stageRoot,
         projector = projector,
         resourceMgr = resourceMgr,
@@ -59,6 +61,8 @@ function ViewBattle.new(stageRoot, projector, resourceMgr, dispatchFn)
         _orbSlotIds = {},
         _renderedTier = nil,
     }, ViewBattle)
+    self.input = HandInput.new(self, handSlotPosition)
+    return self
 end
 
 function ViewBattle:_bindClick(ctrl, handler)
@@ -240,6 +244,7 @@ function ViewBattle:_projectCardVisual(cardCtrl, card, totalCards, index)
     local p = self.projector
     local x, y, rotZ = handSlotPosition(totalCards, index)
     p:setVisible(cardCtrl, true)
+    p:setScale(cardCtrl, 1, 1, 1)
     p:setPos(cardCtrl, x, y)
     p:setRotZ(cardCtrl, rotZ)
     p:setText(p:child(cardCtrl, "titleText"), card.name)
@@ -257,16 +262,11 @@ function ViewBattle:_projectCardVisual(cardCtrl, card, totalCards, index)
     if blockedVeil then
         p:setVisible(blockedVeil, not card.playable)
     end
-    p:setInteractable(p:child(cardCtrl, "hit") or cardCtrl, card.playable)
+    p:setInteractable(p:child(cardCtrl, "hit") or cardCtrl, self.input.open)
 end
 
 function ViewBattle:_bindHandEntryClick(cardCtrl, entry)
-    local hit = self.projector:child(cardCtrl, "hit") or cardCtrl
-    self:_bindClick(hit, function()
-        if entry.handIndex then
-            self.dispatch("playCard", { handIndex = entry.handIndex })
-        end
-    end)
+    self.input:bind(cardCtrl, entry)
 end
 
 function ViewBattle:_projectHand(page, vm)
@@ -275,6 +275,8 @@ function ViewBattle:_projectHand(page, vm)
     local handLayer = p:child(page, "handLayer") or page
     local hand = vm.hand
     local tier = vm.qualityTier
+    self.input:reset()
+    self.input.vm, self.input.open = vm, vm.controls.canEndTurn
 
     -- Hidden frames awaiting native destruction still count against the ten-face limit.
     self.waitingForFlight = not self.flight:trim(#hand)
@@ -357,13 +359,12 @@ function ViewBattle:_projectHand(page, vm)
             local ctrl = rm:get(old.id)
             if ctrl then
                 local hit = p:child(ctrl, "hit") or ctrl
-                old.x, old.y, old.rot = handSlotPosition(#oldSlots, j)
+                if not old.x then old.x, old.y, old.rot = handSlotPosition(#oldSlots, j) end
                 if self.flight:start(old, ev, handLayer, 10 - #hand, tier) then
                     usedOld[j] = true
                     old.handIndex = nil
                     p:setInteractable(hit, false)
-                    p.nativeApi.removeCursorListener(hit, "click", self._bound[hit])
-                    self._bound[hit] = nil
+                    self.input:unbind(old)
                 end
             end
         end
@@ -463,6 +464,8 @@ function ViewBattle:_projectHand(page, vm)
             end
         end
 
+        entry.x, entry.y, entry.rot = handSlotPosition(#hand, i)
+        entry.scale = 1
         self:_projectCardVisual(cardCtrl, card, #hand, i)
         nextSlots[i] = entry
         specsForRollback[i] = {
@@ -647,6 +650,7 @@ function ViewBattle:render(vm, dirtyMask)
     if not page then
         return
     end
+    self.input.vm, self.input.open = vm, vm.controls.canEndTurn
     local mask = dirtyMask or DIRTY.ALL
     if bitHas(mask, DIRTY.HUD) then
         self:_projectHud(page, vm)

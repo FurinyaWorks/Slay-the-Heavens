@@ -1,0 +1,226 @@
+-- Transient input belongs to the displayed UID. Only the command dispatcher settles a play.
+local Hand = {}
+Hand.__index = Hand
+
+function Hand.new(view, handPosition)
+    return setmetatable({ view = view, rm = view.resourceMgr, p = view.projector,
+        handPosition = handPosition, marks = {} }, Hand)
+end
+
+function Hand:card(entry)
+    local i = entry.handIndex
+    local vm = self.vm
+    local card = i and vm and vm.hand[i]
+    if self.open and not self.view.waitingForFlight and self.view._handSlots[i] == entry
+        and card and card.uid == entry.cardUid then return card end
+end
+
+function Hand:part(id, text)
+    if self.marks[id] then return self.marks[id] end
+    local page = self.rm:get("PageBattle")
+    local host = self.p:child(page, "aimArrowHost")
+    self.p:setVisible(host, true)
+    local ctrl = self.rm:mount({ id = "hand_hint_" .. id, group = "hand_gesture", scope = "battle",
+        pageId = "PageBattle", parent = host, templateId = text and "VfxNumber" or "ArtPrimitiveRect" })
+    self.marks[id] = ctrl
+    return ctrl
+end
+
+function Hand:clearMarks()
+    if not next(self.marks) then return end
+    self.p:setVisible(self.p:child(self.rm:get("PageBattle"), "aimArrowHost"), false)
+    self.rm:retireGroup("hand_gesture")
+    self.marks = {}
+end
+
+function Hand:focus(entry)
+    if self.focused == entry then return end
+    self:clearMarks()
+    self.focused, self.layoutTime = entry, 0.14
+    if not entry then
+        for _, slot in ipairs(self.view._handSlots) do
+            local face = self.rm:get(slot.id)
+            if face then self.p.nativeApi.setAsLastSibling(face) end
+        end
+        for _, flight in pairs(self.rm.cardFlight.lanes) do
+            self.p.nativeApi.setAsLastSibling(flight.face)
+        end
+        return
+    end
+    self.p.nativeApi.setAsLastSibling(self.rm:get(entry.id))
+    local card = self:card(entry)
+    if card and card.hint and not self.pressDragging then
+        local label = self:part("keyword", true)
+        local x = self.handPosition(#self.vm.hand, entry.handIndex)
+        self.p:setText(label, card.hint)
+        self.p:setSize(label, 350, 42)
+        self.p:setPos(label, math.max(-450, math.min(450, x)), -76)
+        self.p:setScale(label, 0.66, 0.66, 1)
+    end
+end
+
+function Hand:reset(released)
+    if self.press and not released then self.press.entry.suppressClick = true end
+    self.press, self.pressDragging = nil, false
+    self:focus(nil)
+    self:clearMarks()
+end
+
+function Hand:update(dt)
+    local g = self.press
+    if g and not g.held and not self.pressDragging then
+        g.age = g.age + dt
+        if g.age >= 0.33 then g.held = true; self:focus(g.entry) end
+    end
+    if not self.layoutTime then return false end
+    local f = math.min(1, dt / self.layoutTime)
+    self.layoutTime = f < 1 and self.layoutTime - dt or nil
+    local slots = self.view._handSlots
+    local hot = self.focused and self.focused.handIndex
+    for i, entry in ipairs(slots) do
+        local x, y, rot = self.handPosition(#slots, i)
+        local scale = 1
+        if hot == i then
+            y, rot, scale = y + 83, 0, 1.23
+        elseif hot then
+            local delta = i - hot
+            x = x + (delta > 0 and 1 or -1) * 36 / math.abs(delta)
+        end
+        if not self.pressDragging or not g or g.entry ~= entry then
+            local ctrl = self.rm:get(entry.id)
+            entry.x = (entry.x or x) + (x - (entry.x or x)) * f
+            entry.y = (entry.y or y) + (y - (entry.y or y)) * f
+            entry.rot = (entry.rot or rot) + (rot - (entry.rot or rot)) * f
+            entry.scale = (entry.scale or 1) + (scale - (entry.scale or 1)) * f
+            self.p:setPos(ctrl, entry.x, entry.y)
+            self.p:setRotZ(ctrl, entry.rot)
+            self.p:setScale(ctrl, entry.scale, entry.scale, 1)
+        end
+    end
+    return true
+end
+
+function Hand:aim(entry, card, x, y)
+    local p = self.p
+    local sx, sy = entry.x, entry.y - 290 + 80
+    local tx, ty, target = x, y, nil
+    for i, enemy in ipairs(self.vm.enemies) do
+        local slot = self.rm:get("MonsterSlot_" .. tostring(enemy.uid))
+        if enemy.alive and slot then
+            local ex, ey = 240 + slot.anchoredPositionX, -48 + slot.anchoredPositionY
+            if math.abs(x - ex) <= 78 and math.abs(y - ey) <= 96 then
+                target, tx, ty = i, ex, ey
+                break
+            end
+        end
+    end
+    for i = 1, 8 do
+        local t = i / 8
+        local dot = self:part("arrow" .. i)
+        p:setPos(dot, sx + (tx - sx) * t, sy + (ty - sy) * t + 220 * t * (1 - t))
+        p:setSize(dot, 4 + i * 0.53, 4 + i * 0.53)
+        p:setImage(dot, i == 8 and 100004 or 100002)
+        p:setImageColor(dot, 1, target and 0.68 or 0.91, 0.49, 1)
+        p:setVisible(dot, true)
+    end
+    for i = 1, 4 do
+        local mark = target and self:part("corner" .. i) or self.marks["corner" .. i]
+        if target then
+            local dx, dy = i % 2 == 0 and 1 or -1, i > 2 and 1 or -1
+            p:setPos(mark, tx + dx * 60, ty + dy * 57)
+            p:setSize(mark, 14, 14)
+            p:setImage(mark, 100003)
+            p:setRotZ(mark, math.deg(math.atan(-dy, -dx)) - 90)
+            p:setImageColor(mark, 1, 0.75, 0.34, 1)
+        end
+        p:setVisible(mark, target ~= nil)
+    end
+    local estimate = target and card.targetPreview[target]
+    local label = estimate and self:part("damage", true) or self.marks.damage
+    if estimate then
+        p:setText(label, estimate)
+        p:setSize(label, 180, 46)
+        p:setScale(label, 0.76, 0.76, 1)
+        p:setPos(label, tx, ty + 118)
+    end
+    p:setVisible(label, estimate ~= nil)
+    return target
+end
+
+function Hand:bind(ctrl, entry)
+    local p = self.p
+    local api = p.nativeApi
+    local hit = p:child(ctrl, "hit") or ctrl
+    local function matches(event)
+        local g = self.press
+        return g and g.entry == entry and g.uid == entry.cardUid and g.touch == (event and event.touchId)
+    end
+    local function move(event)
+        if not matches(event) then return end
+        local x, y = api.pointerStage(event)
+        local card = self:card(entry)
+        if not x or not y or not card or not card.playable then return end
+        local g = self.press
+        if not self.pressDragging then
+            if (x - g.startX)^2 + (y - g.startY)^2 < 100 then return end
+            self:clearMarks()
+            self.pressDragging = true
+            self:focus(entry)
+        end
+        local targeted = card.targetMode == "single"
+        entry.x = targeted and g.homeX + (x - g.homeX) * 0.18 or x
+        entry.y = targeted and 100 or y + 290
+        p:setPos(ctrl, entry.x, entry.y)
+        p:setRotZ(ctrl, 0)
+        p:setScale(ctrl, 1.05, 1.05, 1)
+        g.target = targeted and self:aim(entry, card, x, y) or nil
+        g.canDrop = y > -138 and y < 224 and math.abs(x) < 620 and (not targeted or g.target ~= nil)
+    end
+    local function release(event)
+        if not matches(event) then return end
+        local g = self.press
+        if self.pressDragging then
+            local x, y = api.pointerStage(event)
+            if x and y then move(event) else g.canDrop = false end
+        end
+        local drop = self.pressDragging and g.canDrop
+        entry.suppressClick = g.held or self.pressDragging
+        self:reset(true)
+        if drop and self:card(entry) then
+            self.view.dispatch("playCard", { handIndex = entry.handIndex, targetIndex = g.target })
+        end
+    end
+    local handlers = {
+        enter = function()
+            if not self.press and not api.isMobile() and self:card(entry) then self:focus(entry) end
+        end,
+        exit = function() if not self.press and self.focused == entry then self:focus(nil) end end,
+        down = function(event)
+            if self.press and self.press.touch ~= (event and event.touchId) then return end
+            if not self:card(entry) then return end
+            local x, y = api.pointerStage(event)
+            if not x or not y then return end
+            self:reset()
+            entry.suppressClick = false
+            self.press = { entry = entry, uid = entry.cardUid, touch = event and event.touchId, age = 0,
+                startX = x, startY = y, homeX = self.handPosition(#self.vm.hand, entry.handIndex) }
+        end,
+        drag = move, up = release, endDrag = release,
+        click = function(event)
+            if entry.suppressClick or self.press or event and event.dragging then return end
+            local card = self:card(entry)
+            if card and card.playable then self.view.dispatch("playCard", { handIndex = entry.handIndex }) end
+        end,
+    }
+    entry.handlers, entry.hit = handlers, hit
+    for event, fn in pairs(handlers) do api.addCursorListener(hit, event, fn) end
+end
+
+function Hand:unbind(entry)
+    for event, fn in pairs(entry.handlers or {}) do
+        self.p.nativeApi.removeCursorListener(entry.hit, event, fn)
+    end
+    entry.handlers, entry.hit, entry.handIndex = nil, nil, nil
+end
+
+return Hand

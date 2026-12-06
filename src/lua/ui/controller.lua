@@ -243,6 +243,8 @@ function Controller:sync()
 
     if screen ~= "battle" or self.session.pauseOpen or self.session.exitOpen then
         self.viewBattle.flight:clear()
+        self.viewBattle.input.open = false
+        self.viewBattle.input:reset()
     end
     local menuVm = VmMenu.build(self.session)
     local battleVm = (screen == "battle" or self.session.battle ~= nil) and VmBattle.build(self.session, self.viewBattle.eventCursor) or nil
@@ -310,7 +312,8 @@ function Controller:update(dt)
     local hasAchToast = self.session:hasActiveAchievementToast()
     local isDirty = (self.session.version ~= self.lastRenderedVersion) or (self.session.dirtyMask ~= DIRTY.NONE)
 
-    if not hasSaveTimer and not hasResourceWork and not hasAchToast and not isDirty then
+    local handMoved = self.viewBattle.input:update(math.max(0, dt or 0))
+    if not handMoved and not hasSaveTimer and not hasResourceWork and not hasAchToast and not isDirty then
         return hasMotion == true
     end
 
@@ -331,7 +334,7 @@ function Controller:update(dt)
         self:sync()
         return true
     end
-    return resourceChanged or hasMotion == true
+    return resourceChanged or handMoved or hasMotion == true
 end
 
 function Controller:destroy()
