@@ -4,6 +4,7 @@
 -- Zero lazy require() calls; strictly adheres to app -> domain -> content DAG.
 
 local Session = require("app.session")
+local PlayerAttacks = require("app.player_attacks")
 local Run = require("domain.run")
 local Cards = require("domain.cards")
 local Relics = require("domain.relics")
@@ -81,27 +82,120 @@ local function resolveEncounter(catalogs, payload)
     return { "jaw_worm" }
 end
 
-local function emitVfxFromEvents(session, battle, startIndex)
-    local events = battle.events or {}
-    local emitted = 0
-    for i = startIndex + 1, #events do
-        local ev = events[i]
-        if ev.kind == "damage" and (ev.hpLoss or ev.amount or 0) > 0 then
-            session:pushVfxCue("impact", ev.target or "enemy_1", ev.hpLoss or ev.amount or 0, 0.25)
-            emitted = emitted + 1
-        elseif ev.kind == "block" and (ev.amount or 0) > 0 then
-            session:pushVfxCue("shard", ev.target or "hero", ev.amount or 0, 0.25)
-            emitted = emitted + 1
-        elseif ev.kind == "orb_effect" or ev.kind == "orb_channeled" then
-            session:pushVfxCue("shard", ev.target or "hero", ev.amount or 0, 0.25)
-            emitted = emitted + 1
-        elseif ev.kind == "enemy_action" then
-            session:pushVfxCue("impact", "hero", 0, 0.25)
-            emitted = emitted + 1
+-- Capture block before the domain transaction so a fully absorbed final point can still break a guard.
+local function blockBeforeAction(battle)
+    local block = { [battle.player.id] = battle.player.block }
+    for _, enemy in ipairs(battle.enemies) do block[enemy.id] = enemy.block end
+    return block
+end
+
+local enemySounds = {
+    bite = "hit_bite", nip = "hit_bite", peck = "hit_pierce", stab = "hit_pierce", spike = "hit_pierce",
+    claw = "hit_slash", blade = "hit_slash", spin = "hit_crescent", whip = "hit_slash",
+    ram = "hit_blunt", dive = "hit_blunt", crush = "hit_geo", flame = "hit_projectile",
+    acid = "hit_projectile", beam = "hit_lightning", hex = "hit_dark", drain = "hit_dark", blast = "hit_area",
+}
+
+local function emitVfxFromEvents(session, battle, startIndex, block)
+    local enemyIntent, actingEnemy
+    local enemiesByUid, attackOrder, attackCount = {}, {}, 0
+    for _, actor in ipairs(battle.enemies) do
+        -- Older summoned dagger instances retain the public encounter alias in definitionId.
+        enemiesByUid[actor.id] = actor.definitionId == "dagger" and "snake_dagger" or actor.definitionId
+    end
+    local grouped, emitted = {}, 0
+    for i = startIndex + 1, #battle.events do
+        local ev = battle.events[i]
+        local style, sound, amount, enemyStyle, enemyId
+        if ev.kind == "enemy_action" then
+            enemyIntent, actingEnemy = ev.intent, ev.enemy
+        elseif ev.kind == "block_reset" then
+            block[ev.target] = ev.remaining
+        elseif ev.kind == "block" and ev.amount > 0 then
+            block[ev.target] = ev.total
+            style, sound, amount = "guard", "block_gain", ev.amount
+        elseif ev.kind == "damage" and (ev.cardUid or (ev.amount or 0) > 0 or (ev.blocked or 0) > 0
+            or (ev.source == actingEnemy and actingEnemy and ev.target == battle.player.id)) then
+            local absorbed = ev.blocked or 0
+            local broke = absorbed > 0 and absorbed == block[ev.target]
+            block[ev.target] = math.max(0, (block[ev.target] or 0) - absorbed)
+            style, sound, amount = "slash", "hit", ev.amount
+            enemyId = enemiesByUid[ev.source]
+            if ev.target == battle.player.id and (enemyId or ev.reason == "constricted") then
+                local styles = DataEnemies.attackStyles[enemyId]
+                if ev.reason == "thorns" or (enemyId == "guardian" and ev.fixed and ev.source ~= actingEnemy) then
+                    enemyStyle = "spike"
+                elseif ev.reason == "constricted" then
+                    enemyStyle = "whip"
+                elseif ev.source == actingEnemy then
+                    enemyStyle = styles and styles[enemyIntent]
+                end
+                if enemyStyle then
+                    style = enemyStyle == "bite" and "bite" or "enemyAttack"
+                    sound = enemySounds[enemyStyle]
+                end
+            elseif ev.source == battle.player.id and ev.target ~= battle.player.id then
+                style, sound = PlayerAttacks.classify(ev)
+            end
+            if broke then
+                sound = "block_break"
+            elseif absorbed > 0 and ev.amount == 0 then
+                sound = "block_hit"
+            end
+        elseif ev.kind == "status_damage" and ev.reason == "poison" and ev.amount > 0 then
+            style, sound, amount = "poison", "hit_dark", ev.amount
+        elseif ev.kind == "orb_channel" or ev.kind == "orb_dark_growth" or
+            (ev.kind == "orb_effect" and (ev.orb == "plasma" or ev.orb == "frost")) then
+            style, amount = "charge", 0
         end
-        -- Cap concurrent cue bursts per action to keep active-only VFX clean.
-        if emitted >= 4 then
-            break
+        if style then
+            local target = ev.target or battle.player.id
+            local key = table.concat({ tostring(ev.source), target, style, tostring(ev.cardUid), tostring(ev.reason), tostring(ev.orbMode), tostring(ev.orb), tostring(ev.index), tostring(style == "charge" and ev.seq) }, ":")
+            if enemyStyle then key = key .. ":" .. enemyStyle .. ":" .. tostring(enemyIntent) end
+            local cue = grouped[key]
+            local repeated = style == "crescent" or (ev.cardUid and ev.source == battle.player.id)
+                or ev.orbMode ~= nil
+            if cue and (not repeated or cue.beat >= 4) then
+                cue.amount = cue.amount + amount
+                if amount > 0 then cue.noDamage = false end
+            else
+                local beat = cue and cue.beat + 1 or 1
+                cue = session:pushVfxCue(style, target, amount, style == "bite" and 0.68 or style == "crescent" and 0.52 or 0.48)
+                cue.sourceId, cue.sound = ev.source, sound
+                cue.noDamage = ev.kind == "damage" and ev.amount == 0 and (ev.blocked or 0) == 0
+                cue.cardUid, cue.cardId, cue.trigger = ev.cardUid, ev.cardId, ev.reason
+                cue.orbMode, cue.hitAll, cue.orbGroup = ev.orbMode, ev.hitAll, ev.orbGroup
+                cue.orbIndex = ev.orbIndex
+                if style == "charge" then
+                    cue.orbKind = ev.orb or "dark"
+                    cue.orbIndex = ev.index or #ev.orbs.balls
+                    cue.orbMode = ev.kind == "orb_channel" and "channel" or ev.evoke and "evoke" or "passive"
+                end
+                cue.beat, cue.delay = beat, (beat - 1) * (style == "crescent" and 0.40 or 0.20)
+                grouped[key] = cue
+                emitted = emitted + 1
+            end
+            if enemyStyle then
+                local orderKey = ev.source or "status"
+                if not attackOrder[orderKey] then
+                    attackCount = attackCount + 1
+                    attackOrder[orderKey] = attackCount
+                end
+                cue.delay = (attackOrder[orderKey] - 1) * 0.24
+                cue.enemyStyle, cue.enemyIntent, cue.enemyId = enemyStyle, enemyIntent, enemyId
+                cue.hitCount = (cue.hitCount or 0) + 1
+                cue.heroDamageBeats = cue.heroDamageBeats or {}
+                local visibleBeat = math.min(4, cue.hitCount)
+                cue.heroDamageBeats[visibleBeat] = (cue.heroDamageBeats[visibleBeat] or 0) + amount
+                cue.duration = (enemyStyle == "bite" and 0.68 or 0.62) + math.min(3, cue.hitCount - 1) * 0.13
+                cue.suppressNumber = cue.amount == 0
+            end
+            if ev.orbGroup then
+                cue.discharges = cue.discharges or {}
+                cue.discharges[#cue.discharges + 1] = { group = ev.orbGroup, slot = ev.orbIndex,
+                    target = ev.target, amount = ev.amount, seq = ev.seq }
+            end
+            if sound == "block_break" then cue.breakGuard, cue.sound = true, sound end
         end
     end
     return emitted
@@ -470,7 +564,7 @@ function handlers.playCard(session, payload)
     if session.screen ~= "battle" or not session.battle then
         return false, "not_in_battle"
     end
-    if session.pauseOpen or session.exitOpen or isBusySettling(session) then
+    if Session.hasModalOverlay(session) or isBusySettling(session) then
         return false, "input_blocked"
     end
     if payload.targetIndex ~= nil and not isPositiveInt(payload.targetIndex) then
@@ -495,13 +589,14 @@ function handlers.playCard(session, payload)
     end
 
     local evStart = #(battle.events or {})
+    local block = blockBeforeAction(battle)
     local ok, err = battle:playCard(payload.handIndex, targetIdx)
     if not ok then
         return false, err or "play_card_failed"
     end
     syncRunFromBattle(session, battle)
 
-    local emitted = emitVfxFromEvents(session, battle, evStart)
+    local emitted = emitVfxFromEvents(session, battle, evStart, block)
     if emitted == 0 then
         session:pushVfxCue("shard", "hero", 0, 0.25)
     end
@@ -521,7 +616,7 @@ function handlers.usePotion(session, payload)
     if session.screen ~= "battle" or not session.battle or not session.run then
         return false, "not_in_battle"
     end
-    if session.pauseOpen or session.exitOpen or isBusySettling(session) then
+    if Session.hasModalOverlay(session) or isBusySettling(session) then
         return false, "input_blocked"
     end
 
@@ -543,13 +638,14 @@ function handlers.usePotion(session, payload)
     end
 
     local evStart = #(battle.events or {})
+    local block = blockBeforeAction(battle)
     local ok, err = battle:usePotion(payload.slotIndex, targetIdx)
     if not ok then
         return false, err or "use_potion_failed"
     end
     syncRunFromBattle(session, battle)
 
-    local emitted = emitVfxFromEvents(session, battle, evStart)
+    local emitted = emitVfxFromEvents(session, battle, evStart, block)
     if emitted == 0 then
         session:pushVfxCue("shard", "hero", 0, 0.25)
     end
@@ -569,7 +665,7 @@ function handlers.discardPotion(session, payload)
     if not session.run then
         return false, "no_active_run"
     end
-    if session.pauseOpen or session.exitOpen or isBusySettling(session) then
+    if Session.hasModalOverlay(session) or isBusySettling(session) then
         return false, "input_blocked"
     end
 
@@ -596,7 +692,7 @@ function handlers.endTurn(session, payload)
     if session.screen ~= "battle" or not session.battle then
         return false, "not_in_battle"
     end
-    if session.pauseOpen or session.exitOpen or isBusySettling(session) then
+    if Session.hasModalOverlay(session) or isBusySettling(session) then
         return false, "input_blocked"
     end
 
@@ -606,16 +702,14 @@ function handlers.endTurn(session, payload)
     end
 
     local evStart = #(battle.events or {})
+    local block = blockBeforeAction(battle)
     local ok, err = battle:endTurn()
     if not ok then
         return false, err or "end_turn_failed"
     end
     syncRunFromBattle(session, battle)
 
-    local emitted = emitVfxFromEvents(session, battle, evStart)
-    if emitted == 0 then
-        session:pushVfxCue("shard", "hero", 0, 0.25)
-    end
+    emitVfxFromEvents(session, battle, evStart, block)
 
     local dirty = bitOr(DIRTY.HUD, bitOr(DIRTY.HAND, DIRTY.ENEMIES))
     if battle.orbs and (battle.orbs.slots or 0) > 0 then
@@ -632,15 +726,17 @@ function handlers.resolveChoice(session, payload)
     if session.screen ~= "node" and session.screen ~= "map" and session.screen ~= "battle" then
         return false, "no_choice_screen"
     end
-    if session.pauseOpen or session.exitOpen or isBusySettling(session) then
+    if Session.hasModalOverlay(session) or isBusySettling(session) then
         return false, "input_blocked"
     end
 
     if session.screen == "battle" and session.battle and type(session.battle.resolveChoice) == "function" then
+        local startIndex, block = #session.battle.events, blockBeforeAction(session.battle)
         local ok, err = session.battle:resolveChoice(payload.selection or payload.choiceIndex)
         if not ok then
             return false, err or "resolve_choice_failed"
         end
+        emitVfxFromEvents(session, session.battle, startIndex, block)
         session:markDirty(bitOr(DIRTY.HUD, bitOr(DIRTY.HAND, DIRTY.ENEMIES)))
         return true, nil
     end

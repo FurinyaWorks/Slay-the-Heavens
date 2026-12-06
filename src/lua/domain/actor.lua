@@ -360,7 +360,7 @@ function Actor.applyStatus(ctx, target, id, amount, source, sourceIsMonster)
     if ctx and source == ctx.player and target ~= ctx.player and Actor.isArtifactEligible(id, amount) then
         local sadistic = Actor.getStatus(ctx.player, "sadistic")
         if sadistic > 0 then
-            Actor.dealDamage(ctx, ctx.player, target, sadistic, true)
+            Actor.dealDamage(ctx, ctx.player, target, sadistic, true, { feedbackSource = "sadistic_nature" })
         end
     end
 
@@ -551,7 +551,7 @@ function Actor.gainBlock(ctx, actor, base, fixed)
     if ctx and actor == ctx.player and gained > 0 then
         local jug = Actor.getStatus(actor, "juggernaut")
         if jug > 0 and ctx.enqueueBottom then
-            ctx:enqueueBottom({ op = "damageRandom", value = jug, fixed = true, source = actor })
+            ctx:enqueueBottom({ op = "damageRandom", value = jug, fixed = true, source = actor, feedbackSource = "juggernaut" })
         end
     end
     return actual
@@ -709,7 +709,13 @@ function Actor.dealDamage(ctx, source, target, base, fixed, opts)
         amount = lost,
         blocked = absorbed,
         fixed = fixed == true,
-        reason = opts.reason,
+        reason = opts.reason or opts.feedbackSource,
+        cardUid = opts.card and opts.card.uid,
+        cardId = opts.card and (opts.card.cardId or opts.card.id),
+        orbMode = opts.orbMode,
+        orbGroup = opts.orbGroup,
+        orbIndex = opts.orbIndex,
+        hitAll = opts.hitAll,
     })
 
     if lost > 0 and ctx and target == ctx.player then

@@ -5,6 +5,8 @@
 local Session = require("app.session")
 
 local DataArt = require("content.data_art")
+local Run = require("domain.run")
+local Relics = require("content.data_relics")
 
 local VmMenu = {}
 
@@ -73,6 +75,8 @@ function VmMenu.build(session)
     assert(type(session) == "table", "VmMenu.build requires session")
     local characters = buildCharacterEntries(session)
     local activeChar = selectedEntry(characters, session.selectedCharacter)
+    local profile = Run.CHARACTERS[activeChar.domainId]
+    local relic = Relics.byId[profile.startingRelics[1]]
     local hasActiveRun = session.run ~= nil
     local settleState = session.settlementState
     local bgCount = titleBgCount()
@@ -108,6 +112,9 @@ function VmMenu.build(session)
             selectedName = activeChar.name,
             selectedTitle = activeChar.title,
             selectedMaxHp = activeChar.maxHp,
+            startingGold = profile.startingGold,
+            relicName = relic.name,
+            relicDescription = relic.description,
             selectedPortrait = activeChar.selectionPortrait,
             selectedPrimitives = activeChar.selectionPrimitives,
             lumineSlotArtKey = "lumine_slot",

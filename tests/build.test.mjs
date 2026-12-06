@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -37,8 +37,8 @@ test('default bundle build (ineffa-character=false): content, UI capacity, D===S
   assert.ok(receipt.ui.S <= 12, `Static shell S=${receipt.ui.S} exceeds 12`);
   assert.strictEqual(receipt.ui.D, receipt.ui.S + receipt.ui.T);
   assert.strictEqual(manifest.ui.D, manifest.ui.S + manifest.ui.T);
-  assert.strictEqual(receipt.ui.D, 640);
-  assert.strictEqual(receipt.ui.estimatedCombatHudControls, 521);
+  assert.strictEqual(receipt.ui.D, 1052);
+  assert.strictEqual(receipt.ui.estimatedCombatHudControls, 700);
   assert.strictEqual(Object.keys(receipt.ui.templatePrefabIds).length, receipt.ui.templateCount);
   assert.ok(receipt.ui.maxDirectChildren <= 60, `maxDirectChildren=${receipt.ui.maxDirectChildren} exceeds 60`);
   assert.equal(receipt.ui.assertNativeUiCapacity, 'PASS');
@@ -49,7 +49,7 @@ test('default bundle build (ineffa-character=false): content, UI capacity, D===S
 
   assert.equal(receipt.exclusionAudit.passed, true);
   assert.strictEqual(receipt.exclusionAudit.fullBundleAudit.filesAudited, receipt.bundleSummary.artifactCount);
-  assert.equal(receipt.lua.moduleCount, 38);
+  assert.equal(receipt.lua.moduleCount, 46);
   assert.ok(!existsSync(join(ROOT, 'build/reborn/bundle/lua/platform/mock_host.lua')), 'mock_host.lua must be excluded from bundle');
   assert.ok(!existsSync(join(ROOT, 'build/reborn/bundle/lua/domain/orbs.lua')), 'domain/orbs.lua must be excluded when ineffa-character=false');
 
@@ -58,7 +58,16 @@ test('default bundle build (ineffa-character=false): content, UI capacity, D===S
   const templates = JSON.parse(readFileSync(join(ROOT, 'build/reborn/bundle/game-ui-templates.json'), 'utf8'));
   assert.strictEqual(gameUi.script, 'platform/entry');
   assertNativeUiCapacity(gameUi);
-  for (const tpl of templates) assertNativeUiCapacity(tpl);
+  function checkTextLine(node) {
+    if (node.kind === 'text') {
+      assert.ok(node.size[1] >= 1.45 * node.text.minFontSize + 4, `${node.name}: all text clipped`);
+    }
+    for (const child of node.children ?? []) checkTextLine(child);
+  }
+  for (const tpl of templates) {
+    assertNativeUiCapacity(tpl);
+    checkTextLine(tpl);
+  }
 
   // Verify packed default bundle executes cleanly in Fengari WITHOUT domain/orbs.lua
   const L = lauxlib.luaL_newstate();
@@ -88,21 +97,36 @@ test('dual bundle build (ineffa-character=true): enables Ineffa cards/relics/pot
   assert.equal(receipt.content.relics, 159);
   assert.equal(receipt.content.potions, 36);
   assert.equal(receipt.content.achievements, 19);
-  assert.equal(receipt.art.ineffaBattle133, 499);
+  assert.equal(receipt.art.ineffaBattle133, 96);
   assert.equal(receipt.art.ineffaSelection, 1121);
   assert.equal(receipt.art.ineffaSlot, 84);
 
   assert.strictEqual(receipt.ui.D, receipt.ui.S + receipt.ui.T);
   assert.strictEqual(manifest.ui.D, manifest.ui.S + manifest.ui.T);
-  assert.strictEqual(receipt.ui.D, 647);
-  assert.strictEqual(receipt.ui.estimatedCombatHudControls, 522);
+  assert.strictEqual(receipt.ui.D, 1059);
+  assert.strictEqual(receipt.ui.estimatedCombatHudControls, 701);
 
   assert.equal(receipt.dagCheck.ok, true);
   assert.equal(receipt.dagCheck.cycles, 0);
   assert.equal(receipt.exclusionAudit.passed, true);
-  assert.equal(receipt.lua.moduleCount, 39);
+  assert.equal(receipt.lua.moduleCount, 47);
   assert.ok(existsSync(join(ROOT, 'build/reborn/ineffa/bundle/lua/domain/orbs.lua')), 'domain/orbs.lua must be included when ineffa-character=true');
 });
+
+for (const [description, fixture] of [
+  ['every shipped enemy move emits only its resolved attack receipts', 'enemy-attack-cues.lua'],
+  ['player attacks and orb discharges retain the resolved card, slot and target', 'player_attack_receipts.lua'],
+]) {
+  test(description, () => {
+    const path = join(ROOT, 'build/reborn/ineffa/lua/?.lua') + ';' + join(ROOT, 'src/lua/?.lua');
+    const suite = readFileSync(join(ROOT, 'tests/host', fixture), 'utf8');
+    const L = lauxlib.luaL_newstate();
+    lualib.luaL_openlibs(L);
+    const status = lauxlib.luaL_dostring(L, to_luastring(`package.path = ${JSON.stringify(path)};
+${suite}`));
+    assert.equal(status, lua.LUA_OK, status === lua.LUA_OK ? '' : to_jsstring(lua.lua_tostring(L, -1)));
+  });
+}
 
 test('exclusion audit rejects deferred leakage (negative test)', () => {
   assert.throws(
@@ -170,7 +194,7 @@ test('packRebornLua minifies and preserves Lua 5.3 token identity while excludin
       outDir: tmpOut,
       ineffaCharacter: false,
     });
-    assert.equal(report.moduleCount, 38);
+    assert.equal(report.moduleCount, 46);
     assert.ok(report.packedBytes < report.rawBytes);
     assert.ok(!existsSync(join(tmpOut, 'platform/mock_host.lua')));
     assert.ok(!existsSync(join(tmpOut, 'domain/orbs.lua')));
@@ -182,4 +206,41 @@ test('packRebornLua minifies and preserves Lua 5.3 token identity while excludin
 test('agent guidance audit stays clean with untouched AGENTS.md', () => {
   const result = auditGuidance(ROOT);
   assert.deepEqual(result.errors, []);
+});
+
+test('compiled hit families retain dedicated catalogued contact sounds', t => {
+  const outDir = mkdtempSync(join(tmpdir(), 'reborn-contact-sounds-'));
+  t.after(() => rmSync(outDir, { recursive: true, force: true }));
+  compileReborn({ outDir });
+  const rules = readFileSync(join(outDir, 'lua/content/data_rules.lua'), 'utf8');
+  const expected = {
+    hit_slash: 40176, hit_crescent: 40310, hit_bite: 20130,
+    hit_geo: 40117, hit_blunt: 40186, hit_pierce: 40270, hit_projectile: 40203,
+    hit_area: 40243, hit_lightning: 40136, hit_frost: 40164, hit_dark: 40056,
+    block_hit: 50420, block_break: 40201,
+  };
+  for (const [key, id] of Object.entries(expected)) assert.ok(rules.includes(key + '=' + id), key);
+});
+
+test('native impact candidate rebuild strips the entire probe from the default bundle', t => {
+  const outDir = mkdtempSync(join(tmpdir(), 'reborn-native-impact-'));
+  t.after(() => rmSync(outDir, { recursive: true, force: true }));
+  const registry = JSON.parse(readFileSync(join(ROOT, 'data/presentation/official_asset_registry.json')));
+  const { id } = registry.uiAnimation.assets.impact;
+  const dir = join(outDir, 'bundle');
+  const on = buildRebornBundle({ outDir, nativeImpact: true });
+  const templates = JSON.parse(readFileSync(join(dir, 'game-ui-templates.json')));
+  const [clip] = templates.find(template => template.name === 'VfxImpact').children;
+  assert.equal(on.profile.nativeImpact, true);
+  assert.equal(clip.kind, 'animation');
+  assert.equal(clip.animationId, id);
+  assert.equal(clip.layer, 'AboveAllControls');
+  assert.equal(clip.playSoundEffect, false);
+  const off = buildRebornBundle({ outDir });
+  assert.equal(off.profile.nativeImpact, false);
+  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const content = readFileSync(join(entry.parentPath, entry.name), 'utf8');
+    assert.ok(!content.includes(String(id)) && !content.includes(clip.name), entry.name);
+  }
 });

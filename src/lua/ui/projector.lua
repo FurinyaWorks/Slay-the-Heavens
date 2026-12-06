@@ -37,7 +37,9 @@ local function colorEqual(a, b)
 end
 
 local function makeColorValue(nativeApi, r, g, b, a)
-    if isControl(r) then
+    if type(r) == "table" and r.r ~= nil then
+        r, g, b, a = r.r, r.g, r.b, r.a
+    elseif g == nil then
         return r
     end
     local alpha = a ~= nil and a or 1
@@ -45,6 +47,13 @@ local function makeColorValue(nativeApi, r, g, b, a)
         return nativeApi.color(r, g, b, alpha)
     end
     return { r = r, g = g, b = b, a = alpha }
+end
+
+local function shadowColor(value)
+    if type(value) == "table" then
+        return {r = value.r, g = value.g, b = value.b, a = value.a}
+    end
+    return value
 end
 
 local function isAlive(ctrl)
@@ -126,8 +135,8 @@ function Projector:_getShadow(ctrl)
         -- without mock-only fields never throw or no-op.
         local kind = safeRead(ctrl, "kind")
         local rot = safeRead(ctrl, "rotation")
-        local rotZ = 0
-        if isControl(rot) then
+        local rotZ = safeRead(ctrl, "localRotationZ")
+        if rotZ == nil and isControl(rot) then
             rotZ = safeRead(rot, 3) or safeRead(rot, "z") or 0
         end
         s = {
@@ -143,7 +152,9 @@ function Projector:_getShadow(ctrl)
             h = safeRead(ctrl, "sizeDeltaY"),
             scaleX = safeRead(ctrl, "localScaleX"),
             scaleY = safeRead(ctrl, "localScaleY"),
-            rotZ = rotZ,
+            rotX = isControl(rot) and (safeRead(rot, 1) or safeRead(rot, "x") or 0) or 0,
+            rotY = isControl(rot) and (safeRead(rot, 2) or safeRead(rot, "y") or 0) or 0,
+            rotZ = rotZ or 0,
             interactable = kind ~= "cursorArea" and safeRead(ctrl, "interactable") or nil,
             raycastTarget = safeRead(ctrl, "raycastTarget"),
         }
@@ -226,12 +237,7 @@ function Projector:setImageColor(ctrl, r, g, b, a)
         return false
     end
     ctrl.imageColor = nextColor
-    s.imageColor = {
-        r = safeRead(nextColor, "r"),
-        g = safeRead(nextColor, "g"),
-        b = safeRead(nextColor, "b"),
-        a = safeRead(nextColor, "a"),
-    }
+    s.imageColor = shadowColor(nextColor)
     self._stats.appliedWrites = self._stats.appliedWrites + 1
     return true
 end
@@ -247,12 +253,7 @@ function Projector:setFontColor(ctrl, r, g, b, a)
         return false
     end
     ctrl.fontColor = nextColor
-    s.fontColor = {
-        r = safeRead(nextColor, "r"),
-        g = safeRead(nextColor, "g"),
-        b = safeRead(nextColor, "b"),
-        a = safeRead(nextColor, "a"),
-    }
+    s.fontColor = shadowColor(nextColor)
     self._stats.appliedWrites = self._stats.appliedWrites + 1
     return true
 end
@@ -305,19 +306,23 @@ function Projector:setScale(ctrl, sx, sy, sz)
     return true
 end
 
-function Projector:setRotZ(ctrl, z)
+function Projector:setRotation(ctrl, x, y, z)
     if not isAlive(ctrl) then
         return false
     end
     local s = self:_getShadow(ctrl)
-    if s.rotZ == z then
+    if s.rotX == x and s.rotY == y and s.rotZ == z then
         self._stats.skippedWrites = self._stats.skippedWrites + 1
         return false
     end
-    self.nativeApi.setLocalRotation(ctrl, 0, 0, z)
-    s.rotZ = z
+    self.nativeApi.setLocalRotation(ctrl, x, y, z)
+    s.rotX, s.rotY, s.rotZ = x, y, z
     self._stats.appliedWrites = self._stats.appliedWrites + 1
     return true
+end
+
+function Projector:setRotZ(ctrl, z)
+    return self:setRotation(ctrl, 0, 0, z)
 end
 
 function Projector:setInteractable(ctrl, value)

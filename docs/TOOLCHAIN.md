@@ -98,3 +98,9 @@
 ## 赛事历史
 
 首届千星之约的原计划、报名条件与平台证据可从[原工具链记录](https://github.com/FurinyaWorks/Slay-the-Heavens/blob/2ec45b9e52c870badc4d4888f6243a30556eecb4/docs/TOOLCHAIN.md)追溯。
+
+### 战斗命中原生动效探针
+
+`node scripts/build-bundle.mjs --feature=native-impact=true --out=build/native-impact` 仅替换按需实例化的普通命中模板。编译使用分类资产登记表 `data/presentation/official_asset_registry.json`；音效通过外置 `ugc-asset-search` 查询，普通 UI 动效另查登记的 UIVfx 目录。关闭时生成物剔除该动效控件及 ID。当前候选使用创建时预绑定 ID 的单一入口，关闭配套声音，沿用战斗音效入口。社区模拟器中创建与改 ID 均可启动，显式 Play 可重启。上／下层无法插入手牌与背景之间；环境层暂用已有 Lua 模板。官方导入、激活时序、遮挡、听感和移动端均待同候选实测。
+
+Tween 目前仅在仓库外实验。单一属性交由 Tween 期间禁止 Projector 同写；恢复时先 `Kill(false)` 或确认完成，再 `Projector:forget` 读回实际位置、缩放、旋转。并行用 Insert，跨零旋转使用最短相对差。模拟器探针和实机结果分开记账。

@@ -507,11 +507,17 @@ function Combat:drawCards(count)
         if def.type == "status" or def.type == "curse" then
             local fb = Actor.getStatus(self.player, "fire_breathing")
             if fb > 0 then
-                self:enqueueBottom({ op = "damageAll", value = fb, fixed = true, source = self.player })
+                self:enqueueBottom({ op = "damageAll", value = fb, fixed = true, source = self.player, feedbackSource = "fire_breathing" })
             end
         end
     end
     return drawn
+end
+
+function Combat:putOnDrawPile(pileName, index)
+    local card = table.remove(self[pileName], index)
+    self.draw[#self.draw + 1] = card
+    self:emit("card_returned_to_draw", { uid = card.uid, cardId = card.cardId, from = pileName })
 end
 
 local function removeFromPile(pile, card)
@@ -1148,13 +1154,11 @@ function Combat:resolveChoice(selection)
             end
         elseif choice.kind == "hand_to_draw" then
             for _, idx in ipairs(indices) do
-                local c = table.remove(self.hand, idx)
-                self.draw[#self.draw + 1] = c
+                self:putOnDrawPile("hand", idx)
             end
         elseif choice.kind == "discard_to_draw" then
             for _, idx in ipairs(indices) do
-                local c = table.remove(self.discard, idx)
-                self.draw[#self.draw + 1] = c
+                self:putOnDrawPile("discard", idx)
             end
         elseif choice.kind == "discard_to_hand" then
             for _, idx in ipairs(indices) do

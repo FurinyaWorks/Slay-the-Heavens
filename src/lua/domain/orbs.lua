@@ -126,6 +126,9 @@ local function buildOrbAction(ctx, orb, isEvoke)
         amount = amt,
         isEvoke = isEvoke == true,
     }
+    for index, ball in ipairs(ctx.orbs.balls) do
+        if ball == orb then act.index = index; break end
+    end
     if orb.kind == "lightning" then
         act.hitAll = Actor.getStatus(ctx.player, "electrodynamics") > 0
     elseif orb.kind == "dark" then
@@ -142,6 +145,8 @@ local function resolveOrbAction(ctx, act)
     if act.kind ~= "frost" and not combatRunning(ctx) then
         return false
     end
+    local damageMeta = { reason = act.kind .. "_orb", orbMode = act.isEvoke and "evoke" or "passive",
+        orbGroup = (ctx._eventSeq or 0) + 1, orbIndex = act.index, hitAll = act.hitAll }
     if act.kind == "frost" then
         Actor.gainBlock(ctx, ctx.player, act.amount, true)
     elseif act.kind == "plasma" then
@@ -152,7 +157,7 @@ local function resolveOrbAction(ctx, act)
         if act.hitAll then
             for _, enemy in ipairs(enemies) do
                 if Actor.isActive(enemy) then
-                    Actor.dealDamage(ctx, ctx.player, enemy, Orbs.orbDamage(enemy, act.amount), true, { reason = "lightning_orb" })
+                    Actor.dealDamage(ctx, ctx.player, enemy, Orbs.orbDamage(enemy, act.amount), true, damageMeta)
                 end
             end
         elseif #enemies > 0 then
@@ -160,7 +165,7 @@ local function resolveOrbAction(ctx, act)
             local idx = rng and (Rng.randomInt(rng, #enemies - 1) + 1) or 1
             local target = enemies[idx]
             if Actor.isActive(target) then
-                Actor.dealDamage(ctx, ctx.player, target, Orbs.orbDamage(target, act.amount), true, { reason = "lightning_orb" })
+                Actor.dealDamage(ctx, ctx.player, target, Orbs.orbDamage(target, act.amount), true, damageMeta)
                 act.target = target
             end
         end
@@ -170,7 +175,7 @@ local function resolveOrbAction(ctx, act)
             target = lowestHpEnemy(ctx)
         end
         if Actor.isActive(target) then
-            Actor.dealDamage(ctx, ctx.player, target, Orbs.orbDamage(target, act.amount), true, { reason = "dark_orb" })
+            Actor.dealDamage(ctx, ctx.player, target, Orbs.orbDamage(target, act.amount), true, damageMeta)
             act.target = target
         end
     end
@@ -178,6 +183,7 @@ local function resolveOrbAction(ctx, act)
         orb = act.kind,
         amount = act.amount,
         evoke = act.isEvoke,
+        index = act.index,
         target = act.target and act.target.id or nil,
         orbs = Orbs.view(ctx),
     })

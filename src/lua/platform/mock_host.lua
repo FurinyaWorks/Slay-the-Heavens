@@ -506,7 +506,7 @@ function MockHost:_buildEnv()
     }
 
     local function makeColor(r, g, b, a)
-        return { r = r, g = g, b = b, a = a ~= nil and a or 1 }
+        return { r = r / 255, g = g / 255, b = b / 255, a = (a or 255) / 255 }
     end
     local Color = setmetatable({ FromRGBA = makeColor }, {
         __call = function(_, r, g, b, a)

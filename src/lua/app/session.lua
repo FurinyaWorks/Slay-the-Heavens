@@ -49,9 +49,9 @@ Session.CHARACTERS = {
         selectionPortrait = "lumine_selection",
         slotPortrait = "lumine_slot",
         battlePortrait = "lumine_battle",
-        selectionPrimitives = artCount(DataArt and DataArt.lumine and DataArt.lumine.selection, 1600),
+        selectionPrimitives = artCount(DataArt and DataArt.lumine and DataArt.lumine.selection, 464),
         slotPrimitives = artCount(DataArt and DataArt.lumine and DataArt.lumine.slot, 457),
-        battlePrimitives = artCount(DataArt and DataArt.lumine and DataArt.lumine.battle133, 464),
+        battlePrimitives = artCount(DataArt and DataArt.lumine and DataArt.lumine.battle133, 96),
     },
 -- @FEATURE_START:ineffaCharacter
     ineffa = {
@@ -67,7 +67,7 @@ Session.CHARACTERS = {
         battlePortrait = "ineffa_battle",
         selectionPrimitives = artCount(DataArt and DataArt.ineffa and DataArt.ineffa.selection, 1121),
         slotPrimitives = artCount(DataArt and DataArt.ineffa and DataArt.ineffa.slot, 84),
-        battlePrimitives = artCount(DataArt and DataArt.ineffa and DataArt.ineffa.battle133, 499),
+        battlePrimitives = artCount(DataArt and DataArt.ineffa and DataArt.ineffa.battle133, 96),
     },
 -- @FEATURE_END:ineffaCharacter
 }
@@ -412,6 +412,10 @@ function Session:setSelectedCharacter(characterId)
     self.selectedCharacter = characterId
     self:markDirty(DIRTY.MENU)
     return true, nil
+end
+
+function Session:hasModalOverlay()
+    return self.pauseOpen or self.exitOpen or self.relicsOpen or self.settingsOpen
 end
 
 function Session:setPauseOpen(open)
