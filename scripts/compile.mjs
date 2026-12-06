@@ -702,7 +702,7 @@ function compileRules({ ineffaCharacter, saveEnabled, cleanedTheme, acts234, ext
   }
   for (const kind of ['status', 'curse']) {
     const material = official.battleCardBodyMaterials[kind];
-    frameClasses[kind] = { outer: material.outerBevel, body: material.innerWell, shade: material.recessShadow, bevel: material.paperBevel,
+    frameClasses[kind] = { outer: material.outerBevel, body: material.innerWell, shade: material.paperBevel, bevel: material.leftCatchlight,
       artWells: { skill: material.artWell }, cost: reference.classProfiles[kind].cost };
   }
   const compactTheme = {

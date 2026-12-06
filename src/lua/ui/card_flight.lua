@@ -108,6 +108,7 @@ function Flight:start(entry, event, handLayer, capacity, tier)
     local group = "card_flight_" .. lane
     local face = self.rm:transferCard(entry, group)
     if not face then self:pulse(dest); return false end
+    self.p:setVisible(self.p:child(face, "readyRim"), false)
 
     local f = { face = face, group = group, host = handLayer, uid = entry.cardUid, homeScale = entry.scale or 1.09, x = entry.x, y = entry.y, rot = entry.rot,
         showX = event.played and 0 or entry.x,

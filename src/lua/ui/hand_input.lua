@@ -34,11 +34,30 @@ function Hand:clearMarks()
     self.marks = {}
 end
 
+-- Only the inspected playable card owns the eight soft focus facets.
+function Hand:syncFocusRim()
+    local entry = self.focused
+    local card = entry and self:card(entry)
+    local parent = card and card.playable and self.p:child(self.rm:get(entry.id), "readyRim")
+    local id = "hand_focus_rim"
+    local previous = self.rm:get(id)
+    if previous and self.rimParent == parent then return end
+    self.p:setVisible(previous, false)
+    if not self.rm:retire(id) then self.rimRetry = true; return end
+    self.rimRetry, self.rimParent = nil, nil
+    if parent and self.rm:activeQualityTier() ~= "C" then
+        local rim = self.rm:mount({ id = id, group = "hand_focus", scope = "battle",
+            pageId = "PageBattle", templateId = "CardFocusRim", parent = parent })
+        self.rimParent = rim and parent or nil
+    end
+end
+
 function Hand:focus(entry)
     if entry then self.rm.cardFlight:stopDraws() end
     if self.focused == entry then return end
     self:clearMarks()
     self.focused, self.layoutTime = entry, 0.14
+    self:syncFocusRim()
     if not entry then
         for _, slot in ipairs(self.view._handSlots) do
             local face = self.rm:get(slot.id)
@@ -70,6 +89,7 @@ function Hand:reset(released)
 end
 
 function Hand:update(dt)
+    if self.rimRetry then self:syncFocusRim() end
     local g = self.press
     if g and not g.held and not self.pressDragging then
         g.age = g.age + dt
@@ -234,6 +254,7 @@ function Hand:bind(ctrl, entry)
 end
 
 function Hand:unbind(entry)
+    if self.focused == entry then self:focus(nil) end
     for event, fn in pairs(entry.handlers or {}) do
         self.p.nativeApi.removeCursorListener(entry.hit, event, fn)
     end

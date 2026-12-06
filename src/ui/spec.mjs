@@ -836,6 +836,18 @@ function buildOverlayRelics(theme) {
 // ---------------------------------------------------------------------------
 // Positions, native image IDs and paint order come from the approved CP1 material
 // geometry. A typed face only instantiates the well and rails it actually uses.
+// The focus state reuses CP1's tinted soft-edge and corner textures.
+function cp1FocusRim(theme) {
+  const colour = theme.officialAssets.battleCardChrome.ready;
+  const edge = (name, x, y, w, h) => img(name, x, y, w, h, 106056, colour, { raycastTarget: false });
+  return box('CardFocusRim', 0, 0, 150, 210, [
+    edge('left', -75, 0, 6, 198), edge('right', 75, 0, 6, 198),
+    edge('top', 0, 105, 138, 6), edge('bottom', 0, -105, 138, 6),
+    ...[-1, 1].flatMap(x => [-1, 1].map(y =>
+      img('corner' + x + '_' + y, x * 66, y * 96, 24, 24, 106057, colour, { raycastTarget: false }))),
+  ]);
+}
+
 function cp1Card(theme, tier, type = 'attack', foot = false) {
   const geometry = cp1Geometry[tier];
   const ref = theme.officialAssets.stsCardReference;
@@ -856,6 +868,7 @@ function cp1Card(theme, tier, type = 'attack', foot = false) {
   const text = (name, x, y, w, h, value, size, color, outline = true) =>
     txt(name, x, y, w, h, value, size, color, { outline, outlineColour: ref.text.outline });
   return box('BattleCardTier' + tier + suffix, 0, 0, 150, 210, [
+    rect('readyRim', 0, 0, 150.5, 210.5, theme.officialAssets.battleCardChrome.ready, { visible: false, raycastTarget: false, opacity: 0.72 }),
     ...shapes(geometry.body), ...shapes(geometry[type + 'Well']),
     box('artHost', 0, 37.5, 120, 82, []),
     img('artFallback', 0, 37.5, 48, 48, theme.icon.cardArt?.[type] ?? 102001, ref.portraitInk),
@@ -1164,6 +1177,7 @@ export function buildUiSpec({ theme, ineffaCharacter = false, saveEnabled = fals
     buildRelicChip(theme),
     ...buildVfxTemplates(impactAnimationId),
     ...buildArtPrimitiveTemplates(),
+    cp1FocusRim(theme),
     ...['A', 'B', 'C'].flatMap(tier => [cp1Card(theme, tier, 'skill'), cp1Card(theme, tier, 'power'), cp1Card(theme, tier, 'attack', true)]),
     box('BattleStatusChip', 0, 0, 28, 28, [
       img('icon', 0, 0, 25, 25, theme.icon.status.strength, '#FFFFFF'),
