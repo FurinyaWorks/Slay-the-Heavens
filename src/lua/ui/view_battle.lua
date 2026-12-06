@@ -26,14 +26,14 @@ local COLOR_COST_LOW = { r = 0.95, g = 0.35, b = 0.35, a = 1 }
 
 local function handSlotPosition(count, index)
     if count <= 1 then
-        return 0, 0, 0
+        return 0, -39, 0, 1.09
     end
-    local spacing = math.min(132, math.max(88, 920 / count))
+    local spacing = math.min(116, math.max(88, 920 / count))
     local offset = index - (count + 1) / 2
     local x = offset * spacing
     local rotZ = -offset * 2.5
-    local y = -math.abs(offset) * 6
-    return x, y, rotZ
+    local y = -39 - math.abs(offset) * 8
+    return x, y, rotZ, 1.09
 end
 
 local function enemySlotPosition(enemies, index)
@@ -312,9 +312,9 @@ end
 
 function ViewBattle:_projectCardVisual(cardCtrl, card, totalCards, index)
     local p = self.projector
-    local x, y, rotZ = handSlotPosition(totalCards, index)
+    local x, y, rotZ, scale = handSlotPosition(totalCards, index)
     p:setVisible(cardCtrl, true)
-    p:setScale(cardCtrl, 1, 1, 1)
+    p:setScale(cardCtrl, scale, scale, 1)
     p:setPos(cardCtrl, x, y)
     p:setRotZ(cardCtrl, rotZ)
     p:setText(p:child(cardCtrl, "titleText"), card.name)
@@ -401,8 +401,7 @@ function ViewBattle:_adoptQualityCards(specs, hand)
             self:_bindHandEntryClick(ctrl, entry)
             if hand[i] and hand[i].uid == entry.cardUid then
                 entry.card = hand[i]
-                entry.x, entry.y, entry.rot = handSlotPosition(#hand, i)
-                entry.scale = 1
+                entry.x, entry.y, entry.rot, entry.scale = handSlotPosition(#hand, i)
                 self:_projectCardVisual(ctrl, hand[i], #hand, i)
                 self:projectFoot(entry)
             end
@@ -601,8 +600,7 @@ function ViewBattle:_projectHand(page, vm)
             end
         end
 
-        entry.x, entry.y, entry.rot = handSlotPosition(#hand, i)
-        entry.scale = 1
+        entry.x, entry.y, entry.rot, entry.scale = handSlotPosition(#hand, i)
         self:_projectCardVisual(cardCtrl, card, #hand, i)
         self:projectFoot(entry)
         if vm.drawn and vm.drawn[card.uid] then self.flight:draw(entry, tier) end

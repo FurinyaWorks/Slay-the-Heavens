@@ -81,10 +81,9 @@ function Hand:update(dt)
     local slots = self.view._handSlots
     local hot = self.focused and self.focused.handIndex
     for i, entry in ipairs(slots) do
-        local x, y, rot = self.handPosition(#slots, i)
-        local scale = 1
+        local x, y, rot, scale = self.handPosition(#slots, i)
         if hot == i then
-            y, rot, scale = y + 83, 0, 1.23
+            y, rot, scale = 43, 0, 1.35
         elseif hot then
             local delta = i - hot
             x = x + (delta > 0 and 1 or -1) * 36 / math.abs(delta)
@@ -106,7 +105,7 @@ end
 
 function Hand:aim(entry, card, x, y)
     local p = self.p
-    local sx, sy = entry.x, entry.y - 290 + 80
+    local sx, sy = entry.x, entry.y + self.view.handLayer.anchoredPositionY + 135
     local tx, ty, target = x, y, nil
     for i, enemy in ipairs(self.vm.enemies) do
         local slot = self.rm:get("MonsterSlot_" .. tostring(enemy.uid))
@@ -179,11 +178,13 @@ function Hand:bind(ctrl, entry)
             self:focus(entry)
         end
         local targeted = card.targetMode == "single"
-        entry.x = targeted and g.homeX + (x - g.homeX) * 0.18 or x
-        entry.y = targeted and 100 or y + 290
+        local lift = math.max(0, math.min(1, (y - g.startY) / 100))
+        entry.x = targeted and g.homeX * (1 - lift) or x
+        entry.y = targeted and 56 or y - self.view.handLayer.anchoredPositionY
+        entry.rot, entry.scale = 0, 1.35
         p:setPos(ctrl, entry.x, entry.y)
         p:setRotZ(ctrl, 0)
-        p:setScale(ctrl, 1.05, 1.05, 1)
+        p:setScale(ctrl, entry.scale, entry.scale, 1)
         g.target = targeted and self:aim(entry, card, x, y) or nil
         g.canDrop = y > -138 and y < 224 and math.abs(x) < 620 and (not targeted or g.target ~= nil)
     end

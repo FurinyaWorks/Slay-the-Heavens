@@ -82,7 +82,7 @@ function Flight:stopDraws()
         if self.projectFoot then self.projectFoot(entry) end
         self.p:setPos(draw.ctrl, entry.x, entry.y)
         self.p:setRotZ(draw.ctrl, entry.rot)
-        self.p:setScale(draw.ctrl, 1, 1, 1)
+        self.p:setScale(draw.ctrl, entry.scale, entry.scale, 1)
         self.draws[entry] = nil
     end
 end
@@ -109,7 +109,7 @@ function Flight:start(entry, event, handLayer, capacity, tier)
     local face = self.rm:transferCard(entry, group)
     if not face then self:pulse(dest); return false end
 
-    local f = { face = face, group = group, host = handLayer, uid = entry.cardUid, x = entry.x, y = entry.y, rot = entry.rot,
+    local f = { face = face, group = group, host = handLayer, uid = entry.cardUid, homeScale = entry.scale or 1.09, x = entry.x, y = entry.y, rot = entry.rot,
         showX = event.played and 0 or entry.x,
         showY = event.played and 350 or entry.y + 54, dest = dest, kind = event.kind,
         elapsed = 0, duration = event.played and 1.02 or 0.48,
@@ -186,7 +186,7 @@ local function deal(self, dt)
         local k = 1 - (1 - t)^2
         local y = entry.y - 168 * (1 - k) + 40 * t * (1 - t)
         local rot = -8 + (entry.rot + 8) * k
-        local scale = 0.82 + 0.18 * k
+        local scale = 0.82 + ((entry.scale or 1.09) - 0.82) * k
         if self.projectFoot then self.projectFoot(entry, y, rot, scale) end
         self.p:setPos(draw.ctrl, entry.x * (0.24 + 0.76 * k), y)
         self.p:setRotZ(draw.ctrl, rot)
@@ -219,7 +219,8 @@ function Flight:step(dt)
             local trip = math.max(0, (t - f.release) / (1 - f.release))
             local turn = math.min(1, trip / 0.095)
             local shrink = math.min(1, trip / 0.35)
-            local scale = 0.075 + 0.925 * (1 - shrink)^1.45
+            local scale = 0.075 + 1.015 * (1 - shrink)^1.45
+            if t < f.rise then scale = f.homeScale + (1.09 - f.homeScale) * t / f.rise end
             local flip = #f.back > 0 and math.abs(math.cos(turn * math.pi)) or 1
             local direction = f.dest.pile == "drawPile" and -1 or 1
             local rot = f.rot * math.max(0, 1 - t / f.rise) - direction * (41 * turn + 31 * shrink)
