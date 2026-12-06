@@ -105,6 +105,8 @@ local function resolveArtAsset(artKey)
             rows = actRows,
             isScene = true,
         }
+    elseif artKey:sub(1, 14) == "card_fallback:" then
+        return DataArt.cardFallback and DataArt.cardFallback[artKey:sub(15)]
     elseif artKey:sub(1, 8) == "monster:" then
         local enemyId = artKey:sub(9)
         return DataArt.monsters and DataArt.monsters[enemyId]

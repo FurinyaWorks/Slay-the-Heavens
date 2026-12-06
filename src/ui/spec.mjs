@@ -871,7 +871,8 @@ function cp1Card(theme, tier, type = 'attack', foot = false) {
     rect('readyRim', 0, 0, 150.5, 210.5, theme.officialAssets.battleCardChrome.ready, { visible: false, raycastTarget: false, opacity: 0.72 }),
     ...shapes(geometry.body), ...shapes(geometry[type + 'Well']),
     box('artHost', 0, 37.5, 120, 82, []),
-    img('artFallback', 0, 37.5, 48, 48, theme.icon.cardArt?.[type] ?? 102001, ref.portraitInk),
+    // Read-only shop and pile cards share Tier C without a separately owned art tree.
+    ...(tier === 'C' ? [img('artFallback', 0, 37.5, 48, 48, theme.icon.cardArt?.[type] ?? 102001, ref.portraitInk)] : []),
     ...shapes(geometry[type + 'Frame']), ...shapes(geometry.front),
     text('titleText', 0, 86.5, 122, 30, '', 14, ref.rarity.common.ink),
     text('typeText', 1.25, -8.75, 42, 28, '', 14, ref.text.type, false),

@@ -957,7 +957,12 @@ function compileArt({ ineffaCharacter, rawTheme }) {
     titleLogoPrimitives: titleArt.logo.count,
   };
 
+  const fallbackInk = hexToRgb(rawTheme.officialAssets.stsCardReference.portraitInk);
+  const cardFallback = Object.fromEntries(['attack', 'skill', 'power'].map(kind => [
+    kind, { count: 1, rows: [[1, 0, 0, 48, 48, 0, ...fallbackInk, 255, 1, rawTheme.icon.cardArt[kind]]] },
+  ]));
   const art = {
+    cardFallback,
     rowFormat: 'shapeCode(1=rect,2=circle,3=tri,4=rightHalfTri),x,y,w,h,rotZ,r,g,b,a[,scaleY,image,rotX,rotY,scaleX]',
     maxDirectChildrenPerGroup: 60,
     lumine,

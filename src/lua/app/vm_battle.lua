@@ -251,7 +251,12 @@ function VmBattle.build(session, afterEvent)
         local cost = entry.cost
         local unplayable = (cost == nil) or (entry.unplayable == true)
         local playable = inputOpen and (entry.playable == true)
+        local cardType = entry.type or (def and def.type) or "attack"
         local iconKey, iconPrimitives = resolveCardArt(cid, charId)
+        if not iconKey and DataArt.cardFallback then
+            local kind = (cardType == "attack" or cardType == "power") and cardType or "skill"
+            iconKey, iconPrimitives = "card_fallback:" .. kind, 1
+        end
         local targetPreview = {}
         if entry.needsTarget and battle.hand and battle.hand[i] then
             for j, enemy in ipairs(battle.enemies or {}) do
@@ -272,8 +277,8 @@ function VmBattle.build(session, afterEvent)
             name = (entry.name or (def and def.name) or cid) .. (entry.upgraded and "+" or ""),
             cost = cost or 0,
             costText = unplayable and "-" or (cost == -1 and "X" or tostring(cost)),
-            type = entry.type or (def and def.type) or "attack",
-            typeLabel = cardTypeLabel(entry.type or (def and def.type) or "attack"),
+            type = cardType,
+            typeLabel = cardTypeLabel(cardType),
             rarity = entry.rarity or (def and def.rarity) or "basic",
             upgraded = entry.upgraded == true,
             playable = playable,
