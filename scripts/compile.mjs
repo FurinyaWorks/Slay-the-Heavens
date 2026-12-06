@@ -371,6 +371,9 @@ function compileCards({ ineffaCharacter, ext }) {
       merged.sourceId = merged.sourceId ?? 'Burn';
       merged.burnDamage = merged.burnDamage ?? 2;
       merged.upgrade = { ...(merged.upgrade ?? {}), burnDamage: 4 };
+      // Burn+ deals burnDamage (4); its shared {endTurnDamage} template must describe that, not the base 2.
+      merged.upgradeText = fillCardTemplate(loc?.upgradeTextTemplate ?? card.upgradeText,
+        { ...card, endTurnDamage: merged.upgrade.burnDamage });
     }
     byId[merged.id] = merged;
     byClass[cls].push(merged.id);

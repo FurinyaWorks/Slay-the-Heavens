@@ -389,6 +389,8 @@ test('compiled card text bakes localisation placeholders and upgraded cards show
       assert(checked > 150, "expected card texts to be checked, got " .. checked)
       assert(catalog.byId.strike.text:find("6") and Cards.resolveDef(catalog, { cardId = "strike", upgraded = true }).text:find("9"),
         "upgraded Strike must describe 9 damage")
+      local burnPlus = Cards.resolveDef(catalog, { cardId = "burn", upgraded = true })
+      assert(burnPlus.burnDamage == 4 and burnPlus.text:find("4") and not burnPlus.text:find("2"), "Burn+ text must describe its 4 damage")
     `;
     const status = lauxlib.luaL_dostring(L, to_luastring(code));
     assert.equal(status, lua.LUA_OK, status === lua.LUA_OK ? '' : to_jsstring(lua.lua_tostring(L, -1)));
