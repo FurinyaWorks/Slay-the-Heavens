@@ -425,50 +425,60 @@ function beyondCelestialRuins() {
 }
 
 function collectorCourtyard(theme) {
+  const assets = registry.image.assets;
+  const stamp = (name, box, image, colour, rotation = 0, opacity = 1) =>
+    ({ name, type: 'stamp', box, image, colour, rotation, opacity });
+  // A cold break in the upper-right parapet lights the projecting stone edges.
+  // The return walls, flagstones and cast shadows share the gate's vanishing point.
   const shapes = [
-    rect('Storm', left, 0, paintWidth, 720, '#36384C'),
-    light('DistantStorm', [652,-23,775,281], '#8F88A7', 0.50),
-    poly('BrokenCurtain', [[left,0],[832,0],[842,76],[915,85],[926,123],[1007,129],
-      [1018,151],[1109,145],[1122,166],[1202,160],[1216,175],[right,136],[right,458],[left,458]], '#4C5961'),
-    light('WallMist', [99,17,1024,358], '#A4ABB0', 0.29),
-    ...[[860,80,54],[907,120,95],[997,148,108],[1092,161,82],[1199,172,74]].map(([x,y,w],i) =>
-      rect('Fracture'+i,x,y,w,5,'#89908C',0.62)),
-    poly('ArchPillar', [[71,0],[181,0],[178,60],[162,108],[165,410],[93,415],[92,121]], '#3A4143'),
-    poly('ArchSweep', [[left,0],[457,0],[327,66],[191,120],[152,167],[141,83],[70,123],[left,53]], '#30373C'),
-    rect('PillarBand',81,250,98,17,'#4B514C'),
-    line('RearWallCourse', [[left,287],[248,287],[536,283],[812,286],[1098,280],[right,277]], '#4F5B60', 3, 0.62),
-    ...[-205,11,1156,1371].flatMap((x,k) => [
-      ...[0,1,2,3,4,5].map((j) => {
-        const px=x+j*17, skew=(j-2)*4;
-        return line('Palisade'+k+'Post'+j,[[px+skew,285+(j%3)*9],[px+4,440]], '#34363B', 6);
-      }),
-      ...[346,395].map(y => line('Palisade'+k+'Rail'+y,[[x-10,y+5],[x+108,y]], '#50443F', 5)),
+    rect('NightSky', left, 0, paintWidth, 720, '#404461'),
+    light('StormBreak', [666,-85,867,325], '#BDA4CC', 0.58),
+    ...[[851,-32,373,147],[1091,4,472,167]].map((box,i) =>
+      stamp('CloudBank'+i,box,assets.cluster.id,'#62627C',0,0.72)),
+    ...[[left,790,28],[790,899,70],[899,1019,104],[1019,1140,127],[1140,1240,149],[1240,right,120]].map(([x,end,y],i) =>
+      rect('BrokenParapet'+i,x,y,end-x,457-y,'#647375')),
+    fade('WallDamp', [left,144,paintWidth,303], '#293E43', 'bottom'),
+    ...[[810,70,87],[914,103,83],[1026,127,95],[1151,148,72]].map(([x,y,w],i) =>
+      rect('RubbleLip'+i,x,y,w,3,'#A1A6A0',0.62)),
+    // The standard hangs between two deep blind arches in the curtain wall.
+    ...[[175,226],[830,258]].flatMap(([x,w],i) => [
+      poly('VaultRecess'+i,[[x,409],[x,235],[x+w*.24,171],[x+w*.53,138],[x+w*.77,168],[x+w,226],[x+w,409]],'#34464B'),
+      line('VaultReveal'+i,[[x+16,405],[x+16,241],[x+w*.42,162]],'#28383C',17),
+      line('KeystoneRim'+i,[[x+4,230],[x+w*.25,169],[x+w*.53,138],[x+w*.79,168],[x+w,222]],'#83908A',5,0.70),
+      light('DampArch'+i,[x-5,263,w+90,176],'#60817A',0.22),
     ]),
-    ...[217,1116].flatMap((x,i) => [
-      rect('SconceFoot'+i,x-5,267,10,50,'#32393B'),
-      line('SconceBowl'+i,[[x-16,229],[x-8,262],[x+8,262],[x+15,229]],'#363A3A',6),
-      rect('SconceCap'+i,x-16,228,32,5,'#5C5A51'),
-    ]),
-    rect('StandardRod',515,111,269,8,'#404649'),
-    rect('BannerBody',552,116,194,201,'#603B48'),
-    poly('WestFork',[[552,303],[658,303],[559,403]],'#5A3441'),
-    poly('EastFork',[[639,303],[746,303],[742,387]],'#482D39'),
-    rect('BannerFold',552,116,10,199,'#50323E'),
-    rect('BannerHem',733,118,11,203,'#4A313D'),
-    ...[193,230].flatMap((y,i) => [
-      line('ChevronWest'+i,[[589,y+44],[650,y]],'#A59A72',12),
-      line('ChevronEast'+i,[[650,y],[715,y+44]],'#928666',12),
-    ]),
-    rect('BattlementBase',left,413,paintWidth,25,'#4B565B'),
-    rect('FoundationLip',left,414,paintWidth,4,'#74807B'),
-    rect('CourtPaving',left,438,paintWidth,300,'#505963'),
-    ...[487,543,615,685].map((y,i) => line('SlabCourse'+i,[[left,y+4],[641,y-3],[right,y+3]],'#34434B',3,0.79)),
-    ...[[46,484,116,545],[197,543,300,619],[451,487,481,541],[705,550,715,616],
-      [1051,485,993,543],[1121,616,1038,684],[1284,544,1170,614]].map(([x,y,x2,y2],i) =>
-      line('SlabSeam'+i,[[x,y],[x2,y2]],'#39444C',3)),
-    ...[[-105,468,294],[170,538,187],[443,481,98],[218,633,252],[785,586,120],[994,537,140],[1184,473,171]]
-      .map(([x,y,w],i) => light('PavingMoss'+i,[x,y,w,18+i%3*7],'#879458',0.34)),
-    fade('CourtShade',[left,565,paintWidth,182],'#272D39','bottom'),
+    ...[[478,180],[400,298],[777,326]].map(([x,y],i) =>
+      line('WallBed'+i,[[x,y],[x+54+(i%3)*16,y-1]],'#3B4D50',2,0.65)),
+    // One broken near arch frames the court. The shaded reveal establishes thickness.
+    poly('LeftAbutment', [[left,0],[191,0],[162,96],[139,123],[139,406],[68,440],[left,474]], '#26353B'),
+    poly('LitPierCheek', [[107,118],[153,75],[139,124],[139,405],[107,424]], '#4C5B57'),
+    poly('WestArchSoffit', [[left,0],[446,0],[265,58],[162,116],[111,154],[97,111],[left,157]], '#202B32'),
+    line('WestImpost',[[57,203],[109,206],[143,189]],'#788078',8,0.75),
+    poly('EastReturn', [[right,37],[right,476],[1171,422],[1171,223],[1196,202],[1196,166]], '#3C4C4E'),
+    line('EastReturnTop',[[1171,221],[1196,193],[right,81]],'#758381',9),
+    line('EastCourse',[[1172,323],[right,284]],'#314044',3),
+    rect('BannerCast',553,104,200,244,'#3A3A42',0.65),
+    rect('IronRod',512,102,273,7,'#30383C'),
+    poly('Damask', [[547,109],[747,109],[742,375],[717,357],[653,304],[554,391]], '#733D4B'),
+    poly('BannerFold', [[547,110],[576,110],[585,296],[553,390]], '#4F2D3A'),
+    poly('BannerHorsehair', [[677,110],[709,110],[728,365],[697,338]], '#613345'),
+    fade('ClothWeathering',[557,109,182,119],'#834955','top'),
+    ...[183,220].map((y,i) => line('GiltChevron'+i,[[590,y+46],[651,y],[715,y+45]],'#B6A37B',11,0.88)),
+    rect('RearDais',left,408,paintWidth,32,'#384749'),
+    rect('LitNosing',left,409,paintWidth,4,'#85918A'),
+    rect('Slate',left,438,paintWidth,298,'#536468'),
+    fade('WetGround',[left,433,paintWidth,204],'#343F4D','bottom'),
+    ...[[463,472],[507,524],[573,606],[661,707]].map(([a,b],i) =>
+      line('SlabCourse'+i,[[left,b],[644,a],[right,b-2]],'#303E45',2+i*.50,0.88)),
+    ...[[180,460,64,510],[365,510,282,581],[591,465,583,508],[876,513,931,581],[1093,465,1183,515],[666,574,672,662]].map(([x,y,u,v],i) =>
+      line('SlabEnd'+i,[[x,y],[u,v]],'#304047',3,0.8)),
+    poly('WestCastShadow',[[left,435],[112,428],[255,461],[439,483],[259,485],[left,466]],'#354347'),
+    poly('EastCastShadow',[[1172,426],[right,457],[right,489],[1036,448]],'#37484C'),
+    ...[[137,475,198],[437,458,87],[741,472,140],[970,528,188]].map(([x,y,w],i) =>
+      light('WetStone'+i,[x,y,w,10+i*3],'#A7AC89',0.34)),
+    stamp('WestFallenMasonry',[37,378,102,69],assets.stone.id,'#707871'),
+    stamp('EastFallenMasonry',[1177,389,93,54],assets.stone.id,'#69766C'),
+    fade('ForegroundShade',[left,548,paintWidth,199],'#25333C','bottom'),
   ];
   return paintRows(compactFaces(shapes.flatMap(shape => nativeShape(shape, theme, {earSelection:'balanced'}))));
 }
