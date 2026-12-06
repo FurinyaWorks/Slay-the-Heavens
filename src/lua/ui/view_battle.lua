@@ -867,7 +867,10 @@ function ViewBattle:_projectOrbs(page, vm)
             self._orbSlotIds[slotId] = true
         end
         p:setVisible(orbCtrl, true)
-        p:setPos(orbCtrl, (i - (vm.orbs.maxSlots + 1) / 2) * 48, 0)
+        local row = math.floor((i - 1) / 5)
+        local column = (i - 1) % 5
+        local slotsInRow = math.min(5, vm.orbs.maxSlots - row * 5)
+        p:setPos(orbCtrl, (column - (slotsInRow - 1) / 2) * 34, row * 35)
         p:setImage(p:child(orbCtrl, "icon"), orb and not orb.empty and ICONS.orb[orb.kind] or 100006)
         p:setText(p:child(orbCtrl, "stack"), (orb and not orb.empty) and tostring(orb.passive) or "")
     end

@@ -531,7 +531,7 @@ function buildPageBattle(theme, { ineffaCharacter }) {
 
   // Orb arc host mounted ONLY when ineffaCharacter=true.
   if (ineffaCharacter) {
-    heroChildren.push(box('orbArcHost', 0, 92, 260, 140, []));
+    heroChildren.push(box('orbArcHost', -55, 157, 196, 74, []));
   }
 
   return box('PageBattle', 0, 0, bw, bh, [
